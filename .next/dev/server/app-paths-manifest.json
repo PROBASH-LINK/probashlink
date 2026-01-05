@@ -1,0 +1,22 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/companies/[country]/page": "app/companies/[country]/page.js",
+  "/company/about/page": "app/company/about/page.js",
+  "/company/careers/page": "app/company/careers/page.js",
+  "/company/reviews/page": "app/company/reviews/page.js",
+  "/login/page": "app/login/page.js",
+  "/management/dashboard/interview/page": "app/management/dashboard/interview/page.js",
+  "/management/dashboard/money-receipt/page": "app/management/dashboard/money-receipt/page.js",
+  "/management/dashboard/page": "app/management/dashboard/page.js",
+  "/management/dashboard/passports/page": "app/management/dashboard/passports/page.js",
+  "/management/dashboard/passports/workflow/page": "app/management/dashboard/passports/workflow/page.js",
+  "/management/dashboard/staff-list/page": "app/management/dashboard/staff-list/page.js",
+  "/management/dashboard/work-categories/page": "app/management/dashboard/work-categories/page.js",
+  "/management/login/page": "app/management/login/page.js",
+  "/page": "app/page.js",
+  "/services/[slug]/page": "app/services/[slug]/page.js",
+  "/services/asia/page": "app/services/asia/page.js",
+  "/services/details/[slug]/page": "app/services/details/[slug]/page.js",
+  "/services/europe/page": "app/services/europe/page.js",
+  "/services/middleeast/page": "app/services/middleeast/page.js"
+}

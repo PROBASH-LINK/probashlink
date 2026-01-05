@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* === Global Hover Effects === */
+@layer base {
+  /* সব লিংক এবং বাটনে ডিফল্ট ট্রানজিশন এবং কার্সর পয়েন্টার */
+  a, button {
+    @apply transition-all duration-300 ease-in-out cursor-pointer;
+  }
+
+  /* মাউস কার্সর নিয়ে গেলে (Hover) একটু স্বচ্ছ হবে এবং শ্যাডো আসবে না (সিম্পল ইফেক্ট) */
+  a:hover, button:hover {
+    @apply opacity-75;
+  }
+
+  /* বাটনের জন্য বিশেষ হোভার ইফেক্ট (একটু উপরে উঠবে) */
+  button:hover {
+    @apply -translate-y-0.5 shadow-lg opacity-90;
+  }
+
+  /* ক্লিক করার সময় (Active) একটু ছোট হবে - রিয়েলিস্টিক ফিল পাওয়ার জন্য */
+  a:active, button:active {
+    @apply scale-95 transform;
+  }
+}

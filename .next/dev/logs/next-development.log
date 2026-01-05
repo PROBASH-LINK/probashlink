@@ -1,0 +1,66 @@
+[00:00:00.855] Server  LOG     ✓ Ready in 686ms
+[00:00:11.113] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:03:06.473] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:15:05.285] Server  LOG     ✓ Compiled in 57ms
+[00:15:56.002] Server  LOG     ✓ Compiled in 43ms
+[00:32:01.138] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:35:12.573] Server  LOG     ✓ Compiled in 54ms
+[00:38:48.365] Server  LOG     ✓ Compiled in 51ms
+[00:38:57.087] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:07:06.164] Server  LOG     ✓ Compiled in 115ms
+[01:11:13.319] Server  LOG     ✓ Compiled in 57ms
+[01:11:48.376] Server  LOG     ✓ Compiled in 32ms
+[01:13:35.252] Server  LOG     ✓ Compiled in 42ms
+[01:14:23.029] Server  LOG     ✓ Compiled in 38ms
+[01:14:29.545] Server  LOG     ✓ Compiled in 56ms
+[01:14:29.649] Browser ERROR   ./src/components/Footer.tsx:22:2
+Parsing ecmascript source code failed
+  20 |               height={70} 
+  21 |               className="h-14 w-auto object-contain"
+> 22 |  <p className="text-gray-500 leading-relaxed mb-6 text-xs">
+     |  ^
+  23 |             Your trusted partner for international career opportunities in Middle East, Asia & Europe.
+  24 |           </p>
+  25 |             />
+
+Expression expected
+
+Import trace:
+  Server Component:
+    ./src/components/Footer.tsx
+    ./src/app/page.tsx
+[01:14:57.545] Server  LOG     ✓ Compiled in 35ms
+[01:19:18.605] Server  LOG     ✓ Compiled in 59ms
+[01:20:37.474] Server  LOG     ✓ Compiled in 34ms
+[01:25:28.870] Server  LOG     ✓ Compiled in 64ms
+[01:30:48.546] Browser WARN    Image with src "http://localhost:3000/images/logo.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[01:36:42.370] Server  LOG     ✓ Compiled in 81ms
+[01:41:52.357] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:41:59.342] Server  LOG     ✓ Compiled in 63ms
+[01:42:22.134] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:42:28.041] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:42:28.188] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[01:42:38.476] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:45:14.713] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:45:19.577] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:45:19.725] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[01:52:02.805] Server  LOG     ✓ Compiled in 50ms
+[01:52:27.454] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:52:27.559] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[01:53:31.884] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:53:39.361] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:53:39.463] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[01:53:57.337] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:53:57.460] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[01:55:16.505] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:55:16.631] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[01:55:40.503] Browser WARN    Image with src "http://localhost:3000/images/logo.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[01:55:46.930] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01:55:47.073] Browser WARN    Image with src "/images/logo.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
