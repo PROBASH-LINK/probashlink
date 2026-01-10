@@ -32,11 +32,6 @@ export default function InterviewPage() {
 
     const storedCategories = localStorage.getItem("workCategories");
     if (storedCategories) setWorkCategories(JSON.parse(storedCategories));
-    else {
-      setWorkCategories([
-        { country: "Saudi Arabia", trade: "Food Delivery Bike Rider", rate: "450000" },
-      ]);
-    }
   }, []);
 
   const handleCountryChange = (e: any) => {
@@ -83,38 +78,29 @@ export default function InterviewPage() {
         };
 
         const existingPassports = JSON.parse(localStorage.getItem("passportList") || "[]");
-        const isExist = existingPassports.some((p: any) => p.passportNo === candidate.passport);
-            
-        if (!isExist) {
-          const updatedPassports = [newPassport, ...existingPassports];
-          localStorage.setItem("passportList", JSON.stringify(updatedPassports));
-          alert("Candidate PASSED! Added to Passport List automatically.");
-        } else {
-          alert("Candidate PASSED! (Note: Passport already exists in list)");
-        }
+        const updatedPassports = [newPassport, ...existingPassports];
+        localStorage.setItem("passportList", JSON.stringify(updatedPassports));
+        alert("Candidate PASSED! Added to Passport List.");
       }
     }
   };
 
-  // === PDF জেনারেশন ফাংশন (আপডেট করা - ২ পেজ) ===
+  // === PDF জেনারেশন ফাংশন (ফিক্সড) ===
   const generatePDF = (data: any) => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
-    
-    // ফাংশন: একটি পেজ তৈরি করার জন্য
+    const pageHeight = doc.internal.pageSize.height; // <-- এই লাইনটি মিসিং ছিল
+
     const createPage = (copyType: string) => {
-        // 1. Header (Red/Orange Background)
-        doc.setFillColor(255, 107, 107); // Light Red
+        doc.setFillColor(255, 107, 107);
         doc.rect(0, 0, pageWidth, 40, "F");
 
-        // Logo Circle Placeholder (Left)
         doc.setFillColor(255, 255, 255);
         doc.circle(25, 20, 15, "F");
         doc.setFontSize(10);
         doc.setTextColor(255, 107, 107);
         doc.text("AL ISLAH", 18, 19);
         
-        // Company Name
         doc.setFontSize(22);
         doc.setTextColor(255, 255, 255);
         doc.setFont("helvetica", "bold");
@@ -124,38 +110,29 @@ export default function InterviewPage() {
         doc.setFont("helvetica", "normal");
         doc.text("RL-1628", 105, 26, { align: "center" });
 
-        // QR Code Placeholder (Right)
         doc.setFillColor(255, 255, 255);
-        doc.rect(170, 5, 30, 30, "F"); // QR Box
+        doc.rect(170, 5, 30, 30, "F"); 
         
-        // Title: APPOINTMENT FORM
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(16);
         doc.setFont("helvetica", "bold");
         doc.text("APPOINTMENT FORM", 105, 55, { align: "center" });
 
-        // Address & Info
         doc.setFontSize(9);
         doc.setFont("helvetica", "normal");
-        doc.text("Ka-09, Kuratoli, Khilkhet, Dhaka -1229 Bangladesh. | Phone: +880 1929-441286 | Email: info.alislahint@gmail.com", 105, 62, { align: "center" });
-        doc.text("Website: https://alislah.agency/", 105, 67, { align: "center" });
+        doc.text("Ka-09, Kuratoli, Khilkhet, Dhaka -1229 Bangladesh.", 105, 62, { align: "center" });
 
-        // Copy Type (Office / Applicant)
         doc.setFontSize(10);
         doc.setFont("helvetica", "bold");
         doc.text(copyType, 14, 80);
 
-        // Yellow Box (Submission ID & Slot)
-        doc.setFillColor(255, 245, 220); // Light Yellow
+        doc.setFillColor(255, 245, 220);
         doc.rect(14, 85, pageWidth - 28, 12, "F");
         doc.setTextColor(0, 0, 0);
-        doc.setFontSize(10);
-        doc.text(`Submission ID: AI-1628-${Date.now().toString().slice(-8)}`, 20, 92);
+        doc.text(`Submission ID: AI-1628-${data.id.toString().slice(-8)}`, 20, 92);
         doc.text(`Selected Slot: ${fixedDate} | ${fixedTime}`, pageWidth - 90, 92);
 
-        // Table Data
         const tableData = [
-            ["Submission ID", `AI-1628-${Date.now().toString().slice(-8)}`],
             ["Client Name", data.name.toUpperCase()],
             ["Mobile", data.mobile],
             ["Passport Number", data.passport],
@@ -164,7 +141,7 @@ export default function InterviewPage() {
             ["Appointment Date", fixedDate],
             ["Appointment Time", fixedTime],
             ["Staff Reference", data.staffRef],
-            ["Interview Location", "Dhaka, Kuril Bishwaroad, 300 ft from main road, Sarkar Bari, 300 meters in front of Al-Noor Jame Mosque"]
+            ["Interview Location", "Ka-09, Kuratoli, Khilkhet, Dhaka"]
         ];
 
         autoTable(doc, {
@@ -172,45 +149,22 @@ export default function InterviewPage() {
             head: [['Field', 'Details']],
             body: tableData,
             theme: 'grid',
-            headStyles: { fillColor: [235, 87, 87], textColor: 255, fontStyle: 'bold' }, // Red Header
-            bodyStyles: { textColor: 50, fontSize: 10, cellPadding: 4 },
-            columnStyles: { 0: { fontStyle: 'bold', cellWidth: 50, fillColor: [250, 250, 250] } },
+            headStyles: { fillColor: [235, 87, 87], textColor: 255 },
         });
 
-        // Authorization Box
-        // @ts-ignore
-        const finalY = doc.lastAutoTable.finalY + 10;
-        doc.setDrawColor(200, 200, 200);
-        doc.roundedRect(14, finalY, pageWidth - 28, 25, 3, 3, "S");
+        const sigY = pageHeight - 50;
         doc.setFontSize(10);
-        doc.setFont("helvetica", "bold");
-        doc.text("Authorization & Note:", 18, finalY + 8);
-        doc.setFontSize(9);
-        doc.setFont("helvetica", "normal");
-        doc.text("Applicant authorizes AL ISLAH INTERNATIONAL staff to process the appointment. All information is confidential and will be used for official processing only.", 18, finalY + 14, { maxWidth: pageWidth - 40 });
+        doc.text("Applicant Signature", 14, sigY);
+        doc.text("Staff Signature", pageWidth - 40, sigY);
+        doc.text("OFFICE SEAL", 105, sigY, { align: "center" });
 
-        // Signature Box
-        const sigY = finalY + 45;
-        doc.setDrawColor(255, 100, 100); // Red Border
-        doc.rect(70, sigY, 70, 30); // Center Box
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "bold");
-        doc.text("OFFICE SEAL", 105, sigY + 18, { align: "center" });
-
-        doc.text("Applicant Signature", 14, sigY + 25);
-        doc.text("Staff Signature", pageWidth - 40, sigY + 25);
-
-        // Footer
         doc.setFontSize(8);
         doc.setTextColor(100);
         doc.text(`Generated: ${new Date().toLocaleString()}`, 14, pageHeight - 10);
         doc.text("This is a computer generated document.", pageWidth - 70, pageHeight - 10);
     };
 
-    // Page 1: OFFICE COPY
     createPage("OFFICE COPY");
-    
-    // Page 2: APPLICANT COPY
     doc.addPage();
     createPage("APPLICANT COPY");
 
@@ -239,12 +193,13 @@ export default function InterviewPage() {
     localStorage.setItem("interviewList", JSON.stringify(updatedList));
 
     setFormData(newData);
+    generatePDF(newData);
     setIsModalOpen(false);
     setIsSuccessModalOpen(true);
   };
 
   const handleDelete = (id: number) => {
-    if(confirm("Delete this appointment?")) {
+    if(confirm("Delete?")) {
       const updatedList = interviews.filter(item => item.id !== id);
       setInterviews(updatedList);
       localStorage.setItem("interviewList", JSON.stringify(updatedList));
@@ -253,9 +208,8 @@ export default function InterviewPage() {
 
   const sendWhatsApp = () => {
     if (!formData) return;
-    const message = `AL ISLAH INTERNATIONAL Appointment Form\nName: ${formData.name.toUpperCase()}\nMobile: ${formData.mobile}\nPassport: ${formData.passport}\nCountry: ${formData.country}\nJob: ${formData.job}\nDate: ${fixedDate}\nTime: ${fixedTime}\nStaff Name: ${formData.staffRef}`;
-    const url = `https://wa.me/88${formData.mobile}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    const message = `Appointment Confirmed: ${formData.name}`;
+    window.open(`https://wa.me/88${formData.mobile}?text=${encodeURIComponent(message)}`, '_blank');
     setIsSuccessModalOpen(false);
   };
 
@@ -263,34 +217,27 @@ export default function InterviewPage() {
 
   return (
     <div className="w-full flex flex-col min-h-screen">
-      
-      {/* Header */}
       <div className="mb-6 flex justify-between items-center">
-        <div>
-            <p className="text-gray-500 text-xs mb-1">Dashboard / Interview</p>
-            <h1 className="text-2xl font-bold text-gray-800">Interview List</h1>
-        </div>
+        <h1 className="text-2xl font-bold text-gray-800">Interview List</h1>
         <button 
-            onClick={() => { setIsModalOpen(true); setSelectedCountry(""); setAvailableJobs([]); }}
-            className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition"
+            onClick={() => setIsModalOpen(true)}
+            className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700"
         >
             + Book Appointment
         </button>
       </div>
 
-      {/* Table (Updated with Mobile Column) */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto pb-10">
-        <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
-            <thead className="bg-gray-50 text-gray-800 font-bold border-b border-gray-200 uppercase text-xs">
+      <div className="bg-white rounded-lg shadow-sm border overflow-x-auto pb-10">
+        <table className="w-full text-left text-sm text-gray-600">
+            <thead className="bg-gray-50 text-gray-800 font-bold border-b uppercase text-xs">
                 <tr>
-                    <th className="px-4 py-3 border-r w-10 text-center">SL</th>
+                    <th className="px-4 py-3 border-r">SL</th>
                     <th className="px-4 py-3 border-r">Client Name</th>
-                    {/* মোবাইল কলাম যোগ করা হয়েছে */}
-                    <th className="px-4 py-3 border-r text-center">Mobile</th>
+                    <th className="px-4 py-3 border-r">Mobile</th>
                     <th className="px-4 py-3 border-r">Passport No</th>
                     <th className="px-4 py-3 border-r">Country</th>
                     <th className="px-4 py-3 border-r">Job</th>
-                    <th className="px-4 py-3 border-r">Staff Ref</th>
+                    <th className="px-4 py-3 border-r">Staff</th>
                     <th className="px-4 py-3 border-r text-center">PDF</th>
                     {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                         <>
@@ -300,132 +247,74 @@ export default function InterviewPage() {
                     )}
                 </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-                {interviews.length > 0 ? (
-                    interviews.map((item, index) => (
-                        <tr key={item.id} className="hover:bg-blue-50 transition text-xs">
-                            <td className="px-4 py-3 border-r border-gray-100 text-center font-bold">{index + 1}</td>
-                            <td className="px-4 py-3 border-r border-gray-100 font-bold text-gray-800 uppercase">{item.name}</td>
-                            {/* মোবাইল ডাটা */}
-                            <td className="px-4 py-3 border-r border-gray-100 font-mono text-center text-blue-600">{item.mobile}</td>
-                            <td className="px-4 py-3 border-r border-gray-100 font-mono">{item.passport}</td>
-                            <td className="px-4 py-3 border-r border-gray-100">{item.country}</td>
-                            <td className="px-4 py-3 border-r border-gray-100">{item.job}</td>
-                            <td className="px-4 py-3 border-r border-gray-100 text-blue-600">{item.staffRef}</td>
-                            <td className="px-4 py-3 border-r border-gray-100 text-center">
-                                <button onClick={() => generatePDF(item)} className="text-white bg-green-500 hover:bg-green-600 px-2 py-1 rounded text-[10px] font-bold">⬇ PDF</button>
-                            </td>
-
-                            {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
-                                <>
-                                    <td className="px-4 py-3 border-r border-gray-100 text-center">
-                                        <select 
-                                            value={item.result || "Pending"} 
-                                            onChange={(e) => handleResultChange(item.id, e.target.value)}
-                                            className={`border px-2 py-1 rounded text-[10px] font-bold cursor-pointer outline-none ${item.result === 'PASSED' ? 'bg-green-100 text-green-700' : item.result === 'FAILED' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}
-                                        >
-                                            <option value="Pending">Pending</option>
-                                            <option value="PASSED">PASSED</option>
-                                            <option value="FAILED">FAILED</option>
-                                        </select>
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
-                                        {currentUser?.role === "Admin" && (
-                                            <button onClick={() => handleDelete(item.id)} className="text-red-500 hover:bg-red-100 p-1.5 rounded transition">🗑️</button>
-                                        )}
-                                    </td>
-                                </>
-                            )}
-                        </tr>
-                    ))
-                ) : (
-                    <tr><td colSpan={11} className="text-center py-10 text-gray-400">No interviews scheduled.</td></tr>
-                )}
+            <tbody className="divide-y">
+                {interviews.map((item, index) => (
+                    <tr key={item.id} className="hover:bg-blue-50 text-xs">
+                        <td className="px-4 py-3 border-r text-center">{index + 1}</td>
+                        <td className="px-4 py-3 border-r font-bold">{item.name}</td>
+                        <td className="px-4 py-3 border-r">{item.mobile}</td>
+                        <td className="px-4 py-3 border-r">{item.passport}</td>
+                        <td className="px-4 py-3 border-r">{item.country}</td>
+                        <td className="px-4 py-3 border-r">{item.job}</td>
+                        <td className="px-4 py-3 border-r">{item.staffRef}</td>
+                        <td className="px-4 py-3 border-r text-center">
+                            <button onClick={() => generatePDF(item)} className="text-white bg-green-500 px-2 py-1 rounded text-[10px]">⬇ PDF</button>
+                        </td>
+                        {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                            <>
+                                <td className="px-4 py-3 border-r text-center">
+                                    <select value={item.result} onChange={(e) => handleResultChange(item.id, e.target.value)} className="border rounded text-[10px]">
+                                        <option value="Pending">Pending</option>
+                                        <option value="PASSED">PASSED</option>
+                                        <option value="FAILED">FAILED</option>
+                                    </select>
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                    <button onClick={() => handleDelete(item.id)} className="text-red-500">🗑️</button>
+                                </td>
+                            </>
+                        )}
+                    </tr>
+                ))}
             </tbody>
         </table>
       </div>
 
-      {/* Modal & Success Modal (আগের মতোই আছে) */}
-      {/* ... */}
-       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+      {/* Modals */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
             <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl relative overflow-hidden">
-                <div className="bg-[#0f172a] p-5 text-center relative border-b-4 border-[#0091ff]">
-                    <h2 className="text-2xl font-bold text-white uppercase tracking-wider">Book Appointment</h2>
-                    <button onClick={() => setIsModalOpen(false)} className="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">✕</button>
-                </div>
-                <form onSubmit={handleSubmit} className="p-8 space-y-5 bg-gray-50">
-                    <div>
-                        <label className="block text-xs font-bold text-gray-700 mb-1 uppercase">Full Name *</label>
-                        <input required name="name" type="text" className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white" placeholder="Enter Full Name" />
+                <div className="bg-[#0f172a] p-5 text-center text-white font-bold">BOOK APPOINTMENT</div>
+                <form onSubmit={handleSubmit} className="p-8 space-y-4">
+                    <input required name="name" placeholder="Full Name" className="w-full border p-2 rounded"/>
+                    <div className="grid grid-cols-2 gap-4">
+                        <input required name="mobile" placeholder="Mobile" className="w-full border p-2 rounded"/>
+                        <input required name="passport" placeholder="Passport No" className="w-full border p-2 rounded"/>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-700 mb-1 uppercase">Mobile *</label>
-                            <input required name="mobile" type="tel" className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white" placeholder="01xxxxxxxxx" />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-700 mb-1 uppercase">Passport No *</label>
-                            <input required name="passport" type="text" className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white" placeholder="Passport Number" />
-                        </div>
+                        <select required name="country" onChange={handleCountryChange} className="w-full border p-2 rounded">
+                            <option value="">Select Country</option>
+                            {uniqueCountries.map((c:any, i) => <option key={i} value={c}>{c}</option>)}
+                        </select>
+                        <select required name="job" onChange={handleJobChange} className="w-full border p-2 rounded">
+                            <option value="">Select Job</option>
+                            {availableJobs.map((j:any, i) => <option key={i} value={j.trade}>{j.trade}</option>)}
+                        </select>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-700 mb-1 uppercase">Country</label>
-                            <select required name="country" onChange={handleCountryChange} className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
-                                <option value="">Select</option>
-                                {uniqueCountries.map((c: any, i: number) => <option key={i} value={c}>{c}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-700 mb-1 uppercase">Job Category</label>
-                            <select required name="job" onChange={handleJobChange} className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
-                                <option value="">Select</option>
-                                {availableJobs.map((j: any, i: number) => <option key={i} value={j.trade}>{j.trade}</option>)}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                         <div>
-                             <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Rate (Auto)</label>
-                             <input type="text" readOnly value={selectedJobRate} className="w-full px-4 py-2 border bg-gray-200 text-gray-600 font-mono font-bold text-sm cursor-not-allowed" />
-                         </div>
-                         <div>
-                             <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Staff Ref (Auto)</label>
-                             <input type="text" readOnly value={currentUser?.name || "Admin"} className="w-full px-4 py-2 border bg-gray-200 text-gray-600 font-bold text-sm cursor-not-allowed" />
-                         </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-gray-700 mb-1 uppercase">Appointment Schedule</label>
-                        <input type="text" readOnly value={`${fixedDate} | ${fixedTime}`} className="w-full px-4 py-2 border border-gray-300 rounded bg-gray-200 text-gray-600 text-sm font-mono cursor-not-allowed" />
-                    </div>
-
-                    <div className="flex gap-4 pt-2">
-                        <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded font-bold hover:bg-gray-300 transition text-sm">Cancel</button>
-                        <button type="submit" className="flex-1 bg-[#00e3cd] text-black py-3 rounded font-bold hover:bg-[#00c4b0] transition shadow-md text-sm">Submit Appointment</button>
-                    </div>
+                    <button type="submit" className="w-full bg-blue-600 text-white p-3 rounded font-bold">SUBMIT</button>
                 </form>
             </div>
         </div>
       )}
 
       {isSuccessModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-            <div className="bg-white p-8 rounded-xl shadow-2xl text-center max-w-sm w-full">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-green-200">
-                    <span className="text-3xl">✅</span>
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Done!</h3>
-                <p className="text-gray-500 text-xs mb-6 px-4">PDF downloaded. Send details to client via WhatsApp.</p>
-                <button onClick={sendWhatsApp} className="w-full bg-[#25D366] text-white py-2.5 rounded-lg font-bold hover:bg-green-600 transition flex items-center justify-center gap-2 shadow-md text-sm">
-                    <span>💬</span> Send to WhatsApp
-                </button>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80">
+            <div className="bg-white p-8 rounded-xl text-center max-w-sm w-full">
+                <h3 className="text-xl font-bold mb-4">SUCCESS!</h3>
+                <button onClick={sendWhatsApp} className="bg-[#25D366] text-white p-3 rounded-lg w-full font-bold">Send to WhatsApp</button>
             </div>
         </div>
       )}
-
     </div>
   );
 }
