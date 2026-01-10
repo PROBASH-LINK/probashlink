@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-
+import { supabase } from "@/lib/supabase"; // ইম্পোর্ট নিশ্চিত করা হয়েছে
 // === ডাটাবেস: প্রতিটি ট্রেডের বিস্তারিত তথ্য ===
 
 const jobDetails: any = {
@@ -207,32 +207,31 @@ export default function JobDetailsPage() {
     window.open(`https://wa.me/${selectedNumber}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
-  // === ফর্ম সাবমিট হ্যান্ডলার (লোকাল স্টোরেজ সহ) ===
-  const handleFormSubmit = (e: any) => {
+  // src/app/services/details/[slug]/page.tsx এঁর handleFormSubmit ফাংশনটি রিপ্লেস করুন
+
+  const handleFormSubmit = async (e: any) => {
     e.preventDefault();
     const form = e.target;
 
-    // ১. নতুন লিড অবজেক্ট তৈরি
-    const newLead = {
-      id: Date.now(),
+    const leadData = {
       name: form.name.value,
       mobile: form.mobile.value,
-      address: form.address.value,
+      city: form.address.value,
       country: form.country.value, // ড্রপডাউন থেকে সিলেক্ট করা দেশ
-      trade: data.title, // পেজের জবের নাম
-      company: "Direct Apply", // যেহেতু কোম্পানি পেজ নয়, তাই ডিফল্ট নাম
-      date: new Date().toLocaleString(),
-      status: "New"
+      trade: data.title, // জবের নাম
+      status: "New",
+      source: "web"
     };
 
-    // ২. আগের লিডগুলো এনে নতুনটি যোগ করা
-    const existingLeads = JSON.parse(localStorage.getItem("agentLeads") || "[]");
-    const updatedLeads = [newLead, ...existingLeads];
-    localStorage.setItem("agentLeads", JSON.stringify(updatedLeads));
+    try {
+      const { error } = await supabase.from('leads').insert([leadData]);
+      if (error) throw error;
 
-    // ৩. সাকসেস মেসেজ ও পপআপ বন্ধ
-    alert(`Application Submitted Successfully for ${data.title}! We will contact you soon.`);
-    setIsModalOpen(false);
+      alert(`Application Submitted Successfully for ${data.title}!`);
+      setIsModalOpen(false);
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    }
   };
 
   return (

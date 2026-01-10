@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { supabase } from "@/lib/supabase"; // ইম্পোর্ট নিশ্চিত করা হয়েছে
 
 // === ডাটাবেস: দেশ অনুযায়ী কোম্পানিগুলোর তালিকা ===
 const countryData: any = {
@@ -246,26 +247,31 @@ export default function CompanyListPage() {
     setShowApplyForm(false);
   };
 
-  const handleFormSubmit = (e: any) => {
+  // src/app/companies/[country]/page.tsx এঁর handleFormSubmit ফাংশনটি রিপ্লেস করুন
+
+  const handleFormSubmit = async (e: any) => {
     e.preventDefault();
-    const formData = {
-      id: Date.now(),
+    
+    // ডাটাবেসের জন্য অবজেক্ট তৈরি
+    const leadData = {
       name: e.target.elements.name.value,
       mobile: e.target.elements.mobile.value,
-      address: e.target.elements.address.value,
-      country: data.name,
-      trade: selectedCompany.role,
-      company: selectedCompany.name,
-      date: new Date().toLocaleString(),
-      status: "New"
+      city: e.target.elements.address.value, // address ফিল্ডকে city হিসেবে ধরা হয়েছে
+      country: data.name, // কোন দেশের পেজ থেকে আসছে
+      trade: selectedCompany.role.split('/')[0], // কোন কাজের জন্য
+      status: "New",
+      source: "web" // সোর্স আইডেন্টিফায়ার
     };
 
-    const existingLeads = JSON.parse(localStorage.getItem("agentLeads") || "[]");
-    const updatedLeads = [formData, ...existingLeads];
-    localStorage.setItem("agentLeads", JSON.stringify(updatedLeads));
-
-    alert(`Application Submitted Successfully for ${selectedCompany.name}!`);
-    handleClosePopup();
+    try {
+      const { error } = await supabase.from('leads').insert([leadData]);
+      if (error) throw error;
+      
+      alert(`Request Received! We will contact you soon for ${selectedCompany.name}.`);
+      handleClosePopup();
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    }
   };
 
   return (
