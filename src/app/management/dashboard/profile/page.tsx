@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 
 export default function ProfilePage() {
   const router = useRouter();
+  
+  // === স্টেটস ===
   const [user, setUser] = useState<any>(null);
   const [formData, setFormData] = useState({ name: "", phone: "" });
   const [profilePic, setProfilePic] = useState<string | null>(null);
 
+  // === ১. ডাটা লোড ও অথেনটিকেশন ===
   useEffect(() => {
     const storedUser = localStorage.getItem("currentUser");
     if (storedUser) {
@@ -21,10 +24,12 @@ export default function ProfilePage() {
     }
   }, [router]);
 
+  // === ২. ইনপুট হ্যান্ডলার ===
   const handleInputChange = (e: any) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // === ৩. ছবি আপলোড হ্যান্ডলার ===
   const handleFileChange = (e: any) => {
     const file = e.target.files[0];
     if (file) {
@@ -34,6 +39,7 @@ export default function ProfilePage() {
     }
   };
 
+  // === ৪. প্রোফাইল আপডেট হ্যান্ডলার ===
   const handleUpdate = (e: any) => {
     e.preventDefault();
     const updatedUser = { ...user, ...formData, image: profilePic };
@@ -56,54 +62,119 @@ export default function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="max-w-2xl mx-auto mt-10 bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6 border-b pb-4">My Profile</h1>
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center py-10 px-4 font-sans">
       
-      <form onSubmit={handleUpdate} className="space-y-6">
+      {/* ব্রেডক্রাম্ব / হেডার */}
+      <div className="w-full max-w-3xl mb-6 flex items-center justify-between">
+         <div>
+            <p className="text-xs text-gray-500 font-bold uppercase tracking-widest">Dashboard / Settings</p>
+            <h1 className="text-2xl font-bold text-gray-800">Account Profile</h1>
+         </div>
+      </div>
+
+      {/* মেইন কার্ড */}
+      <div className="w-full max-w-3xl bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
         
-        {/* ছবি আপলোড */}
-        <div className="flex flex-col items-center mb-6">
-            <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-blue-100 mb-4 shadow-md">
-                <img 
-                    src={profilePic || `https://ui-avatars.com/api/?name=${user.name}&background=0091ff&color=fff`} 
-                    alt="Profile" 
-                    className="w-full h-full object-cover"
-                />
-            </div>
-            <label className="cursor-pointer bg-gray-100 px-4 py-2 rounded-lg text-sm font-bold text-gray-600 hover:bg-gray-200 transition">
-                Change Photo
-                <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-            </label>
-        </div>
+        {/* ব্যানার সেকশন */}
+        <div className="h-32 bg-gradient-to-r from-blue-600 to-indigo-600 relative"></div>
 
-        {/* ইনপুট ফিল্ডস */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Full Name</label>
-                <input type="text" name="name" value={formData.name} onChange={handleInputChange} required className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
-            <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Phone Number</label>
-                <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="01xxxxxxxxx" />
-            </div>
-        </div>
+        <div className="px-8 pb-8">
+            <form onSubmit={handleUpdate}>
+                
+                {/* প্রোফাইল ছবি ও নাম */}
+                <div className="relative flex flex-col md:flex-row items-center md:items-end -mt-12 mb-8 gap-4">
+                    <div className="relative group">
+                        <div className="w-32 h-32 rounded-full border-4 border-white shadow-lg overflow-hidden bg-gray-200">
+                            <img 
+                                src={profilePic || `https://ui-avatars.com/api/?name=${user.name}&background=0091ff&color=fff`} 
+                                alt="Profile" 
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
+                        {/* ক্যামেরা আইকন (হোভার এফেক্ট) */}
+                        <label className="absolute bottom-0 right-0 bg-blue-600 text-white p-2 rounded-full cursor-pointer shadow-md hover:bg-blue-700 transition transform hover:scale-105 border-2 border-white">
+                            📷
+                            <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                        </label>
+                    </div>
+                    
+                    <div className="text-center md:text-left mb-2">
+                        <h2 className="text-2xl font-bold text-gray-800">{formData.name || "User Name"}</h2>
+                        <p className="text-sm text-gray-500 font-medium">Manage your personal details</p>
+                    </div>
+                </div>
 
-        {/* Readonly Fields */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-4 rounded-xl border border-gray-200">
-            <div>
-                <p className="text-xs font-bold text-gray-400 uppercase">Username</p>
-                <p className="font-mono text-gray-800 font-bold">{user.username}</p>
-            </div>
-            <div>
-                <p className="text-xs font-bold text-gray-400 uppercase">Role</p>
-                <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">{user.role}</span>
-            </div>
-        </div>
+                {/* ইনপুট গ্রিড */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    
+                    {/* এডিটেবল সেকশন */}
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Full Name</label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-3 text-gray-400">👤</span>
+                                <input 
+                                    type="text" 
+                                    name="name" 
+                                    value={formData.name} 
+                                    onChange={handleInputChange} 
+                                    required 
+                                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition bg-white" 
+                                    placeholder="Enter your name"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Phone Number</label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-3 text-gray-400">📞</span>
+                                <input 
+                                    type="tel" 
+                                    name="phone" 
+                                    value={formData.phone} 
+                                    onChange={handleInputChange} 
+                                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition bg-white" 
+                                    placeholder="01xxxxxxxxx" 
+                                />
+                            </div>
+                        </div>
+                    </div>
 
-        <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg">
-            Save Changes
-        </button>
-      </form>
+                    {/* রিড-অনলি সেকশন */}
+                    <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100 space-y-4">
+                        <h3 className="text-sm font-bold text-gray-800 border-b pb-2 mb-2">Account Info (Read Only)</h3>
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <p className="text-xs text-gray-400 uppercase font-bold">Username</p>
+                                <p className="font-mono text-gray-700 font-bold text-sm tracking-wide">{user.username}</p>
+                            </div>
+                            <span className="text-xl">🔒</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <p className="text-xs text-gray-400 uppercase font-bold">Access Role</p>
+                                <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-bold ${user.role === 'Admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                    {user.role}
+                                </span>
+                            </div>
+                            <span className="text-xl">🛡️</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* অ্যাকশন বাটন */}
+                <div className="flex justify-end pt-4 border-t">
+                    <button 
+                        type="submit" 
+                        className="w-full md:w-auto bg-blue-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:bg-blue-700 hover:shadow-xl transition transform active:scale-95 flex items-center justify-center gap-2"
+                    >
+                        <span>💾</span> Save Changes
+                    </button>
+                </div>
+
+            </form>
+        </div>
+      </div>
     </div>
   );
 }

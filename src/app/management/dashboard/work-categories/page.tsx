@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase"; // ডাটাবেস কানেকশন ইম্পোর্ট
+import { supabase } from "@/lib/supabase";
 
 export default function WorkCategoriesPage() {
   
-  // === ১. মাস্টার ডাটা (আগের মতোই আছে) ===
+  // === ১. মাস্টার ডাটা ===
   const masterCountryList = [
     "Saudi Arabia", "Dubai (UAE)", "Qatar", "Oman", "Kuwait", "Bahrain",
     "Malaysia", "Singapore", "South Korea", "Maldives", "Brunei",
@@ -31,12 +31,13 @@ export default function WorkCategoriesPage() {
     "Meat Processing", "Fish Factory", "Forklift Operator"
   ].sort();
 
-  // === ২. স্টেটস (States) ===
+  // === ২. স্টেটস ===
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [currentEditId, setCurrentEditId] = useState<number | null>(null);
+  const [searchTerm, setSearchTerm] = useState(""); // সার্চ স্টেট
   
   const [formData, setFormData] = useState({
     country: "",
@@ -44,7 +45,7 @@ export default function WorkCategoriesPage() {
     rate: ""
   });
 
-  // === ৩. ডাটাবেস থেকে ডাটা নিয়ে আসার ফাংশন ===
+  // === ৩. ডাটাবেস থেকে ডাটা আনা ===
   const fetchCategories = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -68,7 +69,7 @@ export default function WorkCategoriesPage() {
     setFormData({ ...formData, [name]: value });
   };
 
-  // ADD মডাল ওপেন
+  // মডাল ওপেন
   const openAddModal = () => {
     setFormData({ country: "", trade: "", rate: "" });
     setIsEditMode(false);
@@ -76,7 +77,6 @@ export default function WorkCategoriesPage() {
     setIsModalOpen(true);
   };
 
-  // EDIT মডাল ওপেন
   const openEditModal = (item: any) => {
     setFormData({
         country: item.country,
@@ -88,12 +88,11 @@ export default function WorkCategoriesPage() {
     setIsModalOpen(true);
   };
 
-  // === ৪. সাবমিট হ্যান্ডলার (Database Add & Update) ===
+  // === ৪. সাবমিট হ্যান্ডলার ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
     if (isEditMode && currentEditId !== null) {
-        // --- আপডেট লজিক ---
         const { error } = await supabase
           .from('work_categories')
           .update({ 
@@ -106,7 +105,6 @@ export default function WorkCategoriesPage() {
         if (error) alert("Update failed: " + error.message);
         else alert("Category Updated Successfully!");
     } else {
-        // --- নতুন অ্যাড লজিক ---
         const { error } = await supabase
           .from('work_categories')
           .insert([formData]);
@@ -115,11 +113,11 @@ export default function WorkCategoriesPage() {
         else alert("New Category Added Successfully!");
     }
 
-    fetchCategories(); // ডাটা রিফ্রেশ
+    fetchCategories();
     setIsModalOpen(false);
   };
 
-  // === ৫. ডিলিট হ্যান্ডলার (Database Delete) ===
+  // === ৫. ডিলিট হ্যান্ডলার ===
   const handleDelete = async (id: number) => {
     if(confirm("Are you sure you want to delete this category?")) {
         const { error } = await supabase
@@ -132,111 +130,182 @@ export default function WorkCategoriesPage() {
     }
   };
 
-  return (
-    <div className="w-full flex flex-col min-h-screen">
-      
-      <div className="mb-6">
-        <p className="text-gray-500 text-xs mb-1">Dashboard / System / Work Categories</p>
-        <h1 className="text-xl font-bold text-gray-800">Work Categories List</h1>
-      </div>
+  // ফিল্টারিং লজিক
+  const filteredCategories = categories.filter(item => 
+    item.country.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    item.trade.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
-      <div className="bg-white p-4 rounded-t-lg shadow-sm border border-gray-200 border-b-0 flex justify-end items-center gap-2">
-        <button 
-            onClick={openAddModal} 
-            className="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700 transition"
-        >
-            + Add New Category
-        </button>
-        <div className="relative">
-            <input 
-                type="text" 
-                placeholder="Search category ..." 
-                className="border border-gray-300 rounded-l px-3 py-2 text-sm focus:outline-none focus:border-blue-500 w-64"
-            />
-            <button className="bg-blue-600 text-white px-3 py-2 rounded-r absolute right-0 top-0 h-full hover:bg-blue-700">
-                🔍
-            </button>
+  return (
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
+      
+      {/* Header Section */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="w-full md:w-auto">
+                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">System Settings</p>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
+                    Work Categories <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle ml-1">{categories.length}</span>
+                </h1>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
+                <div className="relative w-full sm:w-64">
+                    <span className="absolute left-3 top-2.5 text-gray-400">🔍</span>
+                    <input 
+                        type="text" 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Search country or trade..." 
+                        className="w-full border bg-gray-50 pl-10 pr-4 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition" 
+                    />
+                </div>
+                <button 
+                    onClick={openAddModal} 
+                    className="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 active:scale-95"
+                >
+                    <span className="text-lg leading-none">+</span> Add Category
+                </button>
+            </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-b-lg shadow-sm border border-gray-200 overflow-x-auto pb-20">
-        {loading ? (
-            <div className="p-10 text-center text-gray-400">Loading Categories...</div>
-        ) : (
-            <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
-                <thead className="bg-gray-50 text-gray-800 font-semibold border-b border-gray-200 uppercase text-xs">
-                    <tr>
-                        <th className="px-6 py-3 border-r w-16 text-center">SL</th>
-                        <th className="px-6 py-3 border-r">Country Name</th>
-                        <th className="px-6 py-3 border-r">Trade (Job Type)</th>
-                        <th className="px-6 py-3 border-r text-right">Rate (BDT)</th>
-                        <th className="px-6 py-3 text-center">Action</th>
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                    {categories.map((item, index) => (
-                        <tr key={item.id} className="hover:bg-blue-50 transition duration-150">
-                            <td className="px-6 py-3 border-r border-gray-100 text-center font-bold text-gray-500">{index + 1}</td>
-                            <td className="px-6 py-3 border-r border-gray-100 font-medium text-gray-800 flex items-center gap-2">
-                                <span className="text-lg">🌍</span> {item.country}
-                            </td>
-                            <td className="px-6 py-3 border-r border-gray-100">
-                                <span className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs font-semibold border border-gray-200">
-                                    {item.trade}
-                                </span>
-                            </td>
-                            <td className="px-6 py-3 border-r border-gray-100 text-right font-mono font-bold text-gray-700">
-                                {item.rate}
-                            </td>
-                            <td className="px-6 py-3 text-center flex justify-center gap-2">
-                                <button onClick={() => openEditModal(item)} className="text-blue-500 hover:bg-blue-100 p-2 rounded transition">✏️</button>
-                                <button onClick={() => handleDelete(item.id)} className="text-red-500 hover:bg-red-100 p-2 rounded transition">🗑️</button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        )}
-      </div>
+      <div className="max-w-7xl mx-auto w-full px-4">
+        
+        {/* Loading State */}
+        {loading && <div className="text-center py-20 text-gray-500 animate-pulse font-medium">Loading Categories...</div>}
 
-      <div className="mt-4 bg-gray-100 py-3 px-4 rounded text-xs font-bold text-gray-600 flex justify-between">
-        <span>Total Categories: {categories.length}</span>
-        <span>Connected to Cloud Database</span>
-      </div>
-
-      {/* === MODAL POPUP FORM === */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white w-full max-w-md rounded-xl shadow-2xl relative overflow-hidden">
-                <div className="bg-blue-600 p-4 flex justify-between items-center text-white">
-                    <h2 className="text-lg font-bold">{isEditMode ? "Update Category" : "Add New Category"}</h2>
-                    <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-blue-700 transition">✕</button>
+        {/* === Desktop Table View (Hidden on Mobile) === */}
+        {!loading && (
+            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
+                        <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase">
+                            <tr>
+                                <th className="px-6 py-4 w-12 text-center">SL</th>
+                                <th className="px-6 py-4">Country Name</th>
+                                <th className="px-6 py-4">Trade (Job Type)</th>
+                                <th className="px-6 py-4 text-right">Rate (BDT)</th>
+                                <th className="px-6 py-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {filteredCategories.map((item, index) => (
+                                <tr key={item.id} className="hover:bg-blue-50 transition group">
+                                    <td className="px-6 py-4 text-center text-gray-400 font-bold">{index + 1}</td>
+                                    <td className="px-6 py-4 font-bold text-gray-700 flex items-center gap-2">
+                                        <span className="text-xl">🌍</span> {item.country}
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <span className="bg-gray-100 px-3 py-1 rounded-full text-xs font-semibold text-gray-600 border border-gray-200">
+                                            {item.trade}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 text-right font-mono font-bold text-blue-600">
+                                        {item.rate} ৳
+                                    </td>
+                                    <td className="px-6 py-4 text-center">
+                                        <div className="flex justify-center gap-2">
+                                            <button onClick={() => openEditModal(item)} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition shadow-sm" title="Edit">
+                                                ✏️
+                                            </button>
+                                            <button onClick={() => handleDelete(item.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition shadow-sm" title="Delete">
+                                                🗑️
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {filteredCategories.length === 0 && (
+                                <tr><td colSpan={5} className="text-center py-10 text-gray-400">No categories found matching your search.</td></tr>
+                            )}
+                        </tbody>
+                    </table>
                 </div>
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            </div>
+        )}
+
+        {/* === Mobile Card View (Visible on Mobile) === */}
+        <div className="md:hidden flex flex-col gap-4 mb-20">
+            {filteredCategories.map((item) => (
+                <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
+                    <div className="flex justify-between items-start mb-3 border-b border-gray-50 pb-3">
+                        <div className="flex items-center gap-2">
+                            <span className="text-2xl">🌍</span>
+                            <div>
+                                <h3 className="font-bold text-gray-800 text-lg">{item.country}</h3>
+                                <p className="text-xs text-gray-400 font-bold">Category ID: {item.id}</p>
+                            </div>
+                        </div>
+                        <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg text-sm font-mono font-bold">
+                            {item.rate} ৳
+                        </span>
+                    </div>
+
+                    <div className="mb-4">
+                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Trade / Job Type</p>
+                        <p className="text-sm font-semibold text-gray-700 bg-gray-50 p-2 rounded-lg border border-gray-100">
+                            {item.trade}
+                        </p>
+                    </div>
+
+                    <div className="flex gap-3">
+                        <button onClick={() => openEditModal(item)} className="flex-1 bg-blue-50 text-blue-600 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-100 transition flex items-center justify-center gap-2">
+                           ✏️ Edit
+                        </button>
+                        <button onClick={() => handleDelete(item.id)} className="flex-1 bg-red-50 text-red-600 py-2.5 rounded-xl font-bold text-sm hover:bg-red-100 transition flex items-center justify-center gap-2">
+                           🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+            ))}
+             {filteredCategories.length === 0 && !loading && (
+                <div className="text-center py-10 text-gray-400">No categories found.</div>
+            )}
+        </div>
+
+      </div>
+
+      {/* === Modern Modal Form === */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
+                <div className="bg-[#0f172a] p-5 text-white flex justify-between items-center">
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1">Country Name</label>
-                        <select name="country" required value={formData.country} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                        <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Database Action</p>
+                        <h2 className="font-bold text-lg">{isEditMode ? "Update Details" : "New Entry"}</h2>
+                    </div>
+                    <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition text-sm">✕</button>
+                </div>
+                
+                <form onSubmit={handleSubmit} className="p-6 space-y-5 bg-gray-50">
+                    <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Country Name</label>
+                        <select name="country" required value={formData.country} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition cursor-pointer">
                             <option value="">Select Country</option>
                             {masterCountryList.map((c, i) => <option key={i} value={c}>{c}</option>)}
                         </select>
                     </div>
+                    
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1">Trade (Job Type)</label>
-                        <select name="trade" required value={formData.trade} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Trade (Job Type)</label>
+                        <select name="trade" required value={formData.trade} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition cursor-pointer">
                             <option value="">Select Trade/Job</option>
                             {masterTradeList.map((t, i) => <option key={i} value={t}>{t}</option>)}
                         </select>
                     </div>
+                    
                     <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1">Rate (BDT)</label>
-                        <input type="text" name="rate" required value={formData.rate} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="e.g. 450,000" />
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Rate (BDT)</label>
+                        <div className="relative">
+                            <span className="absolute left-4 top-3.5 text-gray-400 font-bold">৳</span>
+                            <input type="text" name="rate" required value={formData.rate} onChange={handleInputChange} className="w-full pl-8 pr-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition font-mono" placeholder="e.g. 450,000" />
+                        </div>
                     </div>
-                    <div className="flex gap-3 pt-4">
-                        <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-bold">Cancel</button>
-                        <button type="submit" className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 shadow-md">
-                            {isEditMode ? "Update Changes" : "Save to Database"}
-                        </button>
-                    </div>
+
+                    <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg active:scale-95 transform uppercase tracking-wide text-sm">
+                        {isEditMode ? "Save Changes" : "Add to Database"}
+                    </button>
                 </form>
             </div>
         </div>

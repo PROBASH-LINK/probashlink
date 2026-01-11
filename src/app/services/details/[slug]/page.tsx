@@ -5,9 +5,9 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { supabase } from "@/lib/supabase"; // ইম্পোর্ট নিশ্চিত করা হয়েছে
-// === ডাটাবেস: প্রতিটি ট্রেডের বিস্তারিত তথ্য ===
+import { supabase } from "@/lib/supabase"; 
 
+// === ডাটাবেস: প্রতিটি ট্রেডের বিস্তারিত তথ্য (আপনার দেওয়া ডাটা অপরিবর্তিত) ===
 const jobDetails: any = {
   // 1. Food Delivery Bike
   "food-delivery-bike": {
@@ -207,8 +207,6 @@ export default function JobDetailsPage() {
     window.open(`https://wa.me/${selectedNumber}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
-  // src/app/services/details/[slug]/page.tsx এঁর handleFormSubmit ফাংশনটি রিপ্লেস করুন
-
   const handleFormSubmit = async (e: any) => {
     e.preventDefault();
     const form = e.target;
@@ -217,8 +215,8 @@ export default function JobDetailsPage() {
       name: form.name.value,
       mobile: form.mobile.value,
       city: form.address.value,
-      country: form.country.value, // ড্রপডাউন থেকে সিলেক্ট করা দেশ
-      trade: data.title, // জবের নাম
+      country: form.country.value, 
+      trade: data.title, 
       status: "New",
       source: "web"
     };
@@ -235,102 +233,131 @@ export default function JobDetailsPage() {
   };
 
   return (
-    <main className="bg-white min-h-screen relative">
+    <main className="bg-slate-50 min-h-screen relative font-sans text-slate-800">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-blue-50 pt-24 pb-16 px-6 text-center">
-        <div className="w-24 h-24 bg-white rounded-full mx-auto flex items-center justify-center text-5xl shadow-md mb-6">
-            {data.heroImage}
-        </div>
-        <h1 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4">
-            {data.title}
-        </h1>
-        <p className="text-xl text-gray-500 max-w-2xl mx-auto mb-8">
-            {data.description}
-        </p>
-        
-        <div className="inline-block bg-white border border-blue-100 px-8 py-4 rounded-xl shadow-sm">
-            <p className="text-sm text-gray-400 uppercase tracking-wide font-bold">Estimated Salary</p>
-            <p className="text-3xl font-extrabold text-[#0091ff] mt-1">{data.salary}</p>
-            <p className="text-xs text-gray-500">{data.currency} / Month</p>
+      <section className="bg-white pt-24 pb-20 px-6 border-b border-slate-100 relative overflow-hidden">
+        {/* Decorative Blobs */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-50 rounded-full blur-3xl opacity-50 -mr-20 -mt-20"></div>
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-green-50 rounded-full blur-3xl opacity-50 -ml-10 -mb-10"></div>
+
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-10 relative z-10">
+            <div className="flex-shrink-0">
+                <div className="w-32 h-32 md:w-40 md:h-40 bg-slate-50 rounded-3xl flex items-center justify-center text-7xl shadow-lg border border-slate-100 transform rotate-3 hover:rotate-0 transition-all duration-300">
+                    {data.heroImage}
+                </div>
+            </div>
+            <div className="flex-grow text-center md:text-left">
+                <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-3 inline-block">
+                    Job Vacancy
+                </span>
+                <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4 leading-tight">
+                    {data.title}
+                </h1>
+                <p className="text-lg text-slate-500 max-w-2xl leading-relaxed">
+                    {data.description}
+                </p>
+            </div>
+            {/* Salary Card */}
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-6 rounded-2xl shadow-xl min-w-[250px] text-center transform hover:-translate-y-1 transition-transform">
+                <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-2">Monthly Salary</p>
+                <p className="text-3xl font-black mb-1">{data.salary}</p>
+                <p className="text-sm font-medium opacity-90 bg-white/20 inline-block px-2 py-0.5 rounded">{data.currency}</p>
+            </div>
         </div>
       </section>
 
       {/* Details Grid */}
-      <section className="max-w-5xl mx-auto px-6 py-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-            {/* Requirements */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-lg">
-                <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                    ✅ Requirements
-                </h3>
-                <ul className="space-y-4">
-                    {data.requirements.map((req: string, index: number) => (
-                        <li key={index} className="flex items-start gap-3 text-gray-600">
-                            <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold">✓</span>
-                            {req}
-                        </li>
-                    ))}
-                </ul>
+      <section className="max-w-6xl mx-auto px-6 py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            {/* Left: Requirements */}
+            <div className="lg:col-span-2 space-y-8">
+                <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
+                        <span className="text-2xl">📋</span> Job Requirements
+                    </h3>
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {data.requirements.map((req: string, index: number) => (
+                            <li key={index} className="flex items-start gap-3 text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                                <span className="text-green-500 font-bold">✔</span>
+                                <span className="text-sm font-medium">{req}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                {/* Job Description (Extra Context) */}
+                <div className="bg-blue-50 p-8 rounded-2xl border border-blue-100">
+                    <h3 className="text-lg font-bold text-blue-800 mb-3">Why Apply?</h3>
+                    <p className="text-slate-600 leading-relaxed text-sm">
+                        This is a verified job opportunity processed through <b>Al Islah International (RL-1628)</b>. 
+                        We ensure legal visa processing, transparent costs, and full support until you join your workplace. 
+                        Don't miss this chance to build a better future abroad.
+                    </p>
+                </div>
             </div>
 
-            {/* Benefits */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-lg">
-                <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                    🎁 Benefits & Perks
-                </h3>
-                <ul className="space-y-4">
-                    <li className="flex items-start gap-3 text-gray-600">
-                        <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold">⏰</span>
-                        Duty Hours: {data.dutyHours}
-                    </li>
-                    {data.benefits.map((ben: string, index: number) => (
-                        <li key={index} className="flex items-start gap-3 text-gray-600">
-                            <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold">★</span>
-                            {ben}
-                        </li>
-                    ))}
-                </ul>
+            {/* Right: Benefits & Perks */}
+            <div className="lg:col-span-1">
+                <div className="bg-white p-8 rounded-2xl shadow-lg border border-slate-100 sticky top-24">
+                    <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                        <span className="text-2xl">🎁</span> Benefits
+                    </h3>
+                    
+                    <div className="mb-6 pb-6 border-b border-slate-100">
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Duty Hours</p>
+                        <div className="flex items-center gap-2 text-slate-700 font-bold text-lg">
+                            <span className="text-xl">⏰</span> {data.dutyHours}
+                        </div>
+                    </div>
+
+                    <ul className="space-y-4">
+                        {data.benefits.map((ben: string, index: number) => (
+                            <li key={index} className="flex items-center gap-3 text-slate-600">
+                                <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center text-green-600 shadow-sm flex-shrink-0">
+                                    ★
+                                </div>
+                                <span className="text-sm font-medium">{ben}</span>
+                            </li>
+                        ))}
+                    </ul>
+
+                    <button 
+                        onClick={() => setIsModalOpen(true)}
+                        className="w-full mt-8 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 active:scale-95"
+                    >
+                        Apply Now
+                    </button>
+                </div>
             </div>
         </div>
       </section>
 
-      {/* Apply Section */}
-      <section className="bg-[rgb(255,255,255)] text-gray-900 py-20 px-6 text-center border-t border-gray-100">
-        <h2 className="text-3xl font-bold mb-6">Interested in this Job?</h2>
-        <p className="text-gray-600 mb-8 max-w-xl mx-auto">
-            Our team will help you with the visa process, medical, and flight ticket. Contact us today to apply.
+      {/* CTA Section */}
+      <section className="bg-slate-900 text-white py-16 px-6 text-center">
+        <h2 className="text-2xl md:text-3xl font-bold mb-4">Have questions about this job?</h2>
+        <p className="text-slate-400 mb-8 max-w-xl mx-auto">
+            Our consultants are ready to answer your queries regarding salary, visa cost, and processing time.
         </p>
-        <div className="flex flex-col sm:flex-row justify-center gap-4">
-            
-            {/* Apply Button -> Modal */}
-            <button 
-                onClick={() => setIsModalOpen(true)}
-                className="bg-[#0091ff] text-white px-8 py-4 rounded-xl text-lg font-bold hover:bg-blue-600 transition shadow-lg shadow-blue-200"
-            >
-                Apply for Visa
-            </button>
-            
-            {/* WhatsApp Button -> Random Chat */}
-            <button 
-                onClick={handleWhatsAppChat}
-                className="bg-[#25D366] text-white px-8 py-4 rounded-xl text-lg font-bold hover:bg-[#20b858] transition shadow-lg shadow-green-200 flex items-center justify-center gap-2"
-            >
-                <span>💬</span> Chat on WhatsApp
-            </button>
-        </div>
+        <button 
+            onClick={handleWhatsAppChat}
+            className="bg-green-500 text-white px-8 py-3.5 rounded-xl text-base font-bold hover:bg-green-600 transition shadow-lg flex items-center justify-center gap-2 mx-auto active:scale-95"
+        >
+            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+            Ask on WhatsApp
+        </button>
       </section>
 
       {/* === MODAL FORM === */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-300">
             
-            {/* Close Button */}
             <button 
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 z-10 text-white bg-black/20 hover:bg-black/40 rounded-full w-8 h-8 flex items-center justify-center transition"
+              className="absolute top-4 right-4 z-20 text-slate-400 hover:text-red-500 bg-white/50 hover:bg-red-50 rounded-full w-8 h-8 flex items-center justify-center transition"
             >
               ✕
             </button>
@@ -338,61 +365,56 @@ export default function JobDetailsPage() {
             {/* Header */}
             <div className="bg-blue-600 p-6 text-white text-center">
                 <h2 className="text-xl font-bold">Apply for {data.title}</h2>
-                <p className="text-sm opacity-90">Fill the form to start your process</p>
+                <p className="text-sm opacity-90 mt-1">Start your career journey with us</p>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleFormSubmit} className="p-8 space-y-5 bg-white">
                 
-                {/* Name */}
-                <div>
-                    <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Full Name</label>
-                    <input required name="name" type="text" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="Your Name" />
+                <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                    <input required name="name" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="Your Name" />
                 </div>
 
-                {/* Mobile */}
-                <div>
-                    <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Mobile Number</label>
-                    <input required name="mobile" type="tel" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="01xxxxxxxxx" />
+                <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Mobile Number</label>
+                    <input required name="mobile" type="tel" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium font-mono" placeholder="01xxxxxxxxx" />
                 </div>
 
-                {/* Address */}
-                <div>
-                    <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Address</label>
-                    <input required name="address" type="text" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="District / Thana" />
+                <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Address</label>
+                    <input required name="address" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="District / Thana" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                    {/* Country Selector */}
-                    <div>
-                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Preferred Country</label>
-                        <select required name="country" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
-                            <option value="">Select Country</option>
+                    <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Country</label>
+                        <select required name="country" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium cursor-pointer">
+                            <option value="">Select</option>
                             {countryList.map((c, i) => (
                                 <option key={i} value={c}>{c}</option>
                             ))}
                         </select>
                     </div>
 
-                    {/* Trade (Auto-filled) */}
-                    <div>
-                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Applying For</label>
-                        <input readOnly type="text" value={data.title} className="w-full px-4 py-2 border rounded-lg bg-gray-100 text-gray-500 text-sm cursor-not-allowed" />
+                    <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Position</label>
+                        <input readOnly type="text" value={data.title} className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 text-xs font-bold cursor-not-allowed truncate" />
                     </div>
                 </div>
 
                 {/* Submit Actions */}
-                <div className="flex gap-3 pt-2">
+                <div className="flex gap-3 pt-4">
                     <button 
                         type="button"
                         onClick={() => setIsModalOpen(false)}
-                        className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-lg font-bold hover:bg-gray-200 transition text-sm"
+                        className="flex-1 bg-slate-100 text-slate-600 py-3.5 rounded-xl font-bold hover:bg-slate-200 transition text-sm"
                     >
                         Cancel
                     </button>
                     <button 
                         type="submit"
-                        className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition shadow-lg text-sm"
+                        className="flex-1 bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg text-sm"
                     >
                         Submit Request
                     </button>

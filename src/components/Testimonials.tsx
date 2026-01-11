@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 
 const Testimonials = () => {
-  // === ১২টি আন্তর্জাতিক কোম্পানির রিভিউ ডাটা (সৌদি আরবের বেশি) ===
+  // === ১২টি আন্তর্জাতিক কোম্পানির রিভিউ ডাটা (আপনার দেওয়া ডাটা অপরিবর্তিত) ===
   const reviews = [
     {
       id: 1,
@@ -121,60 +121,69 @@ const Testimonials = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev === reviews.length - 1 ? 0 : prev + 1));
-    }, 4000); // ৪ সেকেন্ড পর পর স্লাইড হবে
+    }, 5000); // ৫ সেকেন্ড পর পর স্লাইড হবে (একটু ধীর গতির জন্য)
     return () => clearInterval(interval);
   }, [reviews.length]);
 
   return (
-    <section className="bg-white py-16 md:py-24 px-4 md:px-6 overflow-hidden border-t border-gray-50">
-      <div className="max-w-6xl mx-auto text-center">
-        
-        {/* হেডিং */}
-        <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
-          Trusted by Top Global Employers
-        </h2>
-        <p className="text-base md:text-lg text-gray-500 max-w-2xl mx-auto mb-16 px-4">
-          See what top companies and HR managers from Saudi Arabia and around the world say about our workforce solutions.
-        </p>
+    <section className="bg-slate-50 py-20 md:py-28 px-4 md:px-6 relative overflow-hidden">
+      
+      {/* Background Pattern */}
+      <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none" 
+           style={{ backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '30px 30px' }}>
+      </div>
 
-        {/* === স্লাইডার কন্টেইনার === */}
-        <div className="relative w-full max-w-4xl mx-auto h-[450px] sm:h-[350px] md:h-[300px]">
+      <div className="max-w-7xl mx-auto text-center relative z-10">
+        
+        {/* Header Section */}
+        <div className="mb-16">
+          <span className="text-blue-600 font-bold tracking-wider uppercase text-xs md:text-sm bg-blue-50 px-3 py-1 rounded-full">
+            Client Success Stories
+          </span>
+          <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mt-4 mb-6 leading-tight">
+            Trusted by Global Leaders
+          </h2>
+          <p className="text-base md:text-lg text-gray-500 max-w-2xl mx-auto leading-relaxed">
+            Hear from industry giants across the Middle East, Europe, and Asia who trust AL ISLAH for their manpower needs.
+          </p>
+        </div>
+
+        {/* === Testimonial Slider Container === */}
+        <div className="relative w-full max-w-4xl mx-auto h-[400px] sm:h-[350px] md:h-[320px]">
           {reviews.map((review, index) => {
-            // অ্যানিমেশন পজিশন
-            let position = "translate-x-full opacity-0"; 
-            if (index === currentIndex) position = "translate-x-0 opacity-100 scale-100";
+            let position = "translate-x-full opacity-0 pointer-events-none"; 
+            if (index === currentIndex) position = "translate-x-0 opacity-100 scale-100 z-20";
             else if (index === currentIndex - 1 || (currentIndex === 0 && index === reviews.length - 1)) {
-              position = "-translate-x-full opacity-0 scale-95";
+              position = "-translate-x-full opacity-0 scale-95 z-10"; // Previous slide exits left
             }
 
             return (
               <div
                 key={review.id}
-                className={`absolute top-0 left-0 w-full h-full transition-all duration-700 ease-in-out transform ${position}`}
+                className={`absolute top-0 left-0 w-full h-full transition-all duration-700 ease-in-out transform ${position} flex items-center justify-center`}
               >
-                <div className="bg-white border border-gray-100 p-6 md:p-10 rounded-3xl shadow-xl shadow-blue-50/50 mx-2 md:mx-4 flex flex-col items-center justify-center h-full text-center">
+                <div className="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-gray-100 max-w-3xl mx-4 relative overflow-hidden">
                   
-                  {/* কোট আইকন */}
-                  <div className="text-5xl text-blue-100 mb-2 md:mb-4">❝</div>
-                  
-                  {/* রিভিউ টেক্সট */}
-                  <p className="text-base md:text-xl text-gray-700 font-medium italic mb-6 leading-relaxed">
+                  {/* Decorative Quote Icon */}
+                  <div className="absolute top-4 left-6 text-9xl text-blue-50 font-serif opacity-50 -z-10">“</div>
+
+                  <p className="text-lg md:text-2xl text-gray-700 font-medium italic mb-8 leading-relaxed">
                     "{review.text}"
                   </p>
 
-                  {/* প্রোফাইল ইনফো */}
-                  <div className="flex items-center gap-4 border-t border-gray-50 pt-6 w-full justify-center">
-                    {/* আভাটার (কোম্পানির প্রথম অক্ষর দিয়ে) */}
-                    <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-inner">
-                      {review.company.charAt(0)}
+                  <div className="flex flex-col md:flex-row items-center justify-center gap-4 border-t border-gray-100 pt-6">
+                    {/* Avatar with Initials */}
+                    <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-md">
+                      {review.name.charAt(0)}
                     </div>
                     
-                    <div className="text-left">
-                      <h4 className="font-bold text-gray-900 text-sm md:text-base flex items-center gap-2">
-                        {review.name} <span className="text-xl" title={review.country}>{review.flag}</span>
+                    <div className="text-center md:text-left">
+                      <h4 className="font-bold text-gray-900 text-base md:text-lg flex items-center justify-center md:justify-start gap-2">
+                        {review.name} 
+                        <span className="text-2xl drop-shadow-sm" title={review.country}>{review.flag}</span>
                       </h4>
-                      <p className="text-[10px] md:text-xs text-blue-600 font-bold uppercase tracking-widest">
-                        {review.role}, {review.company}
+                      <p className="text-xs md:text-sm text-gray-500 font-medium mt-1">
+                        <span className="text-blue-600 font-bold">{review.role}</span> at {review.company}
                       </p>
                     </div>
                   </div>
@@ -185,15 +194,16 @@ const Testimonials = () => {
           })}
         </div>
 
-        {/* ডট ইন্ডিকেটর (নিচে ছোট গোল বাটন) */}
-        <div className="flex justify-center gap-2 mt-12 md:mt-8">
+        {/* Navigation Dots */}
+        <div className="flex justify-center gap-3 mt-8">
           {reviews.map((_, index) => (
             <button
               key={index}
               onClick={() => setCurrentIndex(index)}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                index === currentIndex ? "bg-blue-600 w-8" : "bg-gray-200 w-2 hover:bg-gray-300"
+              className={`h-2.5 rounded-full transition-all duration-300 ${
+                index === currentIndex ? "bg-blue-600 w-10 shadow-md" : "bg-gray-300 w-2.5 hover:bg-blue-300"
               }`}
+              aria-label={`Go to slide ${index + 1}`}
             ></button>
           ))}
         </div>

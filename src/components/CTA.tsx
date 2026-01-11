@@ -36,64 +36,107 @@ const CTA = () => {
   };
 
   return (
-    <section className="bg-gradient-to-b from-blue-50 to-white py-12 md:py-16 px-4 md:px-6 border-t border-blue-100">
-      <div className="max-w-6xl mx-auto text-center">
-        
-        {/* Headline */}
-        <h2 className="text-2xl md:text-4xl font-extrabold text-gray-900 mb-4 leading-tight">
-          Ready to Fly? <span className="text-blue-600">Let's Make It Happen!</span> ✈️
-        </h2>
-        
-        {/* Highlight Card */}
-        <div className="inline-block bg-white border border-red-100 shadow-sm rounded-full px-5 py-2 mb-10">
-          <p className="text-red-600 font-bold text-xs md:text-sm flex items-center gap-2 animate-pulse">
-            <span>🔥</span> No Visa, No Payment — 100% Legal Process.
+    <section className="relative py-20 overflow-hidden bg-slate-50 font-sans">
+      
+      {/* Background Decor Elements */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-100 rounded-full blur-3xl opacity-50"></div>
+        <div className="absolute top-1/2 right-0 w-64 h-64 bg-purple-100 rounded-full blur-3xl opacity-50"></div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <div className="text-center max-w-3xl mx-auto">
+          
+          {/* Trust Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 border border-blue-100 mb-8 shadow-sm animate-fade-in-up">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+            </span>
+            <span className="text-xs md:text-sm font-bold text-blue-700 uppercase tracking-wide">
+              RL-1628 Approved Agency
+            </span>
+          </div>
+
+          {/* Main Headline */}
+          <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-6 leading-tight tracking-tight">
+            Ready to Start Your Journey? <br className="hidden md:block"/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
+              Let's Make It Happen! ✈️
+            </span>
+          </h2>
+
+          <p className="text-gray-500 text-base md:text-lg mb-10 leading-relaxed">
+            Your trusted partner for safe migration. We ensure a transparent, legal, and hassle-free process for your dream career abroad.
           </p>
         </div>
 
-        {/* 4 Premium Features Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-10">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition group">
-              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-2xl mb-4 mx-auto group-hover:scale-110 transition">🚀</div>
-              <h4 className="font-bold text-gray-900 text-sm md:text-base">Fast Processing</h4>
-              <p className="text-[10px] md:text-xs text-gray-500 mt-1">Visa + Flight in 30 Days</p>
+        {/* Feature Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          {/* Card 1 */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+            <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+              🚀
+            </div>
+            <h4 className="font-bold text-gray-900 text-lg mb-2">Fast Processing</h4>
+            <p className="text-sm text-gray-500">Complete visa & flight arrangement within 30 days.</p>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition group">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-2xl mb-4 mx-auto group-hover:scale-110 transition">💰</div>
-              <h4 className="font-bold text-gray-900 text-sm md:text-base">Zero Advance</h4>
-              <p className="text-[10px] md:text-xs text-gray-500 mt-1">Pay after Visa success</p>
+          {/* Card 2 */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+            <div className="w-14 h-14 bg-green-50 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:bg-green-600 group-hover:text-white transition-colors duration-300">
+              💰
+            </div>
+            <h4 className="font-bold text-gray-900 text-lg mb-2">Zero Advance</h4>
+            <p className="text-sm text-gray-500">Pay service charges only after successful visa processing.</p>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition group">
-              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center text-2xl mb-4 mx-auto group-hover:scale-110 transition">📜</div>
-              <h4 className="font-bold text-gray-900 text-sm md:text-base">Legal Guarantee</h4>
-              <p className="text-[10px] md:text-xs text-gray-500 mt-1">Written Agreement</p>
+          {/* Card 3 */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+            <div className="w-14 h-14 bg-purple-50 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300">
+              📜
+            </div>
+            <h4 className="font-bold text-gray-900 text-lg mb-2">100% Legal</h4>
+            <p className="text-sm text-gray-500">Written agreement on stamp paper for your security.</p>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition group">
-              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center text-2xl mb-4 mx-auto group-hover:scale-110 transition">🤝</div>
-              <h4 className="font-bold text-gray-900 text-sm md:text-base">24/7 Support</h4>
-              <p className="text-[10px] md:text-xs text-gray-500 mt-1">Full Flight Guidance</p>
+          {/* Card 4 */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+            <div className="w-14 h-14 bg-orange-50 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:bg-orange-500 group-hover:text-white transition-colors duration-300">
+              🎧
+            </div>
+            <h4 className="font-bold text-gray-900 text-lg mb-2">24/7 Support</h4>
+            <p className="text-sm text-gray-500">Dedicated team to guide you from registration to flight.</p>
           </div>
         </div>
-        
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row justify-center gap-4">
+
+        {/* Action Buttons Section */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 relative z-20">
           <button 
             onClick={handleBookCall}
-            className="bg-[#0091ff] text-white px-8 py-3.5 rounded-xl font-bold text-base hover:bg-blue-600 transition shadow-lg w-full sm:w-auto active:scale-95"
+            className="group relative w-full sm:w-auto overflow-hidden rounded-xl bg-blue-600 px-8 py-4 text-white shadow-lg transition-all hover:bg-blue-700 hover:shadow-blue-200 active:scale-95"
           >
-            📞 Book a Call
+            <div className="relative flex items-center justify-center gap-2 font-bold text-lg">
+              <span className="text-2xl animate-pulse">📞</span> 
+              <span>Call For Details</span>
+            </div>
           </button>
           
           <button 
             onClick={handleWhatsAppChat}
-            className="bg-white border border-gray-200 text-gray-800 px-8 py-3.5 rounded-xl font-bold text-base hover:bg-gray-50 transition shadow-sm w-full sm:w-auto flex items-center justify-center gap-2 active:scale-95"
+            className="group w-full sm:w-auto rounded-xl bg-white border-2 border-green-500 px-8 py-4 text-green-600 shadow-sm transition-all hover:bg-green-50 hover:shadow-md active:scale-95"
           >
-            <span>💬</span> Chat with us
+            <div className="flex items-center justify-center gap-2 font-bold text-lg">
+              <span className="text-2xl">💬</span>
+              <span>Chat on WhatsApp</span>
+            </div>
           </button>
         </div>
+
+        {/* Footer Note */}
+        <p className="text-center text-xs text-gray-400 mt-8">
+          By contacting us, you agree to our terms of service. Our team is available 10 AM - 8 PM.
+        </p>
 
       </div>
     </section>

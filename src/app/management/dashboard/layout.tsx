@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation"; // usePathname যোগ করা হয়েছে
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   
@@ -12,7 +12,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   
   const router = useRouter();
+  const pathname = usePathname(); // বর্তমান পাথ চেক করার জন্য
 
+  // === ১. অথেনটিকেশন চেক ===
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "null");
     if (!user) {
@@ -30,157 +32,227 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push("/management/login");
   };
 
+  // একটিভ লিংক চেক করার হেল্পার
+  const isActive = (path: string) => pathname === path;
+  const isActiveGroup = (path: string) => pathname.startsWith(path);
+
   if (!currentUser) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex text-sm">
+    <div className="min-h-screen bg-gray-50 font-sans flex text-sm overflow-hidden">
       
       {/* === ১. সাইডবার === */}
       <aside 
-        className={`fixed top-0 left-0 h-screen w-64 bg-white shadow-xl border-r border-gray-100 z-50 flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out 
-        ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
+        className={`fixed inset-y-0 left-0 w-72 bg-white/95 backdrop-blur-xl shadow-2xl border-r border-gray-100 z-50 flex flex-col transition-transform duration-300 ease-in-out transform 
+        ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static lg:shrink-0 h-screen overflow-y-auto pb-10 scrollbar-hide`}
       >
-        <div className="p-6 border-b flex justify-between items-center h-20">
-          <Link href="/" onClick={closeSidebar}>
+        {/* লোগো সেকশন */}
+        <div className="p-6 border-b border-gray-100 h-20 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur z-10">
+          <Link href="/" onClick={closeSidebar} className="flex items-center gap-2">
             <Image src="/images/logo.png" alt="Dashboard Logo" width={140} height={50} className="object-contain h-10 w-auto" />
           </Link>
-          <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-gray-500 text-2xl font-bold">✕</button>
+          <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-gray-400 hover:text-red-500 transition text-2xl">✕</button>
         </div>
 
-        <nav className="p-4 space-y-2 flex-1">
-          <Link href="/management/dashboard" onClick={closeSidebar}>
-            <div className="bg-blue-50 text-blue-600 px-4 py-3 rounded-lg font-bold flex items-center gap-3 cursor-pointer transition hover:bg-blue-100">
-              <span className="text-lg">📊</span> Dashboard
-            </div>
-          </Link>
-          
-          <details className="group">
-            <summary className="px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg cursor-pointer flex justify-between items-center font-medium transition select-none">
-              <span className="flex items-center gap-3"><span className="text-lg">📚</span> Passports</span>
-              <span className="text-xs transition-transform group-open:rotate-180">▼</span>
-            </summary>
-            <div className="pl-11 mt-1 space-y-2 border-l-2 border-gray-100 ml-4">
-                <Link href="/management/dashboard/interview" onClick={closeSidebar} className="block text-sm text-gray-500 hover:text-blue-600 py-1 transition">Interview</Link>
-                <Link href="/management/dashboard/passports" onClick={closeSidebar} className="block text-sm text-gray-500 hover:text-blue-600 py-1 transition">Passport List</Link>
-                <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar} className="block text-sm text-gray-500 hover:text-blue-600 py-1 transition">Workflow</Link>
-            </div>
-          </details>
-           {/* LEAD Section */}
-              <details className="group mt-2">
-                <summary className="px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg cursor-pointer flex justify-between items-center font-medium transition select-none">
-                  <span className="flex items-center gap-3"><span className="text-lg">📢</span>Lead</span>
-                  <span className="text-xs transition-transform group-open:rotate-180">▼</span>
+        {/* নেভিগেশন মেনু */}
+        <nav className="p-4 space-y-1.5 flex-1 mt-2">
+            
+            {/* ড্যাশবোর্ড */}
+            <Link href="/management/dashboard" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition-all duration-200 group ${isActive('/management/dashboard') ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}`}>
+                    <span className="text-xl group-hover:scale-110 transition-transform">📊</span> 
+                    Dashboard
+                </div>
+            </Link>
+            
+            <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Core Modules</div>
+
+            {/* পাসপাসপোর্ট মেনু (ড্রপডাউন) */}
+            <details className="group/passport" open={isActiveGroup('/management/dashboard/passports') || isActiveGroup('/management/dashboard/interview')}>
+                <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/passports') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">📚</span> Passports</span>
+                    <span className="text-xs transition-transform group-open/passport:rotate-180 text-gray-400">▼</span>
                 </summary>
-                <div className="pl-11 mt-1 space-y-2 border-l-2 border-gray-100 ml-4">
-                    <Link href="/management/dashboard/leads/web" onClick={closeSidebar} className="block text-sm text-gray-500 hover:text-blue-600 py-1 transition">Web Lead</Link>
-                    <Link href="/management/dashboard/leads/fb" onClick={closeSidebar} className="block text-sm text-gray-500 hover:text-blue-600 py-1 transition">Fb Lead</Link>
-                    <Link href="/management/dashboard/leads/others" onClick={closeSidebar} className="block text-sm text-gray-500 hover:text-blue-600 py-1 transition">Others Lead</Link>
+                <div className="pl-4 mt-2 space-y-1">
+                    <Link href="/management/dashboard/interview" onClick={closeSidebar}>
+                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/interview') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            Interview Schedule
+                        </div>
+                    </Link>
+                    <Link href="/management/dashboard/passports" onClick={closeSidebar}>
+                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/passports') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            All Passports
+                        </div>
+                    </Link>
+                    <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
+                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/passports/workflow') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            Workflow Status
+                        </div>
+                    </Link>
                 </div>
-              </details>
+            </details>
 
-          {/* Money Receipt (শুধুমাত্র Accounts Admin এর জন্য) */}
-          {currentUser.username === "AC-Minhaj-402" && (
-              <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>
-                <div className="px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg cursor-pointer font-medium flex items-center gap-3 transition">
-                  <span className="text-lg">📄</span> Money Receipt
+            {/* লিড মেনু (ড্রপডাউন) */}
+            <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
+                <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">📢</span> CRM / Leads</span>
+                    <span className="text-xs transition-transform group-open/lead:rotate-180 text-gray-400">▼</span>
+                </summary>
+                <div className="pl-4 mt-2 space-y-1">
+                    <Link href="/management/dashboard/leads/web" onClick={closeSidebar}>
+                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/web') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            Web Inquiries
+                        </div>
+                    </Link>
+                    <Link href="/management/dashboard/leads/fb" onClick={closeSidebar}>
+                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/fb') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            Facebook Leads
+                        </div>
+                    </Link>
+                    <Link href="/management/dashboard/leads/others" onClick={closeSidebar}>
+                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/others') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            Assigned / Others
+                        </div>
+                    </Link>
                 </div>
-              </Link>
-          )}
+            </details>
 
-          {/* System Menu (শুধুমাত্র Admin এর জন্য) */}
-          {currentUser.role === "Admin" && (
-            <>
-              <div className="pt-6 pb-2 text-xs font-bold text-gray-400 uppercase tracking-widest pl-4">System</div>
-              <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
-                <div className="px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg cursor-pointer font-medium flex items-center gap-3 transition">
-                  <span className="text-lg">📋</span> Staff List
-                </div>
-              </Link>
-              <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
-                <div className="px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg cursor-pointer font-medium flex items-center gap-3 transition">
-                  <span className="text-lg">📂</span> Work Categories
-                </div>
-              </Link>
-            </>
-          )}
+            {/* Money Receipt (শুধুমাত্র Accounts Admin এর জন্য) */}
+            {currentUser.username === "AC-Minhaj-402" && (
+                <>
+                  <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
+                  <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition group ${isActive('/management/dashboard/money-receipt') ? 'bg-green-600 text-white shadow-lg shadow-green-200' : 'text-gray-600 hover:bg-green-50 hover:text-green-700'}`}>
+                      <span className="text-xl group-hover:scale-110 transition-transform">💰</span> Money Receipt
+                    </div>
+                  </Link>
+                </>
+            )}
+
+            {/* System Menu (Admin Only) */}
+            {currentUser.role === "Admin" && (
+                <>
+                <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
+                <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition group ${isActive('/management/dashboard/staff-list') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                    <span className="text-xl">👥</span> Staff Management
+                    </div>
+                </Link>
+                <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition group ${isActive('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                    <span className="text-xl">📂</span> Work Categories
+                    </div>
+                </Link>
+                </>
+            )}
 
         </nav>
 
-        {/* সাইডবার লগআউট বাটন */}
-        <div className="p-4 border-t">
-            <button onClick={handleLogout} className="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center cursor-pointer hover:bg-red-200 shadow-sm transition" title="Logout">
-                ✕
+        {/* ফুটার (লগআউট) */}
+        <div className="p-4 border-t border-gray-100 sticky bottom-0 bg-white/95 backdrop-blur z-10">
+            <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 bg-red-50 text-red-600 py-3 rounded-xl font-bold hover:bg-red-100 transition duration-200">
+                <span>🚪</span> Sign Out
             </button>
         </div>
       </aside>
 
       {/* মোবাইল ওভারলে */}
-      {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"></div>}
+      {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm transition-opacity"></div>}
 
       {/* === ২. মেইন কন্টেন্ট এরিয়া === */}
-      <div className="lg:ml-64 flex flex-col min-h-screen w-full transition-all duration-300">
+      <div className="flex-1 flex flex-col min-h-screen w-full transition-all duration-300 bg-gray-50/50">
         
-        <header className="bg-white shadow-sm h-16 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
-            <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="text-gray-500 cursor-pointer text-2xl lg:hidden p-2">☰</div>
-            <div className="hidden lg:block text-gray-400 cursor-pointer text-xl">☰</div>
+        {/* টপ হেডার */}
+        <header className="bg-white/80 backdrop-blur-md shadow-sm h-20 flex items-center justify-between px-6 sticky top-0 z-30 border-b border-gray-100">
+            {/* মোবাইল মেনু টগল */}
+            <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 cursor-pointer text-gray-600 transition">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </div>
+
+            {/* পেজ টাইটেল বা ব্রেডক্রাম্ব (Optional) */}
+            <div className="hidden md:block">
+                <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">{new Date().toDateString()}</p>
+                <h2 className="text-gray-800 font-bold text-lg">Welcome back, {currentUser.name.split(' ')[0]}!</h2>
+            </div>
             
             <div className="flex items-center gap-4 lg:gap-6">
-                <div className="flex items-center gap-3 lg:gap-4 text-gray-500">
-                    <span className="text-xl cursor-pointer hover:text-blue-600 transition">💬</span>
-                    <div className="relative cursor-pointer hover:text-blue-600 transition">
+                
+                {/* নোটিফিকেশন আইকন */}
+                <div className="flex items-center gap-4">
+                    <button className="relative p-2 rounded-full hover:bg-gray-100 text-gray-500 transition">
                         <span className="text-xl">🔔</span>
-                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-3.5 h-3.5 flex items-center justify-center rounded-full animate-pulse">5</span>
-                    </div>
+                        <span className="absolute top-1.5 right-1.5 bg-red-500 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full animate-pulse ring-2 ring-white">3</span>
+                    </button>
                 </div>
 
-                {/* === USER PROFILE DROPDOWN === */}
+                {/* প্রোফাইল মেনু */}
                 <div className="relative">
                     <button 
                         onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                        className="flex items-center gap-2 lg:gap-3 border-l pl-4 lg:pl-6 border-gray-200 focus:outline-none"
+                        className="flex items-center gap-3 pl-4 border-l border-gray-200 focus:outline-none group"
                     >
-                        <div className="text-right hidden sm:block">
+                        <div className="text-right hidden sm:block group-hover:opacity-80 transition">
                             <p className="text-sm font-bold text-gray-800 leading-none">{currentUser.name}</p>
-                            <p className="text-[10px] text-green-600 font-semibold mt-1 uppercase">
-                                {/* @ts-ignore */}
-                                {currentUser.isAccountant ? "Accounts" : currentUser.role || "Admin"}
+                            <p className="text-[10px] text-blue-600 font-bold mt-1 uppercase tracking-wide bg-blue-50 px-2 py-0.5 rounded-full inline-block">
+                                {currentUser.role || "Admin"}
                             </p>
                         </div>
-                        <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full overflow-hidden border-2 border-green-100 p-0.5 shadow-sm hover:shadow-md transition bg-blue-600 flex items-center justify-center text-white font-bold text-xl uppercase">
+                        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-md group-hover:shadow-lg transition ring-2 ring-transparent group-hover:ring-blue-100">
                             {currentUser.image ? (
-                                <img src={currentUser.image} alt="User" className="w-full h-full rounded-full object-cover" />
+                                <img src={currentUser.image} alt="User" className="w-full h-full object-cover" />
                             ) : (
-                                <span>{currentUser.name.charAt(0)}</span>
+                                <div className="w-full h-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg uppercase">
+                                    {currentUser.name.charAt(0)}
+                                </div>
                             )}
                         </div>
                     </button>
 
-                    {/* Dropdown Menu */}
+                    {/* প্রোফাইল ড্রপডাউন */}
                     {isProfileMenuOpen && (
-                        <div className="absolute right-0 mt-3 w-48 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden animate-in fade-in slide-in-from-top-2 z-50">
-                            <div className="py-1">
-                                <Link 
-                                    href="/management/dashboard/profile" 
-                                    onClick={() => setIsProfileMenuOpen(false)}
-                                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition"
-                                >
-                                    👤 My Profile
-                                </Link>
-                                <button 
-                                    onClick={handleLogout}
-                                    className="w-full text-left block px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition font-bold border-t border-gray-100"
-                                >
-                                    🚪 Logout
-                                </button>
+                        <>
+                            <div onClick={() => setIsProfileMenuOpen(false)} className="fixed inset-0 z-40 cursor-default"></div>
+                            <div className="absolute right-0 mt-4 w-56 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in slide-in-from-top-4 z-50">
+                                <div className="p-4 bg-gray-50 border-b border-gray-100">
+                                    <p className="text-xs font-bold text-gray-400 uppercase">Signed in as</p>
+                                    <p className="font-bold text-gray-800 truncate">{currentUser.username}</p>
+                                </div>
+                                <div className="py-2">
+                                    <Link 
+                                        href="/management/dashboard/profile" 
+                                        onClick={() => setIsProfileMenuOpen(false)}
+                                        className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition font-medium"
+                                    >
+                                        <span>👤</span> My Profile
+                                    </Link>
+                                    <Link 
+                                        href="/management/dashboard"
+                                        onClick={() => setIsProfileMenuOpen(false)}
+                                        className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition font-medium"
+                                    >
+                                        <span>⚙️</span> Account Settings
+                                    </Link>
+                                </div>
+                                <div className="p-2 border-t border-gray-100 bg-gray-50">
+                                    <button 
+                                        onClick={handleLogout}
+                                        className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-white bg-red-500 hover:bg-red-600 rounded-lg transition font-bold shadow-sm"
+                                    >
+                                        Sign Out
+                                    </button>
+                                </div>
                             </div>
-                        </div>
+                        </>
                     )}
                 </div>
             </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8 overflow-x-hidden w-full">
-            {children}
+        {/* মেইন কন্টেন্ট */}
+        <main className="flex-1 p-4 lg:p-8 w-full max-w-[1920px] mx-auto overflow-x-hidden">
+            <div className="animate-in fade-in duration-500 slide-in-from-bottom-4">
+                {children}
+            </div>
         </main>
       </div>
     </div>

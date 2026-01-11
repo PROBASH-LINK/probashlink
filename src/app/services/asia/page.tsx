@@ -1,10 +1,12 @@
+"use client";
+
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import Link from "next/link"; 
 
 export default function AsiaPage() {
-  // এশিয়ার দেশগুলোর তালিকা
+  // এশিয়ার দেশগুলোর তালিকা (অপরিবর্তিত)
   const countries = [
     { 
       name: "Malaysia", 
@@ -44,41 +46,70 @@ export default function AsiaPage() {
   ];
 
   return (
-    <main className="bg-white min-h-screen font-sans">
+    <main className="bg-slate-50 min-h-screen font-sans text-slate-800">
       <Navbar />
       
-      {/* Hero Section */}
-      <section className="text-center py-20 px-6 bg-green-50">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-          Asia Opportunities
-        </h1>
-        <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-          Secure high-paying jobs in top Asian countries with guaranteed visa processing.
-        </p>
+      {/* === Hero Section === */}
+      <section className="relative py-24 px-6 text-center overflow-hidden">
+        {/* Background Decor */}
+        <div className="absolute top-0 left-0 w-full h-full bg-green-50/50 pointer-events-none"></div>
+        <div className="absolute -top-20 -left-20 w-96 h-96 bg-green-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+        <div className="absolute bottom-0 right-0 w-72 h-72 bg-emerald-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+
+        <div className="relative z-10 max-w-4xl mx-auto">
+            <span className="text-green-600 font-bold uppercase tracking-widest text-xs mb-4 block bg-green-100 w-fit mx-auto px-3 py-1 rounded-full">
+                Eastern Horizons
+            </span>
+            <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
+              Asia <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-teal-600">Opportunities</span>
+            </h1>
+            <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+              Secure high-paying jobs in top Asian countries with guaranteed visa processing. Build a prosperous future closer to home.
+            </p>
+        </div>
       </section>
 
-      {/* Cards Section */}
-      <section className="max-w-6xl mx-auto px-6 mb-20 mt-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      {/* === Cards Section === */}
+      <section className="max-w-6xl mx-auto px-6 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {countries.map((country, index) => (
             <Link 
               key={index} 
-              href={`/services/${country.slug}`} // জব লিস্ট পেজে যাবে
+              href={`/services/${country.slug}`} 
               className="block h-full group"
             >
-              <div className="border border-gray-100 p-10 rounded-xl text-center hover:shadow-xl hover:border-green-200 transition bg-white h-full flex flex-col justify-between cursor-pointer">
-                <div>
-                  <div className={`text-6xl mb-8 h-24 flex items-center justify-center transform group-hover:scale-110 transition duration-300`}>
+              <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-2xl hover:border-green-200 transition-all duration-300 transform hover:-translate-y-2 h-full flex flex-col justify-between relative overflow-hidden">
+                
+                {/* Decorative Element */}
+                <div className="absolute top-0 right-0 w-24 h-24 bg-green-50 rounded-bl-full -mr-12 -mt-12 transition-all group-hover:bg-green-100"></div>
+
+                <div className="relative z-10">
+                  {/* আইকন / পতাকা */}
+                  <div className="text-7xl mb-6 transform group-hover:scale-110 transition duration-500 drop-shadow-sm flex justify-center md:justify-start">
                     {country.icon}
                   </div>
                   
-                  <h3 className="font-bold text-gray-900 text-2xl mb-3">{country.name}</h3>
-                  <p className="text-sm text-gray-400 mb-8 font-medium">{country.desc}</p>
+                  {/* দেশের নাম */}
+                  <h3 className="font-bold text-slate-900 text-2xl mb-2 group-hover:text-green-700 transition-colors">
+                    {country.name}
+                  </h3>
+                  
+                  {/* বিবরণ */}
+                  <p className="text-sm text-slate-500 font-medium bg-slate-50 inline-block px-3 py-1 rounded-lg border border-slate-100">
+                    {country.desc}
+                  </p>
                 </div>
                 
-                <span className="text-green-600 text-sm font-bold flex items-center justify-center gap-1 group-hover:gap-2 transition-all">
-                  View Available Jobs <span>→</span>
-                </span>
+                {/* অ্যাকশন বাটন */}
+                <div className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-between">
+                    <span className={`text-xs font-bold uppercase tracking-wider text-green-600`}>View Jobs</span>
+                    <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center text-green-500 group-hover:bg-green-600 group-hover:text-white transition-all duration-300 shadow-sm">
+                        <svg className="w-5 h-5 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </div>
+                </div>
+
               </div>
             </Link>
           ))}

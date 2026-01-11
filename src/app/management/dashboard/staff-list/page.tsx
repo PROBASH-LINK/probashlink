@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase"; // Supabase কানেকশন
+import { supabase } from "@/lib/supabase";
 
 export default function StaffListPage() {
   
@@ -10,6 +10,7 @@ export default function StaffListPage() {
     "HR & Accounts", "IT & Technical", "Support", "Operations"
   ].sort(); 
 
+  // === স্টেটস ===
   const [staffList, setStaffList] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -43,7 +44,7 @@ export default function StaffListPage() {
     setFormData({ ...formData, [name]: value });
   };
 
-  // === ২. নতুন স্টাফ সেভ করা (Database) ===
+  // === ২. নতুন স্টাফ সেভ করা ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
@@ -62,7 +63,7 @@ export default function StaffListPage() {
     }
   };
 
-  // === ৩. স্টাফ ডিলিট করা (Database) ===
+  // === ৩. স্টাফ ডিলিট করা ===
   const handleDelete = async (id: number) => {
     if (confirm("Are you sure? This staff member will be permanently removed.")) {
       const { error } = await supabase
@@ -78,105 +79,205 @@ export default function StaffListPage() {
     }
   };
 
+  // রোল অনুযায়ী কালার কোড
+  const getRoleBadgeColor = (role: string) => {
+    switch(role) {
+        case 'Admin': return 'bg-purple-100 text-purple-700 border-purple-200';
+        case 'HR': return 'bg-orange-100 text-orange-700 border-orange-200';
+        default: return 'bg-blue-50 text-blue-600 border-blue-200';
+    }
+  };
+
   return (
-    <div className="w-full flex flex-col min-h-screen">
-      <div className="mb-6 flex justify-between items-center">
-        <h1 className="text-xl font-bold text-gray-800">Staff List & Access Control</h1>
-        <button onClick={() => setIsModalOpen(true)} className="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700 shadow-md">
-            + Add New Staff
-        </button>
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
+      
+      {/* Header Section */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="w-full md:w-auto">
+                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Administration</p>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
+                    Staff Management <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle ml-1">{staffList.length}</span>
+                </h1>
+            </div>
+            
+            <button 
+                onClick={() => setIsModalOpen(true)} 
+                className="w-full md:w-auto bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 active:scale-95 transform"
+            >
+                <span className="text-xl leading-none">+</span> Add New Staff
+            </button>
+        </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow border overflow-x-auto">
-        {loading ? (
-            <div className="p-10 text-center text-gray-500 animate-pulse">Loading Staff Data...</div>
-        ) : (
-            <table className="w-full text-left text-sm text-gray-600">
-                <thead className="bg-gray-100 text-gray-800 font-bold uppercase text-xs">
-                    <tr>
-                        <th className="px-6 py-3">Name</th>
-                        <th className="px-6 py-3">Department</th>
-                        <th className="px-6 py-3">Username</th>
-                        <th className="px-6 py-3">Role</th>
-                        <th className="px-6 py-3 text-center">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {staffList.map((staff, index) => (
-                        <tr key={index} className="border-b hover:bg-gray-50">
-                            <td className="px-6 py-3 font-bold text-gray-800">{staff.name}</td>
-                            <td className="px-6 py-3">{staff.department}</td>
-                            <td className="px-6 py-3 text-blue-600 font-mono font-bold">{staff.username}</td>
-                            <td className="px-6 py-3">
-                                <span className={`px-2 py-1 rounded text-[10px] font-bold ${
-                                    staff.role === 'Admin' ? 'bg-purple-100 text-purple-700' :
-                                    staff.role === 'HR' ? 'bg-orange-100 text-orange-700' : 
-                                    'bg-gray-100 text-gray-700'
-                                }`}>
-                                    {staff.role}
-                                </span>
-                            </td>
-                            <td className="px-6 py-3 text-center">
-                                <button onClick={() => handleDelete(staff.id)} className="text-red-500 hover:text-red-700 transition scale-110">🗑️</button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+      <div className="max-w-7xl mx-auto w-full px-4">
+        
+        {/* Loading State */}
+        {loading && <div className="text-center py-20 text-gray-500 animate-pulse font-medium">Loading Employee Database...</div>}
+
+        {/* === Desktop Table View (Hidden on Mobile) === */}
+        {!loading && (
+            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
+                        <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase tracking-wide">
+                            <tr>
+                                <th className="px-6 py-4 w-12 text-center">ID</th>
+                                <th className="px-6 py-4">Employee Name</th>
+                                <th className="px-6 py-4">Department</th>
+                                <th className="px-6 py-4">Login User</th>
+                                <th className="px-6 py-4 text-center">Role</th>
+                                <th className="px-6 py-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {staffList.map((staff, index) => (
+                                <tr key={staff.id} className="hover:bg-blue-50 transition group">
+                                    <td className="px-6 py-4 text-center text-gray-400 font-bold">#{index + 1}</td>
+                                    <td className="px-6 py-4">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-gray-900">{staff.name}</span>
+                                            <span className="text-xs text-gray-400">{staff.phone}</span>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <span className="bg-gray-100 px-2 py-1 rounded text-xs font-semibold text-gray-600">{staff.department}</span>
+                                    </td>
+                                    <td className="px-6 py-4 font-mono text-blue-600 font-bold text-xs tracking-wider">
+                                        {staff.username}
+                                    </td>
+                                    <td className="px-6 py-4 text-center">
+                                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getRoleBadgeColor(staff.role)}`}>
+                                            {staff.role}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 text-center">
+                                        <button 
+                                            onClick={() => handleDelete(staff.id)} 
+                                            className="p-2 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 hover:text-red-700 transition shadow-sm"
+                                            title="Delete Account"
+                                        >
+                                            🗑️
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         )}
+
+        {/* === Mobile Card View (Visible on Mobile) === */}
+        <div className="md:hidden flex flex-col gap-4 mb-20">
+            {staffList.map((staff) => (
+                <div key={staff.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
+                    <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${staff.role === 'Admin' ? 'bg-purple-600' : 'bg-blue-600'}`}>
+                                {staff.name.charAt(0)}
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-gray-800 text-sm uppercase">{staff.name}</h3>
+                                <p className="text-xs text-gray-500 font-mono">{staff.phone}</p>
+                            </div>
+                        </div>
+                        <span className={`px-2 py-1 rounded text-[10px] font-bold border ${getRoleBadgeColor(staff.role)}`}>
+                            {staff.role}
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs mb-4">
+                        <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+                            <p className="text-gray-400 text-[10px] uppercase font-bold mb-1">Department</p>
+                            <p className="font-bold text-gray-700">{staff.department}</p>
+                        </div>
+                        <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+                            <p className="text-gray-400 text-[10px] uppercase font-bold mb-1">Username</p>
+                            <p className="font-mono font-bold text-blue-600">{staff.username}</p>
+                        </div>
+                    </div>
+
+                    <button 
+                        onClick={() => handleDelete(staff.id)} 
+                        className="w-full bg-red-50 text-red-600 py-3 rounded-xl font-bold text-sm hover:bg-red-100 transition flex items-center justify-center gap-2"
+                    >
+                        🗑️ Delete Access
+                    </button>
+                </div>
+            ))}
+             {!loading && staffList.length === 0 && (
+                <div className="text-center py-10 text-gray-400">No staff members found.</div>
+            )}
+        </div>
+
       </div>
 
       {/* === Modal Form === */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden">
-                <div className="bg-blue-600 p-4 text-white flex justify-between items-center">
-                    <h2 className="font-bold uppercase tracking-wide">Register New Staff</h2>
-                    <button onClick={() => setIsModalOpen(false)} className="hover:text-red-200 font-bold">✕</button>
-                </div>
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
+                <div className="bg-[#0f172a] p-5 text-white flex justify-between items-center">
                     <div>
-                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Full Name</label>
-                        <input required name="name" value={formData.name} onChange={handleInputChange} type="text" className="w-full px-3 py-2 border rounded outline-none focus:ring-2 focus:ring-blue-500" placeholder="Staff Full Name" />
+                        <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Database Entry</p>
+                        <h2 className="font-bold text-lg">Register New Employee</h2>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition text-sm">✕</button>
+                </div>
+                
+                <form onSubmit={handleSubmit} className="p-6 space-y-5 bg-gray-50">
+                    
+                    <div className="space-y-4">
                         <div>
-                            <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Mobile</label>
-                            <input required name="phone" value={formData.phone} onChange={handleInputChange} type="text" className="w-full px-3 py-2 border rounded outline-none focus:ring-2 focus:ring-blue-500" placeholder="01xxxxxxxxx" />
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Full Name</label>
+                            <input required name="name" value={formData.name} onChange={handleInputChange} type="text" className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition" placeholder="e.g. Md. Rahim" />
                         </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Department</label>
-                            <select name="department" value={formData.department} onChange={handleInputChange} className="w-full px-3 py-2 border rounded bg-white outline-none focus:ring-2 focus:ring-blue-500">
-                                <option value="">Select Dept.</option>
-                                {masterDepartments.map((d, i) => <option key={i} value={d}>{d}</option>)}
-                            </select>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Mobile</label>
+                                <input required name="phone" value={formData.phone} onChange={handleInputChange} type="text" className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition" placeholder="01xxxxxxxxx" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Department</label>
+                                <select name="department" value={formData.department} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer">
+                                    <option value="">Select Dept.</option>
+                                    {masterDepartments.map((d, i) => <option key={i} value={d}>{d}</option>)}
+                                </select>
+                            </div>
                         </div>
                     </div>
                     
-                    <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                        <p className="text-xs font-bold text-blue-800 mb-3 uppercase tracking-wider">Login Access Configuration</p>
-                        <div className="grid grid-cols-2 gap-4">
+                    {/* Login Credentials Box */}
+                    <div className="bg-blue-50/50 p-5 rounded-xl border border-blue-100">
+                        <div className="flex items-center gap-2 mb-4 border-b border-blue-100 pb-2">
+                            <span className="text-blue-600">🔐</span>
+                            <p className="text-xs font-bold text-blue-800 uppercase tracking-wider">Access Credentials</p>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4 mb-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Username</label>
-                                <input required name="username" value={formData.username} onChange={handleInputChange} type="text" className="w-full px-3 py-2 border rounded bg-white outline-none focus:ring-2 focus:ring-blue-500" placeholder="Unique ID" />
+                                <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase">Username</label>
+                                <input required name="username" value={formData.username} onChange={handleInputChange} type="text" className="w-full px-3 py-2 border border-blue-100 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm" placeholder="unique_id" />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Password</label>
-                                <input required name="password" value={formData.password} onChange={handleInputChange} type="text" className="w-full px-3 py-2 border rounded bg-white outline-none focus:ring-2 focus:ring-blue-500" placeholder="********" />
+                                <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase">Password</label>
+                                <input required name="password" value={formData.password} onChange={handleInputChange} type="text" className="w-full px-3 py-2 border border-blue-100 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm" placeholder="********" />
                             </div>
                         </div>
-                        <div className="mt-4">
-                             <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Role (Permission Level)</label>
-                             <select name="role" value={formData.role} onChange={handleInputChange} className="w-full px-3 py-2 border rounded bg-white outline-none focus:ring-2 focus:ring-blue-500">
-                                <option value="Staff">Staff (View own data only)</option>
-                                <option value="HR">HR (View/Edit all, No Delete)</option>
-                                <option value="Admin">Admin (Full Access Control)</option>
+
+                        <div>
+                             <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase">Permission Role</label>
+                             <select name="role" value={formData.role} onChange={handleInputChange} className="w-full px-3 py-2 border border-blue-100 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500 text-sm cursor-pointer">
+                                <option value="Staff">Staff (Standard Access)</option>
+                                <option value="HR">HR (Managerial Access)</option>
+                                <option value="Admin">Admin (Full Control)</option>
                              </select>
                         </div>
                     </div>
 
-                    <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition shadow-lg active:scale-95 transform">
-                        Create Database Account
+                    <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg active:scale-95 transform uppercase tracking-wide text-sm">
+                        Create Account
                     </button>
                 </form>
             </div>

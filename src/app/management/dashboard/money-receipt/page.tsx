@@ -7,14 +7,17 @@ import { supabase } from "@/lib/supabase";
 
 export default function MoneyReceiptPage() {
   const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState(false);
   
+  // === স্টেটস ===
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [receipts, setReceipts] = useState<any[]>([]);
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
-  const [searchTerm, setSearchTerm] = useState("");
+  // সার্চ এবং ফিল্টারিং
+  const [listSearchTerm, setListSearchTerm] = useState(""); // লিস্ট সার্চের জন্য
+  const [clientSearchTerm, setClientSearchTerm] = useState(""); // নতুন এন্ট্রির সময় ক্লায়েন্ট খোঁজার জন্য
   const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
@@ -25,6 +28,7 @@ export default function MoneyReceiptPage() {
 
   const logoUrl = "/images/logo.png"; 
 
+  // === ১. অথেনটিকেশন ও ডাটা লোড ===
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     if (user.username !== "AC-Minhaj-402") {
@@ -45,9 +49,10 @@ export default function MoneyReceiptPage() {
     setLoading(false);
   };
 
-  const handleSearch = (e: any) => {
+  // === ২. হ্যান্ডলার ফাংশন ===
+  const handleClientSearch = (e: any) => {
     const term = e.target.value.toLowerCase();
-    setSearchTerm(term);
+    setClientSearchTerm(term);
     setShowDropdown(true);
     const filtered = passports.filter(p => 
         p.name?.toLowerCase().includes(term) || 
@@ -59,7 +64,7 @@ export default function MoneyReceiptPage() {
 
   const selectPassport = (passport: any) => {
     setSelectedPassportInfo(passport);
-    setSearchTerm(`${passport.passport_no} - ${passport.name}`);
+    setClientSearchTerm(`${passport.passport_no} - ${passport.name}`);
     setShowDropdown(false);
   };
 
@@ -95,85 +100,311 @@ export default function MoneyReceiptPage() {
         const newPaidTotal = parseFloat(selectedPassportInfo.paid || "0") + amountPaid;
         const newDueTotal = parseFloat(selectedPassportInfo.amount || "0") - newPaidTotal;
         await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
+        
         fetchInitialData();
         setIsModalOpen(false);
         setFormData({ date: "", paymentMethod: "Cash", amount: "", note: "" });
-        setSearchTerm(""); setSelectedPassportInfo(null);
+        setClientSearchTerm(""); setSelectedPassportInfo(null);
     }
+  };
+
+  // লিস্ট ফিল্টারিং
+  const filteredReceipts = receipts.filter(item => 
+    item.voucher_no.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
+    item.passport_name.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
+    item.passport_no.toLowerCase().includes(listSearchTerm.toLowerCase())
+  );
+
+  // টাকা কথায় লেখার ফাংশন (Optional helper)
+  const numberToWords = (amount: number) => {
+    return amount ? `${amount} Taka Only` : "";
   };
 
   if (!isAuthorized) return null;
 
   return (
-    <div className="w-full flex flex-col min-h-screen">
-      <div className="bg-white p-4 rounded shadow-sm border mb-6 flex justify-between items-center print:hidden">
-        <h1 className="text-xl font-bold">Money Receipt List</h1>
-        <button onClick={() => setIsModalOpen(true)} className="bg-blue-600 text-white px-4 py-2 rounded font-bold">+ Add Payment</button>
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans print:bg-white">
+      
+      {/* Header Section (Hidden in Print) */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4 print:hidden">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="w-full md:w-auto">
+                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Accounts Department</p>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
+                    Money Receipts <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs align-middle ml-1">{receipts.length}</span>
+                </h1>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
+                <div className="relative w-full sm:w-64">
+                    <span className="absolute left-3 top-2.5 text-gray-400">🔍</span>
+                    <input 
+                        type="text" 
+                        value={listSearchTerm}
+                        onChange={(e) => setListSearchTerm(e.target.value)}
+                        placeholder="Search Voucher, Name..." 
+                        className="w-full border bg-gray-50 pl-10 pr-4 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-green-500 transition" 
+                    />
+                </div>
+                <button onClick={() => setIsModalOpen(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 text-sm whitespace-nowrap">
+                    <span>💰</span> Receive Payment
+                </button>
+            </div>
+        </div>
       </div>
 
-      <div className="bg-white rounded shadow overflow-x-auto print:hidden">
-        <table className="w-full text-sm text-left">
-            <thead className="bg-gray-50 uppercase font-bold text-xs border-b">
-                <tr><th className="p-4">SL</th><th className="p-4">Date</th><th className="p-4">Voucher</th><th className="p-4">Client Name</th><th className="p-4 pr-4 text-right">Amount</th></tr>
-            </thead>
-            <tbody>
-                {receipts.map((item, index) => (
-                    <tr key={item.id} className="border-b hover:bg-gray-50">
-                        <td className="p-4">{index + 1}</td>
-                        <td className="p-4">{item.date}</td>
-                        <td className="p-4 font-bold text-blue-600 cursor-pointer" onClick={() => setPrintReceipt(item)}>{item.voucher_no}</td>
-                        <td className="p-4 uppercase font-bold">{item.passport_name}</td>
-                        <td className="p-4 text-right font-bold text-green-600">{item.amount}</td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-      </div>
+      <div className="max-w-7xl mx-auto w-full px-4 print:hidden">
+        
+        {/* Loading State */}
+        {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading Financial Data...</div>}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm print:hidden">
-            <div className="bg-white w-full max-w-lg rounded-xl shadow-2xl p-6">
-                <h2 className="text-lg font-bold mb-4">Add Payment</h2>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <input type="text" value={searchTerm} onChange={handleSearch} className="w-full border p-2 rounded" placeholder="Search Client..." />
-                    {showDropdown && (
-                        <div className="border rounded bg-white max-h-32 overflow-y-auto">
-                            {filteredPassports.map(p => <div key={p.id} onClick={() => selectPassport(p)} className="p-2 hover:bg-gray-50 cursor-pointer border-b text-xs">{p.passport_no} - {p.name}</div>)}
+        {/* === Desktop Table View === */}
+        {!loading && (
+            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
+                        <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase">
+                            <tr>
+                                <th className="px-6 py-4 w-10 text-center">SL</th>
+                                <th className="px-6 py-4">Voucher No</th>
+                                <th className="px-6 py-4">Date</th>
+                                <th className="px-6 py-4">Client Name</th>
+                                <th className="px-6 py-4 text-center">Method</th>
+                                <th className="px-6 py-4 text-right">Amount</th>
+                                <th className="px-6 py-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {filteredReceipts.map((item, index) => (
+                                <tr key={item.id} className="hover:bg-blue-50 transition group">
+                                    <td className="px-6 py-4 font-bold text-center text-gray-400">{index + 1}</td>
+                                    <td className="px-6 py-4 font-mono font-bold text-blue-600 cursor-pointer" onClick={() => setPrintReceipt(item)}>
+                                        {item.voucher_no}
+                                    </td>
+                                    <td className="px-6 py-4 text-xs text-gray-500 font-bold">{item.date}</td>
+                                    <td className="px-6 py-4">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-gray-900 uppercase">{item.passport_name}</span>
+                                            <span className="font-mono text-xs text-gray-400">{item.passport_no}</span>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 text-center">
+                                        <span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold text-gray-600">{item.method}</span>
+                                    </td>
+                                    <td className="px-6 py-4 text-right font-bold text-green-600 text-base">
+                                        {item.amount.toLocaleString()} ৳
+                                    </td>
+                                    <td className="px-6 py-4 text-center">
+                                        <button onClick={() => setPrintReceipt(item)} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition shadow-sm" title="Print Receipt">
+                                            🖨️
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        )}
+
+        {/* === Mobile Card View === */}
+        <div className="md:hidden flex flex-col gap-4 mb-20">
+            {filteredReceipts.map((item) => (
+                <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
+                    <div className="flex justify-between items-start mb-3 border-b pb-2">
+                        <div>
+                            <span className="text-[10px] text-gray-400 font-bold uppercase block mb-1">Voucher: {item.voucher_no}</span>
+                            <h3 className="font-bold text-gray-800 uppercase">{item.passport_name}</h3>
                         </div>
-                    )}
-                    <div className="grid grid-cols-2 gap-4">
-                        <input type="date" required value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} className="border p-2 rounded"/>
-                        <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="border p-2 rounded"><option>Cash</option><option>Bank</option></select>
+                        <span className="bg-green-100 text-green-700 px-3 py-1 rounded-lg text-sm font-bold">{item.amount} ৳</span>
                     </div>
-                    <input type="number" required value={formData.amount} onChange={(e) => setFormData({...formData, amount: e.target.value})} className="border w-full p-2 rounded" placeholder="Amount (BDT)"/>
-                    <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded font-bold">Save Receipt</button>
-                    <button type="button" onClick={() => setIsModalOpen(false)} className="w-full text-gray-500">Cancel</button>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs text-gray-600 mb-4">
+                        <div>
+                            <p className="text-gray-400 text-[10px] uppercase font-bold">Passport</p>
+                            <p className="font-mono font-bold">{item.passport_no}</p>
+                        </div>
+                        <div className="text-right">
+                            <p className="text-gray-400 text-[10px] uppercase font-bold">Date</p>
+                            <p className="font-bold">{item.date}</p>
+                        </div>
+                    </div>
+
+                    <button onClick={() => setPrintReceipt(item)} className="w-full bg-blue-50 text-blue-600 py-3 rounded-xl font-bold text-sm hover:bg-blue-100 transition flex items-center justify-center gap-2">
+                        🖨️ View & Print Receipt
+                    </button>
+                </div>
+            ))}
+        </div>
+      </div>
+
+      {/* === Add Payment Modal === */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm print:hidden">
+            <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
+                <div className="bg-[#0f172a] p-5 text-white flex justify-between items-center">
+                    <span className="font-bold uppercase tracking-wide">Add New Payment</span>
+                    <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition">✕</button>
+                </div>
+                
+                <form onSubmit={handleSubmit} className="p-6 space-y-5 bg-gray-50">
+                    <div className="relative">
+                        <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Search Client</label>
+                        <input type="text" value={clientSearchTerm} onChange={handleClientSearch} className="w-full border p-3 rounded-lg outline-none focus:ring-2 ring-blue-500 bg-white" placeholder="Type Passport or Name..." />
+                        {showDropdown && (
+                            <div className="absolute w-full border rounded-lg bg-white max-h-40 overflow-y-auto shadow-xl z-10 mt-1">
+                                {filteredPassports.map(p => (
+                                    <div key={p.id} onClick={() => selectPassport(p)} className="p-3 hover:bg-blue-50 cursor-pointer border-b last:border-0 text-sm flex justify-between">
+                                        <span className="font-bold text-gray-700">{p.passport_no}</span>
+                                        <span className="text-gray-500 uppercase text-xs">{p.name}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Date</label>
+                            <input type="date" required value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} className="w-full border p-3 rounded-lg outline-none focus:ring-2 ring-blue-500 bg-white text-sm"/>
+                        </div>
+                        <div>
+                            <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Method</label>
+                            <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full border p-3 rounded-lg outline-none bg-white text-sm">
+                                <option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Bkash/Nagad</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Amount (BDT)</label>
+                        <input type="number" required value={formData.amount} onChange={(e) => setFormData({...formData, amount: e.target.value})} className="w-full border p-3 rounded-lg outline-none focus:ring-2 ring-green-500 text-lg font-bold text-green-600" placeholder="0.00"/>
+                    </div>
+
+                    <div>
+                        <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Attachment (Optional)</label>
+                        <input type="file" onChange={handleFileChange} className="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+                    </div>
+
+                    <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold shadow-lg hover:bg-blue-700 transition uppercase tracking-wide text-sm">
+                        Confirm Payment
+                    </button>
                 </form>
             </div>
         </div>
       )}
 
+      {/* === Professional Printable Money Receipt === */}
       {printReceipt && (
-        <div className="fixed inset-0 z-[100] bg-white flex flex-col p-10 overflow-auto">
-            <div className="flex justify-between mb-10 print:hidden">
-                <button onClick={() => setPrintReceipt(null)} className="bg-gray-200 px-4 py-2 rounded font-bold">Close</button>
-                <button onClick={() => window.print()} className="bg-blue-600 text-white px-6 py-2 rounded font-bold">Print Receipt</button>
-            </div>
-            <div className="max-w-3xl mx-auto border p-10 w-full">
-                <div className="flex justify-between border-b pb-6 mb-6">
-                    <div><Image src={logoUrl} alt="Logo" width={150} height={60} /><p className="text-xs text-gray-500 mt-2">Ka-09, Kuratoli, Khilkhet, Dhaka</p></div>
-                    <div className="text-right uppercase"><h1 className="text-xl font-bold text-blue-900">Money Receipt</h1><p className="text-xs">Voucher: {printReceipt.voucher_no}</p></div>
+        <div className="fixed inset-0 z-[100] bg-gray-100 flex justify-center items-start overflow-auto py-10 print:p-0 print:bg-white print:fixed print:inset-0">
+            <div className="w-full max-w-4xl bg-white p-10 shadow-2xl print:shadow-none print:w-full print:max-w-none relative">
+                
+                {/* Print Control Buttons (Hidden on Print) */}
+                <div className="absolute top-4 right-4 flex gap-2 print:hidden">
+                    <button onClick={() => window.print()} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 transition">🖨️ Print</button>
+                    <button onClick={() => setPrintReceipt(null)} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-bold hover:bg-gray-300 transition">✕ Close</button>
                 </div>
-                <div className="mb-10 text-sm"><p className="text-gray-400 font-bold">Received From:</p><h2 className="text-lg font-bold uppercase">{printReceipt.passport_name}</h2><p>Passport: {printReceipt.passport_no}</p></div>
-                <table className="w-full border mb-10 text-sm">
-                    <thead><tr className="bg-gray-50 font-bold border-b"><th className="p-3 text-left">Description</th><th className="p-3 text-right">Amount (BDT)</th></tr></thead>
-                    {/* এখানে 'item' এর বদলে 'printReceipt' ব্যবহার করে এরর ফিক্স করা হয়েছে */}
-                    <tbody><tr><td className="p-3">Payment via {printReceipt.method || 'Cash'} {printReceipt.note && `(${printReceipt.note})`}</td><td className="p-3 text-right font-bold">{printReceipt.amount}</td></tr></tbody>
-                </table>
-                <div className="flex justify-between mt-20 text-xs border-t pt-4 font-bold text-gray-400"><p>Applicant Signature</p><p>Authorized Signature</p></div>
+
+                {/* Receipt Content */}
+                <div className="border-4 border-double border-gray-300 p-8 h-full">
+                    
+                    {/* Header */}
+                    <div className="flex justify-between items-start border-b-2 border-gray-800 pb-6 mb-8">
+                        <div className="flex items-center gap-4">
+                             {/* Logo handling: using text if image fails or for simplicity */}
+                             <div className="w-16 h-16 bg-blue-900 rounded-full flex items-center justify-center text-white font-bold text-2xl">AI</div>
+                             <div>
+                                <h1 className="text-3xl font-extrabold text-blue-900 tracking-tight">AL ISLAH INTERNATIONAL</h1>
+                                <p className="text-sm text-gray-600">RL-1628 | Your Trusted Partner</p>
+                                <p className="text-xs text-gray-500 mt-1">Ka-09, Kuratoli, Khilkhet, Dhaka-1229</p>
+                             </div>
+                        </div>
+                        <div className="text-right">
+                            <h2 className="text-2xl font-bold text-gray-800 uppercase bg-gray-100 px-4 py-1 inline-block rounded">Money Receipt</h2>
+                            <p className="font-mono text-red-600 font-bold mt-2 text-lg">{printReceipt.voucher_no}</p>
+                        </div>
+                    </div>
+
+                    {/* Info Grid */}
+                    <div className="flex justify-between items-end mb-8 text-sm">
+                        <div className="w-2/3 space-y-3">
+                            <div className="flex">
+                                <span className="w-32 font-bold text-gray-500 uppercase">Received From:</span>
+                                <span className="font-bold text-gray-800 text-lg uppercase border-b-2 border-gray-300 w-full">{printReceipt.passport_name}</span>
+                            </div>
+                             <div className="flex">
+                                <span className="w-32 font-bold text-gray-500 uppercase">Passport No:</span>
+                                <span className="font-mono font-bold text-gray-800 border-b border-gray-300 w-full">{printReceipt.passport_no}</span>
+                            </div>
+                             <div className="flex">
+                                <span className="w-32 font-bold text-gray-500 uppercase">Payment Mode:</span>
+                                <span className="font-bold text-gray-800 border-b border-gray-300 w-full">{printReceipt.method || 'Cash'}</span>
+                            </div>
+                        </div>
+                        <div className="text-right">
+                             <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                                <p className="text-gray-500 text-xs font-bold uppercase mb-1">Receipt Date</p>
+                                <p className="font-bold text-gray-800 text-lg">{printReceipt.date}</p>
+                             </div>
+                        </div>
+                    </div>
+
+                    {/* Amount Table */}
+                    <table className="w-full mb-8 border border-gray-200">
+                        <thead>
+                            <tr className="bg-gray-100 text-gray-700 uppercase text-xs border-b border-gray-200">
+                                <th className="py-3 px-4 text-left border-r">Description / Note</th>
+                                <th className="py-3 px-4 text-right w-40">Amount (BDT)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td className="py-8 px-4 border-r align-top text-gray-700">
+                                    <p className="font-bold mb-1">Service Charge / Processing Fee</p>
+                                    <p className="text-sm text-gray-500">{printReceipt.note || "Payment received for visa processing."}</p>
+                                </td>
+                                <td className="py-8 px-4 text-right align-top font-bold text-xl text-gray-800">
+                                    {printReceipt.amount.toLocaleString()} /-
+                                </td>
+                            </tr>
+                            <tr className="border-t border-gray-200 bg-gray-50">
+                                <td className="py-3 px-4 text-right font-bold uppercase text-xs text-gray-500">Total Received:</td>
+                                <td className="py-3 px-4 text-right font-bold text-lg text-blue-900">{printReceipt.amount.toLocaleString()} /-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    {/* In Words */}
+                    <div className="mb-16">
+                        <span className="font-bold text-gray-500 uppercase text-xs mr-2">In Words:</span>
+                        <span className="italic font-bold text-gray-800 border-b border-gray-400 px-2">
+                             {numberToWords(printReceipt.amount)}
+                        </span>
+                    </div>
+
+                    {/* Signatures */}
+                    <div className="flex justify-between items-end text-xs uppercase font-bold text-gray-400 mt-auto">
+                        <div className="text-center">
+                            <div className="w-40 border-b border-dashed border-gray-400 mb-2"></div>
+                            <p>Depositor Signature</p>
+                        </div>
+                        <div className="text-center">
+                             {/* Optional: Add an image tag for digital signature here */}
+                            <div className="w-40 border-b border-dashed border-gray-400 mb-2"></div>
+                            <p>Authorized Signature</p>
+                        </div>
+                    </div>
+
+                    {/* Footer Warning */}
+                    <div className="mt-8 text-center text-[10px] text-gray-400 border-t pt-2">
+                        This is a computer-generated receipt. Errors & Omissions Expected.
+                    </div>
+
+                </div>
             </div>
         </div>
       )}
+
     </div>
   );
 }

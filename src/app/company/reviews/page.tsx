@@ -5,8 +5,7 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 
 export default function ReviewsPage() {
-  // === ১৫টি ভিডিও রিভিও ডাটাবেস ===
-  // আপনি পরে আসল ভিডিও আইডিগুলো বসিয়ে নেবেন
+  // === ১৫টি ভিডিও রিভিও ডাটাবেস (আপনার দেওয়া ডাটা) ===
   const videoReviews = [
     { id: 1, name: "Rahim Uddin", role: "Construction in Saudi Arabia", videoId: "LXb3EKWsInQ", feedback: "Al Islah helped me get my visa in just 2 months." },
     { id: 2, name: "Karim Sheikh", role: "Driver in Dubai", videoId: "ScMzIvxBSi4", feedback: "Very transparent process. No hidden charges." },
@@ -26,50 +25,69 @@ export default function ReviewsPage() {
   ];
 
   return (
-    <main className="bg-white min-h-screen font-sans">
+    <main className="bg-slate-50 min-h-screen font-sans text-slate-800">
       <Navbar />
       
       {/* === Hero Section === */}
-      <section className="text-center py-20 px-6 bg-blue-50">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-          Success Stories & Video Reviews
-        </h1>
-        <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-          See what our happy clients say about our visa processing and recruitment services. Real people, real stories.
-        </p>
+      <section className="relative text-center py-24 px-6 overflow-hidden">
+        {/* Background Decor */}
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+            <div className="absolute top-20 right-10 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
+            <div className="absolute bottom-20 left-10 w-80 h-80 bg-green-100 rounded-full blur-3xl opacity-40"></div>
+        </div>
+
+        <div className="relative z-10 max-w-4xl mx-auto">
+            <span className="bg-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-6 inline-block shadow-sm">
+                Client Testimonials
+            </span>
+            <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
+              Success Stories & <br/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Video Reviews</span>
+            </h1>
+            <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
+              See what our happy clients say about our visa processing and recruitment services. Real people, real stories.
+            </p>
+        </div>
       </section>
 
-      {/* === Video Gallery Section (Grid 3 Columns) === */}
-      <section className="max-w-7xl mx-auto px-6 py-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+      {/* === Video Gallery Section === */}
+      <section className="max-w-7xl mx-auto px-6 pb-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {videoReviews.map((review) => (
-            <div key={review.id} className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-2xl transition duration-300 flex flex-col h-full">
+            <div key={review.id} className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 flex flex-col group h-full">
               
               {/* Video Frame */}
-              <div className="relative w-full h-56 bg-black">
+              <div className="relative w-full h-56 bg-black group-hover:opacity-95 transition">
                 <iframe 
                   className="w-full h-full"
                   src={`https://www.youtube.com/embed/${review.videoId}`}
                   title={review.name}
-                  frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
+                  loading="lazy"
                 ></iframe>
               </div>
 
               {/* Client Info */}
               <div className="p-6 flex-grow flex flex-col justify-between">
-                <div>
-                    <div className="flex items-center gap-1 mb-2 text-yellow-500 text-sm">
-                        ★★★★★
+                <div className="mb-4">
+                    <div className="flex items-center gap-1 mb-3">
+                        {[...Array(5)].map((_, i) => (
+                            <svg key={i} className="w-4 h-4 text-yellow-400 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        ))}
                     </div>
-                    <p className="text-gray-600 italic mb-4 text-sm leading-relaxed">
+                    <p className="text-slate-600 italic text-sm leading-relaxed relative pl-3 border-l-4 border-blue-200">
                         "{review.feedback}"
                     </p>
                 </div>
-                <div className="border-t border-gray-100 pt-4 mt-auto">
-                    <h3 className="font-bold text-gray-900 text-lg">{review.name}</h3>
-                    <p className="text-blue-600 text-sm font-medium">{review.role}</p>
+                
+                <div className="border-t border-slate-100 pt-4 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
+                        {review.name.charAt(0)}
+                    </div>
+                    <div>
+                        <h3 className="font-bold text-slate-800 text-base">{review.name}</h3>
+                        <p className="text-blue-600 text-xs font-bold uppercase tracking-wide">{review.role}</p>
+                    </div>
                 </div>
               </div>
 
@@ -78,39 +96,40 @@ export default function ReviewsPage() {
         </div>
       </section>
 
-      {/* === Why Trust Us? (White Background) === */}
-      <section className="bg-white text-gray-900 py-20 px-6 text-center border-t border-gray-100">
-        <h2 className="text-3xl font-bold mb-12">Why Trust Us?</h2>
-        <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
+      {/* === Why Trust Us? === */}
+      <section className="bg-white py-24 px-6 border-t border-slate-100">
+        <div className="max-w-6xl mx-auto text-center">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-16">Why People Trust Us?</h2>
             
-            {/* Card 1 */}
-            <div className="p-8 border border-gray-200 rounded-2xl hover:shadow-lg transition bg-gray-50">
-                <div className="text-5xl mb-4">📜</div>
-                <div className="font-bold text-xl mb-1">Govt. Approved</div>
-                <div className="text-sm text-gray-500">RL-1628 License</div>
-            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+                {/* Card 1 */}
+                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-blue-50 hover:border-blue-100 transition duration-300 group">
+                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">📜</div>
+                    <div className="font-bold text-slate-800 text-lg mb-1">Govt. Approved</div>
+                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">RL-1628 License</div>
+                </div>
 
-            {/* Card 2 */}
-            <div className="p-8 border border-gray-200 rounded-2xl hover:shadow-lg transition bg-gray-50">
-                <div className="text-5xl mb-4">✈️</div>
-                <div className="font-bold text-xl mb-1">100% Success</div>
-                <div className="text-sm text-gray-500">Visa Processing</div>
-            </div>
+                {/* Card 2 */}
+                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-green-50 hover:border-green-100 transition duration-300 group">
+                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">✈️</div>
+                    <div className="font-bold text-slate-800 text-lg mb-1">100% Success</div>
+                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Visa Processing</div>
+                </div>
 
-            {/* Card 3 */}
-            <div className="p-8 border border-gray-200 rounded-2xl hover:shadow-lg transition bg-gray-50">
-                <div className="text-5xl mb-4">🤝</div>
-                <div className="font-bold text-xl mb-1">No Hidden Cost</div>
-                <div className="text-sm text-gray-500">Transparent Deal</div>
-            </div>
+                {/* Card 3 */}
+                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-purple-50 hover:border-purple-100 transition duration-300 group">
+                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">🤝</div>
+                    <div className="font-bold text-slate-800 text-lg mb-1">No Hidden Cost</div>
+                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Transparent Deal</div>
+                </div>
 
-            {/* Card 4 */}
-            <div className="p-8 border border-gray-200 rounded-2xl hover:shadow-lg transition bg-gray-50">
-                <div className="text-5xl mb-4">🕒</div>
-                <div className="font-bold text-xl mb-1">Fast Processing</div>
-                <div className="text-sm text-gray-500">On-time Flight</div>
+                {/* Card 4 */}
+                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-orange-50 hover:border-orange-100 transition duration-300 group">
+                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">🕒</div>
+                    <div className="font-bold text-slate-800 text-lg mb-1">Fast Processing</div>
+                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">On-time Flight</div>
+                </div>
             </div>
-
         </div>
       </section>
 

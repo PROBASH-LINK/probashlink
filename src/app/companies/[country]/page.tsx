@@ -5,9 +5,9 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { supabase } from "@/lib/supabase"; // ইম্পোর্ট নিশ্চিত করা হয়েছে
+import { supabase } from "@/lib/supabase"; 
 
-// === ডাটাবেস: দেশ অনুযায়ী কোম্পানিগুলোর তালিকা ===
+// === ডাটাবেস: দেশ অনুযায়ী কোম্পানিগুলোর তালিকা (আপনার দেওয়া ডাটা অপরিবর্তিত) ===
 const countryData: any = {
   // 1. Saudi Arabia
   "saudi-arabia": {
@@ -203,7 +203,7 @@ const countryData: any = {
     ]
   },
   
-  // === DEFAULT DATA (এরর ফিক্সের জন্য জরুরি) ===
+  // === DEFAULT DATA ===
   "default": {
     name: "Global Partners",
     flag: "🌍",
@@ -223,7 +223,6 @@ export default function CompanyListPage() {
   // === সেফলি ডাটা লোড করা ===
   let data = countryData[slug];
 
-  // যদি স্ল্যাগ অনুযায়ী ডাটা না পাওয়া যায়, তবে ডিফল্ট ডাটা ব্যবহার করা হবে
   if (!data) {
     data = { ...countryData["default"] };
     if (slug) {
@@ -246,8 +245,6 @@ export default function CompanyListPage() {
     setSelectedCompany(null);
     setShowApplyForm(false);
   };
-
-  // src/app/companies/[country]/page.tsx এঁর handleFormSubmit ফাংশনটি রিপ্লেস করুন
 
   const handleFormSubmit = async (e: any) => {
     e.preventDefault();
@@ -275,53 +272,64 @@ export default function CompanyListPage() {
   };
 
   return (
-    <main className="bg-white min-h-screen relative">
+    <main className="bg-slate-50 min-h-screen relative font-sans text-slate-800">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-blue-50 py-20 px-6 text-center">
-        <div className="text-6xl mb-4">{data.flag}</div>
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-          Top Employers in {data.name}
+      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 py-24 px-6 text-center border-b border-slate-200">
+        <div className="text-7xl mb-6 animate-bounce inline-block">{data.flag}</div>
+        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6">
+          Top Employers in <span className="text-blue-600">{data.name}</span>
         </h1>
-        <p className="text-xl text-gray-500 max-w-2xl mx-auto">
+        <p className="text-lg md:text-xl text-slate-500 max-w-3xl mx-auto leading-relaxed">
           {data.description}
         </p>
       </section>
 
       {/* Companies Grid */}
-      <section className="max-w-6xl mx-auto px-6 py-20">
-        <div className="text-sm text-gray-400 font-bold uppercase mb-6 tracking-wider">
-            Displaying {data.companies.length} Companies
+      <section className="max-w-7xl mx-auto px-6 py-20">
+        <div className="flex items-center justify-between mb-8 border-b border-slate-200 pb-4">
+            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+                Partner Network
+            </p>
+            <span className="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">
+                {data.companies.length} Companies Listed
+            </span>
         </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {data.companies.map((company: any, index: number) => (
-            <div key={index} className="bg-white border border-gray-100 p-8 rounded-xl hover:shadow-xl transition group hover:border-blue-200">
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center text-2xl group-hover:bg-blue-100 transition">
-                  🏢
-                </div>
-                <span className="text-xs font-bold bg-green-50 text-green-700 px-3 py-1 rounded-full border border-green-100 uppercase tracking-wide">
-                  Hiring
-                </span>
-              </div>
+            <div key={index} className="bg-white border border-slate-100 p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between h-full">
               
-              <h3 className="text-xl font-bold text-gray-900 mb-2">{company.name}</h3>
-              <div className="space-y-2">
-                <p className="text-sm text-gray-500 flex items-center gap-2">
-                    <span className="text-gray-400">Industry:</span> {company.industry}
-                </p>
-                <div className="border-t border-gray-50 pt-3 mt-3">
-                    <p className="text-xs text-gray-400 font-bold uppercase mb-1 tracking-wider">Most Common Role</p>
-                    <p className="font-semibold text-blue-600">{company.role}</p>
-                </div>
+              <div>
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-14 h-14 bg-slate-50 rounded-xl flex items-center justify-center text-3xl group-hover:bg-blue-50 transition border border-slate-100">
+                      🏢
+                    </div>
+                    <span className="flex items-center gap-1.5 text-[10px] font-bold bg-green-50 text-green-600 px-3 py-1.5 rounded-full border border-green-100 uppercase tracking-wide">
+                      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Hiring
+                    </span>
+                  </div>
+                  
+                  <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-blue-600 transition">{company.name}</h3>
+                  
+                  <div className="space-y-3 mb-6">
+                    <div className="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 p-2 rounded-lg">
+                        <span className="text-lg">🏭</span>
+                        <span className="font-medium">{company.industry}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 p-2 rounded-lg">
+                        <span className="text-lg">👷</span>
+                        <span className="font-medium">{company.role}</span>
+                    </div>
+                  </div>
               </div>
 
               <button 
                 onClick={() => handleCheckEligibility(company)}
-                className="w-full mt-6 bg-gray-900 text-white py-2.5 rounded-lg font-bold hover:bg-blue-600 transition shadow-md"
+                className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold text-sm hover:bg-blue-600 transition shadow-lg active:scale-95 flex items-center justify-center gap-2"
               >
-                Check Eligibility
+                Apply for Jobs 🚀
               </button>
             </div>
           ))}
@@ -330,52 +338,54 @@ export default function CompanyListPage() {
 
       {/* === MODAL FORM === */}
       {selectedCompany && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-lg rounded-2xl p-0 relative shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden relative animate-in zoom-in-95 duration-300">
             
-            <button onClick={handleClosePopup} className="absolute top-4 right-4 z-10 text-gray-500 hover:text-red-600 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center transition">✕</button>
+            <button onClick={handleClosePopup} className="absolute top-4 right-4 z-20 text-slate-400 hover:text-red-500 bg-white/50 hover:bg-red-50 rounded-full w-8 h-8 flex items-center justify-center transition">✕</button>
 
             {!showApplyForm ? (
-                <div className="p-8 text-center">
-                    <div className="w-20 h-20 bg-blue-50 rounded-full mx-auto flex items-center justify-center mb-4 border-4 border-blue-100 text-4xl shadow-inner">
+                <div className="p-10 text-center">
+                    <div className="w-20 h-20 bg-blue-50 rounded-full mx-auto flex items-center justify-center mb-6 border-4 border-white shadow-lg text-4xl">
                         <span className="font-bold text-blue-600">{selectedCompany.name.charAt(0)}</span>
                     </div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-1">{selectedCompany.name}</h2>
-                    <p className="text-sm text-gray-500 mb-6">{selectedCompany.industry}</p>
-                    <div className="bg-green-50 border border-green-100 rounded-xl p-4 mb-6">
+                    <h2 className="text-2xl font-bold text-slate-900 mb-2">{selectedCompany.name}</h2>
+                    <p className="text-sm text-slate-500 mb-8 uppercase tracking-wide font-bold">{selectedCompany.industry}</p>
+                    
+                    <div className="bg-green-50 border border-green-100 rounded-xl p-5 mb-8">
                         <p className="text-green-800 font-medium">
-                        We are hiring <span className="font-extrabold text-2xl">{hiringCount}</span> people for this role.
+                            Currently Hiring: <span className="font-black text-2xl ml-1">{hiringCount}</span> Roles
                         </p>
-                        <p className="text-xs text-green-600 mt-1">Role: {selectedCompany.role}</p>
+                        <p className="text-xs text-green-600 mt-1 uppercase font-bold tracking-wider">Position: {selectedCompany.role}</p>
                     </div>
-                    <div className="flex gap-3 mt-6">
-                        <button onClick={handleClosePopup} className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-bold">Close</button>
-                        <button onClick={() => setShowApplyForm(true)} className="flex-1 bg-[#0091ff] text-white py-3 rounded-xl font-bold hover:bg-blue-600 shadow-lg">Apply Now</button>
+                    
+                    <div className="flex gap-3">
+                        <button onClick={handleClosePopup} className="flex-1 bg-slate-100 text-slate-600 py-3.5 rounded-xl font-bold hover:bg-slate-200 transition">Cancel</button>
+                        <button onClick={() => setShowApplyForm(true)} className="flex-1 bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 shadow-lg transition transform active:scale-95">Proceed to Apply</button>
                     </div>
                 </div>
             ) : (
-                <div className="p-0">
+                <div className="flex flex-col h-full">
                     <div className="bg-blue-600 p-6 text-white text-center">
-                        <h2 className="text-xl font-bold">Apply for {selectedCompany.name}</h2>
-                        <p className="text-sm opacity-90">Fill the form to request a call</p>
+                        <h2 className="text-lg font-bold">Apply for {selectedCompany.name}</h2>
+                        <p className="text-xs opacity-80 uppercase tracking-widest mt-1">Quick Application Form</p>
                     </div>
-                    <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Full Name</label>
-                            <input required name="name" type="text" className="w-full px-4 py-2 border rounded-lg outline-none text-sm" placeholder="Your Name" />
+                    <form onSubmit={handleFormSubmit} className="p-8 space-y-5">
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                            <input required name="name" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="e.g. Md. Rahim" />
                         </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Mobile Number</label>
-                            <input required name="mobile" type="tel" className="w-full px-4 py-2 border rounded-lg outline-none text-sm" placeholder="01xxxxxxxxx" />
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Mobile Number</label>
+                            <input required name="mobile" type="tel" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium font-mono" placeholder="017XXXXXXXX" />
                         </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Address</label>
-                            <input required name="address" type="text" className="w-full px-4 py-2 border rounded-lg outline-none text-sm" placeholder="District / Thana" />
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Current Location</label>
+                            <input required name="address" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="District / Thana" />
                         </div>
                         
-                        <div className="flex gap-3 pt-2">
-                            <button type="button" onClick={() => setShowApplyForm(false)} className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-lg font-bold">Back</button>
-                            <button type="submit" className="flex-1 bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 shadow-lg">Submit Request</button>
+                        <div className="flex gap-3 pt-4">
+                            <button type="button" onClick={() => setShowApplyForm(false)} className="flex-1 bg-slate-100 text-slate-600 py-3.5 rounded-xl font-bold hover:bg-slate-200 transition">Back</button>
+                            <button type="submit" className="flex-1 bg-green-600 text-white py-3.5 rounded-xl font-bold hover:bg-green-700 shadow-lg transition transform active:scale-95">Submit Request</button>
                         </div>
                     </form>
                 </div>

@@ -7,14 +7,15 @@ import Testimonials from "@/components/Testimonials";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
-// === ডাটাবেস: ১৪টি দেশের আলাদা আলাদা কাজের তালিকা ===
+// === ডাটাবেস: ১৪টি দেশের আলাদা আলাদা কাজের তালিকা (অপরিবর্তিত) ===
 const countryJobData: any = {
   // 1. Saudi Arabia
   "saudi-arabia": {
     name: "Saudi Arabia",
     flag: "🇸🇦",
     description: "We provide guaranteed visa processing and job placement for various sectors in Saudi Arabia.",
-    bgColor: "bg-green-50",
+    bgColor: "bg-emerald-50",
+    accentColor: "text-emerald-600",
     jobs: [
       { title: "Food Delivery Bike", icon: "🏍️", color: "text-red-600", slug: "food-delivery-bike" },
       { title: "Food Delivery Car", icon: "🚗", color: "text-blue-600", slug: "food-delivery-car" },
@@ -38,6 +39,7 @@ const countryJobData: any = {
     flag: "🇦🇪",
     description: "Leading hub for Construction, Real Estate, Tourism, and Security jobs.",
     bgColor: "bg-orange-50",
+    accentColor: "text-orange-600",
     jobs: [
       { title: "Food Delivery Bike", icon: "🏍️", color: "text-red-600", slug: "food-delivery-bike" },
       { title: "Security Guard", icon: "👮", color: "text-blue-800", slug: "security-guard" },
@@ -56,6 +58,7 @@ const countryJobData: any = {
     flag: "🇶🇦",
     description: "Opportunities in Hospitality, Stadium Maintenance, and Transport.",
     bgColor: "bg-purple-50",
+    accentColor: "text-purple-600",
     jobs: [
       { title: "Limo Car Driver", icon: "🚘", color: "text-purple-600", slug: "limo-driver" },
       { title: "Hospital Cleaner", icon: "🏥", color: "text-green-600", slug: "hospital-cleaner" },
@@ -73,6 +76,7 @@ const countryJobData: any = {
     flag: "🇴🇲",
     description: "Looking for Skilled Technicians, Shop Assistants, and Farm workers.",
     bgColor: "bg-red-50",
+    accentColor: "text-red-600",
     jobs: [
       { title: "Supermarket Helper", icon: "🛒", color: "text-green-600", slug: "supermarket-helper" },
       { title: "Fish Cutter", icon: "🐟", color: "text-blue-500", slug: "fish-cutter" },
@@ -89,6 +93,7 @@ const countryJobData: any = {
     flag: "🇰🇼",
     description: "High salary jobs in Oil sector, Restaurants, and Salons.",
     bgColor: "bg-green-50",
+    accentColor: "text-green-600",
     jobs: [
       { title: "Oil Field Labor", icon: "🛢️", color: "text-black", slug: "oil-field" },
       { title: "Restaurant Crew", icon: "🍔", color: "text-red-500", slug: "restaurant-crew" },
@@ -104,7 +109,8 @@ const countryJobData: any = {
     name: "Bahrain",
     flag: "🇧🇭",
     description: "Hiring for Aluminum Factory, Hotel, and Construction.",
-    bgColor: "bg-red-50",
+    bgColor: "bg-rose-50",
+    accentColor: "text-rose-600",
     jobs: [
       { title: "Aluminum Factory", icon: "🏭", color: "text-gray-600", slug: "aluminum-factory" },
       { title: "Hotel Cleaner", icon: "🧹", color: "text-teal-600", slug: "hotel-cleaner" },
@@ -120,6 +126,7 @@ const countryJobData: any = {
     flag: "🇲🇾",
     description: "Huge demand in Glove Factory, Plantation, and Electronics.",
     bgColor: "bg-blue-50",
+    accentColor: "text-blue-600",
     jobs: [
       { title: "Glove Factory", icon: "🧤", color: "text-blue-500", slug: "glove-factory" },
       { title: "Plantation (Palm Oil)", icon: "🌴", color: "text-green-700", slug: "plantation" },
@@ -136,6 +143,7 @@ const countryJobData: any = {
     flag: "🇸🇬",
     description: "Strictly regulated market for Shipyards and Construction.",
     bgColor: "bg-red-50",
+    accentColor: "text-red-600",
     jobs: [
       { title: "Shipyard Welder (3G/4G)", icon: "🔥", color: "text-orange-600", slug: "ship-welder" },
       { title: "Marine Fitter", icon: "🚢", color: "text-blue-700", slug: "marine-fitter" },
@@ -150,7 +158,8 @@ const countryJobData: any = {
     name: "South Korea",
     flag: "🇰🇷",
     description: "Government (EPS) opportunities in Manufacturing & Fishing.",
-    bgColor: "bg-blue-50",
+    bgColor: "bg-indigo-50",
+    accentColor: "text-indigo-600",
     jobs: [
       { title: "Manufacturing (EPS)", icon: "🏭", color: "text-gray-600", slug: "manufacturing-eps" },
       { title: "Agriculture / Farming", icon: "🌾", color: "text-green-600", slug: "farming-eps" },
@@ -164,7 +173,8 @@ const countryJobData: any = {
     name: "Maldives",
     flag: "🇲🇻",
     description: "Famous for Resort, Hotel, and Tourism jobs.",
-    bgColor: "bg-teal-50",
+    bgColor: "bg-cyan-50",
+    accentColor: "text-cyan-600",
     jobs: [
       { title: "Resort Room Boy", icon: "🛏️", color: "text-indigo-500", slug: "room-boy" },
       { title: "Resort Waiter", icon: "🍹", color: "text-orange-500", slug: "resort-waiter" },
@@ -179,7 +189,8 @@ const countryJobData: any = {
     name: "Brunei",
     flag: "🇧🇳",
     description: "Construction and Oil field services.",
-    bgColor: "bg-yellow-50",
+    bgColor: "bg-amber-50",
+    accentColor: "text-amber-600",
     jobs: [
       { title: "Oil Field Rigger", icon: "🏗️", color: "text-black", slug: "rigger" },
       { title: "Scaffolder", icon: "🪜", color: "text-gray-500", slug: "scaffolder-bn" },
@@ -193,7 +204,8 @@ const countryJobData: any = {
     name: "Italy",
     flag: "🇮🇹",
     description: "Seasonal Work Visas (Agri & Tourism).",
-    bgColor: "bg-green-50",
+    bgColor: "bg-lime-50",
+    accentColor: "text-lime-700",
     jobs: [
       { title: "Agriculture (Farm)", icon: "🍇", color: "text-green-600", slug: "agri-italy" },
       { title: "Shipyard Welder", icon: "🚢", color: "text-blue-700", slug: "shipyard-italy" },
@@ -208,6 +220,7 @@ const countryJobData: any = {
     flag: "🇷🇴",
     description: "Huge demand for Food Delivery Riders and Construction.",
     bgColor: "bg-blue-50",
+    accentColor: "text-blue-700",
     jobs: [
       { title: "Food Delivery (Bike)", icon: "🚴", color: "text-yellow-500", slug: "delivery-romania" },
       { title: "General Construction", icon: "🏗️", color: "text-orange-600", slug: "construction-ro" },
@@ -222,7 +235,8 @@ const countryJobData: any = {
     name: "Poland",
     flag: "🇵🇱",
     description: "Factory, Warehouse, and Meat Processing jobs.",
-    bgColor: "bg-red-50",
+    bgColor: "bg-rose-50",
+    accentColor: "text-rose-600",
     jobs: [
       { title: "Meat Processing", icon: "🔪", color: "text-red-600", slug: "meat-poland" },
       { title: "Fish Factory", icon: "🐟", color: "text-blue-500", slug: "fish-poland" },
@@ -238,6 +252,7 @@ const countryJobData: any = {
     flag: "🌏",
     description: "International job opportunities.",
     bgColor: "bg-gray-50",
+    accentColor: "text-blue-600",
     jobs: [
       { title: "General Worker", icon: "👷", color: "text-blue-600", slug: "general-worker" },
     ]
@@ -255,41 +270,67 @@ export default function VisaCountryPage() {
   }
 
   return (
-    <main className="bg-white min-h-screen">
+    <main className="bg-slate-50 min-h-screen font-sans text-slate-800">
       <Navbar />
       
       {/* Hero Section */}
-      <section className={`text-center py-20 px-6 ${data.bgColor}`}>
-        <div className="flex justify-center mb-4 text-6xl">{data.flag}</div>
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-          Work Opportunities in {data.name}
-        </h1>
-        <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-          {data.description}
-        </p>
+      <section className={`text-center py-20 px-6 ${data.bgColor} border-b border-slate-200 relative overflow-hidden`}>
+        {/* Background Decor */}
+        <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none" 
+             style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.05) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
+        </div>
+
+        <div className="relative z-10 max-w-4xl mx-auto">
+            <div className="flex justify-center mb-6">
+                <span className="text-7xl drop-shadow-md animate-bounce">{data.flag}</span>
+            </div>
+            <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
+              Jobs in <span className={`${data.accentColor}`}>{data.name}</span>
+            </h1>
+            <p className="text-slate-600 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+              {data.description}
+            </p>
+        </div>
       </section>
 
       {/* Job Cards Section */}
-      <section className="max-w-7xl mx-auto px-6 mb-20 mt-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <section className="max-w-7xl mx-auto px-6 mb-20 mt-16">
+        <div className="flex items-center justify-between mb-8 border-b border-slate-200 pb-4">
+            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+                Available Positions
+            </p>
+            <span className={`bg-white border border-slate-200 text-xs font-bold px-3 py-1 rounded-full ${data.accentColor}`}>
+                {data.jobs.length} Roles Found
+            </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
           {data.jobs.map((job: any, index: number) => (
             <Link 
               key={index} 
               href={`/services/details/${job.slug}`}
-              className="block h-full"
+              className="block h-full group"
             >
-              <div className="border border-gray-100 p-8 rounded-xl text-center hover:shadow-xl hover:border-green-100 transition bg-white h-full flex flex-col justify-between cursor-pointer group">
-                <div>
-                  <div className={`text-5xl mb-6 h-20 flex items-center justify-center transform group-hover:scale-110 transition duration-300`}>
+              <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:border-slate-200 transition-all duration-300 transform hover:-translate-y-2 h-full flex flex-col justify-between cursor-pointer relative overflow-hidden">
+                
+                {/* Decorative Blob */}
+                <div className={`absolute -top-10 -right-10 w-24 h-24 rounded-full opacity-10 transition-all group-hover:scale-150 ${job.color.replace('text-', 'bg-')}`}></div>
+
+                <div className="relative z-10 text-center">
+                  <div className="bg-slate-50 w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl mb-6 shadow-inner border border-slate-100 group-hover:bg-white group-hover:shadow-md transition">
                     {job.icon}
                   </div>
-                  <h3 className="font-bold text-gray-900 text-lg mb-2">{job.title}</h3>
-                  <p className="text-xs text-gray-400 mb-6 font-semibold">High Demand</p>
+                  <h3 className="font-bold text-slate-900 text-lg mb-2 group-hover:text-blue-600 transition">{job.title}</h3>
+                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider bg-slate-50 inline-block px-2 py-1 rounded">
+                    High Demand
+                  </p>
                 </div>
                 
-                <span className="text-green-600 text-sm font-bold flex items-center justify-center gap-1 group-hover:gap-2 transition-all">
-                  View Details <span>→</span>
-                </span>
+                <div className="mt-8 pt-6 border-t border-slate-50">
+                    <button className="w-full bg-slate-50 text-slate-600 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-900 hover:text-white transition shadow-sm flex items-center justify-center gap-2 group-hover:bg-blue-600 group-hover:text-white">
+                        See Details <span>→</span>
+                    </button>
+                </div>
               </div>
             </Link>
           ))}

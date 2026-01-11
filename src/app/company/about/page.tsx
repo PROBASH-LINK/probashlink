@@ -13,9 +13,9 @@ export default function AboutPage() {
 
   // === স্লাইডার ডাটা ===
   const officeImages = [
-    { id: 1, color: "bg-gray-100", text: "Office Reception" },
-    { id: 2, color: "bg-gray-200", text: "Conference Hall" },
-    { id: 3, color: "bg-gray-300", text: "Workstation Area" },
+    { id: 1, color: "bg-slate-100", text: "Office Reception" },
+    { id: 2, color: "bg-slate-200", text: "Conference Hall" },
+    { id: 3, color: "bg-slate-300", text: "Workstation Area" },
   ];
   const staffGroupImages = [
     { id: 1, color: "bg-blue-50", text: "Management Team" },
@@ -36,7 +36,7 @@ export default function AboutPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // === ২৪ জন স্টাফের বিস্তারিত তালিকা (এডিট করুন) ===
+  // === ২৪ জন স্টাফের বিস্তারিত তালিকা ===
   const teamMembers = [
     {
       id: 1,
@@ -329,72 +329,91 @@ export default function AboutPage() {
   ];
 
   return (
-    <main className="bg-white min-h-screen font-sans text-gray-900">
+    <main className="bg-slate-50 min-h-screen font-sans text-slate-800">
       <Navbar />
       
       {/* Hero Section */}
-      <section className="text-center py-20 px-6">
-        <h1 className="text-4xl md:text-5xl font-extrabold mb-6">
-          About <span className="text-blue-600">AL ISLAH INT.</span>
-        </h1>
-        <p className="text-gray-500 text-lg max-w-2xl mx-auto mb-10">
-          We are a government-approved recruiting agency (RL-1628) dedicated to connecting skilled manpower with top global employers.
-        </p>
-        <div className="flex flex-col sm:flex-row justify-center gap-4">
-          <button onClick={handleCall} className="bg-[#0091ff] text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-blue-600 transition shadow-lg">
-            📞 Call Now
-          </button>
-          <button onClick={handleChat} className="bg-[#25D366] text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-[#20b858] transition shadow-lg">
-            💬 Chat Now
-          </button>
+      <section className="relative text-center py-24 px-6 overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full bg-white/50 pointer-events-none"></div>
+        <div className="relative z-10 max-w-4xl mx-auto">
+            <span className="text-blue-600 font-bold uppercase tracking-widest text-xs mb-4 block">Recruitment Excellence</span>
+            <h1 className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight text-slate-900">
+              About <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">AL ISLAH INT.</span>
+            </h1>
+            <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
+              We are a government-approved recruiting agency <span className="font-semibold text-slate-700">(RL-1628)</span> dedicated to connecting skilled manpower with top global employers across the Middle East, Asia, and Europe.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
+              <button onClick={handleCall} className="bg-blue-600 text-white px-8 py-3.5 rounded-xl font-bold text-base hover:bg-blue-700 transition shadow-lg active:scale-95 flex items-center justify-center gap-2">
+                {/* Phone SVG Icon */}
+                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                Call Now
+              </button>
+              <button onClick={handleChat} className="bg-white border border-slate-200 text-slate-700 px-8 py-3.5 rounded-xl font-bold text-base hover:bg-slate-50 transition shadow-sm active:scale-95 flex items-center justify-center gap-2">
+                {/* Chat SVG Icon */}
+                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                Chat on WhatsApp
+              </button>
+            </div>
         </div>
       </section>
 
-      {/* Office Slider */}
-      <section className="max-w-7xl mx-auto py-16 px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            <div className="relative w-full h-80 rounded-2xl overflow-hidden shadow-lg border border-gray-100">
+      {/* Office Slider Section */}
+      <section className="max-w-7xl mx-auto py-20 px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            
+            {/* Slider */}
+            <div className="relative w-full h-80 rounded-2xl overflow-hidden shadow-2xl shadow-blue-100 border border-white">
                 {officeImages.map((img, index) => (
                     <div 
                         key={img.id}
                         className={`absolute inset-0 flex items-center justify-center transition-opacity duration-1000 ${index === currentOfficeSlide ? "opacity-100" : "opacity-0"} ${img.color}`}
                     >
-                        <span className="text-2xl font-bold text-gray-500">{img.text} Placeholder</span>
+                        <span className="text-2xl font-bold text-slate-400 uppercase tracking-widest">{img.text}</span>
                     </div>
                 ))}
             </div>
-            <div>
-                <h2 className="text-3xl font-bold mb-6">Our Office & Vision</h2>
-                <p className="text-gray-600 leading-relaxed mb-4">
-                    Located in the heart of Dhaka at Kuratoli, Khilkhet, AL ISLAH INTERNATIONAL is equipped with modern facilities to ensure smooth processing for our candidates.
-                </p>
-                <p className="text-gray-600 leading-relaxed">
-                    Our vision is to reduce unemployment in Bangladesh by providing legitimate and high-paying job opportunities abroad. We maintain 100% transparency in our visa processing.
-                </p>
+
+            {/* Content */}
+            <div className="lg:pl-8">
+                <h2 className="text-3xl font-bold mb-6 text-slate-900">Our Office & Vision</h2>
+                <div className="space-y-4 text-slate-600 leading-relaxed text-base">
+                    <p>
+                        Located in the heart of Dhaka at <span className="font-semibold text-slate-800">Kuratoli, Khilkhet</span>, AL ISLAH INTERNATIONAL is equipped with modern facilities to ensure smooth processing for our candidates.
+                    </p>
+                    <p>
+                        Our vision is to reduce unemployment in Bangladesh by providing legitimate and high-paying job opportunities abroad. We maintain <span className="font-semibold text-slate-800">100% transparency</span> in our visa processing.
+                    </p>
+                </div>
             </div>
         </div>
       </section>
 
-      {/* Staff Slider */}
-      <section className="py-16 px-6 border-t border-gray-50">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            <div className="order-2 md:order-1">
-                <h2 className="text-3xl font-bold mb-6">Meet Our Dedicated Team</h2>
-                <p className="text-gray-600 leading-relaxed mb-6">
+      {/* Staff Slider Section */}
+      <section className="py-20 px-6 bg-white border-y border-slate-100">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            
+            {/* Content */}
+            <div className="order-2 lg:order-1 lg:pr-8">
+                <h2 className="text-3xl font-bold mb-6 text-slate-900">Meet Our Dedicated Team</h2>
+                <p className="text-slate-600 leading-relaxed mb-8">
                     Our team consists of experienced visa consultants, HR professionals, and support staff who work round the clock to ensure your success.
                 </p>
-                <div className="bg-gray-50 p-6 rounded-xl border border-gray-100 shadow-sm">
-                    <p className="italic text-gray-500">"We treat every candidate's file with utmost care and responsibility. Your success is our success."</p>
-                    <p className="text-right font-bold mt-2">- Managing Director</p>
+                <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 relative">
+                    <span className="absolute top-4 left-4 text-4xl text-slate-200">“</span>
+                    <p className="italic text-slate-600 relative z-10 px-4">We treat every candidate's file with utmost care and responsibility. Your success is our success.</p>
+                    <p className="text-right font-bold mt-4 text-sm text-blue-600 uppercase tracking-wide">- Managing Director</p>
                 </div>
             </div>
-            <div className="order-1 md:order-2 relative w-full h-80 rounded-2xl overflow-hidden shadow-lg border border-gray-100">
+
+            {/* Slider */}
+            <div className="order-1 lg:order-2 relative w-full h-80 rounded-2xl overflow-hidden shadow-2xl shadow-blue-100 border border-white">
                 {staffGroupImages.map((img, index) => (
                     <div 
                         key={img.id}
                         className={`absolute inset-0 flex items-center justify-center transition-opacity duration-1000 ${index === currentStaffSlide ? "opacity-100" : "opacity-0"} ${img.color}`}
                     >
-                        <span className="text-2xl font-bold text-gray-500">{img.text} Photo</span>
+                        <span className="text-2xl font-bold text-slate-400 uppercase tracking-widest">{img.text}</span>
                     </div>
                 ))}
             </div>
@@ -402,45 +421,54 @@ export default function AboutPage() {
       </section>
 
       {/* Team Members Grid */}
-      <section className="max-w-7xl mx-auto py-16 px-6 border-t border-gray-50">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-16">
-          Our Management & Expert Staff Team
-        </h2>
+      <section className="max-w-7xl mx-auto py-24 px-6">
+        <div className="text-center mb-16">
+            <span className="text-blue-600 font-bold uppercase tracking-widest text-xs bg-blue-50 px-3 py-1 rounded-full">Our Workforce</span>
+            <h2 className="text-3xl md:text-4xl font-extrabold mt-4 text-slate-900">
+              Management & Expert Staff
+            </h2>
+        </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
             {teamMembers.map((member, index) => (
-                <div key={index} className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-2xl transition p-6 text-center group flex flex-col items-center relative">
-                    <div className="w-40 h-40 rounded-full mb-6 overflow-hidden border-4 border-white shadow-md ring-2 ring-gray-100">
-                        {/* সাধারণ img ট্যাগ ব্যবহার করা হয়েছে, লোকাল ছবির জন্য */}
-                        <img src={member.image} alt={member.name} className="w-full h-full object-cover" />
+                <div key={index} className="bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-6 flex flex-col items-center group relative overflow-hidden">
+                    
+                    {/* Image */}
+                    <div className="w-32 h-32 rounded-full mb-5 overflow-hidden border-4 border-slate-50 shadow-inner group-hover:border-blue-100 transition-colors">
+                        <img src={member.image} alt={member.name} className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
                     </div>
                     
-                    <h3 className="font-bold text-xl mb-1 text-gray-800">{member.name}</h3>
-                    <p className="text-sm text-blue-600 font-bold mb-6 uppercase tracking-wide">{member.role}</p>
+                    {/* Info */}
+                    <h3 className="font-bold text-lg text-slate-800 text-center mb-1">{member.name}</h3>
+                    <p className="text-xs text-blue-600 font-bold uppercase tracking-wider mb-6 bg-blue-50 px-2 py-1 rounded">{member.role}</p>
                     
+                    {/* Social Actions (SVG Icons) */}
                     <div className="flex justify-center gap-3 mb-6 w-full">
-                        <a href={`https://wa.me/${member.whatsapp}`} target="_blank" className="bg-green-100 hover:bg-green-600 text-green-600 hover:text-white p-3 rounded-xl transition duration-300 w-12 h-12 flex items-center justify-center shadow-sm">
-                            <span className="text-xl">💬</span>
+                        {/* WhatsApp */}
+                        <a href={`https://wa.me/${member.whatsapp}`} target="_blank" className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center hover:bg-green-600 hover:text-white transition shadow-sm" title="WhatsApp">
+                            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
                         </a>
-                        <a href={`tel:${member.imo}`} className="bg-blue-100 hover:bg-blue-600 text-blue-600 hover:text-white p-3 rounded-xl transition duration-300 w-12 h-12 flex items-center justify-center shadow-sm">
-                            <span className="text-xl">📞</span>
+                        
+                        {/* Call (IMO) */}
+                        <a href={`tel:${member.imo}`} className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition shadow-sm" title="Call">
+                            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
                         </a>
-                        <a href={member.fbLink} target="_blank" className="bg-indigo-100 hover:bg-indigo-600 text-indigo-600 hover:text-white p-3 rounded-xl transition duration-300 w-12 h-12 flex items-center justify-center shadow-sm">
-                            <span className="text-xl font-bold">f</span>
+                        
+                        {/* Facebook */}
+                        <a href={member.fbLink} target="_blank" className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition shadow-sm" title="Facebook">
+                            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
                         </a>
                     </div>
 
-                    <div className="text-xs text-gray-500 space-y-2 w-full mb-6 text-left">
-                        <div className="bg-gray-50 p-2 rounded-lg border border-gray-100 flex items-center justify-between">
-                            <span className="font-bold text-gray-400">Mobile:</span>
-                            <span className="font-mono text-gray-700">{member.phone}</span>
+                    {/* Contact Details */}
+                    <div className="w-full space-y-2 text-xs text-slate-500">
+                        <div className="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg">
+                            <span className="font-bold text-slate-400 uppercase">Mobile</span>
+                            <span className="font-mono text-slate-700 font-bold">{member.phone}</span>
                         </div>
-                        <div className="bg-gray-50 p-2 rounded-lg border border-gray-100 flex items-center justify-between">
-                            <span className="font-bold text-gray-400">Office:</span>
-                            <span className="font-mono text-gray-700">{member.officePhone}</span>
-                        </div>
-                        <div className="bg-gray-50 p-2 rounded-lg border border-gray-100 text-center truncate">
-                            {member.email}
+                        <div className="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg">
+                            <span className="font-bold text-slate-400 uppercase">Office</span>
+                            <span className="font-mono text-slate-700 font-bold">{member.officePhone}</span>
                         </div>
                     </div>
 
@@ -449,13 +477,13 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Google Map */}
-      <section className="py-10">
-        <div className="max-w-7xl mx-auto px-6 mb-6">
-            <h2 className="text-2xl font-bold">Visit Our Office</h2>
-            <p className="text-gray-500">AL WAFI INTERNATIONAL, Ka-9 Kuratoli Rd, Dhaka 1229</p>
+      {/* Google Map Section */}
+      <section className="py-20 bg-slate-100">
+        <div className="max-w-7xl mx-auto px-6 mb-8 text-center">
+            <h2 className="text-3xl font-bold text-slate-900 mb-2">Visit Our Office</h2>
+            <p className="text-slate-500">AL WAFI INTERNATIONAL, Ka-9 Kuratoli Rd, Dhaka 1229</p>
         </div>
-        <div className="w-full h-[600px] bg-gray-200">
+        <div className="w-full h-[500px] md:h-[600px] shadow-inner border-y border-slate-200">
             <iframe 
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3650.582336336756!2d90.41724597602324!3d23.82400938695662!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3755c65e7c7c3b2f%3A0x6b7b2c2c2c2c2c2c!2sKa-9%20Kuratoli%20Rd%2C%20Dhaka%201229!5e0!3m2!1sen!2sbd!4v1709123456789!5m2!1sen!2sbd" 
                 width="100%" 
@@ -463,7 +491,9 @@ export default function AboutPage() {
                 style={{ border: 0 }} 
                 allowFullScreen={true} 
                 loading="lazy" 
-                referrerPolicy="no-referrer-when-downgrade">
+                referrerPolicy="no-referrer-when-downgrade"
+                className="filter grayscale hover:grayscale-0 transition duration-500"
+            >
             </iframe>
         </div>
       </section>

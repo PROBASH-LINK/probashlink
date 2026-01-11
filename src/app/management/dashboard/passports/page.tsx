@@ -81,14 +81,13 @@ export default function PassportListPage() {
     }
   };
 
-  // === ৩. সাবমিট হ্যান্ডলার (ডাটাবেস কলাম অনুযায়ী ফিক্সড) ===
+  // === ৩. সাবমিট হ্যান্ডলার ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     
     const finalStaffName = (currentUser?.role !== "Admin" && currentUser?.role !== "HR") ? currentUser?.name : formData.staff;
     const finalDue = (parseFloat(formData.amount || "0") - parseFloat(formData.paid || "0")).toString();
 
-    // ডাটাবেস কলামের সাথে ম্যাপিং
     const dbData = {
         name: formData.name,
         passport_no: formData.passportNo,
@@ -120,7 +119,6 @@ export default function PassportListPage() {
     setIsModalOpen(false);
   };
 
-  // স্ট্যাটাস পরিবর্তন
   const handleStatusChange = async (id: number, newStatus: string) => {
     await supabase.from('passport_list').update({ status: newStatus }).eq('id', id);
     fetchData();
@@ -146,120 +144,253 @@ export default function PassportListPage() {
   };
 
   const openEditModal = (item: any) => {
-    setFormData({
-        ...item,
-        passportNo: item.passport_no // Mapping DB to Form
-    });
+    setFormData({ ...item, passportNo: item.passport_no });
     setUploadedFile(item.passport_scan); setPersonPhoto(item.person_photo);
     setIsEditMode(true); setCurrentEditId(item.id); setIsModalOpen(true);
   };
 
   const getStatusColorClass = (status: string) => {
-    if(status === 'Completed' || status === 'Visa Issued' || status === 'Flight Confirmed') return "text-green-700 bg-green-50 border-green-200";
-    if(status === 'Processing' || status === 'Active') return "text-blue-700 bg-blue-100 border-blue-200";
-    return "text-gray-700 bg-gray-100 border-gray-200";
+    if(status === 'Completed' || status === 'Visa Issued' || status === 'Flight Confirmed') return "text-green-700 bg-green-100 border border-green-200";
+    if(status === 'Processing' || status === 'Active') return "text-blue-700 bg-blue-100 border border-blue-200";
+    if(status === 'Rejected') return "text-red-700 bg-red-100 border border-red-200";
+    return "text-yellow-700 bg-yellow-100 border border-yellow-200";
   };
 
   return (
-    <div className="w-full flex flex-col min-h-screen">
-      <div className="mb-6"><h1 className="text-xl font-bold text-gray-800">Passport Management</h1></div>
-
-      <div className="bg-white p-4 rounded-t-lg shadow-sm border flex justify-end gap-2">
-        <button onClick={openAddModal} className="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold">+ Add New</button>
-        <div className="relative"><input type="text" value={searchTerm} onChange={handleSearch} placeholder="Search..." className="border rounded-l px-3 py-2 text-sm w-64 outline-none" /><button className="bg-blue-600 text-white px-3 py-2 rounded-r">🔍</button></div>
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20">
+      
+      {/* Header Section */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-10 px-4 py-4 mb-4">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto">
+            <div>
+                <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-1">Dashboard / Passport</p>
+                <h1 className="text-2xl font-bold text-gray-800">Passport Management</h1>
+            </div>
+            <div className="flex w-full md:w-auto gap-2">
+                <div className="relative w-full md:w-64">
+                    <span className="absolute left-3 top-2.5 text-gray-400">🔍</span>
+                    <input 
+                        type="text" 
+                        value={searchTerm} 
+                        onChange={handleSearch} 
+                        placeholder="Search ID, Name..." 
+                        className="w-full border bg-gray-50 pl-10 pr-4 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition" 
+                    />
+                </div>
+                <button onClick={openAddModal} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg transition flex items-center gap-2 whitespace-nowrap">
+                   <span>+</span> <span className="hidden sm:inline">Add New</span>
+                </button>
+            </div>
+        </div>
       </div>
 
-      <div className="bg-white rounded-b-lg shadow-sm border border-gray-200 overflow-x-auto pb-20">
-        <table className="w-full text-center text-sm text-gray-600 whitespace-nowrap">
-            <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase">
-                <tr>
-                    <th className="px-4 py-3 border-r">SL</th>
-                    <th className="px-4 py-3 border-r text-blue-600">ID</th>
-                    <th className="px-4 py-3 border-r">Passport No</th>
-                    <th className="px-4 py-3 border-r">Name</th>
-                    <th className="px-4 py-3 border-r">Mobile</th>
-                    <th className="px-4 py-3 border-r">Staff</th>
-                    <th className="px-4 py-3 border-r">Due</th>
-                    <th className="px-4 py-3 border-r">Status</th>
-                    <th className="px-4 py-3">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {filteredPassports.map((item, index) => (
-                    <tr key={item.id} className="hover:bg-blue-50 border-b text-xs">
-                        <td className="px-4 py-3 border-r">{index + 1}</td>
-                        <td className="px-4 py-3 border-r font-bold text-blue-600">{item.unique_id}</td>
-                        <td className="px-4 py-3 border-r font-bold">{item.passport_no}</td>
-                        <td className="px-4 py-3 border-r uppercase text-left pl-4">{item.name}</td>
-                        <td className="px-4 py-3 border-r">{item.mobile}</td>
-                        <td className="px-4 py-3 border-r">{item.staff}</td>
-                        <td className="px-4 py-3 border-r font-bold text-red-600">{item.due}</td>
-                        <td className="px-4 py-3 border-r">
-                            {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                                <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`border px-2 py-1 rounded text-[10px] font-bold outline-none ${getStatusColorClass(item.status)}`}>
+      {/* Loading State */}
+      {loading && <div className="text-center py-10 text-gray-500 animate-pulse">Loading Data...</div>}
+
+      {/* Content Container */}
+      <div className="px-4 max-w-7xl mx-auto w-full">
+        
+        {/* === Desktop Table View (Hidden on Mobile) === */}
+        <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
+                    <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase">
+                        <tr>
+                            <th className="px-6 py-4">SL</th>
+                            <th className="px-6 py-4">ID</th>
+                            <th className="px-6 py-4">Passport & Name</th>
+                            <th className="px-6 py-4">Mobile & Staff</th>
+                            <th className="px-6 py-4 text-center">Due</th>
+                            <th className="px-6 py-4 text-center">Status</th>
+                            <th className="px-6 py-4 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                        {filteredPassports.map((item, index) => (
+                            <tr key={item.id} className="hover:bg-blue-50 transition">
+                                <td className="px-6 py-4 text-gray-400">{index + 1}</td>
+                                <td className="px-6 py-4 font-mono font-bold text-blue-600">#{item.unique_id}</td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-gray-800 uppercase">{item.name}</span>
+                                        <span className="text-xs font-mono text-gray-500">{item.passport_no}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                        <span className="text-gray-800">{item.mobile}</span>
+                                        <span className="text-xs text-gray-500">Staff: {item.staff}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 text-center font-bold text-red-500">{item.due} ৳</td>
+                                <td className="px-6 py-4 text-center">
+                                    {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
+                                        <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-bold outline-none appearance-none text-center ${getStatusColorClass(item.status)}`}>
+                                            {masterStatus.map((s) => <option key={s} value={s}>{s}</option>)}
+                                        </select>
+                                    ) : (
+                                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
+                                    )}
+                                </td>
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex justify-center gap-2">
+                                        <button onClick={() => { setSelectedScan(item.passport_scan); setIsViewModalOpen(true); }} className="p-2 bg-gray-100 hover:bg-gray-200 rounded text-gray-600 transition" title="View Scan">👁️</button>
+                                        {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
+                                            <button onClick={() => openEditModal(item)} className="p-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded transition" title="Edit">✏️</button>
+                                        )}
+                                        {currentUser?.role === "Admin" && (
+                                            <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded transition" title="Delete">🗑️</button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {/* === Mobile Card View (Visible on Mobile) === */}
+        <div className="md:hidden flex flex-col gap-4">
+            {filteredPassports.map((item) => (
+                <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
+                    <div className="flex justify-between items-start mb-3">
+                        <div>
+                            <span className="bg-blue-50 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded mb-1 inline-block">ID: {item.unique_id}</span>
+                            <h3 className="font-bold text-gray-800 text-lg uppercase">{item.name}</h3>
+                            <p className="text-xs text-gray-500 font-mono">{item.passport_no}</p>
+                        </div>
+                        <div className="text-right">
+                             {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
+                                <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`block w-full text-right bg-transparent text-[10px] font-bold outline-none ${getStatusColorClass(item.status).split(' ')[0]}`}>
                                     {masterStatus.map((s) => <option key={s} value={s}>{s}</option>)}
                                 </select>
                             ) : (
                                 <span className={`px-2 py-1 rounded text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
                             )}
-                        </td>
-                        <td className="px-4 py-3 flex justify-center gap-1">
-                            <button onClick={() => { setSelectedScan(item.passport_scan); setIsViewModalOpen(true); }} className="p-1 bg-gray-100 rounded">👁️</button>
-                            {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && <button onClick={() => openEditModal(item)} className="p-1 bg-blue-50 text-blue-600 rounded">✏️</button>}
-                            {currentUser?.role === "Admin" && <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="p-1 bg-red-50 text-red-600 rounded">🗑️</button>}
-                        </td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
+                        </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3 mb-4 text-xs text-gray-600">
+                        <div className="bg-gray-50 p-2 rounded-lg">
+                            <p className="text-[10px] text-gray-400 uppercase">Mobile</p>
+                            <p className="font-bold">{item.mobile}</p>
+                        </div>
+                        <div className="bg-gray-50 p-2 rounded-lg">
+                            <p className="text-[10px] text-gray-400 uppercase">Due Amount</p>
+                            <p className="font-bold text-red-500">{item.due} ৳</p>
+                        </div>
+                        <div className="bg-gray-50 p-2 rounded-lg col-span-2 flex justify-between">
+                            <div>
+                                <p className="text-[10px] text-gray-400 uppercase">Reference</p>
+                                <p className="font-bold">{item.staff}</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-[10px] text-gray-400 uppercase">Category</p>
+                                <p className="font-bold">{item.category}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-2 border-t pt-3">
+                        <button onClick={() => { setSelectedScan(item.passport_scan); setIsViewModalOpen(true); }} className="flex-1 py-2 bg-gray-100 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200">Scan 👁️</button>
+                        {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
+                            <button onClick={() => openEditModal(item)} className="flex-1 py-2 bg-blue-50 rounded-lg text-xs font-bold text-blue-600 hover:bg-blue-100">Edit ✏️</button>
+                        )}
+                        {currentUser?.role === "Admin" && (
+                            <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="flex-1 py-2 bg-red-50 rounded-lg text-xs font-bold text-red-600 hover:bg-red-100">Delete 🗑️</button>
+                        )}
+                    </div>
+                </div>
+            ))}
+            {filteredPassports.length === 0 && <div className="text-center text-gray-400 py-10">No data found</div>}
+        </div>
       </div>
 
-      {/* Modal */}
+      {/* === Modal === */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden">
-                <div className="bg-blue-600 p-4 text-white font-bold flex justify-between"><span>NEW PASSPORT ENTRY</span><button onClick={() => setIsModalOpen(false)}>✕</button></div>
-                <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-sm">
-                    <input required name="name" placeholder="Full Name" value={formData.name} onChange={handleInputChange} className="border w-full p-2 rounded"/>
-                    <div className="grid grid-cols-2 gap-3">
-                        <input required name="passportNo" placeholder="Passport Number" value={formData.passportNo} onChange={handleInputChange} className="border w-full p-2 rounded"/>
-                        <input required name="mobile" placeholder="Mobile Number" value={formData.mobile} onChange={handleInputChange} className="border w-full p-2 rounded"/>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden my-auto">
+                <div className="bg-[#0f172a] p-5 text-white font-bold flex justify-between items-center">
+                    <span className="uppercase tracking-wide">{isEditMode ? "Update Details" : "New Entry"}</span>
+                    <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-white transition text-xl">✕</button>
+                </div>
+                <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-gray-50 max-h-[85vh] overflow-y-auto">
+                    
+                    <div className="space-y-1">
+                        <label className="text-xs font-bold text-gray-500 uppercase">Full Name</label>
+                        <input required name="name" value={formData.name} onChange={handleInputChange} className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <select required name="category" value={formData.category} onChange={handleInputChange} className="border w-full p-2 rounded bg-white">
-                            <option value="">Select Category</option>
-                            {categoriesList.map((c:any, i) => <option key={i} value={c.trade}>{c.trade}</option>)}
-                        </select>
-                        {currentUser?.role === "Admin" || currentUser?.role === "HR" ? (
-                            <select name="staff" value={formData.staff} onChange={handleInputChange} className="border w-full p-2 rounded bg-white">
-                                <option value="">Select Staff</option>
-                                {staffList.map((s:any, i) => <option key={i} value={s.name}>{s.name}</option>)}
-                            </select>
-                        ) : <input type="text" value={currentUser?.name} disabled className="border w-full p-2 rounded bg-gray-100"/>}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <input type="number" name="age" placeholder="Age" value={formData.age} onChange={handleInputChange} className="border w-full p-2 rounded"/>
-                        <input type="text" readOnly value={`Rate: ${formData.amount}`} className="border w-full p-2 rounded bg-gray-50 font-bold text-blue-600"/>
-                    </div>
+                    
                     <div className="grid grid-cols-2 gap-4">
-                        <label className="block text-center border-2 border-dashed p-3 rounded cursor-pointer hover:bg-gray-50">
-                            <span className="text-[10px] font-bold text-gray-400">Passport Copy</span>
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase">Passport No</label>
+                            <input required name="passportNo" value={formData.passportNo} onChange={handleInputChange} className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase">Mobile</label>
+                            <input required name="mobile" value={formData.mobile} onChange={handleInputChange} className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                             <label className="text-xs font-bold text-gray-500 uppercase">Job Category</label>
+                             <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border p-3 rounded-lg bg-white outline-none">
+                                <option value="">Select Category</option>
+                                {categoriesList.map((c:any, i) => <option key={i} value={c.trade}>{c.trade}</option>)}
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase">Staff Ref</label>
+                            {currentUser?.role === "Admin" || currentUser?.role === "HR" ? (
+                                <select name="staff" value={formData.staff} onChange={handleInputChange} className="w-full border p-3 rounded-lg bg-white outline-none">
+                                    <option value="">Select Staff</option>
+                                    {staffList.map((s:any, i) => <option key={i} value={s.name}>{s.name}</option>)}
+                                </select>
+                            ) : <input type="text" value={currentUser?.name} disabled className="w-full border p-3 rounded-lg bg-gray-100 text-gray-500"/>}
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                         <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase">Age</label>
+                            <input type="number" name="age" value={formData.age} onChange={handleInputChange} className="w-full border p-3 rounded-lg bg-white outline-none"/>
+                        </div>
+                         <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase">Total Rate</label>
+                            <input type="text" readOnly value={formData.amount} className="w-full border p-3 rounded-lg bg-blue-50 font-bold text-blue-800 text-center"/>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 pt-2">
+                        <label className={`block text-center border-2 border-dashed p-4 rounded-xl cursor-pointer hover:bg-blue-50 transition ${uploadedFile ? 'border-green-500 bg-green-50' : 'border-gray-300'}`}>
+                            <span className="text-xl block mb-1">{uploadedFile ? '✅' : '📄'}</span>
+                            <span className="text-[10px] font-bold text-gray-500 uppercase">Passport Scan</span>
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'passport')} className="hidden" />
                         </label>
-                        <label className="block text-center border-2 border-dashed p-3 rounded cursor-pointer hover:bg-gray-50">
-                            <span className="text-[10px] font-bold text-gray-400">Photo</span>
+                        <label className={`block text-center border-2 border-dashed p-4 rounded-xl cursor-pointer hover:bg-blue-50 transition ${personPhoto ? 'border-green-500 bg-green-50' : 'border-gray-300'}`}>
+                            <span className="text-xl block mb-1">{personPhoto ? '✅' : '👤'}</span>
+                            <span className="text-[10px] font-bold text-gray-500 uppercase">User Photo</span>
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'photo')} className="hidden" />
                         </label>
                     </div>
-                    <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded font-bold">SAVE TO DATABASE</button>
+
+                    <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-bold shadow-lg transition text-sm tracking-wide">
+                        {isEditMode ? "UPDATE DATA" : "SAVE ENTRY"}
+                    </button>
                 </form>
             </div>
         </div>
       )}
 
+      {/* Image Viewer Modal */}
       {isViewModalOpen && selectedScan && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80" onClick={() => setIsViewModalOpen(false)}>
-            <img src={selectedScan} alt="Document" className="max-w-full max-h-full rounded" />
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm" onClick={() => setIsViewModalOpen(false)}>
+            <div className="relative max-w-4xl max-h-full">
+                <button className="absolute -top-10 right-0 text-white text-3xl font-bold hover:text-red-500">✕</button>
+                <img src={selectedScan} alt="Document" className="max-w-full max-h-[85vh] rounded-lg shadow-2xl border-4 border-white" />
+            </div>
         </div>
       )}
     </div>

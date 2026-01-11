@@ -4,27 +4,27 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 const Services = () => {
-  // ১. কার্ডের তথ্য এবং ছবির পাথ আপডেট করা হয়েছে
+  // ১. কার্ডের তথ্য এবং ছবির পাথ (আপনার দেওয়া কোড অনুযায়ী)
   const services = [
     { 
       title: "Middle East", 
-      desc: "Saudi Arabia, Kuwait", 
+      desc: "Saudi Arabia, Kuwait, Qatar, Oman & more.", 
       color: "bg-orange-50", 
-      image: "/images/me.jpeg", // মিডল ইস্ট ছবি
+      image: "/images/me.jpeg", 
       href: "/services/middleeast"
     },
     { 
-      title: "Asia", 
-      desc: "Malaysia, Cambodia", 
+      title: "Asia Pacific", 
+      desc: "Malaysia, Singapore, South Korea & more.", 
       color: "bg-green-50", 
-      image: "/images/as.jpeg", // এশিয়া ছবি
+      image: "/images/as.jpeg",
       href: "/services/asia"
     },
     { 
       title: "Europe", 
-      desc: "Lithuania, Brunei", 
+      desc: "Italy, Romania, Poland & Eastern Europe.", 
       color: "bg-blue-50", 
-      image: "/images/eu.jpeg", // ইউরোপ ছবি
+      image: "/images/eu.jpeg",
       href: "/services/europe"
     },
   ];
@@ -47,59 +47,87 @@ const Services = () => {
   ];
 
   return (
-    <section className="bg-white pb-16 md:pb-20 px-4 md:px-6">
+    <section className="bg-white py-20 px-4 md:px-6 border-b border-gray-100 font-sans">
       
-      {/* সার্ভিস কার্ড গ্রিড */}
-      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-16">
-        {services.map((service, index) => (
-          <Link 
-            key={index} 
-            href={service.href} 
-            className="block h-full group"
-          >
-            <div className="flex flex-col items-center text-center p-6 md:p-8 bg-white rounded-xl border border-gray-100 hover:border-blue-200 hover:shadow-xl transition cursor-pointer h-full relative overflow-hidden">
-              
-              {/* ইমোজি এর বদলে এখন ছবি বসানো হয়েছে */}
-              <div className={`w-24 h-24 md:w-32 md:h-32 ${service.color} rounded-full mb-4 md:mb-6 flex items-center justify-center overflow-hidden transition duration-500 group-hover:scale-110`}>
-                  <Image 
-                    src={service.image} 
-                    alt={service.title} 
-                    width={128} 
-                    height={128} 
-                    className="w-full h-full object-cover"
-                  />
-              </div>
-              
-              <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">{service.title}</h3>
-              <p className="text-gray-500 mb-4 md:mb-6 font-medium text-sm md:text-base">{service.desc}</p>
-              
-              <span className="text-[#0091ff] font-bold text-sm flex items-center gap-1 mt-auto group-hover:gap-2 transition-all">
-                Learn more <span>→</span>
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+      <div className="max-w-7xl mx-auto">
+        
+        {/* Section Header */}
+        <div className="text-center mb-16 max-w-3xl mx-auto">
+          <span className="text-blue-600 font-bold tracking-wider uppercase text-xs md:text-sm bg-blue-50 px-3 py-1 rounded-full">
+            Our Key Destinations
+          </span>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mt-4 mb-4">
+            Connecting You to the World
+          </h2>
+          <p className="text-gray-500 text-sm md:text-base leading-relaxed">
+            We specialize in manpower processing for major hubs across the Middle East, Asia, and Europe. Choose your destination.
+          </p>
+        </div>
 
-      {/* দেশের তালিকা (আগের মতোই রেসপন্সিভ) */}
-      <div className="text-center max-w-6xl mx-auto border-t border-gray-100 pt-10">
-        <p className="text-xs md:text-sm font-bold text-gray-400 mb-8 uppercase tracking-widest text-center">
-          Trusted Recruitment Partner in
-        </p>
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-4 md:gap-x-10 md:gap-y-6 items-center">
-          {countries.map((country, index) => (
+        {/* Service Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+          {services.map((service, index) => (
             <Link 
               key={index} 
-              href={`/companies/${country.slug}`} 
-              className="flex items-center gap-2 opacity-80 hover:opacity-100 transition duration-300 hover:scale-105 transform cursor-pointer z-10"
+              href={service.href} 
+              className="block h-full group"
             >
-              <span className="text-xl md:text-2xl">{country.flag}</span>
-              <span className="text-sm md:text-xl font-bold text-gray-600 hover:text-blue-600 transition">
-                {country.name}
-              </span>
+              <div className="flex flex-col items-center text-center p-8 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 h-full relative overflow-hidden">
+                
+                {/* Decorative Background Blob */}
+                <div className={`absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-transparent via-gray-200 to-transparent opacity-50`}></div>
+
+                {/* Image Container */}
+                <div className={`w-32 h-32 ${service.color} rounded-full mb-6 p-2 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform duration-500`}>
+                    <div className="w-full h-full rounded-full overflow-hidden relative border-4 border-white shadow-sm">
+                      <Image 
+                        src={service.image} 
+                        alt={service.title} 
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                </div>
+                
+                <h3 className="text-2xl font-bold text-gray-800 mb-3 group-hover:text-blue-600 transition-colors">
+                  {service.title}
+                </h3>
+                <p className="text-gray-500 mb-8 font-medium text-sm leading-relaxed px-4">
+                  {service.desc}
+                </p>
+                
+                <div className="mt-auto">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-blue-600 bg-blue-50 px-6 py-2 rounded-full group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
+                    View Countries <span className="group-hover:translate-x-1 transition-transform">→</span>
+                  </span>
+                </div>
+              </div>
             </Link>
           ))}
         </div>
+
+        {/* Countries List (Tag Style) */}
+        <div className="bg-gray-50 rounded-3xl p-8 md:p-12 text-center border border-gray-100">
+          <p className="text-sm font-bold text-gray-400 mb-8 uppercase tracking-widest">
+            We are recruiting for
+          </p>
+          
+          <div className="flex flex-wrap justify-center gap-3 md:gap-4">
+            {countries.map((country, index) => (
+              <Link 
+                key={index} 
+                href={`/companies/${country.slug}`} 
+                className="group flex items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-gray-200 shadow-sm hover:border-blue-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+              >
+                <span className="text-xl group-hover:scale-110 transition-transform">{country.flag}</span>
+                <span className="text-sm font-bold text-gray-700 group-hover:text-blue-700 transition-colors">
+                  {country.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
       </div>
       
     </section>
