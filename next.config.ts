@@ -1,11 +1,28 @@
 import type { NextConfig } from "next";
+import withPWAInit from "@ducanh2912/next-pwa";
+
+const withPWA = withPWAInit({
+  dest: "public",
+  cacheOnFrontEndNav: true,
+  aggressiveFrontEndNavCaching: true,
+  reloadOnOnline: true,
+  // swcMinify লাইনটি এখান থেকে সরানো হয়েছে
+  disable: process.env.NODE_ENV === "development", 
+  workboxOptions: {
+    disableDevLogs: true,
+  },
+});
 
 const nextConfig: NextConfig = {
-  // output: "export", <--- এই লাইনটি মুছে দিন বা কমেন্ট করুন
+  // আপনার ইমেজ কনফিগারেশন
   images: {
-    unoptimized: true,
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**",
+      },
+    ],
   },
-  // trailingSlash রাখার দরকার নেই Node.js মোডে
 };
 
-export default nextConfig;
+export default withPWA(nextConfig);

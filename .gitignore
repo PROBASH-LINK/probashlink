@@ -3,3 +3,7 @@ node_modules
 out
 build
 .env
+# PWA files
+**/public/sw.js
+**/public/workbox-*.js
+**/public/worker-*.js

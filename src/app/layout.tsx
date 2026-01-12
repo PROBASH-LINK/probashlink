@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import FloatingUI from "@/components/FloatingUI"; 
@@ -18,6 +18,21 @@ export const metadata: Metadata = {
   openGraph: {
     images: '/images/logo.png',
   },
+  // PWA কনফিগারেশন যোগ করা হয়েছে
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Al Islah",
+  },
+};
+
+// PWA থিম কালার এবং ভিউপোর্ট সেটিংস
+export const viewport: Viewport = {
+  themeColor: "#2563eb", // মোবাইলের স্ট্যাটাস বারের জন্য নীল কালার
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -34,7 +49,6 @@ export default function RootLayout({
         
         {/* ফ্লোটিং বাটন (WhatsApp/Back) */}
         <FloatingUI />
-        
         
       </body>
     </html>
