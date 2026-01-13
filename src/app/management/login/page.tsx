@@ -10,7 +10,7 @@ export default function ManagementLogin() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false); // পাসওয়ার্ড শো/হাইড স্টেট
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -20,12 +20,12 @@ export default function ManagementLogin() {
     setLoading(true);
 
     try {
-      // ১. স্পেশাল একাউন্টস চেক (আপনার দেওয়া Minhaj একাউন্ট)
+      // === ১. স্পেশাল একাউন্টস চেক (Minhaj = HR Role) ===
       if (username === "AC-Minhaj-402" && password === "6zd$Dkprj4EN@yY") {
         const accountsUser = { 
           name: "Minhaj (Accounts)", 
           username: "AC-Minhaj-402", 
-          role: "Admin", 
+          role: "HR", // <--- ফিক্সড: রোল HR সেট করা হয়েছে
           isAccountant: true 
         };
         localStorage.setItem("currentUser", JSON.stringify(accountsUser));
@@ -33,7 +33,7 @@ export default function ManagementLogin() {
         return;
       }
 
-      // ২. ডাটাবেস (Supabase) থেকে ইউজার চেক করা
+      // ২. ডাটাবেস থেকে ইউজার চেক করা
       const { data: user, error: dbError } = await supabase
         .from('staff_list')
         .select('*')
@@ -60,14 +60,10 @@ export default function ManagementLogin() {
 
   return (
     <div className="min-h-screen flex bg-white font-sans">
-      
-      {/* === Left Side: Visual/Branding (Hidden on Mobile) === */}
       <div className="hidden lg:flex w-1/2 bg-blue-600 relative overflow-hidden items-center justify-center">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-indigo-900 opacity-90"></div>
-        {/* Abstract Pattern */}
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-white opacity-10 rounded-full blur-3xl"></div>
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-400 opacity-20 rounded-full blur-3xl"></div>
-        
         <div className="relative z-10 text-center px-10 text-white">
             <h1 className="text-5xl font-extrabold mb-6">Welcome Back!</h1>
             <p className="text-blue-100 text-lg leading-relaxed max-w-md mx-auto">
@@ -80,11 +76,8 @@ export default function ManagementLogin() {
         </div>
       </div>
 
-      {/* === Right Side: Login Form === */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gray-50 lg:bg-white">
         <div className="w-full max-w-md bg-white lg:bg-transparent p-8 lg:p-0 rounded-3xl shadow-xl lg:shadow-none animate-in fade-in slide-in-from-bottom-4 duration-700">
-            
-            {/* Logo & Header */}
             <div className="text-center mb-10">
                 <Link href="/" className="inline-block hover:opacity-80 transition">
                     <Image src="/images/logo.png" alt="Logo" width={180} height={70} className="object-contain h-14 w-auto mx-auto mb-6"/>
@@ -93,7 +86,6 @@ export default function ManagementLogin() {
                 <p className="text-sm text-gray-500 mt-2">Enter your credentials to access the panel</p>
             </div>
 
-            {/* Error Message */}
             {error && (
                 <div className="mb-6 bg-red-50 border border-red-100 text-red-600 text-sm px-4 py-3 rounded-xl flex items-center gap-2 animate-pulse">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -102,7 +94,6 @@ export default function ManagementLogin() {
             )}
 
             <form onSubmit={handleLogin} className="space-y-6">
-                {/* Username Input */}
                 <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase mb-2 ml-1">Username ID</label>
                     <div className="relative">
@@ -121,7 +112,6 @@ export default function ManagementLogin() {
                     </div>
                 </div>
 
-                {/* Password Input */}
                 <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase mb-2 ml-1">Password</label>
                     <div className="relative">
@@ -156,21 +146,13 @@ export default function ManagementLogin() {
                     type="submit" 
                     className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transition shadow-lg hover:shadow-xl active:scale-95 disabled:bg-blue-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                    {loading ? (
-                        <>
-                           <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                           <span>Verifying...</span>
-                        </>
-                    ) : "Sign In"}
+                    {loading ? "Verifying..." : "Sign In"}
                 </button>
             </form>
 
             <div className="mt-8 text-center">
-                <Link href="/" className="text-sm text-gray-500 hover:text-blue-600 font-medium transition flex items-center justify-center gap-1">
-                    ← Back to Website
-                </Link>
+                <Link href="/" className="text-sm text-gray-500 hover:text-blue-600 font-medium transition flex items-center justify-center gap-1">← Back to Website</Link>
             </div>
-
             <div className="mt-8 text-center">
                 <p className="text-[10px] text-gray-400 uppercase">Powered by Al Islah IT Dept.</p>
             </div>

@@ -8,16 +8,14 @@ import { supabase } from "@/lib/supabase";
 export default function MoneyReceiptPage() {
   const router = useRouter();
   
-  // === স্টেটস ===
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [receipts, setReceipts] = useState<any[]>([]);
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
-  // সার্চ এবং ফিল্টারিং
-  const [listSearchTerm, setListSearchTerm] = useState(""); // লিস্ট সার্চের জন্য
-  const [clientSearchTerm, setClientSearchTerm] = useState(""); // নতুন এন্ট্রির সময় ক্লায়েন্ট খোঁজার জন্য
+  const [listSearchTerm, setListSearchTerm] = useState(""); 
+  const [clientSearchTerm, setClientSearchTerm] = useState(""); 
   const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
@@ -28,14 +26,16 @@ export default function MoneyReceiptPage() {
 
   const logoUrl = "/images/logo.png"; 
 
-  // === ১. অথেনটিকেশন ও ডাটা লোড ===
+  // === ১. অথেনটিকেশন ও ডাটা লোড (FIXED) ===
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (user.username !== "AC-Minhaj-402") {
-        router.push("/management/dashboard");
-    } else {
+    
+    // Minhaj অথবা Admin হলে এক্সেস পাবে
+    if (user.username === "AC-Minhaj-402" || user.role === "Admin") {
         setIsAuthorized(true);
         fetchInitialData();
+    } else {
+        router.push("/management/dashboard");
     }
   }, [router]);
 
@@ -49,7 +49,7 @@ export default function MoneyReceiptPage() {
     setLoading(false);
   };
 
-  // === ২. হ্যান্ডলার ফাংশন ===
+  // বাকি ফাংশনগুলো আগের মতোই থাকবে (পরিবর্তন নেই)
   const handleClientSearch = (e: any) => {
     const term = e.target.value.toLowerCase();
     setClientSearchTerm(term);
@@ -108,24 +108,22 @@ export default function MoneyReceiptPage() {
     }
   };
 
-  // লিস্ট ফিল্টারিং
   const filteredReceipts = receipts.filter(item => 
     item.voucher_no.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
     item.passport_name.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
     item.passport_no.toLowerCase().includes(listSearchTerm.toLowerCase())
   );
 
-  // টাকা কথায় লেখার ফাংশন (Optional helper)
   const numberToWords = (amount: number) => {
     return amount ? `${amount} Taka Only` : "";
   };
 
-  if (!isAuthorized) return null;
+  if (!isAuthorized) return <div className="p-10 text-center text-gray-500">Checking Access...</div>;
 
+  // JSX আগের মতোই আছে (ডিজাইন চেঞ্জ নেই)
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans print:bg-white">
-      
-      {/* Header Section (Hidden in Print) */}
+      {/* Header, Table, Modal & Print View same as before */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="w-full md:w-auto">
@@ -154,11 +152,7 @@ export default function MoneyReceiptPage() {
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4 print:hidden">
-        
-        {/* Loading State */}
         {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading Financial Data...</div>}
-
-        {/* === Desktop Table View === */}
         {!loading && (
             <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">
@@ -206,8 +200,6 @@ export default function MoneyReceiptPage() {
                 </div>
             </div>
         )}
-
-        {/* === Mobile Card View === */}
         <div className="md:hidden flex flex-col gap-4 mb-20">
             {filteredReceipts.map((item) => (
                 <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
@@ -218,7 +210,6 @@ export default function MoneyReceiptPage() {
                         </div>
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-lg text-sm font-bold">{item.amount} ৳</span>
                     </div>
-
                     <div className="grid grid-cols-2 gap-3 text-xs text-gray-600 mb-4">
                         <div>
                             <p className="text-gray-400 text-[10px] uppercase font-bold">Passport</p>
@@ -229,7 +220,6 @@ export default function MoneyReceiptPage() {
                             <p className="font-bold">{item.date}</p>
                         </div>
                     </div>
-
                     <button onClick={() => setPrintReceipt(item)} className="w-full bg-blue-50 text-blue-600 py-3 rounded-xl font-bold text-sm hover:bg-blue-100 transition flex items-center justify-center gap-2">
                         🖨️ View & Print Receipt
                     </button>
@@ -238,7 +228,6 @@ export default function MoneyReceiptPage() {
         </div>
       </div>
 
-      {/* === Add Payment Modal === */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm print:hidden">
             <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
@@ -294,24 +283,16 @@ export default function MoneyReceiptPage() {
         </div>
       )}
 
-      {/* === Professional Printable Money Receipt === */}
       {printReceipt && (
         <div className="fixed inset-0 z-[100] bg-gray-100 flex justify-center items-start overflow-auto py-10 print:p-0 print:bg-white print:fixed print:inset-0">
             <div className="w-full max-w-4xl bg-white p-10 shadow-2xl print:shadow-none print:w-full print:max-w-none relative">
-                
-                {/* Print Control Buttons (Hidden on Print) */}
                 <div className="absolute top-4 right-4 flex gap-2 print:hidden">
                     <button onClick={() => window.print()} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 transition">🖨️ Print</button>
                     <button onClick={() => setPrintReceipt(null)} className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-bold hover:bg-gray-300 transition">✕ Close</button>
                 </div>
-
-                {/* Receipt Content */}
                 <div className="border-4 border-double border-gray-300 p-8 h-full">
-                    
-                    {/* Header */}
                     <div className="flex justify-between items-start border-b-2 border-gray-800 pb-6 mb-8">
                         <div className="flex items-center gap-4">
-                             {/* Logo handling: using text if image fails or for simplicity */}
                              <div className="w-16 h-16 bg-blue-900 rounded-full flex items-center justify-center text-white font-bold text-2xl">AI</div>
                              <div>
                                 <h1 className="text-3xl font-extrabold text-blue-900 tracking-tight">AL ISLAH INTERNATIONAL</h1>
@@ -324,8 +305,6 @@ export default function MoneyReceiptPage() {
                             <p className="font-mono text-red-600 font-bold mt-2 text-lg">{printReceipt.voucher_no}</p>
                         </div>
                     </div>
-
-                    {/* Info Grid */}
                     <div className="flex justify-between items-end mb-8 text-sm">
                         <div className="w-2/3 space-y-3">
                             <div className="flex">
@@ -348,8 +327,6 @@ export default function MoneyReceiptPage() {
                              </div>
                         </div>
                     </div>
-
-                    {/* Amount Table */}
                     <table className="w-full mb-8 border border-gray-200">
                         <thead>
                             <tr className="bg-gray-100 text-gray-700 uppercase text-xs border-b border-gray-200">
@@ -373,38 +350,29 @@ export default function MoneyReceiptPage() {
                             </tr>
                         </tbody>
                     </table>
-
-                    {/* In Words */}
                     <div className="mb-16">
                         <span className="font-bold text-gray-500 uppercase text-xs mr-2">In Words:</span>
                         <span className="italic font-bold text-gray-800 border-b border-gray-400 px-2">
                              {numberToWords(printReceipt.amount)}
                         </span>
                     </div>
-
-                    {/* Signatures */}
                     <div className="flex justify-between items-end text-xs uppercase font-bold text-gray-400 mt-auto">
                         <div className="text-center">
                             <div className="w-40 border-b border-dashed border-gray-400 mb-2"></div>
                             <p>Depositor Signature</p>
                         </div>
                         <div className="text-center">
-                             {/* Optional: Add an image tag for digital signature here */}
                             <div className="w-40 border-b border-dashed border-gray-400 mb-2"></div>
                             <p>Authorized Signature</p>
                         </div>
                     </div>
-
-                    {/* Footer Warning */}
                     <div className="mt-8 text-center text-[10px] text-gray-400 border-t pt-2">
                         This is a computer-generated receipt. Errors & Omissions Expected.
                     </div>
-
                 </div>
             </div>
         </div>
       )}
-
     </div>
   );
 }

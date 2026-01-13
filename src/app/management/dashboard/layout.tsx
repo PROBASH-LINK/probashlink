@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation"; // usePathname যোগ করা হয়েছে
+import { useRouter, usePathname } from "next/navigation"; 
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   
@@ -12,9 +12,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   
   const router = useRouter();
-  const pathname = usePathname(); // বর্তমান পাথ চেক করার জন্য
+  const pathname = usePathname(); 
 
-  // === ১. অথেনটিকেশন চেক ===
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "null");
     if (!user) {
@@ -26,13 +25,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const closeSidebar = () => setIsSidebarOpen(false);
 
-  // === লগআউট ফাংশন ===
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
     router.push("/management/login");
   };
 
-  // একটিভ লিংক চেক করার হেল্পার
   const isActive = (path: string) => pathname === path;
   const isActiveGroup = (path: string) => pathname.startsWith(path);
 
@@ -41,12 +38,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-gray-50 font-sans flex text-sm overflow-hidden">
       
-      {/* === ১. সাইডবার === */}
+      {/* Sidebar */}
       <aside 
         className={`fixed inset-y-0 left-0 w-72 bg-white/95 backdrop-blur-xl shadow-2xl border-r border-gray-100 z-50 flex flex-col transition-transform duration-300 ease-in-out transform 
         ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static lg:shrink-0 h-screen overflow-y-auto pb-10 scrollbar-hide`}
       >
-        {/* লোগো সেকশন */}
         <div className="p-6 border-b border-gray-100 h-20 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur z-10">
           <Link href="/" onClick={closeSidebar} className="flex items-center gap-2">
             <Image src="/images/logo.png" alt="Dashboard Logo" width={140} height={50} className="object-contain h-10 w-auto" />
@@ -54,10 +50,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-gray-400 hover:text-red-500 transition text-2xl">✕</button>
         </div>
 
-        {/* নেভিগেশন মেনু */}
         <nav className="p-4 space-y-1.5 flex-1 mt-2">
             
-            {/* ড্যাশবোর্ড */}
             <Link href="/management/dashboard" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition-all duration-200 group ${isActive('/management/dashboard') ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}`}>
                     <span className="text-xl group-hover:scale-110 transition-transform">📊</span> 
@@ -67,7 +61,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             
             <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Core Modules</div>
 
-            {/* পাসপাসপোর্ট মেনু (ড্রপডাউন) */}
+            {/* Passport Menu */}
             <details className="group/passport" open={isActiveGroup('/management/dashboard/passports') || isActiveGroup('/management/dashboard/interview')}>
                 <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/passports') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">📚</span> Passports</span>
@@ -92,7 +86,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </details>
 
-            {/* লিড মেনু (ড্রপডাউন) */}
+            {/* Leads Menu */}
             <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
                 <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> CRM / Leads</span>
@@ -117,8 +111,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </details>
 
-            {/* Money Receipt (শুধুমাত্র Accounts Admin এর জন্য) */}
-            {currentUser.username === "AC-Minhaj-402" && (
+            {/* Money Receipt (Minhaj or Admin Only) */}
+            {(currentUser.username === "AC-Minhaj-402" || currentUser.role === "Admin") && (
                 <>
                   <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
                   <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>
@@ -129,7 +123,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </>
             )}
 
-            {/* System Menu (Admin Only) */}
+            {/* System Settings (Admin Only) */}
             {currentUser.role === "Admin" && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
@@ -148,7 +142,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         </nav>
 
-        {/* ফুটার (লগআউট) */}
+        {/* Footer */}
         <div className="p-4 border-t border-gray-100 sticky bottom-0 bg-white/95 backdrop-blur z-10">
             <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 bg-red-50 text-red-600 py-3 rounded-xl font-bold hover:bg-red-100 transition duration-200">
                 <span>🚪</span> Sign Out
@@ -156,20 +150,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      {/* মোবাইল ওভারলে */}
+      {/* Mobile Overlay */}
       {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm transition-opacity"></div>}
 
-      {/* === ২. মেইন কন্টেন্ট এরিয়া === */}
+      {/* Main Content */}
       <div className="flex-1 flex flex-col min-h-screen w-full transition-all duration-300 bg-gray-50/50">
         
-        {/* টপ হেডার */}
         <header className="bg-white/80 backdrop-blur-md shadow-sm h-20 flex items-center justify-between px-6 sticky top-0 z-30 border-b border-gray-100">
-            {/* মোবাইল মেনু টগল */}
             <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 cursor-pointer text-gray-600 transition">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </div>
 
-            {/* পেজ টাইটেল বা ব্রেডক্রাম্ব (Optional) */}
             <div className="hidden md:block">
                 <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">{new Date().toDateString()}</p>
                 <h2 className="text-gray-800 font-bold text-lg">Welcome back, {currentUser.name.split(' ')[0]}!</h2>
@@ -177,7 +168,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             
             <div className="flex items-center gap-4 lg:gap-6">
                 
-                {/* নোটিফিকেশন আইকন */}
                 <div className="flex items-center gap-4">
                     <button className="relative p-2 rounded-full hover:bg-gray-100 text-gray-500 transition">
                         <span className="text-xl">🔔</span>
@@ -185,7 +175,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </button>
                 </div>
 
-                {/* প্রোফাইল মেনু */}
                 <div className="relative">
                     <button 
                         onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
@@ -208,7 +197,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         </div>
                     </button>
 
-                    {/* প্রোফাইল ড্রপডাউন */}
                     {isProfileMenuOpen && (
                         <>
                             <div onClick={() => setIsProfileMenuOpen(false)} className="fixed inset-0 z-40 cursor-default"></div>
@@ -248,7 +236,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
         </header>
 
-        {/* মেইন কন্টেন্ট */}
         <main className="flex-1 p-4 lg:p-8 w-full max-w-[1920px] mx-auto overflow-x-hidden">
             <div className="animate-in fade-in duration-500 slide-in-from-bottom-4">
                 {children}

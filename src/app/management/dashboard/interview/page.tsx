@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase";
+import Papa from "papaparse"; // CSV ডাউনলোডের জন্য লাইব্রেরি (ইন্সটল করা না থাকলে npm install papaparse করতে হবে)
 
 export default function InterviewPage() {
   
@@ -12,7 +13,7 @@ export default function InterviewPage() {
   const [workCategories, setWorkCategories] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState(""); // সার্চ স্টেট
+  const [searchTerm, setSearchTerm] = useState(""); 
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -51,14 +52,56 @@ export default function InterviewPage() {
     setAppointmentDate(new Date().toISOString().split('T')[0]);
   }, []);
 
-  // ফিল্টারিং লজিক (নাম বা পাসপোর্ট দিয়ে সার্চ)
+  // ফিল্টারিং লজিক
   const filteredInterviews = interviews.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.passport.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.mobile.includes(searchTerm)
   );
 
+  // === এক্সেল (CSV) জেনারেট ফাংশন (Admin & HR এর জন্য) ===
+  const generateCSV = (filterType: 'all' | 'today') => {
+    let dataToExport = interviews;
+    if (filterType === 'today') {
+        const today = new Date().toISOString().split('T')[0];
+        dataToExport = interviews.filter(item => item.appointment_date === today);
+    }
+
+    // ডাটা ফরম্যাট করা
+    const csvData = dataToExport.map((item, index) => ({
+      SL: index + 1,
+      Name: item.name.toUpperCase(),
+      Mobile: item.mobile,
+      Passport: item.passport,
+      Country: item.country,
+      Job: item.job,
+      Date: item.appointment_date,
+      Staff_Ref: item.staff_ref,
+      Result: item.result || "Pending"
+    }));
+
+    // CSV তৈরি করা
+    const csv = Papa.unparse(csvData);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    
+    // ডাউনলোড লিংক তৈরি ও ক্লিক করা
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `Interview_List_${filterType}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // === PDF জেনারেট ফাংশন (Staff এর জন্য) ===
   const generateListPDF = (filterType: 'all' | 'today') => {
+    // লজিক চেক: যদি অ্যাডমিন বা এইচআর হয়, তবে CSV ডাউনলোড হবে
+    if (currentUser?.role === "Admin" || currentUser?.role === "HR") {
+        generateCSV(filterType);
+        return;
+    }
+
     const doc = new jsPDF();
     doc.setFillColor(33, 50, 94);
     doc.rect(0, 0, 210, 25, 'F');
@@ -106,7 +149,7 @@ export default function InterviewPage() {
     const pageHeight = doc.internal.pageSize.height;
 
     // Header Background
-    doc.setFillColor(33, 50, 94); // Dark Blue
+    doc.setFillColor(33, 50, 94); 
     doc.rect(0, 0, pageWidth, 40, "F");
 
     // Company Name
@@ -121,14 +164,14 @@ export default function InterviewPage() {
     doc.text("Contact: +880 1234 567890 | Email: info@alislahint.com", 105, 32, { align: "center" });
 
     // Document Title
-    doc.setTextColor(243, 112, 33); // Orange
+    doc.setTextColor(243, 112, 33); 
     doc.setFontSize(16);
     doc.setFont("helvetica", "bold");
     doc.text("INTERVIEW ENTRY PASS", 105, 55, { align: "center" });
     
     doc.setDrawColor(200);
     doc.setLineWidth(0.5);
-    doc.line(70, 58, 140, 58); // Underline title
+    doc.line(70, 58, 140, 58);
 
     // ID & Date Info Box
     doc.setFillColor(245, 247, 250);
@@ -142,7 +185,6 @@ export default function InterviewPage() {
     doc.text(`Time: ${data.appointment_time}`, 105, 83, { align: "center" });
     doc.text(`Pass Status: CONFIRMED`, pageWidth - 25, 78, { align: "right" });
 
-    // Candidate Details Table
     const tableData = [
         ["Candidate Name", data.name.toUpperCase()],
         ["Mobile Number", data.mobile],
@@ -163,10 +205,9 @@ export default function InterviewPage() {
         },
     });
 
-    // Instructions Section
     const finalY = (doc as any).lastAutoTable.finalY + 15;
     
-    doc.setFillColor(255, 244, 229); // Light Orange bg
+    doc.setFillColor(255, 244, 229); 
     doc.rect(15, finalY, pageWidth - 30, 45, "F");
     
     doc.setFontSize(11);
@@ -190,7 +231,6 @@ export default function InterviewPage() {
         textY += 6;
     });
 
-    // Signatures
     const sigY = pageHeight - 40;
     doc.setDrawColor(150);
     doc.setLineWidth(0.5);
@@ -203,7 +243,6 @@ export default function InterviewPage() {
     doc.line(pageWidth - 70, sigY, pageWidth - 20, sigY);
     doc.text("Authorized Officer", pageWidth - 55, sigY + 5);
 
-    // Footer
     doc.setFillColor(33, 50, 94);
     doc.rect(0, pageHeight - 12, pageWidth, 12, "F");
     doc.setTextColor(255);
@@ -294,7 +333,7 @@ export default function InterviewPage() {
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
       
-      {/* Header Section with Sticky Position */}
+      {/* Header Section */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="w-full md:w-auto">
@@ -319,9 +358,11 @@ export default function InterviewPage() {
                 
                 <div className="flex gap-2">
                      {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
-                        <button onClick={() => generateListPDF('today')} className="bg-gray-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow hover:bg-black transition whitespace-nowrap">⬇ Today's</button>
+                        <button onClick={() => generateListPDF('today')} className="bg-gray-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow hover:bg-black transition whitespace-nowrap">⬇ Today's (CSV)</button>
                     )}
-                    <button onClick={() => generateListPDF('all')} className="bg-gray-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow hover:bg-gray-900 transition whitespace-nowrap">{currentUser?.role === "Staff" ? "⬇ My List" : "⬇ All Data"}</button>
+                    <button onClick={() => generateListPDF('all')} className="bg-gray-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow hover:bg-gray-900 transition whitespace-nowrap">
+                        {currentUser?.role === "Admin" || currentUser?.role === "HR" ? "⬇ All Data (CSV)" : "⬇ My List (PDF)"}
+                    </button>
                     <button onClick={() => { setIsModalOpen(true); setSelectedCountry(""); setAvailableJobs([]); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 text-xs whitespace-nowrap">
                         <span>📅</span> Book New
                     </button>
