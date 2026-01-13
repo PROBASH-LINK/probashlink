@@ -9,13 +9,31 @@ export default function FBLeadsPage() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [searchTerm, setSearchTerm] = useState(""); // সার্চ স্টেট
+  const [searchTerm, setSearchTerm] = useState(""); 
 
-  // === ১. ডাটা লোড ও পারসোনাল ফিল্টারিং ===
+  // === অটো ডিলিট লজিক (আপডেট করা হয়েছে) ===
+  const cleanOldLeads = async () => {
+    // বর্তমান সময় থেকে ২৪ ঘণ্টা আগের সময় বের করা
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    
+    // লজিক: স্ট্যাটাস 'Interested' না হলে এবং ২৪ ঘণ্টার পুরনো হলে ডিলিট হবে
+    const { error } = await supabase
+      .from('leads')
+      .delete()
+      .neq('status', 'Interested') // Interested স্ট্যাটাস বাদে বাকি সব
+      .lt('created_at', twentyFourHoursAgo); // যেগুলো ২৪ ঘণ্টার আগে তৈরি হয়েছে
+
+    if (error) console.error("Error cleaning leads:", error);
+  };
+
+  // === লিড লোড করা ===
   const fetchLeads = async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
+
+    // প্রথমে ক্লিনআপ চালাবে, তারপর ডাটা আনবে
+    await cleanOldLeads();
 
     let query = supabase
       .from('leads')
@@ -40,7 +58,7 @@ export default function FBLeadsPage() {
     fetchLeads();
   }, []);
 
-  // === ২. স্ট্যাটাস আপডেট ===
+  // === স্ট্যাটাস আপডেট ===
   const handleStatusChange = async (id: number, newStatus: string) => {
     // অপটিমিস্টিক আপডেট (তাৎক্ষণিক UI চেঞ্জ)
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
@@ -48,7 +66,7 @@ export default function FBLeadsPage() {
     await supabase.from('leads').update({ status: newStatus }).eq('id', id);
   };
 
-  // === ৩. PDF জেনারেশন ===
+  // === PDF জেনারেশন ===
   const downloadPDF = () => {
     const doc = new jsPDF('p', 'mm', 'a4');
     
