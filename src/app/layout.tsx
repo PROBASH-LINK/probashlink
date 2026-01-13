@@ -18,18 +18,22 @@ export const metadata: Metadata = {
   openGraph: {
     images: '/images/logo.png',
   },
-  // PWA কনফিগারেশন যোগ করা হয়েছে
+  // PWA কনফিগারেশন
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Al Islah",
   },
+  // Facebook Domain Verification Code (Updated)
+  other: {
+    "facebook-domain-verification": "h8lv0utwh5ddmh868ad2wf77t9mquo",
+  },
 };
 
 // PWA থিম কালার এবং ভিউপোর্ট সেটিংস
 export const viewport: Viewport = {
-  themeColor: "#2563eb", // মোবাইলের স্ট্যাটাস বারের জন্য নীল কালার
+  themeColor: "#2563eb", 
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
