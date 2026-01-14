@@ -12,25 +12,6 @@ export default function WorkCategoriesPage() {
     "Italy", "Romania", "Poland"
   ];
 
-  const masterTradeList = [
-    "Food Delivery Bike", "Food Delivery Car", "Indoor Cleaner", "Hospital Cleaner", 
-    "Petrol Pump Attendant", "Construction Worker", "Factory Worker", "Restaurant Crew", 
-    "Coffee Shop Barista", "Barber", "Tailor", "Residential Hotel Staff", 
-    "Warehouse Worker", "Free Visa (Amil Idia)", "House Driver", "Masjid Cleaner", 
-    "Electrician", "Plumber", "AC Technician", "Mason (Rajmistri)", "Welder", 
-    "Security Guard", "Airport Loader", "Shopping Mall Sales", "Taxi Driver", 
-    "Car Wash", "Packing Helper", "Limo Car Driver", "Heavy Truck Driver", 
-    "Office Boy", "Chef / Cook", "Scaffolder", "Steel Fixer", "Supermarket Helper", 
-    "Fish Cutter", "Date Farm Worker", "Shuttering Carpenter", "Gypsum Carpenter", 
-    "Oil Field Labor", "Heavy Equipment Op", "Bakery Chef", "Gardener", "Laundry Man", 
-    "Aluminum Factory", "Pipe Fitter", "Furniture Carpenter", "Glove Factory", 
-    "Plantation (Palm Oil)", "Electronics Factory", "Resort Cleaner", "Cargo Loader", 
-    "Shipyard Welder", "Marine Fitter", "General Supervisor", "Manufacturing (EPS)", 
-    "Agriculture / Farming", "Fishery / Fishing", "Plastic Factory", "Resort Room Boy", 
-    "Dhoni (Boat) Crew", "Maintenance Staff", "Beach Cleaner", "Oil Field Rigger", 
-    "Meat Processing", "Fish Factory", "Forklift Operator"
-  ].sort();
-
   // === ২. স্টেটস ===
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -287,12 +268,18 @@ export default function WorkCategoriesPage() {
                         </select>
                     </div>
                     
+                    {/* === আপডেট: ট্রেড ফিল্ডটি এখন ম্যানুয়াল টেক্সট ইনপুট === */}
                     <div>
                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Trade (Job Type)</label>
-                        <select name="trade" required value={formData.trade} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition cursor-pointer">
-                            <option value="">Select Trade/Job</option>
-                            {masterTradeList.map((t, i) => <option key={i} value={t}>{t}</option>)}
-                        </select>
+                        <input 
+                            type="text" 
+                            name="trade" 
+                            required 
+                            value={formData.trade} 
+                            onChange={handleInputChange} 
+                            className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white transition"
+                            placeholder="e.g. General Construction Worker"
+                        />
                     </div>
                     
                     <div>
