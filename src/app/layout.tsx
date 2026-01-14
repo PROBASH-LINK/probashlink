@@ -27,13 +27,13 @@ export const metadata: Metadata = {
   },
   // Facebook Domain Verification Code (Updated)
   other: {
-    "facebook-domain-verification": "h8lv0utwh5ddmh868ad2wf77t9mquo",
+    "facebook-domain-verification": "on4hktwsb116xtvpzufs792d8cto1l",
   },
 };
 
 // PWA থিম কালার এবং ভিউপোর্ট সেটিংস
 export const viewport: Viewport = {
-  themeColor: "#2563eb", 
+  themeColor: "#2563eb", // মোবাইলের স্ট্যাটাস বারের জন্য নীল কালার
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
