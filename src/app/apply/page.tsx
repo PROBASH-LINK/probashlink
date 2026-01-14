@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import * as fpixel from "@/lib/fpixel"; // <--- পিক্সেল ইম্পোর্ট
 
 export default function ApplyPage() {
   const router = useRouter();
@@ -12,13 +13,13 @@ export default function ApplyPage() {
   const [phoneError, setPhoneError] = useState("");
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // ১. লোড হওয়ার সময় স্টাফদের তালিকা নিয়ে আসা (যাদের লিড দেওয়া হবে)
+  // ১. লোড হওয়ার সময় স্টাফদের তালিকা নিয়ে আসা
   useEffect(() => {
     const fetchStaff = async () => {
       const { data } = await supabase
         .from('staff_list')
         .select('username')
-        .in('role', ['Staff', 'HR']); // শুধুমাত্র Staff এবং HR রা লিড পাবে
+        .in('role', ['Staff', 'HR']);
       setStaffList(data || []);
     };
     fetchStaff();
@@ -44,33 +45,28 @@ export default function ApplyPage() {
     setLoading(true);
 
     try {
-      // === ২. ডিস্ট্রিবিউশন লজিক (৩০ লিড লিমিট + র‍্যান্ডম) ===
-      let assignedUser = "admin"; // ডিফল্ট
+      // === ২. ডিস্ট্রিবিউশন লজিক ===
+      let assignedUser = "admin";
 
       if (staffList.length > 0) {
-        // গত ২৪ ঘণ্টার টাইমস্ট্যাম্প
         const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
-        // র‍্যান্ডমলি স্টাফ চেক করা হবে
         const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
 
         for (const staff of shuffledStaff) {
-          // চেক করা এই স্টাফের আজ কতগুলো লিড আছে
           const { count } = await supabase
             .from('leads')
             .select('*', { count: 'exact', head: true })
             .eq('assigned_to', staff.username)
-            .gte('created_at', yesterday); // গত ২৪ ঘণ্টায়
+            .gte('created_at', yesterday);
 
-          // যদি ৩০ টার কম হয়, তবে তাকে এসাইন করা হবে
           if (count !== null && count < 30) {
             assignedUser = staff.username;
-            break; // লুপ ব্রেক
+            break;
           }
         }
       }
 
-      // ৩. ডাটাবেসে সেভ করা (assigned_to সহ)
+      // ৩. ডাটাবেসে সেভ করা
       const formData = {
         name: name,
         mobile: mobile,
@@ -78,7 +74,7 @@ export default function ApplyPage() {
         country: "General Inquiry",
         trade: "Website Application",
         status: "New",
-        source: "apply", // সোর্স 'apply' হতে হবে
+        source: "apply",
         assigned_to: assignedUser
       };
 
@@ -87,6 +83,15 @@ export default function ApplyPage() {
         .insert([formData]);
 
       if (error) throw error;
+
+      // === ৪. Facebook Pixel Lead Event Trigger ===
+      fpixel.event("Lead", {
+        content_name: "Website Application",
+        content_category: "Recruitment",
+        status: "Submitted",
+        currency: "BDT",
+        value: 0
+      });
 
       router.push("/apply/success");
       
