@@ -85,6 +85,12 @@ export default function PassportListPage() {
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     
+    // নিরাপত্তা চেক: শুধুমাত্র এডমিন বা এইচআর সাবমিট করতে পারবে
+    if (currentUser?.role !== "Admin" && currentUser?.role !== "HR") {
+        alert("Permission Denied: Only HR and Admin can create entries.");
+        return;
+    }
+
     const finalStaffName = (currentUser?.role !== "Admin" && currentUser?.role !== "HR") ? currentUser?.name : formData.staff;
     const finalDue = (parseFloat(formData.amount || "0") - parseFloat(formData.paid || "0")).toString();
 
@@ -177,9 +183,13 @@ export default function PassportListPage() {
                         className="w-full border bg-gray-50 pl-10 pr-4 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition" 
                     />
                 </div>
-                <button onClick={openAddModal} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg transition flex items-center gap-2 whitespace-nowrap">
-                   <span>+</span> <span className="hidden sm:inline">Add New</span>
-                </button>
+                
+                {/* শুধুমাত্র Admin এবং HR এর জন্য Add Button দৃশ্যমান */}
+                {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                    <button onClick={openAddModal} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg transition flex items-center gap-2 whitespace-nowrap">
+                       <span>+</span> <span className="hidden sm:inline">Add New</span>
+                    </button>
+                )}
             </div>
         </div>
       </div>
