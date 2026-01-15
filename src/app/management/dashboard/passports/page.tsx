@@ -10,7 +10,7 @@ export default function PassportListPage() {
   
   // === স্টেটস ===
   const [passports, setPassports] = useState<any[]>([]);
-  const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
+  // filteredPassports আলাদা দরকার নেই, কারণ এখন ডাটাবেজ থেকেই ফিল্টার হয়ে আসবে
   const [searchTerm, setSearchTerm] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
@@ -30,51 +30,72 @@ export default function PassportListPage() {
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
   const [personPhoto, setPersonPhoto] = useState<string | null>(null);
 
-  // Status ডিফল্টভাবে 'Active' এবং ফর্ম থেকে এটি পরিবর্তন করা যাবে না
   const [formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
     amount: "0", paid: "0", due: "0", date: "", status: "Active", age: ""
   });
 
-  // === ১. ডাটা লোড করা ===
+  // === ১. ডাটা লোড করা (সার্চ ও পেজিনেশন সহ) ===
   const fetchData = async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(sessionUser);
 
-    // পেজিনেশন রেঞ্জ
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
     let query = supabase
       .from('passport_list')
-      .select('*', { count: 'exact' }) 
-      .order('id', { ascending: false })
-      .range(from, to); 
+      .select('*', { count: 'exact' });
 
+    // --- পরিবর্তন ১: সার্ভার সাইড সার্চ লজিক ---
+    // যদি সার্চ টার্ম থাকে, তাহলে ডাটাবেজে সার্চ করবে (ID, Name, Passport, Mobile)
+    if (searchTerm) {
+        // unique_id::text.ilike... এটি ব্যবহার করা হয়েছে যাতে নাম্বারেও টেক্সট সার্চ কাজ করে
+        query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%`);
+    }
+
+    // রোল ফিল্টার
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
         query = query.eq('staff', sessionUser.name);
     }
+
+    // অর্ডার এবং পেজিনেশন
+    query = query
+        .order('id', { ascending: false })
+        .range(from, to);
+
     const { data: pData, count } = await query;
     
     setPassports(pData || []);
-    setFilteredPassports(pData || []);
     setTotalCount(count || 0);
 
-    const { data: cData } = await supabase.from('work_categories').select('*');
-    setCategoriesList(cData || []);
+    // অন্যান্য লিস্ট লোড
+    if(categoriesList.length === 0) {
+        const { data: cData } = await supabase.from('work_categories').select('*');
+        setCategoriesList(cData || []);
+    }
+    if(staffList.length === 0) {
+        const { data: sData } = await supabase.from('staff_list').select('name');
+        setStaffList(sData || []);
+    }
 
-    const { data: sData } = await supabase.from('staff_list').select('name');
-    setStaffList(sData || []);
     setLoading(false);
   };
 
-  // পেজ চেঞ্জ হলে ডাটা রিলোড হবে
-  useEffect(() => { 
-    fetchData(); 
-  }, [page]); 
+  // === পরিবর্তন ২: useEffect এ সার্চ টার্ম যুক্ত করা ===
+  // পেজ পরিবর্তন বা সার্চ টার্ম পাল্টালে ডাটা নতুন করে আনবে
+  // Debounce ব্যবহার করা হয়েছে যাতে টাইপ করার সময় বারবার রিকোয়েস্ট না যায় (৫০০ms ডিলে)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+        fetchData();
+    }, 500);
 
-  // === ২. ইনপুট হ্যান্ডলার ===
+    return () => clearTimeout(timer);
+  }, [page, searchTerm]); 
+
+
+  // === ৩. ইনপুট হ্যান্ডলার ===
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
     let updatedFormData = { ...formData, [name]: value };
@@ -101,11 +122,10 @@ export default function PassportListPage() {
     }
   };
 
-  // === ৩. সাবমিট হ্যান্ডলার ===
+  // === ৪. সাবমিট হ্যান্ডলার ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     
-    // নিরাপত্তা চেক: শুধুমাত্র এডমিন বা এইচআর সাবমিট করতে পারবে
     if (currentUser?.role !== "Admin" && currentUser?.role !== "HR") {
         alert("Permission Denied: Only HR and Admin can create entries.");
         return;
@@ -125,18 +145,16 @@ export default function PassportListPage() {
         amount: parseFloat(formData.amount),
         paid: parseFloat(formData.paid),
         due: parseFloat(finalDue),
-        status: "Active", // কোড থেকে সরাসরি Active সেট করা হচ্ছে
+        status: "Active",
         passport_scan: uploadedFile,
         person_photo: personPhoto
     };
 
     if (isEditMode && currentEditId) {
-      // আপডেটের সময়ও স্ট্যাটাস Active থাকবে (বা আগেরটা চাইলে আগেরটা রাখা যেত, কিন্তু রিকোয়ারমেন্ট অনুযায়ী Active রাখা নিরাপদ)
       const { error } = await supabase.from('passport_list').update(dbData).eq('id', currentEditId);
       if (error) alert("Update Error: " + error.message);
       else alert("Updated Successfully!");
     } else {
-      // Sequential ID Logic (1001, 1002...)
       const { data: lastEntry } = await supabase
         .from('passport_list')
         .select('unique_id')
@@ -153,32 +171,28 @@ export default function PassportListPage() {
       }
       
       const newId = nextId.toString();
-
       const { error } = await supabase.from('passport_list').insert([{ ...dbData, unique_id: newId }]);
       if (error) alert("Insert Error: " + error.message);
       else alert(`New Passport Added Successfully! ID: ${newId}`);
     }
 
-    fetchData();
+    // সাবমিটের পর সার্চ ক্লিয়ার করে ফ্রেশ ডাটা আনা ভালো
+    setSearchTerm(""); 
+    setPage(0);
+    // fetchData useEffect এর কারণে কল হবে
     setIsModalOpen(false);
   };
 
+  // === পরিবর্তন ৩: সার্চ হ্যান্ডলার ===
   const handleSearch = (e: any) => {
-    const term = e.target.value.toLowerCase();
-    setSearchTerm(term);
-    const filtered = passports.filter(item => 
-      item.unique_id?.toString().includes(term) || 
-      item.name.toLowerCase().includes(term) || 
-      item.passport_no.toLowerCase().includes(term) || 
-      item.mobile?.includes(term)
-    );
-    setFilteredPassports(filtered);
+    // এখানে .toLowerCase() বাদ দেওয়া হয়েছে যাতে ইনপুটে ক্যাপিটাল লেটার দেখা যায়
+    setSearchTerm(e.target.value); 
+    setPage(0); // নতুন সার্চ দিলে প্রথম পেজে নিয়ে যাবে
   };
 
   const openAddModal = () => {
     const today = new Date().toISOString().split('T')[0];
     const defaultStaff = currentUser?.role !== "Admin" && currentUser?.role !== "HR" ? currentUser?.name : "";
-    // ডিফল্ট স্ট্যাটাস Active
     setFormData({ name: "", passportNo: "", mobile: "", category: "", staff: defaultStaff, age: "", amount: "0", paid: "0", due: "0", date: today, status: "Active" });
     setUploadedFile(null); setPersonPhoto(null); setIsEditMode(false); setIsModalOpen(true);
   };
@@ -190,17 +204,14 @@ export default function PassportListPage() {
   };
 
   const getStatusColorClass = (status: string) => {
-    // শুধুমাত্র Active কালার (Blue)
     return "text-blue-700 bg-blue-100 border border-blue-200";
   };
 
-  // HR সীমাবদ্ধতা চেক করার জন্য ভেরিয়েবল
   const isHrRestricted = isEditMode && currentUser?.role === 'HR';
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20">
       
-      {/* Header Section */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-10 px-4 py-4 mb-4">
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto">
             <div>
@@ -219,7 +230,6 @@ export default function PassportListPage() {
                     />
                 </div>
                 
-                {/* শুধুমাত্র Admin এবং HR এর জন্য Add Button দৃশ্যমান */}
                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                     <button onClick={openAddModal} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg transition flex items-center gap-2 whitespace-nowrap">
                        <span>+</span> <span className="hidden sm:inline">Add New</span>
@@ -229,13 +239,11 @@ export default function PassportListPage() {
         </div>
       </div>
 
-      {/* Loading State */}
       {loading && <div className="text-center py-10 text-gray-500 animate-pulse">Loading Data...</div>}
 
-      {/* Content Container */}
       <div className="px-4 max-w-7xl mx-auto w-full">
         
-        {/* === Desktop Table View (Hidden on Mobile) === */}
+        {/* === Desktop Table View === */}
         <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
@@ -251,7 +259,7 @@ export default function PassportListPage() {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                        {filteredPassports.map((item, index) => (
+                        {passports.map((item, index) => (
                             <tr key={item.id} className="hover:bg-blue-50 transition group">
                                 <td className="px-6 py-4 text-gray-400">{(page * ITEMS_PER_PAGE) + index + 1}</td>
                                 
@@ -282,7 +290,6 @@ export default function PassportListPage() {
                                 </td>
                                 <td className="px-6 py-4 text-center font-bold text-red-500">{item.due} ৳</td>
                                 <td className="px-6 py-4 text-center align-middle">
-                                    {/* এখানে কোনো অপশন নেই, শুধু ফিক্সড ব্যাজ দেখানো হচ্ছে */}
                                     <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${getStatusColorClass(item.status)}`}>
                                         {item.status}
                                     </span>
@@ -293,7 +300,6 @@ export default function PassportListPage() {
                                         {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
                                             <button onClick={() => openEditModal(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 border border-blue-100 hover:bg-blue-100 hover:border-blue-200 rounded-full text-blue-600 transition shadow-sm" title="Edit">✏️</button>
                                         )}
-                                        {/* ডিলিট বাটন নেই */}
                                     </div>
                                 </td>
                             </tr>
@@ -326,9 +332,9 @@ export default function PassportListPage() {
             </div>
         </div>
 
-        {/* === Mobile Card View (Visible on Mobile) === */}
+        {/* === Mobile Card View === */}
         <div className="md:hidden flex flex-col gap-4">
-            {filteredPassports.map((item) => (
+            {passports.map((item) => (
                 <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
                     <div className="flex justify-between items-start mb-3">
                         <div>
@@ -337,7 +343,6 @@ export default function PassportListPage() {
                             <p className="text-xs text-gray-500 font-mono">{item.passport_no}</p>
                         </div>
                         <div className="text-right">
-                             {/* মোবাইলেও ফিক্সড স্ট্যাটাস */}
                              <span className={`px-2 py-1 rounded text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
                         </div>
                     </div>
@@ -368,7 +373,6 @@ export default function PassportListPage() {
                         {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
                             <button onClick={() => openEditModal(item)} className="flex-1 py-2 bg-blue-50 rounded-lg text-xs font-bold text-blue-600 hover:bg-blue-100">Edit ✏️</button>
                         )}
-                        {/* ডিলিট বাটন নেই */}
                     </div>
                 </div>
             ))}
@@ -392,7 +396,7 @@ export default function PassportListPage() {
                 </button>
             </div>
 
-            {filteredPassports.length === 0 && <div className="text-center text-gray-400 py-10">No data found</div>}
+            {passports.length === 0 && <div className="text-center text-gray-400 py-10">No data found</div>}
         </div>
       </div>
 
@@ -512,7 +516,6 @@ export default function PassportListPage() {
         </div>
       )}
 
-      {/* Image Viewer Modal */}
       {isViewModalOpen && selectedScan && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm" onClick={() => setIsViewModalOpen(false)}>
             <div className="relative max-w-4xl max-h-full">
