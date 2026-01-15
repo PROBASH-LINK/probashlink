@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import FloatingUI from "@/components/FloatingUI"; 
-import FacebookPixel from "@/components/FacebookPixel"; // <--- পিক্সেল ইম্পোর্ট
-import { Suspense } from "react"; // <--- সাসপেন্স ইম্পোর্ট
+import FacebookPixel from "@/components/FacebookPixel"; 
+import { Suspense } from "react"; 
+import Providers from "./providers"; // <--- ১. নতুন Providers ইম্পোর্ট করা হলো
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -20,20 +21,17 @@ export const metadata: Metadata = {
   openGraph: {
     images: '/images/logo.png',
   },
-  // PWA কনফিগারেশন
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Al Islah",
   },
-  // Facebook Domain Verification Code
   other: {
     "facebook-domain-verification": "u74get9ni02hskg86k8lz662xp3k5p",
   },
 };
 
-// PWA থিম কালার এবং ভিউপোর্ট সেটিংস
 export const viewport: Viewport = {
   themeColor: "#2563eb", 
   width: "device-width",
@@ -50,17 +48,22 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className} suppressHydrationWarning={true}>
         
-        {/* Facebook Pixel লোড করা হচ্ছে (Suspense এর ভেতরে) */}
-        <Suspense fallback={null}>
-          <FacebookPixel />
-        </Suspense>
+        {/* ২. Providers দিয়ে অ্যাপটি র‍্যাপ (Wrap) করা হলো */}
+        <Providers>
+          
+          {/* Facebook Pixel */}
+          <Suspense fallback={null}>
+            <FacebookPixel />
+          </Suspense>
 
-        {/* মেইন কন্টেন্ট */}
-        {children}
-        
-        {/* ফ্লোটিং বাটন (WhatsApp/Back) */}
-        <FloatingUI />
-        
+          {/* মেইন কন্টেন্ট */}
+          {children}
+          
+          {/* ফ্লোটিং বাটন */}
+          <FloatingUI />
+          
+        </Providers>
+
       </body>
     </html>
   );

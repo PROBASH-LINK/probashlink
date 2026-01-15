@@ -1,0 +1,22 @@
+'use client'
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+
+export default function Providers({ children }: { children: React.ReactNode }) {
+  // Next.js এ প্রতি রিকোয়েস্টে যাতে নতুন ক্লায়েন্ট তৈরি না হয়, তাই useState ব্যবহার করা হয়
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: {
+      queries: {
+        // ডাটা ১ মিনিটের জন্য 'fresh' থাকবে, এর মধ্যে ডাটাবেজ কল হবে না
+        staleTime: 60 * 1000, 
+      },
+    },
+  }))
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+    </QueryClientProvider>
+  )
+}
