@@ -5,23 +5,27 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 
 export default function ReviewsPage() {
-  // === ১৫টি ভিডিও রিভিও ডাটাবেস (আপনার দেওয়া ডাটা) ===
+  
+  // === ১৫টি ভিডিও রিভিও ডাটাবেস ===
+  // ইউটিউব লিংক থেকে শুধু ID টা নিবেন। 
+  // যেমন: https://www.youtube.com/watch?v=LXb3EKWsInQ -> এখানে ID হলো LXb3EKWsInQ
+  
   const videoReviews = [
-    { id: 1, name: "Rahim Uddin", role: "Construction in Saudi Arabia", videoId: "LXb3EKWsInQ", feedback: "Al Islah helped me get my visa in just 2 months." },
-    { id: 2, name: "Karim Sheikh", role: "Driver in Dubai", videoId: "ScMzIvxBSi4", feedback: "Very transparent process. No hidden charges." },
-    { id: 3, name: "Sumon Khan", role: "Factory Worker in Malaysia", videoId: "9xwazD5SyVg", feedback: "I am happily working in Malaysia now." },
-    { id: 4, name: "Alim Mia", role: "Chef in Qatar", videoId: "ysz5S6PUM-U", feedback: "Great service and friendly staff." },
-    { id: 5, name: "Jamal Hossain", role: "Cleaner in Singapore", videoId: "jNQXAC9IVRw", feedback: "Got my flight within 45 days." },
-    { id: 6, name: "Hasan Mahmud", role: "Agriculture in Italy", videoId: "M7lc1UVf-VE", feedback: "Seasonal visa process was smooth." },
-    { id: 7, name: "Rubel Ahmed", role: "Mason in Oman", videoId: "LXb3EKWsInQ", feedback: "Best agency for Middle East visa." },
-    { id: 8, name: "Sohag Gazi", role: "Waiter in Bahrain", videoId: "ScMzIvxBSi4", feedback: "Received my visa faster than expected." },
-    { id: 9, name: "Biplob Das", role: "Electrician in Kuwait", videoId: "9xwazD5SyVg", feedback: "They provided proper training before flight." },
-    { id: 10, name: "Nasir Uddin", role: "Plumber in Saudi Arabia", videoId: "ysz5S6PUM-U", feedback: "Honest and reliable agency." },
-    { id: 11, name: "Fahad Islam", role: "Store Keeper in Dubai", videoId: "jNQXAC9IVRw", feedback: "Highly recommended for skilled jobs." },
-    { id: 12, name: "Rafiqul Islam", role: "Gardener in Maldives", videoId: "M7lc1UVf-VE", feedback: "Low cost and fast service." },
-    { id: 13, name: "Mominul Haque", role: "Welder in South Korea", videoId: "LXb3EKWsInQ", feedback: "EPS process guidance was excellent." },
-    { id: 14, name: "Tariqul Islam", role: "Delivery Rider in Romania", videoId: "ScMzIvxBSi4", feedback: "Europe visa success with Al Islah." },
-    { id: 15, name: "Aminul Islam", role: "Factory Worker in Poland", videoId: "9xwazD5SyVg", feedback: "Trustworthy partner for Europe migration." },
+    { id: 1, name: "Rahim Uddin", role: "Construction in Saudi Arabia", videoId: "yikJ1Oi1FKY", feedback: "Al Islah helped me get my visa in just 2 months." },
+    { id: 2, name: "Karim Sheikh", role: "Driver in Dubai", videoId: "RSEVSEMT7oQ", feedback: "Very transparent process. No hidden charges." },
+    { id: 3, name: "Sumon Khan", role: "Factory Worker in Malaysia", videoId: "mdHWneYgVgU", feedback: "I am happily working in Malaysia now." },
+    { id: 4, name: "Alim Mia", role: "Chef in Qatar", videoId: "nUn1UNjMxHo", feedback: "Great service and friendly staff." },
+    { id: 5, name: "Jamal Hossain", role: "Cleaner in Singapore", videoId: "H9D4IC7HWAQ", feedback: "Got my flight within 45 days." },
+    { id: 6, name: "Hasan Mahmud", role: "Agriculture in Italy", videoId: "PGkaW4V4Abc", feedback: "Seasonal visa process was smooth." },
+    { id: 7, name: "Rubel Ahmed", role: "Mason in Oman", videoId: "k6qReDlO0fw", feedback: "Best agency for Middle East visa." }, // New ID placeholder
+    { id: 8, name: "Sohag Gazi", role: "Waiter in Bahrain", videoId: "qtSQauCB_vA", feedback: "Received my visa faster than expected." }, // New ID placeholder
+    { id: 9, name: "Biplob Das", role: "Electrician in Kuwait", videoId: "gy4-7IqRBC0", feedback: "They provided proper training before flight." }, // New ID placeholder
+    { id: 10, name: "Nasir Uddin", role: "Plumber in Saudi Arabia", videoId: "QOBiQZWHk2w", feedback: "Honest and reliable agency." }, // New ID placeholder
+    { id: 11, name: "Fahad Islam", role: "Store Keeper in Dubai", videoId: "mrd2v_tswXA", feedback: "Highly recommended for skilled jobs." }, // New ID placeholder
+    { id: 12, name: "Rafiqul Islam", role: "Gardener in Maldives", videoId: "H9D4IC7HWAQ", feedback: "Low cost and fast service." }, // New ID placeholder
+    { id: 13, name: "Mominul Haque", role: "Welder in South Korea", videoId: "mdHWneYgVgU", feedback: "EPS process guidance was excellent." }, // New ID placeholder
+    { id: 14, name: "Tariqul Islam", role: "Delivery Rider in Romania", videoId: "qtSQauCB_vA", feedback: "Europe visa success with Al Islah." }, // New ID placeholder
+    { id: 15, name: "Aminul Islam", role: "Factory Worker in Poland", videoId: "k6qReDlO0fw", feedback: "Trustworthy partner for Europe migration." }, // New ID placeholder
   ];
 
   return (

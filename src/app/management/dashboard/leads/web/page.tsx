@@ -3,36 +3,51 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase"; 
 
+// পেজিনেশন কনফিগারেশন: প্রতি পেজে ২০টি ডাটা দেখাবে
+const ITEMS_PER_PAGE = 20;
+
 export default function WebLeadsPage() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState(""); // সার্চ স্টেট
 
-  // === ১. ডাটাবেস থেকে লিড লোড করা ===
+  // পেজিনেশন স্টেট
+  const [page, setPage] = useState(0); 
+  const [totalCount, setTotalCount] = useState(0);
+
+  // === ১. ডাটাবেস থেকে লিড লোড করা (পেজিনেশন সহ) ===
   const fetchLeads = async () => {
     setLoading(true);
     
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(sessionUser);
 
-    const { data, error } = await supabase
+    // পেজিনেশন রেঞ্জ ক্যালকুলেশন
+    const from = page * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
+
+    // Supabase Query with Pagination
+    const { data, count, error } = await supabase
       .from('leads')
-      .select('*')
+      .select('*', { count: 'exact' }) // মোট ডাটা কাউন্ট পাওয়ার জন্য
       .eq('source', 'web') 
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(from, to); // রেঞ্জ সেট করা হলো
 
     if (error) {
       console.error("Error fetching web leads:", error.message);
     } else {
       setLeads(data || []);
+      setTotalCount(count || 0);
     }
     setLoading(false);
   };
 
+  // পেজ পরিবর্তন হলে ডাটা লোড হবে
   useEffect(() => {
     fetchLeads();
-  }, []);
+  }, [page]); 
 
   // ২. স্ট্যাটাস পরিবর্তন হ্যান্ডলার
   const handleStatusChange = async (id: number, newStatus: string) => {
@@ -64,7 +79,7 @@ export default function WebLeadsPage() {
     }
   };
 
-  // ৫. ফিল্টারিং লজিক
+  // ৫. ফিল্টারিং লজিক (বর্তমান পেজের ডাটার উপর সার্চ কাজ করবে)
   const filteredLeads = leads.filter(item => 
     item.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
     item.mobile?.includes(searchTerm) ||
@@ -82,7 +97,7 @@ export default function WebLeadsPage() {
             <div className="w-full md:w-auto">
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Dashboard / Leads</p>
                 <h1 className="text-xl md:text-2xl font-bold text-gray-800">
-                    Web Inquiries <span className="text-blue-600 text-sm align-top bg-blue-50 px-2 py-0.5 rounded-full ml-1">{leads.length}</span>
+                    Web Inquiries <span className="text-blue-600 text-sm align-top bg-blue-50 px-2 py-0.5 rounded-full ml-1">{totalCount}</span>
                 </h1>
             </div>
             
@@ -128,7 +143,9 @@ export default function WebLeadsPage() {
                         <tbody className="divide-y divide-gray-100">
                             {filteredLeads.map((item, index) => (
                                 <tr key={item.id} className="hover:bg-blue-50 transition group">
-                                    <td className="px-6 py-4 text-center text-gray-400 font-bold">{index + 1}</td>
+                                    <td className="px-6 py-4 text-center text-gray-400 font-bold">
+                                      {(page * ITEMS_PER_PAGE) + index + 1}
+                                    </td>
                                     <td className="px-6 py-4 text-xs text-gray-500">
                                         {new Date(item.created_at).toLocaleDateString()}
                                         <br/>
@@ -178,6 +195,29 @@ export default function WebLeadsPage() {
                             )}
                         </tbody>
                     </table>
+                </div>
+
+                {/* === Pagination Controls (Desktop) === */}
+                <div className="flex justify-between items-center bg-gray-50 p-4 border-t border-gray-200">
+                    <span className="text-xs text-gray-500 font-bold">
+                        Showing {(page * ITEMS_PER_PAGE) + 1} to {Math.min((page + 1) * ITEMS_PER_PAGE, totalCount)} of {totalCount} entries
+                    </span>
+                    <div className="flex gap-2">
+                        <button
+                            disabled={page === 0}
+                            onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                            className={`px-4 py-2 rounded text-xs font-bold transition ${page === 0 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 shadow-sm"}`}
+                        >
+                            ⬅ Previous
+                        </button>
+                        <button
+                            disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                            onClick={() => setPage(prev => prev + 1)}
+                            className={`px-4 py-2 rounded text-xs font-bold transition ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700 shadow-md"}`}
+                        >
+                            Next ➡
+                        </button>
+                    </div>
                 </div>
             </div>
         )}
@@ -235,6 +275,25 @@ export default function WebLeadsPage() {
              {filteredLeads.length === 0 && !loading && (
                 <div className="text-center py-10 text-gray-400">No leads found.</div>
             )}
+            
+            {/* === Pagination Controls (Mobile) === */}
+            <div className="flex justify-between items-center bg-gray-50 p-4 rounded-xl mt-4">
+                <button
+                    disabled={page === 0}
+                    onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                    className={`px-3 py-2 rounded text-xs font-bold ${page === 0 ? "bg-gray-200 text-gray-400" : "bg-white border text-gray-700"}`}
+                >
+                    ⬅ Prev
+                </button>
+                <span className="text-xs font-bold text-gray-500">Page {page + 1}</span>
+                <button
+                    disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                    onClick={() => setPage(prev => prev + 1)}
+                    className={`px-3 py-2 rounded text-xs font-bold ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400" : "bg-blue-600 text-white"}`}
+                >
+                    Next ➡
+                </button>
+            </div>
         </div>
       </div>
 

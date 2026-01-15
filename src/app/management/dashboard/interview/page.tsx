@@ -4,7 +4,10 @@ import { useState, useEffect } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase";
-import Papa from "papaparse"; // CSV ডাউনলোডের জন্য লাইব্রেরি (ইন্সটল করা না থাকলে npm install papaparse করতে হবে)
+import Papa from "papaparse"; 
+
+// পেজিনেশন কনফিগারেশন: প্রতি পেজে ১০টি ডাটা দেখাবে
+const ITEMS_PER_PAGE = 10;
 
 export default function InterviewPage() {
   
@@ -15,42 +18,66 @@ export default function InterviewPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState(""); 
   
+  // পেজিনেশন স্টেট
+  const [page, setPage] = useState(0); 
+  const [totalCount, setTotalCount] = useState(0);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [formData, setFormData] = useState<any>(null);
 
-  const [selectedCountry, setSelectedCountry] = useState("");
+  // ডিফল্ট কান্ট্রি ও জব সেট করা হলো
+  const [selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
+  const [selectedJob, setSelectedJob] = useState("Food Delivery Car"); 
   const [availableJobs, setAvailableJobs] = useState<any[]>([]);
   const [selectedJobRate, setSelectedJobRate] = useState("");
-  const [appointmentDate, setAppointmentDate] = useState("");
+  
+  // ডিফল্ট ডেট
+  const [appointmentDate, setAppointmentDate] = useState("2026-01-20");
   
   const fixedTime = "10:00 AM"; 
 
+  // === ১. ডাটা লোড করা ===
   const fetchData = async () => {
     setLoading(true);
     const storedUser = localStorage.getItem("currentUser");
     const user = storedUser ? JSON.parse(storedUser) : null;
     setCurrentUser(user);
     
-    let query = supabase.from('interview_list').select('*').order('id', { ascending: false });
+    // পেজিনেশন রেঞ্জ
+    const from = page * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
+
+    let query = supabase
+      .from('interview_list')
+      .select('*', { count: 'exact' }) 
+      .order('id', { ascending: false })
+      .range(from, to); 
 
     if (user && user.role !== "Admin" && user.role !== "HR") {
         query = query.eq('staff_ref', user.name);
     }
 
-    const { data: iData } = await query;
+    const { data: iData, count } = await query;
     setInterviews(iData || []);
+    setTotalCount(count || 0);
 
     const { data: cData } = await supabase.from('work_categories').select('*');
     setWorkCategories(cData || []);
+    
+    if (cData) {
+        const jobs = cData.filter((item: any) => item.country === "Saudi Arabia");
+        setAvailableJobs(jobs);
+    }
     
     setLoading(false);
   };
 
   useEffect(() => { 
     fetchData();
-    setAppointmentDate(new Date().toISOString().split('T')[0]);
-  }, []);
+    setAppointmentDate("2026-01-20");
+    setSelectedJob("Food Delivery Car"); 
+  }, [page]); 
 
   // ফিল্টারিং লজিক
   const filteredInterviews = interviews.filter(item => 
@@ -59,15 +86,12 @@ export default function InterviewPage() {
     item.mobile.includes(searchTerm)
   );
 
-  // === এক্সেল (CSV) জেনারেট ফাংশন (Admin & HR এর জন্য) ===
   const generateCSV = (filterType: 'all' | 'today') => {
     let dataToExport = interviews;
     if (filterType === 'today') {
         const today = new Date().toISOString().split('T')[0];
         dataToExport = interviews.filter(item => item.appointment_date === today);
     }
-
-    // ডাটা ফরম্যাট করা
     const csvData = dataToExport.map((item, index) => ({
       SL: index + 1,
       Name: item.name.toUpperCase(),
@@ -79,13 +103,9 @@ export default function InterviewPage() {
       Staff_Ref: item.staff_ref,
       Result: item.result || "Pending"
     }));
-
-    // CSV তৈরি করা
     const csv = Papa.unparse(csvData);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    
-    // ডাউনলোড লিংক তৈরি ও ক্লিক করা
     const link = document.createElement("a");
     link.href = url;
     link.setAttribute("download", `Interview_List_${filterType}.csv`);
@@ -94,172 +114,205 @@ export default function InterviewPage() {
     document.body.removeChild(link);
   };
 
-  // === PDF জেনারেট ফাংশন (Staff এর জন্য) ===
   const generateListPDF = (filterType: 'all' | 'today') => {
-    // লজিক চেক: যদি অ্যাডমিন বা এইচআর হয়, তবে CSV ডাউনলোড হবে
     if (currentUser?.role === "Admin" || currentUser?.role === "HR") {
         generateCSV(filterType);
         return;
     }
-
     const doc = new jsPDF();
-    doc.setFillColor(33, 50, 94);
+    doc.setFillColor(24, 119, 242); // Facebook Blue
     doc.rect(0, 0, 210, 25, 'F');
     doc.setFontSize(16);
     doc.setTextColor(255, 255, 255);
     const title = filterType === 'today' ? "Today's Interview List" : "All Interview Appointments";
-    doc.text(title, 105, 16, { align: "center" });
+    doc.text(title.toUpperCase(), 105, 16, { align: "center" });
     doc.setFontSize(10);
-    doc.text(`Generated By: ${currentUser?.name} | Date: ${new Date().toLocaleDateString()}`, 105, 32, { align: "center", baseline: "bottom" });
+    doc.text(`GENERATED BY: ${currentUser?.name.toUpperCase()} | DATE: ${new Date().toLocaleDateString()}`, 105, 32, { align: "center", baseline: "bottom" });
     doc.setTextColor(0,0,0);
-
     let dataToPrint = interviews;
     if (filterType === 'today') {
         const today = new Date().toISOString().split('T')[0];
         dataToPrint = interviews.filter(item => item.appointment_date === today);
     }
-
     const tableRows = dataToPrint.map((item, index) => [
       index + 1,
       item.name.toUpperCase(),
       item.mobile,
-      item.passport,
-      item.country,
-      item.job,
+      item.passport.toUpperCase(),
+      item.country.toUpperCase(),
+      item.job.toUpperCase(),
       item.appointment_date,
-      item.staff_ref,
-      item.result || "Pending"
+      item.staff_ref.toUpperCase(),
+      (item.result || "Pending").toUpperCase()
     ]);
-
     autoTable(doc, {
-      head: [["SL", "Name", "Mobile", "Passport", "Country", "Job", "Date", "Staff", "Result"]],
+      head: [["SL", "NAME", "MOBILE", "PASSPORT", "COUNTRY", "JOB", "DATE", "STAFF", "RESULT"]],
       body: tableRows,
       startY: 35,
       theme: 'grid',
       styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [243, 112, 33], textColor: 255 },
+      headStyles: { fillColor: [24, 119, 242], textColor: 255 }, 
     });
-
     doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
   };
 
+  // === UPDATED PDF GENERATOR (ALL UPPERCASE) ===
   const generateSinglePDF = (data: any) => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
     const pageHeight = doc.internal.pageSize.height;
+    
+    // Helper to safely convert to uppercase
+    const toUpper = (str: any) => (str ? String(str).toUpperCase() : "");
 
-    // Header Background
-    doc.setFillColor(33, 50, 94); 
-    doc.rect(0, 0, pageWidth, 40, "F");
+    // --- 1. HEADER SECTION ---
+    
+    // Images
+    const imgBn = new Image();
+    const imgEn = new Image();
+    imgBn.src = "/images/bn.png";
+    imgEn.src = "/images/en.png";
 
-    // Company Name
-    doc.setFontSize(22);
+    try {
+        doc.addImage(imgBn, "PNG", 15, 10, 25, 25);
+        doc.addImage(imgEn, "PNG", pageWidth - 40, 10, 25, 25);
+    } catch (e) {
+        doc.setDrawColor(200);
+        doc.rect(15, 10, 25, 25); 
+        doc.rect(pageWidth - 40, 10, 25, 25);
+    }
+
+    // Company Name (Top, Big)
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(255, 255, 255);
-    doc.text("AL ISLAH INTERNATIONAL", 105, 18, { align: "center" });
+    doc.setTextColor(24, 119, 242); // Facebook Blue
+    doc.setFontSize(24);
+    doc.text("AL ISLAH INTERNATIONAL", pageWidth / 2, 22, { align: "center" });
 
+    // RL Number (Below, Slightly Smaller)
+    doc.setFontSize(18);
+    doc.text("RL-1628", pageWidth / 2, 29, { align: "center" });
+
+    // Address & Contact (Center) - ALL UPPERCASE
+    doc.setTextColor(0, 0, 0); // Black
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text("RL-1628 | Ka-09, Kuratoli, Khilkhet, Dhaka-1229", 105, 26, { align: "center" });
-    doc.text("Contact: +880 1234 567890 | Email: info@alislahint.com", 105, 32, { align: "center" });
+    doc.text("KA-09, KURATOLI, KHILKHET, DHAKA -1229 BANGLADESH.", pageWidth / 2, 36, { align: "center" });
+    doc.text("PHONE: 09647-160160 | E-MAIL: INFO@ALISLAHINT.COM", pageWidth / 2, 41, { align: "center" });
+    doc.text("WEBSITE: ALISLAHINT.COM", pageWidth / 2, 46, { align: "center" });
 
-    // Document Title
-    doc.setTextColor(243, 112, 33); 
-    doc.setFontSize(16);
-    doc.setFont("helvetica", "bold");
-    doc.text("INTERVIEW ENTRY PASS", 105, 55, { align: "center" });
-    
-    doc.setDrawColor(200);
+    // Separator Line
+    doc.setDrawColor(24, 119, 242);
     doc.setLineWidth(0.5);
-    doc.line(70, 58, 140, 58);
+    doc.line(15, 50, pageWidth - 15, 50);
 
-    // ID & Date Info Box
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(15, 65, pageWidth - 30, 20, 2, 2, "F");
+    // --- 2. CANDIDATE DETAILS ---
     
-    doc.setFontSize(10);
-    doc.setTextColor(50);
-    const idString = (data?.id || Date.now()).toString();
-    doc.text(`Ref ID: AI-${idString.slice(-6)}`, 25, 78);
-    doc.text(`Appointment Date: ${data.appointment_date}`, 105, 73, { align: "center" });
-    doc.text(`Time: ${data.appointment_time}`, 105, 83, { align: "center" });
-    doc.text(`Pass Status: CONFIRMED`, pageWidth - 25, 78, { align: "right" });
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(24, 119, 242);
+    doc.text("INTERVIEW APPOINTMENT", pageWidth / 2, 60, { align: "center" });
 
-    const tableData = [
-        ["Candidate Name", data.name.toUpperCase()],
-        ["Mobile Number", data.mobile],
-        ["Passport Number", data.passport],
-        ["Applied Country", data.country],
-        ["Job Position", data.job],
-        ["Reference Staff", data.staff_ref]
+    const submissionId = `AI-${data.id}-${new Date().getFullYear()}`;
+
+    // Table Data - ALL UPPERCASE
+    const tableBody = [
+        ["SUBMISSION ID", submissionId],
+        ["CANDIDATE NAME", toUpper(data.name)],
+        ["MOBILE NUMBER", toUpper(data.mobile)],
+        ["PASSPORT NUMBER", toUpper(data.passport)],
+        ["COUNTRY", toUpper(data.country)],
+        ["JOB CATEGORY", toUpper(data.job)],
+        ["APPOINTMENT DATE", toUpper(data.appointment_date)],
+        ["APPOINTMENT TIME", toUpper(data.appointment_time)],
+        ["STAFF REFERENCE", toUpper(data.staff_ref)]
     ];
 
     autoTable(doc, {
-        startY: 95,
-        body: tableData,
+        startY: 65,
+        body: tableBody,
         theme: 'grid',
-        styles: { fontSize: 11, cellPadding: 4, lineColor: [220, 220, 220] },
+        styles: { 
+            fontSize: 10, 
+            cellPadding: 4, 
+            lineColor: [200, 200, 200],
+            textColor: [50, 50, 50]
+        },
         columnStyles: { 
-            0: { fontStyle: 'bold', cellWidth: 70, fillColor: [240, 240, 240], textColor: [33, 50, 94] },
-            1: { textColor: [0, 0, 0] }
+            0: { fontStyle: 'bold', cellWidth: 70, fillColor: [240, 245, 255], textColor: [24, 119, 242] },
+            1: { textColor: [0, 0, 0], fontStyle: "bold" }
         },
     });
 
-    const finalY = (doc as any).lastAutoTable.finalY + 15;
+    // --- 3. INTERVIEW LOCATION BOX (UPDATED ADDRESS) ---
     
-    doc.setFillColor(255, 244, 229); 
-    doc.rect(15, finalY, pageWidth - 30, 45, "F");
-    
+    const finalY = (doc as any).lastAutoTable.finalY + 10;
+
+    // Box Background
+    doc.setFillColor(231, 243, 255); 
+    doc.setDrawColor(24, 119, 242);  
+    doc.roundedRect(15, finalY, pageWidth - 30, 25, 3, 3, "FD");
+
+    // Location Label - ALL UPPERCASE
     doc.setFontSize(11);
-    doc.setTextColor(243, 112, 33);
     doc.setFont("helvetica", "bold");
-    doc.text("IMPORTANT INSTRUCTIONS:", 20, finalY + 10);
+    doc.setTextColor(24, 119, 242);
+    doc.text("INTERVIEW LOCATION:", 20, finalY + 8);
     
+    // Updated Location Text - ALL UPPERCASE
     doc.setFontSize(9);
-    doc.setTextColor(60);
-    doc.setFont("helvetica", "normal");
-    const instructions = [
-        "1. Please bring this Entry Pass along with your original Passport.",
-        "2. Arrive at the office at least 15 minutes before your scheduled time.",
-        "3. Bring 2 copies of recent passport-size photographs.",
-        "4. Electronic devices may not be allowed inside the interview room."
-    ];
+    doc.setFont("helvetica", "bold"); // Bold for address
+    doc.setTextColor(0, 0, 0);
+    const locationText = "DHAKA, KURIL BISHWA ROAD , 300 FEET ROAD, KURA TOLI, SARKER BARI AL-NOOR JAME MOSQUE NEAR OFFICE AL ISLAH INTERNATIONAL RL-1628";
     
-    let textY = finalY + 20;
-    instructions.forEach(ins => {
-        doc.text(ins, 20, textY);
-        textY += 6;
-    });
+    // Split text to fit
+    const splitText = doc.splitTextToSize(locationText, pageWidth - 45);
+    doc.text(splitText, 20, finalY + 14);
 
-    const sigY = pageHeight - 40;
-    doc.setDrawColor(150);
-    doc.setLineWidth(0.5);
-    
-    doc.line(20, sigY, 70, sigY);
+
+    // --- 4. FOOTER & INSTRUCTIONS (UPDATED) ---
+
+    const footerY = pageHeight - 45;
+
+    // Authorization / Instructions Header - ALL UPPERCASE
     doc.setFontSize(10);
-    doc.setTextColor(100);
-    doc.text("Candidate Signature", 30, sigY + 5);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(0, 0, 0);
+    doc.text("IMPORTANT INSTRUCTIONS:", 15, footerY);
 
+    // Instructions Points (Uppercase)
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text("1. PLEASE BRING THIS ENTRY PASS ALONG WITH YOUR ORIGINAL PASSPORT.", 15, footerY + 6);
+    doc.text("2. ARRIVE AT THE OFFICE AT LEAST 15 MINUTES BEFORE YOUR SCHEDULED TIME.", 15, footerY + 12);
+
+
+    // Signature Line (Right Side)
+    const sigY = pageHeight - 15;
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.5);
     doc.line(pageWidth - 70, sigY, pageWidth - 20, sigY);
-    doc.text("Authorized Officer", pageWidth - 55, sigY + 5);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(0, 0, 0);
+    doc.text("AUTHORIZATION SIGNATURE", pageWidth - 45, sigY + 5, { align: "center" });
 
-    doc.setFillColor(33, 50, 94);
-    doc.rect(0, pageHeight - 12, pageWidth, 12, "F");
-    doc.setTextColor(255);
-    doc.setFontSize(8);
-    doc.text("Software Powered by Al Islah IT", pageWidth / 2, pageHeight - 5, { align: "center" });
-
-    doc.save(`Appointment_${data.name}.pdf`);
+    // Save
+    doc.save(`APPOINTMENT_${toUpper(data.name)}.pdf`);
   };
 
   const handleCountryChange = (e: any) => {
-    const country = e.target.value; setSelectedCountry(country);
+    const country = e.target.value; 
+    setSelectedCountry(country);
+    // কান্ট্রি চেঞ্জ হলে জব লিস্ট আপডেট হবে
     const jobs = workCategories.filter(item => item.country === country);
-    setAvailableJobs(jobs); setSelectedJobRate("");
+    setAvailableJobs(jobs); 
+    setSelectedJob(""); 
+    setSelectedJobRate("");
   };
 
   const handleJobChange = (e: any) => {
     const jobTitle = e.target.value;
+    setSelectedJob(jobTitle); 
     const jobInfo = availableJobs.find(j => j.trade === jobTitle);
     if (jobInfo) setSelectedJobRate(jobInfo.rate);
   };
@@ -280,13 +333,11 @@ export default function InterviewPage() {
   const handleResultChange = async (id: number, result: string) => {
     const { error } = await supabase.from('interview_list').update({ result: result }).eq('id', id);
     if (error) { alert("Error: " + error.message); return; }
-
     if (result === "PASSED") {
       const candidate = interviews.find(item => item.id === id);
       if (candidate) {
         const categoryInfo = workCategories.find(c => c.country === candidate.country && c.trade === candidate.job);
         const amount = categoryInfo ? parseFloat(categoryInfo.rate) : 0;
-
         const dbPassportData = {
             unique_id: Math.floor(1000 + Math.random() * 9000).toString(),
             name: candidate.name,
@@ -300,9 +351,7 @@ export default function InterviewPage() {
             due: amount,
             status: "Active" 
         };
-
         const { data: existing } = await supabase.from('passport_list').select('passport_no').eq('passport_no', candidate.passport).maybeSingle();
-
         if (!existing) {
             await supabase.from('passport_list').insert([dbPassportData]);
             alert("Candidate PASSED! Added to Passport List automatically.");
@@ -363,7 +412,17 @@ export default function InterviewPage() {
                     <button onClick={() => generateListPDF('all')} className="bg-gray-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow hover:bg-gray-900 transition whitespace-nowrap">
                         {currentUser?.role === "Admin" || currentUser?.role === "HR" ? "⬇ All Data (CSV)" : "⬇ My List (PDF)"}
                     </button>
-                    <button onClick={() => { setIsModalOpen(true); setSelectedCountry(""); setAvailableJobs([]); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 text-xs whitespace-nowrap">
+                    <button 
+                        onClick={() => { 
+                            setIsModalOpen(true); 
+                            setSelectedCountry("Saudi Arabia"); 
+                            setSelectedJob("Food Delivery Car"); 
+                            setAppointmentDate("2026-01-20");
+                            const jobs = workCategories.filter((item:any) => item.country === "Saudi Arabia");
+                            setAvailableJobs(jobs);
+                        }} 
+                        className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 text-xs whitespace-nowrap"
+                    >
                         <span>📅</span> Book New
                     </button>
                 </div>
@@ -376,7 +435,7 @@ export default function InterviewPage() {
         {/* Loading State */}
         {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading Interview Data...</div>}
 
-        {/* === Desktop Table View (Hidden on Mobile) === */}
+        {/* === Desktop Table View === */}
         {!loading && (
             <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">
@@ -400,9 +459,8 @@ export default function InterviewPage() {
                         <tbody className="divide-y divide-gray-100">
                             {filteredInterviews.map((item, index) => (
                                 <tr key={item.id} className="hover:bg-blue-50 transition group">
-                                    <td className="px-6 py-4 font-bold text-gray-400 text-center">{index + 1}</td>
+                                    <td className="px-6 py-4 font-bold text-gray-400 text-center">{(page * ITEMS_PER_PAGE) + index + 1}</td>
                                     
-                                    {/* Candidate Info */}
                                     <td className="px-6 py-4">
                                         <div className="flex flex-col">
                                             <span className="font-bold text-gray-900 uppercase">{item.name}</span>
@@ -411,7 +469,6 @@ export default function InterviewPage() {
                                         </div>
                                     </td>
 
-                                    {/* Job Info */}
                                     <td className="px-6 py-4">
                                         <div className="flex flex-col">
                                             <span className="font-semibold text-gray-700">{item.job}</span>
@@ -420,7 +477,6 @@ export default function InterviewPage() {
                                         </div>
                                     </td>
 
-                                    {/* Date */}
                                     <td className="px-6 py-4 text-center">
                                         <div className="bg-gray-50 p-2 rounded border border-gray-100 inline-block">
                                             <span className="block font-bold text-gray-800">{item.appointment_date}</span>
@@ -428,14 +484,12 @@ export default function InterviewPage() {
                                         </div>
                                     </td>
 
-                                    {/* Download Button */}
                                     <td className="px-6 py-4 text-center">
                                         <button onClick={() => generateSinglePDF(item)} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition shadow-sm" title="Download Entry Pass">
                                             📄 PDF
                                         </button>
                                     </td>
 
-                                    {/* Admin Actions */}
                                     {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                                         <>
                                             <td className="px-6 py-4 text-center">
@@ -458,27 +512,23 @@ export default function InterviewPage() {
                                     )}
                                     {currentUser?.role === "Staff" && (
                                         <td className="px-6 py-4 text-center">
-                                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${item.result === 'PASSED' ? 'bg-green-100 text-green-700' : item.result === 'FAILED' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${item.result === 'PASSED' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
                                                 {item.result || "Pending"}
                                             </span>
                                         </td>
                                     )}
                                 </tr>
                             ))}
-                            {filteredInterviews.length === 0 && (
-                                <tr><td colSpan={8} className="text-center py-10 text-gray-400">No appointments found matching your search.</td></tr>
-                            )}
                         </tbody>
                     </table>
                 </div>
             </div>
         )}
 
-        {/* === Mobile Card View (Visible on Mobile) === */}
+        {/* === Mobile Card View === */}
         <div className="md:hidden flex flex-col gap-4 mb-20">
             {filteredInterviews.map((item) => (
                 <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
-                    {/* Status Strip */}
                     <div className={`absolute top-0 left-0 w-1.5 h-full ${item.result === 'PASSED' ? 'bg-green-500' : item.result === 'FAILED' ? 'bg-red-500' : 'bg-yellow-500'}`}></div>
                     
                     <div className="flex justify-between items-start mb-3 pl-2">
@@ -508,26 +558,28 @@ export default function InterviewPage() {
                         <button onClick={() => generateSinglePDF(item)} className="text-blue-600 text-xs font-bold flex items-center gap-1 bg-blue-50 px-3 py-2 rounded-lg hover:bg-blue-100 transition">
                             📄 Entry Pass
                         </button>
-
-                        {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
-                            <div className="flex items-center gap-2">
-                                <select 
-                                    value={item.result || "Pending"} 
-                                    onChange={(e) => handleResultChange(item.id, e.target.value)} 
-                                    className="border px-2 py-1.5 rounded-lg text-[10px] font-bold outline-none bg-white shadow-sm"
-                                >
-                                    <option value="Pending">Pending</option>
-                                    <option value="PASSED">Passed</option>
-                                    <option value="FAILED">Failed</option>
-                                </select>
-                            </div>
-                        )}
                     </div>
                 </div>
             ))}
-            {filteredInterviews.length === 0 && !loading && (
-                <div className="text-center py-10 text-gray-400">No appointments found.</div>
-            )}
+        </div>
+
+        {/* === Pagination Controls === */}
+        <div className="flex justify-between items-center bg-gray-50 p-4 rounded-xl mt-4">
+            <button
+                disabled={page === 0}
+                onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                className={`px-3 py-2 rounded text-xs font-bold ${page === 0 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-white border text-gray-700"}`}
+            >
+                ⬅ Previous
+            </button>
+            <span className="text-xs font-bold text-gray-500">Page {page + 1}</span>
+            <button
+                disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                onClick={() => setPage(prev => prev + 1)}
+                className={`px-3 py-2 rounded text-xs font-bold ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-blue-600 text-white"}`}
+            >
+                Next ➡
+            </button>
         </div>
 
       </div>
@@ -541,46 +593,85 @@ export default function InterviewPage() {
                     <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition">✕</button>
                 </div>
                 <form onSubmit={handleSubmit} className="p-6 space-y-5 bg-gray-50">
+                    
+                    {/* Candidate Name */}
                     <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase">Candidate Name</label>
+                        <label className="text-xs font-bold text-gray-500 uppercase">
+                            Candidate Name <span className="text-red-500">*</span>
+                        </label>
                         <input required name="name" placeholder="Full Name" className="w-full border border-gray-300 p-3 rounded-xl outline-none focus:ring-2 ring-blue-500 focus:border-blue-500 transition bg-white"/>
                     </div>
                     
+                    {/* Mobile & Passport */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-500 uppercase">Mobile No</label>
+                            <label className="text-xs font-bold text-gray-500 uppercase">
+                                Mobile No <span className="text-red-500">*</span>
+                            </label>
                             <input required name="mobile" placeholder="017..." className="w-full border border-gray-300 p-3 rounded-xl outline-none focus:ring-2 ring-blue-500 transition bg-white"/>
                          </div>
                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-500 uppercase">Passport No</label>
+                            <label className="text-xs font-bold text-gray-500 uppercase">
+                                Passport No <span className="text-red-500">*</span>
+                            </label>
                             <input required name="passport" placeholder="E00..." className="w-full border border-gray-300 p-3 rounded-xl outline-none focus:ring-2 ring-blue-500 transition bg-white"/>
                          </div>
                     </div>
 
+                    {/* Destination & Job Trade */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-500 uppercase">Destination</label>
-                            <select required name="country" onChange={handleCountryChange} className="w-full border border-gray-300 p-3 rounded-xl bg-white outline-none focus:ring-2 ring-blue-500 transition">
+                            <label className="text-xs font-bold text-gray-500 uppercase">
+                                Destination <span className="text-red-500">*</span>
+                            </label>
+                            <select 
+                                required 
+                                name="country" 
+                                value={selectedCountry} 
+                                onChange={handleCountryChange} 
+                                className="w-full border border-gray-300 p-3 rounded-xl bg-white outline-none focus:ring-2 ring-blue-500 transition"
+                            >
                                 <option value="">Select Country</option>
                                 {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
                             </select>
                         </div>
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-500 uppercase">Job Trade</label>
-                            <select required name="job" onChange={handleJobChange} className="w-full border border-gray-300 p-3 rounded-xl bg-white outline-none focus:ring-2 ring-blue-500 transition">
+                            <label className="text-xs font-bold text-gray-500 uppercase">
+                                Job Trade <span className="text-red-500">*</span>
+                            </label>
+                            <select 
+                                required 
+                                name="job" 
+                                value={selectedJob} 
+                                onChange={(e) => {
+                                    handleJobChange(e);
+                                    setSelectedJob(e.target.value);
+                                }} 
+                                className="w-full border border-gray-300 p-3 rounded-xl bg-white outline-none focus:ring-2 ring-blue-500 transition"
+                            >
                                 <option value="">Select Job</option>
                                 {availableJobs.map((j:any, i:number) => <option key={i} value={j.trade}>{j.trade}</option>)}
                             </select>
                         </div>
                     </div>
 
+                    {/* Date & Time */}
                     <div className="grid grid-cols-2 gap-4">
                          <div className="bg-white p-3 border rounded-xl shadow-sm">
-                             <label className="text-[10px] text-gray-500 uppercase font-bold block mb-1">Date</label>
-                             <input type="date" value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full outline-none text-sm font-bold text-gray-700"/>
+                             <label className="text-[10px] text-gray-500 uppercase font-bold block mb-1">
+                                 Date <span className="text-red-500">*</span>
+                             </label>
+                             <input 
+                                type="date" 
+                                value={appointmentDate} 
+                                onChange={(e) => setAppointmentDate(e.target.value)} 
+                                className="w-full outline-none text-sm font-bold text-gray-700"
+                            />
                          </div>
                          <div className="bg-gray-100 p-3 border rounded-xl shadow-inner">
-                             <label className="text-[10px] text-gray-500 uppercase font-bold block mb-1">Time</label>
+                             <label className="text-[10px] text-gray-500 uppercase font-bold block mb-1">
+                                 Time <span className="text-red-500">*</span>
+                             </label>
                              <p className="text-sm font-bold text-gray-600">{fixedTime}</p>
                          </div>
                     </div>
@@ -593,7 +684,7 @@ export default function InterviewPage() {
         </div>
       )}
 
-      {/* === Modal: Success & WhatsApp === */}
+      {/* Success Modal */}
       {isSuccessModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
             <div className="bg-white p-8 rounded-3xl text-center max-w-sm w-full shadow-2xl transform transition-all animate-in zoom-in">
@@ -604,7 +695,6 @@ export default function InterviewPage() {
                 <p className="text-sm text-gray-500 mb-8 leading-relaxed">
                     Appointment saved successfully.<br/>The PDF entry pass has been downloaded.
                 </p>
-                
                 <div className="flex flex-col gap-3">
                     <button onClick={sendWhatsApp} className="bg-[#25D366] text-white py-3.5 rounded-xl w-full font-bold shadow-lg hover:bg-green-600 transition flex items-center justify-center gap-2">
                         <span>📲</span> Send to WhatsApp

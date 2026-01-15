@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 
+// পেজিনেশন কনফিগারেশন: প্রতি পেজে ১০টি ডাটা দেখাবে
+const ITEMS_PER_PAGE = 10;
+
 export default function PassportListPage() {
   
   // === স্টেটস ===
@@ -12,6 +15,10 @@ export default function PassportListPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
+
+  // পেজিনেশন স্টেট
+  const [page, setPage] = useState(0); 
+  const [totalCount, setTotalCount] = useState(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -28,7 +35,8 @@ export default function PassportListPage() {
     amount: "0", paid: "0", due: "0", date: "", status: "Pending", age: ""
   });
 
-  const masterStatus = ["Pending", "Active", "Processing", "Completed", "Visa Issued", "Flight Confirmed", "Rejected"];
+  // পরিবর্তন: এখানে শুধু Pending ও Active রাখা হয়েছে
+  const masterStatus = ["Pending", "Active"];
 
   // === ১. ডাটা লোড করা ===
   const fetchData = async () => {
@@ -36,13 +44,24 @@ export default function PassportListPage() {
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(sessionUser);
 
-    let query = supabase.from('passport_list').select('*').order('id', { ascending: false });
+    // পেজিনেশন রেঞ্জ
+    const from = page * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
+
+    let query = supabase
+      .from('passport_list')
+      .select('*', { count: 'exact' }) // মোট সংখ্যাও আনবে
+      .order('id', { ascending: false })
+      .range(from, to); // ১০টি করে ডাটা আনবে
+
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
         query = query.eq('staff', sessionUser.name);
     }
-    const { data: pData } = await query;
+    const { data: pData, count } = await query;
+    
     setPassports(pData || []);
     setFilteredPassports(pData || []);
+    setTotalCount(count || 0);
 
     const { data: cData } = await supabase.from('work_categories').select('*');
     setCategoriesList(cData || []);
@@ -52,7 +71,10 @@ export default function PassportListPage() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchData(); }, []);
+  // পেজ চেঞ্জ হলে ডাটা রিলোড হবে
+  useEffect(() => { 
+    fetchData(); 
+  }, [page]); 
 
   // === ২. ইনপুট হ্যান্ডলার ===
   const handleInputChange = (e: any) => {
@@ -162,6 +184,9 @@ export default function PassportListPage() {
     return "text-yellow-700 bg-yellow-100 border border-yellow-200";
   };
 
+  // HR সীমাবদ্ধতা চেক করার জন্য ভেরিয়েবল
+  const isHrRestricted = isEditMode && currentUser?.role === 'HR';
+
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20">
       
@@ -206,8 +231,8 @@ export default function PassportListPage() {
                 <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase">
                         <tr>
-                            <th className="px-6 py-4">SL</th>
-                            <th className="px-6 py-4">ID</th>
+                            <th className="px-6 py-4 w-16">SL</th>
+                            <th className="px-6 py-4">ID & Job Info</th>
                             <th className="px-6 py-4">Passport & Name</th>
                             <th className="px-6 py-4">Mobile & Staff</th>
                             <th className="px-6 py-4 text-center">Due</th>
@@ -217,39 +242,52 @@ export default function PassportListPage() {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                         {filteredPassports.map((item, index) => (
-                            <tr key={item.id} className="hover:bg-blue-50 transition">
-                                <td className="px-6 py-4 text-gray-400">{index + 1}</td>
-                                <td className="px-6 py-4 font-mono font-bold text-blue-600">#{item.unique_id}</td>
-                                <td className="px-6 py-4">
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-gray-800 uppercase">{item.name}</span>
-                                        <span className="text-xs font-mono text-gray-500">{item.passport_no}</span>
+                            <tr key={item.id} className="hover:bg-blue-50 transition group">
+                                <td className="px-6 py-4 text-gray-400">{(page * ITEMS_PER_PAGE) + index + 1}</td>
+                                
+                                <td className="px-6 py-4 align-middle">
+                                    <div className="flex flex-col items-start gap-1">
+                                        <span className="bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded text-[10px] font-mono font-bold group-hover:bg-white transition">
+                                            #{item.unique_id}
+                                        </span>
+                                        <span className="font-bold text-gray-800 text-xs uppercase tracking-wide">
+                                            {item.category || "N/A"}
+                                        </span>
                                     </div>
                                 </td>
-                                <td className="px-6 py-4">
-                                    <div className="flex flex-col">
-                                        <span className="text-gray-800">{item.mobile}</span>
-                                        <span className="text-xs text-gray-500">Staff: {item.staff}</span>
+
+                                <td className="px-6 py-4 align-middle">
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="font-bold text-gray-800 uppercase text-sm">{item.name}</span>
+                                        <div className="flex items-center gap-1 text-xs text-gray-500 font-mono">
+                                            <span>🛂</span> {item.passport_no}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 align-middle">
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-gray-800 font-medium">{item.mobile}</span>
+                                        <span className="text-[10px] text-gray-400 uppercase bg-gray-50 px-1 rounded w-fit">Ref: {item.staff}</span>
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 text-center font-bold text-red-500">{item.due} ৳</td>
-                                <td className="px-6 py-4 text-center">
+                                <td className="px-6 py-4 text-center align-middle">
                                     {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                                        <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-bold outline-none appearance-none text-center ${getStatusColorClass(item.status)}`}>
+                                        <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-bold outline-none appearance-none text-center shadow-sm ${getStatusColorClass(item.status)}`}>
                                             {masterStatus.map((s) => <option key={s} value={s}>{s}</option>)}
                                         </select>
                                     ) : (
                                         <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
                                     )}
                                 </td>
-                                <td className="px-6 py-4 text-center">
+                                <td className="px-6 py-4 text-center align-middle">
                                     <div className="flex justify-center gap-2">
-                                        <button onClick={() => { setSelectedScan(item.passport_scan); setIsViewModalOpen(true); }} className="p-2 bg-gray-100 hover:bg-gray-200 rounded text-gray-600 transition" title="View Scan">👁️</button>
+                                        <button onClick={() => { setSelectedScan(item.passport_scan); setIsViewModalOpen(true); }} className="w-8 h-8 flex items-center justify-center bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 rounded-full text-gray-600 transition shadow-sm" title="View Scan">👁️</button>
                                         {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
-                                            <button onClick={() => openEditModal(item)} className="p-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded transition" title="Edit">✏️</button>
+                                            <button onClick={() => openEditModal(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 border border-blue-100 hover:bg-blue-100 hover:border-blue-200 rounded-full text-blue-600 transition shadow-sm" title="Edit">✏️</button>
                                         )}
                                         {currentUser?.role === "Admin" && (
-                                            <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded transition" title="Delete">🗑️</button>
+                                            <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="w-8 h-8 flex items-center justify-center bg-red-50 border border-red-100 hover:bg-red-100 hover:border-red-200 rounded-full text-red-600 transition shadow-sm" title="Delete">🗑️</button>
                                         )}
                                     </div>
                                 </td>
@@ -257,6 +295,29 @@ export default function PassportListPage() {
                         ))}
                     </tbody>
                 </table>
+            </div>
+
+            {/* === Pagination Controls (Desktop) === */}
+            <div className="flex justify-between items-center bg-gray-50 p-4 border-t border-gray-200">
+                <span className="text-xs text-gray-500 font-bold">
+                  Showing {(page * ITEMS_PER_PAGE) + 1} to {Math.min((page + 1) * ITEMS_PER_PAGE, totalCount)} of {totalCount} entries
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    disabled={page === 0}
+                    onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                    className={`px-4 py-2 rounded text-xs font-bold transition ${page === 0 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 shadow-sm"}`}
+                  >
+                    ⬅ Previous
+                  </button>
+                  <button
+                    disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                    onClick={() => setPage(prev => prev + 1)}
+                    className={`px-4 py-2 rounded text-xs font-bold transition ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700 shadow-md"}`}
+                  >
+                    Next ➡
+                  </button>
+                </div>
             </div>
         </div>
 
@@ -313,6 +374,26 @@ export default function PassportListPage() {
                     </div>
                 </div>
             ))}
+            
+            {/* === Pagination Controls (Mobile) === */}
+            <div className="flex justify-between items-center bg-gray-50 p-4 rounded-xl mt-4">
+                <button
+                  disabled={page === 0}
+                  onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                  className={`px-3 py-2 rounded text-xs font-bold ${page === 0 ? "bg-gray-200 text-gray-400" : "bg-white border text-gray-700"}`}
+                >
+                  ⬅ Prev
+                </button>
+                <span className="text-xs font-bold text-gray-500">Page {page + 1}</span>
+                <button
+                  disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                  onClick={() => setPage(prev => prev + 1)}
+                  className={`px-3 py-2 rounded text-xs font-bold ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400" : "bg-blue-600 text-white"}`}
+                >
+                  Next ➡
+                </button>
+            </div>
+
             {filteredPassports.length === 0 && <div className="text-center text-gray-400 py-10">No data found</div>}
         </div>
       </div>
@@ -329,32 +410,70 @@ export default function PassportListPage() {
                     
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-gray-500 uppercase">Full Name</label>
-                        <input required name="name" value={formData.name} onChange={handleInputChange} className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
+                        <input 
+                            required 
+                            name="name" 
+                            value={formData.name} 
+                            onChange={handleInputChange} 
+                            // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR নাম চেঞ্জ করতে পারবে না
+                            disabled={isHrRestricted}
+                            className={`w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
+                        />
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Passport No</label>
-                            <input required name="passportNo" value={formData.passportNo} onChange={handleInputChange} className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
+                            <input 
+                                required 
+                                name="passportNo" 
+                                value={formData.passportNo} 
+                                onChange={handleInputChange} 
+                                // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR পাসপোর্ট নম্বর চেঞ্জ করতে পারবে না
+                                disabled={isHrRestricted}
+                                className={`w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
+                            />
                         </div>
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Mobile</label>
-                            <input required name="mobile" value={formData.mobile} onChange={handleInputChange} className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
+                            <input 
+                                required 
+                                name="mobile" 
+                                value={formData.mobile} 
+                                onChange={handleInputChange} 
+                                // মোবাইল সবার জন্য এডিটেবল
+                                className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                            />
                         </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1">
                              <label className="text-xs font-bold text-gray-500 uppercase">Job Category</label>
-                             <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border p-3 rounded-lg bg-white outline-none">
+                             <select 
+                                required 
+                                name="category" 
+                                value={formData.category} 
+                                onChange={handleInputChange} 
+                                // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR ক্যাটাগরি চেঞ্জ করতে পারবে না
+                                disabled={isHrRestricted}
+                                className={`w-full border p-3 rounded-lg outline-none ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
+                             >
                                 <option value="">Select Category</option>
                                 {categoriesList.map((c:any, i) => <option key={i} value={c.trade}>{c.trade}</option>)}
                             </select>
                         </div>
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Staff Ref</label>
-                            {currentUser?.role === "Admin" || currentUser?.role === "HR" ? (
-                                <select name="staff" value={formData.staff} onChange={handleInputChange} className="w-full border p-3 rounded-lg bg-white outline-none">
+                            {currentUser?.role === "Admin" || (currentUser?.role === "HR" && !isHrRestricted) ? (
+                                <select 
+                                    name="staff" 
+                                    value={formData.staff} 
+                                    onChange={handleInputChange} 
+                                    // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR স্টাফ চেঞ্জ করতে পারবে না
+                                    disabled={isHrRestricted}
+                                    className={`w-full border p-3 rounded-lg outline-none ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
+                                >
                                     <option value="">Select Staff</option>
                                     {staffList.map((s:any, i) => <option key={i} value={s.name}>{s.name}</option>)}
                                 </select>
@@ -365,7 +484,14 @@ export default function PassportListPage() {
                     <div className="grid grid-cols-2 gap-4">
                          <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Age</label>
-                            <input type="number" name="age" value={formData.age} onChange={handleInputChange} className="w-full border p-3 rounded-lg bg-white outline-none"/>
+                            <input 
+                                type="number" 
+                                name="age" 
+                                value={formData.age} 
+                                onChange={handleInputChange} 
+                                // বয়স সবার জন্য এডিটেবল
+                                className="w-full border p-3 rounded-lg bg-white outline-none"
+                            />
                         </div>
                          <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Total Rate</label>
@@ -377,11 +503,13 @@ export default function PassportListPage() {
                         <label className={`block text-center border-2 border-dashed p-4 rounded-xl cursor-pointer hover:bg-blue-50 transition ${uploadedFile ? 'border-green-500 bg-green-50' : 'border-gray-300'}`}>
                             <span className="text-xl block mb-1">{uploadedFile ? '✅' : '📄'}</span>
                             <span className="text-[10px] font-bold text-gray-500 uppercase">Passport Scan</span>
+                            {/* পাসপোর্ট স্ক্যান সবার জন্য এডিটেবল */}
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'passport')} className="hidden" />
                         </label>
                         <label className={`block text-center border-2 border-dashed p-4 rounded-xl cursor-pointer hover:bg-blue-50 transition ${personPhoto ? 'border-green-500 bg-green-50' : 'border-gray-300'}`}>
                             <span className="text-xl block mb-1">{personPhoto ? '✅' : '👤'}</span>
                             <span className="text-[10px] font-bold text-gray-500 uppercase">User Photo</span>
+                            {/* ছবি সবার জন্য এডিটেবল */}
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'photo')} className="hidden" />
                         </label>
                     </div>

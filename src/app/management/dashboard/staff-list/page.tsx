@@ -15,6 +15,10 @@ export default function StaffListPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   
+  // === Pagination State ===
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  
   const [formData, setFormData] = useState({
     name: "", department: "", phone: "", username: "", password: "", role: "Staff"
   });
@@ -88,6 +92,20 @@ export default function StaffListPage() {
     }
   };
 
+  // === Pagination Logic ===
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentStaff = staffList.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(staffList.length / itemsPerPage);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) setCurrentPage(prev => prev - 1);
+  };
+
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
       
@@ -131,9 +149,13 @@ export default function StaffListPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {staffList.map((staff, index) => (
+                            {/* staffList এর বদলে currentStaff ব্যবহার করা হয়েছে */}
+                            {currentStaff.map((staff, index) => (
                                 <tr key={staff.id} className="hover:bg-blue-50 transition group">
-                                    <td className="px-6 py-4 text-center text-gray-400 font-bold">#{index + 1}</td>
+                                    {/* ID গণনা: (Page-1)*Items + Index + 1 */}
+                                    <td className="px-6 py-4 text-center text-gray-400 font-bold">
+                                        #{indexOfFirstItem + index + 1}
+                                    </td>
                                     <td className="px-6 py-4">
                                         <div className="flex flex-col">
                                             <span className="font-bold text-gray-900">{staff.name}</span>
@@ -169,8 +191,9 @@ export default function StaffListPage() {
         )}
 
         {/* === Mobile Card View (Visible on Mobile) === */}
-        <div className="md:hidden flex flex-col gap-4 mb-20">
-            {staffList.map((staff) => (
+        <div className="md:hidden flex flex-col gap-4 mb-4">
+            {/* staffList এর বদলে currentStaff ব্যবহার করা হয়েছে */}
+            {currentStaff.map((staff) => (
                 <div key={staff.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
                     <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
@@ -210,6 +233,39 @@ export default function StaffListPage() {
                 <div className="text-center py-10 text-gray-400">No staff members found.</div>
             )}
         </div>
+
+        {/* === Pagination Controls (New) === */}
+        {staffList.length > 0 && (
+          <div className="flex justify-center items-center gap-4 mt-6 mb-10">
+            <button
+              onClick={handlePrevPage}
+              disabled={currentPage === 1}
+              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
+                currentPage === 1
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border"
+              }`}
+            >
+              Previous
+            </button>
+            
+            <span className="text-sm font-medium text-gray-600">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages}
+              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
+                currentPage === totalPages
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        )}
 
       </div>
 

@@ -24,9 +24,13 @@ export default function MoneyReceiptPage() {
   const [printReceipt, setPrintReceipt] = useState<any>(null);
   const [formData, setFormData] = useState({ date: "", paymentMethod: "Cash", amount: "", note: "" });
 
+  // === Pagination State ===
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
+
   const logoUrl = "/images/logo.png"; 
 
-  // === ১. অথেনটিকেশন ও ডাটা লোড (FIXED) ===
+  // === ১. অথেনটিকেশন ও ডাটা লোড ===
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     
@@ -39,6 +43,11 @@ export default function MoneyReceiptPage() {
     }
   }, [router]);
 
+  // সার্চ টার্ম পাল্টালে পেজ ১ এ ফেরত যাবে
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [listSearchTerm]);
+
   const fetchInitialData = async () => {
     setLoading(true);
     const { data: rData } = await supabase.from('money_receipts').select('*').order('id', { ascending: false });
@@ -49,7 +58,6 @@ export default function MoneyReceiptPage() {
     setLoading(false);
   };
 
-  // বাকি ফাংশনগুলো আগের মতোই থাকবে (পরিবর্তন নেই)
   const handleClientSearch = (e: any) => {
     const term = e.target.value.toLowerCase();
     setClientSearchTerm(term);
@@ -108,22 +116,35 @@ export default function MoneyReceiptPage() {
     }
   };
 
+  const numberToWords = (amount: number) => {
+    return amount ? `${amount} Taka Only` : "";
+  };
+
+  // === Filtering & Pagination Logic ===
   const filteredReceipts = receipts.filter(item => 
     item.voucher_no.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
     item.passport_name.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
     item.passport_no.toLowerCase().includes(listSearchTerm.toLowerCase())
   );
 
-  const numberToWords = (amount: number) => {
-    return amount ? `${amount} Taka Only` : "";
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentReceipts = filteredReceipts.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredReceipts.length / itemsPerPage);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) setCurrentPage(prev => prev - 1);
   };
 
   if (!isAuthorized) return <div className="p-10 text-center text-gray-500">Checking Access...</div>;
 
-  // JSX আগের মতোই আছে (ডিজাইন চেঞ্জ নেই)
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans print:bg-white">
-      {/* Header, Table, Modal & Print View same as before */}
+      {/* Header */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="w-full md:w-auto">
@@ -153,6 +174,8 @@ export default function MoneyReceiptPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4 print:hidden">
         {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading Financial Data...</div>}
+        
+        {/* === Desktop Table View === */}
         {!loading && (
             <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">
@@ -169,9 +192,11 @@ export default function MoneyReceiptPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {filteredReceipts.map((item, index) => (
+                            {/* filteredReceipts এর বদলে currentReceipts ব্যবহার করা হয়েছে */}
+                            {currentReceipts.map((item, index) => (
                                 <tr key={item.id} className="hover:bg-blue-50 transition group">
-                                    <td className="px-6 py-4 font-bold text-center text-gray-400">{index + 1}</td>
+                                    {/* SL Calculation: (Page-1)*Items + Index + 1 */}
+                                    <td className="px-6 py-4 font-bold text-center text-gray-400">{indexOfFirstItem + index + 1}</td>
                                     <td className="px-6 py-4 font-mono font-bold text-blue-600 cursor-pointer" onClick={() => setPrintReceipt(item)}>
                                         {item.voucher_no}
                                     </td>
@@ -200,8 +225,11 @@ export default function MoneyReceiptPage() {
                 </div>
             </div>
         )}
-        <div className="md:hidden flex flex-col gap-4 mb-20">
-            {filteredReceipts.map((item) => (
+
+        {/* === Mobile Card View === */}
+        <div className="md:hidden flex flex-col gap-4 mb-4">
+            {/* filteredReceipts এর বদলে currentReceipts ব্যবহার করা হয়েছে */}
+            {currentReceipts.map((item) => (
                 <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
                     <div className="flex justify-between items-start mb-3 border-b pb-2">
                         <div>
@@ -226,8 +254,42 @@ export default function MoneyReceiptPage() {
                 </div>
             ))}
         </div>
+
+        {/* === Pagination Controls (New) === */}
+        {!loading && filteredReceipts.length > 0 && (
+          <div className="flex justify-center items-center gap-4 mt-6 mb-10 print:hidden">
+            <button
+              onClick={handlePrevPage}
+              disabled={currentPage === 1}
+              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
+                currentPage === 1
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border"
+              }`}
+            >
+              Previous
+            </button>
+            
+            <span className="text-sm font-medium text-gray-600">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages}
+              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
+                currentPage === totalPages
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
+      {/* === Modal Section === */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm print:hidden">
             <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
@@ -283,6 +345,7 @@ export default function MoneyReceiptPage() {
         </div>
       )}
 
+      {/* === Receipt Print View === */}
       {printReceipt && (
         <div className="fixed inset-0 z-[100] bg-gray-100 flex justify-center items-start overflow-auto py-10 print:p-0 print:bg-white print:fixed print:inset-0">
             <div className="w-full max-w-4xl bg-white p-10 shadow-2xl print:shadow-none print:w-full print:max-w-none relative">

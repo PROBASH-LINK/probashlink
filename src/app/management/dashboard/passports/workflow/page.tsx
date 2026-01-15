@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase"; 
 
+// পেজিনেশন কনফিগারেশন: প্রতি পেজে ১০টি করে ডাটা দেখাবে
+const ITEMS_PER_PAGE = 10;
+
 export default function PassportWorkflowPage() {
   
   // === স্টেটস ===
@@ -10,6 +13,10 @@ export default function PassportWorkflowPage() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  
+  // পেজিনেশন স্টেট
+  const [page, setPage] = useState(0); 
+  const [totalCount, setTotalCount] = useState(0);
   
   // এডিট করার জন্য ডাটা
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -29,30 +36,40 @@ export default function PassportWorkflowPage() {
     { key: "ticket_status", label: "Airticket", options: ["BOOKING", "ISSUE"] },
   ];
 
-  // === ডাটাবেস থেকে ডাটা আনা ===
+  // === ডাটাবেস থেকে ডাটা আনা (পেজিনেশন সহ) ===
   const fetchWorkflows = async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
 
-    let query = supabase.from('passport_list').select('*').order('id', { ascending: false });
+    // পেজিনেশন রেঞ্জ
+    const from = page * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
+
+    let query = supabase
+        .from('passport_list')
+        .select('*', { count: 'exact' }) // মোট সংখ্যাও আনবে
+        .order('id', { ascending: false })
+        .range(from, to); // ১০টি করে ডাটা লোড হবে
     
     if (user.role !== "Admin" && user.role !== "HR") {
         query = query.eq('staff', user.name);
     }
 
-    const { data, error } = await query;
+    const { data, count, error } = await query;
 
     if (error) {
       console.error("Error fetching workflows:", error.message);
     } else {
       setPassports(data || []);
+      setTotalCount(count || 0);
     }
     setLoading(false);
   };
 
+  // পেজ চেঞ্জ হলে ডাটা রিলোড হবে
   useEffect(() => {
     fetchWorkflows();
-  }, []);
+  }, [page]);
 
   // === ফিল্টারিং ===
   const filteredPassports = passports.filter(item => 
@@ -153,7 +170,8 @@ export default function PassportWorkflowPage() {
                         <tbody className="divide-y divide-gray-100">
                             {filteredPassports.map((item, index) => (
                                 <tr key={item.id} className="hover:bg-blue-50 transition group">
-                                    <td className="px-4 py-3 border-r text-center font-bold text-gray-400">{index + 1}</td>
+                                    {/* SL পেজিনেশন অনুযায়ী ঠিক করা হয়েছে */}
+                                    <td className="px-4 py-3 border-r text-center font-bold text-gray-400">{(page * ITEMS_PER_PAGE) + index + 1}</td>
                                     
                                     {/* Sticky Name Column */}
                                     <td className="px-4 py-3 border-r bg-white group-hover:bg-blue-50 sticky left-0 z-10 shadow-sm">
@@ -181,6 +199,29 @@ export default function PassportWorkflowPage() {
                             )}
                         </tbody>
                     </table>
+                </div>
+
+                {/* === Pagination Controls (Desktop) === */}
+                <div className="flex justify-between items-center bg-gray-50 p-4 border-t border-gray-200">
+                    <span className="text-xs text-gray-500 font-bold">
+                    Showing {(page * ITEMS_PER_PAGE) + 1} to {Math.min((page + 1) * ITEMS_PER_PAGE, totalCount)} of {totalCount} entries
+                    </span>
+                    <div className="flex gap-2">
+                    <button
+                        disabled={page === 0}
+                        onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                        className={`px-4 py-2 rounded text-xs font-bold transition ${page === 0 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 shadow-sm"}`}
+                    >
+                        ⬅ Previous
+                    </button>
+                    <button
+                        disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                        onClick={() => setPage(prev => prev + 1)}
+                        className={`px-4 py-2 rounded text-xs font-bold transition ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700 shadow-md"}`}
+                    >
+                        Next ➡
+                    </button>
+                    </div>
                 </div>
             </div>
         )}
@@ -215,6 +256,25 @@ export default function PassportWorkflowPage() {
              {filteredPassports.length === 0 && !loading && (
                 <div className="text-center py-10 text-gray-400">No data found</div>
             )}
+            
+            {/* === Pagination Controls (Mobile) === */}
+            <div className="flex justify-between items-center bg-gray-50 p-4 rounded-xl mt-4">
+                <button
+                  disabled={page === 0}
+                  onClick={() => setPage(prev => Math.max(0, prev - 1))}
+                  className={`px-3 py-2 rounded text-xs font-bold ${page === 0 ? "bg-gray-200 text-gray-400" : "bg-white border text-gray-700"}`}
+                >
+                  ⬅ Prev
+                </button>
+                <span className="text-xs font-bold text-gray-500">Page {page + 1}</span>
+                <button
+                  disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                  onClick={() => setPage(prev => prev + 1)}
+                  className={`px-3 py-2 rounded text-xs font-bold ${ (page + 1) * ITEMS_PER_PAGE >= totalCount ? "bg-gray-200 text-gray-400" : "bg-blue-600 text-white"}`}
+                >
+                  Next ➡
+                </button>
+            </div>
         </div>
       </div>
 

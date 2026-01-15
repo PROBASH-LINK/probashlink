@@ -9,6 +9,10 @@ export default function OthersLeadsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // === Pagination State ===
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
+
   // === ডাটা লোড করা ===
   const fetchLeads = () => {
     setLoading(true);
@@ -19,7 +23,6 @@ export default function OthersLeadsPage() {
     const allAssigned = JSON.parse(localStorage.getItem("manualAssignedLeads") || "[]");
     
     // শুধু নিজের লিড ফিল্টার করা
-    // (দ্রষ্টব্য: ডাটাবেস ইন্টিগ্রেশনের সময় এখানে Supabase query বসবে)
     const myAssigned = allAssigned.filter((l: any) => l.assignedTo === user.username);
     
     setAssignedLeads(myAssigned.reverse()); // নতুন লিড সবার উপরে দেখাবে
@@ -30,14 +33,33 @@ export default function OthersLeadsPage() {
     fetchLeads();
   }, []);
 
+  // সার্চ টার্ম পাল্টালে পেজ ১ এ ফেরত যাবে
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   // ফোন নাম্বার ক্লিন করা (লিংকের জন্য)
   const cleanPhone = (phone: string) => phone ? phone.replace(/[^\d+]/g, "") : "";
 
-  // ফিল্টারিং লজিক
+  // === ফিল্টারিং লজিক ===
   const filteredLeads = assignedLeads.filter(lead => 
     (lead.full_name && lead.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (lead.phone_number && lead.phone_number.includes(searchTerm))
   );
+
+  // === Pagination Logic ===
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentLeads = filteredLeads.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) setCurrentPage(prev => prev - 1);
+  };
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
@@ -81,7 +103,7 @@ export default function OthersLeadsPage() {
         {/* লোডিং স্টেট */}
         {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading assigned leads...</div>}
 
-        {/* === ডেস্কটপ টেবিল ভিউ (Hidden on Mobile) === */}
+        {/* === ডেস্কটপ টেবিল ভিউ === */}
         {!loading && (
             <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">
@@ -96,9 +118,13 @@ export default function OthersLeadsPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {filteredLeads.map((lead, index) => (
+                            {/* filteredLeads এর বদলে currentLeads ব্যবহার করা হয়েছে */}
+                            {currentLeads.map((lead, index) => (
                                 <tr key={index} className="hover:bg-yellow-50/50 transition group">
-                                    <td className="px-6 py-4 font-bold text-center text-gray-400">{index + 1}</td>
+                                    {/* SL গণনা ঠিক রাখার জন্য logic */}
+                                    <td className="px-6 py-4 font-bold text-center text-gray-400">
+                                        {indexOfFirstItem + index + 1}
+                                    </td>
                                     <td className="px-6 py-4 font-bold text-gray-800 uppercase">
                                         {lead.full_name || "Unknown Name"}
                                     </td>
@@ -131,9 +157,10 @@ export default function OthersLeadsPage() {
             </div>
         )}
 
-        {/* === মোবাইল কার্ড ভিউ (Visible on Mobile) === */}
-        <div className="md:hidden flex flex-col gap-4 mb-20">
-            {filteredLeads.map((lead, index) => (
+        {/* === মোবাইল কার্ড ভিউ === */}
+        <div className="md:hidden flex flex-col gap-4 mb-8">
+             {/* filteredLeads এর বদলে currentLeads ব্যবহার করা হয়েছে */}
+            {currentLeads.map((lead, index) => (
                 <div key={index} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 relative">
                     <div className="flex justify-between items-start mb-3 border-b pb-2">
                         <h3 className="font-bold text-gray-800 text-lg uppercase">{lead.full_name || "Unknown"}</h3>
@@ -163,6 +190,39 @@ export default function OthersLeadsPage() {
                 <div className="text-center py-10 text-gray-400">No leads found.</div>
             )}
         </div>
+
+        {/* === Pagination Controls (New) === */}
+        {filteredLeads.length > 0 && (
+          <div className="flex justify-center items-center gap-4 mt-6 mb-10">
+            <button
+              onClick={handlePrevPage}
+              disabled={currentPage === 1}
+              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
+                currentPage === 1
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border"
+              }`}
+            >
+              Previous
+            </button>
+            
+            <span className="text-sm font-medium text-gray-600">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages}
+              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
+                currentPage === totalPages
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        )}
 
       </div>
     </div>
