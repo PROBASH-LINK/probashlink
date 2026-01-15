@@ -2,13 +2,9 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useQuery } from '@tanstack/react-query'; // ১. ইম্পোর্ট
-import { createClient } from '../utils/supabase/client'; // ২. ইম্পোর্ট
 
 const Services = () => {
-  const supabase = createClient();
-
-  // ৩. মেইন ৩টি সার্ভিস কার্ড (সাধারণত এগুলো স্ট্যাটিক থাকে, তাই হার্ডকোড রাখাই ভালো)
+  
   const services = [
     { 
       title: "Middle East", 
@@ -33,20 +29,21 @@ const Services = () => {
     },
   ];
 
-  // ৪. দেশগুলোর তালিকা Supabase থেকে আনা হচ্ছে (TanStack Query ব্যবহার করে)
-  const { data: countries, isLoading, error } = useQuery({
-    queryKey: ['countries_list'], // এই নামেই ডাটা ক্যাশ হবে
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('countries') // ⚠️ নিশ্চিত করুন আপনার ডাটাবেজে 'countries' নামে টেবিল আছে
-        .select('name, flag, slug')
-        .order('name'); // নাম অনুযায়ী সাজানো হবে
-      
-      if (error) throw new Error(error.message);
-      return data;
-    },
-    staleTime: 1000 * 60 * 60, // ১ ঘন্টা পর্যন্ত ডাটা ফ্রেশ থাকবে (ডাটাবেজ কল হবে না)
-  });
+  // স্ট্যাটিক দেশের তালিকা (ডাটাবেজ ছাড়া)
+  const countries = [
+    { name: "Saudi Arabia", flag: "🇸🇦", slug: "saudi-arabia" },
+    { name: "Malaysia", flag: "🇲🇾", slug: "malaysia" },
+    { name: "Romania", flag: "🇷🇴", slug: "romania" },
+    { name: "Qatar", flag: "🇶🇦", slug: "qatar" },
+    { name: "Kuwait", flag: "🇰🇼", slug: "kuwait" },
+    { name: "Oman", flag: "🇴🇲", slug: "oman" },
+    { name: "Dubai (UAE)", flag: "🇦🇪", slug: "uae" },
+    { name: "Singapore", flag: "🇸🇬", slug: "singapore" },
+    { name: "Poland", flag: "🇵🇱", slug: "poland" },
+    { name: "South Korea", flag: "🇰🇷", slug: "south-korea" },
+    { name: "Mauritius", flag: "🇲🇺", slug: "mauritius" },
+    { name: "Croatia", flag: "🇭🇷", slug: "croatia" },
+  ];
 
   return (
     <section className="bg-white py-20 px-4 md:px-6 border-b border-gray-100 font-sans">
@@ -66,7 +63,7 @@ const Services = () => {
           </p>
         </div>
 
-        {/* Service Cards Grid (Static) */}
+        {/* Service Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
           {services.map((service, index) => (
             <Link 
@@ -102,32 +99,19 @@ const Services = () => {
           ))}
         </div>
 
-        {/* Countries List (Dynamic from Supabase) */}
+        {/* Countries List (Static) */}
         <div className="bg-gray-50 rounded-3xl p-8 md:p-12 text-center border border-gray-100">
           <p className="text-sm font-bold text-gray-400 mb-8 uppercase tracking-widest">
             We are recruiting for
           </p>
           
           <div className="flex flex-wrap justify-center gap-3 md:gap-4">
-            
-            {/* ৫. লোডিং স্টেট হ্যান্ডেলিং */}
-            {isLoading && (
-              <p className="text-gray-400 text-sm animate-pulse">Loading countries...</p>
-            )}
-
-            {/* ৬. এরর হ্যান্ডেলিং */}
-            {error && (
-              <p className="text-red-400 text-sm">Failed to load countries.</p>
-            )}
-
-            {/* ৭. ডাটা রেন্ডারিং */}
-            {countries?.map((country: any, index: number) => (
+            {countries.map((country, index) => (
               <Link 
                 key={index} 
                 href={`/companies/${country.slug}`} 
                 className="group flex items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-gray-200 shadow-sm hover:border-blue-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
               >
-                {/* যদি ডাটাবেজে flag কলামে ইমোজি থাকে */}
                 <span className="text-xl group-hover:scale-110 transition-transform">{country.flag}</span>
                 <span className="text-sm font-bold text-gray-700 group-hover:text-blue-700 transition-colors">
                   {country.name}

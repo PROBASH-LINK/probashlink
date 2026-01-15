@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import * as fpixel from "@/lib/fpixel"; // <--- পিক্সেল ইম্পোর্ট
+import * as fpixel from "@/lib/fpixel";
 
 export default function ApplyPage() {
   const router = useRouter();
@@ -13,7 +13,6 @@ export default function ApplyPage() {
   const [phoneError, setPhoneError] = useState("");
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // ১. লোড হওয়ার সময় স্টাফদের তালিকা নিয়ে আসা
   useEffect(() => {
     const fetchStaff = async () => {
       const { data } = await supabase
@@ -33,21 +32,30 @@ export default function ApplyPage() {
     const mobile = e.target.mobile.value;
     const city = e.target.city.value;
 
-    // === মোবাইল নাম্বার ভ্যালিডেশন ===
     const phoneRegex = /^[0-9]{11}$/;
     if (!phoneRegex.test(mobile)) {
-      setPhoneError("Mobile number must be exactly 11 digits");
-      const phoneInput = document.getElementsByName('mobile')[0];
-      if (phoneInput) (phoneInput as HTMLElement).focus();
+      setPhoneError("Please enter a valid 11-digit mobile number.");
       return;
     }
 
     setLoading(true);
 
     try {
-      // === ২. ডিস্ট্রিবিউশন লজিক ===
-      let assignedUser = "admin";
+      const { data: existingLead, error: checkError } = await supabase
+        .from('leads')
+        .select('mobile')
+        .eq('mobile', mobile)
+        .maybeSingle();
 
+      if (checkError) throw checkError;
+
+      if (existingLead) {
+        setPhoneError("This mobile number is already registered. A representative will contact you shortly.");
+        setLoading(false);
+        return;
+      }
+
+      let assignedUser = "admin";
       if (staffList.length > 0) {
         const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
         const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
@@ -66,28 +74,23 @@ export default function ApplyPage() {
         }
       }
 
-      // ৩. ডাটাবেসে সেভ করা
-      const formData = {
-        name: name,
-        mobile: mobile,
-        city: city,
-        country: "General Inquiry",
-        trade: "Website Application",
-        status: "New",
-        source: "apply",
-        assigned_to: assignedUser
-      };
-
-      const { error } = await supabase
+      const { error: insertError } = await supabase
         .from('leads')
-        .insert([formData]);
+        .insert([{
+          name,
+          mobile,
+          city,
+          country: "General Inquiry",
+          trade: "Website Application",
+          status: "New",
+          source: "apply",
+          assigned_to: assignedUser
+        }]);
 
-      if (error) throw error;
+      if (insertError) throw insertError;
 
-      // === ৪. Facebook Pixel Lead Event Trigger ===
       fpixel.event("Lead", {
         content_name: "Website Application",
-        content_category: "Recruitment",
         status: "Submitted",
         currency: "BDT",
         value: 0
@@ -96,7 +99,7 @@ export default function ApplyPage() {
       router.push("/apply/success");
       
     } catch (error: any) {
-      alert("Error: " + error.message);
+      alert("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -106,95 +109,97 @@ export default function ApplyPage() {
     <main className="min-h-screen bg-slate-50 font-sans">
       <Navbar />
       
-      <section className="py-20 px-4 md:py-28 relative overflow-hidden">
+      {/* pt-28 (mobile) এবং md:pt-40 (desktop) দিয়ে হেডার থেকে নিচে নামিয়ে আনা হয়েছে */}
+      <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-            <div className="absolute top-20 right-0 w-96 h-96 bg-blue-100 rounded-full blur-3xl opacity-50"></div>
-            <div className="absolute bottom-0 left-0 w-72 h-72 bg-purple-100 rounded-full blur-3xl opacity-50"></div>
+            <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
         </div>
 
         <div className="max-w-xl mx-auto relative z-10">
-          <div className="bg-white rounded-[2rem] shadow-2xl shadow-slate-200 border border-white/50 overflow-hidden backdrop-blur-sm animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-10 text-center relative overflow-hidden">
-              <div className="absolute inset-0 bg-[url('/images/pattern.png')] opacity-10 bg-repeat"></div>
-              <h1 className="text-3xl md:text-4xl font-black text-white mb-2 tracking-tight">Apply Now</h1>
-              <p className="text-blue-100 font-medium text-sm md:text-base">Start your journey with us today</p>
+          <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+            
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-8 md:p-10 text-center">
+              <h1 className="text-2xl md:text-3xl font-extrabold text-white mb-2">Apply Now</h1>
+              <p className="text-blue-100/90 text-sm font-medium">Complete the form to start your process</p>
             </div>
             
-            <form onSubmit={handleApply} className="p-8 md:p-10 space-y-6">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
-                <div className="relative group">
-                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <svg className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
-                   </div>
-                   <input required name="name" type="text" className="w-full pl-12 pr-4 py-4 rounded-xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 outline-none transition text-slate-800 placeholder-slate-400 font-medium" placeholder="e.g. Md. Rahim" />
-                </div>
+            <form onSubmit={handleApply} className="p-6 md:p-10 space-y-5">
+              
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  Full Name <span className="text-red-500 ml-0.5 text-sm">*</span>
+                </label>
+                <input 
+                  required 
+                  name="name" 
+                  type="text" 
+                  className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium" 
+                  placeholder="e.g. Md. Rahim" 
+                />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Mobile Number</label>
-                <div className="relative group">
-                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <svg className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                   </div>
-                   <input required name="mobile" type="tel" maxLength={11} className={`w-full pl-12 pr-4 py-4 rounded-xl bg-slate-50 border outline-none transition text-slate-800 placeholder-slate-400 font-mono font-bold tracking-wide ${phoneError ? 'border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-50' : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50'}`} placeholder="017XXXXXXXX" />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  Mobile Number <span className="text-red-500 ml-0.5 text-sm">*</span>
+                </label>
+                <input 
+                  required 
+                  name="mobile" 
+                  type="tel" 
+                  maxLength={11} 
+                  className={`w-full px-5 py-4 rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold tracking-wider ${phoneError ? 'border-red-400 ring-4 ring-red-50 bg-white' : 'border-slate-200 focus:border-blue-500 focus:bg-white'}`} 
+                  placeholder="017XXXXXXXX" 
+                />
                 {phoneError && (
-                  <div className="flex items-center gap-2 text-red-500 text-xs font-bold bg-red-50 p-2 rounded-lg animate-pulse">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    {phoneError}
+                  <div className="flex items-start gap-2 text-red-600 text-[13px] font-semibold bg-red-50 p-3.5 rounded-xl border border-red-100 mt-2">
+                    <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                    <span>{phoneError}</span>
                   </div>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">City / District</label>
-                <div className="relative group">
-                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <svg className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                   </div>
-                   <input required name="city" type="text" className="w-full pl-12 pr-4 py-4 rounded-xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 outline-none transition text-slate-800 placeholder-slate-400 font-medium" placeholder="e.g. Dhaka" />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  City / District <span className="text-red-500 ml-0.5 text-sm">*</span>
+                </label>
+                <input 
+                  required 
+                  name="city" 
+                  type="text" 
+                  className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium" 
+                  placeholder="e.g. Dhaka" 
+                />
               </div>
 
               <div className="pt-4">
-                <button disabled={loading} type="submit" className="group relative w-full bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-blue-200 active:scale-[0.98] disabled:bg-slate-400 disabled:cursor-not-allowed overflow-hidden">
-                  <div className="relative z-10 flex items-center justify-center gap-2">
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>Processing...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Submit Application</span>
-                        <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-                      </>
-                    )}
-                  </div>
+                <button 
+                  disabled={loading} 
+                  type="submit" 
+                  className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none"
+                >
+                  {loading ? (
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                      <span>Processing...</span>
+                    </div>
+                  ) : (
+                    "Submit Application"
+                  )}
                 </button>
               </div>
 
-              <p className="text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center justify-center gap-1.5 opacity-80">
-                <svg className="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/></svg>
-                Secure & Confidential Submission
-              </p>
+              <div className="flex items-center justify-center gap-2 pt-2">
+                 <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Secure & Data Encrypted</p>
+              </div>
 
             </form>
           </div>
           
-          <button onClick={() => router.back()} className="group mt-8 mx-auto flex items-center gap-2 text-slate-400 hover:text-blue-600 transition font-bold text-sm">
-             <span className="group-hover:-translate-x-1 transition-transform">←</span> Return Home
+          <button onClick={() => router.back()} className="mt-8 mx-auto flex items-center gap-2 text-slate-400 hover:text-blue-600 transition font-bold text-xs uppercase tracking-widest">
+             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+             Return Home
           </button>
 
         </div>

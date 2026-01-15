@@ -1,229 +1,203 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase"; 
+
+const ITEMS_PER_PAGE = 20;
 
 export default function OthersLeadsPage() {
-  // === স্টেটস ===
-  const [assignedLeads, setAssignedLeads] = useState<any[]>([]);
+  const router = useRouter();
+  const [leads, setLeads] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0); 
+  const [totalCount, setTotalCount] = useState(0);
 
-  // === Pagination State ===
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  // ১. সেশন চেক করা
+  useEffect(() => {
+    const session = localStorage.getItem("currentUser");
+    if (!session) {
+      router.replace("/management/login");
+      return;
+    }
+    setCurrentUser(JSON.parse(session));
+  }, [router]);
 
-  // === ডাটা লোড করা ===
-  const fetchLeads = () => {
+  // ২. সুপার ফাস্ট ডাটা ফেচিং (Distribution লজিকসহ)
+  const fetchLeads = useCallback(async () => {
+    if (!currentUser) return;
+
     setLoading(true);
-    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    setCurrentUser(user);
-    
-    // এডমিন থেকে এসাইন করা লিড লোড করা (localStorage)
-    const allAssigned = JSON.parse(localStorage.getItem("manualAssignedLeads") || "[]");
-    
-    // শুধু নিজের লিড ফিল্টার করা
-    const myAssigned = allAssigned.filter((l: any) => l.assignedTo === user.username);
-    
-    setAssignedLeads(myAssigned.reverse()); // নতুন লিড সবার উপরে দেখাবে
+    const from = page * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
+
+    // সোর্স 'manual' (এডমিন থেকে এসাইন করা লিড)
+    let query = supabase
+      .from('leads')
+      .select('id, created_at, name, mobile, trade, country, status, staff_ref', { count: 'estimated' })
+      .eq('source', 'manual');
+
+    // ডিস্ট্রিবিউশন লজিক: এডমিন সব দেখবে, স্টাফ শুধু নিজের লিড দেখবে
+    if (currentUser.role !== "Admin" && currentUser.role !== "HR") {
+        query = query.eq('staff_ref', currentUser.name);
+    }
+
+    // সার্চ লজিক
+    if (searchTerm) {
+        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%`);
+    }
+
+    const { data, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(from, to);
+
+    if (!error) {
+      setLeads(data || []);
+      setTotalCount(count || 0);
+    }
     setLoading(false);
-  };
+  }, [page, searchTerm, currentUser]);
 
+  // Debounced Search
   useEffect(() => {
-    fetchLeads();
-  }, []);
+    const timer = setTimeout(() => {
+      fetchLeads();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [fetchLeads]);
 
-  // সার্চ টার্ম পাল্টালে পেজ ১ এ ফেরত যাবে
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
+  const cleanPhone = (phone: string) => phone?.replace(/[^\d+]/g, "") || "";
 
-  // ফোন নাম্বার ক্লিন করা (লিংকের জন্য)
-  const cleanPhone = (phone: string) => phone ? phone.replace(/[^\d+]/g, "") : "";
-
-  // === ফিল্টারিং লজিক ===
-  const filteredLeads = assignedLeads.filter(lead => 
-    (lead.full_name && lead.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (lead.phone_number && lead.phone_number.includes(searchTerm))
-  );
-
-  // === Pagination Logic ===
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentLeads = filteredLeads.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) setCurrentPage(prev => prev - 1);
-  };
+  if (!currentUser) return null;
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
-        
-      {/* === হেডার সেকশন === */}
-      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
+      
+      {/* Header Section */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="w-full md:w-auto">
-                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Dashboard / Leads</p>
-                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
-                    Assigned by Admin <span className="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full text-xs align-middle ml-2">{filteredLeads.length}</span>
-                </h1>
+            <div>
+                <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest leading-none mb-1">Lead Management</p>
+                <div className="flex items-center gap-2">
+                    <h1 className="text-xl font-extrabold text-gray-800 tracking-tight">Manual Leads</h1>
+                    <span className="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-lg text-xs font-black border border-yellow-200">
+                        {totalCount}
+                    </span>
+                </div>
             </div>
             
-            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
-                {/* সার্চ বার */}
-                <div className="relative w-full sm:w-64">
-                    <span className="absolute left-3 top-2.5 text-gray-400">🔍</span>
-                    <input 
-                        type="text" 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search Name or Phone..." 
-                        className="w-full border bg-gray-50 pl-10 pr-4 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-yellow-500 transition" 
-                    />
-                </div>
-                
-                {/* রিফ্রেশ বাটন */}
-                <button 
-                    onClick={fetchLeads} 
-                    className="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-black transition flex items-center justify-center gap-2 shadow whitespace-nowrap"
-                >
-                    🔄 <span className="hidden sm:inline">Refresh</span>
+            <div className="flex w-full md:w-auto gap-3">
+                <input 
+                    type="text" 
+                    value={searchTerm}
+                    onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
+                    placeholder="Search Client or Phone..." 
+                    className="flex-1 md:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-yellow-500 shadow-sm transition-all" 
+                />
+                <button onClick={fetchLeads} className="bg-gray-800 text-white p-2.5 rounded-xl hover:bg-black transition active:scale-95 shadow-lg">
+                    🔄
                 </button>
             </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto w-full px-4">
+      <div className="max-w-7xl mx-auto w-full px-4 mt-6">
         
-        {/* লোডিং স্টেট */}
-        {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading assigned leads...</div>}
-
-        {/* === ডেস্কটপ টেবিল ভিউ === */}
-        {!loading && (
-            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        {loading && leads.length === 0 ? (
+             <div className="text-center py-20 text-gray-400 font-bold animate-pulse uppercase tracking-widest">Optimizing Data...</div>
+        ) : (
+            <>
+            {/* Desktop View */}
+            <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
-                        <thead className="bg-yellow-50 text-yellow-800 font-bold border-b text-xs uppercase">
+                    <table className="w-full text-left text-sm whitespace-nowrap">
+                        <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase">
                             <tr>
-                                <th className="px-6 py-4 w-10 text-center">SL</th>
+                                <th className="px-6 py-4 w-10">SL</th>
                                 <th className="px-6 py-4">Client Name</th>
                                 <th className="px-6 py-4">Phone Number</th>
+                                <th className="px-6 py-4">Trade Info</th>
+                                {currentUser.role === "Admin" && <th className="px-6 py-4 text-center">Assigned To</th>}
                                 <th className="px-6 py-4 text-center">Status</th>
                                 <th className="px-6 py-4 text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {/* filteredLeads এর বদলে currentLeads ব্যবহার করা হয়েছে */}
-                            {currentLeads.map((lead, index) => (
-                                <tr key={index} className="hover:bg-yellow-50/50 transition group">
-                                    {/* SL গণনা ঠিক রাখার জন্য logic */}
-                                    <td className="px-6 py-4 font-bold text-center text-gray-400">
-                                        {indexOfFirstItem + index + 1}
+                            {leads.map((item, index) => (
+                                <tr key={item.id} className="hover:bg-yellow-50/30 transition-all group">
+                                    <td className="px-6 py-4 text-gray-300 font-mono font-bold text-center">{(page * ITEMS_PER_PAGE) + index + 1}</td>
+                                    <td className="px-6 py-4 font-extrabold text-gray-800 uppercase tracking-tight">{item.name}</td>
+                                    <td className="px-6 py-4 font-mono text-blue-600 font-bold tracking-wide">{item.mobile}</td>
+                                    <td className="px-6 py-4">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-gray-700 text-xs">{item.trade || "N/A"}</span>
+                                            <span className="text-[10px] text-gray-400 font-bold uppercase">{item.country}</span>
+                                        </div>
                                     </td>
-                                    <td className="px-6 py-4 font-bold text-gray-800 uppercase">
-                                        {lead.full_name || "Unknown Name"}
-                                    </td>
-                                    <td className="px-6 py-4 font-mono text-blue-600 font-bold">
-                                        {lead.phone_number || "N/A"}
-                                    </td>
+                                    {currentUser.role === "Admin" && (
+                                        <td className="px-6 py-4 text-center">
+                                            <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded text-[10px] font-bold border border-purple-100">{item.staff_ref}</span>
+                                        </td>
+                                    )}
                                     <td className="px-6 py-4 text-center">
-                                        <span className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-[10px] font-bold border">
-                                            Assigned
-                                        </span>
+                                        <span className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-widest">{item.status}</span>
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-2">
-                                            <a href={`tel:${cleanPhone(lead.phone_number)}`} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition shadow-sm" title="Call">
-                                                📞
-                                            </a>
-                                            <a href={`https://wa.me/${cleanPhone(lead.phone_number)}`} target="_blank" className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-600 hover:text-white transition shadow-sm" title="WhatsApp">
-                                                💬
-                                            </a>
+                                            <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 rounded-full hover:bg-green-100 shadow-sm transition-all">📞</a>
+                                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-full hover:bg-emerald-100 shadow-sm transition-all">💬</a>
                                         </div>
                                     </td>
                                 </tr>
                             ))}
-                            {filteredLeads.length === 0 && (
-                                <tr><td colSpan={5} className="text-center py-10 text-gray-400">No assigned leads found.</td></tr>
-                            )}
                         </tbody>
                     </table>
                 </div>
-            </div>
-        )}
 
-        {/* === মোবাইল কার্ড ভিউ === */}
-        <div className="md:hidden flex flex-col gap-4 mb-8">
-             {/* filteredLeads এর বদলে currentLeads ব্যবহার করা হয়েছে */}
-            {currentLeads.map((lead, index) => (
-                <div key={index} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 relative">
-                    <div className="flex justify-between items-start mb-3 border-b pb-2">
-                        <h3 className="font-bold text-gray-800 text-lg uppercase">{lead.full_name || "Unknown"}</h3>
-                        <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-[10px] font-bold">Manual</span>
-                    </div>
-
-                    <div className="mb-4 text-xs">
-                        <div className="bg-gray-50 p-3 rounded-lg flex justify-between items-center">
-                            <span className="text-gray-400 font-bold uppercase">Phone</span>
-                            <a href={`tel:${cleanPhone(lead.phone_number)}`} className="font-mono font-bold text-blue-600 text-sm">
-                                {lead.phone_number || "N/A"}
-                            </a>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <a href={`tel:${cleanPhone(lead.phone_number)}`} className="bg-blue-50 text-blue-700 py-2.5 rounded-xl text-center text-sm font-bold shadow-sm hover:bg-blue-100 flex justify-center items-center gap-2 transition">
-                           📞 Call
-                        </a>
-                        <a href={`https://wa.me/${cleanPhone(lead.phone_number)}`} target="_blank" className="bg-green-50 text-green-700 py-2.5 rounded-xl text-center text-sm font-bold shadow-sm hover:bg-green-100 flex justify-center items-center gap-2 transition">
-                           💬 WhatsApp
-                        </a>
+                <div className="flex justify-between items-center bg-gray-50/50 p-4 border-t border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest text-[10px]">Showing {leads.length} of {totalCount}</span>
+                    <div className="flex gap-2">
+                        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-bold shadow-sm disabled:opacity-30 transition-all active:scale-95">Prev</button>
+                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-md disabled:opacity-30 transition-all active:scale-95">Next</button>
                     </div>
                 </div>
-            ))}
-            {filteredLeads.length === 0 && !loading && (
-                <div className="text-center py-10 text-gray-400">No leads found.</div>
-            )}
-        </div>
+            </div>
 
-        {/* === Pagination Controls (New) === */}
-        {filteredLeads.length > 0 && (
-          <div className="flex justify-center items-center gap-4 mt-6 mb-10">
-            <button
-              onClick={handlePrevPage}
-              disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
-                currentPage === 1
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-white text-gray-700 hover:bg-gray-100 border"
-              }`}
-            >
-              Previous
-            </button>
-            
-            <span className="text-sm font-medium text-gray-600">
-              Page {currentPage} of {totalPages}
-            </span>
-
-            <button
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
-                currentPage === totalPages
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-white text-gray-700 hover:bg-gray-100 border"
-              }`}
-            >
-              Next
-            </button>
-          </div>
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-4">
+                {leads.map((item) => (
+                    <div key={item.id} className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 relative animate-in fade-in slide-in-from-bottom-2">
+                        <div className="flex justify-between items-start mb-3 border-b border-dashed border-gray-100 pb-2">
+                            <div>
+                                <h3 className="font-black text-gray-800 uppercase text-base leading-tight tracking-tight">{item.name}</h3>
+                                <p className="text-blue-600 font-mono font-bold text-[11px] mt-1">{item.mobile}</p>
+                            </div>
+                            <span className="bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded text-[10px] font-black uppercase border border-yellow-100">Manual</span>
+                        </div>
+                        <div className="mb-4">
+                            <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Requirement & Reference</p>
+                            <div className="flex justify-between text-[11px] font-bold text-gray-700">
+                                <span>{item.trade} ({item.country})</span>
+                                <span className="text-purple-600">Assigned: {item.staff_ref}</span>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 active:scale-95 transition-all flex justify-center items-center gap-2">CALL</a>
+                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 active:scale-95 transition-all flex justify-center items-center gap-2">WHATSAPP</a>
+                        </div>
+                    </div>
+                ))}
+                
+                <div className="flex justify-between items-center px-2 py-4">
+                    <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-3 bg-white rounded-2xl shadow-sm border border-gray-100 disabled:opacity-30">⬅️</button>
+                    <span className="text-xs font-bold text-gray-500 uppercase tracking-widest text-[10px]">Page {page + 1}</span>
+                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="p-3 bg-white rounded-2xl shadow-sm border border-gray-100 disabled:opacity-30">➡️</button>
+                </div>
+            </div>
+            </>
         )}
-
       </div>
     </div>
   );

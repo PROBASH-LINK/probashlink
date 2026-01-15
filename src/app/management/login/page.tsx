@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "next/image"; // আপনার অরিজিনাল ইমপোর্টটি রাখলাম
 import { supabase } from "@/lib/supabase"; 
 
 export default function ManagementLogin() {
@@ -14,40 +14,56 @@ export default function ManagementLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: any) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
+    const cleanUsername = username.trim();
+    const cleanPassword = password.trim();
+
     try {
-      // === ১. স্পেশাল একাউন্টস চেক (Minhaj = HR Role) ===
-      if (username === "AC-Minhaj-402" && password === "6zd$Dkprj4EN@yY") {
-        const accountsUser = { 
-          name: "Minhaj (Accounts)", 
+      // ১. নতুন লগইনের আগে পুরনো সব ডাটা মুছে ফেলা
+      localStorage.clear();
+
+      let userData = null;
+
+      // ২. স্পেশাল একাউন্ট চেক (Minhaj - HR Role)
+      // ড্যাশবোর্ড ফিল্টারিং এর জন্য এখানে name এবং role থাকা বাধ্যতামূলক
+      if (cleanUsername === "AC-Minhaj-402" && cleanPassword === "6zd$Dkprj4EN@yY") {
+        userData = { 
           username: "AC-Minhaj-402", 
-          role: "HR", // <--- ফিক্সড: রোল HR সেট করা হয়েছে
-          isAccountant: true 
+          name: "Minhaj", 
+          role: "HR", // ড্যাশবোর্ডে HR বা Admin না হলে ডাটা দেখাবে না
+          loginTime: new Date().getTime()
         };
-        localStorage.setItem("currentUser", JSON.stringify(accountsUser));
-        router.push("/management/dashboard");
-        return;
+      } else {
+        // ৩. ডাটাবেস থেকে ইউজার চেক করা (Select * যাতে role এবং name পাওয়া যায়)
+        const { data: user, error: dbError } = await supabase
+          .from('staff_list')
+          .select('*') 
+          .ilike('username', cleanUsername) // Case-insensitive চেক
+          .eq('password', cleanPassword)
+          .maybeSingle(); 
+
+        if (dbError) throw dbError;
+
+        if (user) {
+          userData = { 
+            username: user.username,
+            name: user.name || user.username, // ডাটাবেজে name কলাম না থাকলে ইউজারনেম নিবে
+            role: user.role || "Staff",       // ড্যাশবোর্ড এই role চেক করে
+            loginTime: new Date().getTime()
+          };
+        }
       }
 
-      // ২. ডাটাবেস থেকে ইউজার চেক করা
-      const { data: user, error: dbError } = await supabase
-        .from('staff_list')
-        .select('*')
-        .eq('username', username)
-        .eq('password', password)
-        .maybeSingle(); 
-
-      if (dbError) {
-        throw dbError;
-      }
-
-      if (user) {
-        localStorage.setItem("currentUser", JSON.stringify(user));
-        router.push("/management/dashboard");
+      if (userData) {
+        // ৪. ড্যাশবোর্ডের সাথে মিল রেখে "currentUser" কি-তে ডাটা সেভ করা
+        localStorage.setItem("currentUser", JSON.stringify(userData));
+        
+        // হার্ড রিফ্রেশ দিয়ে ড্যাশবোর্ডে পাঠানো যাতে সেশন রিড করতে পারে
+        window.location.href = "/management/dashboard";
       } else {
         setError("❌ Invalid Username or Password!");
       }
@@ -80,7 +96,7 @@ export default function ManagementLogin() {
         <div className="w-full max-w-md bg-white lg:bg-transparent p-8 lg:p-0 rounded-3xl shadow-xl lg:shadow-none animate-in fade-in slide-in-from-bottom-4 duration-700">
             <div className="text-center mb-10">
                 <Link href="/" className="inline-block hover:opacity-80 transition">
-                    <Image src="/images/logo.png" alt="Logo" width={180} height={70} className="object-contain h-14 w-auto mx-auto mb-6"/>
+                    <img src="/images/logo.png" alt="Logo" className="object-contain h-14 w-auto mx-auto mb-6"/>
                 </Link>
                 <h2 className="text-2xl font-bold text-gray-900">Sign in to Dashboard</h2>
                 <p className="text-sm text-gray-500 mt-2">Enter your credentials to access the panel</p>
@@ -133,9 +149,9 @@ export default function ManagementLogin() {
                             className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 transition focus:outline-none"
                         >
                             {showPassword ? (
-                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
+                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268-2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
                             ) : (
-                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268-2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                             )}
                         </button>
                     </div>

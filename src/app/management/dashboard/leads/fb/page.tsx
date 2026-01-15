@@ -1,114 +1,104 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
+const ITEMS_PER_PAGE = 20;
+
 export default function FBLeadsPage() {
+  const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState(""); 
   
   // === Pagination State ===
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const [page, setPage] = useState(0); // 0-based index for Supabase
+  const [totalCount, setTotalCount] = useState(0);
 
-  // === অটো ডিলিট লজিক ===
+  // ১. সেশন চেক এবং ইনিশিয়াল ডাটা
+  useEffect(() => {
+    const session = localStorage.getItem("currentUser");
+    if (!session) {
+      router.replace("/management/login");
+      return;
+    }
+    setCurrentUser(JSON.parse(session));
+  }, [router]);
+
+  // ২. অটো ডিলিট লজিক (অপ্রয়োজনীয় ডাটা ক্লিয়ার)
   const cleanOldLeads = async () => {
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    
-    const { error } = await supabase
+    await supabase
       .from('leads')
       .delete()
       .neq('status', 'Interested') 
       .lt('created_at', twentyFourHoursAgo); 
-
-    if (error) console.error("Error cleaning leads:", error);
   };
 
-  // === লিড লোড করা ===
-  const fetchLeads = async () => {
+  // ৩. মূল ডাটা ফেচিং ফাংশন (Super Fast Server-side Logic)
+  const fetchLeads = useCallback(async () => {
     setLoading(true);
-    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    setCurrentUser(user);
+    const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
 
-    await cleanOldLeads();
+    // অটো ক্লিয়ার রান করা (ব্যাকগ্রাউন্ডে)
+    cleanOldLeads();
+
+    const from = page * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
 
     let query = supabase
       .from('leads')
-      .select('*')
-      .eq('source', 'apply') 
-      .order('created_at', { ascending: false });
+      .select('id, created_at, name, mobile, city, assigned_to, status', { count: 'estimated' })
+      .eq('source', 'apply');
 
-    if (user.role !== "Admin") {
-      query = query.eq('assigned_to', user.username);
+    // রোল ফিল্টার
+    if (sessionUser.role !== "Admin") {
+      query = query.eq('assigned_to', sessionUser.username);
     }
 
-    const { data, error } = await query;
+    // সার্ভার সাইড সার্চ (সুপার ফাস্ট)
+    if (searchTerm) {
+        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
+    }
+
+    const { data, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(from, to);
 
     if (!error) {
         setLeads(data || []);
+        setTotalCount(count || 0);
     }
     setLoading(false);
-  };
+  }, [page, searchTerm]);
 
+  // Search Debouncing
   useEffect(() => {
-    fetchLeads();
-  }, []);
+    const timer = setTimeout(() => {
+      fetchLeads();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [fetchLeads]);
 
-  // সার্চ টার্ম পাল্টালে পেজ ১ এ ফেরত যাবে
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
-
-  // === স্ট্যাটাস আপডেট ===
+  // স্ট্যাটাস আপডেট
   const handleStatusChange = async (id: number, newStatus: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
     await supabase.from('leads').update({ status: newStatus }).eq('id', id);
   };
 
-  // === ফিল্টারিং লজিক ===
-  const filteredLeads = leads.filter(lead => 
-    lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    lead.mobile?.includes(searchTerm) ||
-    lead.city?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  // === Pagination Logic ===
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentLeads = filteredLeads.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) setCurrentPage(prev => prev - 1);
-  };
-
-  // === PDF জেনারেশন (সব ফিল্টার করা ডাটা প্রিন্ট হবে, শুধু বর্তমান পেজ নয়) ===
-  const downloadPDF = () => {
+  // PDF জেনারেশন
+  const downloadPDF = async () => {
     const doc = new jsPDF('p', 'mm', 'a4');
-    
     doc.setFillColor(33, 50, 94); 
     doc.rect(0, 0, 210, 25, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont("helvetica", "bold");
-    doc.text("AL ISLAH INT. - FB/Apply Leads Report", 105, 15, { align: "center" });
+    doc.text("AL ISLAH INT. - FB Leads Report", 105, 15, { align: "center" });
     
-    doc.setFontSize(10);
-    doc.setTextColor(200);
-    doc.text(`Generated By: ${currentUser?.name || 'System'} | Date: ${new Date().toLocaleDateString()}`, 105, 22, { align: "center" });
-
-    // PDF এ পেজিনেশন ছাড়া সব ডাটা আসবে
-    const dataToPrint = filteredLeads.length > 0 ? filteredLeads : leads;
-
-    const tableRows = dataToPrint.map((lead, index) => [
+    const tableRows = leads.map((lead, index) => [
       index + 1,
       new Date(lead.created_at).toLocaleDateString(),
       lead.name.toUpperCase(),
@@ -119,27 +109,23 @@ export default function FBLeadsPage() {
     ]);
 
     autoTable(doc, {
-      head: [["SL", "Date", "Name", "Mobile", "City", "Assigned To", "Status"]],
+      head: [["SL", "Date", "Name", "Mobile", "City", "User", "Status"]],
       body: tableRows,
       startY: 30,
       theme: 'grid',
-      styles: { fontSize: 9, cellPadding: 3, textColor: 50 },
-      headStyles: { fillColor: [243, 112, 33], textColor: 255, fontStyle: 'bold' },
-      alternateRowStyles: { fillColor: [245, 245, 245] },
+      headStyles: { fillColor: [243, 112, 33] },
     });
-
     doc.save("Leads_Report.pdf");
   };
 
-  // হেল্পার ফাংশন
-  const cleanPhone = (phone: string) => phone.replace(/[^\d+]/g, "");
+  const cleanPhone = (phone: string) => phone?.replace(/[^\d+]/g, "") || "";
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Contacted": return "bg-blue-100 text-blue-700 border-blue-200";
-      case "Interested": return "bg-green-100 text-green-700 border-green-200";
-      case "Not Interested": return "bg-red-100 text-red-700 border-red-200";
-      default: return "bg-yellow-100 text-yellow-700 border-yellow-200";
+      case "Contacted": return "bg-blue-50 text-blue-700 border-blue-100";
+      case "Interested": return "bg-green-50 text-green-700 border-green-100";
+      case "Not Interested": return "bg-red-50 text-red-700 border-red-100";
+      default: return "bg-yellow-50 text-yellow-700 border-yellow-100";
     }
   };
 
@@ -149,211 +135,138 @@ export default function FBLeadsPage() {
       {/* Header Section */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="w-full md:w-auto">
-                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Dashboard / Lead / FB</p>
-                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
-                    {currentUser?.role === "Admin" ? "All Application Leads" : "My Assigned Leads"} 
-                    <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle ml-2">{filteredLeads.length}</span>
+            <div>
+                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
+                <h1 className="text-xl font-extrabold text-gray-800">
+                    FB Inquiries <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
                 </h1>
             </div>
             
             <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
-                <div className="relative w-full sm:w-64">
-                    <span className="absolute left-3 top-2.5 text-gray-400">🔍</span>
-                    <input 
-                        type="text" 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search Name, Phone, City..." 
-                        className="w-full border bg-gray-50 pl-10 pr-4 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition" 
-                    />
-                </div>
+                <input 
+                    type="text" 
+                    onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
+                    placeholder="Search client info..." 
+                    className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
+                />
                 
                 <div className="flex gap-2">
-                    <button 
-                        onClick={downloadPDF}
-                        className="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-black transition flex items-center justify-center gap-2 shadow whitespace-nowrap"
-                    >
-                        📄 <span className="hidden sm:inline">PDF</span>
-                    </button>
-                    <button 
-                        onClick={fetchLeads} 
-                        className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-green-700 transition flex items-center justify-center gap-2 shadow whitespace-nowrap"
-                    >
-                        🔄 <span className="hidden sm:inline">Refresh</span>
-                    </button>
+                    <button onClick={downloadPDF} className="bg-gray-800 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg">📄 PDF</button>
+                    <button onClick={fetchLeads} className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg">🔄 Refresh</button>
                 </div>
             </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4">
-        
-        {loading && <div className="text-center py-20 text-gray-500 animate-pulse">Loading leads data...</div>}
-
-        {/* === Desktop Table View === */}
-        {!loading && (
-            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-gray-600 whitespace-nowrap">
-                        <thead className="bg-gray-50 text-gray-800 font-bold border-b text-xs uppercase">
-                            <tr>
-                                <th className="px-6 py-4 w-10 text-center">SL</th>
-                                <th className="px-6 py-4">Date</th>
-                                <th className="px-6 py-4">Client Info</th>
-                                <th className="px-6 py-4">City</th>
-                                {currentUser?.role === "Admin" && <th className="px-6 py-4 text-center">Assigned To</th>}
-                                <th className="px-6 py-4 text-center">Status</th>
-                                <th className="px-6 py-4 text-center">Action</th>
+        {loading && leads.length === 0 ? (
+             <div className="text-center py-20 text-gray-400 font-bold animate-pulse">OPTIMIZING DATA...</div>
+        ) : (
+          <>
+            {/* Desktop View */}
+            <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
+                <table className="w-full text-left text-sm whitespace-nowrap">
+                    <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase">
+                        <tr>
+                            <th className="px-6 py-4 w-10">SL</th>
+                            <th className="px-6 py-4">Date & Time</th>
+                            <th className="px-6 py-4">Client Details</th>
+                            <th className="px-6 py-4">City</th>
+                            {currentUser?.role === "Admin" && <th className="px-6 py-4">Assigned</th>}
+                            <th className="px-6 py-4 text-center">Status</th>
+                            <th className="px-6 py-4 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                        {leads.map((item, index) => (
+                            <tr key={item.id} className="hover:bg-blue-50 transition">
+                                <td className="px-6 py-4 text-gray-300 font-mono font-bold">{(page * ITEMS_PER_PAGE) + index + 1}</td>
+                                <td className="px-6 py-4 text-xs text-gray-500">
+                                    {new Date(item.created_at).toLocaleString()}
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                        <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
+                                        <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 text-gray-600">{item.city || "N/A"}</td>
+                                {currentUser?.role === "Admin" && (
+                                    <td className="px-6 py-4 font-bold text-purple-600 text-xs">{item.assigned_to}</td>
+                                )}
+                                <td className="px-6 py-4 text-center">
+                                    <select 
+                                        value={item.status || "New"} 
+                                        onChange={(e) => handleStatusChange(item.id, e.target.value)}
+                                        className={`px-3 py-1 rounded-full text-[10px] font-black cursor-pointer border shadow-sm ${getStatusColor(item.status)}`}
+                                    >
+                                        <option value="New">NEW</option>
+                                        <option value="Contacted">CALL</option>
+                                        <option value="Interested">HOT</option>
+                                        <option value="Not Interested">NO</option>
+                                    </select>
+                                </td>
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex justify-center gap-2">
+                                        <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 rounded-full hover:bg-green-100 transition">📞</a>
+                                        <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-full hover:bg-emerald-100 transition">💬</a>
+                                    </div>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {/* filteredLeads এর বদলে currentLeads ব্যবহার করা হয়েছে */}
-                            {currentLeads.map((item, index) => (
-                                <tr key={item.id} className="hover:bg-blue-50 transition group">
-                                    {/* SL গণনা: আগের পেজের ডাটা যোগ করে */}
-                                    <td className="px-6 py-4 font-bold text-center text-gray-400">
-                                        {indexOfFirstItem + index + 1}
-                                    </td>
-                                    <td className="px-6 py-4 text-xs text-gray-500">
-                                        {new Date(item.created_at).toLocaleDateString()}
-                                        <br/>
-                                        <span className="text-[10px] text-gray-400">{new Date(item.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex flex-col">
-                                            <span className="font-bold text-gray-900 uppercase">{item.name}</span>
-                                            <span className="font-mono text-xs text-blue-600 font-bold">{item.mobile}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">{item.city || "N/A"}</td>
-                                    
-                                    {currentUser?.role === "Admin" && (
-                                        <td className="px-6 py-4 text-center">
-                                            <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded text-xs font-bold border border-purple-100">{item.assigned_to}</span>
-                                        </td>
-                                    )}
-
-                                    <td className="px-6 py-4 text-center">
-                                        <select 
-                                            value={item.status || "New"} 
-                                            onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                                            className={`border px-3 py-1.5 rounded-full text-[10px] font-bold cursor-pointer outline-none appearance-none text-center ${getStatusColor(item.status)}`}
-                                        >
-                                            <option value="New">New</option>
-                                            <option value="Contacted">Contacted</option>
-                                            <option value="Interested">Interested</option>
-                                            <option value="Not Interested">Not Interested</option>
-                                        </select>
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <div className="flex justify-center gap-2">
-                                            <a href={`tel:${cleanPhone(item.mobile)}`} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition shadow-sm" title="Call">
-                                                📞
-                                            </a>
-                                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-600 hover:text-white transition shadow-sm" title="WhatsApp">
-                                                💬
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                            {filteredLeads.length === 0 && (
-                                <tr><td colSpan={7} className="text-center py-10 text-gray-400">No leads found matching your search.</td></tr>
-                            )}
-                        </tbody>
-                    </table>
+                        ))}
+                    </tbody>
+                </table>
+                <div className="flex justify-between items-center bg-gray-50 p-4 border-t">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Page {page + 1}</span>
+                    <div className="flex gap-2">
+                        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 transition">Prev</button>
+                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition">Next</button>
+                    </div>
                 </div>
             </div>
-        )}
 
-        {/* === Mobile Card View === */}
-        <div className="md:hidden flex flex-col gap-4 mb-8">
-            {/* filteredLeads এর বদলে currentLeads ব্যবহার করা হয়েছে */}
-            {currentLeads.map((item) => (
-                <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 relative">
-                    <div className="flex justify-between items-start mb-3 border-b pb-2">
-                        <div>
-                            <span className="text-[10px] text-gray-400 font-mono">{new Date(item.created_at).toLocaleDateString()}</span>
-                            <h3 className="font-bold text-gray-800 text-lg uppercase">{item.name}</h3>
-                        </div>
-                        <select 
-                            value={item.status || "New"} 
-                            onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                            className={`px-2 py-1 rounded text-[10px] font-bold outline-none border ${getStatusColor(item.status)}`}
-                        >
-                            <option value="New">New</option>
-                            <option value="Contacted">Contacted</option>
-                            <option value="Interested">Interested</option>
-                            <option value="Not Interested">Not Interested</option>
-                        </select>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
-                        <div className="bg-gray-50 p-2.5 rounded-lg">
-                            <p className="text-gray-400 text-[10px] uppercase font-bold">Mobile</p>
-                            <a href={`tel:${cleanPhone(item.mobile)}`} className="font-mono font-bold text-blue-600">{item.mobile}</a>
-                        </div>
-                        <div className="bg-gray-50 p-2.5 rounded-lg">
-                            <p className="text-gray-400 text-[10px] uppercase font-bold">City</p>
-                            <p className="font-semibold text-gray-700">{item.city || "-"}</p>
-                        </div>
-                        {currentUser?.role === "Admin" && (
-                            <div className="bg-purple-50 p-2.5 rounded-lg col-span-2 border border-purple-100">
-                                <p className="text-purple-400 text-[10px] uppercase font-bold">Assigned To</p>
-                                <p className="font-bold text-purple-700">{item.assigned_to}</p>
+            {/* Mobile View */}
+            <div className="md:hidden space-y-4">
+                {leads.map((item) => (
+                    <div key={item.id} className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 animate-in fade-in slide-in-from-bottom-2">
+                        <div className="flex justify-between items-start mb-4 border-b border-dashed border-gray-200 pb-3">
+                            <div>
+                                <h3 className="font-black text-gray-800 uppercase text-base leading-tight tracking-tight">{item.name}</h3>
+                                <p className="text-blue-600 font-mono font-bold text-[11px] mt-1">{item.mobile}</p>
+                                {/* Mobile View তে Date & Time যুক্ত করা হলো */}
+                                <p className="text-gray-400 text-[10px] font-medium mt-1">
+                                  {new Date(item.created_at).toLocaleString()}
+                                </p>
                             </div>
-                        )}
+                            <select 
+                                value={item.status || "New"} 
+                                onChange={(e) => handleStatusChange(item.id, e.target.value)}
+                                className={`px-2 py-1 rounded-lg text-[10px] font-black border ${getStatusColor(item.status)}`}
+                            >
+                                <option value="New">NEW</option>
+                                <option value="Contacted">CALL</option>
+                                <option value="Interested">HOT</option>
+                                <option value="Not Interested">NO</option>
+                            </select>
+                        </div>
+                        <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
+                             <span>City: {item.city || "-"}</span>
+                             <span>User: {item.assigned_to}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2">CALL</a>
+                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2">WHATSAPP</a>
+                        </div>
                     </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-50 text-blue-700 py-2.5 rounded-xl text-center text-sm font-bold shadow-sm hover:bg-blue-100 flex justify-center items-center gap-2">
-                           📞 Call Now
-                        </a>
-                        <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-green-50 text-green-700 py-2.5 rounded-xl text-center text-sm font-bold shadow-sm hover:bg-green-100 flex justify-center items-center gap-2">
-                           💬 WhatsApp
-                        </a>
-                    </div>
+                ))}
+                <div className="flex justify-between items-center px-2 py-4">
+                    <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30">⬅️</button>
+                    <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Page {page + 1}</span>
+                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30">➡️</button>
                 </div>
-            ))}
-            {filteredLeads.length === 0 && !loading && (
-                <div className="text-center py-10 text-gray-400">No leads found.</div>
-            )}
-        </div>
-
-        {/* === Pagination Controls (New) === */}
-        {filteredLeads.length > 0 && (
-          <div className="flex justify-center items-center gap-4 mt-6 mb-10">
-            <button
-              onClick={handlePrevPage}
-              disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
-                currentPage === 1
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-white text-gray-700 hover:bg-gray-100 border"
-              }`}
-            >
-              Previous
-            </button>
-            
-            <span className="text-sm font-medium text-gray-600">
-              Page {currentPage} of {totalPages}
-            </span>
-
-            <button
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-lg text-sm font-bold shadow transition ${
-                currentPage === totalPages
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-white text-gray-700 hover:bg-gray-100 border"
-              }`}
-            >
-              Next
-            </button>
-          </div>
+            </div>
+          </>
         )}
-
       </div>
     </div>
   );
