@@ -30,13 +30,11 @@ export default function PassportListPage() {
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
   const [personPhoto, setPersonPhoto] = useState<string | null>(null);
 
+  // Status ডিফল্টভাবে 'Active' এবং ফর্ম থেকে এটি পরিবর্তন করা যাবে না
   const [formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
-    amount: "0", paid: "0", due: "0", date: "", status: "Pending", age: ""
+    amount: "0", paid: "0", due: "0", date: "", status: "Active", age: ""
   });
-
-  // পরিবর্তন: এখানে শুধু Pending ও Active রাখা হয়েছে
-  const masterStatus = ["Pending", "Active"];
 
   // === ১. ডাটা লোড করা ===
   const fetchData = async () => {
@@ -50,9 +48,9 @@ export default function PassportListPage() {
 
     let query = supabase
       .from('passport_list')
-      .select('*', { count: 'exact' }) // মোট সংখ্যাও আনবে
+      .select('*', { count: 'exact' }) 
       .order('id', { ascending: false })
-      .range(from, to); // ১০টি করে ডাটা আনবে
+      .range(from, to); 
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
         query = query.eq('staff', sessionUser.name);
@@ -127,29 +125,42 @@ export default function PassportListPage() {
         amount: parseFloat(formData.amount),
         paid: parseFloat(formData.paid),
         due: parseFloat(finalDue),
-        status: formData.status,
+        status: "Active", // কোড থেকে সরাসরি Active সেট করা হচ্ছে
         passport_scan: uploadedFile,
         person_photo: personPhoto
     };
 
     if (isEditMode && currentEditId) {
+      // আপডেটের সময়ও স্ট্যাটাস Active থাকবে (বা আগেরটা চাইলে আগেরটা রাখা যেত, কিন্তু রিকোয়ারমেন্ট অনুযায়ী Active রাখা নিরাপদ)
       const { error } = await supabase.from('passport_list').update(dbData).eq('id', currentEditId);
       if (error) alert("Update Error: " + error.message);
       else alert("Updated Successfully!");
     } else {
-      const newId = Math.floor(1000 + Math.random() * 9000).toString();
+      // Sequential ID Logic (1001, 1002...)
+      const { data: lastEntry } = await supabase
+        .from('passport_list')
+        .select('unique_id')
+        .order('unique_id', { ascending: false })
+        .limit(1)
+        .single();
+      
+      let nextId = 1001; 
+      if (lastEntry && lastEntry.unique_id) {
+          const lastIdNum = parseInt(lastEntry.unique_id);
+          if (!isNaN(lastIdNum)) {
+              nextId = lastIdNum + 1;
+          }
+      }
+      
+      const newId = nextId.toString();
+
       const { error } = await supabase.from('passport_list').insert([{ ...dbData, unique_id: newId }]);
       if (error) alert("Insert Error: " + error.message);
-      else alert("New Passport Added Successfully!");
+      else alert(`New Passport Added Successfully! ID: ${newId}`);
     }
 
     fetchData();
     setIsModalOpen(false);
-  };
-
-  const handleStatusChange = async (id: number, newStatus: string) => {
-    await supabase.from('passport_list').update({ status: newStatus }).eq('id', id);
-    fetchData();
   };
 
   const handleSearch = (e: any) => {
@@ -167,7 +178,8 @@ export default function PassportListPage() {
   const openAddModal = () => {
     const today = new Date().toISOString().split('T')[0];
     const defaultStaff = currentUser?.role !== "Admin" && currentUser?.role !== "HR" ? currentUser?.name : "";
-    setFormData({ name: "", passportNo: "", mobile: "", category: "", staff: defaultStaff, age: "", amount: "0", paid: "0", due: "0", date: today, status: "Pending" });
+    // ডিফল্ট স্ট্যাটাস Active
+    setFormData({ name: "", passportNo: "", mobile: "", category: "", staff: defaultStaff, age: "", amount: "0", paid: "0", due: "0", date: today, status: "Active" });
     setUploadedFile(null); setPersonPhoto(null); setIsEditMode(false); setIsModalOpen(true);
   };
 
@@ -178,10 +190,8 @@ export default function PassportListPage() {
   };
 
   const getStatusColorClass = (status: string) => {
-    if(status === 'Completed' || status === 'Visa Issued' || status === 'Flight Confirmed') return "text-green-700 bg-green-100 border border-green-200";
-    if(status === 'Processing' || status === 'Active') return "text-blue-700 bg-blue-100 border border-blue-200";
-    if(status === 'Rejected') return "text-red-700 bg-red-100 border border-red-200";
-    return "text-yellow-700 bg-yellow-100 border border-yellow-200";
+    // শুধুমাত্র Active কালার (Blue)
+    return "text-blue-700 bg-blue-100 border border-blue-200";
   };
 
   // HR সীমাবদ্ধতা চেক করার জন্য ভেরিয়েবল
@@ -272,13 +282,10 @@ export default function PassportListPage() {
                                 </td>
                                 <td className="px-6 py-4 text-center font-bold text-red-500">{item.due} ৳</td>
                                 <td className="px-6 py-4 text-center align-middle">
-                                    {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                                        <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-bold outline-none appearance-none text-center shadow-sm ${getStatusColorClass(item.status)}`}>
-                                            {masterStatus.map((s) => <option key={s} value={s}>{s}</option>)}
-                                        </select>
-                                    ) : (
-                                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
-                                    )}
+                                    {/* এখানে কোনো অপশন নেই, শুধু ফিক্সড ব্যাজ দেখানো হচ্ছে */}
+                                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${getStatusColorClass(item.status)}`}>
+                                        {item.status}
+                                    </span>
                                 </td>
                                 <td className="px-6 py-4 text-center align-middle">
                                     <div className="flex justify-center gap-2">
@@ -286,9 +293,7 @@ export default function PassportListPage() {
                                         {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
                                             <button onClick={() => openEditModal(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 border border-blue-100 hover:bg-blue-100 hover:border-blue-200 rounded-full text-blue-600 transition shadow-sm" title="Edit">✏️</button>
                                         )}
-                                        {currentUser?.role === "Admin" && (
-                                            <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="w-8 h-8 flex items-center justify-center bg-red-50 border border-red-100 hover:bg-red-100 hover:border-red-200 rounded-full text-red-600 transition shadow-sm" title="Delete">🗑️</button>
-                                        )}
+                                        {/* ডিলিট বাটন নেই */}
                                     </div>
                                 </td>
                             </tr>
@@ -332,13 +337,8 @@ export default function PassportListPage() {
                             <p className="text-xs text-gray-500 font-mono">{item.passport_no}</p>
                         </div>
                         <div className="text-right">
-                             {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                                <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)} className={`block w-full text-right bg-transparent text-[10px] font-bold outline-none ${getStatusColorClass(item.status).split(' ')[0]}`}>
-                                    {masterStatus.map((s) => <option key={s} value={s}>{s}</option>)}
-                                </select>
-                            ) : (
-                                <span className={`px-2 py-1 rounded text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
-                            )}
+                             {/* মোবাইলেও ফিক্সড স্ট্যাটাস */}
+                             <span className={`px-2 py-1 rounded text-[10px] font-bold ${getStatusColorClass(item.status)}`}>{item.status}</span>
                         </div>
                     </div>
                     
@@ -368,9 +368,7 @@ export default function PassportListPage() {
                         {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
                             <button onClick={() => openEditModal(item)} className="flex-1 py-2 bg-blue-50 rounded-lg text-xs font-bold text-blue-600 hover:bg-blue-100">Edit ✏️</button>
                         )}
-                        {currentUser?.role === "Admin" && (
-                            <button onClick={() => { if(confirm("Delete?")) supabase.from('passport_list').delete().eq('id', item.id).then(()=>fetchData()) }} className="flex-1 py-2 bg-red-50 rounded-lg text-xs font-bold text-red-600 hover:bg-red-100">Delete 🗑️</button>
-                        )}
+                        {/* ডিলিট বাটন নেই */}
                     </div>
                 </div>
             ))}
@@ -415,7 +413,6 @@ export default function PassportListPage() {
                             name="name" 
                             value={formData.name} 
                             onChange={handleInputChange} 
-                            // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR নাম চেঞ্জ করতে পারবে না
                             disabled={isHrRestricted}
                             className={`w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
                         />
@@ -429,7 +426,6 @@ export default function PassportListPage() {
                                 name="passportNo" 
                                 value={formData.passportNo} 
                                 onChange={handleInputChange} 
-                                // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR পাসপোর্ট নম্বর চেঞ্জ করতে পারবে না
                                 disabled={isHrRestricted}
                                 className={`w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
                             />
@@ -441,7 +437,6 @@ export default function PassportListPage() {
                                 name="mobile" 
                                 value={formData.mobile} 
                                 onChange={handleInputChange} 
-                                // মোবাইল সবার জন্য এডিটেবল
                                 className="w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                             />
                         </div>
@@ -455,7 +450,6 @@ export default function PassportListPage() {
                                 name="category" 
                                 value={formData.category} 
                                 onChange={handleInputChange} 
-                                // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR ক্যাটাগরি চেঞ্জ করতে পারবে না
                                 disabled={isHrRestricted}
                                 className={`w-full border p-3 rounded-lg outline-none ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
                              >
@@ -470,7 +464,6 @@ export default function PassportListPage() {
                                     name="staff" 
                                     value={formData.staff} 
                                     onChange={handleInputChange} 
-                                    // HR রেস্ট্রিকশন: Edit Mode এ থাকলে HR স্টাফ চেঞ্জ করতে পারবে না
                                     disabled={isHrRestricted}
                                     className={`w-full border p-3 rounded-lg outline-none ${isHrRestricted ? 'bg-gray-100 text-gray-500' : 'bg-white'}`}
                                 >
@@ -489,7 +482,6 @@ export default function PassportListPage() {
                                 name="age" 
                                 value={formData.age} 
                                 onChange={handleInputChange} 
-                                // বয়স সবার জন্য এডিটেবল
                                 className="w-full border p-3 rounded-lg bg-white outline-none"
                             />
                         </div>
@@ -503,13 +495,11 @@ export default function PassportListPage() {
                         <label className={`block text-center border-2 border-dashed p-4 rounded-xl cursor-pointer hover:bg-blue-50 transition ${uploadedFile ? 'border-green-500 bg-green-50' : 'border-gray-300'}`}>
                             <span className="text-xl block mb-1">{uploadedFile ? '✅' : '📄'}</span>
                             <span className="text-[10px] font-bold text-gray-500 uppercase">Passport Scan</span>
-                            {/* পাসপোর্ট স্ক্যান সবার জন্য এডিটেবল */}
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'passport')} className="hidden" />
                         </label>
                         <label className={`block text-center border-2 border-dashed p-4 rounded-xl cursor-pointer hover:bg-blue-50 transition ${personPhoto ? 'border-green-500 bg-green-50' : 'border-gray-300'}`}>
                             <span className="text-xl block mb-1">{personPhoto ? '✅' : '👤'}</span>
                             <span className="text-[10px] font-bold text-gray-500 uppercase">User Photo</span>
-                            {/* ছবি সবার জন্য এডিটেবল */}
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'photo')} className="hidden" />
                         </label>
                     </div>
