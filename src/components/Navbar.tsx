@@ -58,7 +58,8 @@ const Navbar = () => {
         { name: "Singapore", href: "/services/singapore" },
         { name: "South Korea", href: "/services/south-korea" },
         { name: "Maldives", href: "/services/maldives" },
-        { name: "Brunei", href: "/services/brunei" }
+        { name: "Brunei", href: "/services/brunei" },
+        { name: "Laos", href: "/services/laos" }
       ]
     },
     {
@@ -99,8 +100,8 @@ const Navbar = () => {
           {/* === ২. ডেস্কটপ মেনু === */}
           <div className="hidden lg:flex items-center space-x-1">
             
-            <Link href="/apply" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
-                Apply Now
+            <Link href="/check-status" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
+                Check Status
             </Link>
 
             {/* Visa Services Mega Menu */}
@@ -136,17 +137,15 @@ const Navbar = () => {
                 </div>
               )}
             </div>
-
-            <Link href="/check-status" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
-                Check Status
-            </Link>
             <Link href="/company/about" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
                 About
             </Link>
             <Link href="/company/reviews" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
                 Reviews
             </Link>
-
+            <Link href="/company/careers" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
+                Careers
+            </Link>
           </div>
 
           {/* === ৩. অ্যাকশন বাটন === */}
@@ -208,10 +207,9 @@ const Navbar = () => {
             )}
 
             <div className="space-y-1">
-                <Link href="/apply" className="block px-4 py-3 rounded-xl font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition" onClick={() => setMobileMenuOpen(false)}>
-                    🚀 Apply Now
+                <Link href="/check-status" className="block px-4 py-3 rounded-xl font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition" onClick={() => setMobileMenuOpen(false)}>
+                    🔍 Check Status
                 </Link>
-
                 {/* Visa Services Accordion */}
                 <div className="rounded-xl overflow-hidden">
                     <button 
@@ -241,10 +239,6 @@ const Navbar = () => {
                         </div>
                     )}
                 </div>
-
-                <Link href="/check-status" className="block px-4 py-3 rounded-xl font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition" onClick={() => setMobileMenuOpen(false)}>
-                    🔍 Check Status
-                </Link>
                 <Link href="/company/about" className="block px-4 py-3 rounded-xl font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition" onClick={() => setMobileMenuOpen(false)}>
                     🏢 About Us
                 </Link>

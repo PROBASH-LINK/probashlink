@@ -6,7 +6,7 @@ import CTA from "@/components/CTA";
 import Link from "next/link"; 
 
 export default function AsiaPage() {
-  // এশিয়ার দেশগুলোর তালিকা (অপরিবর্তিত)
+  // এশিয়ার দেশগুলোর তালিকা
   const countries = [
     { 
       name: "Malaysia", 
@@ -42,6 +42,13 @@ export default function AsiaPage() {
       desc: "Oil & Construction",
       slug: "brunei",
       color: "text-yellow-600"
+    },
+    { 
+      name: "Laos", 
+      icon: "🇱🇦", 
+      desc: "Construction & Agriculture",
+      slug: "laos",
+      color: "text-red-600"
     },
   ];
 

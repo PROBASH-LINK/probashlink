@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase"; 
 
-// === ডাটাবেস: দেশ অনুযায়ী কোম্পানিগুলোর তালিকা (আপনার দেওয়া ডাটা অপরিবর্তিত) ===
+// === ডাটাবেস: দেশ অনুযায়ী কোম্পানিগুলোর তালিকা ===
 const countryData: any = {
   // 1. Saudi Arabia
   "saudi-arabia": {
@@ -169,7 +169,21 @@ const countryData: any = {
       { name: "Hua Ho Dept Store", industry: "Retail", role: "Sales Staff" },
     ]
   },
-  // 12. Italy
+  // 12. Laos (New Added)
+  "laos": {
+    name: "Laos",
+    flag: "🇱🇦",
+    description: "Emerging opportunities in Mining, Energy, and Manufacturing sectors.",
+    companies: [
+      { name: "Vientiane Solar Power", industry: "Green Energy", role: "Solar Installation Company Work" },
+      { name: "Lao-China Construction", industry: "Infrastructure", role: "Construction Worker" },
+      { name: "Phu Bia Mining", industry: "Mining (Gold & Copper)", role: "Gold and Coal Miner" },
+      { name: "Savan Export Zone", industry: "Manufacturing", role: "Factory Worker" },
+      { name: "Xayaburi Hydro", industry: "Energy Project", role: "Construction Worker" },
+      { name: "Lao Garment Corp", industry: "Production", role: "Factory Worker" },
+    ]
+  },
+  // 13. Italy
   "italy": {
     name: "Italy",
     flag: "🇮🇹",
@@ -180,7 +194,7 @@ const countryData: any = {
       { name: "Ferrero", industry: "Food Production", role: "Factory Worker" },
     ]
   },
-  // 13. Romania
+  // 14. Romania
   "romania": {
     name: "Romania",
     flag: "🇷🇴",
@@ -191,7 +205,7 @@ const countryData: any = {
       { name: "Kaufland", industry: "Retail", role: "Warehouse Worker" },
     ]
   },
-  // 14. Poland
+  // 15. Poland
   "poland": {
     name: "Poland",
     flag: "🇵🇱",
@@ -276,7 +290,8 @@ export default function CompanyListPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 py-24 px-6 text-center border-b border-slate-200">
+      {/* UPDATE: Added padding-top (pt-36) so content isn't hidden behind the fixed navbar */}
+      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 pt-36 pb-24 px-6 text-center border-b border-slate-200">
         <div className="text-7xl mb-6 animate-bounce inline-block">{data.flag}</div>
         <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6">
           Top Employers in <span className="text-blue-600">{data.name}</span>

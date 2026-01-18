@@ -86,33 +86,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </details>
 
-            {/* Leads Menu */}
-            <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
-                <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">📢</span> CRM / Leads</span>
-                    <span className="text-xs transition-transform group-open/lead:rotate-180 text-gray-400">▼</span>
-                </summary>
-                <div className="pl-4 mt-2 space-y-1">
-                    <Link href="/management/dashboard/leads/web" onClick={closeSidebar}>
-                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/web') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                            Web Inquiries
-                        </div>
-                    </Link>
-                    <Link href="/management/dashboard/leads/fb" onClick={closeSidebar}>
-                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/fb') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                            Facebook Leads
-                        </div>
-                    </Link>
-                    <Link href="/management/dashboard/leads/others" onClick={closeSidebar}>
-                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/others') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                            Assigned / Others
-                        </div>
-                    </Link>
-                </div>
-            </details>
+            {/* Leads Menu - Hidden for HR */}
+            {currentUser.role !== "HR" && (
+                <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">📢</span> CRM / Leads</span>
+                        <span className="text-xs transition-transform group-open/lead:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/leads/fb" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/fb') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                KSA Leads
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/leads/laos" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/laos') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Laos Leads
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/leads/web" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/web') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Web Inquiries
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+            )}
 
-            {/* Money Receipt (Minhaj or Admin Only) */}
-            {(currentUser.username === "AC-Minhaj-402" || currentUser.role === "Admin") && (
+            {/* Money Receipt (Shahin or Admin Only) */}
+            {(currentUser.username === "Shahin" || currentUser.role === "Admin") && (
                 <>
                   <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
                   <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>

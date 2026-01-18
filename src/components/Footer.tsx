@@ -72,11 +72,11 @@ const Footer = () => {
           </div>
 
           <div className="col-span-1">
-            <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Europe</h4>
+            <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Links</h4>
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
-              <li><Link href="/services/romania" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Romania</Link></li>
-              <li><Link href="/services/italy" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Italy</Link></li>
-              <li><Link href="/services/poland" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Poland</Link></li>
+              <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Now</Link></li>
+              <li><Link href="/services/saudi-arabia" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">KSA Apply</Link></li>
+              <li><Link href="/services/laos" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Laos Apply</Link></li>
             </ul>
           </div>
 

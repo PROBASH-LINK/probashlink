@@ -7,7 +7,8 @@ import Testimonials from "@/components/Testimonials";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
-// === ডাটাবেস: ১৪টি দেশের আলাদা আলাদা কাজের তালিকা (অপরিবর্তিত) ===
+// ... (countryJobData অবজেক্টটি আগের মতোই থাকবে, এখানে জায়গা বাঁচানোর জন্য স্কিপ করলাম। আপনার আগের ডাটাই ব্যবহার করবেন) ...
+// আপনার আগের countryJobData কোডটি এখানে বসবে... 
 const countryJobData: any = {
   // 1. Saudi Arabia
   "saudi-arabia": {
@@ -199,7 +200,21 @@ const countryJobData: any = {
       { title: "Restaurant Staff", icon: "🍽️", color: "text-red-500", slug: "restaurant-bn" },
     ]
   },
-  // 12. Italy
+  // 12. Laos (Updated)
+  "laos": {
+    name: "Laos",
+    flag: "🇱🇦",
+    description: "Emerging opportunities in Mining, Energy, and Construction sectors.",
+    bgColor: "bg-red-50",
+    accentColor: "text-red-600",
+    jobs: [
+      { title: "Solar Installation Company", icon: "☀️", color: "text-yellow-500", slug: "solar-installation" },
+      { title: "Construction Worker", icon: "🏗️", color: "text-orange-600", slug: "construction-laos" },
+      { title: "Gold and Coal Miner", icon: "⛏️", color: "text-zinc-600", slug: "gold-coal-miner" },
+      { title: "Factory Worker", icon: "🏭", color: "text-blue-600", slug: "factory-worker-laos" },
+    ]
+  },
+  // 13. Italy
   "italy": {
     name: "Italy",
     flag: "🇮🇹",
@@ -214,7 +229,7 @@ const countryJobData: any = {
       { title: "Construction Worker", icon: "🏗️", color: "text-yellow-600", slug: "construction-it" },
     ]
   },
-  // 13. Romania
+  // 14. Romania
   "romania": {
     name: "Romania",
     flag: "🇷🇴",
@@ -230,7 +245,7 @@ const countryJobData: any = {
       { title: "Warehouse Sorter", icon: "📦", color: "text-blue-600", slug: "warehouse-ro" },
     ]
   },
-  // 14. Poland
+  // 15. Poland
   "poland": {
     name: "Poland",
     flag: "🇵🇱",
@@ -274,7 +289,7 @@ export default function VisaCountryPage() {
       <Navbar />
       
       {/* Hero Section */}
-      <section className={`text-center py-20 px-6 ${data.bgColor} border-b border-slate-200 relative overflow-hidden`}>
+      <section className={`text-center pt-32 pb-20 px-6 ${data.bgColor} border-b border-slate-200 relative overflow-hidden`}>
         {/* Background Decor */}
         <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none" 
              style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.05) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
@@ -306,9 +321,10 @@ export default function VisaCountryPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
           {data.jobs.map((job: any, index: number) => (
+            // UPDATE: Link এখন দেশের নাম query parameter হিসেবে পাঠাবে
             <Link 
               key={index} 
-              href={`/services/details/${job.slug}`}
+              href={`/services/details/${job.slug}?country=${encodeURIComponent(data.name)}`}
               className="block h-full group"
             >
               <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:border-slate-200 transition-all duration-300 transform hover:-translate-y-2 h-full flex flex-col justify-between cursor-pointer relative overflow-hidden">

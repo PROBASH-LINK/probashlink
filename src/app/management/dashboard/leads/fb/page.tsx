@@ -8,7 +8,7 @@ import autoTable from "jspdf-autotable";
 
 const ITEMS_PER_PAGE = 20;
 
-export default function FBLeadsPage() {
+export default function KSALeadsPage() { // <-- পেজের নাম পরিবর্তন করা হয়েছে
   const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,10 +16,10 @@ export default function FBLeadsPage() {
   const [searchTerm, setSearchTerm] = useState(""); 
   
   // === Pagination State ===
-  const [page, setPage] = useState(0); // 0-based index for Supabase
+  const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
 
-  // ১. সেশন চেক এবং ইনিশিয়াল ডাটা
+  // ১. সেশন চেক
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
     if (!session) {
@@ -29,7 +29,7 @@ export default function FBLeadsPage() {
     setCurrentUser(JSON.parse(session));
   }, [router]);
 
-  // ২. অটো ডিলিট লজিক (অপ্রয়োজনীয় ডাটা ক্লিয়ার)
+  // ২. অটো ডিলিট লজিক
   const cleanOldLeads = async () => {
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     await supabase
@@ -39,12 +39,10 @@ export default function FBLeadsPage() {
       .lt('created_at', twentyFourHoursAgo); 
   };
 
-  // ৩. মূল ডাটা ফেচিং ফাংশন (Super Fast Server-side Logic)
+  // ৩. ডাটা ফেচিং
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-
-    // অটো ক্লিয়ার রান করা (ব্যাকগ্রাউন্ডে)
     cleanOldLeads();
 
     const from = page * ITEMS_PER_PAGE;
@@ -53,14 +51,14 @@ export default function FBLeadsPage() {
     let query = supabase
       .from('leads')
       .select('id, created_at, name, mobile, city, assigned_to, status', { count: 'estimated' })
-      .eq('source', 'apply');
+      .eq('source', 'apply'); // KSA Lead এর সোর্স 'apply'
 
-    // রোল ফিল্টার
+    // রোল ফিল্টার: Admin সব দেখবে, বাকিরা শুধু নিজের লিড দেখবে
+    // ৩০টির লজিক অনুযায়ী লিড ডিস্ট্রিবিউশন হওয়ার পর স্টাফরা এখানে তাদের লিড পাবে।
     if (sessionUser.role !== "Admin") {
       query = query.eq('assigned_to', sessionUser.username);
     }
 
-    // সার্ভার সাইড সার্চ (সুপার ফাস্ট)
     if (searchTerm) {
         query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
     }
@@ -90,13 +88,13 @@ export default function FBLeadsPage() {
     await supabase.from('leads').update({ status: newStatus }).eq('id', id);
   };
 
-  // PDF জেনারেশন
+  // PDF ডাউনলোড (KSA Title সহ)
   const downloadPDF = async () => {
     const doc = new jsPDF('p', 'mm', 'a4');
     doc.setFillColor(33, 50, 94); 
     doc.rect(0, 0, 210, 25, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.text("AL ISLAH INT. - FB Leads Report", 105, 15, { align: "center" });
+    doc.text("AL ISLAH INT. - KSA Leads Report", 105, 15, { align: "center" });
     
     const tableRows = leads.map((lead, index) => [
       index + 1,
@@ -115,10 +113,21 @@ export default function FBLeadsPage() {
       theme: 'grid',
       headStyles: { fillColor: [243, 112, 33] },
     });
-    doc.save("Leads_Report.pdf");
+    doc.save("KSA_Leads_Report.pdf");
   };
 
-  const cleanPhone = (phone: string) => phone?.replace(/[^\d+]/g, "") || "";
+  // ফোন নম্বর ক্লিনিং (+88 ফরম্যাট)
+  const cleanPhone = (phone: any) => {
+    if (!phone) return "";
+    
+    const digitsOnly = String(phone).replace(/\D/g, "");
+
+    if (digitsOnly.startsWith("88")) {
+      return "+" + digitsOnly;
+    }
+
+    return "+88" + digitsOnly;
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -132,13 +141,14 @@ export default function FBLeadsPage() {
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
       
-      {/* Header Section */}
+      {/* Header */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
+                {/* পেজের নাম আপডেট: KSA Lead */}
                 <h1 className="text-xl font-extrabold text-gray-800">
-                    FB Inquiries <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
+                    KSA Leads <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
                 </h1>
             </div>
             
@@ -208,6 +218,7 @@ export default function FBLeadsPage() {
                                 </td>
                                 <td className="px-6 py-4 text-center">
                                     <div className="flex justify-center gap-2">
+                                        {/* Desktop Action Buttons */}
                                         <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 rounded-full hover:bg-green-100 transition">📞</a>
                                         <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-full hover:bg-emerald-100 transition">💬</a>
                                     </div>
@@ -233,7 +244,6 @@ export default function FBLeadsPage() {
                             <div>
                                 <h3 className="font-black text-gray-800 uppercase text-base leading-tight tracking-tight">{item.name}</h3>
                                 <p className="text-blue-600 font-mono font-bold text-[11px] mt-1">{item.mobile}</p>
-                                {/* Mobile View তে Date & Time যুক্ত করা হলো */}
                                 <p className="text-gray-400 text-[10px] font-medium mt-1">
                                   {new Date(item.created_at).toLocaleString()}
                                 </p>
@@ -254,6 +264,7 @@ export default function FBLeadsPage() {
                              <span>User: {item.assigned_to}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
+                            {/* Mobile Action Buttons */}
                             <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2">CALL</a>
                             <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2">WHATSAPP</a>
                         </div>

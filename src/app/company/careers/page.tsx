@@ -18,11 +18,12 @@ export default function CareersPage() {
     { title: "Medical Support", icon: "🏥", desc: "Health benefits for staff" },
   ];
 
-  // === ৩টি পার্টনারশিপ মডেল ===
+  // === ৩টি পার্টনারশিপ মডেল (Updated with 'type') ===
   const careerPaths = [
     {
       title: "Branch Office Partner",
       icon: "🏢",
+      type: "branch", // কোয়েরি প্যারামিটার এর জন্য
       description: "Open an official AL ISLAH branch in your district/thana. We provide full branding, operational support, and the highest commission structure.",
       features: ["Official Branch License", "Full Office Setup Support", "Highest Commission Rate"],
       color: "bg-blue-50 border-blue-100",
@@ -33,6 +34,7 @@ export default function CareersPage() {
     {
       title: "Official Agent",
       icon: "🤝",
+      type: "agent", // কোয়েরি প্যারামিটার এর জন্য
       description: "Become our verified recruiting agent. Collect passports, manage clients in your locality, and earn handsome commissions per successful visa.",
       features: ["Official ID Card", "No Office Required", "Per File Commission"],
       color: "bg-green-50 border-green-100",
@@ -43,6 +45,7 @@ export default function CareersPage() {
     {
       title: "Remote Staff",
       icon: "💻",
+      type: "staff", // কোয়েরি প্যারামিটার এর জন্য
       description: "Work from home as a Support Executive or Digital Marketer. Help us reach more people and manage client queries online.",
       features: ["Fixed Salary + Bonus", "Work from Anywhere", "Flexible Timing"],
       color: "bg-purple-50 border-purple-100",
@@ -77,7 +80,7 @@ export default function CareersPage() {
               Whether you want to open a <span className="font-bold text-slate-700">Branch Office</span>, become an <span className="font-bold text-slate-700">Official Agent</span>, or work as a <span className="font-bold text-slate-700">Remote Staff</span>—we have the right platform for your success.
             </p>
 
-            {/* ইমেজ গ্রিড প্লেসহোল্ডার (আপডেট) */}
+            {/* ইমেজ গ্রিড */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 opacity-90">
                 <div className="h-40 bg-white rounded-2xl flex items-center justify-center text-blue-500 font-bold border border-blue-100 shadow-sm hover:shadow-md transition">Branch Setup</div>
                 <div className="h-40 bg-white rounded-2xl flex items-center justify-center text-green-500 font-bold border border-green-100 shadow-sm hover:shadow-md transition">Agent Network</div>
@@ -116,7 +119,8 @@ export default function CareersPage() {
                             ))}
                         </div>
 
-                        <Link href="/agent/register">
+                        {/* ডাইনামিক লিঙ্ক আপডেট */}
+                        <Link href={`/agent/register?type=${path.type}`}>
                             <button className={`w-full py-4 rounded-xl text-white font-bold text-base shadow-lg hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 ${path.btnColor}`}>
                                 {path.btnText} <span className="text-xl">→</span>
                             </button>
@@ -143,11 +147,10 @@ export default function CareersPage() {
          </div>
       </section>
 
-      {/* === ৪. কালচার সেকশন (4H Culture) === */}
+      {/* === ৪. কালচার সেকশন === */}
       <section className="py-24 px-6 bg-white border-t border-slate-100">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-16">
             
-            {/* টেক্সট কন্টেন্ট */}
             <div className="w-full md:w-1/2 text-center md:text-left">
                 <span className="text-blue-600 font-bold uppercase tracking-widest text-xs mb-2 block">Our Core Values</span>
                 <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-6">The 4H Culture</h2>
@@ -159,7 +162,6 @@ export default function CareersPage() {
                 </p>
             </div>
 
-            {/* কালারফুল গ্রিড */}
             <div className="grid grid-cols-2 gap-4 w-full md:w-1/2">
                 <div className="aspect-square bg-red-50 rounded-3xl flex flex-col items-center justify-center border border-red-100 hover:bg-red-100 transition cursor-default">
                     <span className="text-3xl mb-2">❤️</span>

@@ -7,9 +7,39 @@ import { useState, useEffect } from "react";
 
 export default function AboutPage() {
   
-  // === কল এবং চ্যাট ফাংশন ===
-  const handleCall = () => { window.location.href = `tel:+8801901883400`; };
-  const handleChat = () => { window.open(`https://wa.me/8801901883400?text=Hello`, '_blank'); };
+  // === ডাইনামিক কল এবং চ্যাট লজিক ===
+  
+  // ১. নাম্বারের তালিকা (8801901883400 থেকে 8801901883419 পর্যন্ত ২০টি নাম্বার)
+  const contactNumbers = [
+    "8801901883400", "8801901883401", "8801901883402", "8801901883403",
+    "8801901883404", "8801901883405", "8801901883406", "8801901883407",
+    "8801901883408", "8801901883409", "8801901883410", "8801901883411",
+    "8801901883412", "8801901883413", "8801901883414", "8801901883415",
+    "8801901883416", "8801901883417", "8801901883418", "8801901883419"
+  ];
+
+  // ২. ডাইনামিক কল হ্যান্ডলার
+  const handleCall = () => {
+    try {
+      const randomIndex = Math.floor(Math.random() * contactNumbers.length);
+      const selectedNumber = contactNumbers[randomIndex];
+      window.location.href = `tel:+${selectedNumber}`;
+    } catch (error) {
+      console.error("Call failed:", error);
+    }
+  };
+
+  // ৩. ডাইনামিক হোয়াটসঅ্যাপ হ্যান্ডলার
+  const handleChat = () => {
+    try {
+      const randomIndex = Math.floor(Math.random() * contactNumbers.length);
+      const selectedNumber = contactNumbers[randomIndex];
+      const message = encodeURIComponent("Hello, I want to know about your services.");
+      window.open(`https://wa.me/${selectedNumber}?text=${message}`, '_blank');
+    } catch (error) {
+      console.error("WhatsApp failed:", error);
+    }
+  };
 
   // === স্লাইডার ডাটা ===
   const officeImages = [

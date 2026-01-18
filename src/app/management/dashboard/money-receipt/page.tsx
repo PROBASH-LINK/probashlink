@@ -25,10 +25,10 @@ export default function MoneyReceiptPage() {
   const [printReceipt, setPrintReceipt] = useState<any>(null);
   const [formData, setFormData] = useState({ date: "", paymentMethod: "Cash", amount: "", note: "" });
 
-  const [page, setPage] = useState(0); // 0-based for Supabase
+  const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
 
-  // ১. অথেনটিকেশন চেক
+  // ১. অথেনটিকেশন চেক (Shahin or Admin Only)
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
     if (!session) {
@@ -36,15 +36,16 @@ export default function MoneyReceiptPage() {
       return;
     }
     const user = JSON.parse(session);
-    if (user.username === "AC-Minhaj-402" || user.role === "Admin") {
+    // Updated: AC-Minhaj-402 এর বদলে Shahin
+    if (user.username === "Shahin" || user.role === "Admin") {
         setIsAuthorized(true);
-        fetchPassportSearchList(); // শুধু ড্রপডাউনের জন্য পাসপোর্ট লিস্ট
+        fetchPassportSearchList(); 
     } else {
         router.push("/management/dashboard");
     }
   }, [router]);
 
-  // ২. পাসপোর্ট সার্চ লিস্ট (শুধু প্রয়োজনীয় কলাম)
+  // ২. পাসপোর্ট সার্চ লিস্ট
   const fetchPassportSearchList = async () => {
     const { data } = await supabase
       .from('passport_list')
@@ -53,13 +54,12 @@ export default function MoneyReceiptPage() {
     setFilteredPassports(data || []);
   };
 
-  // ৩. মানি রিসিট ডাটা ফেচিং (Super Fast Server-side Logic)
+  // ৩. মানি রিসিট ডাটা ফেচিং
   const fetchReceiptData = useCallback(async () => {
     setLoading(true);
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // attachment বাদ দিয়ে আনা হচ্ছে যাতে লিস্ট লোডিং ফাস্ট হয়
     let query = supabase
       .from('money_receipts')
       .select('id, voucher_no, date, passport_name, passport_no, method, amount, note', { count: 'exact' });
@@ -115,7 +115,7 @@ export default function MoneyReceiptPage() {
     }
   };
 
-  // পেমেন্ট সাবমিট (আপনার অরিজিনাল লজিক হুবহু রাখা হয়েছে)
+  // পেমেন্ট সাবমিট
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     const amountPaid = parseFloat(formData.amount);
@@ -262,7 +262,7 @@ export default function MoneyReceiptPage() {
         )}
       </div>
 
-      {/* Modal - Add New (ডিজাইন আগের মতোই) */}
+      {/* Modal - Add New */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
             <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-200">
@@ -299,7 +299,7 @@ export default function MoneyReceiptPage() {
         </div>
       )}
 
-      {/* Print View (হুবহু আগের ডিজাইন) */}
+      {/* Print View */}
       {printReceipt && (
         <div className="fixed inset-0 z-[100] bg-gray-100 flex justify-center items-start overflow-auto py-10 print:p-0 print:bg-white print:fixed print:inset-0">
             <div className="w-full max-w-4xl bg-white p-10 shadow-2xl print:shadow-none relative">
@@ -307,7 +307,6 @@ export default function MoneyReceiptPage() {
                     <button onClick={() => window.print()} className="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold shadow-lg">🖨️ Print</button>
                     <button onClick={() => setPrintReceipt(null)} className="bg-gray-200 text-gray-700 px-5 py-2 rounded-xl font-bold">✕ Close</button>
                 </div>
-                {/* অরিজিনাল প্রিন্ট ফরম্যাট হুবহু রাখা হয়েছে */}
                 <div className="border-8 border-double border-gray-300 p-10">
                     <div className="flex justify-between items-center border-b-4 border-blue-900 pb-8 mb-10">
                          <div>

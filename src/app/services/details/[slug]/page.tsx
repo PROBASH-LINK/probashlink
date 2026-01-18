@@ -3,11 +3,11 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase"; 
 
-// === ডাটাবেস: প্রতিটি ট্রেডের বিস্তারিত তথ্য (আপনার দেওয়া ডাটা অপরিবর্তিত) ===
+// === ডাটাবেস: আগের মতোই সব ডাটা অপরিবর্তিত থাকবে ===
 const jobDetails: any = {
   // 1. Food Delivery Bike
   "food-delivery-bike": {
@@ -163,6 +163,101 @@ const jobDetails: any = {
     requirements: ["Passport Validity", "Initial Fee Payment"],
     benefits: ["Freedom to work", "Higher earning potential"]
   },
+
+  // === LAOS JOBS (New Added) ===
+  
+  // 15. Solar Installation (Laos)
+  "solar-installation": {
+    title: "Solar Installation Worker",
+    heroImage: "☀️",
+    description: "URGENT RECRUITMENT for Green Energy Project. Hiring skilled and unskilled workers for a reputed Solar Installation Company in Laos.",
+    salary: "400 USD",
+    currency: "Approx. 50,000 BDT",
+    dutyHours: "10 Hours + OT",
+    requirements: [
+      "Original Passport",
+      "4x Passport Size Photos (White BG)",
+      "Skilled or Unskilled",
+      "Physically Fit"
+    ],
+    benefits: [
+      "Free Accommodation",
+      "1-Month Work Permit Sticker Visa",
+      "Flight within 30 days",
+      "Processing Time: 1 Month",
+      "Food: Self-catering"
+    ]
+  },
+
+  // 16. Construction Worker (Laos)
+  "construction-laos": {
+    title: "Civil Construction Worker",
+    heroImage: "🏗️",
+    description: "HIRING NOW: A golden opportunity to work in the rapidly developing construction sector of Laos. Fast processing and transparent service for Infrastructure Development projects.",
+    salary: "400 USD",
+    currency: "Approx. 50,000 BDT",
+    dutyHours: "10 Hours + High OT",
+    requirements: [
+      "Original Passport",
+      "4 copies of passport-size photos (White BG)",
+      "Physically Fit for Construction",
+      "Hardworking Attitude"
+    ],
+    benefits: [
+      "Free Company Accommodation",
+      "1-Month Work Permit Sticker Visa",
+      "Flight within 30 days",
+      "Fast Track Processing (1 Month)",
+      "Food: Self-catering"
+    ]
+  },
+
+  // 17. Gold and Coal Miner (Laos)
+  "gold-coal-miner": {
+    title: "Gold & Coal Miner",
+    heroImage: "⛏️",
+    description: "RECRUITMENT NOTICE: Urgent hiring for major mineral-rich mining projects in Laos. Strong candidates willing to work hard are encouraged to apply.",
+    salary: "400 USD",
+    currency: "Approx. 50,000 BDT",
+    dutyHours: "10 Hours + OT",
+    requirements: [
+      "Original Passport",
+      "4 copies of passport-size photos (White BG)",
+      "Strong Physique",
+      "Willing to work in Mines"
+    ],
+    benefits: [
+      "Free Company Accommodation",
+      "1-Month Work Permit Sticker Visa",
+      "Flight within 30 days",
+      "Complete Process in 1 Month",
+      "Food: Self-catering"
+    ]
+  },
+
+  // 18. Factory Worker (Laos)
+  "factory-worker-laos": {
+    title: "Factory / Production Worker",
+    heroImage: "🏭",
+    description: "JOB OPPORTUNITY: Immediate joining for factory workers in Laos. Secure your future with a stable job abroad in the production sector.",
+    salary: "400 USD",
+    currency: "Approx. 50,000 BDT",
+    dutyHours: "10 Hours + OT",
+    requirements: [
+      "Original Passport",
+      "4 copies of passport-size photos (White BG)",
+      "Basic Dexterity",
+      "Age: 18-40 Years"
+    ],
+    benefits: [
+      "Accommodation Fully Paid by Company",
+      "1-Month Work Permit Sticker Visa",
+      "Departure confirmed within 30 days",
+      "Very Fast Processing (1 Month)",
+      "Food: Self-catering"
+    ]
+  },
+
   // Default
   "default": {
     title: "General Job Opportunity",
@@ -178,16 +273,21 @@ const jobDetails: any = {
 
 export default function JobDetailsPage() {
   const params = useParams();
+  const searchParams = useSearchParams(); 
+  const countryFromUrl = searchParams.get('country'); 
+
   const slug = params.slug as string;
   const data = jobDetails[slug] || jobDetails["default"];
 
-  // State for Modal
+  // State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState(""); 
 
-  // Country List for Dropdown
+  // Country List
   const countryList = [
     "Saudi Arabia", "Dubai (UAE)", "Qatar", "Oman", "Kuwait", "Bahrain",
-    "Malaysia", "Singapore", "South Korea", "Maldives", "Brunei",
+    "Malaysia", "Singapore", "South Korea", "Maldives", "Brunei", "Laos",
     "Italy", "Romania", "Poland"
   ];
 
@@ -199,7 +299,6 @@ export default function JobDetailsPage() {
     "8801901883415", "8801901883416", "8801901883417", "8801901883418", "8801901883419"
   ];
 
-  // WhatsApp Handler
   const handleWhatsAppChat = () => {
     const randomIndex = Math.floor(Math.random() * whatsappNumbers.length);
     const selectedNumber = whatsappNumbers[randomIndex];
@@ -207,28 +306,119 @@ export default function JobDetailsPage() {
     window.open(`https://wa.me/${selectedNumber}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
+  /**
+   * 🆕 লিড ডিস্ট্রিবিউশন লজিক (staff_list টেবিল ব্যবহার করে)
+   */
+  const findAvailableStaff = async () => {
+    try {
+      console.log("Searching for available staff from staff_list...");
+
+      // ১. ডাটাবেস থেকে staff_list টেবিল থেকে username আনা
+      const { data: staffMembers, error: staffError } = await supabase
+        .from('staff_list') 
+        .select('username');
+
+      // ডিবাগিং এর জন্য লগ
+      if (staffError) {
+        console.error("Staff fetch error:", staffError.message); 
+        return "Admin"; 
+      }
+
+      if (!staffMembers || staffMembers.length === 0) {
+        console.warn("No staff members found in 'staff_list' table.");
+        return "Admin";
+      }
+
+      // ২. স্টাফ লিস্ট র‍্যান্ডম করা
+      const shuffledStaff = staffMembers.sort(() => 0.5 - Math.random());
+
+      // ৩. চেক করা কার লিড ১০ এর কম
+      for (const staff of shuffledStaff) {
+        // এই ইউজারের বর্তমান একটিভ লিড সংখ্যা বের করা
+        const { count, error } = await supabase
+          .from('leads')
+          .select('id', { count: 'exact', head: true })
+          .eq('assigned_to', staff.username)
+          .neq('status', 'Not Interested'); 
+
+        if (error) {
+            console.error(`Error counting leads for ${staff.username}:`, error.message);
+            continue;
+        }
+
+        // যদি ১০ টির কম লিড থাকে, তাকে রিটার্ন করা
+        if (count !== null && count < 10) {
+          return staff.username;
+        }
+      }
+
+      console.log("All staff members are busy (10+ leads). Assigning to Admin.");
+      return "Admin";
+
+    } catch (error) {
+      console.error("Unexpected error in assignment:", error);
+      return "Admin"; 
+    }
+  };
+
   const handleFormSubmit = async (e: any) => {
     e.preventDefault();
-    const form = e.target;
+    setFormError(""); 
+    setIsSubmitting(true);
 
-    const leadData = {
-      name: form.name.value,
-      mobile: form.mobile.value,
-      city: form.address.value,
-      country: form.country.value, 
-      trade: data.title, 
-      status: "New",
-      source: "web"
-    };
+    const form = e.target;
+    const mobileNumber = form.mobile.value;
+
+    // ১. মোবাইল নম্বর ভ্যালিডেশন
+    const cleanNumber = mobileNumber.replace(/\D/g, ""); 
+    
+    if (cleanNumber.length < 11) {
+        setFormError("Mobile number must be at least 11 digits.");
+        setIsSubmitting(false);
+        return;
+    }
 
     try {
+      // ২. ডুপ্লিকেট চেক
+      const { data: existingLead } = await supabase
+        .from('leads')
+        .select('id')
+        .eq('mobile', mobileNumber)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingLead) {
+        setFormError("This mobile number is already registered. A representative will contact you shortly.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      // ৩. অটোমেটিক স্টাফ অ্যাসাইনমেন্ট
+      const assignedUser = await findAvailableStaff();
+      console.log("Assigned To:", assignedUser); 
+
+      // ৪. ডাটা সাবমিট
+      const leadData = {
+        name: form.name.value,
+        mobile: mobileNumber,
+        city: form.address.value,
+        country: countryFromUrl || form.country.value, 
+        trade: data.title, 
+        status: "New",
+        source: "web",
+        assigned_to: assignedUser 
+      };
+
       const { error } = await supabase.from('leads').insert([leadData]);
       if (error) throw error;
 
-      alert(`Application Submitted Successfully for ${data.title}!`);
+      alert(`Application Submitted Successfully! We will contact you soon.`);
       setIsModalOpen(false);
+      setFormError("");
     } catch (err: any) {
       alert("Error: " + err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -237,7 +427,7 @@ export default function JobDetailsPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-white pt-24 pb-20 px-6 border-b border-slate-100 relative overflow-hidden">
+      <section className="bg-white pt-32 pb-20 px-6 border-b border-slate-100 relative overflow-hidden">
         {/* Decorative Blobs */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-blue-50 rounded-full blur-3xl opacity-50 -mr-20 -mt-20"></div>
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-green-50 rounded-full blur-3xl opacity-50 -ml-10 -mb-10"></div>
@@ -325,7 +515,7 @@ export default function JobDetailsPage() {
                     </ul>
 
                     <button 
-                        onClick={() => setIsModalOpen(true)}
+                        onClick={() => { setIsModalOpen(true); setFormError(""); }}
                         className="w-full mt-8 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 active:scale-95"
                     >
                         Apply Now
@@ -372,29 +562,46 @@ export default function JobDetailsPage() {
             <form onSubmit={handleFormSubmit} className="p-8 space-y-5 bg-white">
                 
                 <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
+                        Full Name <span className="text-red-500">*</span>
+                    </label>
                     <input required name="name" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="Your Name" />
                 </div>
 
                 <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Mobile Number</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
+                        Mobile Number <span className="text-red-500">*</span>
+                    </label>
                     <input required name="mobile" type="tel" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium font-mono" placeholder="01xxxxxxxxx" />
                 </div>
 
                 <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Address</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
+                        Address <span className="text-red-500">*</span>
+                    </label>
                     <input required name="address" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="District / Thana" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Country</label>
-                        <select required name="country" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium cursor-pointer">
-                            <option value="">Select</option>
-                            {countryList.map((c, i) => (
-                                <option key={i} value={c}>{c}</option>
-                            ))}
-                        </select>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
+                            Country <span className="text-red-500">*</span>
+                        </label>
+                        {countryFromUrl ? (
+                          <input 
+                            readOnly 
+                            name="country"
+                            value={countryFromUrl} 
+                            className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-bold outline-none cursor-not-allowed text-sm"
+                          />
+                        ) : (
+                          <select required name="country" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium cursor-pointer">
+                              <option value="">Select</option>
+                              {countryList.map((c, i) => (
+                                  <option key={i} value={c}>{c}</option>
+                              ))}
+                          </select>
+                        )}
                     </div>
 
                     <div className="space-y-1">
@@ -402,6 +609,13 @@ export default function JobDetailsPage() {
                         <input readOnly type="text" value={data.title} className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 text-xs font-bold cursor-not-allowed truncate" />
                     </div>
                 </div>
+
+                {/* Error Message Display */}
+                {formError && (
+                  <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs font-bold rounded-lg text-center animate-pulse">
+                      {formError}
+                  </div>
+                )}
 
                 {/* Submit Actions */}
                 <div className="flex gap-3 pt-4">
@@ -414,9 +628,10 @@ export default function JobDetailsPage() {
                     </button>
                     <button 
                         type="submit"
-                        className="flex-1 bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg text-sm"
+                        disabled={isSubmitting}
+                        className="flex-1 bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Submit Request
+                        {isSubmitting ? "Processing..." : "Submit Request"}
                     </button>
                 </div>
             </form>

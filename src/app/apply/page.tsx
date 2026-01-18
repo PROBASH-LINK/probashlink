@@ -15,10 +15,11 @@ export default function ApplyPage() {
 
   useEffect(() => {
     const fetchStaff = async () => {
+      // শুধুমাত্র 'Staff' রোলের ইউজারদের ফেচ করা হবে (Admin ও HR বাদ)
       const { data } = await supabase
         .from('staff_list')
         .select('username')
-        .in('role', ['Staff', 'HR']);
+        .eq('role', 'Staff'); // <--- পরিবর্তন: শুধুমাত্র Staff রোল
       setStaffList(data || []);
     };
     fetchStaff();
@@ -41,6 +42,7 @@ export default function ApplyPage() {
     setLoading(true);
 
     try {
+      // ডুপ্লিকেট চেক
       const { data: existingLead, error: checkError } = await supabase
         .from('leads')
         .select('mobile')
@@ -55,18 +57,23 @@ export default function ApplyPage() {
         return;
       }
 
-      let assignedUser = "admin";
+      // লিড ডিস্ট্রিবিউশন লজিক
+      let assignedUser = "admin"; // ডিফল্ট বা ফলব্যাক ইউজার
+
       if (staffList.length > 0) {
         const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        // স্টাফ লিস্ট র‍্যান্ডম করা যাতে সবাই সমান সুযোগ পায়
         const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
 
         for (const staff of shuffledStaff) {
+          // গত ২৪ ঘন্টায় এই স্টাফের কতগুলো লিড আছে তা চেক করা
           const { count } = await supabase
             .from('leads')
             .select('*', { count: 'exact', head: true })
             .eq('assigned_to', staff.username)
             .gte('created_at', yesterday);
 
+          // যদি ৩০ টির কম লিড থাকে, তাকে অ্যাসাইন করা হবে
           if (count !== null && count < 30) {
             assignedUser = staff.username;
             break;
@@ -74,6 +81,7 @@ export default function ApplyPage() {
         }
       }
 
+      // ডাটাবেসে নতুন লিড ইনসার্ট
       const { error: insertError } = await supabase
         .from('leads')
         .insert([{
@@ -84,11 +92,12 @@ export default function ApplyPage() {
           trade: "Website Application",
           status: "New",
           source: "apply",
-          assigned_to: assignedUser
+          assigned_to: assignedUser // এখানে শুধুমাত্র স্টাফ ইউজার বসবে
         }]);
 
       if (insertError) throw insertError;
 
+      // পিক্সেল ইভেন্ট ট্র্যাকিং
       fpixel.event("Lead", {
         content_name: "Website Application",
         status: "Submitted",
@@ -109,7 +118,6 @@ export default function ApplyPage() {
     <main className="min-h-screen bg-slate-50 font-sans">
       <Navbar />
       
-      {/* pt-28 (mobile) এবং md:pt-40 (desktop) দিয়ে হেডার থেকে নিচে নামিয়ে আনা হয়েছে */}
       <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
             <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>

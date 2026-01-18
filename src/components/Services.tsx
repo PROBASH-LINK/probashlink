@@ -29,10 +29,11 @@ const Services = () => {
     },
   ];
 
-  // স্ট্যাটিক দেশের তালিকা (ডাটাবেজ ছাড়া)
+  // স্ট্যাটিক দেশের তালিকা (Laos যুক্ত করা হয়েছে)
   const countries = [
     { name: "Saudi Arabia", flag: "🇸🇦", slug: "saudi-arabia" },
     { name: "Malaysia", flag: "🇲🇾", slug: "malaysia" },
+    { name: "Laos", flag: "🇱🇦", slug: "laos" }, // <--- Laos Added Here
     { name: "Romania", flag: "🇷🇴", slug: "romania" },
     { name: "Qatar", flag: "🇶🇦", slug: "qatar" },
     { name: "Kuwait", flag: "🇰🇼", slug: "kuwait" },
