@@ -11,9 +11,9 @@ const toWords = (num: number): string => {
   const mad = ['', 'Thousand', 'Lakh', 'Crore'];
   
   let word = '';
-  let i = 0;
 
-  const helper = (n: number) => {
+  // Fix: Added explicit return type ': string'
+  const helper = (n: number): string => {
     if (n === 0) return '';
     if (n < 20) return first[n] + ' ';
     if (n < 100) return tens[Math.floor(n / 10)] + ' ' + helper(n % 10);
@@ -319,11 +319,6 @@ export default function MoneyReceiptPage() {
       {/* --- Print Receipt Preview --- */}
       {printReceipt && (
         <div className="fixed inset-0 z-[200] bg-white flex justify-center items-start overflow-auto print:fixed print:inset-0 print:bg-white print:p-0 print:block">
-            {/* 
-               IMPORTANT: 
-               The 'print:w-full print:h-screen' ensures it takes up the paper.
-               The parent div has 'print:fixed' to overlay everything else.
-            */}
             <div className="w-full max-w-[850px] p-6 md:p-10 relative animate-in fade-in duration-300 print:w-[100%] print:max-w-none print:p-8 print:shadow-none print:m-0 print:static">
                 
                 {/* Close/Print Buttons (Hidden in Print) */}
@@ -333,7 +328,6 @@ export default function MoneyReceiptPage() {
                 </div>
 
                 {/* --- The Receipt Design (Content) --- */}
-                {/* Note: All text classes changed to 'text-black' for Genuine Black */}
                 <div className="bg-white relative p-8 text-black font-serif border border-slate-300 shadow-xl print:border-none print:shadow-none print:p-0">
                     
                     {/* Top Left Decorative Angle */}
@@ -349,7 +343,6 @@ export default function MoneyReceiptPage() {
 
                     {/* Header */}
                     <div className="flex justify-between items-start mb-6 pl-6 relative z-10 print:flex print:flex-row">
-                        {/* Logo Section */}
                         <div className="pt-4">
                             <h1 className="text-6xl font-sans font-black tracking-tighter text-black">
                                 <span className="text-[#00AEEF] print:text-[#00AEEF]">AL</span> <span className="text-[#ED1C24] print:text-[#ED1C24]">ISLAH</span>
@@ -357,17 +350,16 @@ export default function MoneyReceiptPage() {
                             <p className="text-sm font-bold tracking-widest uppercase ml-1 text-black">INTERNATIONAL RL-1628</p>
                         </div>
                         
-                        {/* Company Info Section */}
                         <div className="text-right pt-2 text-sm leading-relaxed text-black">
-                            <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1 print:text-[#ED1C24]">AL ISLAH INT.</h2>
-                            <p className="font-semibold">KA-09, KURATOLI, KHILKHET</p>
-                            <p className="font-semibold">DHAKA-1229, BANGLADESH</p>
+                            <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1 print:text-[#ED1C24]">AL ISLAH INT</h2>
+                            <p className="font-semibold">KA-9, KURATOLI</p>
+                            <p className="font-semibold">KHILKHET, DHAKA-1229</p>
                             <p className="text-black underline font-semibold">info@alislahint.com</p>
                             <p className="font-bold">09647-160160</p>
                         </div>
                     </div>
 
-                    {/* Title "MONEY RECEIPT" Pill */}
+                    {/* Title Pill */}
                     <div className="flex justify-center mb-8 relative z-10">
                         <div className={`${PRIMARY_COLOR_CLASS} text-white px-12 py-2 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[oklch(0.63_0.19_147.2)] print:print-color-adjust-exact`}>
                             <h2 className="text-xl font-bold uppercase tracking-widest text-white">Money Receipt</h2>
@@ -377,7 +369,7 @@ export default function MoneyReceiptPage() {
                     {/* Receipt Body */}
                     <div className="space-y-5 px-4 relative z-10 text-base font-medium text-black">
                         
-                        {/* Row 1: Reg No & Date */}
+                        {/* Row 1 */}
                         <div className="flex justify-between items-end">
                             <div className="flex items-end gap-2 w-1/3">
                                 <span className="whitespace-nowrap font-bold text-black">Reg. No.</span>
@@ -393,7 +385,7 @@ export default function MoneyReceiptPage() {
                             </div>
                         </div>
 
-                        {/* Row 2: Received From */}
+                        {/* Row 2 */}
                         <div className="flex items-end gap-2">
                             <span className="whitespace-nowrap font-bold text-black">Received with thanks from</span>
                             <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold uppercase text-lg text-black">
@@ -401,7 +393,7 @@ export default function MoneyReceiptPage() {
                             </div>
                         </div>
 
-                        {/* Row 3: Amount in words */}
+                        {/* Row 3 */}
                         <div className="flex items-end gap-2">
                             <span className="whitespace-nowrap font-bold text-black">Amount of pay</span>
                             <div className="border-b-2 border-dotted border-black flex-1 px-4 italic font-bold text-black">
@@ -409,9 +401,8 @@ export default function MoneyReceiptPage() {
                             </div>
                         </div>
 
-                        {/* Row 4: Checkboxes */}
+                        {/* Row 4 */}
                         <div className="flex items-center gap-4 py-2 text-sm text-black">
-                            {/* Note Pay / Cash */}
                             <div className="flex items-center gap-2">
                                 <span className="whitespace-nowrap font-bold">Note Pay</span>
                                 <div className="w-6 h-6 border-2 border-black flex items-center justify-center font-bold text-black">
@@ -419,7 +410,6 @@ export default function MoneyReceiptPage() {
                                 </div>
                             </div>
 
-                            {/* Cheque / Bank */}
                             <div className="flex items-center gap-2 ml-4">
                                 <span className="whitespace-nowrap font-bold">Cheque</span>
                                 <div className="w-6 h-6 border-2 border-black flex items-center justify-center font-bold text-black">
@@ -427,7 +417,6 @@ export default function MoneyReceiptPage() {
                                 </div>
                             </div>
 
-                            {/* Bank Name Line */}
                             <div className="flex items-end gap-2 flex-1">
                                 <span className="whitespace-nowrap ml-2 font-bold">Bank</span>
                                 <div className="border-b-2 border-dotted border-black flex-1 text-center text-xs font-bold text-black">
@@ -435,7 +424,6 @@ export default function MoneyReceiptPage() {
                                 </div>
                             </div>
 
-                            {/* Date Line */}
                             <div className="flex items-end gap-2">
                                 <span className="whitespace-nowrap font-bold">Date</span>
                                 <div className="border-b-2 border-dotted border-black w-24 text-center text-xs font-bold text-black">
@@ -444,7 +432,7 @@ export default function MoneyReceiptPage() {
                             </div>
                         </div>
 
-                        {/* Row 5: Purpose & Contact */}
+                        {/* Row 5 */}
                         <div className="flex justify-between items-end">
                             <div className="flex items-end gap-2 flex-1">
                                 <span className="whitespace-nowrap font-bold">For the purpose of</span>
@@ -458,7 +446,7 @@ export default function MoneyReceiptPage() {
                             </div>
                         </div>
 
-                        {/* Row 6: Pay Amount Box */}
+                        {/* Row 6 */}
                         <div className="flex items-center mt-6">
                             <span className="font-bold mr-2 text-black">Pay</span>
                             <div className="border-[3px] border-black px-6 py-2 min-w-[200px] text-xl font-black bg-white text-black">
@@ -468,7 +456,7 @@ export default function MoneyReceiptPage() {
 
                     </div>
 
-                    {/* Footer / Signatures */}
+                    {/* Footer */}
                     <div className="mt-24 px-4 flex justify-between items-end relative z-10 pb-8">
                         <div className="text-center">
                             <div className="w-40 border-t-2 border-black mb-1"></div>
@@ -480,13 +468,12 @@ export default function MoneyReceiptPage() {
                         </div>
                     </div>
 
-                    {/* Bottom Decorative Bar */}
+                    {/* Bottom Bars */}
                     <div className="absolute bottom-0 left-0 right-0 h-4 flex print:h-4">
                         <div className={`w-1/3 ${PRIMARY_COLOR_CLASS} print:print-color-adjust-exact`}></div>
                         <div className="w-1/3 bg-slate-700 print:bg-slate-700 print:print-color-adjust-exact"></div>
                         <div className="w-1/3 bg-[#ED1C24] print:bg-[#ED1C24] print:print-color-adjust-exact"></div>
                     </div>
-                     {/* Bottom Corner Shape */}
                      <div className={`absolute bottom-4 left-0 w-0 h-0 border-l-[50px] border-l-[oklch(0.63_0.19_147.2)] border-t-[30px] border-t-transparent border-b-[0px] border-b-transparent print:print-color-adjust-exact`}></div>
 
                 </div>
