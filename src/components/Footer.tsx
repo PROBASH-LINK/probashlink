@@ -76,7 +76,7 @@ const Footer = () => {
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
               <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Now</Link></li>
               <li><Link href="/services/saudi-arabia" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">KSA Apply</Link></li>
-              <li><Link href="/services/laos" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Laos Apply</Link></li>
+              <li><Link href="/laos/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Laos Apply</Link></li>
             </ul>
           </div>
 

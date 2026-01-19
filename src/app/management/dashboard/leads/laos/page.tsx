@@ -29,32 +29,34 @@ export default function LaosLeadsPage() {
     setCurrentUser(JSON.parse(session));
   }, [router]);
 
-  // ২. অটো ডিলিট লজিক
+  // ২. অটো ডিলিট লজিক (২৪ ঘন্টার পুরনো সব লিড ডিলিট, শুধু Interested বাদে)
   const cleanOldLeads = async () => {
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     await supabase
       .from('leads')
       .delete()
-      .neq('status', 'Interested') 
+      .neq('status', 'Interested') // Interested ডাটা সেফ থাকবে
       .lt('created_at', twentyFourHoursAgo); 
   };
 
-  // ৩. ডাটা ফেচিং (Laos Filter Applied)
+  // ৩. ডাটা ফেচিং (Strict Filter: Country = Laos)
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    cleanOldLeads();
+    
+    // ডাটা লোড করার সময় ক্লিনআপ ফাংশন কল করা হলো
+    await cleanOldLeads();
 
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // Filter: Source = web AND Country = Laos
+    // Filter: Country = Laos
     let query = supabase
       .from('leads')
       .select('id, created_at, name, mobile, city, assigned_to, status, trade', { count: 'estimated' })
-      .eq('source', 'web')
-      .eq('country', 'Laos');
+      .eq('country', 'Laos'); // <--- শুধুমাত্র Laos এর লিডগুলো আসবে
 
+    // যদি ইউজার Admin বা HR না হয়, তবে শুধু তার লিড দেখাবে
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
       query = query.eq('assigned_to', sessionUser.username);
     }
@@ -126,12 +128,15 @@ export default function LaosLeadsPage() {
     return "+88" + digitsOnly;
   };
 
+  // স্ট্যাটাস কালার (New এবং Verified উভয়ের জন্য)
   const getStatusColor = (status: string) => {
     switch (status) {
+      case "Verified": return "bg-purple-50 text-purple-700 border-purple-100"; // VERIFIED Color
+      case "New": return "bg-yellow-50 text-yellow-700 border-yellow-100"; // NEW Color
       case "Contacted": return "bg-blue-50 text-blue-700 border-blue-100";
       case "Interested": return "bg-green-50 text-green-700 border-green-100";
       case "Not Interested": return "bg-red-50 text-red-700 border-red-100";
-      default: return "bg-yellow-50 text-yellow-700 border-yellow-100";
+      default: return "bg-gray-50 text-gray-700 border-gray-100"; 
     }
   };
 
@@ -206,7 +211,8 @@ export default function LaosLeadsPage() {
                                         onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                         className={`px-3 py-1 rounded-full text-[10px] font-black cursor-pointer border shadow-sm ${getStatusColor(item.status)}`}
                                     >
-                                        <option value="New">NEW</option>
+                                        <option value="New">NEW</option>        {/* NEW Option */}
+                                        <option value="Verified">VERIFIED</option> {/* VERIFIED Option */}
                                         <option value="Contacted">CALL</option>
                                         <option value="Interested">HOT</option>
                                         <option value="Not Interested">NO</option>
@@ -248,7 +254,8 @@ export default function LaosLeadsPage() {
                                 onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                 className={`px-2 py-1 rounded-lg text-[10px] font-black border ${getStatusColor(item.status)}`}
                             >
-                                <option value="New">NEW</option>
+                                <option value="New">NEW</option>        {/* NEW Option */}
+                                <option value="Verified">VERIFIED</option> {/* VERIFIED Option */}
                                 <option value="Contacted">CALL</option>
                                 <option value="Interested">HOT</option>
                                 <option value="Not Interested">NO</option>

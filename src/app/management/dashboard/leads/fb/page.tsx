@@ -210,7 +210,8 @@ export default function KSALeadsPage() { // <-- পেজের নাম পর
                                         onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                         className={`px-3 py-1 rounded-full text-[10px] font-black cursor-pointer border shadow-sm ${getStatusColor(item.status)}`}
                                     >
-                                        <option value="New">NEW</option>
+                                       <option value="Verified">VERIFY</option>
+                                       <option value="New">NEW</option>
                                         <option value="Contacted">CALL</option>
                                         <option value="Interested">HOT</option>
                                         <option value="Not Interested">NO</option>
@@ -253,6 +254,7 @@ export default function KSALeadsPage() { // <-- পেজের নাম পর
                                 onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                 className={`px-2 py-1 rounded-lg text-[10px] font-black border ${getStatusColor(item.status)}`}
                             >
+                                <option value="Verified">VERIFY</option>
                                 <option value="New">NEW</option>
                                 <option value="Contacted">CALL</option>
                                 <option value="Interested">HOT</option>
