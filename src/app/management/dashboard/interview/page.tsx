@@ -35,7 +35,7 @@ export default function InterviewPage() {
   const [selectedJobRate, setSelectedJobRate] = useState("");
   
   // ডিফল্ট ডেট
-  const [appointmentDate, setAppointmentDate] = useState("2026-01-20");
+  const [appointmentDate, setAppointmentDate] = useState("2026-01-26");
   const fixedTime = "10:00 AM"; 
 
   // === ১. ডাটা লোড করা (সুপার ফাস্ট করার জন্য অপ্টিমাইজড) ===
@@ -89,7 +89,7 @@ export default function InterviewPage() {
   }, [fetchData]); 
 
   useEffect(() => {
-    setAppointmentDate("2026-01-20");
+    setAppointmentDate("2026-01-26");
     setSelectedJob("Food Delivery Car");
   }, []);
 
@@ -392,7 +392,7 @@ export default function InterviewPage() {
                             setIsModalOpen(true); 
                             setSelectedCountry("Saudi Arabia"); 
                             setSelectedJob("Food Delivery Car"); 
-                            setAppointmentDate("2026-01-20");
+                            setAppointmentDate("2026-01-26");
                             const jobs = workCategories.filter((item:any) => item.country === "Saudi Arabia");
                             setAvailableJobs(jobs);
                         }} 
