@@ -1,18 +1,22 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import dynamic from "next/dynamic"; // 1. Dynamic Import
+import { useState, useEffect, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
 import { sendSmsOTP } from "@/app/actions";
+// Navbar কে নরমাল ইম্পোর্ট করুন (FCP কমানোর জন্য এটি জরুরি)
+import Navbar from "@/components/Navbar";
 
-// Navbar & Footer লোডিং স্পিড বাড়ানোর জন্য ডাইনামিক করা হলো
-const Navbar = dynamic(() => import("@/components/Navbar"), { ssr: true });
-const Footer = dynamic(() => import("@/components/Footer"), { ssr: true });
+// Footer ডাইনামিক থাকুক (নিচে থাকে তাই শুরুতে লোডের দরকার নেই)
+const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
 
 export default function LaosApplyPage() {
   const router = useRouter();
+  
+  // React 18 Transition Hook (UI ল্যাগ বা হ্যাং হওয়া কমাবে)
+  const [isPending, startTransition] = useTransition();
   
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
@@ -25,15 +29,23 @@ export default function LaosApplyPage() {
   const [userOtp, setUserOtp] = useState("");
 
   useEffect(() => {
+    // স্টাফ লিস্ট ফেচিং লো-প্রায়োরিটি টাস্ক হিসেবে লোড হবে
     const fetchStaff = async () => {
       const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
       setStaffList(data || []);
     };
-    fetchStaff();
+    
+    // পেজ লোড হওয়ার একটু পরে কল হবে যাতে মেইন থ্রেড ফ্রি থাকে
+    const timer = setTimeout(() => {
+        fetchStaff();
+    }, 1000);
+
+    return () => clearTimeout(timer);
   }, []);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
+    // ইনপুট ল্যাগ কমানোর জন্য সরাসরি স্টেট আপডেট
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (name === "mobile") setPhoneError("");
   };
@@ -43,48 +55,50 @@ export default function LaosApplyPage() {
     setPhoneError("");
     setLoading(true);
     
-    // নাম্বার ক্লিন করা
-    const mobile = formData.mobile.replace(/\D/g, "");
-    // BD নাম্বার ভ্যালিডেশন (01 দিয়ে শুরু এবং ১১ ডিজিট)
-    const phoneRegex = /^01[3-9][0-9]{8}$/;
+    // ভারী লজিক Transition এর ভেতরে (Non-blocking UI)
+    startTransition(async () => {
+        // নাম্বার ক্লিন করা
+        const mobile = formData.mobile.replace(/\D/g, "");
+        const phoneRegex = /^01[3-9][0-9]{8}$/;
 
-    if (!phoneRegex.test(mobile)) {
-      setPhoneError("Please enter a valid 11-digit BD mobile number.");
-      setLoading(false);
-      return;
-    }
+        if (!phoneRegex.test(mobile)) {
+            setPhoneError("Please enter a valid 11-digit BD mobile number.");
+            setLoading(false);
+            return;
+        }
 
-    try {
-      const { data: existingLead, error: checkError } = await supabase
-        .from('leads')
-        .select('mobile')
-        .eq('mobile', mobile)
-        .maybeSingle();
+        try {
+            const { data: existingLead, error: checkError } = await supabase
+                .from('leads')
+                .select('mobile')
+                .eq('mobile', mobile)
+                .maybeSingle();
 
-      if (checkError) throw checkError;
+            if (checkError) throw checkError;
 
-      if (existingLead) {
-        setPhoneError("This number is already registered.");
-        setLoading(false);
-        return;
-      }
+            if (existingLead) {
+                setPhoneError("This number is already registered.");
+                setLoading(false);
+                return;
+            }
 
-      const code = Math.floor(1000 + Math.random() * 9000).toString();
-      const result = await sendSmsOTP(mobile, code);
+            const code = Math.floor(1000 + Math.random() * 9000).toString();
+            const result = await sendSmsOTP(mobile, code);
 
-      if (result.success) {
-        setGeneratedOtp(code);
-        setStep(2);
-      } else {
-        alert("SMS Failed: " + result.message);
-      }
-      
-    } catch (error: any) {
-      console.error(error);
-      alert("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+            if (result.success) {
+                setGeneratedOtp(code);
+                setStep(2);
+            } else {
+                alert("SMS Failed: " + result.message);
+            }
+            
+        } catch (error: any) {
+            console.error(error);
+            alert("Something went wrong. Please try again.");
+        } finally {
+            setLoading(false);
+        }
+    });
   };
 
   const handleVerifyAndSubmit = async (e: any) => {
@@ -92,70 +106,74 @@ export default function LaosApplyPage() {
     setOtpError("");
     setLoading(true);
 
-    if (userOtp !== generatedOtp) {
-      setOtpError("Invalid Code. Please check SMS again.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      let assignedUser = "admin";
-      if (staffList.length > 0) {
-        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-        const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
-        for (const staff of shuffledStaff) {
-          const { count } = await supabase
-            .from('leads')
-            .select('*', { count: 'exact', head: true })
-            .eq('assigned_to', staff.username)
-            .gte('created_at', yesterday);
-          if (count !== null && count < 30) {
-            assignedUser = staff.username;
-            break;
-          }
+    startTransition(async () => {
+        if (userOtp !== generatedOtp) {
+            setOtpError("Invalid Code. Please check SMS again.");
+            setLoading(false);
+            return;
         }
-      }
 
-      const { error: insertError } = await supabase
-        .from('leads')
-        .insert([{
-          name: formData.name,
-          mobile: formData.mobile,
-          city: formData.city,
-          country: "Laos", // Laos Specific
-          trade: "Visa Application",
-          status: "Verified",
-          source: "laos_apply", 
-          assigned_to: assignedUser
-        }]);
+        try {
+            let assignedUser = "admin";
+            if (staffList.length > 0) {
+                const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+                const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
+                for (const staff of shuffledStaff) {
+                const { count } = await supabase
+                    .from('leads')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('assigned_to', staff.username)
+                    .gte('created_at', yesterday);
+                if (count !== null && count < 30) {
+                    assignedUser = staff.username;
+                    break;
+                }
+                }
+            }
 
-      if (insertError) throw insertError;
+            const { error: insertError } = await supabase
+                .from('leads')
+                .insert([{
+                name: formData.name,
+                mobile: formData.mobile.replace(/\D/g, ""),
+                city: formData.city,
+                country: "Laos", 
+                trade: "Visa Application",
+                status: "Verified",
+                source: "laos_apply", 
+                assigned_to: assignedUser
+                }]);
 
-      fpixel.event("Lead", { content_name: "Laos Application", status: "Verified", currency: "BDT", value: 0 });
-      router.push("/apply/success");
-      
-    } catch (error: any) {
-      alert("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+            if (insertError) throw insertError;
+
+            // পিক্সেল ইভেন্ট ব্যাকগ্রাউন্ডে রান করবে
+            setTimeout(() => {
+                 fpixel.event("Lead", { content_name: "Laos Application", status: "Verified", currency: "BDT", value: 0 });
+            }, 0);
+           
+            router.push("/apply/success");
+            
+        } catch (error: any) {
+            alert("Something went wrong. Please try again.");
+            setLoading(false);
+        }
+    });
   };
 
   return (
     <main className="min-h-screen bg-slate-50 font-sans relative flex flex-col justify-between">
       <Navbar />
       
-      {/* 2. মোবাইলের জন্য প্যাডিং কমানো হয়েছে (pt-24) */}
       <section className="pt-24 pb-8 px-4 md:pt-40 md:pb-20 relative overflow-hidden flex-grow flex items-center justify-center">
         
-        {/* Background Decor */}
-        <div className="absolute top-0 left-0 w-full h-full pointer-events-none -z-10">
+        {/* GPU Optimized Background */}
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none -z-10 transform-gpu">
             <div className="absolute top-10 -right-10 w-48 h-48 md:w-72 md:h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
             <div className="absolute bottom-0 -left-10 w-48 h-48 md:w-64 md:h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
         </div>
 
         <div className="w-full max-w-lg mx-auto relative z-10">
-          <div className="bg-white rounded-2xl md:rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+          <div className="bg-white rounded-2xl md:rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
             
             <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 md:p-10 text-center">
               <h1 className="text-xl md:text-3xl font-extrabold text-white mb-2">{step === 1 ? "Laos Visa Apply" : "Check Your Phone"}</h1>
@@ -174,7 +192,6 @@ export default function LaosApplyPage() {
                         value={formData.name} 
                         onChange={handleInputChange} 
                         type="text" 
-                        // text-base prevents iOS zoom
                         className="w-full px-4 py-3.5 md:px-5 md:py-4 rounded-xl md:rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium text-base" 
                         placeholder="e.g. Md. Rahim" 
                     />
@@ -186,7 +203,7 @@ export default function LaosApplyPage() {
                         required 
                         name="mobile" 
                         autoComplete="tel"
-                        inputMode="numeric" // Opens numeric keypad
+                        inputMode="numeric" 
                         value={formData.mobile} 
                         onChange={handleInputChange} 
                         type="tel" 
@@ -196,7 +213,7 @@ export default function LaosApplyPage() {
                     />
                     
                     {phoneError && (
-                      <div className="flex items-start gap-2 text-red-600 text-xs font-semibold bg-red-50 p-3 rounded-lg border border-red-100 mt-2 animate-in slide-in-from-top-2">
+                      <div className="flex items-start gap-2 text-red-600 text-xs font-semibold bg-red-50 p-3 rounded-lg border border-red-100 mt-2">
                         <svg className="w-4 h-4 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                         <span>{phoneError}</span>
                       </div>
@@ -217,8 +234,8 @@ export default function LaosApplyPage() {
                   </div>
 
                   <div className="pt-3">
-                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base">
-                      {loading ? "Sending SMS..." : "Next Step: Verify Mobile"}
+                    <button disabled={loading || isPending} type="submit" className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base">
+                      {loading || isPending ? "Sending SMS..." : "Next Step: Verify Mobile"}
                     </button>
                   </div>
                 </form>
@@ -244,8 +261,8 @@ export default function LaosApplyPage() {
                   </div>
                   {otpError && (<p className="text-center text-red-500 text-xs md:text-sm font-bold bg-red-50 p-2 rounded-lg">{otpError}</p>)}
                   <div className="pt-3">
-                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base">
-                        {loading ? "Verifying..." : "Verify & Submit Application"}
+                    <button disabled={loading || isPending} type="submit" className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base">
+                        {loading || isPending ? "Verifying..." : "Verify & Submit Application"}
                     </button>
                   </div>
                   <button type="button" onClick={() => setStep(1)} className="w-full text-slate-400 hover:text-blue-600 text-xs font-bold uppercase tracking-wider py-2">Change Number</button>

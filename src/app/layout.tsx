@@ -5,12 +5,10 @@ import FloatingUI from "@/components/FloatingUI";
 import FacebookPixel from "@/components/FacebookPixel"; 
 import { Suspense } from "react"; 
 import Providers from "./providers";
-// Speed Insights ইমপোর্ট
 import { SpeedInsights } from "@vercel/speed-insights/next";
-// Vercel Analytics ইমপোর্ট
 import { Analytics } from "@vercel/analytics/react";
 
-// Font Display 'Swap' এখানে যুক্ত করা হয়েছে
+// Font Display Swap (মোবাইল পারফরম্যান্সের জন্য)
 const inter = Inter({ 
   subsets: ["latin"],
   display: 'swap', 
@@ -53,8 +51,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className} suppressHydrationWarning={true}>
+    // ফিক্স: suppressHydrationWarning এখানে যোগ করা হয়েছে
+    <html lang="en" suppressHydrationWarning>
+      <body className={inter.className} suppressHydrationWarning>
         
         <Providers>
           

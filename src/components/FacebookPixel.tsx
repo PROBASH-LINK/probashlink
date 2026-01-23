@@ -12,11 +12,9 @@ export default function FacebookPixel() {
 
   // রাউট পরিবর্তন হলে পেজভিউ ট্র্যাক করবে
   useEffect(() => {
-    if (!loaded) return;
-    try {
+    // ফিক্স: fbq ফাংশনটি আছে কিনা চেক করে নেওয়া হচ্ছে
+    if (loaded && typeof window !== "undefined" && (window as any).fbq) {
       fpixel.pageview();
-    } catch (error) {
-      console.error("FB Pixel PageView Error:", error);
     }
   }, [pathname, searchParams, loaded]);
 
@@ -25,18 +23,27 @@ export default function FacebookPixel() {
       <Script
         id="fb-pixel"
         src="https://connect.facebook.net/en_US/fbevents.js"
-        /* 
-           'lazyOnload' ব্যবহার করা হয়েছে যাতে এটি মেইন থ্রেডকে ব্লক না করে। 
-           এটি মোবাইলের Real Experience Score (RES) বাড়াতে সাহায্য করবে।
-        */
         strategy="lazyOnload" 
         onLoad={() => {
-          setLoaded(true);
-          // পিক্সেল ইনিশিয়ালাইজেশন
-          if (typeof window !== "undefined" && (window as any).fbq) {
-            (window as any).fbq("init", fpixel.FB_PIXEL_ID);
-            (window as any).fbq("track", "PageView");
+          // স্ক্রিপ্ট লোড হওয়ার পর fbq সেটআপ করা হচ্ছে
+          const win = window as any;
+          
+          if (!win.fbq) {
+            win.fbq = function () {
+              win.fbq.callMethod
+                ? win.fbq.callMethod.apply(win.fbq, arguments)
+                : win.fbq.queue.push(arguments);
+            };
+            win.fbq.push = win.fbq;
+            win.fbq.loaded = true;
+            win.fbq.version = "2.0";
+            win.fbq.queue = [];
           }
+
+          win.fbq("init", fpixel.FB_PIXEL_ID);
+          win.fbq("track", "PageView");
+          
+          setLoaded(true); // এখন আমরা নিশ্চিত যে পিক্সেল লোড হয়েছে
         }}
       />
     </>
