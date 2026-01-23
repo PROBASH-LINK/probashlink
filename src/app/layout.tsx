@@ -4,7 +4,9 @@ import "./globals.css";
 import FloatingUI from "@/components/FloatingUI"; 
 import FacebookPixel from "@/components/FacebookPixel"; 
 import { Suspense } from "react"; 
-import Providers from "./providers"; // <--- ১. নতুন Providers ইম্পোর্ট করা হলো
+import Providers from "./providers";
+// ১. Speed Insights ইমপোর্ট করা হলো
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -48,7 +50,6 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className} suppressHydrationWarning={true}>
         
-        {/* ২. Providers দিয়ে অ্যাপটি র‍্যাপ (Wrap) করা হলো */}
         <Providers>
           
           {/* Facebook Pixel */}
@@ -61,6 +62,9 @@ export default function RootLayout({
           
           {/* ফ্লোটিং বাটন */}
           <FloatingUI />
+
+          {/* ২. Speed Insights কম্পোনেন্ট এখানে যুক্ত করা হলো */}
+          <SpeedInsights />
           
         </Providers>
 
