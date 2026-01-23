@@ -5,8 +5,10 @@ import FloatingUI from "@/components/FloatingUI";
 import FacebookPixel from "@/components/FacebookPixel"; 
 import { Suspense } from "react"; 
 import Providers from "./providers";
-// ১. Speed Insights ইমপোর্ট করা হলো
+// Speed Insights ইমপোর্ট
 import { SpeedInsights } from "@vercel/speed-insights/next";
+// Vercel Analytics ইমপোর্ট করা হলো
+import { Analytics } from "@vercel/analytics/react";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -63,8 +65,9 @@ export default function RootLayout({
           {/* ফ্লোটিং বাটন */}
           <FloatingUI />
 
-          {/* ২. Speed Insights কম্পোনেন্ট এখানে যুক্ত করা হলো */}
+          {/* Speed Insights এবং Analytics এখানে যুক্ত করা হলো */}
           <SpeedInsights />
+          <Analytics />
           
         </Providers>
 
