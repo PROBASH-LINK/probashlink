@@ -3,9 +3,9 @@
 import { useState, useTransition, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+// Supabase import সরানো হয়েছে কারণ এখন আর চেক করা হচ্ছে না
 import * as fpixel from "@/lib/fpixel";
-import { sendSmsOTP, createLeadWithStaffAssignment } from "@/app/actions"; // Server Action Import
+import { sendSmsOTP, createLeadWithStaffAssignment } from "@/app/actions"; 
 import Navbar from "@/components/Navbar";
 
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
@@ -43,12 +43,14 @@ export default function ApplyPage() {
     setPhoneError("");
     setLoading(true);
 
+    // UX অপটিমাইজেশন: সামান্য ডিলে দিয়ে লোডিং স্টেট নিশ্চিত করা
     setTimeout(() => {
         startTransition(async () => {
             const { mobile } = formData;
             const cleanMobile = mobile.replace(/\D/g, "");
             const phoneRegex = /^01[3-9][0-9]{8}$/;
 
+            // শুধুমাত্র মোবাইল নাম্বারের ফরম্যাট চেক করা হবে
             if (!phoneRegex.test(cleanMobile)) {
               setPhoneError("Please enter a valid 11-digit mobile number.");
               setLoading(false);
@@ -56,20 +58,8 @@ export default function ApplyPage() {
             }
 
             try {
-              const { data: existingLead, error: checkError } = await supabase
-                .from('leads')
-                .select('mobile')
-                .eq('mobile', cleanMobile)
-                .maybeSingle();
-
-              if (checkError) throw checkError;
-
-              if (existingLead) {
-                setPhoneError("This Mobile number is already registered.");
-                setLoading(false);
-                return;
-              }
-
+              // ডুপ্লিকেট চেকিং লজিক এখান থেকে বাদ দেওয়া হয়েছে
+              
               const code = Math.floor(1000 + Math.random() * 9000).toString();
               const result = await sendSmsOTP(cleanMobile, code);
 
@@ -95,7 +85,6 @@ export default function ApplyPage() {
     setOtpError("");
     setLoading(true);
 
-    // হেভি লজিক এখন সার্ভারে হবে, তাই ব্রাউজার ফ্রি থাকবে
     setTimeout(() => {
         startTransition(async () => {
             if (userOtp !== generatedOtp) {
@@ -105,7 +94,7 @@ export default function ApplyPage() {
             }
 
             try {
-                // ১. সার্ভার অ্যাকশন কল করা হচ্ছে (সব লজিক এখন সার্ভারে)
+                // সার্ভার অ্যাকশন কল
                 const result = await createLeadWithStaffAssignment({
                     name: formData.name,
                     mobile: formData.mobile.replace(/\D/g, ""),
@@ -119,7 +108,7 @@ export default function ApplyPage() {
                     throw new Error(result.message);
                 }
 
-                // ২. পিক্সেল ইভেন্ট (নন-ব্লকিং)
+                // পিক্সেল ট্র্যাকিং (নন-ব্লকিং)
                 setTimeout(() => {
                     if (typeof window !== "undefined" && (window as any).fbq) {
                         fpixel.event("Lead", { content_name: "Website Application", status: "Verified", currency: "BDT", value: 0 });
@@ -142,6 +131,7 @@ export default function ApplyPage() {
       <Navbar />
       
       <section className="pt-24 pb-12 px-4 md:pt-40 md:pb-20 relative overflow-hidden flex-grow flex items-center justify-center">
+        {/* Background Decorative Elements */}
         <div className="absolute top-0 left-0 w-full h-full pointer-events-none transform-gpu">
             <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
