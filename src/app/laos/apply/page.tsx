@@ -1,37 +1,30 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
-import { sendSmsOTP } from "@/app/actions";
+// Server Actions Import (স্টাফ এসাইনমেন্ট এখন সার্ভারে হবে)
+import { sendSmsOTP, createLeadWithStaffAssignment } from "@/app/actions";
 import Navbar from "@/components/Navbar";
 
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
 
 export default function LaosApplyPage() {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition(); // UI ব্লকিং রোধ করে
+  const [isPending, startTransition] = useTransition();
   
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
   const [phoneError, setPhoneError] = useState("");
   const [otpError, setOtpError] = useState("");
-  const [staffList, setStaffList] = useState<any[]>([]);
+  
+  // staffList স্টেট আর দরকার নেই, কারণ এটি এখন সার্ভারে হ্যান্ডেল হবে
   
   const [formData, setFormData] = useState({ name: "", mobile: "", city: "" });
   const [generatedOtp, setGeneratedOtp] = useState("");
   const [userOtp, setUserOtp] = useState("");
-
-  useEffect(() => {
-    // লো-প্রায়োরিটি: পেজ লোডের ১ সেকেন্ড পর স্টাফ লোড হবে
-    const timer = setTimeout(async () => {
-      const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
-      setStaffList(data || []);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
@@ -42,9 +35,8 @@ export default function LaosApplyPage() {
   const handleRequestOtp = async (e: any) => {
     e.preventDefault();
     setPhoneError("");
-    setLoading(true); // ১. সাথে সাথে লোডিং স্টেট
+    setLoading(true);
 
-    // ২. লজিককে নেক্সট ফ্রেমে পাঠানো (যাতে স্পিনার সাথে সাথে দেখা যায়)
     setTimeout(() => {
         startTransition(async () => {
             const mobile = formData.mobile.replace(/\D/g, "");
@@ -57,7 +49,7 @@ export default function LaosApplyPage() {
             }
 
             try {
-                // Supabase Check
+                // ডুপ্লিকেট চেক (এটি ক্লায়েন্ট সাইডেই থাকছে দ্রুত ফিডব্যাক দেওয়ার জন্য)
                 const { data: existingLead, error: checkError } = await supabase
                     .from('leads')
                     .select('mobile')
@@ -72,7 +64,6 @@ export default function LaosApplyPage() {
                     return;
                 }
 
-                // SMS Sending
                 const code = Math.floor(1000 + Math.random() * 9000).toString();
                 const result = await sendSmsOTP(mobile, code);
 
@@ -95,9 +86,8 @@ export default function LaosApplyPage() {
   const handleVerifyAndSubmit = async (e: any) => {
     e.preventDefault();
     setOtpError("");
-    setLoading(true); // ১. লোডিং শুরু
+    setLoading(true);
 
-    // ২. হেভি লজিককে ব্যাকগ্রাউন্ডে পাঠানো
     setTimeout(() => {
         startTransition(async () => {
             if (userOtp !== generatedOtp) {
@@ -107,59 +97,23 @@ export default function LaosApplyPage() {
             }
 
             try {
-                let assignedUser = "admin";
+                // === Server Action Call ===
+                // ক্লায়েন্ট সাইড থেকে ভারী লজিক সরানো হয়েছে।
+                // এখন সার্ভার নিজেই স্টাফ চেক করে এসাইন করবে।
+                const result = await createLeadWithStaffAssignment({
+                    name: formData.name,
+                    mobile: formData.mobile.replace(/\D/g, ""),
+                    city: formData.city,
+                    country: "Laos", // লাওস পেজের জন্য নির্দিষ্ট
+                    trade: "Visa Application",
+                    source: "laos_apply" // সোর্স ট্র্যাকিং
+                });
 
-                // === MAJOR OPTIMIZATION START ===
-                // আগে এখানে লুপের ভেতর বারবার রিকোয়েস্ট যাচ্ছিলো, যা INP বাড়াচ্ছিলো।
-                // এখন আমরা ১টি রিকোয়েস্টে সব ডাটা আনবো।
-                
-                if (staffList.length > 0) {
-                    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-                    
-                    // ১. গত ২৪ ঘণ্টার সব লিড আনো (মাত্র ১টি নেটওয়ার্ক কল)
-                    const { data: recentLeads } = await supabase
-                        .from('leads')
-                        .select('assigned_to')
-                        .gte('created_at', yesterday);
-
-                    const leadsArray = recentLeads || [];
-                    
-                    // ২. মেমোরিতে কাউন্ট করা (খুবই দ্রুত)
-                    const staffCounts: Record<string, number> = {};
-                    leadsArray.forEach((lead: any) => {
-                        const user = lead.assigned_to;
-                        staffCounts[user] = (staffCounts[user] || 0) + 1;
-                    });
-
-                    // ৩. র‍্যান্ডমলি স্টাফ সিলেক্ট করা যার লিড ৩০ এর কম
-                    const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
-                    
-                    for (const staff of shuffledStaff) {
-                        const count = staffCounts[staff.username] || 0;
-                        if (count < 30) {
-                            assignedUser = staff.username;
-                            break;
-                        }
-                    }
+                if (!result.success) {
+                    throw new Error(result.message);
                 }
-                // === MAJOR OPTIMIZATION END ===
 
-                const { error: insertError } = await supabase
-                    .from('leads')
-                    .insert([{
-                        name: formData.name,
-                        mobile: formData.mobile.replace(/\D/g, ""),
-                        city: formData.city,
-                        country: "Laos",
-                        trade: "Visa Application",
-                        status: "Verified",
-                        source: "laos_apply", 
-                        assigned_to: assignedUser
-                    }]);
-
-                if (insertError) throw insertError;
-
-                // পিক্সেল ইভেন্ট পরের সাইকেলে
+                // পিক্সেল ইভেন্ট (নন-ব্লকিং)
                 setTimeout(() => {
                     if (typeof window !== "undefined" && (window as any).fbq) {
                         fpixel.event("Lead", { content_name: "Laos Application", status: "Verified", currency: "BDT", value: 0 });
@@ -169,6 +123,7 @@ export default function LaosApplyPage() {
                 router.push("/apply/success");
                 
             } catch (error: any) {
+                console.error(error);
                 alert("Something went wrong. Please try again.");
                 setLoading(false);
             }

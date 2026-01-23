@@ -1,17 +1,14 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
-import { sendSmsOTP } from "@/app/actions";
+import { sendSmsOTP, createLeadWithStaffAssignment } from "@/app/actions"; // Server Action Import
 import Navbar from "@/components/Navbar";
 
-// Footer ডাইনামিক ইম্পোর্ট
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
-
-// FloatingUI শুরুতে লোড না করে ৩ সেকেন্ড পরে লোড হবে
 const FloatingUI = dynamic(() => import("@/components/FloatingUI"), { ssr: false });
 
 export default function ApplyPage() {
@@ -22,7 +19,6 @@ export default function ApplyPage() {
   const [step, setStep] = useState(1);
   const [phoneError, setPhoneError] = useState("");
   const [otpError, setOtpError] = useState("");
-  const [staffList, setStaffList] = useState<any[]>([]);
   const [showFloating, setShowFloating] = useState(false);
   
   const [formData, setFormData] = useState({ name: "", mobile: "", city: "" });
@@ -30,35 +26,23 @@ export default function ApplyPage() {
   const [userOtp, setUserOtp] = useState("");
 
   useEffect(() => {
-    // লো-প্রায়োরিটি: পেজ লোডের ১ সেকেন্ড পর স্টাফ লিস্ট ফেচ হবে এবং ৩ সেকেন্ড পর FloatingUI
-    // এটি FCP (First Contentful Paint) উন্নত করে
-    const timer = setTimeout(async () => {
-        const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
-        setStaffList(data || []);
-    }, 1000);
-
     const floatTimer = setTimeout(() => {
         setShowFloating(true);
     }, 3000);
-
-    return () => {
-        clearTimeout(timer);
-        clearTimeout(floatTimer);
-    };
+    return () => clearTimeout(floatTimer);
   }, []);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (name === "mobile" && phoneError) setPhoneError("");
+    if (name === "mobile") setPhoneError("");
   };
 
   const handleRequestOtp = async (e: any) => {
     e.preventDefault();
     setPhoneError("");
-    setLoading(true); // ১. সাথে সাথে লোডিং স্টেট দেখাবে
+    setLoading(true);
 
-    // ২. লজিককে নেক্সট ফ্রেমে পাঠানো (যাতে স্পিনার আটকে না যায়)
     setTimeout(() => {
         startTransition(async () => {
             const { mobile } = formData;
@@ -109,9 +93,9 @@ export default function ApplyPage() {
   const handleVerifyAndSubmit = async (e: any) => {
     e.preventDefault();
     setOtpError("");
-    setLoading(true); // ১. লোডিং শুরু
+    setLoading(true);
 
-    // ২. হেভি লজিক ও ডাটাবেস কল ব্যাকগ্রাউন্ডে
+    // হেভি লজিক এখন সার্ভারে হবে, তাই ব্রাউজার ফ্রি থাকবে
     setTimeout(() => {
         startTransition(async () => {
             if (userOtp !== generatedOtp) {
@@ -121,56 +105,21 @@ export default function ApplyPage() {
             }
 
             try {
-                let assignedUser = "admin";
-
-                // === MAJOR OPTIMIZATION START (Batch Query) ===
-                if (staffList.length > 0) {
-                    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-                    
-                    // ১. গত ২৪ ঘণ্টার সব লিড আনো (মাত্র ১টি নেটওয়ার্ক কল)
-                    const { data: recentLeads } = await supabase
-                        .from('leads')
-                        .select('assigned_to')
-                        .gte('created_at', yesterday);
-
-                    const leadsArray = recentLeads || [];
-                    
-                    // ২. মেমোরিতে কাউন্ট করা (খুবই দ্রুত)
-                    const staffCounts: Record<string, number> = {};
-                    leadsArray.forEach((lead: any) => {
-                        const user = lead.assigned_to;
-                        staffCounts[user] = (staffCounts[user] || 0) + 1;
-                    });
-
-                    // ৩. র‍্যান্ডমলি স্টাফ সিলেক্ট করা যার লিড ৩০ এর কম
-                    const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
-                    
-                    for (const staff of shuffledStaff) {
-                        const count = staffCounts[staff.username] || 0;
-                        if (count < 30) {
-                            assignedUser = staff.username;
-                            break;
-                        }
-                    }
-                }
-                // === MAJOR OPTIMIZATION END ===
-
-                const { error: insertError } = await supabase
-                .from('leads')
-                .insert([{
+                // ১. সার্ভার অ্যাকশন কল করা হচ্ছে (সব লজিক এখন সার্ভারে)
+                const result = await createLeadWithStaffAssignment({
                     name: formData.name,
                     mobile: formData.mobile.replace(/\D/g, ""),
                     city: formData.city,
                     country: "General Inquiry",
                     trade: "Website Application",
-                    status: "Verified",
-                    source: "apply_verified", 
-                    assigned_to: assignedUser
-                }]);
+                    source: "apply_verified"
+                });
 
-                if (insertError) throw insertError;
+                if (!result.success) {
+                    throw new Error(result.message);
+                }
 
-                // Pixel ইভেন্ট non-blocking ভাবে
+                // ২. পিক্সেল ইভেন্ট (নন-ব্লকিং)
                 setTimeout(() => {
                     if (typeof window !== "undefined" && (window as any).fbq) {
                         fpixel.event("Lead", { content_name: "Website Application", status: "Verified", currency: "BDT", value: 0 });
@@ -180,6 +129,7 @@ export default function ApplyPage() {
                 router.push("/apply/success");
                 
             } catch (error: any) {
+                console.error(error);
                 alert("Something went wrong. Please try again.");
                 setLoading(false);
             }
@@ -192,7 +142,6 @@ export default function ApplyPage() {
       <Navbar />
       
       <section className="pt-24 pb-12 px-4 md:pt-40 md:pb-20 relative overflow-hidden flex-grow flex items-center justify-center">
-        {/* GPU অপ্টিমাইজড ব্যাকগ্রাউন্ড */}
         <div className="absolute top-0 left-0 w-full h-full pointer-events-none transform-gpu">
             <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
@@ -274,7 +223,6 @@ export default function ApplyPage() {
         </div>
       </section>
       <Footer />
-      {/* ৩ সেকেন্ড পর FloatingUI দেখাবে */}
       {showFloating && <FloatingUI />}
     </main>
   );
