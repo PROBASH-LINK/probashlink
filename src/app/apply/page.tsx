@@ -8,16 +8,14 @@ import * as fpixel from "@/lib/fpixel";
 import { sendSmsOTP } from "@/app/actions";
 import Navbar from "@/components/Navbar";
 
-// Footer ডাইনামিক ইম্পোর্ট (Load on interaction/scroll is better but keeping simple lazy here)
+// Footer ডাইনামিক ইম্পোর্ট
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
 
-// FloatingUI শুরুতে লোড না করে ৩ সেকেন্ড পরে লোড হবে (INP কমানোর জন্য সেরা ট্রিক)
+// FloatingUI শুরুতে লোড না করে ৩ সেকেন্ড পরে লোড হবে
 const FloatingUI = dynamic(() => import("@/components/FloatingUI"), { ssr: false });
 
 export default function ApplyPage() {
   const router = useRouter();
-  
-  // React 18 Transition Hook (এটি UI ল্যাগ কমায়)
   const [isPending, startTransition] = useTransition();
   
   const [loading, setLoading] = useState(false);
@@ -32,139 +30,161 @@ export default function ApplyPage() {
   const [userOtp, setUserOtp] = useState("");
 
   useEffect(() => {
-    // ১. স্টাফ লিস্ট ফেচিং (লো-প্রায়োরিটি)
-    const fetchStaff = async () => {
-      const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
-      setStaffList(data || []);
-    };
-    
-    // ২. FloatingUI কে ৩ সেকেন্ড পিছিয়ে দেওয়া হলো (INP ফিক্স)
-    const timer = setTimeout(() => {
-        fetchStaff();
+    // লো-প্রায়োরিটি: পেজ লোডের ১ সেকেন্ড পর স্টাফ লিস্ট ফেচ হবে এবং ৩ সেকেন্ড পর FloatingUI
+    // এটি FCP (First Contentful Paint) উন্নত করে
+    const timer = setTimeout(async () => {
+        const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
+        setStaffList(data || []);
+    }, 1000);
+
+    const floatTimer = setTimeout(() => {
         setShowFloating(true);
     }, 3000);
 
-    return () => clearTimeout(timer);
+    return () => {
+        clearTimeout(timer);
+        clearTimeout(floatTimer);
+    };
   }, []);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
-    // ইনপুট ফিল্ডে টাইপ করার সময় ল্যাগ কমানোর জন্য সরাসরি সেট করা হচ্ছে
     setFormData((prev) => ({ ...prev, [name]: value }));
-    
-    // এরর মেসেজ রিমুভ করা (startTransition এর দরকার নেই এখানে)
     if (name === "mobile" && phoneError) setPhoneError("");
   };
 
   const handleRequestOtp = async (e: any) => {
     e.preventDefault();
     setPhoneError("");
-    setLoading(true); // সাথে সাথে বাটন ডিজেবল দেখাবে
-    
-    // হেভি লজিক Transition এর ভেতরে (যাতে UI ফ্রিজ না হয়)
-    startTransition(async () => {
-        const { mobile } = formData;
-        // স্পেস এবং ড্যাশ রিমুভ
-        const cleanMobile = mobile.replace(/\D/g, "");
-        const phoneRegex = /^01[3-9][0-9]{8}$/;
+    setLoading(true); // ১. সাথে সাথে লোডিং স্টেট দেখাবে
 
-        if (!phoneRegex.test(cleanMobile)) {
-          setPhoneError("Please enter a valid 11-digit mobile number.");
-          setLoading(false);
-          return;
-        }
+    // ২. লজিককে নেক্সট ফ্রেমে পাঠানো (যাতে স্পিনার আটকে না যায়)
+    setTimeout(() => {
+        startTransition(async () => {
+            const { mobile } = formData;
+            const cleanMobile = mobile.replace(/\D/g, "");
+            const phoneRegex = /^01[3-9][0-9]{8}$/;
 
-        try {
-          const { data: existingLead, error: checkError } = await supabase
-            .from('leads')
-            .select('mobile')
-            .eq('mobile', cleanMobile)
-            .maybeSingle();
+            if (!phoneRegex.test(cleanMobile)) {
+              setPhoneError("Please enter a valid 11-digit mobile number.");
+              setLoading(false);
+              return;
+            }
 
-          if (checkError) throw checkError;
+            try {
+              const { data: existingLead, error: checkError } = await supabase
+                .from('leads')
+                .select('mobile')
+                .eq('mobile', cleanMobile)
+                .maybeSingle();
 
-          if (existingLead) {
-            setPhoneError("This Mobile number is already registered.");
-            setLoading(false);
-            return;
-          }
+              if (checkError) throw checkError;
 
-          const code = Math.floor(1000 + Math.random() * 9000).toString();
-          const result = await sendSmsOTP(cleanMobile, code);
+              if (existingLead) {
+                setPhoneError("This Mobile number is already registered.");
+                setLoading(false);
+                return;
+              }
 
-          if (result.success) {
-            setGeneratedOtp(code);
-            setStep(2);
-          } else {
-            alert("SMS Failed: " + result.message);
-          }
-          
-        } catch (error: any) {
-          console.error(error);
-          alert("Something went wrong. Please try again.");
-        } finally {
-          setLoading(false);
-        }
-    });
+              const code = Math.floor(1000 + Math.random() * 9000).toString();
+              const result = await sendSmsOTP(cleanMobile, code);
+
+              if (result.success) {
+                setGeneratedOtp(code);
+                setStep(2);
+              } else {
+                alert("SMS Failed: " + result.message);
+              }
+              
+            } catch (error: any) {
+              console.error(error);
+              alert("Something went wrong. Please try again.");
+            } finally {
+              setLoading(false);
+            }
+        });
+    }, 0);
   };
 
   const handleVerifyAndSubmit = async (e: any) => {
     e.preventDefault();
     setOtpError("");
-    setLoading(true);
+    setLoading(true); // ১. লোডিং শুরু
 
-    startTransition(async () => {
-        if (userOtp !== generatedOtp) {
-            setOtpError("Invalid Code. Please check the SMS.");
-            setLoading(false);
-            return;
-        }
+    // ২. হেভি লজিক ও ডাটাবেস কল ব্যাকগ্রাউন্ডে
+    setTimeout(() => {
+        startTransition(async () => {
+            if (userOtp !== generatedOtp) {
+                setOtpError("Invalid Code. Please check the SMS.");
+                setLoading(false);
+                return;
+            }
 
-        try {
-            let assignedUser = "admin";
-            if (staffList.length > 0) {
-            const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-            const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
-            for (const staff of shuffledStaff) {
-                const { count } = await supabase
-                .from('leads')
-                .select('*', { count: 'exact', head: true })
-                .eq('assigned_to', staff.username)
-                .gte('created_at', yesterday);
-                if (count !== null && count < 30) {
-                assignedUser = staff.username;
-                break;
+            try {
+                let assignedUser = "admin";
+
+                // === MAJOR OPTIMIZATION START (Batch Query) ===
+                if (staffList.length > 0) {
+                    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+                    
+                    // ১. গত ২৪ ঘণ্টার সব লিড আনো (মাত্র ১টি নেটওয়ার্ক কল)
+                    const { data: recentLeads } = await supabase
+                        .from('leads')
+                        .select('assigned_to')
+                        .gte('created_at', yesterday);
+
+                    const leadsArray = recentLeads || [];
+                    
+                    // ২. মেমোরিতে কাউন্ট করা (খুবই দ্রুত)
+                    const staffCounts: Record<string, number> = {};
+                    leadsArray.forEach((lead: any) => {
+                        const user = lead.assigned_to;
+                        staffCounts[user] = (staffCounts[user] || 0) + 1;
+                    });
+
+                    // ৩. র‍্যান্ডমলি স্টাফ সিলেক্ট করা যার লিড ৩০ এর কম
+                    const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
+                    
+                    for (const staff of shuffledStaff) {
+                        const count = staffCounts[staff.username] || 0;
+                        if (count < 30) {
+                            assignedUser = staff.username;
+                            break;
+                        }
+                    }
                 }
+                // === MAJOR OPTIMIZATION END ===
+
+                const { error: insertError } = await supabase
+                .from('leads')
+                .insert([{
+                    name: formData.name,
+                    mobile: formData.mobile.replace(/\D/g, ""),
+                    city: formData.city,
+                    country: "General Inquiry",
+                    trade: "Website Application",
+                    status: "Verified",
+                    source: "apply_verified", 
+                    assigned_to: assignedUser
+                }]);
+
+                if (insertError) throw insertError;
+
+                // Pixel ইভেন্ট non-blocking ভাবে
+                setTimeout(() => {
+                    if (typeof window !== "undefined" && (window as any).fbq) {
+                        fpixel.event("Lead", { content_name: "Website Application", status: "Verified", currency: "BDT", value: 0 });
+                    }
+                }, 0);
+
+                router.push("/apply/success");
+                
+            } catch (error: any) {
+                alert("Something went wrong. Please try again.");
+                setLoading(false);
             }
-            }
-
-            const { error: insertError } = await supabase
-            .from('leads')
-            .insert([{
-                name: formData.name,
-                mobile: formData.mobile.replace(/\D/g, ""),
-                city: formData.city,
-                country: "General Inquiry",
-                trade: "Website Application",
-                status: "Verified",
-                source: "apply_verified", 
-                assigned_to: assignedUser
-            }]);
-
-            if (insertError) throw insertError;
-
-            // Pixel ইভেন্টও non-blocking ভাবে কল হবে
-            setTimeout(() => {
-                fpixel.event("Lead", { content_name: "Website Application", status: "Verified", currency: "BDT", value: 0 });
-            }, 0);
-
-            router.push("/apply/success");
-            
-        } catch (error: any) {
-            alert("Something went wrong. Please try again.");
-            setLoading(false);
-        }
-    });
+        });
+    }, 0);
   };
 
   return (
