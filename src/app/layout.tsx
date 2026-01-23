@@ -7,10 +7,14 @@ import { Suspense } from "react";
 import Providers from "./providers";
 // Speed Insights ইমপোর্ট
 import { SpeedInsights } from "@vercel/speed-insights/next";
-// Vercel Analytics ইমপোর্ট করা হলো
+// Vercel Analytics ইমপোর্ট
 import { Analytics } from "@vercel/analytics/react";
 
-const inter = Inter({ subsets: ["latin"] });
+// Font Display 'Swap' এখানে যুক্ত করা হয়েছে
+const inter = Inter({ 
+  subsets: ["latin"],
+  display: 'swap', 
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://alislahint.com'),
@@ -65,7 +69,7 @@ export default function RootLayout({
           {/* ফ্লোটিং বাটন */}
           <FloatingUI />
 
-          {/* Speed Insights এবং Analytics এখানে যুক্ত করা হলো */}
+          {/* Speed Insights এবং Analytics */}
           <SpeedInsights />
           <Analytics />
           

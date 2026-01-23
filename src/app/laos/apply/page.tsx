@@ -1,14 +1,17 @@
 "use client";
 
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic"; // 1. Dynamic Import
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
-import { sendSmsOTP } from "@/app/actions"; // Server Action Import
+import { sendSmsOTP } from "@/app/actions";
 
-export default function ApplyPage() {
+// Navbar & Footer লোডিং স্পিড বাড়ানোর জন্য ডাইনামিক করা হলো
+const Navbar = dynamic(() => import("@/components/Navbar"), { ssr: true });
+const Footer = dynamic(() => import("@/components/Footer"), { ssr: true });
+
+export default function LaosApplyPage() {
   const router = useRouter();
   
   const [loading, setLoading] = useState(false);
@@ -30,8 +33,9 @@ export default function ApplyPage() {
   }, []);
 
   const handleInputChange = (e: any) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (e.target.name === "mobile") setPhoneError("");
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === "mobile") setPhoneError("");
   };
 
   const handleRequestOtp = async (e: any) => {
@@ -39,17 +43,18 @@ export default function ApplyPage() {
     setPhoneError("");
     setLoading(true);
     
-    const { mobile } = formData;
-    const phoneRegex = /^[0-9]{11}$/;
+    // নাম্বার ক্লিন করা
+    const mobile = formData.mobile.replace(/\D/g, "");
+    // BD নাম্বার ভ্যালিডেশন (01 দিয়ে শুরু এবং ১১ ডিজিট)
+    const phoneRegex = /^01[3-9][0-9]{8}$/;
 
     if (!phoneRegex.test(mobile)) {
-      setPhoneError("Please enter a valid 11-digit mobile number.");
+      setPhoneError("Please enter a valid 11-digit BD mobile number.");
       setLoading(false);
       return;
     }
 
     try {
-      // 1. ডুপ্লিকেট চেক
       const { data: existingLead, error: checkError } = await supabase
         .from('leads')
         .select('mobile')
@@ -59,22 +64,18 @@ export default function ApplyPage() {
       if (checkError) throw checkError;
 
       if (existingLead) {
-        setPhoneError("This Mobile number is already registered.");
+        setPhoneError("This number is already registered.");
         setLoading(false);
         return;
       }
 
-      // 2. ৪ ডিজিটের কোড জেনারেট করা
       const code = Math.floor(1000 + Math.random() * 9000).toString();
-      
-      // 3. SMS পাঠানো
       const result = await sendSmsOTP(mobile, code);
 
       if (result.success) {
         setGeneratedOtp(code);
         setStep(2);
       } else {
-        // এখানে সার্ভার থেকে আসা আসল এরর মেসেজটি অ্যালার্ট করা হচ্ছে
         alert("SMS Failed: " + result.message);
       }
       
@@ -92,7 +93,7 @@ export default function ApplyPage() {
     setLoading(true);
 
     if (userOtp !== generatedOtp) {
-      setOtpError("Invalid Code. Please check the SMS on your phone.");
+      setOtpError("Invalid Code. Please check SMS again.");
       setLoading(false);
       return;
     }
@@ -121,16 +122,16 @@ export default function ApplyPage() {
           name: formData.name,
           mobile: formData.mobile,
           city: formData.city,
-          country: "Laos",
+          country: "Laos", // Laos Specific
           trade: "Visa Application",
           status: "Verified",
-          source: "apply_verified", 
+          source: "laos_apply", 
           assigned_to: assignedUser
         }]);
 
       if (insertError) throw insertError;
 
-      fpixel.event("Lead", { content_name: "Website Application", status: "Verified", currency: "BDT", value: 0 });
+      fpixel.event("Lead", { content_name: "Laos Application", status: "Verified", currency: "BDT", value: 0 });
       router.push("/apply/success");
       
     } catch (error: any) {
@@ -141,49 +142,82 @@ export default function ApplyPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 font-sans relative">
+    <main className="min-h-screen bg-slate-50 font-sans relative flex flex-col justify-between">
       <Navbar />
       
-      <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-            <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
+      {/* 2. মোবাইলের জন্য প্যাডিং কমানো হয়েছে (pt-24) */}
+      <section className="pt-24 pb-8 px-4 md:pt-40 md:pb-20 relative overflow-hidden flex-grow flex items-center justify-center">
+        
+        {/* Background Decor */}
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none -z-10">
+            <div className="absolute top-10 -right-10 w-48 h-48 md:w-72 md:h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
+            <div className="absolute bottom-0 -left-10 w-48 h-48 md:w-64 md:h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
         </div>
 
-        <div className="max-w-xl mx-auto relative z-10">
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-8 md:p-10 text-center">
-              <h1 className="text-2xl md:text-3xl font-extrabold text-white mb-2">{step === 1 ? "Apply Now" : "Check Your Phone"}</h1>
-              <p className="text-blue-100/90 text-sm font-medium">{step === 1 ? "Complete the form to start your process" : `We sent a 4-digit code to ${formData.mobile}`}</p>
+        <div className="w-full max-w-lg mx-auto relative z-10">
+          <div className="bg-white rounded-2xl md:rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+            
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 md:p-10 text-center">
+              <h1 className="text-xl md:text-3xl font-extrabold text-white mb-2">{step === 1 ? "Laos Visa Apply" : "Check Your Phone"}</h1>
+              <p className="text-blue-100/90 text-xs md:text-sm font-medium">{step === 1 ? "Official Application Form" : `We sent a code to ${formData.mobile}`}</p>
             </div>
             
-            <div className="p-6 md:p-10">
+            <div className="p-5 md:p-10">
               {step === 1 && (
-                <form onSubmit={handleRequestOtp} className="space-y-5">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">Full Name <span className="text-red-500 ml-0.5 text-sm">*</span></label>
-                    <input required name="name" value={formData.name} onChange={handleInputChange} type="text" className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium" placeholder="e.g. Md. Rahim" />
+                <form onSubmit={handleRequestOtp} className="space-y-4 md:space-y-5">
+                  <div className="space-y-1">
+                    <label className="text-[10px] md:text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">Full Name <span className="text-red-500 ml-0.5">*</span></label>
+                    <input 
+                        required 
+                        name="name" 
+                        autoComplete="name"
+                        value={formData.name} 
+                        onChange={handleInputChange} 
+                        type="text" 
+                        // text-base prevents iOS zoom
+                        className="w-full px-4 py-3.5 md:px-5 md:py-4 rounded-xl md:rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium text-base" 
+                        placeholder="e.g. Md. Rahim" 
+                    />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">Mobile Number <span className="text-red-500 ml-0.5 text-sm">*</span></label>
-                    <input required name="mobile" value={formData.mobile} onChange={handleInputChange} type="tel" maxLength={11} className={`w-full px-5 py-4 rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold tracking-wider ${phoneError ? 'border-red-400 ring-4 ring-red-50 bg-white' : 'border-slate-200 focus:border-blue-500 focus:bg-white'}`} placeholder="017XXXXXXXX" />
+                  <div className="space-y-1">
+                    <label className="text-[10px] md:text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">Mobile Number <span className="text-red-500 ml-0.5">*</span></label>
+                    <input 
+                        required 
+                        name="mobile" 
+                        autoComplete="tel"
+                        inputMode="numeric" // Opens numeric keypad
+                        value={formData.mobile} 
+                        onChange={handleInputChange} 
+                        type="tel" 
+                        maxLength={11} 
+                        className={`w-full px-4 py-3.5 md:px-5 md:py-4 rounded-xl md:rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold tracking-wider text-base ${phoneError ? 'border-red-400 ring-2 ring-red-50 bg-white' : 'border-slate-200 focus:border-blue-500 focus:bg-white'}`} 
+                        placeholder="017XXXXXXXX" 
+                    />
                     
                     {phoneError && (
-                      <div className="flex items-start gap-2 text-red-600 text-[13px] font-semibold bg-red-50 p-3.5 rounded-xl border border-red-100 mt-2 animate-in slide-in-from-top-2">
-                        <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                      <div className="flex items-start gap-2 text-red-600 text-xs font-semibold bg-red-50 p-3 rounded-lg border border-red-100 mt-2 animate-in slide-in-from-top-2">
+                        <svg className="w-4 h-4 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                         <span>{phoneError}</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">City / District <span className="text-red-500 ml-0.5 text-sm">*</span></label>
-                    <input required name="city" value={formData.city} onChange={handleInputChange} type="text" className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium" placeholder="e.g. Dhaka" />
+                  <div className="space-y-1">
+                    <label className="text-[10px] md:text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">City / District <span className="text-red-500 ml-0.5">*</span></label>
+                    <input 
+                        required 
+                        name="city" 
+                        value={formData.city} 
+                        onChange={handleInputChange} 
+                        type="text" 
+                        className="w-full px-4 py-3.5 md:px-5 md:py-4 rounded-xl md:rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium text-base" 
+                        placeholder="e.g. Dhaka" 
+                    />
                   </div>
 
-                  <div className="pt-4">
-                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none">
+                  <div className="pt-3">
+                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base">
                       {loading ? "Sending SMS..." : "Next Step: Verify Mobile"}
                     </button>
                   </div>
@@ -192,35 +226,39 @@ export default function ApplyPage() {
 
               {step === 2 && (
                 <form onSubmit={handleVerifyAndSubmit} className="space-y-5 animate-in fade-in slide-in-from-right-8 duration-500">
-                  <div className="text-center pb-4"><p className="text-slate-500 text-sm">Enter the 4-digit code sent to your <span className="font-bold text-slate-800">Mobile Number</span>.</p></div>
+                  <div className="text-center pb-2"><p className="text-slate-500 text-sm">Enter the code from SMS.</p></div>
                   <div className="flex justify-center">
                     <input 
                         autoFocus 
                         required 
                         name="otp" 
                         type="text" 
-                        maxLength={4} // Changed to 4
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={4}
                         value={userOtp} 
                         onChange={(e) => setUserOtp(e.target.value.replace(/[^0-9]/g, ''))} 
-                        className={`w-40 text-center text-3xl tracking-[0.5em] px-2 py-4 rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold ${otpError ? 'border-red-400 ring-4 ring-red-50 bg-white text-red-600' : 'border-slate-200 focus:border-blue-500 focus:bg-white text-slate-700'}`} 
-                        placeholder="XXXX" 
+                        className={`w-36 md:w-40 text-center text-3xl tracking-[0.5em] px-2 py-3 md:py-4 rounded-xl md:rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold ${otpError ? 'border-red-400 ring-2 ring-red-50 bg-white text-red-600' : 'border-slate-200 focus:border-blue-500 focus:bg-white text-slate-700'}`} 
+                        placeholder="••••" 
                     />
                   </div>
-                  {otpError && (<p className="text-center text-red-500 text-sm font-bold">{otpError}</p>)}
-                  <div className="pt-4">
-                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none">{loading ? (<div className="flex items-center justify-center gap-2"><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div><span>Verifying...</span></div>) : ("Verify & Submit Application")}</button>
+                  {otpError && (<p className="text-center text-red-500 text-xs md:text-sm font-bold bg-red-50 p-2 rounded-lg">{otpError}</p>)}
+                  <div className="pt-3">
+                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base">
+                        {loading ? "Verifying..." : "Verify & Submit Application"}
+                    </button>
                   </div>
-                  <button type="button" onClick={() => setStep(1)} className="w-full text-slate-400 hover:text-blue-600 text-xs font-bold uppercase tracking-wider py-2">Change Number or Details</button>
+                  <button type="button" onClick={() => setStep(1)} className="w-full text-slate-400 hover:text-blue-600 text-xs font-bold uppercase tracking-wider py-2">Change Number</button>
                 </form>
               )}
 
-              <div className="flex items-center justify-center gap-2 pt-6">
-                 <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Secure Mobile Verification</p>
+              <div className="flex items-center justify-center gap-1.5 pt-6 opacity-70">
+                 <svg className="w-3.5 h-3.5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">Secure Mobile Verification</p>
               </div>
             </div>
           </div>
-          <button onClick={() => router.back()} className="mt-8 mx-auto flex items-center gap-2 text-slate-400 hover:text-blue-600 transition font-bold text-xs uppercase tracking-widest"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg> Return Home</button>
+          <button onClick={() => router.back()} className="mt-6 md:mt-8 mx-auto flex items-center gap-2 text-slate-400 hover:text-blue-600 transition font-bold text-[10px] md:text-xs uppercase tracking-widest py-2 px-4"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg> Return Home</button>
         </div>
       </section>
       <Footer />
