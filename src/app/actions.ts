@@ -1,10 +1,17 @@
 "use server";
 
+import { createClient } from "@supabase/supabase-js";
+
+// Supabase Client Initialization
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+// 1. SMS Sending Function
 export async function sendSmsOTP(mobile: string, code: string) {
   const apiKey = "HQhy3vfn2LSgTHE8RSSw";
   const senderId = "8809648904790";
   
-  // ফরম্যাট: ব্র্যান্ড নেম বা ওয়েবসাইট
   const message = `Your Website OTP is ${code}`; 
 
   let formattedNumber = mobile;
@@ -12,7 +19,6 @@ export async function sendSmsOTP(mobile: string, code: string) {
     formattedNumber = "88" + formattedNumber;
   }
 
-  // HTTP ব্যবহার করা হচ্ছে (BulkSMSBD এর জন্য)
   const url = `http://bulksmsbd.net/api/smsapi?api_key=${apiKey}&type=text&number=${formattedNumber}&senderid=${senderId}&message=${encodeURIComponent(message)}`;
 
   try {
@@ -22,28 +28,22 @@ export async function sendSmsOTP(mobile: string, code: string) {
     });
 
     const resultText = await response.text(); 
-    console.log("SMS API Response:", resultText);
-
-    // ১. প্রথমে চেষ্টা করি JSON হিসেবে পড়ার
+    
     try {
         const jsonResponse = JSON.parse(resultText);
         
-        // যদি response_code 202 হয়, তার মানে সফল
         if (jsonResponse.response_code === 202) {
             return { success: true };
         }
         
-        // যদি success_message থাকে এবং error_message খালি থাকে
         if (jsonResponse.success_message && !jsonResponse.error_message) {
             return { success: true };
         }
 
-        // যদি API থেকে নির্দিষ্ট এরর আসে
         if (jsonResponse.error_message) {
              return { success: false, message: `Gateway Error: ${jsonResponse.error_message}` };
         }
     } catch (e) {
-        // যদি JSON না হয়, তখন সাধারণ টেক্সট চেক
         if (resultText.toLowerCase().includes("error") || resultText.toLowerCase().includes("invalid")) {
              return { success: false, message: `Gateway Error: ${resultText}` };
         }
@@ -58,5 +58,71 @@ export async function sendSmsOTP(mobile: string, code: string) {
   } catch (error: any) {
     console.error("SMS Code Error:", error);
     return { success: false, message: `System Error: ${error.message}` };
+  }
+}
+
+// 2. Lead Creation & Staff Assignment Function
+export async function createLeadWithStaffAssignment(data: {
+  name: string;
+  mobile: string;
+  city: string;
+  country: string;
+  trade: string;
+  source: string;
+}) {
+  try {
+    let assignedUser = "admin";
+
+    // Fetch staff list
+    const { data: staffList } = await supabase
+      .from('staff_list')
+      .select('username')
+      .eq('role', 'Staff');
+
+    if (staffList && staffList.length > 0) {
+      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      
+      const { data: recentLeads } = await supabase
+        .from('leads')
+        .select('assigned_to')
+        .gte('created_at', yesterday);
+
+      const leadsArray = recentLeads || [];
+      
+      const staffCounts: Record<string, number> = {};
+      leadsArray.forEach((lead: any) => {
+        const user = lead.assigned_to;
+        staffCounts[user] = (staffCounts[user] || 0) + 1;
+      });
+
+      const shuffledStaff = [...staffList].sort(() => 0.5 - Math.random());
+      
+      for (const staff of shuffledStaff) {
+        const count = staffCounts[staff.username] || 0;
+        if (count < 30) {
+          assignedUser = staff.username;
+          break;
+        }
+      }
+    }
+
+    const { error } = await supabase.from('leads').insert([{
+      name: data.name,
+      mobile: data.mobile,
+      city: data.city,
+      country: data.country,
+      trade: data.trade,
+      source: data.source,
+      status: "Verified",
+      assigned_to: assignedUser
+    }]);
+
+    if (error) throw error;
+
+    return { success: true };
+
+  } catch (error: any) {
+    console.error("Staff Assignment Error:", error);
+    return { success: false, message: error.message };
   }
 }
