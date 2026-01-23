@@ -1,15 +1,12 @@
 "use client";
 
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { useState, useEffect } from "react";
-import dynamic from "next/dynamic"; // ১. ডাইনামিক ইম্পোর্টের জন্য
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
-import { sendSmsOTP } from "@/app/actions";
-
-// ২. Navbar এবং Footer ডাইনামিক লোড করা হচ্ছে (মোবাইলে LCP উন্নত করতে)
-const Navbar = dynamic(() => import("@/components/Navbar"), { ssr: true });
-const Footer = dynamic(() => import("@/components/Footer"), { ssr: true });
+import { sendSmsOTP } from "@/app/actions"; // Server Action Import
 
 export default function ApplyPage() {
   const router = useRouter();
@@ -26,20 +23,15 @@ export default function ApplyPage() {
 
   useEffect(() => {
     const fetchStaff = async () => {
-      try {
-        const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
-        if (data) setStaffList(data);
-      } catch (e) {
-        console.error("Staff fetch failed", e);
-      }
+      const { data } = await supabase.from('staff_list').select('username').eq('role', 'Staff');
+      setStaffList(data || []);
     };
     fetchStaff();
   }, []);
 
   const handleInputChange = (e: any) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (name === "mobile") setPhoneError("");
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (e.target.name === "mobile") setPhoneError("");
   };
 
   const handleRequestOtp = async (e: any) => {
@@ -57,6 +49,7 @@ export default function ApplyPage() {
     }
 
     try {
+      // 1. ডুপ্লিকেট চেক
       const { data: existingLead, error: checkError } = await supabase
         .from('leads')
         .select('mobile')
@@ -71,17 +64,22 @@ export default function ApplyPage() {
         return;
       }
 
+      // 2. ৪ ডিজিটের কোড জেনারেট করা
       const code = Math.floor(1000 + Math.random() * 9000).toString();
+      
+      // 3. SMS পাঠানো
       const result = await sendSmsOTP(mobile, code);
 
       if (result.success) {
         setGeneratedOtp(code);
         setStep(2);
       } else {
+        // এখানে সার্ভার থেকে আসা আসল এরর মেসেজটি অ্যালার্ট করা হচ্ছে
         alert("SMS Failed: " + result.message);
       }
       
     } catch (error: any) {
+      console.error(error);
       alert("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
@@ -147,8 +145,7 @@ export default function ApplyPage() {
       <Navbar />
       
       <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative overflow-hidden">
-        {/* ৩. ব্যাকগ্রাউন্ড এলিমেন্ট অপ্টিমাইজেশন */}
-        <div className="absolute top-0 left-0 w-full h-full pointer-events-none -z-10">
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
             <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl opacity-40"></div>
         </div>
@@ -173,7 +170,7 @@ export default function ApplyPage() {
                     <input required name="mobile" value={formData.mobile} onChange={handleInputChange} type="tel" maxLength={11} className={`w-full px-5 py-4 rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold tracking-wider ${phoneError ? 'border-red-400 ring-4 ring-red-50 bg-white' : 'border-slate-200 focus:border-blue-500 focus:bg-white'}`} placeholder="017XXXXXXXX" />
                     
                     {phoneError && (
-                      <div className="flex items-start gap-2 text-red-600 text-[13px] font-semibold bg-red-50 p-3.5 rounded-xl border border-red-100 mt-2">
+                      <div className="flex items-start gap-2 text-red-600 text-[13px] font-semibold bg-red-50 p-3.5 rounded-xl border border-red-100 mt-2 animate-in slide-in-from-top-2">
                         <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                         <span>{phoneError}</span>
                       </div>
@@ -186,7 +183,7 @@ export default function ApplyPage() {
                   </div>
 
                   <div className="pt-4">
-                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300">
+                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none">
                       {loading ? "Sending SMS..." : "Next Step: Verify Mobile"}
                     </button>
                   </div>
@@ -202,7 +199,7 @@ export default function ApplyPage() {
                         required 
                         name="otp" 
                         type="text" 
-                        maxLength={4}
+                        maxLength={4} // Changed to 4
                         value={userOtp} 
                         onChange={(e) => setUserOtp(e.target.value.replace(/[^0-9]/g, ''))} 
                         className={`w-40 text-center text-3xl tracking-[0.5em] px-2 py-4 rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold ${otpError ? 'border-red-400 ring-4 ring-red-50 bg-white text-red-600' : 'border-slate-200 focus:border-blue-500 focus:bg-white text-slate-700'}`} 
@@ -211,9 +208,7 @@ export default function ApplyPage() {
                   </div>
                   {otpError && (<p className="text-center text-red-500 text-sm font-bold">{otpError}</p>)}
                   <div className="pt-4">
-                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300">
-                      {loading ? "Verifying..." : "Verify & Submit Application"}
-                    </button>
+                    <button disabled={loading} type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none">{loading ? (<div className="flex items-center justify-center gap-2"><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div><span>Verifying...</span></div>) : ("Verify & Submit Application")}</button>
                   </div>
                   <button type="button" onClick={() => setStep(1)} className="w-full text-slate-400 hover:text-blue-600 text-xs font-bold uppercase tracking-wider py-2">Change Number or Details</button>
                 </form>
