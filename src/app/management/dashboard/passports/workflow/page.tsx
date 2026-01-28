@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 20;
 
 export default function PassportWorkflowPage() {
   const [passports, setPassports] = useState<any[]>([]);
@@ -28,14 +28,12 @@ export default function PassportWorkflowPage() {
     { key: "ticket_status", label: "Airticket", options: ["BOOKING", "ISSUE"] },
   ];
 
-  // === সুপার ফাস্ট ডাটা ফেচিং (ছবি বাদে) ===
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // শুধুমাত্র প্রয়োজনীয় কলামগুলো সিলেক্ট করা হয়েছে
     let query = supabase
       .from('passport_list')
       .select('id, name, passport_no, medical_status, mofa_status, tasheer_status, police_status, fit_card_status, visa_status, bmet_status, ticket_status', { count: 'estimated' });
@@ -59,7 +57,6 @@ export default function PassportWorkflowPage() {
     setLoading(false);
   }, [page, searchTerm]);
 
-  // Debounced Search logic
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchWorkflows();
@@ -68,7 +65,7 @@ export default function PassportWorkflowPage() {
   }, [page, searchTerm, fetchWorkflows]);
 
   const getStatusColor = (status: string) => {
-    if (!status) return "bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200";
+    if (!status) return "bg-gray-50 text-gray-400 border-gray-100 hover:bg-gray-100";
     const s = status.toUpperCase();
     switch (s) {
       case "FIT": case "DONE": case "YES": case "UPDATED": case "COMPLETE": case "ISSUE":
@@ -77,7 +74,7 @@ export default function PassportWorkflowPage() {
         return "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100";
       case "BOOKING": case "PROCESSING":
         return "bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100";
-      default: return "bg-gray-100 text-gray-600 border border-gray-200";
+      default: return "bg-gray-50 text-gray-600 border border-gray-200";
     }
   };
 
@@ -92,7 +89,6 @@ export default function PassportWorkflowPage() {
 
   const handleSaveStatus = async () => {
     if (editingId !== null && editingField) {
-      // Optimistic Update (UI দ্রুত করার জন্য)
       const updatedPassports = passports.map(p => 
         p.id === editingId ? { ...p, [editingField]: selectedStatus } : p
       );
@@ -106,18 +102,18 @@ export default function PassportWorkflowPage() {
 
       if (error) {
         alert("Update Failed: " + error.message);
-        fetchWorkflows(); // ভুল হলে ডাটা রি-সিঙ্ক করবে
+        fetchWorkflows(); 
       }
     }
   };
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20">
-      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-3">
+        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <div>
             <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest leading-none mb-1">Workflow Tracker</p>
-            <h1 className="text-xl font-extrabold text-gray-800 tracking-tight">Passport Processing</h1>
+            <h1 className="text-lg font-extrabold text-gray-800 tracking-tight">Passport Processing</h1>
           </div>
           <div className="flex w-full md:w-auto gap-3">
             <input 
@@ -125,46 +121,58 @@ export default function PassportWorkflowPage() {
               value={searchTerm}
               onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
               placeholder="Quick Search..." 
-              className="w-full md:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm" 
+              className="w-full md:w-64 border bg-gray-50 px-4 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm" 
             />
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto w-full px-4 mt-6">
+      <div className="max-w-[1400px] mx-auto w-full px-2 mt-4">
         {loading && passports.length === 0 ? (
           <div className="text-center py-20 text-gray-400 font-bold animate-pulse">OPTIMIZING WORKFLOW...</div>
         ) : (
           <>
-            <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[11px] text-gray-600 whitespace-nowrap">
                   <thead className="bg-gray-50 text-gray-800 font-bold border-b uppercase">
                     <tr>
-                      <th className="px-4 py-4 border-r w-10 text-center">SL</th>
-                      <th className="px-4 py-4 border-r min-w-[180px] sticky left-0 bg-gray-50 shadow-md">Details</th>
+                      <th className="px-2 py-2 border-r w-8 text-center">SL</th>
+                      {/* পরিবর্তন: Name আলাদা কলাম এবং Sticky */}
+                      <th className="px-3 py-2 border-r min-w-[140px] sticky left-0 bg-gray-50 z-10 shadow-sm">Name</th>
+                      {/* পরিবর্তন: Passport আলাদা কলাম */}
+                      <th className="px-3 py-2 border-r min-w-[100px]">Passport</th>
                       {workflowColumns.map((col, index) => (
-                        <th key={index} className="px-4 py-4 border-r text-center">{col.label}</th>
+                        <th key={index} className="px-2 py-2 border-r text-center">{col.label}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {passports.map((item, index) => (
                       <tr key={item.id} className="hover:bg-blue-50/50 transition group">
-                        <td className="px-4 py-3 border-r text-center text-gray-400 font-mono">{(page * ITEMS_PER_PAGE) + index + 1}</td>
-                        <td className="px-4 py-3 border-r bg-white group-hover:bg-blue-50/50 sticky left-0 shadow-sm">
-                          <div className="flex flex-col">
-                            <span className="font-extrabold text-gray-800 uppercase text-xs">{item.name}</span>
-                            <span className="font-mono text-[10px] text-blue-600 font-bold">{item.passport_no}</span>
-                          </div>
+                        <td className="px-2 py-1 border-r text-center text-gray-400 font-mono text-[10px]">{(page * ITEMS_PER_PAGE) + index + 1}</td>
+                        
+                        {/* পরিবর্তন: Name কলাম (Sticky) */}
+                        <td className="px-3 py-1 border-r bg-white group-hover:bg-blue-50/50 sticky left-0 z-10 shadow-sm">
+                            <span className="font-bold text-gray-800 uppercase text-[10px] truncate block max-w-[140px]" title={item.name}>
+                                {item.name}
+                            </span>
                         </td>
+
+                        {/* পরিবর্তন: Passport কলাম */}
+                        <td className="px-3 py-1 border-r">
+                            <span className="font-mono text-[10px] text-blue-600 font-bold">
+                                {item.passport_no}
+                            </span>
+                        </td>
+
                         {workflowColumns.map((col, i) => (
-                          <td key={i} className="px-2 py-2 border-r text-center">
+                          <td key={i} className="px-1 py-1 border-r text-center">
                             <button 
                               onClick={() => openStatusModal(item.id, col.key, item[col.key])}
-                              className={`w-full py-1.5 rounded-lg text-[9px] font-black uppercase transition-all active:scale-95 border ${getStatusColor(item[col.key])}`}
+                              className={`w-full py-0.5 rounded text-[9px] font-bold uppercase transition-all active:scale-95 border ${getStatusColor(item[col.key])}`}
                             >
-                              {item[col.key] || "+ Add"}
+                              {item[col.key] || "+"}
                             </button>
                           </td>
                         ))}
@@ -173,50 +181,47 @@ export default function PassportWorkflowPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="flex justify-between items-center bg-gray-50 p-4 border-t">
-                <span className="text-[10px] font-bold text-gray-400">TOTAL: {totalCount}</span>
+              <div className="flex justify-between items-center bg-gray-50 px-4 py-2 border-t">
+                <span className="text-[10px] font-bold text-gray-400">Total Records: {totalCount}</span>
                 <div className="flex gap-2">
-                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1 bg-white border rounded-xl text-xs font-bold disabled:opacity-30">Prev</button>
-                  <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">Next</button>
+                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-3 py-1 bg-white border rounded text-[10px] font-bold disabled:opacity-30 hover:bg-gray-50">Prev</button>
+                  <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-3 py-1 bg-blue-600 text-white rounded text-[10px] font-bold disabled:opacity-30 hover:bg-blue-700">Next</button>
                 </div>
               </div>
             </div>
 
             {/* Mobile View */}
-            <div className="md:hidden space-y-4">
+            <div className="md:hidden space-y-3">
               {passports.map((item) => (
-                <div key={item.id} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-                  <div className="flex justify-between items-start mb-4 border-b border-dashed pb-3">
-                    <div>
-                      <h3 className="font-black text-gray-800 uppercase text-sm leading-tight">{item.name}</h3>
-                      <p className="text-blue-600 font-mono font-bold text-[10px] mt-1">{item.passport_no}</p>
-                    </div>
+                <div key={item.id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                  <div className="flex justify-between items-center mb-3 border-b border-dashed pb-2">
+                    <h3 className="font-bold text-gray-800 uppercase text-xs truncate w-2/3">{item.name}</h3>
+                    <p className="text-blue-600 font-mono font-bold text-[10px]">{item.passport_no}</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-4 gap-2">
                     {workflowColumns.map((col, i) => (
                       <div key={i} className="flex flex-col">
-                        <span className="text-[9px] text-gray-400 uppercase font-black mb-1">{col.label}</span>
+                        <span className="text-[8px] text-gray-400 uppercase font-bold mb-0.5 truncate text-center">{col.label.split(' ')[0]}</span>
                         <button 
                           onClick={() => openStatusModal(item.id, col.key, item[col.key])}
-                          className={`py-2 px-3 rounded-xl text-[10px] font-black uppercase transition-all active:scale-95 border ${getStatusColor(item[col.key])}`}
+                          className={`h-6 w-full rounded text-[8px] font-black uppercase transition-all border flex items-center justify-center ${getStatusColor(item[col.key])}`}
                         >
-                          {item[col.key] || "Pending"}
+                          {item[col.key] ? (item[col.key] === "COMPLETE" ? "OK" : item[col.key].substring(0,4)) : "-"}
                         </button>
                       </div>
                     ))}
                   </div>
                 </div>
               ))}
-              <div className="flex justify-between gap-4 py-4">
-                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="flex-1 py-3 bg-white border rounded-2xl text-xs font-bold shadow-sm">Prev</button>
-                  <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="flex-1 py-3 bg-blue-600 text-white rounded-2xl text-xs font-bold shadow-sm">Next</button>
+              <div className="flex justify-between gap-3 py-2">
+                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="flex-1 py-2 bg-white border rounded-xl text-xs font-bold shadow-sm">Prev</button>
+                  <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="flex-1 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm">Next</button>
               </div>
             </div>
           </>
         )}
       </div>
 
-      {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden">

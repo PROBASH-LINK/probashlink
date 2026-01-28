@@ -48,7 +48,7 @@ export default function MoneyReceiptPage() {
   const router = useRouter();
   
   const [isAuthorized, setIsAuthorized] = useState(false);
-  const [userRole, setUserRole] = useState(""); // Role state added
+  const [userRole, setUserRole] = useState("");
   const [receipts, setReceipts] = useState<any[]>([]);
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +78,7 @@ export default function MoneyReceiptPage() {
       return;
     }
     const user = JSON.parse(session);
-    setUserRole(user.role); // Set User Role
+    setUserRole(user.role);
 
     if (user.username === "Shahin" || user.role === "Admin") {
         setIsAuthorized(true);
@@ -89,7 +89,8 @@ export default function MoneyReceiptPage() {
   }, [router]);
 
   const fetchPassportSearchList = async () => {
-    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid');
+    // staff কলাম সিলেক্ট করা আছে
+    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid, staff');
     setPassports(data || []);
   };
 
@@ -125,7 +126,8 @@ export default function MoneyReceiptPage() {
     const filtered = passports.filter(p => 
         (p.name && p.name.toLowerCase().includes(term)) || 
         (p.passport_no && p.passport_no.toLowerCase().includes(term)) ||
-        (p.unique_id && String(p.unique_id).toLowerCase().includes(term))
+        (p.unique_id && String(p.unique_id).toLowerCase().includes(term)) ||
+        (p.staff && p.staff.toLowerCase().includes(term))
     );
     setFilteredPassports(filtered);
   };
@@ -134,6 +136,12 @@ export default function MoneyReceiptPage() {
     setSelectedPassportInfo(passport);
     setClientSearchTerm(`${passport.name} (ID: ${passport.unique_id || 'N/A'})`);
     setShowDropdown(false);
+  };
+
+  // Helper to get staff name from passport list using ID
+  const getStaffName = (passportId: number) => {
+    const found = passports.find(p => p.id === passportId);
+    return found?.staff || "";
   };
 
   const handleFileChange = (e: any) => {
@@ -281,9 +289,15 @@ export default function MoneyReceiptPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
-                            {receipts.map(item => (
+                            {receipts.map(item => {
+                                const staffName = getStaffName(item.passport_id);
+                                return (
                                 <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
-                                    <td className={`px-6 py-4 font-mono font-bold ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</td>
+                                    <td className="px-6 py-4">
+                                        <p className={`font-mono font-bold ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</p>
+                                        {/* --- পরিবর্তন: Voucher এর নিচে স্টাফ নাম --- */}
+                                        {staffName && <p className="text-[10px] text-slate-400 uppercase font-bold mt-1 tracking-wider">{staffName}</p>}
+                                    </td>
                                     <td className="px-6 py-4">
                                         <p className="font-bold text-slate-800 text-sm uppercase">{item.passport_name}</p>
                                         <p className="text-[11px] text-slate-500 font-mono">{item.passport_no}</p>
@@ -336,17 +350,23 @@ export default function MoneyReceiptPage() {
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                            )})}
                         </tbody>
                     </table>
                 </div>
 
                 {/* Mobile View */}
                 <div className="md:hidden space-y-3">
-                    {receipts.map(item => (
+                    {receipts.map(item => {
+                         const staffName = getStaffName(item.passport_id);
+                         return (
                         <div key={item.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                             <div className="flex justify-between items-start mb-2">
-                                <span className={`text-[10px] font-black ${TEXT_COLOR_MAIN} font-mono`}>{item.voucher_no}</span>
+                                <div>
+                                    <span className={`text-[10px] font-black ${TEXT_COLOR_MAIN} font-mono block`}>{item.voucher_no}</span>
+                                    {/* --- পরিবর্তন: মোবাইল ভিউতে Voucher এর নিচে স্টাফ নাম --- */}
+                                    {staffName && <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">{staffName}</span>}
+                                </div>
                                 <span className="text-xs font-bold text-slate-400">{item.date}</span>
                             </div>
                             <h3 className="font-bold text-slate-800 uppercase text-sm mb-1">{item.passport_name}</h3>
@@ -369,7 +389,7 @@ export default function MoneyReceiptPage() {
                                 )}
                             </div>
                         </div>
-                    ))}
+                    )})}
                 </div>
             </div>
         )}
@@ -396,7 +416,7 @@ export default function MoneyReceiptPage() {
                 </div>
                 <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
                     <div className="relative">
-                        <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Search Client (ID/Name/Passport)</label>
+                        <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Search Client (ID/Name/Passport/Staff)</label>
                         <input 
                             type="text" 
                             value={clientSearchTerm} 
@@ -410,8 +430,16 @@ export default function MoneyReceiptPage() {
                                 {filteredPassports.map(p => (
                                     <div key={p.id} onClick={() => selectPassport(p)} className="p-4 hover:bg-slate-50 cursor-pointer border-b last:border-0">
                                         <p className="font-bold text-sm uppercase">{p.name}</p>
-                                        <div className="flex justify-between mt-1">
+                                        <div className="flex justify-between items-end mt-1">
                                             <p className="text-[11px] text-slate-500 font-mono">PP: {p.passport_no}</p>
+                                            
+                                            {/* Staff Name in Dropdown */}
+                                            {p.staff && (
+                                                <p className="text-[11px] font-bold text-blue-600 uppercase bg-blue-50 px-2 py-0.5 rounded mx-2">
+                                                    Staff: {p.staff}
+                                                </p>
+                                            )}
+
                                             <p className="text-[11px] text-teal-600 font-mono font-bold">ID: {p.unique_id}</p>
                                         </div>
                                     </div>

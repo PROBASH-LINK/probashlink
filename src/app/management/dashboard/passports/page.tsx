@@ -191,7 +191,7 @@ export default function PassportListPage() {
                         <th className="px-6 py-4">SL</th>
                         <th className="px-6 py-4">ID & Category</th>
                         <th className="px-6 py-4">Name & Passport</th>
-                        <th className="px-6 py-4">Mobile & Staff</th>
+                        <th className="px-6 py-4">Date & Staff</th>
                         <th className="px-6 py-4 text-center">Due</th>
                         <th className="px-6 py-4 text-center">Action</th>
                     </tr>
@@ -214,7 +214,7 @@ export default function PassportListPage() {
                             </td>
                             <td className="px-6 py-4">
                                 <div className="flex flex-col">
-                                    <span className="font-semibold text-gray-700">{item.mobile}</span>
+                                    <span className="font-semibold text-gray-700">{item.date}</span>
                                     <span className="text-[10px] text-gray-400">Ref: {item.staff}</span>
                                 </div>
                             </td>
@@ -255,8 +255,8 @@ export default function PassportListPage() {
                             <p className="font-semibold text-gray-700">🛂 {item.passport_no}</p>
                         </div>
                         <div>
-                            <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Mobile No</p>
-                            <p className="font-semibold text-gray-700">📞 {item.mobile}</p>
+                            <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Entry Date</p>
+                            <p className="font-semibold text-gray-700">📅 {item.date}</p>
                         </div>
                         <div>
                             <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Category</p>
@@ -286,7 +286,6 @@ export default function PassportListPage() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
             <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden my-auto">
-                {/* Header: Light Blue */}
                 <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
                     <h2 className="font-bold uppercase tracking-widest text-sm">{isEditMode ? "Update Details" : "New Registration"}</h2>
                     <button onClick={() => setIsModalOpen(false)} className="text-white hover:opacity-70 transition">✕</button>
@@ -324,7 +323,6 @@ export default function PassportListPage() {
                             </div>
                         </div>
                         
-                        {/* Age and Total Due in one row */}
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Age <span className="text-red-500">*</span></label>

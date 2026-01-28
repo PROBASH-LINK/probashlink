@@ -90,6 +90,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             
             <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Core Modules</div>
 
+            {/* Passports Module */}
             <details className="group/passport" open={isActiveGroup('/management/dashboard/passports') || isActiveGroup('/management/dashboard/interview')}>
                 <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/passports') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">📚</span> Passports</span>
@@ -113,6 +114,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </Link>
                 </div>
             </details>
+
+            {/* === NEW: Post-KSA Module (Restricted) === */}
+            {/* Condition: Role is Admin OR Username is Raju, Shahin, or Naz25 */}
+            {(currentUser.role === "Admin" || ["Raju", "Shahin", "Naz25"].includes(currentUser.username)) && (
+                <details className="group/post-ksa" open={isActiveGroup('/management/dashboard/post-ksa')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/post-ksa') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🛬</span> Post-KSA</span>
+                        <span className="text-xs transition-transform group-open/post-ksa:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/post-ksa/after-ksa" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/after-ksa') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                After KSA
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/post-ksa/passport-return" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/passport-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Passport Return
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+            )}
+            {/* === END NEW MODULE === */}
 
             {currentUser.role !== "HR" && (
                 <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
@@ -140,7 +165,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </details>
             )}
 
-            {/* Money Receipt (Admin অথবা Shahin এর জন্য উন্মুক্ত) */}
+            {/* Money Receipt */}
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
                 <>
                   <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
