@@ -1,22 +1,21 @@
 "use client";
 
-import { useState, useTransition, useEffect, memo, useRef } from "react";
+import { useState, useTransition, useEffect, memo } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import * as fpixel from "@/lib/fpixel";
-import { sendSmsOTP, createLeadWithStaffAssignment } from "@/app/actions";
+import { createLeadWithStaffAssignment } from "@/app/actions";
 import Navbar from "@/components/Navbar";
 
 // Dynamic Imports
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
 const FloatingUI = dynamic(() => import("@/components/FloatingUI"), { ssr: false });
 
-// 1. Heavy Background Component Memoized
-// ব্যাকগ্রাউন্ড ব্লার এফেক্ট ভারী, তাই এটি আলাদা করে memo করা হলো যেন ইনপুট টাইপিংয়ের সময় এটি রি-রেন্ডার না হয়।
+// 1. Heavy Background Component Memoized (WhatsApp Color Theme)
 const BackgroundDecorations = memo(() => (
   <div className="absolute top-0 left-0 w-full h-full pointer-events-none transform-gpu overflow-hidden">
-    <div className="absolute top-10 right-0 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40 will-change-transform"></div>
-    <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-100 rounded-full blur-3xl opacity-40 will-change-transform"></div>
+    <div className="absolute top-10 right-0 w-72 h-72 bg-[#25D366] rounded-full blur-3xl opacity-20 will-change-transform"></div>
+    <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#128C7E] rounded-full blur-3xl opacity-20 will-change-transform"></div>
   </div>
 ));
 BackgroundDecorations.displayName = "BackgroundDecorations";
@@ -25,29 +24,19 @@ export default function ApplyPage() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  
-  // Error States
   const [errorMsg, setErrorMsg] = useState("");
-  
-  // Data States (Only store verified data, not while typing)
-  const [verifiedMobile, setVerifiedMobile] = useState("");
-  const [formDataCache, setFormDataCache] = useState<any>(null);
-  
-  const [generatedOtp, setGeneratedOtp] = useState("");
   const [showFloating, setShowFloating] = useState(false);
 
-  // Refs for OTP inputs to avoid re-renders on every keystroke
-  const otpRef = useRef<HTMLInputElement>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
 
   useEffect(() => {
     const floatTimer = setTimeout(() => setShowFloating(true), 3000);
     return () => clearTimeout(floatTimer);
-  }, []);
+  },[]);
 
-  // 2. Optimized Handler using FormData (No State Update on Typing)
-  const handleRequestOtp = async (e: React.FormEvent<HTMLFormElement>) => {
+  // 2. Direct Submission Handler
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg("");
     setLoading(true);
@@ -57,7 +46,6 @@ export default function ApplyPage() {
     const mobile = formData.get("mobile") as string;
     const city = formData.get("city") as string;
 
-    // Use transition to keep UI responsive
     startTransition(async () => {
       const cleanMobile = mobile.replace(/\D/g, "");
       const phoneRegex = /^01[3-9][0-9]{8}$/;
@@ -69,227 +57,201 @@ export default function ApplyPage() {
       }
 
       try {
-        const code = Math.floor(1000 + Math.random() * 9000).toString();
-        const result = await sendSmsOTP(cleanMobile, code);
-
-        if (result.success) {
-          setGeneratedOtp(code);
-          setVerifiedMobile(cleanMobile);
-          setFormDataCache({ name, city }); // Cache data for next step
-          setStep(2);
-        } else {
-          setErrorMsg("SMS Failed: " + result.message);
-        }
-      } catch (error) {
-        console.error(error);
-        setErrorMsg("Network error. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    });
-  };
-
-  const handleVerifyAndSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrorMsg("");
-    setLoading(true);
-
-    const enteredOtp = otpRef.current?.value || "";
-
-    startTransition(async () => {
-      if (enteredOtp !== generatedOtp) {
-        setErrorMsg("Invalid Code. Please check the SMS.");
-        setLoading(false);
-        return;
-      }
-
-      try {
         const result = await createLeadWithStaffAssignment({
-          name: formDataCache.name,
-          mobile: verifiedMobile,
-          city: formDataCache.city,
+          name: name,
+          mobile: cleanMobile,
+          city: city,
           country: "General Inquiry",
           trade: "Website Application",
-          source: "apply_verified",
+          source: "apply_verified", 
         });
 
         if (!result.success) throw new Error(result.message);
 
-        // Non-blocking Pixel Event
+        // Pixel Event
         setTimeout(() => {
             if (typeof window !== "undefined" && (window as any).fbq) {
-                fpixel.event("Lead", { content_name: "Website Application", status: "Verified", currency: "BDT", value: 0 });
+                fpixel.event("Lead", { content_name: "Website Application", status: "Submitted", currency: "BDT", value: 0 });
             }
         }, 0);
 
-        router.push("/apply/success");
+        // === INSTANT WHATSAPP REDIRECT LOGIC ===
+        setIsSuccess(true); 
+        setLoading(false);
+
+        const assignedName = result.staffName || "Consultant";
+        let assignedPhone = result.staffPhone || "01964716016";
+
+        // Format phone number to start with 880
+        assignedPhone = assignedPhone.replace(/\D/g, "");
+        if (assignedPhone.startsWith("0")) assignedPhone = "88" + assignedPhone;
+        if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
+
+        // Create the Exact Message Template
+        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 নাম: ${name}\n📞 মোবাইল: ${cleanMobile}\n🏙️ জেলা: ${city}\nআমি বিদেশে যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
+
+        const encodedMsg = encodeURIComponent(msg);
+        const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;
+        
+        // Open WhatsApp instantly
+        window.location.href = waUrl;
+
       } catch (error) {
         console.error(error);
-        setErrorMsg("Submission failed. Please try again.");
+        setErrorMsg("Submission failed. Please try again or check your connection.");
         setLoading(false);
       }
     });
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 font-sans relative flex flex-col justify-between">
+    <main className="min-h-screen bg-[#F0F2F5] font-sans relative flex flex-col justify-between">
       <Navbar />
 
       <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative flex-grow flex items-center justify-center">
-        {/* Memoized Background to prevent re-paints */}
         <BackgroundDecorations />
 
-        <div className="w-full max-w-xl mx-auto relative z-10">
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-8 md:p-10 text-center">
-              <h1 className="text-2xl md:text-3xl font-extrabold text-white mb-2">
-                {step === 1 ? "Apply Now" : "Check Your Phone"}
-              </h1>
-              <p className="text-blue-100/90 text-sm font-medium">
-                {step === 1
-                  ? "Complete the form to start your process"
-                  : `We sent a 4-digit code to ${verifiedMobile}`}
-              </p>
-            </div>
-
-            <div className="p-6 md:p-10">
-              {step === 1 && (
-                <form onSubmit={handleRequestOtp} className="space-y-5">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">
-                      Full Name <span className="text-red-500 ml-0.5 text-sm">*</span>
-                    </label>
-                    <input
-                      required
-                      name="name"
-                      autoComplete="name"
-                      type="text"
-                      defaultValue={formDataCache?.name || ""}
-                      className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium text-base"
-                      placeholder="e.g. Md. Rahim"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">
-                      Mobile Number <span className="text-red-500 ml-0.5 text-sm">*</span>
-                    </label>
-                    <input
-                      required
-                      name="mobile"
-                      autoComplete="tel"
-                      inputMode="numeric"
-                      type="tel"
-                      maxLength={11}
-                      defaultValue={verifiedMobile || ""}
-                      className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all font-mono font-bold tracking-wider text-base"
-                      placeholder="017XXXXXXXX"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">
-                      City / District <span className="text-red-500 ml-0.5 text-sm">*</span>
-                    </label>
-                    <input
-                      required
-                      name="city"
-                      type="text"
-                      defaultValue={formDataCache?.city || ""}
-                      className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white outline-none transition-all placeholder-slate-400 text-slate-700 font-medium text-base"
-                      placeholder="e.g. Dhaka"
-                    />
-                  </div>
-                  
-                  {/* Inline Error Display instead of Alert */}
-                  {errorMsg && step === 1 && (
-                    <div className="p-3 bg-red-50 text-red-600 text-sm font-semibold rounded-xl border border-red-100 flex items-center gap-2">
-                        <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                        {errorMsg}
+        {/* Mobile First Card Container */}
+        <div className="w-full max-w-xl mx-auto relative z-10 px-2 md:px-0">
+          <div className="bg-white rounded-[2rem] shadow-2xl shadow-[#128C7E]/10 border border-white overflow-hidden transition-all duration-500">
+            
+            {!isSuccess ? (
+                // ================= FORM VIEW =================
+                <>
+                    {/* WhatsApp Color Header */}
+                    <div className="bg-gradient-to-br from-[#075E54] to-[#128C7E] p-8 md:p-10 text-center relative overflow-hidden">
+                      {/* Decorative WhatsApp Icon pattern */}
+                      <svg className="absolute -right-4 -bottom-4 w-32 h-32 text-white opacity-5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+                      </svg>
+                      
+                      <h1 className="text-2xl md:text-3xl font-black text-white mb-2 relative z-10">
+                        Apply & Connect
+                      </h1>
+                      <p className="text-emerald-100 text-sm font-medium relative z-10">
+                        আপনার তথ্য দিয়ে আমাদের WhatsApp-এ যুক্ত হোন
+                      </p>
                     </div>
-                  )}
 
-                  <div className="pt-4">
-                    <button
-                      disabled={loading || isPending}
-                      type="submit"
-                      className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base"
-                    >
-                      {loading || isPending ? "Processing..." : "Next Step: Verify Mobile"}
-                    </button>
-                  </div>
-                </form>
-              )}
+                    <div className="p-6 md:p-10 bg-white">
+                      <form onSubmit={handleSubmit} className="space-y-5">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
+                            Full Name <span className="text-red-500 ml-0.5 text-sm">*</span>
+                          </label>
+                          <input
+                            required
+                            name="name"
+                            autoComplete="name"
+                            type="text"
+                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all placeholder-slate-400 text-slate-800 font-bold text-base"
+                            placeholder="e.g. Md. Rahim"
+                          />
+                        </div>
 
-              {step === 2 && (
-                <form onSubmit={handleVerifyAndSubmit} className="space-y-5">
-                  <div className="text-center pb-4">
-                    <p className="text-slate-500 text-sm">
-                      Enter the 4-digit code sent to your{" "}
-                      <span className="font-bold text-slate-800">Mobile Number</span>.
-                    </p>
-                  </div>
-                  <div className="flex justify-center">
-                    <input
-                      ref={otpRef}
-                      autoFocus
-                      required
-                      name="otp"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={4}
-                      className={`w-40 text-center text-3xl tracking-[0.5em] px-2 py-4 rounded-2xl bg-slate-50 border outline-none transition-all font-mono font-bold ${
-                        errorMsg ? "border-red-400 ring-4 ring-red-50 bg-white text-red-600" : "border-slate-200 focus:border-blue-500 focus:bg-white text-slate-700"
-                      }`}
-                      placeholder="XXXX"
-                    />
-                  </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
+                            Mobile Number <span className="text-red-500 ml-0.5 text-sm">*</span>
+                          </label>
+                          <input
+                            required
+                            name="mobile"
+                            autoComplete="tel"
+                            inputMode="numeric"
+                            type="tel"
+                            maxLength={11}
+                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all font-mono font-bold tracking-wider text-base text-slate-800"
+                            placeholder="017XXXXXXXX"
+                          />
+                        </div>
 
-                  {errorMsg && (
-                    <p className="text-center text-red-500 text-sm font-bold animate-pulse">
-                      {errorMsg}
-                    </p>
-                  )}
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
+                            City / District <span className="text-red-500 ml-0.5 text-sm">*</span>
+                          </label>
+                          <input
+                            required
+                            name="city"
+                            type="text"
+                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all placeholder-slate-400 text-slate-800 font-bold text-base"
+                            placeholder="e.g. Dhaka"
+                          />
+                        </div>
+                        
+                        {errorMsg && (
+                          <div className="p-4 bg-red-50 text-red-600 text-sm font-bold rounded-2xl border border-red-100 flex items-center gap-3">
+                              <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                              {errorMsg}
+                          </div>
+                        )}
 
-                  <div className="pt-4">
-                    <button
-                      disabled={loading || isPending}
-                      type="submit"
-                      className="w-full bg-blue-600 text-white font-bold py-3.5 md:py-4 rounded-xl md:rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base"
-                    >
-                      {loading || isPending ? "Verifying..." : "Verify & Submit Application"}
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                        setStep(1);
-                        setErrorMsg("");
-                    }}
-                    className="w-full text-slate-400 hover:text-blue-600 text-xs font-bold uppercase tracking-wider py-2"
-                  >
-                    Change Number or Details
-                  </button>
-                </form>
-              )}
+                        <div className="pt-4">
+                          <button
+                            disabled={loading || isPending}
+                            type="submit"
+                            className="w-full bg-[#25D366] text-white font-black py-4 md:py-5 rounded-2xl hover:bg-[#128C7E] transition-all shadow-xl shadow-[#25D366]/30 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base flex items-center justify-center gap-3 uppercase tracking-wide"
+                          >
+                            {loading || isPending ? (
+                                <>
+                                    <Loader2 className="animate-spin h-5 w-5" /> Connecting WhatsApp...
+                                </>
+                            ) : (
+                                <>
+                                    <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                    Submit & Connect WhatsApp
+                                </>
+                            )}
+                          </button>
+                        </div>
+                      </form>
 
-              <div className="flex items-center justify-center gap-2 pt-6">
-                <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
-                  Secure Mobile Verification
-                </p>
-              </div>
-            </div>
+                      <div className="flex items-center justify-center gap-2 pt-6">
+                        <CheckCircle size={16} className="text-[#25D366]" />
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
+                          Fast & Secure Processing
+                        </p>
+                      </div>
+                    </div>
+                </>
+            ) : (
+                // ================= REDIRECTING SCREEN =================
+                <div className="p-12 text-center animate-in zoom-in duration-500 min-h-[400px] flex flex-col items-center justify-center bg-white">
+                    <div className="w-24 h-24 bg-[#25D366]/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">
+                        <Loader2 className="absolute inset-0 m-auto text-[#25D366] animate-spin" size={96} strokeWidth={1} />
+                        <svg className="w-12 h-12 fill-[#25D366] animate-pulse" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+                        </svg>
+                    </div>
+                    <h2 className="text-2xl font-black text-slate-800 mb-2">Connecting to WhatsApp...</h2>
+                    <p className="text-slate-500 font-medium">Please wait while we transfer you to our executive.</p>
+                </div>
+            )}
           </div>
           
-          <button onClick={() => router.back()} className="mt-8 mx-auto flex items-center gap-2 text-slate-400 hover:text-blue-600 transition font-bold text-xs uppercase tracking-widest"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg> Return Home</button>
+          <button onClick={() => router.push("/")} className="mt-8 mx-auto flex items-center gap-2 text-[#128C7E] hover:text-[#075E54] transition font-black text-xs uppercase tracking-widest">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg> Return Home
+          </button>
         </div>
       </section>
       <Footer />
       {showFloating && <FloatingUI />}
     </main>
   );
+}
+
+function Loader2({ className, size }: { className?: string, size?: number }) {
+    return (
+        <svg className={`animate-spin ${className}`} width={size || 24} height={size || 24} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+    )
+}
+
+function CheckCircle({ className, size }: { className?: string, size?: number }) {
+    return (
+        <svg className={className} width={size || 24} height={size || 24} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+    )
 }

@@ -8,10 +8,10 @@ import autoTable from "jspdf-autotable";
 
 const ITEMS_PER_PAGE = 20;
 
-export default function WebLeadsPage() {
+export default function WebLeadsPage() { // <-- পেজের নাম Web Leads অনুযায়ী পরিবর্তন করা হয়েছে
   const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState(""); 
   
@@ -31,7 +31,7 @@ export default function WebLeadsPage() {
 
   // ২. অটো ডিলিট লজিক
   const cleanOldLeads = async () => {
-    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const twentyFourHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
     await supabase
       .from('leads')
       .delete()
@@ -39,7 +39,7 @@ export default function WebLeadsPage() {
       .lt('created_at', twentyFourHoursAgo); 
   };
 
-  // ৩. ডাটা ফেচিং (Logic: Web Source BUT NOT Laos)
+  // ৩. ডাটা ফেচিং
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -50,18 +50,17 @@ export default function WebLeadsPage() {
 
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, country, trade, assigned_to, status', { count: 'estimated' })
-      .eq('source', 'web')        // শুধুমাত্র ওয়েবসাইট থেকে আসা লিড
-      .neq('country', 'Laos');    // লাওস বাদে অন্য সব দেশ
+      .select('id, created_at, name, mobile, city, assigned_to, status', { count: 'estimated' })
+      // === UPDATE: /apply পেজের সঠিক সোর্স দেওয়া হয়েছে ===
+      .eq('source', 'apply_verified'); 
 
-    // রোল ফিল্টার (Admin/HR সব দেখবে, বাকিরা শুধু নিজের)
-    if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
+    // রোল ফিল্টার: Admin সব দেখবে, বাকিরা শুধু নিজের লিড দেখবে
+    if (sessionUser.role !== "Admin") {
       query = query.eq('assigned_to', sessionUser.username);
     }
 
-    // সার্চ লজিক
     if (searchTerm) {
-        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,trade.ilike.%${searchTerm}%`);
+        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
     }
 
     const { data, count, error } = await query
@@ -69,7 +68,7 @@ export default function WebLeadsPage() {
       .range(from, to);
 
     if (!error) {
-        setLeads(data || []);
+        setLeads(data ||[]);
         setTotalCount(count || 0);
     }
     setLoading(false);
@@ -89,44 +88,44 @@ export default function WebLeadsPage() {
     await supabase.from('leads').update({ status: newStatus }).eq('id', id);
   };
 
-  // PDF ডাউনলোড
+  // PDF ডাউনলোড 
   const downloadPDF = async () => {
     const doc = new jsPDF('p', 'mm', 'a4');
     doc.setFillColor(33, 50, 94); 
     doc.rect(0, 0, 210, 25, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.text("AL ISLAH INT. - Web Inquiries Report", 105, 15, { align: "center" });
+    doc.text("AL ISLAH INT. - Web Leads Report", 105, 15, { align: "center" });
     
-    const tableRows = leads.map((lead, index) => [
+    const tableRows = leads.map((lead, index) =>[
       index + 1,
       new Date(lead.created_at).toLocaleDateString(),
       lead.name.toUpperCase(),
       lead.mobile,
       lead.city || "-",
-      lead.country || "-",
-      lead.trade || "-",
       lead.assigned_to,
       lead.status
     ]);
 
     autoTable(doc, {
-      head: [["SL", "Date", "Name", "Mobile", "City", "Country", "Trade", "User", "Status"]],
+      head: [["SL", "Date", "Name", "Mobile", "City", "User", "Status"]],
       body: tableRows,
       startY: 30,
       theme: 'grid',
-      headStyles: { fillColor: [243, 112, 33] },
-      styles: { fontSize: 8 }
+      headStyles: { fillColor:[243, 112, 33] },
     });
     doc.save("Web_Leads_Report.pdf");
   };
 
-  // ফোন ফরম্যাটিং লজিক (+88)
+  // ফোন নম্বর ক্লিনিং (+88 ফরম্যাট)
   const cleanPhone = (phone: any) => {
     if (!phone) return "";
+    
     const digitsOnly = String(phone).replace(/\D/g, "");
+
     if (digitsOnly.startsWith("88")) {
       return "+" + digitsOnly;
     }
+
     return "+88" + digitsOnly;
   };
 
@@ -147,8 +146,9 @@ export default function WebLeadsPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
+                {/* পেজের নাম আপডেট: Web Leads */}
                 <h1 className="text-xl font-extrabold text-gray-800">
-                    Web Inquiries <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
+                    Web Leads <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
                 </h1>
             </div>
             
@@ -181,8 +181,8 @@ export default function WebLeadsPage() {
                             <th className="px-6 py-4 w-10">SL</th>
                             <th className="px-6 py-4">Date & Time</th>
                             <th className="px-6 py-4">Client Details</th>
-                            <th className="px-6 py-4">Details (City/Trade)</th>
-                            {currentUser?.role !== "Staff" && <th className="px-6 py-4">Assigned</th>}
+                            <th className="px-6 py-4">City</th>
+                            {currentUser?.role === "Admin" && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
                             <th className="px-6 py-4 text-center">Action</th>
                         </tr>
@@ -200,13 +200,8 @@ export default function WebLeadsPage() {
                                         <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                     </div>
                                 </td>
-                                <td className="px-6 py-4 text-gray-600">
-                                    <div className="flex flex-col">
-                                        <span className="text-xs font-bold text-gray-700">{item.country}</span>
-                                        <span className="text-[10px] text-gray-400">{item.trade} | {item.city}</span>
-                                    </div>
-                                </td>
-                                {currentUser?.role !== "Staff" && (
+                                <td className="px-6 py-4 text-gray-600">{item.city || "N/A"}</td>
+                                {currentUser?.role === "Admin" && (
                                     <td className="px-6 py-4 font-bold text-purple-600 text-xs">{item.assigned_to}</td>
                                 )}
                                 <td className="px-6 py-4 text-center">
@@ -215,7 +210,8 @@ export default function WebLeadsPage() {
                                         onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                         className={`px-3 py-1 rounded-full text-[10px] font-black cursor-pointer border shadow-sm ${getStatusColor(item.status)}`}
                                     >
-                                        <option value="New">NEW</option>
+                                       <option value="Verified">VERIFY</option>
+                                       <option value="New">NEW</option>
                                         <option value="Contacted">CALL</option>
                                         <option value="Interested">HOT</option>
                                         <option value="Not Interested">NO</option>
@@ -257,21 +253,16 @@ export default function WebLeadsPage() {
                                 onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                 className={`px-2 py-1 rounded-lg text-[10px] font-black border ${getStatusColor(item.status)}`}
                             >
+                                <option value="Verified">VERIFY</option>
                                 <option value="New">NEW</option>
                                 <option value="Contacted">CALL</option>
                                 <option value="Interested">HOT</option>
                                 <option value="Not Interested">NO</option>
                             </select>
                         </div>
-                        <div className="flex flex-col text-[10px] font-bold text-gray-500 uppercase mb-4 px-1 gap-1">
-                             <div className="flex justify-between">
-                                <span>Country: <span className="text-gray-800">{item.country}</span></span>
-                                <span>City: {item.city || "-"}</span>
-                             </div>
-                             <div className="flex justify-between border-t border-dashed pt-1 mt-1">
-                                <span>Trade: {item.trade}</span>
-                                <span>User: {item.assigned_to}</span>
-                             </div>
+                        <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
+                             <span>City: {item.city || "-"}</span>
+                             <span>User: {item.assigned_to}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2">CALL</a>

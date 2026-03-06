@@ -1,0 +1,449 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
+import { logActivity } from "@/lib/activityLogger";
+import html2canvas from "html2canvas";
+
+export default function DailySettlementPage() {
+  
+  // === 100% Accurate Bangladesh Time Helper ===
+  const getBDDateString = () => {
+      const date = new Date();
+      const formatter = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Dhaka', // একদম ফিক্সড বাংলাদেশ টাইমজোন
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+      });
+      const parts = formatter.formatToParts(date);
+      const day = parts.find(p => p.type === 'day')?.value;
+      const month = parts.find(p => p.type === 'month')?.value;
+      const year = parts.find(p => p.type === 'year')?.value;
+      return `${year}-${month}-${day}`; // YYYY-MM-DD
+  };
+
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[receipts, setReceipts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Tabs & History State
+  const [activeTab, setActiveTab] = useState<'Today' | 'History'>('Today');
+  const [historyLogs, setHistoryLogs] = useState<any[]>([]);
+  
+  const[settlementData, setSettlementData] = useState<any>(null);
+  const[viewingDate, setViewingDate] = useState<string>(""); 
+  
+  const [inputs, setInputs] = useState({
+      cash: "", dbbl: "", islami: "", brac: "", sonali: "", nagad: "", note: ""
+  });
+
+  // আজকের তারিখ (BD Time অনুযায়ী)
+  const todayDate = getBDDateString();
+  
+  // তারিখকে সুন্দর ফরমেটে (06 March 2026, Friday) দেখানোর ফাংশন
+  const getDisplayDate = (dateString: string) => {
+      // লোকাল টাইমজোনের সমস্যা এড়াতে T12:00:00Z যোগ করা হয়েছে
+      const dateObj = new Date(`${dateString}T12:00:00Z`);
+      return `${dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${dateObj.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}`;
+  };
+
+  const displayDate = getDisplayDate(todayDate);
+
+  // ... (এর নিচ থেকে আপনার আগের useEffect এবং বাকি সব ফাংশন হুবহু থাকবে) ...
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    setCurrentUser(user);
+    setViewingDate(todayDate);
+    fetchDataForDate(todayDate);
+  },[]);
+
+  const fetchDataForDate = async (targetDate: string) => {
+    setLoading(true);
+    const { data: dayReceipts } = await supabase.from('money_receipts').select('*').eq('date', targetDate).order('id', { ascending: false });
+    setReceipts(dayReceipts ||[]);
+
+    const { data: existing } = await supabase.from('daily_settlements').select('*').eq('settlement_date', targetDate).maybeSingle();
+    setSettlementData(existing || null);
+    setViewingDate(targetDate);
+    setLoading(false);
+  };
+
+  const fetchHistory = async () => {
+      setLoading(true);
+      const { data } = await supabase.from('daily_settlements').select('*').order('settlement_date', { ascending: false });
+      setHistoryLogs(data ||[]);
+      setActiveTab('History');
+      setLoading(false);
+  };
+
+  const sysTotals = {
+      total: receipts.reduce((sum, r) => sum + Number(r.amount), 0),
+      cash: receipts.filter(r => r.method === 'Cash').reduce((sum, r) => sum + Number(r.amount), 0),
+      dbbl: receipts.filter(r => r.method === 'Dutch Bangla Bank').reduce((sum, r) => sum + Number(r.amount), 0),
+      islami: receipts.filter(r => r.method === 'Islami Bank').reduce((sum, r) => sum + Number(r.amount), 0),
+      brac: receipts.filter(r => r.method === 'BRAC Bank').reduce((sum, r) => sum + Number(r.amount), 0),
+      sonali: receipts.filter(r => r.method === 'Sonali Bank').reduce((sum, r) => sum + Number(r.amount), 0),
+      nagad: receipts.filter(r => r.method === 'Nagad/Bkash').reduce((sum, r) => sum + Number(r.amount), 0),
+  };
+
+  // === Auto Grand Total for Input Form ===
+  const inputGrandTotal = (Number(inputs.cash) || 0) + (Number(inputs.dbbl) || 0) + (Number(inputs.islami) || 0) + (Number(inputs.brac) || 0) + (Number(inputs.sonali) || 0) + (Number(inputs.nagad) || 0);
+
+  const handleSettlementSubmit = async (e: any) => {
+    e.preventDefault();
+    if(receipts.length === 0) return alert("No collections found for today!");
+    setIsProcessing(true);
+
+    // === Voucher Range (Removing 'MR-' and joining by comma) ===
+    const vRange = receipts.length > 0 
+        ? receipts.map(r => r.voucher_no.replace('MR-', '')).join(', ') 
+        : 'N/A';
+
+    const { error } = await supabase.from('daily_settlements').insert([{
+        settlement_date: todayDate,
+        voucher_range: vRange,
+        total_collected: sysTotals.total,
+        cash_amount: Number(inputs.cash) || 0,
+        dbbl_amount: Number(inputs.dbbl) || 0,
+        islami_amount: Number(inputs.islami) || 0,
+        brac_amount: Number(inputs.brac) || 0,
+        sonali_amount: Number(inputs.sonali) || 0,
+        nagad_amount: Number(inputs.nagad) || 0,
+        note: inputs.note,
+        manager_name: currentUser.name,
+        manager_signature: currentUser.signature_url || null, 
+        status: 'Pending'
+    }]);
+
+    if (!error) {
+        await logActivity('ADD', 'Daily Settlement', `Submitted Ledger for ${displayDate}`);
+        fetchDataForDate(todayDate);
+    } else {
+        alert("Error saving settlement!");
+    }
+    setIsProcessing(false);
+  };
+
+  const handleVerify = async (action: 'Approve' | 'Reject') => {
+      setIsProcessing(true);
+      if (action === 'Approve') {
+          await supabase.from('daily_settlements').update({
+              status: 'Approved',
+              verified_by: currentUser.name,
+              admin_signature: currentUser.signature_url || null, 
+              admin_seal: currentUser.seal_url || null 
+          }).eq('id', settlementData.id);
+          await logActivity('UPDATE', 'Daily Settlement', `Approved Ledger for ${getDisplayDate(viewingDate)}`);
+      } else {
+          await supabase.from('daily_settlements').delete().eq('id', settlementData.id);
+          await logActivity('DELETE', 'Daily Settlement', `Rejected Ledger for ${getDisplayDate(viewingDate)}`);
+      }
+      fetchDataForDate(viewingDate);
+      setIsProcessing(false);
+  };
+
+  const handleDownloadPNG = async () => {
+    setIsProcessing(true);
+    try {
+        window.scrollTo(0, 0); 
+        await new Promise((resolve) => setTimeout(resolve, 500)); 
+
+        const element = document.getElementById("print-ledger-area");
+        if(element) {
+            const canvas = await html2canvas(element, { 
+                scale: 2, 
+                useCORS: true, 
+                allowTaint: true, 
+                backgroundColor: "#ffffff",
+                scrollY: -window.scrollY
+            });
+            const dataURL = canvas.toDataURL("image/png");
+            const link = document.createElement("a");
+            link.href = dataURL;
+            link.download = `Settlement_${viewingDate}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    } catch (err) {
+        console.error("PNG Error:", err);
+        alert("Failed to download image. The browser might be blocking cross-origin images.");
+    }
+    setIsProcessing(false);
+  };
+
+  if (loading) return <div className="p-10 text-center text-slate-400 font-bold animate-pulse">Loading Data...</div>;
+
+  return (
+    <div className="w-full pb-20 font-sans text-slate-800">
+      
+      {/* ==================== SCREEN HEADER & TABS ==================== */}
+      <div className="print:hidden">
+          <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+              <div>
+                  <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+                      <span className="text-3xl">🧾</span> Ledger & Settlement
+                  </h1>
+                  <p className="text-slate-500 font-bold mt-1 text-sm">
+                      {activeTab === 'Today' ? `Viewing: ${getDisplayDate(viewingDate)}` : "All Past Settlements"}
+                  </p>
+              </div>
+              
+              {/* Tab Buttons */}
+              <div className="flex bg-slate-100 p-1 rounded-xl">
+                  <button 
+                      onClick={() => { setActiveTab('Today'); fetchDataForDate(todayDate); }} 
+                      className={`px-6 py-2 rounded-lg font-bold text-sm transition ${activeTab === 'Today' && viewingDate === todayDate ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                      Today's Ledger
+                  </button>
+                  <button 
+                      onClick={fetchHistory} 
+                      className={`px-6 py-2 rounded-lg font-bold text-sm transition ${activeTab === 'History' ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                      History
+                  </button>
+              </div>
+          </div>
+      </div>
+
+      {/* ==================== HISTORY TAB VIEW ==================== */}
+      {activeTab === 'History' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print:hidden animate-in fade-in slide-in-from-bottom-4">
+              <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm whitespace-nowrap">
+                      <thead className="bg-slate-50 border-b border-slate-100 text-slate-500 uppercase text-[10px] font-black tracking-widest">
+                          <tr>
+                              <th className="px-6 py-4">Date</th>
+                              <th className="px-6 py-4">Manager</th>
+                              <th className="px-6 py-4 w-48">Voucher Range</th>
+                              <th className="px-6 py-4 text-right">Total Amount</th>
+                              <th className="px-6 py-4 text-center">Status</th>
+                              <th className="px-6 py-4 text-center">Action</th>
+                          </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                          {historyLogs.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-slate-400 font-bold">No history found.</td></tr> : null}
+                          {historyLogs.map(log => (
+                              <tr key={log.id} className="hover:bg-slate-50 transition">
+                                  <td className="px-6 py-4 font-bold text-slate-700">{getDisplayDate(log.settlement_date)}</td>
+                                  <td className="px-6 py-4 font-bold text-slate-600 uppercase text-xs">{log.manager_name}</td>
+                                  <td className="px-6 py-4 font-mono text-slate-500 text-[10px] leading-tight max-w-[200px] break-words whitespace-normal font-black">
+                                      {log.voucher_range || 'N/A'}
+                                  </td>
+                                  <td className="px-6 py-4 font-black text-right text-teal-600 text-base">{Number(log.total_collected).toLocaleString()} ৳</td>
+                                  <td className="px-6 py-4 text-center">
+                                      <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${log.status === 'Approved' ? 'bg-green-100 text-green-700' : log.status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                                          {log.status}
+                                      </span>
+                                  </td>
+                                  <td className="px-6 py-4 text-center">
+                                      <button 
+                                          onClick={() => { setActiveTab('Today'); fetchDataForDate(log.settlement_date); }} 
+                                          className="bg-slate-100 text-slate-600 hover:bg-slate-800 hover:text-white px-4 py-1.5 rounded-lg text-xs font-bold transition"
+                                      >
+                                          View Ledger
+                                      </button>
+                                  </td>
+                              </tr>
+                          ))}
+                      </tbody>
+                  </table>
+              </div>
+          </div>
+      )}
+
+      {/* ==================== TODAY / SINGLE LEDGER VIEW ==================== */}
+      {activeTab === 'Today' && (
+        <div className="animate-in fade-in">
+          
+          <div className="mb-6 flex justify-between items-center print:hidden">
+              {viewingDate !== todayDate && (
+                  <button onClick={() => fetchDataForDate(todayDate)} className="text-slate-500 font-bold text-sm flex items-center gap-1 hover:text-teal-600 transition">
+                      ⬅ Back to Today
+                  </button>
+              )}
+              {settlementData && (
+                  <button disabled={isProcessing} onClick={handleDownloadPNG} className="bg-teal-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg hover:bg-teal-700 transition flex items-center gap-2 ml-auto">
+                      {isProcessing ? "Downloading..." : "📥 Download PNG"}
+                  </button>
+              )}
+          </div>
+
+          {!settlementData ? (
+              /* ==================== SHAHIN'S INPUT FORM ==================== */
+              <div className="grid lg:grid-cols-2 gap-8 print:hidden">
+                  <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                      <h3 className="font-black text-slate-700 uppercase tracking-widest text-sm mb-4">System Calculated Totals</h3>
+                      <div className="space-y-3">
+                          <div className="flex justify-between p-3 bg-slate-50 rounded-lg"><span className="font-bold text-slate-500">Cash in Hand</span><span className="font-black">{sysTotals.cash.toLocaleString()} ৳</span></div>
+                          <div className="flex justify-between p-3 bg-slate-50 rounded-lg"><span className="font-bold text-slate-500">Dutch Bangla Bank</span><span className="font-black">{sysTotals.dbbl.toLocaleString()} ৳</span></div>
+                          <div className="flex justify-between p-3 bg-slate-50 rounded-lg"><span className="font-bold text-slate-500">Islami Bank</span><span className="font-black">{sysTotals.islami.toLocaleString()} ৳</span></div>
+                          <div className="flex justify-between p-3 bg-slate-50 rounded-lg"><span className="font-bold text-slate-500">BRAC Bank</span><span className="font-black">{sysTotals.brac.toLocaleString()} ৳</span></div>
+                          <div className="flex justify-between p-3 bg-slate-50 rounded-lg"><span className="font-bold text-slate-500">Sonali Bank</span><span className="font-black">{sysTotals.sonali.toLocaleString()} ৳</span></div>
+                          <div className="flex justify-between p-3 bg-slate-50 rounded-lg"><span className="font-bold text-slate-500">Nagad/Bkash</span><span className="font-black">{sysTotals.nagad.toLocaleString()} ৳</span></div>
+                          <div className="flex justify-between p-4 bg-slate-800 text-white rounded-lg mt-4"><span className="font-bold uppercase tracking-wider">Grand Total Expected</span><span className="font-black text-xl">{sysTotals.total.toLocaleString()} ৳</span></div>
+                      </div>
+                  </div>
+
+                  <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                      <h3 className="font-black text-slate-700 uppercase tracking-widest text-sm mb-4">End of Day Handover</h3>
+                      <form onSubmit={handleSettlementSubmit} className="space-y-3">
+                          <div className="grid grid-cols-2 gap-3">
+                              <div><label className="text-[10px] font-bold text-slate-400 uppercase">Cash Amount</label><input type="number" value={inputs.cash} onChange={e=>setInputs({...inputs, cash: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 font-bold outline-teal-500" /></div>
+                              <div><label className="text-[10px] font-bold text-slate-400 uppercase">Dutch Bangla Bank</label><input type="number" value={inputs.dbbl} onChange={e=>setInputs({...inputs, dbbl: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 font-bold outline-teal-500" /></div>
+                              <div><label className="text-[10px] font-bold text-slate-400 uppercase">Islami Bank</label><input type="number" value={inputs.islami} onChange={e=>setInputs({...inputs, islami: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 font-bold outline-teal-500" /></div>
+                              <div><label className="text-[10px] font-bold text-slate-400 uppercase">BRAC Bank</label><input type="number" value={inputs.brac} onChange={e=>setInputs({...inputs, brac: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 font-bold outline-teal-500" /></div>
+                              <div><label className="text-[10px] font-bold text-slate-400 uppercase">Sonali Bank</label><input type="number" value={inputs.sonali} onChange={e=>setInputs({...inputs, sonali: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 font-bold outline-teal-500" /></div>
+                              <div><label className="text-[10px] font-bold text-slate-400 uppercase">Nagad/Bkash</label><input type="number" value={inputs.nagad} onChange={e=>setInputs({...inputs, nagad: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 font-bold outline-teal-500" /></div>
+                          </div>
+
+                          <div className="flex justify-between items-center p-4 bg-teal-50 border border-teal-200 rounded-xl mt-2">
+                              <span className="font-bold text-teal-800 uppercase text-xs tracking-widest">Your Input Total</span>
+                              <span className="font-black text-teal-700 text-2xl">{inputGrandTotal.toLocaleString()} ৳</span>
+                          </div>
+                          {inputGrandTotal !== sysTotals.total && inputGrandTotal > 0 && (
+                              <p className="text-[10px] font-bold text-red-500 bg-red-50 p-2 rounded">⚠️ Alert: Your input total does not match the system total.</p>
+                          )}
+
+                          <div className="mt-2"><label className="text-[10px] font-bold text-slate-400 uppercase">Note / Remarks</label><textarea value={inputs.note} onChange={e=>setInputs({...inputs, note: e.target.value})} className="w-full border p-2 rounded-lg bg-slate-50 text-sm outline-teal-500" rows={2}></textarea></div>
+                          
+                          <button type="submit" disabled={isProcessing || receipts.length===0 || viewingDate !== todayDate} className="w-full bg-slate-800 text-white py-4 rounded-xl font-black shadow-lg hover:bg-black transition uppercase tracking-widest text-xs mt-4 disabled:opacity-50">
+                              Submit Ledger to Admin
+                          </button>
+                      </form>
+                  </div>
+              </div>
+          ) : (
+              /* ==================== VIEW / ADMIN PANEL & LEDGER SCREEN ==================== */
+              <div className="space-y-6">
+                  
+                  {currentUser?.role === 'Admin' && settlementData.status === 'Pending' && (
+                      <div className="bg-yellow-50 border border-yellow-200 p-5 rounded-2xl flex justify-between items-center shadow-sm print:hidden">
+                          <div>
+                              <h3 className="font-black text-yellow-800 flex items-center gap-2"><span className="animate-pulse">🔔</span> Pending Verification</h3>
+                              <p className="text-xs font-bold text-yellow-600 mt-1">Please verify the amounts below. Approving will permanently lock this ledger and stamp your seal.</p>
+                          </div>
+                          <div className="flex gap-3">
+                              <button disabled={isProcessing} onClick={() => handleVerify('Reject')} className="bg-red-100 text-red-600 hover:bg-red-500 hover:text-white px-5 py-2 rounded-xl font-bold transition">Reject & Unlock</button>
+                              <button disabled={isProcessing} onClick={() => handleVerify('Approve')} className="bg-green-600 text-white hover:bg-green-700 px-5 py-2 rounded-xl font-bold transition shadow-md">Approve & Stamp</button>
+                          </div>
+                      </div>
+                  )}
+
+                  {/* === PRINT AREA (Target for PNG) === */}
+                  <div id="print-ledger-area" className="bg-white p-10 md:p-14 rounded-2xl shadow-xl border border-slate-200 w-full max-w-5xl mx-auto relative overflow-hidden">
+                      
+                      {settlementData.status === 'Approved' && (
+                          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-green-500/10 font-black text-9xl uppercase -rotate-45 pointer-events-none whitespace-nowrap z-0">APPROVED</div>
+                      )}
+
+                      <div className="relative z-10">
+                          <div className="text-center border-b-2 border-black pb-4 mb-6">
+                              <h1 className="text-2xl md:text-4xl font-black uppercase tracking-widest text-slate-900">Al Islah International</h1>
+                              <p className="text-sm font-bold mt-1 tracking-widest text-slate-600">DAILY SETTLEMENT LEDGER</p>
+                          </div>
+
+                          <div className="flex justify-between items-end mb-8 text-slate-800">
+                              <div>
+                                  <p className="font-bold text-sm">Date: <span className="font-medium">{getDisplayDate(viewingDate)}</span></p>
+                                  <p className="font-bold text-sm mt-1">Status: <span className={`font-black uppercase ${settlementData.status === 'Approved' ? 'text-green-600' : 'text-yellow-600'}`}>{settlementData.status}</span></p>
+                              </div>
+                              <div className="text-right border-2 border-slate-800 p-3 bg-slate-50">
+                                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">System Total Collected</p>
+                                  <h2 className="text-2xl font-black text-slate-900">{Number(settlementData.total_collected).toLocaleString()} BDT</h2>
+                              </div>
+                          </div>
+
+                          <table className="w-full text-left text-xs md:text-sm mb-8 border-collapse border border-slate-300 text-slate-800">
+                              <thead className="bg-slate-100">
+                                  <tr>
+                                      <th className="border border-slate-300 px-3 py-2 font-black uppercase text-[10px] w-12 text-center">SL</th>
+                                      <th className="border border-slate-300 px-3 py-2 font-black uppercase text-[10px]">Voucher No</th>
+                                      <th className="border border-slate-300 px-3 py-2 font-black uppercase text-[10px]">Client Name</th>
+                                      <th className="border border-slate-300 px-3 py-2 font-black uppercase text-[10px] text-center">Method</th>
+                                      <th className="border border-slate-300 px-3 py-2 font-black uppercase text-[10px] text-right">Amount (BDT)</th>
+                                  </tr>
+                              </thead>
+                              <tbody>
+                                  {receipts.map((r, i) => (
+                                      <tr key={r.id}>
+                                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-500">{i + 1}</td>
+                                          <td className="border border-slate-300 px-3 py-2 font-mono font-bold">{r.voucher_no}</td>
+                                          <td className="border border-slate-300 px-3 py-2 uppercase font-bold">{r.passport_name}</td>
+                                          <td className="border border-slate-300 px-3 py-2 uppercase text-center text-slate-600 text-xs">{r.method}</td>
+                                          <td className="border border-slate-300 px-3 py-2 text-right font-black">{Number(r.amount).toLocaleString()}</td>
+                                      </tr>
+                                  ))}
+                              </tbody>
+                          </table>
+
+                          <div className="grid md:grid-cols-2 gap-8 mb-16 text-slate-800">
+                              <div className="border border-slate-300 p-4 rounded-xl bg-slate-50">
+                                  <h3 className="font-black border-b border-slate-300 pb-2 mb-3 uppercase text-[10px] tracking-widest text-slate-500">System Calculated (Expected)</h3>
+                                  <div className="space-y-1 text-sm">
+                                      <div className="flex justify-between"><span>Cash in Hand:</span><span className="font-bold">{sysTotals.cash.toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>DBBL:</span><span className="font-bold">{sysTotals.dbbl.toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>Islami Bank:</span><span className="font-bold">{sysTotals.islami.toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>BRAC Bank:</span><span className="font-bold">{sysTotals.brac.toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>Sonali Bank:</span><span className="font-bold">{sysTotals.sonali.toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>Nagad/Bkash:</span><span className="font-bold">{sysTotals.nagad.toLocaleString()}</span></div>
+                                  </div>
+                              </div>
+                              
+                              <div className="border-2 border-slate-800 p-4 rounded-xl bg-white shadow-sm relative">
+                                  <h3 className="font-black border-b border-slate-300 pb-2 mb-3 uppercase text-[10px] tracking-widest text-slate-500">Handed Over / Transferred</h3>
+                                  <div className="space-y-1 text-sm">
+                                      <div className="flex justify-between"><span>Cash in Hand:</span><span className="font-bold text-teal-700">{Number(settlementData.cash_amount).toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>DBBL:</span><span className="font-bold text-teal-700">{Number(settlementData.dbbl_amount).toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>Islami Bank:</span><span className="font-bold text-teal-700">{Number(settlementData.islami_amount).toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>BRAC Bank:</span><span className="font-bold text-teal-700">{Number(settlementData.brac_amount).toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>Sonali Bank:</span><span className="font-bold text-teal-700">{Number(settlementData.sonali_amount).toLocaleString()}</span></div>
+                                      <div className="flex justify-between"><span>Nagad/Bkash:</span><span className="font-bold text-teal-700">{Number(settlementData.nagad_amount).toLocaleString()}</span></div>
+                                  </div>
+                                  <div className="mt-3 text-[10px] font-bold text-slate-500 border-t border-slate-200 pt-2">Note: {settlementData.note || "N/A"}</div>
+                              </div>
+                          </div>
+
+                          <div className="flex justify-between items-end pt-10">
+                              <div className="text-center w-48 relative">
+                                  {settlementData.manager_signature && (
+                                      <img src={settlementData.manager_signature} crossOrigin="anonymous" alt="Manager Sign" className="absolute bottom-10 left-1/2 transform -translate-x-1/2 h-16 object-contain" />
+                                  )}
+                                  <div className="border-t-2 border-slate-800 pt-2 font-black text-xs uppercase text-slate-800">Prepared By</div>
+                                  <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase">{settlementData.manager_name}</div>
+                              </div>
+                              
+                              <div className="text-center w-48 relative">
+                                  {settlementData.status === 'Approved' ? (
+                                      <>
+                                          {settlementData.admin_seal && (
+                                              <img src={settlementData.admin_seal} crossOrigin="anonymous" alt="Office Seal" className="absolute bottom-8 -left-10 h-24 object-contain opacity-40 z-0" />
+                                          )}
+                                          {settlementData.admin_signature && (
+                                              <img src={settlementData.admin_signature} crossOrigin="anonymous" alt="Admin Sign" className="absolute bottom-10 left-1/2 transform -translate-x-1/2 h-16 object-contain z-10" />
+                                          )}
+                                          <div className="border-t-2 border-slate-800 pt-2 font-black text-xs uppercase text-slate-800 relative z-20">Verified By</div>
+                                          <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase">{settlementData.verified_by}</div>
+                                      </>
+                                  ) : (
+                                      <>
+                                          <div className="h-16"></div> 
+                                          <div className="border-t-2 border-slate-300 pt-2 font-black text-xs uppercase text-slate-400">Verified By</div>
+                                          <div className="text-[10px] font-bold text-slate-400 mt-1 uppercase">(Pending Verification)</div>
+                                      </>
+                                  )}
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

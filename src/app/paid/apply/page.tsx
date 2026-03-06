@@ -1,0 +1,247 @@
+"use client";
+
+import { useState, useTransition, memo } from "react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import * as fpixel from "@/lib/fpixel";
+import { createLeadWithStaffAssignment } from "@/app/actions";
+import Navbar from "@/components/Navbar";
+import { Loader2, CheckCircle } from "lucide-react";
+
+// Dynamic Imports
+const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
+
+// 1. Heavy Background Component Memoized (WhatsApp Color Theme)
+const BackgroundDecorations = memo(() => (
+  <div className="absolute top-0 left-0 w-full h-full pointer-events-none transform-gpu overflow-hidden">
+    <div className="absolute top-10 right-0 w-72 h-72 bg-[#25D366] rounded-full blur-3xl opacity-20 will-change-transform"></div>
+    <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#128C7E] rounded-full blur-3xl opacity-20 will-change-transform"></div>
+  </div>
+));
+BackgroundDecorations.displayName = "BackgroundDecorations";
+
+export default function LaosApplyPage() {
+  const router = useRouter();
+  const[isPending, startTransition] = useTransition();
+
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  // 2. Direct Submission Handler (No OTP)
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get("name") as string;
+    const mobile = formData.get("mobile") as string;
+    const city = formData.get("city") as string;
+
+    startTransition(async () => {
+      const cleanMobile = mobile.replace(/\D/g, "");
+      const phoneRegex = /^01[3-9][0-9]{8}$/;
+
+      // Validation
+      if (!phoneRegex.test(cleanMobile)) {
+        setErrorMsg("Please enter a valid 11-digit BD mobile number.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // ডুপ্লিকেট চেক (Duplicate Check)
+        const { data: existingLead, error: checkError } = await supabase
+            .from('leads')
+            .select('mobile')
+            .eq('mobile', cleanMobile)
+            .maybeSingle();
+
+        if (checkError) throw checkError;
+
+        if (existingLead) {
+            setErrorMsg("This number is already registered.");
+            setLoading(false);
+            return;
+        }
+
+        // Direct Lead Creation & Staff Assignment
+        const result = await createLeadWithStaffAssignment({
+          name: name,
+          mobile: cleanMobile,
+          city: city,
+          country: "Laos", // For Laos Page
+          trade: "Visa Application",
+          source: "paid_leads", // === NEW: Sent to Paid Leads Dashboard ===
+        });
+
+        if (!result.success) throw new Error(result.message);
+
+        // Pixel Event
+        setTimeout(() => {
+            if (typeof window !== "undefined" && (window as any).fbq) {
+                fpixel.event("Lead", { content_name: "Laos Application", status: "Submitted", currency: "BDT", value: 0 });
+            }
+        }, 0);
+
+        // === INSTANT WHATSAPP REDIRECT LOGIC ===
+        setIsSuccess(true); 
+        setLoading(false);
+
+        const assignedName = result.staffName || "Consultant";
+        let assignedPhone = result.staffPhone || "01964716016";
+
+        // Format phone number to start with 880
+        assignedPhone = assignedPhone.replace(/\D/g, "");
+        if (assignedPhone.startsWith("0")) assignedPhone = "88" + assignedPhone;
+        if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
+
+        // Create the Exact Message Template
+        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 নাম: ${name}\n📞 মোবাইল: ${cleanMobile}\n🏙️ জেলা: ${city}\nআমি লাওস যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
+
+        const encodedMsg = encodeURIComponent(msg);
+        const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;
+        
+        // Open WhatsApp instantly
+        window.location.href = waUrl;
+
+      } catch (error) {
+        console.error(error);
+        setErrorMsg("Submission failed. Please try again or check your connection.");
+        setLoading(false);
+      }
+    });
+  };
+
+  return (
+    <main className="min-h-screen bg-[#F0F2F5] font-sans relative flex flex-col justify-between">
+      <Navbar />
+
+      <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative flex-grow flex items-center justify-center">
+        <BackgroundDecorations />
+
+        <div className="w-full max-w-xl mx-auto relative z-10 px-2 md:px-0">
+          <div className="bg-white rounded-[2rem] shadow-2xl shadow-[#128C7E]/10 border border-white overflow-hidden transition-all duration-500">
+            
+            {!isSuccess ? (
+                // ================= FORM VIEW =================
+                <>
+                    <div className="bg-gradient-to-br from-[#075E54] to-[#128C7E] p-8 md:p-10 text-center relative overflow-hidden">
+                      <svg className="absolute -right-4 -bottom-4 w-32 h-32 text-white opacity-5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+                      </svg>
+                      
+                      <h1 className="text-2xl md:text-3xl font-black text-white mb-2 relative z-10">
+                        Apply & Connect
+                      </h1>
+                      <p className="text-emerald-100 text-sm font-medium relative z-10">
+                        আপনার তথ্য দিয়ে আমাদের WhatsApp-এ যুক্ত হোন
+                      </p>
+                    </div>
+
+                    <div className="p-6 md:p-10 bg-white">
+                      <form onSubmit={handleSubmit} className="space-y-5">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
+                            Full Name <span className="text-red-500 ml-0.5 text-sm">*</span>
+                          </label>
+                          <input
+                            required
+                            name="name"
+                            autoComplete="name"
+                            type="text"
+                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all placeholder-slate-400 text-slate-800 font-bold text-base"
+                            placeholder="e.g. Md. Rahim"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
+                            Mobile Number <span className="text-red-500 ml-0.5 text-sm">*</span>
+                          </label>
+                          <input
+                            required
+                            name="mobile"
+                            autoComplete="tel"
+                            inputMode="numeric"
+                            type="tel"
+                            maxLength={11}
+                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all font-mono font-bold tracking-wider text-base text-slate-800"
+                            placeholder="017XXXXXXXX"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
+                            City / District <span className="text-red-500 ml-0.5 text-sm">*</span>
+                          </label>
+                          <input
+                            required
+                            name="city"
+                            type="text"
+                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all placeholder-slate-400 text-slate-800 font-bold text-base"
+                            placeholder="e.g. Dhaka"
+                          />
+                        </div>
+                        
+                        {errorMsg && (
+                          <div className="p-4 bg-red-50 text-red-600 text-sm font-bold rounded-2xl border border-red-100 flex items-center gap-3">
+                              <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                              {errorMsg}
+                          </div>
+                        )}
+
+                        <div className="pt-4">
+                          <button
+                            disabled={loading || isPending}
+                            type="submit"
+                            className="w-full bg-[#25D366] text-white font-black py-4 md:py-5 rounded-2xl hover:bg-[#128C7E] transition-all shadow-xl shadow-[#25D366]/30 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base flex items-center justify-center gap-3 uppercase tracking-wide"
+                          >
+                            {loading || isPending ? (
+                                <>
+                                    <Loader2 className="animate-spin h-5 w-5" /> Connecting WhatsApp...
+                                </>
+                            ) : (
+                                <>
+                                    <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                    Submit & Connect WhatsApp
+                                </>
+                            )}
+                          </button>
+                        </div>
+                      </form>
+
+                      <div className="flex items-center justify-center gap-2 pt-6">
+                        <CheckCircle size={16} className="text-[#25D366]" />
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
+                          Fast & Secure Processing
+                        </p>
+                      </div>
+                    </div>
+                </>
+            ) : (
+                // ================= REDIRECTING SCREEN =================
+                <div className="p-12 text-center animate-in zoom-in duration-500 min-h-[400px] flex flex-col items-center justify-center bg-white">
+                    <div className="w-24 h-24 bg-[#25D366]/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">
+                        <Loader2 className="absolute inset-0 m-auto text-[#25D366] animate-spin" size={96} strokeWidth={1} />
+                        <svg className="w-12 h-12 fill-[#25D366] animate-pulse" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+                        </svg>
+                    </div>
+                    <h2 className="text-2xl font-black text-slate-800 mb-2">Connecting to WhatsApp...</h2>
+                    <p className="text-slate-500 font-medium">Please wait while we transfer you to our executive.</p>
+                </div>
+            )}
+          </div>
+          
+          <button onClick={() => router.push("/")} className="mt-8 mx-auto flex items-center gap-2 text-[#128C7E] hover:text-[#075E54] transition font-black text-xs uppercase tracking-widest">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg> Return Home
+          </button>
+        </div>
+      </section>
+      <Footer />
+    </main>
+  );
+}

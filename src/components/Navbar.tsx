@@ -4,14 +4,16 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect } from "react";
 import { usePathname } from 'next/navigation';
+import { supabase } from "@/lib/supabase"; // <-- ডাটাবেস থেকে নাম্বার আনার জন্য
 
 const Navbar = () => {
   // === স্টেটস ===
   const [isVisaOpen, setIsVisaOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileVisaOpen, setMobileVisaOpen] = useState(false);
+  const[mobileVisaOpen, setMobileVisaOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [staffPhones, setStaffPhones] = useState<string[]>([]); // স্টাফদের নাম্বারের লিস্ট
   const pathname = usePathname();
 
   // === স্ক্রল ডিটেকশন ===
@@ -19,13 +21,31 @@ const Navbar = () => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  },[]);
 
-  // === ইউজার লোড ===
+  // === ইউজার এবং স্টাফ নাম্বার লোড ===
   useEffect(() => {
     const storedUser = localStorage.getItem("currentUser");
     if (storedUser) setCurrentUser(JSON.parse(storedUser));
-  }, []);
+
+    // ডাটাবেস থেকে স্টাফদের ফোন নাম্বার আনা হচ্ছে
+    const fetchStaffPhones = async () => {
+        const { data } = await supabase
+            .from('staff_list')
+            .select('phone')
+            .not('phone', 'is', null) // যাদের নাম্বার আছে
+            .neq('phone', ''); 
+
+        if (data && data.length > 0) {
+            const phones = data.map(item => item.phone);
+            setStaffPhones(phones);
+        } else {
+            // যদি ডাটাবেস থেকে নাম্বার না পাওয়া যায় তবে ফলব্যাক (Fallback)
+            setStaffPhones(["01964716016", "01700000000"]); 
+        }
+    };
+    fetchStaffPhones();
+  },[]);
 
   // === রাউট চেইঞ্জ হলে মেনু বন্ধ হবে ===
   useEffect(() => {
@@ -33,13 +53,27 @@ const Navbar = () => {
     setIsVisaOpen(false);
   }, [pathname]);
 
-  const visaRegions = [
+  // === র‍্যান্ডম কল ফাংশন ===
+  const handleRandomCall = (e: any) => {
+      e.preventDefault();
+      if (staffPhones.length > 0) {
+          // র‍্যান্ডমলি একটি নাম্বার সিলেক্ট করা
+          const randomPhone = staffPhones[Math.floor(Math.random() * staffPhones.length)];
+          // ডায়ালার ওপেন করা
+          window.location.href = `tel:${randomPhone}`;
+      } else {
+          // যদি কোনো কারণে নাম্বার না থাকে
+          window.location.href = `tel:01964716016`;
+      }
+  };
+
+  const visaRegions =[
     {
       region: "Middle East",
       icon: "🏜️",
       bg: "bg-orange-50",
       text: "text-orange-600",
-      countries: [
+      countries:[
         { name: "Saudi Arabia", href: "/services/saudi-arabia" },
         { name: "Dubai (UAE)", href: "/services/dubai" },
         { name: "Qatar", href: "/services/qatar" },
@@ -53,7 +87,7 @@ const Navbar = () => {
       icon: "🌏",
       bg: "bg-blue-50",
       text: "text-blue-600",
-      countries: [
+      countries:[
         { name: "Malaysia", href: "/services/malaysia" },
         { name: "Singapore", href: "/services/singapore" },
         { name: "South Korea", href: "/services/south-korea" },
@@ -67,7 +101,7 @@ const Navbar = () => {
       icon: "🏰",
       bg: "bg-purple-50",
       text: "text-purple-600",
-      countries: [
+      countries:[
         { name: "Italy", href: "/services/italy" },
         { name: "Romania", href: "/services/romania" },
         { name: "Poland", href: "/services/poland" }
@@ -161,12 +195,10 @@ const Navbar = () => {
                     </div>
                 </Link>
             ) : (
-                <Link href="/management/login">
-                  <button className="bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95 flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                    <span>Login Portal</span>
-                  </button>
-                </Link>
+                <button onClick={handleRandomCall} className="bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95 flex items-center gap-2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                    <span>Call Now</span>
+                </button>
             )}
           </div>
 
@@ -250,15 +282,13 @@ const Navbar = () => {
                 </Link>
             </div>
 
-            {/* Mobile Login Button */}
+            {/* Mobile Call Now Button */}
             {!currentUser && (
                 <div className="pt-8 px-4">
-                    <Link href="/management/login">
-                        <button className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition flex items-center justify-center gap-2">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                            Login Portal
-                        </button>
-                    </Link>
+                    <button onClick={handleRandomCall} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition flex items-center justify-center gap-2">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                        Call Now
+                    </button>
                 </div>
             )}
           </div>

@@ -72,11 +72,13 @@ export async function createLeadWithStaffAssignment(data: {
 }) {
   try {
     let assignedUser = "admin";
+    let assignedName = "Al Islah Support";
+    let assignedPhone = "01964716016"; // ডিফল্ট বা এডমিন নাম্বার
 
-    // Fetch staff list
+    // === FIXED: Fetching Name and Phone along with Username ===
     const { data: staffList } = await supabase
       .from('staff_list')
-      .select('username')
+      .select('username, name, phone') // এখানে ফোন নাম্বার আনা হচ্ছে
       .eq('role', 'Staff');
 
     if (staffList && staffList.length > 0) {
@@ -87,7 +89,7 @@ export async function createLeadWithStaffAssignment(data: {
         .select('assigned_to')
         .gte('created_at', yesterday);
 
-      const leadsArray = recentLeads || [];
+      const leadsArray = recentLeads ||[];
       
       const staffCounts: Record<string, number> = {};
       leadsArray.forEach((lead: any) => {
@@ -101,6 +103,8 @@ export async function createLeadWithStaffAssignment(data: {
         const count = staffCounts[staff.username] || 0;
         if (count < 30) {
           assignedUser = staff.username;
+          assignedName = staff.name || staff.username;
+          assignedPhone = staff.phone || "01964716016"; // যদি ডাটাবেসে নাম্বার না থাকে, তাহলে ডিফল্ট নাম্বার
           break;
         }
       }
@@ -119,10 +123,16 @@ export async function createLeadWithStaffAssignment(data: {
 
     if (error) throw error;
 
-    return { success: true };
+    // === FIXED: Return actual data instead of undefined variable ===
+    return { 
+        success: true, 
+        message: "Lead created successfully",
+        staffName: assignedName,    
+        staffPhone: assignedPhone   
+    };
 
   } catch (error: any) {
-    console.error("Staff Assignment Error:", error);
-    return { success: false, message: error.message };
+    console.error("Lead insertion error:", error);
+    return { success: false, message: error.message || "Failed to create lead" };
   }
 }

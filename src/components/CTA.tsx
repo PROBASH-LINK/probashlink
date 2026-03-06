@@ -1,34 +1,64 @@
 "use client";
 
-const CTA = () => {
-  // === আপনার দেওয়া ২০টি নাম্বারের তালিকা (৮৮০ সহ) ===
-  const contactNumbers = [
-    "8801901883401", "8801901883402", "8801901883403",
-    "8801901883404", "8801901883405", "8801901883406", "8801901883407",
-    "8801901883408", "8801901883409", "8801901883410", "8801901883411",
-    "8801901883412", "8801901883413", "8801901883414", "8801901883415",
-    "8801901883416", "8801901883417", "8801901883418", "8801901883419"
-  ];
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase"; // ডাটাবেস ইম্পোর্ট
 
-  // ১. ডাইনামিক কল ফাংশন (ফিক্সড)
+const CTA = () => {
+  const [staffPhones, setStaffPhones] = useState<string[]>([]);
+
+  // === ডাটাবেস থেকে স্টাফদের নাম্বার ফেচ করা ===
+  useEffect(() => {
+    const fetchStaffPhones = async () => {
+        const { data } = await supabase
+            .from('staff_list')
+            .select('phone')
+            .not('phone', 'is', null) // যাদের নাম্বার আছে শুধু তাদেরটাই আনবে
+            .neq('phone', ''); 
+
+        if (data && data.length > 0) {
+            const phones = data.map(item => item.phone);
+            setStaffPhones(phones);
+        }
+    };
+    fetchStaffPhones();
+  },[]);
+
+  // ১. ডাইনামিক কল ফাংশন (Database Data)
   const handleBookCall = () => {
     try {
-      const randomIndex = Math.floor(Math.random() * contactNumbers.length);
-      const selectedNumber = contactNumbers[randomIndex];
-      // সরাসরি উইন্ডো লোকেশন চেঞ্জ করে কল ডায়াল করা
+      let selectedNumber = "8801964716016"; // ডিফল্ট অফিস নাম্বার
+
+      if (staffPhones.length > 0) {
+          const randomIndex = Math.floor(Math.random() * staffPhones.length);
+          let rawPhone = staffPhones[randomIndex].replace(/\D/g, ""); 
+          if (rawPhone.startsWith("0")) rawPhone = "88" + rawPhone;
+          if (!rawPhone.startsWith("880")) rawPhone = "880" + rawPhone;
+          selectedNumber = rawPhone;
+      }
+
       window.location.href = `tel:+${selectedNumber}`;
     } catch (error) {
       console.error("Call failed:", error);
     }
   };
 
-  // ২. ডাইনামিক WhatsApp ফাংশন (ফিক্সড)
+  // ২. ডাইনামিক WhatsApp ফাংশন (Database Data)
   const handleWhatsAppChat = () => {
     try {
-      const randomIndex = Math.floor(Math.random() * contactNumbers.length);
-      const selectedNumber = contactNumbers[randomIndex];
-      const message = encodeURIComponent("Hello, I want to know about your Visa & Manpower services.");
-      // নতুন ট্যাবে হোয়াটসঅ্যাপ ওপেন করা
+      let selectedNumber = "09647160160"; // ডিফল্ট অফিস নাম্বার
+
+      if (staffPhones.length > 0) {
+          const randomIndex = Math.floor(Math.random() * staffPhones.length);
+          let rawPhone = staffPhones[randomIndex].replace(/\D/g, ""); 
+          if (rawPhone.startsWith("0")) rawPhone = "88" + rawPhone;
+          if (!rawPhone.startsWith("880")) rawPhone = "880" + rawPhone;
+          selectedNumber = rawPhone;
+      }
+
+      const message = encodeURIComponent(
+        "আসসালামু আলাইকুম।\nআমি আপনাদের ওয়েবসাইট ভিজিট করে অত্যন্ত মুগ্ধ। আপনাদের মাধ্যমে বিদেশে যাওয়ার প্রসেসিং সম্পর্কে আমি কিছু বিস্তারিত তথ্য জানতে চাচ্ছি।\nদয়া করে আমাকে একটু সময় দিলে উপকৃত হতাম। ধন্যবাদ।"
+      );
+      
       window.open(`https://wa.me/${selectedNumber}?text=${message}`, '_blank');
     } catch (error) {
       console.error("WhatsApp failed:", error);

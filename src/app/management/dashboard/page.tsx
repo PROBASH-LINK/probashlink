@@ -8,7 +8,11 @@ import { supabase } from "@/lib/supabase";
 export default function AdminDashboard() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
+  
+  // === 📢 Notice Board State ===
+  const[activeNotices, setActiveNotices] = useState<any[]>([]);
+
   const [counts, setCounts] = useState({
     registered: 0, interviewed: 0, medicalDone: 0, visaAdvise: 0,
     submittedSev: 0, sevReceived: 0, submittedPermission: 0, immigrationClearance: 0,
@@ -23,6 +27,15 @@ export default function AdminDashboard() {
     if (hour < 18) return "Good Afternoon";
     return "Good Evening";
   };
+
+  // === 📢 Notice Fetching Effect ===
+  useEffect(() => {
+    const fetchNotices = async () => {
+        const { data } = await supabase.from('notices').select('*').order('id', { ascending: false });
+        if (data && data.length > 0) setActiveNotices(data);
+    };
+    fetchNotices();
+  },[]);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -49,8 +62,8 @@ export default function AdminDashboard() {
             .filter(isStaff ? "staff_ref" : "id", isStaff ? "eq" : "neq", isStaff ? user.name : 0)
         ]);
 
-        const passports = passportsRes.data || [];
-        const interviews = interviewsRes.data || [];
+        const passports = passportsRes.data ||[];
+        const interviews = interviewsRes.data ||[];
 
         // === ব্রাউজারে দ্রুত গণনা (Counting) ===
         const c = { ...counts, registered: passports.length, interviewed: interviews.length };
@@ -85,10 +98,10 @@ export default function AdminDashboard() {
   }, [router]);
 
   // আপনার অরিজিনাল গ্রুপ কনফিগারেশন
-  const statGroups = [
+  const statGroups =[
     {
         title: "Initial Processing",
-        items: [
+        items:[
             { title: "Registered", count: counts.registered, color: "text-blue-600", bg: "bg-blue-50/50", border: "border-blue-100", icon: "📋", link: "/management/dashboard/passports" },
             { title: "Interviewed", count: counts.interviewed, color: "text-purple-600", bg: "bg-purple-50/50", border: "border-purple-100", icon: "🗣️", link: "/management/dashboard/interview" },
             { title: "Medical FIT", count: counts.medicalDone, color: "text-green-600", bg: "bg-green-50/50", border: "border-green-100", icon: "🏥" },
@@ -97,7 +110,7 @@ export default function AdminDashboard() {
     },
     {
         title: "Visa & Embassies",
-        items: [
+        items:[
             { title: "Biometric", count: counts.biometric, color: "text-orange-600", bg: "bg-orange-50/50", border: "border-orange-100", icon: "☝️" },
             { title: "Mofa Attest", count: counts.mofa, color: "text-teal-600", bg: "bg-teal-50/50", border: "border-teal-100", icon: "📜" },
             { title: "Visa Stamping", count: counts.visaStamping, color: "text-emerald-600", bg: "bg-emerald-50/50", border: "border-emerald-100", icon: "✅" },
@@ -106,7 +119,7 @@ export default function AdminDashboard() {
     },
     {
         title: "Manpower & Govt.",
-        items: [
+        items:[
             { title: "Work Permit", count: counts.workPermit, color: "text-rose-600", bg: "bg-rose-50/50", border: "border-rose-100", icon: "📝" },
             { title: "BMET Permission", count: counts.submittedPermission, color: "text-slate-600", bg: "bg-slate-50/50", border: "border-slate-100", icon: "📁" },
             { title: "Manpower Card", count: counts.manpowerCard, color: "text-lime-600", bg: "bg-lime-50/50", border: "border-lime-100", icon: "🪪" },
@@ -115,7 +128,7 @@ export default function AdminDashboard() {
     },
     {
         title: "Flight & Accounts",
-        items: [
+        items:[
             { title: "Flight Schedule", count: counts.flightScheduled, color: "text-sky-600", bg: "bg-sky-50/50", border: "border-sky-100", icon: "🗓️" },
             { title: "Ticket Issued", count: counts.ticket, color: "text-fuchsia-600", bg: "bg-fuchsia-50/50", border: "border-fuchsia-100", icon: "🎟️" },
             { title: "Flight Confirmed", count: counts.flightConfirmed, color: "text-orange-700", bg: "bg-orange-100", border: "border-orange-200", icon: "✈️" },
@@ -126,6 +139,34 @@ export default function AdminDashboard() {
 
   return (
     <div className="w-full pb-20">
+      
+     {/* === 📢 Urgent Notice Board (Marquee Scrolling) === */}
+      {activeNotices.length > 0 && (
+        <div className="mb-6 animate-in slide-in-from-top-4 duration-500">
+            <div className="bg-red-50 border-y border-red-200 shadow-sm flex items-center overflow-hidden h-12">
+                {/* Static Icon Part (Left Side) */}
+                <div className="bg-red-600 text-white font-black text-xs md:text-sm uppercase tracking-widest px-4 py-3 flex items-center gap-2 z-10 shrink-0 h-full shadow-[4px_0_10px_rgba(0,0,0,0.1)] relative">
+                    <span className="animate-pulse text-lg">📢</span> 
+                    <span className="hidden md:inline">NOTICE</span>
+                </div>
+                
+                {/* Scrolling Text Part */}
+                <div className="flex-1 overflow-hidden relative h-full flex items-center">
+                    {/* pl-[100%] সরিয়ে ফেলা হয়েছে, যাতে সাথে সাথে দেখায় */}
+                    <div className="animate-marquee w-full">
+                        {activeNotices.map((notice, index) => (
+                            <span key={notice.id} className="inline-flex items-center text-red-600 text-sm md:text-base mx-8 cursor-default">
+                                <span className="font-black text-red-700 underline underline-offset-4 mr-2">{notice.title}:</span> 
+                                <span className="font-bold text-red-600">{notice.message}</span>
+                                {index !== activeNotices.length - 1 && <span className="mx-8 text-red-300 text-lg">✦</span>}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+      )}
+
       {/* Header Section (Design Intact) */}
       <div className="mb-8 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -mr-20 -mt-20"></div>

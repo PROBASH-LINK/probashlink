@@ -114,31 +114,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </Link>
                 </div>
             </details>
-
-            {/* === NEW: Post-KSA Module (Restricted) === */}
-            {/* Condition: Role is Admin OR Username is Raju, Shahin, or Naz25 */}
-            {(currentUser.role === "Admin" || ["Raju", "Shahin", "Naz25"].includes(currentUser.username)) && (
-                <details className="group/post-ksa" open={isActiveGroup('/management/dashboard/post-ksa')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/post-ksa') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">🛬</span> Post-KSA</span>
-                        <span className="text-xs transition-transform group-open/post-ksa:rotate-180 text-gray-400">▼</span>
-                    </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/post-ksa/after-ksa" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/after-ksa') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                After KSA
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/post-ksa/passport-return" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/passport-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Passport Return
-                            </div>
-                        </Link>
-                    </div>
-                </details>
-            )}
-            {/* === END NEW MODULE === */}
-
             {currentUser.role !== "HR" && (
                 <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -146,50 +121,118 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <span className="text-xs transition-transform group-open/lead:rotate-180 text-gray-400">▼</span>
                     </summary>
                     <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/leads/fb" onClick={closeSidebar}>
+                        <Link href="/management/dashboard/leads/paid" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/fb') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                KSA Leads
+                                Paid Leads
                             </div>
                         </Link>
-                        <Link href="/management/dashboard/leads/laos" onClick={closeSidebar}>
+                        <Link href="/management/dashboard/leads/organic" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/laos') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Laos Leads
+                                Organic Leads
                             </div>
                         </Link>
                         <Link href="/management/dashboard/leads/web" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/web') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Web Inquiries
+                                Web Leads
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+            )} 
+            <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
+             {/* === NEW: Issue Settlement Module (Restricted) === */}
+            {/* Condition: Role is Admin OR Username is Raju, Shahin, or Naz25 */}
+            {(currentUser.role === "Admin" ||["Raju", "Shahin", "Naz25"].includes(currentUser.username)) && (
+                <details className="group/settlement" open={isActiveGroup('/management/dashboard/settlement')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/post-ksa') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🤝</span> Issue Settlement</span>
+                        <span className="text-xs transition-transform group-open/post-ksa:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/settlement/free-visa" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/after-ksa') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Free Visa
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/after-ksa') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Money Return
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/passport-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Passport Return
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+            )}
+            {/* === END NEW MODULE === */}           
+            {/* Accounts & Finance (আপডেট করা ড্রপডাউন মেনু) */}
+            {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
+                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">💰</span> Accounts</span>
+                        <span className="text-xs transition-transform group-open/finance:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/money-receipt') ? 'border-green-500 text-green-700 bg-green-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-green-600 hover:border-green-300'}`}>
+                                Money Receipts
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/daily-settlement" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/daily-settlement') ? 'border-green-500 text-green-700 bg-green-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-green-600 hover:border-green-300'}`}>
+                                Daily Settlement
                             </div>
                         </Link>
                     </div>
                 </details>
             )}
 
-            {/* Money Receipt */}
-            {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
-                <>
-                  <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
-                  <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>
-                    <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition group ${isActive('/management/dashboard/money-receipt') ? 'bg-green-600 text-white shadow-lg shadow-green-200' : 'text-gray-600 hover:bg-green-50 hover:text-green-700'}`}>
-                      <span className="text-xl group-hover:scale-110 transition-transform">💰</span> Money Receipt
-                    </div>
-                  </Link>
-                </>
-            )}
-
             {currentUser.role === "Admin" && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
-                <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
-                    <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition group ${isActive('/management/dashboard/staff-list') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
-                    <span className="text-xl">👥</span> Staff Management
+                
+                {/* === Notice & Activity Dropdown === */}
+                <details className="group/notices" open={isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🔔</span> Notice & Activity</span>
+                        <span className="text-xs transition-transform group-open/notices:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/notices" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/notices') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                Manage Notices
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/reports" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/reports') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                Activity Reports
+                            </div>
+                        </Link>
                     </div>
-                </Link>
-                <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
-                    <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition group ${isActive('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
-                    <span className="text-xl">📂</span> Work Categories
+                </details>
+
+                {/* === Staff & Work Dropdown === */}
+                <details className="group/staff" open={isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/work-categories')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">⚙️</span> Staff & Work</span>
+                        <span className="text-xs transition-transform group-open/staff:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/staff-list') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                Staff Management
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/work-categories') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                Work Categories
+                            </div>
+                        </Link>
                     </div>
-                </Link>
+                </details>
                 </>
             )}
         </nav>

@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import PrintReceipt from "./PrintReceipt"; // আমরা যে নতুন ফাইলটি বানালাম সেটি ইম্পোর্ট করা হলো
+import PrintReceipt from "./PrintReceipt";
+import { logActivity } from "@/lib/activityLogger";
 
 const ITEMS_PER_PAGE = 20;
 const PRIMARY_COLOR_CLASS = "bg-[oklch(0.63_0.19_147.2)]";
@@ -12,27 +13,31 @@ const TEXT_COLOR_MAIN = "text-[oklch(0.63_0.19_147.2)]";
 export default function MoneyReceiptPage() {
   const router = useRouter();
   
-  const[isAuthorized, setIsAuthorized] = useState(false);
+  const[currentUser, setCurrentUser] = useState<any>(null);
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [userRole, setUserRole] = useState("");
-  const[receipts, setReceipts] = useState<any[]>([]);
+  const [receipts, setReceipts] = useState<any[]>([]);
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Modals state
+  // === NEW: Ledger Lock State ===
+  const [isLedgerClosed, setIsLedgerClosed] = useState(false);
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const[previewAttachment, setPreviewAttachment] = useState<string | null>(null);
   const [printReceipt, setPrintReceipt] = useState<any>(null);
 
   const [listSearchTerm, setListSearchTerm] = useState(""); 
-  const[clientSearchTerm, setClientSearchTerm] = useState(""); 
-  const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
+  const [clientSearchTerm, setClientSearchTerm] = useState(""); 
+  const[filteredPassports, setFilteredPassports] = useState<any[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const[selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
-  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
+  const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
+  const[uploadedFile, setUploadedFile] = useState<string | null>(null);
   
-  // === Form Data Updated with Gross, Charge, and TrxID ===
+  const todayDate = new Date().toISOString().split('T')[0];
+
   const [formData, setFormData] = useState({ 
-      date: new Date().toISOString().split('T')[0], 
+      date: todayDate, 
       paymentMethod: "Cash", 
       grossAmount: "", 
       chargeAmount: "",
@@ -43,7 +48,6 @@ export default function MoneyReceiptPage() {
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
 
-  // Auth Check
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
     if (!session) {
@@ -51,18 +55,30 @@ export default function MoneyReceiptPage() {
       return;
     }
     const user = JSON.parse(session);
+    setCurrentUser(user);
     setUserRole(user.role);
 
     if (user.username === "AC-Minhaj-402" || user.username === "Shahin" || user.role === "Admin") {
         setIsAuthorized(true);
         fetchPassportSearchList(); 
+        checkLedgerStatus(); // === NEW: Check if locked
     } else {
         router.push("/management/dashboard");
     }
   }, [router]);
 
+  // === NEW: Check Ledger Lock ===
+  const checkLedgerStatus = async () => {
+      const { data } = await supabase.from('daily_settlements').select('status').eq('settlement_date', todayDate).maybeSingle();
+      if (data && (data.status === 'Pending' || data.status === 'Approved')) {
+          setIsLedgerClosed(true);
+      } else {
+          setIsLedgerClosed(false);
+      }
+  };
+
   const fetchPassportSearchList = async () => {
-    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid, due, staff');
+    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid, staff');
     setPassports(data ||[]);
   };
 
@@ -84,11 +100,11 @@ export default function MoneyReceiptPage() {
       setTotalCount(count || 0);
     }
     setLoading(false);
-  },[page, listSearchTerm]);
+  }, [page, listSearchTerm]);
 
   useEffect(() => {
     if (isAuthorized) fetchReceiptData();
-  },[fetchReceiptData, isAuthorized]);
+  }, [fetchReceiptData, isAuthorized]);
 
   const handleClientSearch = (e: any) => {
     const term = e.target.value.toLowerCase(); 
@@ -152,21 +168,25 @@ export default function MoneyReceiptPage() {
     return `MR-${nextId}`;
   };
 
-  // === Submit Handler with Duplicate Check & Charge Logic ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     if (!selectedPassportInfo) return;
 
+    // === NEW: Extra safety block ===
+    if(formData.date === todayDate && isLedgerClosed) {
+        alert("আজকের লেজার ইতিমধ্যে ক্লোজ করা হয়েছে! এডমিন রিজেক্ট না করা পর্যন্ত নতুন রিসিট কাটা যাবে না।");
+        return;
+    }
+
     const grossAmount = parseFloat(formData.grossAmount) || 0;
     const chargeAmount = parseFloat(formData.chargeAmount) || 0;
-    const netAmount = grossAmount - chargeAmount; // Net Received
+    const netAmount = grossAmount - chargeAmount;
 
     if (netAmount <= 0) {
         alert("Net amount must be greater than 0");
         return;
     }
 
-    // Duplicate Check Logic
     if (formData.paymentMethod !== "Cash" && formData.transactionId) {
         const { data: existingTrx } = await supabase
             .from('money_receipts')
@@ -175,7 +195,7 @@ export default function MoneyReceiptPage() {
             .maybeSingle();
         
         if (existingTrx) {
-            alert(`এলার্ট! এই স্লিপ/TrxID টি আগে একবার ব্যবহার করা হয়েছে (Voucher: ${existingTrx.voucher_no} এ)। ডুপ্লিকেট পেমেন্ট নেওয়া যাবে না!`);
+            alert(`এলার্ট! এই স্লিপ/TrxID টি আগে একবার ব্যবহার করা হয়েছে (Voucher: ${existingTrx.voucher_no} এ)।`);
             return; 
         }
     } else if (formData.paymentMethod !== "Cash" && !formData.transactionId) {
@@ -201,15 +221,16 @@ export default function MoneyReceiptPage() {
     }]);
 
     if (!rError) {
-        // Passport list due/paid update
         const newPaidTotal = parseFloat(selectedPassportInfo.paid || "0") + netAmount;
         const newDueTotal = parseFloat(selectedPassportInfo.amount || "0") - newPaidTotal;
         await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
         
+        await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} (Amount: ${netAmount} ৳)`);
+
         fetchReceiptData();
         fetchPassportSearchList();
         setIsModalOpen(false);
-        setFormData({ date: new Date().toISOString().split('T')[0], paymentMethod: "Cash", grossAmount: "", chargeAmount: "", transactionId: "", note: "" });
+        setFormData({ date: todayDate, paymentMethod: "Cash", grossAmount: "", chargeAmount: "", transactionId: "", note: "" });
         setClientSearchTerm(""); setSelectedPassportInfo(null); setUploadedFile(null);
     } else {
         alert("Error saving receipt.");
@@ -217,7 +238,12 @@ export default function MoneyReceiptPage() {
   };
 
   const handleDeleteReceipt = async (receipt: any) => {
-    if(!window.confirm(`Are you sure you want to delete Voucher ${receipt.voucher_no}? This will adjust the client's balance.`)) return;
+    if(receipt.date === todayDate && isLedgerClosed) {
+         alert("আজকের লেজার ক্লোজ করা হয়েছে! ডিলিট করতে হলে এডমিনকে লেজার Reject করতে হবে।");
+         return;
+    }
+
+    if(!window.confirm(`Are you sure you want to delete Voucher ${receipt.voucher_no}?`)) return;
 
     const { data: currentPassport } = await supabase.from('passport_list').select('amount, paid').eq('id', receipt.passport_id).single();
 
@@ -230,6 +256,7 @@ export default function MoneyReceiptPage() {
     const { error } = await supabase.from('money_receipts').delete().eq('id', receipt.id);
 
     if(!error) {
+        await logActivity('DELETE', 'Money Receipt', `Deleted Receipt ${receipt.voucher_no} of ${receipt.passport_name} (Amount: ${receipt.amount} ৳)`);
         setPrintReceipt(null);
         fetchReceiptData();
         fetchPassportSearchList();
@@ -257,17 +284,25 @@ export default function MoneyReceiptPage() {
                     className="flex-1 md:w-64 bg-slate-100 border-none rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-teal-500 transition-all outline-none font-medium"
                     onChange={(e) => {setListSearchTerm(e.target.value); setPage(0);}}
                 />
-                <button 
-                    onClick={() => setIsModalOpen(true)}
-                    className={`${PRIMARY_COLOR_CLASS} text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg hover:opacity-90 active:scale-95 transition-all`}
-                >
-                    + New Payment
-                </button>
+                
+                {/* === NEW: Replace Button based on Ledger Lock === */}
+                {isLedgerClosed ? (
+                    <div className="bg-red-50 text-red-600 border border-red-200 px-5 py-2 rounded-xl text-sm font-bold shadow-sm flex items-center gap-2 cursor-not-allowed">
+                        🔒 Ledger Closed Today
+                    </div>
+                ) : (
+                    <button 
+                        onClick={() => setIsModalOpen(true)}
+                        className={`${PRIMARY_COLOR_CLASS} text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg hover:opacity-90 active:scale-95 transition-all`}
+                    >
+                        + New Payment
+                    </button>
+                )}
             </div>
         </div>
       </div>
 
-      {/* List Container */}
+      {/* List Container (Unchanged) */}
       <div className="max-w-6xl mx-auto px-4 mt-6 print:hidden">
         {loading ? (
             <div className="text-center py-20 text-slate-400 animate-pulse font-bold uppercase text-xs tracking-widest">Synchronizing Data...</div>
@@ -302,7 +337,7 @@ export default function MoneyReceiptPage() {
                                         <p className="text-[10px] font-black text-slate-400 uppercase">{item.method}</p>
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <span className="text-base font-black text-slate-900">{item.amount?.toLocaleString()} ৳</span>
+                                        <span className="text-base font-black text-slate-900">{item.amount.toLocaleString()} ৳</span>
                                         {item.charge_amount > 0 && (
                                             <p className="text-[10px] text-red-500 font-bold mt-0.5">Charge: -{item.charge_amount} ৳</p>
                                         )}
@@ -316,6 +351,7 @@ export default function MoneyReceiptPage() {
                                                     <button onClick={() => handleDownloadAttachment(item.attachment, item.voucher_no)} title="Download Attachment" className="p-2 hover:bg-slate-100 rounded-full text-teal-600 transition-all">📥</button>
                                                 </>
                                             ) : <span className="w-16"></span>}
+                                            
                                             {userRole === 'Admin' && (
                                                 <button onClick={() => handleDeleteReceipt(item)} title="Delete Receipt" className="p-2 hover:bg-red-50 rounded-full text-red-500 transition-all">🗑️</button>
                                             )}
@@ -347,7 +383,7 @@ export default function MoneyReceiptPage() {
                                     {item.transaction_id && <span className="text-[9px] text-slate-400 mt-1 block">TxID: {item.transaction_id}</span>}
                                 </div>
                                 <div className="text-right">
-                                    <span className="text-lg font-black text-slate-900 block">{item.amount?.toLocaleString()} ৳</span>
+                                    <span className="text-lg font-black text-slate-900 block">{item.amount.toLocaleString()} ৳</span>
                                     {item.charge_amount > 0 && <span className="text-[9px] text-red-500 font-bold block">Charge: -{item.charge_amount} ৳</span>}
                                 </div>
                             </div>
@@ -359,6 +395,7 @@ export default function MoneyReceiptPage() {
                                         <button onClick={() => handleDownloadAttachment(item.attachment, item.voucher_no)} className="p-2 bg-slate-50 rounded text-center text-sm">📥</button>
                                     </>
                                 ) : <div className="col-span-2"></div>}
+                                
                                 {userRole === 'Admin' && (
                                     <button onClick={() => handleDeleteReceipt(item)} className="p-2 bg-red-50 text-red-500 rounded text-center text-sm">🗑️</button>
                                 )}
@@ -366,23 +403,6 @@ export default function MoneyReceiptPage() {
                         </div>
                     )})}
                 </div>
-
-                {/* === Pagination Controls === */}
-                {totalCount > ITEMS_PER_PAGE && (
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center shadow-sm">
-                        <p className="text-xs font-bold text-slate-500">
-                            Showing {page * ITEMS_PER_PAGE + 1} to {Math.min((page + 1) * ITEMS_PER_PAGE, totalCount)} of {totalCount}
-                        </p>
-                        <div className="flex gap-2">
-                            <button onClick={() => setPage(p => p - 1)} disabled={page === 0} className="px-4 py-2 bg-slate-100 rounded-lg text-xs font-bold text-slate-600 disabled:opacity-50 hover:bg-slate-200 transition">
-                                Previous
-                            </button>
-                            <button onClick={() => setPage(p => p + 1)} disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} className="px-4 py-2 bg-slate-100 rounded-lg text-xs font-bold text-slate-600 disabled:opacity-50 hover:bg-slate-200 transition">
-                                Next
-                            </button>
-                        </div>
-                    </div>
-                )}
             </div>
         )}
       </div>
@@ -392,7 +412,6 @@ export default function MoneyReceiptPage() {
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm print:hidden" onClick={() => setPreviewAttachment(null)}>
             <div className="bg-white p-2 rounded-xl max-w-4xl max-h-[90vh] overflow-auto relative">
                 <button onClick={() => setPreviewAttachment(null)} className="absolute top-2 right-2 bg-red-500 text-white w-8 h-8 rounded-full font-bold shadow-lg z-10">✕</button>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={previewAttachment} alt="Attachment" className="max-w-full h-auto rounded-lg" />
             </div>
         </div>
@@ -425,14 +444,6 @@ export default function MoneyReceiptPage() {
                             </div>
                         )}
                     </div>
-                    
-                    {selectedPassportInfo && (
-                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-xl text-xs flex justify-between items-center">
-                            <span className="text-slate-600">Current Due:</span>
-                            <span className="text-red-600 font-black text-sm">{selectedPassportInfo.due} BDT</span>
-                        </div>
-                    )}
-
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                              <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Date</label>
@@ -440,26 +451,22 @@ export default function MoneyReceiptPage() {
                         </div>
                         <div>
                             <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Method</label>
-                            <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800 outline-none focus:ring-2 focus:ring-teal-500">
+                            <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800">
                                 <option>Cash</option>
                                 <option>Dutch Bangla Bank</option>
                                 <option>Islami Bank</option>
-                                <option>BRAC Bank</option>      {/* নতুন যোগ করা হলো */}
-                                <option>Sonali Bank</option>    {/* নতুন যোগ করা হলো */}
-                                <option>Nagad/Bkash/Rocket</option>
+                                <option>BRAC Bank</option>
+                                <option>Sonali Bank</option>
+                                <option>Nagad/Bkash</option>
                             </select>
                         </div>
                     </div>
-
                     {formData.paymentMethod !== "Cash" && (
                         <div>
-                            <label className="text-xs font-black text-slate-400 uppercase mb-2 block flex items-center gap-1">
-                                Transaction ID / Slip No <span className="text-red-500">*</span>
-                            </label>
+                            <label className="text-xs font-black text-slate-400 uppercase mb-2 block flex items-center gap-1">Transaction ID / Slip No <span className="text-red-500">*</span></label>
                             <input type="text" required placeholder="e.g. TXN987654321" value={formData.transactionId} onChange={(e) => setFormData({...formData, transactionId: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
                         </div>
                     )}
-
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                         <div className="grid grid-cols-2 gap-4 items-center">
                             <label className="text-xs font-black text-slate-500 uppercase">Gross Amount (Sent)</label>
@@ -476,26 +483,21 @@ export default function MoneyReceiptPage() {
                             </div>
                         </div>
                     </div>
-
                     <div>
                         <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Note / Remarks</label>
                         <textarea placeholder="Write a note..." value={formData.note} onChange={(e) => setFormData({...formData, note: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-700 h-20 outline-none focus:ring-2 focus:ring-teal-500" />
                     </div>
-
                     <div className="border-2 border-dashed border-slate-200 p-4 rounded-xl text-center bg-slate-50 relative hover:bg-slate-100 transition">
                         <input type="file" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer" />
                         <span className="text-xs font-bold text-slate-500 uppercase">{uploadedFile ? "✅ File Attached" : "📁 Upload Attachment (Slip)"}</span>
                     </div>
-
                     <button type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all`}>Confirm & Save Payment</button>
                 </form>
             </div>
         </div>
       )}
 
-      {/* --- Print Receipt Integration --- */}
       {printReceipt && <PrintReceipt printReceipt={printReceipt} onClose={() => setPrintReceipt(null)} />}
-
     </div>
   );
 }

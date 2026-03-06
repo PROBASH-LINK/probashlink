@@ -50,3 +50,19 @@ body {
     @apply scale-95 transform;
   }
 }
+/* Custom Instant Marquee Animation for Notice Board */
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); } /* শুরুতেই টেক্সট স্ক্রিনে থাকবে */
+  100% { transform: translateX(-100%); } /* তারপর বামে চলে যাবে */
+}
+
+.animate-marquee {
+  animation: marquee-scroll 25s linear infinite;
+  display: inline-block;
+  white-space: nowrap;
+  padding-right: 100%; /* শেষ হয়ে গেলে ডানদিক থেকে আবার লুপ হওয়ার জন্য জায়গা তৈরি */
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}

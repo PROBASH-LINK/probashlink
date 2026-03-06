@@ -2,34 +2,59 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase"; // ডাটাবেস কানেকশন ইম্পোর্ট করা হলো
 
 const FloatingUI = () => {
   const router = useRouter();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const[staffPhones, setStaffPhones] = useState<string[]>([]); // স্টাফদের নাম্বার রাখার স্টেট
 
-  // === ১. লগইন চেক করা ===
+  // === ১. লগইন চেক এবং স্টাফ নাম্বার ফেচ করা ===
   useEffect(() => {
+    // লগইন চেক
     const user = localStorage.getItem("currentUser");
     if (user) {
       setIsLoggedIn(true);
     } else {
       setIsLoggedIn(false);
     }
-  }, []);
 
-  // ২০টি WhatsApp নাম্বারের তালিকা (৮৮০ সহ)
-  const whatsappNumbers = [
-    "8801901883400", "8801901883401", "8801901883402", "8801901883403",
-    "8801901883404", "8801901883405", "8801901883406", "8801901883407",
-    "8801901883408", "8801901883409", "8801901883410", "8801901883411",
-    "8801901883412", "8801901883413", "8801901883414", "8801901883415",
-    "8801901883416", "8801901883417", "8801901883418", "8801901883419"
-  ];
+    // ডাটাবেস থেকে স্টাফদের নাম্বার ফেচ করা
+    const fetchStaffPhones = async () => {
+        const { data } = await supabase
+            .from('staff_list')
+            .select('phone')
+            .not('phone', 'is', null) // যাদের নাম্বার আছে শুধু তাদেরটাই আনবে
+            .neq('phone', ''); 
 
+        if (data && data.length > 0) {
+            // ডাটাবেস থেকে পাওয়া নাম্বারগুলো লিস্টে সেভ করা
+            const phones = data.map(item => item.phone);
+            setStaffPhones(phones);
+        }
+    };
+    fetchStaffPhones();
+  },[]);
+
+// === ২. ডাইনামিক র‍্যান্ডম WhatsApp ক্লিক হ্যান্ডলার ===
   const handleWhatsAppClick = () => {
-    const randomIndex = Math.floor(Math.random() * whatsappNumbers.length);
-    const selectedNumber = whatsappNumbers[randomIndex];
-    const message = encodeURIComponent("Hello, I am interested in your services.");
+    let selectedNumber = "09647160160";
+
+    if (staffPhones.length > 0) {
+        const randomIndex = Math.floor(Math.random() * staffPhones.length);
+        let rawPhone = staffPhones[randomIndex].replace(/\D/g, "");
+
+        if (rawPhone.startsWith("0")) rawPhone = "88" + rawPhone;
+        if (!rawPhone.startsWith("880")) rawPhone = "880" + rawPhone;
+        
+        selectedNumber = rawPhone;
+    }
+
+    // === আপডেট করা সুন্দর মেসেজ টেমপ্লেট ===
+    const message = encodeURIComponent(
+        "আসসালামু আলাইকুম।\nআমি আপনাদের ওয়েবসাইট ভিজিট করে অত্যন্ত মুগ্ধ। আপনাদের মাধ্যমে বিদেশে যাওয়ার প্রসেসিং সম্পর্কে আমি কিছু বিস্তারিত তথ্য জানতে চাচ্ছি।\nদয়া করে আমাকে একটু সময় দিলে উপকৃত হতাম। ধন্যবাদ।"
+    );
+    
     const url = `https://wa.me/${selectedNumber}?text=${message}`;
     window.open(url, '_blank');
   };

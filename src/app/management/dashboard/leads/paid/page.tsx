@@ -8,11 +8,11 @@ import autoTable from "jspdf-autotable";
 
 const ITEMS_PER_PAGE = 20;
 
-export default function LaosLeadsPage() {
+export default function PaidLeadsPage() { // <-- পেজের নাম Paid Leads অনুযায়ী পরিবর্তন করা হয়েছে
   const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[loading, setLoading] = useState(true);
+  const[currentUser, setCurrentUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState(""); 
   
   // === Pagination State ===
@@ -29,35 +29,33 @@ export default function LaosLeadsPage() {
     setCurrentUser(JSON.parse(session));
   }, [router]);
 
-  // ২. অটো ডিলিট লজিক (২৪ ঘন্টার পুরনো সব লিড ডিলিট, শুধু Interested বাদে)
+  // ২. অটো ডিলিট লজিক (৭২ ঘণ্টা পর ডিলিট হবে, আগে যেমনটা বলেছিলাম)
   const cleanOldLeads = async () => {
-    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
     await supabase
       .from('leads')
       .delete()
-      .neq('status', 'Interested') // Interested ডাটা সেফ থাকবে
-      .lt('created_at', twentyFourHoursAgo); 
+      .neq('status', 'Interested') 
+      .lt('created_at', seventyTwoHoursAgo); 
   };
 
-  // ৩. ডাটা ফেচিং (Strict Filter: Country = Laos)
+  // ৩. ডাটা ফেচিং
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    
-    // ডাটা লোড করার সময় ক্লিনআপ ফাংশন কল করা হলো
-    await cleanOldLeads();
+    cleanOldLeads();
 
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // Filter: Country = Laos
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, assigned_to, status, trade', { count: 'estimated' })
-      .eq('country', 'Laos'); // <--- শুধুমাত্র Laos এর লিডগুলো আসবে
+      .select('id, created_at, name, mobile, city, assigned_to, status', { count: 'estimated' })
+      // === UPDATE: /laos পেজের লিডগুলো আনার জন্য সঠিক সোর্স দেওয়া হয়েছে ===
+      .eq('source', 'paid_leads'); 
 
-    // যদি ইউজার Admin বা HR না হয়, তবে শুধু তার লিড দেখাবে
-    if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
+    // রোল ফিল্টার: Admin সব দেখবে, বাকিরা শুধু নিজের লিড দেখবে
+    if (sessionUser.role !== "Admin") {
       query = query.eq('assigned_to', sessionUser.username);
     }
 
@@ -70,7 +68,7 @@ export default function LaosLeadsPage() {
       .range(from, to);
 
     if (!error) {
-        setLeads(data || []);
+        setLeads(data ||[]);
         setTotalCount(count || 0);
     }
     setLoading(false);
@@ -90,15 +88,15 @@ export default function LaosLeadsPage() {
     await supabase.from('leads').update({ status: newStatus }).eq('id', id);
   };
 
-  // PDF ডাউনলোড
+  // PDF ডাউনলোড 
   const downloadPDF = async () => {
     const doc = new jsPDF('p', 'mm', 'a4');
     doc.setFillColor(33, 50, 94); 
     doc.rect(0, 0, 210, 25, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.text("AL ISLAH INT. - Laos Leads Report", 105, 15, { align: "center" });
+    doc.text("AL ISLAH INT. - Paid Leads Report", 105, 15, { align: "center" });
     
-    const tableRows = leads.map((lead, index) => [
+    const tableRows = leads.map((lead, index) =>[
       index + 1,
       new Date(lead.created_at).toLocaleDateString(),
       lead.name.toUpperCase(),
@@ -113,30 +111,30 @@ export default function LaosLeadsPage() {
       body: tableRows,
       startY: 30,
       theme: 'grid',
-      headStyles: { fillColor: [243, 112, 33] },
+      headStyles: { fillColor:[243, 112, 33] },
     });
-    doc.save("Laos_Leads_Report.pdf");
+    doc.save("Paid_Leads_Report.pdf");
   };
 
-  // ফোন ফরম্যাটিং লজিক (+88)
+  // ফোন নম্বর ক্লিনিং (+88 ফরম্যাট)
   const cleanPhone = (phone: any) => {
     if (!phone) return "";
+    
     const digitsOnly = String(phone).replace(/\D/g, "");
+
     if (digitsOnly.startsWith("88")) {
       return "+" + digitsOnly;
     }
+
     return "+88" + digitsOnly;
   };
 
-  // স্ট্যাটাস কালার (New এবং Verified উভয়ের জন্য)
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Verified": return "bg-purple-50 text-purple-700 border-purple-100"; // VERIFIED Color
-      case "New": return "bg-yellow-50 text-yellow-700 border-yellow-100"; // NEW Color
       case "Contacted": return "bg-blue-50 text-blue-700 border-blue-100";
       case "Interested": return "bg-green-50 text-green-700 border-green-100";
       case "Not Interested": return "bg-red-50 text-red-700 border-red-100";
-      default: return "bg-gray-50 text-gray-700 border-gray-100"; 
+      default: return "bg-yellow-50 text-yellow-700 border-yellow-100";
     }
   };
 
@@ -148,8 +146,9 @@ export default function LaosLeadsPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
+                {/* পেজের নাম আপডেট: Paid Leads */}
                 <h1 className="text-xl font-extrabold text-gray-800">
-                    Laos Inquiries <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
+                    Paid Leads <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
                 </h1>
             </div>
             
@@ -211,8 +210,8 @@ export default function LaosLeadsPage() {
                                         onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                         className={`px-3 py-1 rounded-full text-[10px] font-black cursor-pointer border shadow-sm ${getStatusColor(item.status)}`}
                                     >
-                                        <option value="New">NEW</option>        {/* NEW Option */}
-                                        <option value="Verified">VERIFIED</option> {/* VERIFIED Option */}
+                                       <option value="Verified">VERIFY</option>
+                                       <option value="New">NEW</option>
                                         <option value="Contacted">CALL</option>
                                         <option value="Interested">HOT</option>
                                         <option value="Not Interested">NO</option>
@@ -254,8 +253,8 @@ export default function LaosLeadsPage() {
                                 onChange={(e) => handleStatusChange(item.id, e.target.value)}
                                 className={`px-2 py-1 rounded-lg text-[10px] font-black border ${getStatusColor(item.status)}`}
                             >
-                                <option value="New">NEW</option>        {/* NEW Option */}
-                                <option value="Verified">VERIFIED</option> {/* VERIFIED Option */}
+                                <option value="Verified">VERIFY</option>
+                                <option value="New">NEW</option>
                                 <option value="Contacted">CALL</option>
                                 <option value="Interested">HOT</option>
                                 <option value="Not Interested">NO</option>

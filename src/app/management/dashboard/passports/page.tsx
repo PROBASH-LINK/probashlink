@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+// === ১. Activity Logger ইম্পোর্ট করা হলো ===
+import { logActivity } from "@/lib/activityLogger";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -12,25 +14,25 @@ export default function PassportListPage() {
   // === স্টেটস ===
   const [passports, setPassports] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[currentUser, setCurrentUser] = useState<any>(null);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
   // পেজিনেশন
   const [page, setPage] = useState(0); 
-  const [totalCount, setTotalCount] = useState(0);
+  const[totalCount, setTotalCount] = useState(0);
 
   // মোডাল ও লোডিং
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const[isModalOpen, setIsModalOpen] = useState(false);
+  const[isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedScan, setSelectedScan] = useState<string | null>(null);
   const [loadingScan, setLoadingScan] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
+  const[isEditMode, setIsEditMode] = useState(false);
   const [currentEditId, setCurrentEditId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
-  const [personPhoto, setPersonPhoto] = useState<string | null>(null);
+  const[personPhoto, setPersonPhoto] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
@@ -52,7 +54,7 @@ export default function PassportListPage() {
             supabase.from('staff_list').select('name')
         ]);
         setCategoriesList(catRes.data || []);
-        setStaffList(staffRes.data || []);
+        setStaffList(staffRes.data ||[]);
     };
     loadMetadata();
   }, [router]);
@@ -82,10 +84,10 @@ export default function PassportListPage() {
     
     if (error) console.error("Fetch error:", error);
     
-    setPassports(pData || []);
+    setPassports(pData ||[]);
     setTotalCount(count || 0);
     setLoading(false);
-  }, [page, searchTerm]);
+  },[page, searchTerm]);
 
   useEffect(() => {
     const timer = setTimeout(() => fetchData(), 400);
@@ -154,10 +156,18 @@ export default function PassportListPage() {
 
     if (isEditMode && currentEditId) {
       await supabase.from('passport_list').update(dbData).eq('id', currentEditId);
+      
+      // === Activity Log: ডাটা আপডেট করার লগ ===
+      await logActivity('UPDATE', 'Passport List', `Updated passport details of ${dbData.name} (Passport No: ${dbData.passport_no})`);
+      
     } else {
       const { data: lastEntry } = await supabase.from('passport_list').select('unique_id').order('unique_id', { ascending: false }).limit(1).single();
       const nextId = lastEntry ? parseInt(lastEntry.unique_id) + 1 : 1001;
       await supabase.from('passport_list').insert([{ ...dbData, unique_id: nextId.toString() }]);
+      
+      // === Activity Log: নতুন ডাটা অ্যাড করার লগ ===
+      await logActivity('ADD', 'Passport List', `Added new passport for ${dbData.name} (Passport No: ${dbData.passport_no})`);
+      
     }
     setIsModalOpen(false);
     fetchData();

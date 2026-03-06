@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save } from "lucide-react";
 
-const ITEMS_PER_PAGE = 20;
+const ITEMS_PER_PAGE = 21; // Grid ভিউয়ের জন্য ২১টি
 
 export default function PassportWorkflowPage() {
   const [passports, setPassports] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
@@ -15,17 +16,18 @@ export default function PassportWorkflowPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState("");
-  const [currentOptions, setCurrentOptions] = useState<string[]>([]);
+  const[currentOptions, setCurrentOptions] = useState<string[]>([]);
 
-  const workflowColumns = [
-    { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT"] },
-    { key: "mofa_status", label: "Mofa", options: ["DONE"] },
-    { key: "tasheer_status", label: "Tasheer Finger", options: ["MISSED", "DONE"] },
-    { key: "police_status", label: "Police-Clearance", options: ["NO", "YES"] },
+  // === ৮টি কলাম আবার যুক্ত করা হলো ===
+  const workflowColumns =[
+    { key: "medical_status", label: "Medical", options:["FIT", "UNFIT"] },
+    { key: "mofa_status", label: "Mofa", options:["DONE"] },
+    { key: "tasheer_status", label: "Tasheer", options:["MISSED", "DONE"] },
+    { key: "police_status", label: "Police Clear", options:["NO", "YES"] },
     { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
     { key: "visa_status", label: "Visa", options: ["DONE"] },
     { key: "bmet_status", label: "BMET", options: ["COMPLETE"] },
-    { key: "ticket_status", label: "Airticket", options: ["BOOKING", "ISSUE"] },
+    { key: "ticket_status", label: "Ticket", options:["BOOKING", "ISSUE"] },
   ];
 
   const fetchWorkflows = useCallback(async () => {
@@ -36,10 +38,25 @@ export default function PassportWorkflowPage() {
 
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, medical_status, mofa_status, tasheer_status, police_status, fit_card_status, visa_status, bmet_status, ticket_status', { count: 'estimated' });
+      .select('id, name, passport_no, medical_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
 
     if (searchTerm) {
+      // যদি সার্চ করা হয়, তাহলে সব দেখাবে (এমনকি কমপ্লিট হয়ে যাওয়াগুলোও)
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
+    } else {
+      // === ম্যাজিক লজিক: যদি সার্চ না করা হয়, তবে যেগুলো ১০০% কমপ্লিট সেগুলো হাইড থাকবে ===
+      // অর্থাৎ, যেগুলোর অন্তত একটি স্ট্যাটাসও বাকি আছে, শুধু সেগুলোই লিস্টে আসবে।
+      const pendingConditions =[
+        "medical_status.is.null", "medical_status.neq.FIT",
+        "mofa_status.is.null", "mofa_status.neq.DONE",
+        "tasheer_status.is.null", "tasheer_status.neq.DONE",
+        "police_status.is.null", "police_status.neq.YES",
+        "fit_card_status.is.null", "fit_card_status.neq.UPDATED",
+        "visa_status.is.null", "visa_status.neq.DONE",
+        "bmet_status.is.null", "bmet_status.neq.COMPLETE",
+        "ticket_status.is.null", "ticket_status.neq.ISSUE"
+      ].join(",");
+      query = query.or(pendingConditions);
     }
 
     if (user.role !== "Admin" && user.role !== "HR") {
@@ -51,7 +68,7 @@ export default function PassportWorkflowPage() {
       .range(from, to);
 
     if (!error) {
-      setPassports(data || []);
+      setPassports(data ||[]);
       setTotalCount(count || 0);
     }
     setLoading(false);
@@ -62,20 +79,22 @@ export default function PassportWorkflowPage() {
       fetchWorkflows();
     }, 400);
     return () => clearTimeout(timer);
-  }, [page, searchTerm, fetchWorkflows]);
+  },[page, searchTerm, fetchWorkflows]);
 
-  const getStatusColor = (status: string) => {
-    if (!status) return "bg-gray-50 text-gray-400 border-gray-100 hover:bg-gray-100";
+  const getStatusStyles = (status: string) => {
+    if (!status) return { bg: "bg-gray-100", border: "border-gray-200 hover:border-black", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
     const s = status.toUpperCase();
-    switch (s) {
-      case "FIT": case "DONE": case "YES": case "UPDATED": case "COMPLETE": case "ISSUE":
-        return "bg-green-100 text-green-700 border border-green-200 hover:bg-green-200";
-      case "UNFIT": case "MISSED": case "NO": case "NOT UPDATE":
-        return "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100";
-      case "BOOKING": case "PROCESSING":
-        return "bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100";
-      default: return "bg-gray-50 text-gray-600 border border-gray-200";
+    
+    if (["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
+        return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
     }
+    if (["UNFIT", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
+        return { bg: "bg-red-100", border: "border-red-300", text: "text-red-700", icon: <AlertCircle size={14} /> };
+    }
+    if (["BOOKING", "PROCESSING"].includes(s)) {
+        return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <RefreshCw size={14} className="animate-spin-slow" /> };
+    }
+    return { bg: "bg-gray-100", border: "border-gray-300", text: "text-black", icon: <span className="text-[10px]">●</span> };
   };
 
   const openStatusModal = (id: number, field: string, currentStatus: string) => {
@@ -83,7 +102,7 @@ export default function PassportWorkflowPage() {
     setEditingField(field);
     setSelectedStatus(currentStatus || "");
     const columnData = workflowColumns.find(col => col.key === field);
-    setCurrentOptions(columnData ? columnData.options : []);
+    setCurrentOptions(columnData ? columnData.options :[]);
     setIsModalOpen(true);
   };
 
@@ -101,149 +120,169 @@ export default function PassportWorkflowPage() {
         .eq('id', editingId);
 
       if (error) {
-        alert("Update Failed: " + error.message);
+        alert("System Error! Please refresh and try again.");
+        fetchWorkflows(); 
+      } else {
+        // যদি সবগুলো সেভ করার পর হাইড করার প্রয়োজন হয়, তবে রিফ্রেশ করা হবে
         fetchWorkflows(); 
       }
     }
   };
 
   return (
-    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20">
-      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-3">
-        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans text-black tracking-wide">
+      
+      {/* Header */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-30 px-6 py-5">
+        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-5">
           <div>
-            <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest leading-none mb-1">Workflow Tracker</p>
-            <h1 className="text-lg font-extrabold text-gray-800 tracking-tight">Passport Processing</h1>
+            <p className="text-blue-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
+                <RefreshCw size={12}/> Workflow Tracker
+            </p>
+            <h1 className="text-2xl md:text-3xl font-black text-black tracking-tight">Passport Processing</h1>
           </div>
-          <div className="flex w-full md:w-auto gap-3">
-            <input 
-              type="text" 
-              value={searchTerm}
-              onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
-              placeholder="Quick Search..." 
-              className="w-full md:w-64 border bg-gray-50 px-4 py-1.5 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm" 
-            />
+          <div className="w-full md:w-auto relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+              <input 
+                type="text" 
+                value={searchTerm}
+                onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
+                placeholder="Search to find completed passports..." 
+                className="w-full md:w-80 border border-gray-300 bg-gray-100 pl-12 pr-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black focus:bg-white transition-all shadow-sm font-bold text-black placeholder:font-medium placeholder:text-gray-500" 
+              />
           </div>
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto w-full px-2 mt-4">
+      {/* Main Content */}
+      <div className="max-w-[1400px] mx-auto w-full px-4 mt-8">
         {loading && passports.length === 0 ? (
-          <div className="text-center py-20 text-gray-400 font-bold animate-pulse">OPTIMIZING WORKFLOW...</div>
+          <div className="flex flex-col items-center justify-center h-64 text-black">
+              <Loader2 className="animate-spin mb-3" size={40} />
+              <span className="text-sm font-black uppercase tracking-widest">Loading Workflows...</span>
+          </div>
         ) : (
           <>
-            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-[11px] text-gray-600 whitespace-nowrap">
-                  <thead className="bg-gray-50 text-gray-800 font-bold border-b uppercase">
-                    <tr>
-                      <th className="px-2 py-2 border-r w-8 text-center">SL</th>
-                      {/* পরিবর্তন: Name আলাদা কলাম এবং Sticky */}
-                      <th className="px-3 py-2 border-r min-w-[140px] sticky left-0 bg-gray-50 z-10 shadow-sm">Name</th>
-                      {/* পরিবর্তন: Passport আলাদা কলাম */}
-                      <th className="px-3 py-2 border-r min-w-[100px]">Passport</th>
-                      {workflowColumns.map((col, index) => (
-                        <th key={index} className="px-2 py-2 border-r text-center">{col.label}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {passports.map((item, index) => (
-                      <tr key={item.id} className="hover:bg-blue-50/50 transition group">
-                        <td className="px-2 py-1 border-r text-center text-gray-400 font-mono text-[10px]">{(page * ITEMS_PER_PAGE) + index + 1}</td>
+            {passports.length === 0 ? (
+                <div className="text-center py-20 bg-white rounded-3xl border border-gray-200 shadow-sm">
+                    <p className="text-black font-black text-lg">No active passports found.</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {passports.map((item, index) => {
+                      const completedCount = workflowColumns.filter(c =>["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(item[c.key]?.toUpperCase())).length;
+                      const progressPercentage = (completedCount / workflowColumns.length) * 100;
+                      const isFullyCompleted = progressPercentage === 100;
+
+                      return (
+                      <div key={item.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-shadow duration-300 relative ${isFullyCompleted ? 'border-green-400' : 'border-gray-200'}`}>
                         
-                        {/* পরিবর্তন: Name কলাম (Sticky) */}
-                        <td className="px-3 py-1 border-r bg-white group-hover:bg-blue-50/50 sticky left-0 z-10 shadow-sm">
-                            <span className="font-bold text-gray-800 uppercase text-[10px] truncate block max-w-[140px]" title={item.name}>
-                                {item.name}
-                            </span>
-                        </td>
+                        {/* 100% Completed Badge (Visible only when searched) */}
+                        {isFullyCompleted && (
+                            <div className="absolute top-3 right-3 bg-green-600 text-white text-[9px] px-2 py-1 rounded-md font-black uppercase shadow-md z-20 flex items-center gap-1">
+                                <CheckCircle size={10}/> 100% Done
+                            </div>
+                        )}
 
-                        {/* পরিবর্তন: Passport কলাম */}
-                        <td className="px-3 py-1 border-r">
-                            <span className="font-mono text-[10px] text-blue-600 font-bold">
-                                {item.passport_no}
-                            </span>
-                        </td>
+                        {/* Card Header (Client Info) */}
+                        <div className="p-5 border-b border-gray-200 flex justify-between items-start bg-gray-50">
+                            <div className="pr-16">
+                                <h3 className="font-black text-black text-lg uppercase tracking-tight">{item.name}</h3>
+                                <p className="text-blue-700 font-mono font-bold text-sm mt-1 tracking-widest">🛂 {item.passport_no}</p>
+                            </div>
+                        </div>
 
-                        {workflowColumns.map((col, i) => (
-                          <td key={i} className="px-1 py-1 border-r text-center">
-                            <button 
-                              onClick={() => openStatusModal(item.id, col.key, item[col.key])}
-                              className={`w-full py-0.5 rounded text-[9px] font-bold uppercase transition-all active:scale-95 border ${getStatusColor(item[col.key])}`}
-                            >
-                              {item[col.key] || "+"}
-                            </button>
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex justify-between items-center bg-gray-50 px-4 py-2 border-t">
-                <span className="text-[10px] font-bold text-gray-400">Total Records: {totalCount}</span>
-                <div className="flex gap-2">
-                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-3 py-1 bg-white border rounded text-[10px] font-bold disabled:opacity-30 hover:bg-gray-50">Prev</button>
-                  <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-3 py-1 bg-blue-600 text-white rounded text-[10px] font-bold disabled:opacity-30 hover:bg-blue-700">Next</button>
-                </div>
-              </div>
-            </div>
+                        {/* Progress Bar */}
+                        <div className="h-1.5 w-full bg-gray-200">
+                            <div className={`h-full transition-all duration-500 ${isFullyCompleted ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${progressPercentage}%` }}></div>
+                        </div>
 
-            {/* Mobile View */}
-            <div className="md:hidden space-y-3">
-              {passports.map((item) => (
-                <div key={item.id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-                  <div className="flex justify-between items-center mb-3 border-b border-dashed pb-2">
-                    <h3 className="font-bold text-gray-800 uppercase text-xs truncate w-2/3">{item.name}</h3>
-                    <p className="text-blue-600 font-mono font-bold text-[10px]">{item.passport_no}</p>
-                  </div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {workflowColumns.map((col, i) => (
-                      <div key={i} className="flex flex-col">
-                        <span className="text-[8px] text-gray-400 uppercase font-bold mb-0.5 truncate text-center">{col.label.split(' ')[0]}</span>
-                        <button 
-                          onClick={() => openStatusModal(item.id, col.key, item[col.key])}
-                          className={`h-6 w-full rounded text-[8px] font-black uppercase transition-all border flex items-center justify-center ${getStatusColor(item[col.key])}`}
-                        >
-                          {item[col.key] ? (item[col.key] === "COMPLETE" ? "OK" : item[col.key].substring(0,4)) : "-"}
-                        </button>
+                        {/* Workflow Buttons Grid */}
+                        <div className="p-5 grid grid-cols-2 gap-3">
+                          {workflowColumns.map((col, i) => {
+                            const styles = getStatusStyles(item[col.key]);
+                            return (
+                              <div key={i} className="flex flex-col gap-1.5">
+                                <span className="text-[10px] text-gray-500 uppercase font-black tracking-wider pl-1">{col.label}</span>
+                                <button 
+                                  onClick={() => openStatusModal(item.id, col.key, item[col.key])}
+                                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text}`}
+                                >
+                                  <span className="truncate pr-2">{item[col.key] || "PENDING"}</span>
+                                  {styles.icon}
+                                </button>
+                              </div>
+                            )
+                          })}
+                        </div>
+
                       </div>
-                    ))}
-                  </div>
+                    )})}
                 </div>
-              ))}
-              <div className="flex justify-between gap-3 py-2">
-                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="flex-1 py-2 bg-white border rounded-xl text-xs font-bold shadow-sm">Prev</button>
-                  <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="flex-1 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm">Next</button>
-              </div>
+            )}
+
+            {/* Pagination */}
+            <div className="flex justify-between items-center bg-white p-5 rounded-2xl border border-gray-200 shadow-sm mt-8 mb-10">
+                <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-6 py-2.5 bg-gray-100 border border-gray-300 rounded-xl text-sm font-black text-black disabled:opacity-40 hover:bg-gray-200 transition shadow-sm">
+                    Previous
+                </button>
+                <div className="text-center">
+                    <span className="text-sm font-black text-black block">Page {page + 1}</span>
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Total: {totalCount}</span>
+                </div>
+                <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-8 py-2.5 bg-black text-white rounded-xl text-sm font-black disabled:opacity-40 hover:bg-gray-900 transition shadow-md">
+                    Next
+                </button>
             </div>
           </>
         )}
       </div>
 
+      {/* ===================== STATUS UPDATE MODAL ===================== */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden">
-            <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden scale-in-95">
+            
+            {/* Modal Header */}
+            <div className="bg-black p-6 text-white flex justify-between items-center">
               <div>
-                <p className="text-[10px] opacity-70 uppercase font-black tracking-widest mb-1">Update Workflow</p>
-                <h3 className="font-black text-lg">{workflowColumns.find(c => c.key === editingField)?.label}</h3>
+                <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">Updating Stage</p>
+                <h3 className="font-black text-xl text-white">{workflowColumns.find(c => c.key === editingField)?.label}</h3>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="bg-white/10 w-10 h-10 rounded-full flex items-center justify-center transition">✕</button>
+              <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-10 h-10 rounded-full flex items-center justify-center transition">
+                  <X size={18}/>
+              </button>
             </div>
-            <div className="p-8 bg-gray-50 space-y-2">
-              <button onClick={() => setSelectedStatus("")} className={`w-full p-4 rounded-2xl text-xs font-black transition border-2 ${selectedStatus === "" ? 'bg-gray-800 text-white border-gray-800 shadow-lg' : 'bg-white text-gray-400 border-gray-100 hover:bg-gray-100'}`}>
-                PENDING / CLEAR
+            
+            {/* Modal Body */}
+            <div className="p-6 bg-gray-50 space-y-3">
+              
+              <button onClick={() => setSelectedStatus("")} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === "" ? 'bg-gray-300 text-black border-gray-400 shadow-inner' : 'bg-white text-gray-500 border-gray-300 hover:border-black hover:text-black'}`}>
+                <div className="flex justify-between items-center">
+                    <span>Pending / Clear</span>
+                    {selectedStatus === "" && <CheckCircle size={18}/>}
+                </div>
               </button>
-              {currentOptions.map((opt, i) => (
-                <button key={i} onClick={() => setSelectedStatus(opt)} className={`w-full p-4 rounded-2xl text-xs font-black transition border-2 ${selectedStatus === opt ? 'bg-blue-600 text-white border-blue-600 shadow-lg' : 'bg-white text-gray-500 border-gray-100 hover:bg-blue-50'}`}>
-                  {opt}
-                </button>
-              ))}
-              <button onClick={handleSaveStatus} className="w-full mt-6 bg-green-600 text-white py-5 rounded-[2rem] font-black hover:bg-green-700 transition shadow-xl active:scale-95 text-xs uppercase tracking-widest">
-                Save Status
+              
+              {currentOptions.map((opt, i) => {
+                  const isPositive =["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
+                  const activeClass = isPositive ? 'bg-green-600 text-white border-green-700 shadow-md' : 'bg-red-600 text-white border-red-700 shadow-md';
+                  const inactiveClass = 'bg-white text-black border-gray-300 hover:border-black';
+
+                  return (
+                    <button key={i} onClick={() => setSelectedStatus(opt)} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === opt ? activeClass : inactiveClass}`}>
+                        <div className="flex justify-between items-center">
+                            <span>{opt}</span>
+                            {selectedStatus === opt && <CheckCircle size={18}/>}
+                        </div>
+                    </button>
+                  );
+              })}
+              
+              <button onClick={handleSaveStatus} className="w-full mt-8 bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2">
+                <Save size={18}/> Save Status
               </button>
+
             </div>
           </div>
         </div>

@@ -4,37 +4,66 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase"; // <-- Database import
 
 export default function AboutPage() {
   
   // === ডাইনামিক কল এবং চ্যাট লজিক ===
-  
-  // ১. নাম্বারের তালিকা (8801901883400 থেকে 8801901883419 পর্যন্ত ২০টি নাম্বার)
-  const contactNumbers = [
-    "8801901883400", "8801901883401", "8801901883402", "8801901883403",
-    "8801901883404", "8801901883405", "8801901883406", "8801901883407",
-    "8801901883408", "8801901883409", "8801901883410", "8801901883411",
-    "8801901883412", "8801901883413", "8801901883414", "8801901883415",
-    "8801901883416", "8801901883417", "8801901883418", "8801901883419"
-  ];
+  const [staffPhones, setStaffPhones] = useState<string[]>([]);
 
-  // ২. ডাইনামিক কল হ্যান্ডলার
+  // ১. ডাটাবেস থেকে স্টাফদের নাম্বার ফেচ করা
+  useEffect(() => {
+    const fetchStaffPhones = async () => {
+        const { data } = await supabase
+            .from('staff_list')
+            .select('phone')
+            .not('phone', 'is', null) // যাদের নাম্বার আছে শুধু তাদেরটাই আনবে
+            .neq('phone', ''); 
+
+        if (data && data.length > 0) {
+            const phones = data.map(item => item.phone);
+            setStaffPhones(phones);
+        }
+    };
+    fetchStaffPhones();
+  },[]);
+
+  // ২. ডাইনামিক কল হ্যান্ডলার (Random from Database)
   const handleCall = () => {
     try {
-      const randomIndex = Math.floor(Math.random() * contactNumbers.length);
-      const selectedNumber = contactNumbers[randomIndex];
+      let selectedNumber = "8801964716016"; // Default Office Number
+
+      if (staffPhones.length > 0) {
+          const randomIndex = Math.floor(Math.random() * staffPhones.length);
+          let rawPhone = staffPhones[randomIndex].replace(/\D/g, ""); 
+          if (rawPhone.startsWith("0")) rawPhone = "88" + rawPhone;
+          if (!rawPhone.startsWith("880")) rawPhone = "880" + rawPhone;
+          selectedNumber = rawPhone;
+      }
+
       window.location.href = `tel:+${selectedNumber}`;
     } catch (error) {
       console.error("Call failed:", error);
     }
   };
 
-  // ৩. ডাইনামিক হোয়াটসঅ্যাপ হ্যান্ডলার
+  // ৩. ডাইনামিক হোয়াটসঅ্যাপ হ্যান্ডলার (Random from Database)
   const handleChat = () => {
     try {
-      const randomIndex = Math.floor(Math.random() * contactNumbers.length);
-      const selectedNumber = contactNumbers[randomIndex];
-      const message = encodeURIComponent("Hello, I want to know about your services.");
+      let selectedNumber = "8801964716016"; // Default Office Number
+
+      if (staffPhones.length > 0) {
+          const randomIndex = Math.floor(Math.random() * staffPhones.length);
+          let rawPhone = staffPhones[randomIndex].replace(/\D/g, ""); 
+          if (rawPhone.startsWith("0")) rawPhone = "88" + rawPhone;
+          if (!rawPhone.startsWith("880")) rawPhone = "880" + rawPhone;
+          selectedNumber = rawPhone;
+      }
+
+      const message = encodeURIComponent(
+        "আসসালামু আলাইকুম।\nআমি আপনাদের ওয়েবসাইট ভিজিট করে অত্যন্ত মুগ্ধ। আপনাদের মাধ্যমে বিদেশে যাওয়ার প্রসেসিং সম্পর্কে আমি কিছু বিস্তারিত তথ্য জানতে চাচ্ছি।\nদয়া করে আমাকে একটু সময় দিলে উপকৃত হতাম। ধন্যবাদ।"
+      );
+      
       window.open(`https://wa.me/${selectedNumber}?text=${message}`, '_blank');
     } catch (error) {
       console.error("WhatsApp failed:", error);
@@ -42,24 +71,24 @@ export default function AboutPage() {
   };
 
   // === স্লাইডার ডাটা ===
-  const officeImages = [
+  const officeImages =[
     { id: 1, color: "bg-slate-100", text: "Office Reception" },
     { id: 2, color: "bg-slate-200", text: "Conference Hall" },
     { id: 3, color: "bg-slate-300", text: "Workstation Area" },
   ];
-  const staffGroupImages = [
+  const staffGroupImages =[
     { id: 1, color: "bg-blue-50", text: "Management Team" },
     { id: 2, color: "bg-blue-100", text: "Visa Processing Team" },
     { id: 3, color: "bg-blue-200", text: "Support Staff" },
   ];
 
   const [currentOfficeSlide, setCurrentOfficeSlide] = useState(0);
-  const [currentStaffSlide, setCurrentStaffSlide] = useState(0);
+  const[currentStaffSlide, setCurrentStaffSlide] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentOfficeSlide((prev) => (prev === officeImages.length - 1 ? 0 : prev + 1)), 3000);
     return () => clearInterval(interval);
-  }, []);
+  },[]);
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentStaffSlide((prev) => (prev === staffGroupImages.length - 1 ? 0 : prev + 1)), 3000);
@@ -67,7 +96,7 @@ export default function AboutPage() {
   }, []);
 
   // === ২৪ জন স্টাফের বিস্তারিত তালিকা ===
-  const teamMembers = [
+  const teamMembers =[
     {
       id: 1,
       name: "MD WALIUR RAHMAN MIRAJ",

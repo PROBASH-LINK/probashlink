@@ -14,13 +14,17 @@ export default function ProfilePage() {
   const [formData, setFormData] = useState({ name: "", phone: "" });
   const [profilePic, setProfilePic] = useState<string | null>(null);
 
+  // === NEW: Digital Assets State ===
+  const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
+  const [sealUrl, setSealUrl] = useState<string | null>(null);
+
   // পাসওয়ার্ড স্টেট
   const [passData, setPassData] = useState({ current: "", new: "", confirm: "" });
   const [showPasswordSection, setShowPasswordSection] = useState(false); // টগল স্টেট
 
   // লোডিং স্টেটস
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const[saving, setSaving] = useState(false);
 
   // === ১. ডাটা ফেচিং ===
   useEffect(() => {
@@ -44,10 +48,14 @@ export default function ProfilePage() {
         setUser(parsedSession);
         setFormData({ name: parsedSession.name, phone: parsedSession.phone || "" });
         setProfilePic(parsedSession.image || null);
+        setSignatureUrl(parsedSession.signature_url || null); // Load Signature
+        setSealUrl(parsedSession.seal_url || null); // Load Seal
       } else {
         setUser(data);
         setFormData({ name: data.name, phone: data.phone || "" });
         setProfilePic(data.image || null);
+        setSignatureUrl(data.signature_url || null); // Load Signature
+        setSealUrl(data.seal_url || null); // Load Seal
       }
       
       setLoading(false);
@@ -62,7 +70,7 @@ export default function ProfilePage() {
   };
 
   const handlePassChange = (e: any) => {
-    setPassData({ ...passData, [e.target.name]: e.target.value });
+    setPassData({ ...passData,[e.target.name]: e.target.value });
   };
 
   // === ৩. ছবি আপলোড হ্যান্ডলার ===
@@ -79,6 +87,23 @@ export default function ProfilePage() {
     }
   };
 
+  // === NEW: সিগনেচার ও সীল আপলোড হ্যান্ডলার ===
+  const handleDigitalAssetChange = (e: any, type: 'signature' | 'seal') => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) { // 2MB Limit
+        alert("Image size must be less than 2MB");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+          if(type === 'signature') setSignatureUrl(reader.result as string);
+          if(type === 'seal') setSealUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   // === ৪. প্রোফাইল ও পাসওয়ার্ড আপডেট হ্যান্ডলার ===
   const handleUpdate = async (e: any) => {
     e.preventDefault();
@@ -88,6 +113,8 @@ export default function ProfilePage() {
       name: formData.name,
       phone: formData.phone,
       image: profilePic,
+      signature_url: signatureUrl, // === NEW: Save Signature
+      seal_url: sealUrl,           // === NEW: Save Seal
     };
 
     // --- পাসওয়ার্ড চেঞ্জ লজিক ---
@@ -276,6 +303,44 @@ export default function ProfilePage() {
                         </div>
                     </div>
                 </div>
+
+                {/* === NEW: Digital Assets Section (Signature & Seal) === */}
+                <div className="pt-6 mt-2 border-t border-gray-100 mb-8">
+                    <h3 className="text-sm font-bold text-gray-800 mb-4">Digital Assets (For Automated Ledger Stamping)</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        
+                        {/* Signature Upload */}
+                        <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 text-center hover:bg-gray-100 transition relative group">
+                            <h4 className="text-[10px] font-bold text-gray-400 uppercase mb-2">Digital Signature</h4>
+                            <div className="h-16 flex items-center justify-center">
+                                {signatureUrl ? (
+                                    <img src={signatureUrl} alt="Signature" className="h-full object-contain mix-blend-multiply" />
+                                ) : (
+                                    <span className="text-2xl opacity-50">✍️</span>
+                                )}
+                            </div>
+                            <input type="file" accept="image/*" onChange={(e) => handleDigitalAssetChange(e, 'signature')} className="absolute inset-0 opacity-0 cursor-pointer" />
+                            <p className="text-[10px] text-blue-600 font-bold mt-2 group-hover:underline">Click to upload transparent PNG</p>
+                        </div>
+
+                        {/* Seal Upload (Admin Only) */}
+                        {user.role === 'Admin' && (
+                            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 text-center hover:bg-gray-100 transition relative group">
+                                <h4 className="text-[10px] font-bold text-gray-400 uppercase mb-2">Office Seal</h4>
+                                <div className="h-16 flex items-center justify-center">
+                                    {sealUrl ? (
+                                        <img src={sealUrl} alt="Seal" className="h-full object-contain mix-blend-multiply" />
+                                    ) : (
+                                        <span className="text-2xl opacity-50">🏢</span>
+                                    )}
+                                </div>
+                                <input type="file" accept="image/*" onChange={(e) => handleDigitalAssetChange(e, 'seal')} className="absolute inset-0 opacity-0 cursor-pointer" />
+                                <p className="text-[10px] text-blue-600 font-bold mt-2 group-hover:underline">Click to upload office seal</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+                {/* === END NEW SECTION === */}
 
                 {/* সাবমিট বাটন */}
                 <button 
