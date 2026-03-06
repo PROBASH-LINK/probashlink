@@ -14,19 +14,82 @@ const inter = Inter({
   display: 'swap', 
 });
 
+// === SEO Metadata Setup ===
 export const metadata: Metadata = {
   metadataBase: new URL('https://alislahint.com'),
+  
   title: {
     default: "AL ISLAH INT. | Reliable Visa & Manpower Solutions",
     template: "%s | AL ISLAH INT.",
   },
-  description: "Government approved recruiting agency (RL-1628) providing visa solutions for Middle East, Asia & Europe.",
+  // এই অংশটুকু নতুন করে যুক্ত করুন 👇
+  verification: {
+    google: "AbLJNwkMADhQYczwsZNjN--dKvvBr5Lxo81PzNSYThU",
+  },
+  description: "Government approved recruiting agency (RL-1628) providing visa solutions for Middle East, Asia & Europe. Trusted manpower exporter from Bangladesh.",
+  
+  // ১. SEO Keywords (গুগল সার্চের জন্য খুবই জরুরি)
+  keywords:[
+    "Recruiting Agency in Bangladesh", 
+    "Visa Processing Agency", 
+    "Manpower Solutions", 
+    "AL ISLAH INT.", 
+    "Jobs Abroad", 
+    "RL-1628", 
+    "Middle East Visa",
+    "Best Travel Agency"
+  ],
+  authors:[{ name: "AL ISLAH INT.", url: "https://alislahint.com" }],
+  
+  // ২. Canonical URL (Duplicate কন্টেন্ট সমস্যা এড়াতে)
+  alternates: {
+    canonical: "/",
+  },
+
+  // ৩. Google Bot Settings (গুগলকে দ্রুত ইনডেক্স করতে বলা)
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+
   icons: {
     icon: "/images/fav.png", 
+    apple: "/images/fav.png", // অ্যাপল ডিভাইসের জন্য আইকন
   },
+
+  // ৪. OpenGraph (ফেসবুক/হোয়াটসঅ্যাপে লিংক শেয়ার করলে সুন্দর কার্ড দেখাবে)
   openGraph: {
-    images: '/images/logo.png',
+    title: "AL ISLAH INT. | Reliable Visa & Manpower Solutions",
+    description: "Government approved recruiting agency (RL-1628) providing visa solutions.",
+    url: "https://alislahint.com",
+    siteName: "AL ISLAH INT.",
+    images:[
+      {
+        url: "/images/logo.png",
+        width: 1200,
+        height: 630,
+        alt: "AL ISLAH INT. Official Logo",
+      }
+    ],
+    locale: "en_US",
+    type: "website",
   },
+
+  // ৫. Twitter Card (টুইটারে শেয়ার করার জন্য)
+  twitter: {
+    card: "summary_large_image",
+    title: "AL ISLAH INT. | Reliable Visa Solutions",
+    description: "Government approved recruiting agency (RL-1628).",
+    images: ["/images/logo.png"],
+  },
+
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -51,7 +114,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // ফিক্স: suppressHydrationWarning এখানে যোগ করা হয়েছে
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
         
