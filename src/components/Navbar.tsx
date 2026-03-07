@@ -4,16 +4,18 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect } from "react";
 import { usePathname } from 'next/navigation';
-import { supabase } from "@/lib/supabase"; // <-- ডাটাবেস থেকে নাম্বার আনার জন্য
+import { supabase } from "@/lib/supabase";
 
 const Navbar = () => {
   // === স্টেটস ===
-  const [isVisaOpen, setIsVisaOpen] = useState(false);
+  const[isVisaOpen, setIsVisaOpen] = useState(false);
+  const [isAIOpen, setIsAIOpen] = useState(false); // AI Services মেগা মেনুর জন্য
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const[mobileVisaOpen, setMobileVisaOpen] = useState(false);
+  const [mobileVisaOpen, setMobileVisaOpen] = useState(false);
+  const [mobileAIOpen, setMobileAIOpen] = useState(false); // মোবাইলে AI মেনুর জন্য
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [staffPhones, setStaffPhones] = useState<string[]>([]); // স্টাফদের নাম্বারের লিস্ট
+  const[isScrolled, setIsScrolled] = useState(false);
+  const [staffPhones, setStaffPhones] = useState<string[]>([]);
   const pathname = usePathname();
 
   // === স্ক্রল ডিটেকশন ===
@@ -25,22 +27,21 @@ const Navbar = () => {
 
   // === ইউজার এবং স্টাফ নাম্বার লোড ===
   useEffect(() => {
+    // লগআউট করার কোনো অপশন নেই, তাই একবার লগইন করলে ডাটা লোকাল স্টোরেজেই থেকে যাবে
     const storedUser = localStorage.getItem("currentUser");
     if (storedUser) setCurrentUser(JSON.parse(storedUser));
 
-    // ডাটাবেস থেকে স্টাফদের ফোন নাম্বার আনা হচ্ছে
     const fetchStaffPhones = async () => {
         const { data } = await supabase
             .from('staff_list')
             .select('phone')
-            .not('phone', 'is', null) // যাদের নাম্বার আছে
+            .not('phone', 'is', null)
             .neq('phone', ''); 
 
         if (data && data.length > 0) {
             const phones = data.map(item => item.phone);
             setStaffPhones(phones);
         } else {
-            // যদি ডাটাবেস থেকে নাম্বার না পাওয়া যায় তবে ফলব্যাক (Fallback)
             setStaffPhones(["01964716016", "01700000000"]); 
         }
     };
@@ -51,28 +52,61 @@ const Navbar = () => {
   useEffect(() => {
     setMobileMenuOpen(false);
     setIsVisaOpen(false);
+    setIsAIOpen(false);
   }, [pathname]);
 
   // === র‍্যান্ডম কল ফাংশন ===
   const handleRandomCall = (e: any) => {
       e.preventDefault();
       if (staffPhones.length > 0) {
-          // র‍্যান্ডমলি একটি নাম্বার সিলেক্ট করা
           const randomPhone = staffPhones[Math.floor(Math.random() * staffPhones.length)];
-          // ডায়ালার ওপেন করা
           window.location.href = `tel:${randomPhone}`;
       } else {
-          // যদি কোনো কারণে নাম্বার না থাকে
           window.location.href = `tel:01964716016`;
       }
   };
 
+  // === AI Services ডাটা ===
+  const aiCategories =[
+    {
+      title: "Tracking & Verify",
+      icon: "🔍",
+      bg: "bg-green-50",
+      text: "text-green-600",
+      services:[
+        { name: "Smart Tracking", href: "/customer/smart-tracking" },
+        { name: "AI Document Checker", href: "/customer/document-checker" },
+        { name: "Scam Checker AI", href: "/customer/scam-checker" }
+      ]
+    },
+    {
+      title: "Career & Tools",
+      icon: "💼",
+      bg: "bg-indigo-50",
+      text: "text-indigo-600",
+      services:[
+        { name: "Voice-to-Resume Builder", href: "/customer/resume-builder" },
+        { name: "Job Eligibility AI", href: "/customer/job-eligibility" },
+        { name: "AI Savings Predictor", href: "/customer/savings-predictor" }
+      ]
+    },
+    {
+      title: "Language & Guide",
+      icon: "🗣️",
+      bg: "bg-rose-50",
+      text: "text-rose-600",
+      services:[
+        { name: "AI Arabic Coach", href: "/customer/arabic-coach" },
+        { name: "Bangla Voice Bot", href: "/customer/voice-bot" },
+        { name: "Pre-departure AI Guide", href: "/customer/pre-departure-guide" }
+      ]
+    }
+  ];
+
+  // === Visa Services ডাটা ===
   const visaRegions =[
     {
-      region: "Middle East",
-      icon: "🏜️",
-      bg: "bg-orange-50",
-      text: "text-orange-600",
+      region: "Middle East", icon: "🏜️", bg: "bg-orange-50", text: "text-orange-600",
       countries:[
         { name: "Saudi Arabia", href: "/services/saudi-arabia" },
         { name: "Dubai (UAE)", href: "/services/dubai" },
@@ -83,10 +117,7 @@ const Navbar = () => {
       ]
     },
     {
-      region: "Asia Pacific",
-      icon: "🌏",
-      bg: "bg-blue-50",
-      text: "text-blue-600",
+      region: "Asia Pacific", icon: "🌏", bg: "bg-blue-50", text: "text-blue-600",
       countries:[
         { name: "Malaysia", href: "/services/malaysia" },
         { name: "Singapore", href: "/services/singapore" },
@@ -97,10 +128,7 @@ const Navbar = () => {
       ]
     },
     {
-      region: "Europe",
-      icon: "🏰",
-      bg: "bg-purple-50",
-      text: "text-purple-600",
+      region: "Europe", icon: "🏰", bg: "bg-purple-50", text: "text-purple-600",
       countries:[
         { name: "Italy", href: "/services/italy" },
         { name: "Romania", href: "/services/romania" },
@@ -134,9 +162,39 @@ const Navbar = () => {
           {/* === ২. ডেস্কটপ মেনু === */}
           <div className="hidden lg:flex items-center space-x-1">
             
-            <Link href="/check-status" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
-                Check Status
-            </Link>
+            {/* AI Services Mega Menu */}
+            <div className="relative group px-2 py-4" onMouseEnter={() => setIsAIOpen(true)} onMouseLeave={() => setIsAIOpen(false)}>
+              <button className="flex items-center gap-1 px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition group-hover:bg-blue-50 group-hover:text-blue-700">
+                <span className="text-blue-600">✨ AI Services</span>
+                <svg className={`w-4 h-4 transition-transform duration-200 ${isAIOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {isAIOpen && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 w-[850px] bg-white shadow-2xl border border-gray-100 rounded-2xl p-6 grid grid-cols-3 gap-6 animate-in fade-in slide-in-from-top-3 z-50 ring-1 ring-black/5">
+                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white border-t border-l border-gray-100 rotate-45"></div>
+                  {aiCategories.map((category, idx) => (
+                    <div key={idx} className="relative z-10">
+                      <div className={`flex items-center gap-3 mb-4 p-3 rounded-xl ${category.bg}`}>
+                         <span className="text-2xl">{category.icon}</span>
+                         <h4 className={`font-bold text-sm uppercase tracking-wide ${category.text}`}>{category.title}</h4>
+                      </div>
+                      <ul className="space-y-1">
+                        {category.services.map((s, i) => (
+                          <li key={i}>
+                            <Link href={s.href} className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-gray-600 hover:text-blue-700 hover:bg-blue-50 transition group">
+                                {s.name}
+                                <span className="opacity-0 group-hover:opacity-100 text-blue-500 transition-opacity">→</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Visa Services Mega Menu */}
             <div className="relative group px-2 py-4" onMouseEnter={() => setIsVisaOpen(true)} onMouseLeave={() => setIsVisaOpen(false)}>
@@ -185,9 +243,10 @@ const Navbar = () => {
           {/* === ৩. অ্যাকশন বাটন === */}
           <div className="hidden lg:flex items-center gap-3">
             {currentUser ? (
+                // একবার লগইন করলে এই ড্যাশবোর্ড বাটনই দেখাবে। লগআউটের কোনো বাটন রাখা হয়নি।
                 <Link href="/management/dashboard" className="flex items-center gap-3 bg-white pl-1 pr-4 py-1 rounded-full border border-gray-200 hover:border-blue-200 hover:shadow-md transition group">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg uppercase shadow-sm group-hover:scale-105 transition-transform">
-                        {currentUser.name?.charAt(0)}
+                        {currentUser.name?.charAt(0) || 'U'}
                     </div>
                     <div className="text-left">
                         <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider leading-tight">Dashboard</p>
@@ -228,7 +287,7 @@ const Navbar = () => {
                 <Link href="/management/dashboard" onClick={() => setMobileMenuOpen(false)}>
                     <div className="flex items-center gap-4 bg-blue-50 p-4 rounded-2xl border border-blue-100 mb-6">
                         <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xl uppercase shadow-md">
-                            {currentUser.name?.charAt(0)}
+                            {currentUser.name?.charAt(0) || 'U'}
                         </div>
                         <div>
                             <p className="font-bold text-gray-900 text-lg">{currentUser.name}</p>
@@ -239,11 +298,39 @@ const Navbar = () => {
             )}
 
             <div className="space-y-1">
-                <Link href="/check-status" className="block px-4 py-3 rounded-xl font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition" onClick={() => setMobileMenuOpen(false)}>
-                    🔍 Check Status
-                </Link>
-                {/* Visa Services Accordion */}
+                
+                {/* AI Services Accordion (মোবাইল) */}
                 <div className="rounded-xl overflow-hidden">
+                    <button 
+                        onClick={() => setMobileAIOpen(!mobileAIOpen)} 
+                        className={`w-full flex justify-between items-center px-4 py-3 font-bold transition ${mobileAIOpen ? 'bg-indigo-50 text-indigo-700' : 'text-gray-800 hover:bg-gray-50'}`}
+                    >
+                        <span className="flex items-center gap-2">✨ AI Services (New)</span>
+                        <svg className={`w-4 h-4 transition-transform ${mobileAIOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    
+                    {mobileAIOpen && (
+                        <div className="bg-gray-50 px-4 py-4 space-y-6 border-t border-gray-100">
+                            {aiCategories.map((category, idx) => (
+                                <div key={idx}>
+                                    <p className={`text-xs font-extrabold uppercase mb-3 flex items-center gap-2 ${category.text}`}>
+                                        <span className="text-lg">{category.icon}</span> {category.title}
+                                    </p>
+                                    <div className="flex flex-col gap-2">
+                                        {category.services.map((s, i) => (
+                                            <Link key={i} href={s.href} className="text-sm text-gray-700 bg-white px-3 py-2.5 rounded-lg border border-gray-100 shadow-sm flex justify-between items-center hover:bg-indigo-50" onClick={() => setMobileMenuOpen(false)}>
+                                                {s.name} <span className="text-indigo-400">→</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                {/* Visa Services Accordion (মোবাইল) */}
+                <div className="rounded-xl overflow-hidden mt-2">
                     <button 
                         onClick={() => setMobileVisaOpen(!mobileVisaOpen)} 
                         className={`w-full flex justify-between items-center px-4 py-3 font-bold transition ${mobileVisaOpen ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'}`}
@@ -271,6 +358,7 @@ const Navbar = () => {
                         </div>
                     )}
                 </div>
+
                 <Link href="/company/about" className="block px-4 py-3 rounded-xl font-bold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition" onClick={() => setMobileMenuOpen(false)}>
                     🏢 About Us
                 </Link>

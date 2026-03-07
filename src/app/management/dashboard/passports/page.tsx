@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-// === ১. Activity Logger ইম্পোর্ট করা হলো ===
 import { logActivity } from "@/lib/activityLogger";
 
 const ITEMS_PER_PAGE = 10;
@@ -11,35 +10,34 @@ const ITEMS_PER_PAGE = 10;
 export default function PassportListPage() {
   const router = useRouter();
 
-  // === স্টেটস ===
   const [passports, setPassports] = useState<any[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const[searchTerm, setSearchTerm] = useState("");
   const[currentUser, setCurrentUser] = useState<any>(null);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const[staffList, setStaffList] = useState<any[]>([]);
+  
+  const[allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
 
-  // পেজিনেশন
-  const [page, setPage] = useState(0); 
+  const[page, setPage] = useState(0); 
   const[totalCount, setTotalCount] = useState(0);
 
-  // মোডাল ও লোডিং
   const[isModalOpen, setIsModalOpen] = useState(false);
   const[isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [selectedScan, setSelectedScan] = useState<string | null>(null);
+  const[selectedScan, setSelectedScan] = useState<string | null>(null);
   const [loadingScan, setLoadingScan] = useState(false);
   const[isEditMode, setIsEditMode] = useState(false);
-  const [currentEditId, setCurrentEditId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const[currentEditId, setCurrentEditId] = useState<number | null>(null);
+  const[loading, setLoading] = useState(true);
   
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
   const[personPhoto, setPersonPhoto] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState({
+  const[formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
-    amount: "0", date: "", status: "Active", age: ""
+    amount: "0", date: "", status: "Active", age: "", 
+    referred_by: "", is_free_medical: false 
   });
 
-  // ১. মেটা ডাটা (Category & Staff) লোড করা
   useEffect(() => {
     const loadMetadata = async () => {
         const session = localStorage.getItem("currentUser");
@@ -49,17 +47,19 @@ export default function PassportListPage() {
         }
         setCurrentUser(JSON.parse(session));
 
-        const [catRes, staffRes] = await Promise.all([
+        const[catRes, staffRes, allPassRes] = await Promise.all([
             supabase.from('work_categories').select('*'),
-            supabase.from('staff_list').select('name')
+            supabase.from('staff_list').select('name'),
+            // === UPDATE: Fetch staff field to filter later ===
+            supabase.from('passport_list').select('id, name, passport_no, staff').order('id', { ascending: false }) 
         ]);
-        setCategoriesList(catRes.data || []);
+        setCategoriesList(catRes.data ||[]);
         setStaffList(staffRes.data ||[]);
+        setAllPassportsForRef(allPassRes.data ||[]);
     };
     loadMetadata();
   }, [router]);
 
-  // ২. মূল ডাটা ফেচিং
   const fetchData = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -68,7 +68,7 @@ export default function PassportListPage() {
 
     let query = supabase
       .from('passport_list')
-      .select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age', { count: 'estimated' });
+      .select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical', { count: 'estimated' });
 
     if (searchTerm) {
         query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%`);
@@ -94,7 +94,6 @@ export default function PassportListPage() {
     return () => clearTimeout(timer);
   }, [fetchData]);
 
-  // ৩. অন-ডিমান্ড ইমেজ লোডিং
   const handleViewScan = async (id: number) => {
     setLoadingScan(true);
     setIsViewModalOpen(true);
@@ -104,12 +103,16 @@ export default function PassportListPage() {
     setLoadingScan(false);
   };
 
-  // ৪. এডিট মোডে ফুল ডাটা আনা
   const handleOpenEdit = async (item: any) => {
     setLoading(true);
     const { data } = await supabase.from('passport_list').select('*').eq('id', item.id).single();
     if (data) {
-        setFormData({ ...data, passportNo: data.passport_no });
+        setFormData({ 
+          ...data, 
+          passportNo: data.passport_no,
+          referred_by: data.referred_by || "", 
+          is_free_medical: data.is_free_medical || false 
+        });
         setUploadedFile(data.passport_scan); 
         setPersonPhoto(data.person_photo);
         setIsEditMode(true); 
@@ -120,12 +123,31 @@ export default function PassportListPage() {
   };
 
   const handleInputChange = (e: any) => {
-    const { name, value } = e.target;
-    let updatedFormData = { ...formData, [name]: value };
+    const { name, value, type, checked } = e.target;
+    let updatedFormData = { ...formData, [name]: type === 'checkbox' ? checked : value };
+    
     if (name === "category") {
         const selectedCat = categoriesList.find(c => c.trade === value);
         if (selectedCat) updatedFormData.amount = selectedCat.rate;
+        
+        // === NEW LOGIC: Reset referral if category is Free Visa ===
+        const isFreeVisa = value.toLowerCase().includes("free visa") || value.includes("ফ্রি ভিসা");
+        if (isFreeVisa) {
+            updatedFormData.referred_by = "";
+            updatedFormData.is_free_medical = false;
+        }
     }
+
+    // === NEW LOGIC: Reset referral if staff changes ===
+    if (name === "staff") {
+        updatedFormData.referred_by = "";
+        updatedFormData.is_free_medical = false;
+    }
+
+    if (name === "referred_by") {
+        updatedFormData.is_free_medical = value !== "";
+    }
+
     setFormData(updatedFormData);
   };
 
@@ -141,6 +163,7 @@ export default function PassportListPage() {
     }
   };
 
+  // === PassportListPage.tsx এর আপডেটেড handleSubmit ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     setLoading(true);
@@ -151,27 +174,51 @@ export default function PassportListPage() {
         date: formData.date || new Date().toISOString().split('T')[0],
         amount: parseFloat(formData.amount), 
         due: parseFloat(formData.amount),
-        status: "Active", passport_scan: uploadedFile, person_photo: personPhoto
+        status: "Active", passport_scan: uploadedFile, person_photo: personPhoto,
+        referred_by: formData.referred_by ? parseInt(formData.referred_by) : null,
+        is_free_medical: formData.is_free_medical 
     };
+
+    let passportId = null;
 
     if (isEditMode && currentEditId) {
       await supabase.from('passport_list').update(dbData).eq('id', currentEditId);
-      
-      // === Activity Log: ডাটা আপডেট করার লগ ===
+      passportId = currentEditId;
       await logActivity('UPDATE', 'Passport List', `Updated passport details of ${dbData.name} (Passport No: ${dbData.passport_no})`);
-      
     } else {
       const { data: lastEntry } = await supabase.from('passport_list').select('unique_id').order('unique_id', { ascending: false }).limit(1).single();
       const nextId = lastEntry ? parseInt(lastEntry.unique_id) + 1 : 1001;
-      await supabase.from('passport_list').insert([{ ...dbData, unique_id: nextId.toString() }]);
       
-      // === Activity Log: নতুন ডাটা অ্যাড করার লগ ===
+      const { data: newPassport, error } = await supabase.from('passport_list').insert([{ ...dbData, unique_id: nextId.toString() }]).select().single();
+      
+      if(newPassport) {
+          passportId = newPassport.id;
+          
+          // =========================================================
+          // === NEW: STAFF COMMISSION ENTRY (LOCKED) ===
+          // =========================================================
+          if(dbData.staff) {
+              const isFreeVisa = dbData.category.toLowerCase().includes("free visa") || dbData.category.includes("ফ্রি ভিসা");
+              const commAmount = isFreeVisa ? 10000 : 30000;
+              
+              await supabase.from('staff_commissions').insert([{
+                  passport_id: newPassport.id,
+                  staff_name: dbData.staff,
+                  amount: commAmount,
+                  status: 'LOCKED'
+              }]);
+          }
+          // =========================================================
+      }
       await logActivity('ADD', 'Passport List', `Added new passport for ${dbData.name} (Passport No: ${dbData.passport_no})`);
-      
     }
     setIsModalOpen(false);
     fetchData();
   };
+
+  // === NEW LOGIC: Check conditions for render ===
+  const availableReferrals = allPassportsForRef.filter(p => p.staff === formData.staff);
+  const isFreeVisaSelected = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20">
@@ -186,7 +233,7 @@ export default function PassportListPage() {
             <div className="flex w-full md:w-auto gap-2">
                 <input type="text" value={searchTerm} onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}} placeholder="Search ID, Name..." className="flex-1 md:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm" />
                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
-                    <button onClick={() => {setIsEditMode(false); setUploadedFile(null); setPersonPhoto(null); setFormData({name:"", passportNo:"", mobile:"", category:"", staff:"", amount:"0", date: new Date().toISOString().split('T')[0], status:"Active", age:""}); setIsModalOpen(true);}} className="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg">+ New</button>
+                    <button onClick={() => {setIsEditMode(false); setUploadedFile(null); setPersonPhoto(null); setFormData({name:"", passportNo:"", mobile:"", category:"", staff:"", amount:"0", date: new Date().toISOString().split('T')[0], status:"Active", age:"", referred_by:"", is_free_medical: false}); setIsModalOpen(true);}} className="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg">+ New</button>
                 )}
             </div>
         </div>
@@ -212,13 +259,18 @@ export default function PassportListPage() {
                             <td className="px-6 py-4 text-gray-300 font-mono">{(page * ITEMS_PER_PAGE) + index + 1}</td>
                             <td className="px-6 py-4">
                                 <div className="flex flex-col">
-                                    <span className="font-bold text-blue-600 font-mono">#{item.unique_id}</span>
+                                    <span className="font-bold text-blue-600 font-mono">#{item.unique_id}
+                                        {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200" title="Referred Client">🎁  Referred</span>}
+                                    </span>
                                     <span className="text-[10px] text-gray-400 font-bold uppercase">{item.category}</span>
                                 </div>
                             </td>
                             <td className="px-6 py-4">
                                 <div className="flex flex-col">
-                                    <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
+                                    <span className="font-extrabold text-gray-800 uppercase flex items-center gap-2">
+                                        {item.name}
+                                        
+                                    </span>
                                     <span className="text-xs text-gray-400 font-mono">🛂 {item.passport_no}</span>
                                 </div>
                             </td>
@@ -258,7 +310,10 @@ export default function PassportListPage() {
                         <span className="text-blue-600 font-mono font-bold text-[10px] bg-blue-50 px-2 py-0.5 rounded">#{item.unique_id}</span>
                         <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded uppercase border border-blue-200">{item.status}</span>
                     </div>
-                    <h3 className="font-black text-gray-800 uppercase text-lg leading-tight mb-4">{item.name}</h3>
+                    <h3 className="font-black text-gray-800 uppercase text-lg leading-tight mb-4 flex items-center gap-2">
+                        {item.name}
+                        {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200" title="Referred Client">🎁 Referred</span>}
+                    </h3>
                     <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-xs border-t border-dashed pt-4">
                         <div>
                             <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Passport No</p>
@@ -295,7 +350,7 @@ export default function PassportListPage() {
       {/* Entry Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-            <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden my-auto">
+            <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden my-auto mt-10 mb-10">
                 <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
                     <h2 className="font-bold uppercase tracking-widest text-sm">{isEditMode ? "Update Details" : "New Registration"}</h2>
                     <button onClick={() => setIsModalOpen(false)} className="text-white hover:opacity-70 transition">✕</button>
@@ -332,6 +387,40 @@ export default function PassportListPage() {
                                 </select>
                             </div>
                         </div>
+
+                        {/* === UPDATE: Filtered Referral & Restriction Section === */}
+                        {isFreeVisaSelected ? (
+                            <div className="bg-gray-100 border border-gray-200 p-4 rounded-2xl shadow-sm opacity-70">
+                                <label className="text-[10px] font-black text-gray-400 uppercase ml-1 block">🤝 Referred By (Client to Client)</label>
+                                <p className="text-[11px] font-bold text-red-500 mt-2 flex items-center gap-1">
+                                    🚫 Not Applicable for Free Visa Trade
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="bg-green-50 border border-green-200 p-4 rounded-2xl shadow-sm">
+                                <label className="text-[10px] font-black text-green-700 uppercase ml-1 mb-2 block">🤝 Referred By (Client to Client)</label>
+                                <select 
+                                    name="referred_by" 
+                                    value={formData.referred_by} 
+                                    onChange={handleInputChange} 
+                                    disabled={!formData.staff}
+                                    className="w-full border border-green-300 p-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500 bg-white shadow-sm text-sm disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-200"
+                                >
+                                    <option value="">{formData.staff ? "No Referral (Direct Entry)" : "Please Select Staff Reference First..."}</option>
+                                    {availableReferrals.map((p:any) => (
+                                        <option key={p.id} value={p.id}>{p.name} - {p.passport_no}</option>
+                                    ))}
+                                </select>
+                                
+                                {formData.referred_by && (
+                                    <div className="mt-3 flex items-center gap-2 text-xs font-bold text-green-700 animate-in fade-in zoom-in">
+                                        <input type="checkbox" name="is_free_medical" checked={formData.is_free_medical} onChange={handleInputChange} className="w-4 h-4 accent-green-600" />
+                                        <span>🎁 Apply "Free Test Medical & GAMCA Slip" Campaign</span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {/* === END UPDATE === */}
                         
                         <div className="grid grid-cols-2 gap-4">
                             <div>

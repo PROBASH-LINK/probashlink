@@ -4,49 +4,39 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PrintReceipt from "./PrintReceipt";
+import NewReceiptModal from "./NewReceiptModal"; 
 import { logActivity } from "@/lib/activityLogger";
 
-const ITEMS_PER_PAGE = 20;
+// PDF Libraries
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
+const ITEMS_PER_PAGE = 20; // পেজে ২০ টি করে ডাটা থাকবে
 const PRIMARY_COLOR_CLASS = "bg-[oklch(0.63_0.19_147.2)]";
 const TEXT_COLOR_MAIN = "text-[oklch(0.63_0.19_147.2)]"; 
 
 export default function MoneyReceiptPage() {
   const router = useRouter();
   
-  const[currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [userRole, setUserRole] = useState("");
   const [receipts, setReceipts] = useState<any[]>([]);
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // === NEW: Ledger Lock State ===
-  const [isLedgerClosed, setIsLedgerClosed] = useState(false);
+  const[isLedgerClosed, setIsLedgerClosed] = useState(false);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const[previewAttachment, setPreviewAttachment] = useState<string | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<string | null>(null);
   const [printReceipt, setPrintReceipt] = useState<any>(null);
 
-  const [listSearchTerm, setListSearchTerm] = useState(""); 
-  const [clientSearchTerm, setClientSearchTerm] = useState(""); 
-  const[filteredPassports, setFilteredPassports] = useState<any[]>([]);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
-  const[uploadedFile, setUploadedFile] = useState<string | null>(null);
+  const[listSearchTerm, setListSearchTerm] = useState(""); 
   
-  const todayDate = new Date().toISOString().split('T')[0];
-
-  const [formData, setFormData] = useState({ 
-      date: todayDate, 
-      paymentMethod: "Cash", 
-      grossAmount: "", 
-      chargeAmount: "",
-      transactionId: "",
-      note: "" 
-  });
-
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
+
+  const todayDate = new Date().toISOString().split('T')[0];
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -61,13 +51,12 @@ export default function MoneyReceiptPage() {
     if (user.username === "AC-Minhaj-402" || user.username === "Shahin" || user.role === "Admin") {
         setIsAuthorized(true);
         fetchPassportSearchList(); 
-        checkLedgerStatus(); // === NEW: Check if locked
+        checkLedgerStatus(); 
     } else {
         router.push("/management/dashboard");
     }
-  }, [router]);
+  },[router]);
 
-  // === NEW: Check Ledger Lock ===
   const checkLedgerStatus = async () => {
       const { data } = await supabase.from('daily_settlements').select('status').eq('settlement_date', todayDate).maybeSingle();
       if (data && (data.status === 'Pending' || data.status === 'Approved')) {
@@ -78,7 +67,7 @@ export default function MoneyReceiptPage() {
   };
 
   const fetchPassportSearchList = async () => {
-    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid, staff');
+    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid, staff, referred_by, referral_discount_applied, is_free_medical');
     setPassports(data ||[]);
   };
 
@@ -104,40 +93,11 @@ export default function MoneyReceiptPage() {
 
   useEffect(() => {
     if (isAuthorized) fetchReceiptData();
-  }, [fetchReceiptData, isAuthorized]);
-
-  const handleClientSearch = (e: any) => {
-    const term = e.target.value.toLowerCase(); 
-    setClientSearchTerm(e.target.value); 
-    setShowDropdown(true);
-    
-    const filtered = passports.filter(p => 
-        (p.name && p.name.toLowerCase().includes(term)) || 
-        (p.passport_no && p.passport_no.toLowerCase().includes(term)) ||
-        (p.unique_id && String(p.unique_id).toLowerCase().includes(term)) ||
-        (p.staff && p.staff.toLowerCase().includes(term))
-    );
-    setFilteredPassports(filtered);
-  };
-
-  const selectPassport = (passport: any) => {
-    setSelectedPassportInfo(passport);
-    setClientSearchTerm(`${passport.name} (ID: ${passport.unique_id || 'N/A'})`);
-    setShowDropdown(false);
-  };
+  },[fetchReceiptData, isAuthorized]);
 
   const getStaffName = (passportId: number) => {
     const found = passports.find(p => p.id === passportId);
     return found?.staff || "";
-  };
-
-  const handleFileChange = (e: any) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setUploadedFile(reader.result as string);
-      reader.readAsDataURL(file);
-    }
   };
 
   const handleDownloadAttachment = (attachmentStr: string, voucherNo: string) => {
@@ -150,91 +110,109 @@ export default function MoneyReceiptPage() {
     document.body.removeChild(link);
   };
 
-  const generateVoucherNo = async () => {
-    const { data: lastReceipt } = await supabase
-        .from('money_receipts')
-        .select('voucher_no')
-        .order('id', { ascending: false })
-        .limit(1)
-        .single();
-    
-    let nextId = 1001;
-    if (lastReceipt && lastReceipt.voucher_no) {
-        const parts = lastReceipt.voucher_no.split('-');
-        if (parts.length === 2 && !isNaN(parseInt(parts[1]))) {
-            nextId = parseInt(parts[1]) + 1;
+  // ==========================================
+  // === NEW: Beautiful PDF Export Logic ===
+  // ==========================================
+  const handleDownloadPDF = async () => {
+    // PDF এর জন্য ফিল্টার করা সম্পূর্ণ ডাটা আনা হচ্ছে
+    let query = supabase.from('money_receipts').select('*').order('id', { ascending: false });
+    if (listSearchTerm) {
+        query = query.or(`voucher_no.ilike.%${listSearchTerm}%,passport_name.ilike.%${listSearchTerm}%,passport_no.ilike.%${listSearchTerm}%`);
+    }
+
+    const { data, error } = await query;
+    if (error || !data) {
+        alert("Failed to fetch data for PDF.");
+        return;
+    }
+
+    // A4 সাইজের Landscape পেজ তৈরি
+    const doc = new jsPDF("landscape", "mm", "a4");
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    // --- Header Design ---
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(22);
+    doc.setTextColor(15, 118, 110); // Teal Color Header
+    doc.text("AL ISLAH INTERNATIONAL", pageWidth / 2, 20, { align: "center" });
+
+    doc.setFontSize(14);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Money Receipts Report", pageWidth / 2, 28, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(`Report Generated On: ${new Date().toLocaleString()}`, pageWidth / 2, 35, { align: "center" });
+    if (listSearchTerm) {
+        doc.text(`Search Filter: "${listSearchTerm}"`, pageWidth / 2, 40, { align: "center" });
+    }
+
+    // --- Table Data Preparation ---
+    const tableColumns =["Voucher No", "Date", "Client Name", "Passport No", "Method", "Gross Amt.", "Charge", "Net Amount", "TxID"];
+    const tableRows: any[] =[];
+    let totalNetAmount = 0;
+
+    data.forEach((item) => {
+        tableRows.push([
+            item.voucher_no,
+            item.date,
+            item.passport_name || "-",
+            item.passport_no || "-",
+            item.method,
+            `${item.gross_amount} TK`,
+            `${item.charge_amount} TK`,
+            `${item.amount} TK`,
+            item.transaction_id || "-"
+        ]);
+        totalNetAmount += parseFloat(item.amount) || 0;
+    });
+
+    // Add Total Row at the end
+    tableRows.push([
+        "", "", "", "", "", "", 
+        "TOTAL NET:", 
+        `${totalNetAmount.toLocaleString()} TK`, 
+        ""
+    ]);
+
+    // --- Generate AutoTable ---
+    autoTable(doc, {
+        head: [tableColumns],
+        body: tableRows,
+        startY: 45, // টেবিল শুরু হবে ৪৫ mm নিচ থেকে
+        theme: 'grid',
+        styles: { 
+            fontSize: 9, 
+            cellPadding: 4,
+            font: "helvetica",
+        },
+        headStyles: { 
+            fillColor:[15, 118, 110], // Teal header background
+            textColor: 255, 
+            fontStyle: 'bold',
+            halign: 'center'
+        },
+        columnStyles: {
+            0: { fontStyle: 'bold', textColor: [50, 50, 50] }, // Voucher
+            5: { halign: 'right' }, // Gross
+            6: { halign: 'right', textColor: [200, 50, 50] }, // Charge
+            7: { halign: 'right', fontStyle: 'bold', textColor:[15, 118, 110] } // Net Amount
+        },
+        didParseCell: function (data) {
+            // Highlight the Last 'Total' Row
+            if (data.row.index === tableRows.length - 1) {
+                data.cell.styles.fontStyle = 'bold';
+                data.cell.styles.fillColor =[240, 248, 255]; // Light blue bg for total
+                if (data.column.index === 6 || data.column.index === 7) {
+                    data.cell.styles.textColor =[15, 118, 110];
+                    data.cell.styles.fontSize = 11;
+                }
+            }
         }
-    }
-    return `MR-${nextId}`;
-  };
+    });
 
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
-    if (!selectedPassportInfo) return;
-
-    // === NEW: Extra safety block ===
-    if(formData.date === todayDate && isLedgerClosed) {
-        alert("আজকের লেজার ইতিমধ্যে ক্লোজ করা হয়েছে! এডমিন রিজেক্ট না করা পর্যন্ত নতুন রিসিট কাটা যাবে না।");
-        return;
-    }
-
-    const grossAmount = parseFloat(formData.grossAmount) || 0;
-    const chargeAmount = parseFloat(formData.chargeAmount) || 0;
-    const netAmount = grossAmount - chargeAmount;
-
-    if (netAmount <= 0) {
-        alert("Net amount must be greater than 0");
-        return;
-    }
-
-    if (formData.paymentMethod !== "Cash" && formData.transactionId) {
-        const { data: existingTrx } = await supabase
-            .from('money_receipts')
-            .select('voucher_no')
-            .eq('transaction_id', formData.transactionId.trim())
-            .maybeSingle();
-        
-        if (existingTrx) {
-            alert(`এলার্ট! এই স্লিপ/TrxID টি আগে একবার ব্যবহার করা হয়েছে (Voucher: ${existingTrx.voucher_no} এ)।`);
-            return; 
-        }
-    } else if (formData.paymentMethod !== "Cash" && !formData.transactionId) {
-        alert("Transaction ID or Slip Number is required for Bank/Online payments.");
-        return;
-    }
-
-    const voucherNo = await generateVoucherNo();
-
-    const { error: rError } = await supabase.from('money_receipts').insert([{
-      voucher_no: voucherNo,
-      date: formData.date,
-      passport_id: selectedPassportInfo.id,
-      passport_name: selectedPassportInfo.name,
-      passport_no: selectedPassportInfo.passport_no,
-      method: formData.paymentMethod,
-      gross_amount: grossAmount,
-      charge_amount: chargeAmount,
-      amount: netAmount, 
-      transaction_id: formData.transactionId.trim(),
-      note: formData.note,
-      attachment: uploadedFile
-    }]);
-
-    if (!rError) {
-        const newPaidTotal = parseFloat(selectedPassportInfo.paid || "0") + netAmount;
-        const newDueTotal = parseFloat(selectedPassportInfo.amount || "0") - newPaidTotal;
-        await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
-        
-        await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} (Amount: ${netAmount} ৳)`);
-
-        fetchReceiptData();
-        fetchPassportSearchList();
-        setIsModalOpen(false);
-        setFormData({ date: todayDate, paymentMethod: "Cash", grossAmount: "", chargeAmount: "", transactionId: "", note: "" });
-        setClientSearchTerm(""); setSelectedPassportInfo(null); setUploadedFile(null);
-    } else {
-        alert("Error saving receipt.");
-    }
+    // Download the PDF
+    doc.save(`Money_Receipts_Report_${todayDate}.pdf`);
   };
 
   const handleDeleteReceipt = async (receipt: any) => {
@@ -285,10 +263,17 @@ export default function MoneyReceiptPage() {
                     onChange={(e) => {setListSearchTerm(e.target.value); setPage(0);}}
                 />
                 
-                {/* === NEW: Replace Button based on Ledger Lock === */}
+                {/* === PDF Export Button === */}
+                <button 
+                    onClick={handleDownloadPDF}
+                    className="bg-red-50 border border-red-200 text-red-600 px-4 py-2 rounded-xl text-sm font-bold shadow-sm hover:bg-red-100 active:scale-95 transition-all flex items-center gap-1"
+                >
+                    📄 PDF Export
+                </button>
+
                 {isLedgerClosed ? (
                     <div className="bg-red-50 text-red-600 border border-red-200 px-5 py-2 rounded-xl text-sm font-bold shadow-sm flex items-center gap-2 cursor-not-allowed">
-                        🔒 Ledger Closed Today
+                        🔒 Ledger Closed
                     </div>
                 ) : (
                     <button 
@@ -302,7 +287,7 @@ export default function MoneyReceiptPage() {
         </div>
       </div>
 
-      {/* List Container (Unchanged) */}
+      {/* List Container */}
       <div className="max-w-6xl mx-auto px-4 mt-6 print:hidden">
         {loading ? (
             <div className="text-center py-20 text-slate-400 animate-pulse font-bold uppercase text-xs tracking-widest">Synchronizing Data...</div>
@@ -403,6 +388,29 @@ export default function MoneyReceiptPage() {
                         </div>
                     )})}
                 </div>
+
+                {/* === Pagination Section === */}
+                <div className="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200 mt-4 print:hidden">
+                    <span className="text-xs font-bold text-slate-500">
+                        Showing {totalCount === 0 ? 0 : page * ITEMS_PER_PAGE + 1} to {Math.min((page + 1) * ITEMS_PER_PAGE, totalCount)} of {totalCount} entries
+                    </span>
+                    <div className="flex gap-2">
+                        <button
+                            disabled={page === 0}
+                            onClick={() => setPage(page - 1)}
+                            className="px-4 py-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg text-xs font-bold disabled:opacity-50 transition-all"
+                        >
+                            Previous
+                        </button>
+                        <button
+                            disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount}
+                            onClick={() => setPage(page + 1)}
+                            className="px-4 py-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg text-xs font-bold disabled:opacity-50 transition-all"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div>
             </div>
         )}
       </div>
@@ -417,84 +425,17 @@ export default function MoneyReceiptPage() {
         </div>
       )}
 
-      {/* Modal - Add New Receipt */}
+      {/* New Receipt Modal Component */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto print:hidden">
-            <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in duration-200 my-auto">
-                <div className={`${PRIMARY_COLOR_CLASS} p-6 text-white flex justify-between items-center`}>
-                    <span className="font-bold uppercase text-xs tracking-[0.2em]">New Money Receipt</span>
-                    <button onClick={() => setIsModalOpen(false)} className="text-white/70 hover:text-white transition">✕</button>
-                </div>
-                <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-                    <div className="relative">
-                        <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Search Client (ID/Name/Passport/Staff)</label>
-                        <input type="text" value={clientSearchTerm} onChange={handleClientSearch} required placeholder="Type to search..." className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800 outline-none focus:ring-2 focus:ring-teal-500 placeholder:font-medium placeholder:text-slate-300" />
-                        {showDropdown && filteredPassports.length > 0 && (
-                            <div className="absolute w-full mt-1 bg-white border rounded-xl shadow-xl z-20 max-h-40 overflow-y-auto">
-                                {filteredPassports.map(p => (
-                                    <div key={p.id} onClick={() => selectPassport(p)} className="p-4 hover:bg-slate-50 cursor-pointer border-b last:border-0">
-                                        <p className="font-bold text-sm uppercase">{p.name}</p>
-                                        <div className="flex justify-between items-end mt-1">
-                                            <p className="text-[11px] text-slate-500 font-mono">PP: {p.passport_no}</p>
-                                            {p.staff && <p className="text-[11px] font-bold text-blue-600 uppercase bg-blue-50 px-2 py-0.5 rounded mx-2">Staff: {p.staff}</p>}
-                                            <p className="text-[11px] text-teal-600 font-mono font-bold">ID: {p.unique_id}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                             <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Date</label>
-                             <input type="date" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800" />
-                        </div>
-                        <div>
-                            <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Method</label>
-                            <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800">
-                                <option>Cash</option>
-                                <option>Dutch Bangla Bank</option>
-                                <option>Islami Bank</option>
-                                <option>BRAC Bank</option>
-                                <option>Sonali Bank</option>
-                                <option>Nagad/Bkash</option>
-                            </select>
-                        </div>
-                    </div>
-                    {formData.paymentMethod !== "Cash" && (
-                        <div>
-                            <label className="text-xs font-black text-slate-400 uppercase mb-2 block flex items-center gap-1">Transaction ID / Slip No <span className="text-red-500">*</span></label>
-                            <input type="text" required placeholder="e.g. TXN987654321" value={formData.transactionId} onChange={(e) => setFormData({...formData, transactionId: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
-                        </div>
-                    )}
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                        <div className="grid grid-cols-2 gap-4 items-center">
-                            <label className="text-xs font-black text-slate-500 uppercase">Gross Amount (Sent)</label>
-                            <input type="number" required placeholder="0.00" value={formData.grossAmount} onChange={(e) => setFormData({...formData, grossAmount: e.target.value})} className="w-full bg-white border border-slate-300 p-2 rounded-lg text-sm font-bold text-slate-900 outline-none focus:border-teal-500 text-right" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 items-center">
-                            <label className="text-xs font-black text-slate-500 uppercase">Bank/Online Charge</label>
-                            <input type="number" placeholder="0.00" value={formData.chargeAmount} onChange={(e) => setFormData({...formData, chargeAmount: e.target.value})} className="w-full bg-white border border-slate-300 p-2 rounded-lg text-sm font-bold text-red-500 outline-none focus:border-teal-500 text-right" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 items-center pt-2 border-t border-slate-200">
-                            <label className="text-xs font-black text-teal-600 uppercase">Net Amount Received</label>
-                            <div className="w-full bg-teal-50 border border-teal-200 p-2 rounded-lg text-lg font-black text-teal-700 text-right">
-                                {(parseFloat(formData.grossAmount || "0") - parseFloat(formData.chargeAmount || "0")).toLocaleString()} ৳
-                            </div>
-                        </div>
-                    </div>
-                    <div>
-                        <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Note / Remarks</label>
-                        <textarea placeholder="Write a note..." value={formData.note} onChange={(e) => setFormData({...formData, note: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-700 h-20 outline-none focus:ring-2 focus:ring-teal-500" />
-                    </div>
-                    <div className="border-2 border-dashed border-slate-200 p-4 rounded-xl text-center bg-slate-50 relative hover:bg-slate-100 transition">
-                        <input type="file" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer" />
-                        <span className="text-xs font-bold text-slate-500 uppercase">{uploadedFile ? "✅ File Attached" : "📁 Upload Attachment (Slip)"}</span>
-                    </div>
-                    <button type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all`}>Confirm & Save Payment</button>
-                </form>
-            </div>
-        </div>
+        <NewReceiptModal 
+            passports={passports}
+            isLedgerClosed={isLedgerClosed}
+            onClose={() => setIsModalOpen(false)}
+            onSuccess={() => {
+                fetchReceiptData();
+                fetchPassportSearchList();
+            }}
+        />
       )}
 
       {printReceipt && <PrintReceipt printReceipt={printReceipt} onClose={() => setPrintReceipt(null)} />}

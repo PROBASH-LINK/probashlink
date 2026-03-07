@@ -87,7 +87,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     Dashboard
                 </div>
             </Link>
-            
+                        <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
+    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+        <span className="flex items-center gap-3"><span className="text-xl">💰</span> My Commissions</span>
+    </div>
+</Link>
+<Link href="/management/dashboard/referrals" onClick={closeSidebar}>
+    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/referrals') ? 'bg-green-50 text-green-700 shadow-sm border border-green-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+        <span className="flex items-center gap-3"><span className="text-xl">🤝</span> Referral & Wallet</span>
+    </div>
+</Link>
             <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Core Modules</div>
 
             {/* Passports Module */}
@@ -112,8 +121,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             Workflow Status
                         </div>
                     </Link>
+          
                 </div>
             </details>
+                  
             {currentUser.role !== "HR" && (
                 <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -137,6 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             </div>
                         </Link>
                     </div>
+                    
                 </details>
             )} 
             <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
