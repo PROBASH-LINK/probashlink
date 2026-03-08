@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save } from "lucide-react";
+import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save, Globe } from "lucide-react";
 
-const ITEMS_PER_PAGE = 21; // Grid ভিউয়ের জন্য ২১টি
+const ITEMS_PER_PAGE = 21; 
 
 export default function PassportWorkflowPage() {
   const [passports, setPassports] = useState<any[]>([]);
-  const[loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
@@ -16,17 +16,19 @@ export default function PassportWorkflowPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState("");
-  const[currentOptions, setCurrentOptions] = useState<string[]>([]);
+  const [currentOptions, setCurrentOptions] = useState<string[]>([]);
+  
+  // === NEW: Auto Sync State ===
+  const[syncingId, setSyncingId] = useState<number | null>(null);
 
-  // === ৮টি কলাম আবার যুক্ত করা হলো ===
   const workflowColumns =[
-    { key: "medical_status", label: "Medical", options:["FIT", "UNFIT"] },
+    { key: "medical_status", label: "Medical", options:["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, // Updated options
     { key: "mofa_status", label: "Mofa", options:["DONE"] },
     { key: "tasheer_status", label: "Tasheer", options:["MISSED", "DONE"] },
     { key: "police_status", label: "Police Clear", options:["NO", "YES"] },
-    { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
-    { key: "visa_status", label: "Visa", options: ["DONE"] },
-    { key: "bmet_status", label: "BMET", options: ["COMPLETE"] },
+    { key: "fit_card_status", label: "Fit Card", options:["NOT UPDATE", "UPDATED"] },
+    { key: "visa_status", label: "Visa", options:["DONE"] },
+    { key: "bmet_status", label: "BMET", options:["COMPLETE"] },
     { key: "ticket_status", label: "Ticket", options:["BOOKING", "ISSUE"] },
   ];
 
@@ -41,11 +43,8 @@ export default function PassportWorkflowPage() {
       .select('id, name, passport_no, medical_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
 
     if (searchTerm) {
-      // যদি সার্চ করা হয়, তাহলে সব দেখাবে (এমনকি কমপ্লিট হয়ে যাওয়াগুলোও)
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     } else {
-      // === ম্যাজিক লজিক: যদি সার্চ না করা হয়, তবে যেগুলো ১০০% কমপ্লিট সেগুলো হাইড থাকবে ===
-      // অর্থাৎ, যেগুলোর অন্তত একটি স্ট্যাটাসও বাকি আছে, শুধু সেগুলোই লিস্টে আসবে।
       const pendingConditions =[
         "medical_status.is.null", "medical_status.neq.FIT",
         "mofa_status.is.null", "mofa_status.neq.DONE",
@@ -75,9 +74,7 @@ export default function PassportWorkflowPage() {
   }, [page, searchTerm]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchWorkflows();
-    }, 400);
+    const timer = setTimeout(() => fetchWorkflows(), 400);
     return () => clearTimeout(timer);
   },[page, searchTerm, fetchWorkflows]);
 
@@ -91,8 +88,8 @@ export default function PassportWorkflowPage() {
     if (["UNFIT", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
         return { bg: "bg-red-100", border: "border-red-300", text: "text-red-700", icon: <AlertCircle size={14} /> };
     }
-    if (["BOOKING", "PROCESSING"].includes(s)) {
-        return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <RefreshCw size={14} className="animate-spin-slow" /> };
+    if (["BOOKING", "PROCESSING", "IN-PROGRESS", "UNDER REVIEW"].includes(s)) {
+        return { bg: "bg-yellow-100", border: "border-yellow-300", text: "text-yellow-800", icon: <RefreshCw size={14} className="animate-spin-slow" /> };
     }
     return { bg: "bg-gray-100", border: "border-gray-300", text: "text-black", icon: <span className="text-[10px]">●</span> };
   };
@@ -122,17 +119,41 @@ export default function PassportWorkflowPage() {
       if (error) {
         alert("System Error! Please refresh and try again.");
         fetchWorkflows(); 
-      } else {
-        // যদি সবগুলো সেভ করার পর হাইড করার প্রয়োজন হয়, তবে রিফ্রেশ করা হবে
-        fetchWorkflows(); 
       }
     }
+  };
+
+  // === NEW: Auto Sync Wafid/GAMCA Medical Function ===
+  const handleAutoSyncMedical = async (id: number, passportNo: string) => {
+      setSyncingId(id);
+      try {
+          // কল করছি আমাদের তৈরি করা Backend API তে
+          const response = await fetch('/api/check-medical', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ passportNo })
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.status && data.status !== 'NOT FOUND') {
+              // ডাটাবেস আপডেট করা
+              await supabase.from('passport_list').update({ medical_status: data.status }).eq('id', id);
+              alert(`Success! Medical Status is: ${data.status}`);
+              fetchWorkflows(); // রিফ্রেশ লিস্ট
+          } else {
+              alert(data.error || "No result found on Wafid for this passport.");
+          }
+      } catch (error) {
+          alert("Failed to connect to AI Bot Server.");
+          console.error(error);
+      }
+      setSyncingId(null);
   };
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans text-black tracking-wide">
       
-      {/* Header */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-30 px-6 py-5">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-5">
           <div>
@@ -148,13 +169,12 @@ export default function PassportWorkflowPage() {
                 value={searchTerm}
                 onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
                 placeholder="Search to find completed passports..." 
-                className="w-full md:w-80 border border-gray-300 bg-gray-100 pl-12 pr-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black focus:bg-white transition-all shadow-sm font-bold text-black placeholder:font-medium placeholder:text-gray-500" 
+                className="w-full md:w-80 border border-gray-300 bg-gray-100 pl-12 pr-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black focus:bg-white transition-all shadow-sm font-bold text-black" 
               />
           </div>
         </div>
       </div>
 
-      {/* Main Content */}
       <div className="max-w-[1400px] mx-auto w-full px-4 mt-8">
         {loading && passports.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-black">
@@ -177,14 +197,12 @@ export default function PassportWorkflowPage() {
                       return (
                       <div key={item.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-shadow duration-300 relative ${isFullyCompleted ? 'border-green-400' : 'border-gray-200'}`}>
                         
-                        {/* 100% Completed Badge (Visible only when searched) */}
                         {isFullyCompleted && (
                             <div className="absolute top-3 right-3 bg-green-600 text-white text-[9px] px-2 py-1 rounded-md font-black uppercase shadow-md z-20 flex items-center gap-1">
                                 <CheckCircle size={10}/> 100% Done
                             </div>
                         )}
 
-                        {/* Card Header (Client Info) */}
                         <div className="p-5 border-b border-gray-200 flex justify-between items-start bg-gray-50">
                             <div className="pr-16">
                                 <h3 className="font-black text-black text-lg uppercase tracking-tight">{item.name}</h3>
@@ -192,18 +210,30 @@ export default function PassportWorkflowPage() {
                             </div>
                         </div>
 
-                        {/* Progress Bar */}
                         <div className="h-1.5 w-full bg-gray-200">
                             <div className={`h-full transition-all duration-500 ${isFullyCompleted ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${progressPercentage}%` }}></div>
                         </div>
 
-                        {/* Workflow Buttons Grid */}
                         <div className="p-5 grid grid-cols-2 gap-3">
                           {workflowColumns.map((col, i) => {
                             const styles = getStatusStyles(item[col.key]);
                             return (
-                              <div key={i} className="flex flex-col gap-1.5">
-                                <span className="text-[10px] text-gray-500 uppercase font-black tracking-wider pl-1">{col.label}</span>
+                              <div key={i} className="flex flex-col gap-1.5 relative group">
+                                <div className="flex justify-between items-center pr-1">
+                                    <span className="text-[10px] text-gray-500 uppercase font-black tracking-wider pl-1">{col.label}</span>
+                                    
+                                    {/* === NEW: Auto Sync Icon for Medical ONLY === */}
+                                    {col.key === 'medical_status' && (
+                                        <button 
+                                            onClick={() => handleAutoSyncMedical(item.id, item.passport_no)}
+                                            disabled={syncingId === item.id}
+                                            title="Check online on Wafid"
+                                            className="text-blue-500 hover:text-blue-700 transition"
+                                        >
+                                            {syncingId === item.id ? <Loader2 size={12} className="animate-spin"/> : <Globe size={12}/>}
+                                        </button>
+                                    )}
+                                </div>
                                 <button 
                                   onClick={() => openStatusModal(item.id, col.key, item[col.key])}
                                   className={`w-full py-2.5 px-3 rounded-xl text-xs font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text}`}
@@ -221,7 +251,6 @@ export default function PassportWorkflowPage() {
                 </div>
             )}
 
-            {/* Pagination */}
             <div className="flex justify-between items-center bg-white p-5 rounded-2xl border border-gray-200 shadow-sm mt-8 mb-10">
                 <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-6 py-2.5 bg-gray-100 border border-gray-300 rounded-xl text-sm font-black text-black disabled:opacity-40 hover:bg-gray-200 transition shadow-sm">
                     Previous
@@ -243,7 +272,6 @@ export default function PassportWorkflowPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden scale-in-95">
             
-            {/* Modal Header */}
             <div className="bg-black p-6 text-white flex justify-between items-center">
               <div>
                 <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">Updating Stage</p>
@@ -254,7 +282,6 @@ export default function PassportWorkflowPage() {
               </button>
             </div>
             
-            {/* Modal Body */}
             <div className="p-6 bg-gray-50 space-y-3">
               
               <button onClick={() => setSelectedStatus("")} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === "" ? 'bg-gray-300 text-black border-gray-400 shadow-inner' : 'bg-white text-gray-500 border-gray-300 hover:border-black hover:text-black'}`}>
@@ -266,7 +293,14 @@ export default function PassportWorkflowPage() {
               
               {currentOptions.map((opt, i) => {
                   const isPositive =["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
-                  const activeClass = isPositive ? 'bg-green-600 text-white border-green-700 shadow-md' : 'bg-red-600 text-white border-red-700 shadow-md';
+                  const isWarning = ["IN-PROGRESS", "UNDER REVIEW"].includes(opt);
+                  
+                  const activeClass = isPositive 
+                      ? 'bg-green-600 text-white border-green-700 shadow-md' 
+                      : isWarning 
+                          ? 'bg-yellow-500 text-white border-yellow-600 shadow-md'
+                          : 'bg-red-600 text-white border-red-700 shadow-md';
+                          
                   const inactiveClass = 'bg-white text-black border-gray-300 hover:border-black';
 
                   return (

@@ -122,7 +122,10 @@ export default function DailySettlementPage() {
         await logActivity('ADD', 'Daily Settlement', `Submitted Ledger for ${displayDate}`);
         fetchDataForDate(todayDate);
     } else {
-        alert("Error saving settlement!");
+       if (error) {
+    console.log("Supabase Error:", error);
+    alert("Error saving settlement: " + error.message);
+}
     }
     setIsProcessing(false);
   };
