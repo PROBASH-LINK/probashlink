@@ -12,6 +12,7 @@
     "@ducanh2912/next-pwa": "^10.2.9",
     "@google-cloud/text-to-speech": "^6.4.0",
     "@google/generative-ai": "^0.12.0",
+    "@sparticuz/chromium": "^143.0.4",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.90.1",
     "@tanstack/react-query": "^5.90.17",
@@ -23,7 +24,7 @@
     "lucide-react": "^0.563.0",
     "next": "16.1.1",
     "papaparse": "^5.5.3",
-    "puppeteer": "^24.38.0",
+    "puppeteer-core": "^24.38.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
