@@ -10,7 +10,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const[isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   
   const router = useRouter();
   const pathname = usePathname(); 
@@ -81,107 +81,84 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         <nav className="p-4 space-y-1.5 flex-1 mt-2">
+            {/* 1. Dashboard */}
             <Link href="/management/dashboard" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition-all duration-200 group ${isActive('/management/dashboard') ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}`}>
                     <span className="text-xl group-hover:scale-110 transition-transform">📊</span> 
                     Dashboard
                 </div>
             </Link>
-                        <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
-    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-        <span className="flex items-center gap-3"><span className="text-xl">💰</span> My Commissions</span>
-    </div>
-</Link>
-<Link href="/management/dashboard/referrals" onClick={closeSidebar}>
-    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/referrals') ? 'bg-green-50 text-green-700 shadow-sm border border-green-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-        <span className="flex items-center gap-3"><span className="text-xl">🤝</span> Referral & Wallet</span>
-    </div>
-</Link>
-            <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Core Modules</div>
 
-            {/* Passports Module */}
-            <details className="group/passport" open={isActiveGroup('/management/dashboard/passports') || isActiveGroup('/management/dashboard/interview')}>
-                <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/passports') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">📚</span> Passports</span>
-                    <span className="text-xs transition-transform group-open/passport:rotate-180 text-gray-400">▼</span>
-                </summary>
-                <div className="pl-4 mt-2 space-y-1">
-                    <Link href="/management/dashboard/interview" onClick={closeSidebar}>
-                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/interview') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                            Interview Schedule
-                        </div>
-                    </Link>
-                    <Link href="/management/dashboard/passports" onClick={closeSidebar}>
-                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/passports') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                            All Passports
-                        </div>
-                    </Link>
-                    <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
-                        <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/passports/workflow') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                            Workflow Status
-                        </div>
-                    </Link>
-          
+            {/* 2. My Interviews */}
+            <Link href="/management/dashboard/interview" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActive('/management/dashboard/interview') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">🎤</span> My Interviews</span>
                 </div>
-            </details>
-                  
-            {currentUser.role !== "HR" && (
-                <details className="group/lead" open={isActiveGroup('/management/dashboard/leads')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/leads') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">📢</span> CRM / Leads</span>
-                        <span className="text-xs transition-transform group-open/lead:rotate-180 text-gray-400">▼</span>
+            </Link>
+
+            {/* 3. My Passports */}
+            <Link href="/management/dashboard/passports" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActive('/management/dashboard/passports') ? 'bg-teal-50 text-teal-700 shadow-sm border border-teal-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">🛂</span> My Passports</span>
+                </div>
+            </Link>
+
+            {/* 4. My Commissions */}
+            <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">💰</span> My Commissions</span>
+                </div>
+            </Link>
+            
+            {/* 5. My Leads (NEW) */}
+            <Link href="/management/dashboard/my-leads" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/my-leads') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
+                </div>
+            </Link>
+
+            {/* 6. Referral & Wallet */}
+            <Link href="/management/dashboard/referrals" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/referrals') ? 'bg-green-50 text-green-700 shadow-sm border border-green-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">🤝</span> Referral & Wallet</span>
+                </div>
+            </Link>
+
+            {/* === Core Modules (Only for Admin & HR) === */}
+            {(currentUser.role === "Admin" || currentUser.role === "HR") && (
+                <>
+                <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Operations</div>
+                
+                <details className="group/core" open={isActiveGroup('/management/dashboard/passports/workflow') || isActiveGroup('/management/dashboard/settlement/money-return') || isActiveGroup('/management/dashboard/settlement/passport-return')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/passports/workflow') || isActiveGroup('/management/dashboard/settlement') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Core Modules</span>
+                        <span className="text-xs transition-transform group-open/core:rotate-180 text-gray-400">▼</span>
                     </summary>
                     <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/leads/paid" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/fb') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Paid Leads
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/leads/organic" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/laos') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Organic Leads
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/leads/web" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/leads/web') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Web Leads
-                            </div>
-                        </Link>
-                    </div>
-                    
-                </details>
-            )} 
-            <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
-             {/* === NEW: Issue Settlement Module (Restricted) === */}
-            {/* Condition: Role is Admin OR Username is Raju, Shahin, or Naz25 */}
-            {(currentUser.role === "Admin" ||["Raju", "Shahin", "Naz25"].includes(currentUser.username)) && (
-                <details className="group/settlement" open={isActiveGroup('/management/dashboard/settlement')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/post-ksa') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">🤝</span> Issue Settlement</span>
-                        <span className="text-xs transition-transform group-open/post-ksa:rotate-180 text-gray-400">▼</span>
-                    </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/settlement/free-visa" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/after-ksa') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Free Visa
+                        <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/passports/workflow') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                                Workflow Status
                             </div>
                         </Link>
                         <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/after-ksa') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/money-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
                                 Money Return
                             </div>
                         </Link>
                         <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/post-ksa/passport-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/passport-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
                                 Passport Return
                             </div>
                         </Link>
                     </div>
                 </details>
+                </>
             )}
-            {/* === END NEW MODULE === */}           
-            {/* Accounts & Finance (আপডেট করা ড্রপডাউন মেনু) */}
+
+            {/* === Finance / Accounts === */}
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
+                <>
+                <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
                 <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">💰</span> Accounts</span>
@@ -200,19 +177,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         </Link>
                     </div>
                 </details>
+                </>
             )}
 
+            {/* === System Settings (Only for Admin) === */}
             {currentUser.role === "Admin" && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
                 
-                {/* === Notice & Activity Dropdown === */}
-                <details className="group/notices" open={isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                {/* Notice & Activity Dropdown */}
+                <details className="group/notices" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">🔔</span> Notice & Activity</span>
                         <span className="text-xs transition-transform group-open/notices:rotate-180 text-gray-400">▼</span>
                     </summary>
                     <div className="pl-4 mt-2 space-y-1">
+                         <Link href="/management/dashboard/visa-requests" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-requests') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                Visa Requests
+                            </div>
+                        </Link>
                         <Link href="/management/dashboard/notices" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/notices') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
                                 Manage Notices
@@ -226,7 +210,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
                 </details>
 
-                {/* === Staff & Work Dropdown === */}
+                {/* Staff & Work Dropdown */}
                 <details className="group/staff" open={isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/work-categories')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">⚙️</span> Staff & Work</span>

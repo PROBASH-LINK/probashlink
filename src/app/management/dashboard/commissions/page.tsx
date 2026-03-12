@@ -4,30 +4,31 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { User, DollarSign, Lock, Unlock, TrendingUp, PlusCircle, AlertTriangle, CheckSquare, Calendar, Briefcase } from "lucide-react";
 import { logActivity } from "@/lib/activityLogger";
+import { toast } from "sonner"; // Assuming you use sonner or react-hot-toast
 
 export default function StaffCommissionPage() {
-  const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[loading, setLoading] = useState(true);
+  const[currentUser, setCurrentUser] = useState<any>(null);
   
   // Data States
-  const [commissions, setCommissions] = useState<any[]>([]);
+  const[commissions, setCommissions] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
-  const [staffSummary, setStaffSummary] = useState<any[]>([]);
+  const[staffSummary, setStaffSummary] = useState<any[]>([]);
   
   // View Control
-  const [viewMode, setViewMode] = useState<"MY_VIEW" | "ADMIN_VIEW">("MY_VIEW");
-  const [selectedStaffForAdmin, setSelectedStaffForAdmin] = useState<string | null>(null);
+  const[viewMode, setViewMode] = useState<"MY_VIEW" | "ADMIN_VIEW">("MY_VIEW");
+  const[selectedStaffForAdmin, setSelectedStaffForAdmin] = useState<string | null>(null);
 
   // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [trxType, setTrxType] = useState<"ADVANCE" | "COMMISSION">("ADVANCE");
-  const [trxAmount, setTrxAmount] = useState("");
-  const [trxNote, setTrxNote] = useState("");
-  const [targetStaff, setTargetStaff] = useState("");
+  const[isModalOpen, setIsModalOpen] = useState(false);
+  const[trxType, setTrxType] = useState<"ADVANCE" | "COMMISSION" | "ADJUSTMENT">("ADVANCE");
+  const[trxAmount, setTrxAmount] = useState("");
+  const[trxNote, setTrxNote] = useState("");
+  const[targetStaff, setTargetStaff] = useState("");
 
   // Payable Commissions State
-  const [payableCommissions, setPayableCommissions] = useState<any[]>([]);
-  const [selectedCommIds, setSelectedCommIds] = useState<number[]>([]);
+  const[payableCommissions, setPayableCommissions] = useState<any[]>([]);
+  const[selectedCommIds, setSelectedCommIds] = useState<number[]>([]);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -41,7 +42,7 @@ export default function StaffCommissionPage() {
         }
         fetchData(user);
     }
-  }, []);
+  },[]);
 
   const fetchData = async (user: any) => {
     setLoading(true);
@@ -55,7 +56,7 @@ export default function StaffCommissionPage() {
         commQuery = commQuery.ilike('staff_name', user.name);
     }
     const { data: commData } = await commQuery;
-    setCommissions(commData || []);
+    setCommissions(commData ||[]);
 
     // 2. Fetch Transactions
     let trxQuery = supabase.from('staff_transactions').select('*').order('date', {ascending: false});
@@ -63,7 +64,7 @@ export default function StaffCommissionPage() {
         trxQuery = trxQuery.ilike('staff_name', user.name);
     }
     const { data: trxData } = await trxQuery;
-    setTransactions(trxData || []);
+    setTransactions(trxData ||[]);
 
     // 3. Admin Summary Calculation
     if (user.role === 'Admin') {
@@ -99,7 +100,7 @@ export default function StaffCommissionPage() {
           .eq('status', 'UNLOCKED')
           .eq('is_paid_to_staff', false); 
       
-      setPayableCommissions(data || []);
+      setPayableCommissions(data ||[]);
       setSelectedCommIds([]);
       setTrxAmount("");
   };
@@ -121,42 +122,89 @@ export default function StaffCommissionPage() {
   };
 
   const handleTransaction = async () => {
-      if(!trxAmount || !targetStaff) return;
-      
-      let finalNote = trxNote;
+    if (!trxAmount || !targetStaff) return;
+    
+    let finalNote = trxNote;
+    let transactionType = trxType; // ADVANCE or COMMISSION or ADJUSTMENT
 
-      if (trxType === 'COMMISSION') {
-          if(selectedCommIds.length === 0) {
-              alert("Please select at least one passport to pay commission.");
-              return;
-          }
-          
-          // === NEW: Constructing Note with Passport Names & Numbers ===
-          const selectedPassports = payableCommissions.filter(c => selectedCommIds.includes(c.id));
-          const details = selectedPassports
-              .map(p => `${p.passport_list?.name} (${p.passport_list?.passport_no})`)
-              .join(", ");
-          
-          finalNote = `Commission Paid for ${selectedCommIds.length} Files: ${details}. ${trxNote}`;
-          // ========================================================
-          
-          await supabase.from('staff_commissions')
-              .update({ is_paid_to_staff: true })
-              .in('id', selectedCommIds);
-      }
-      
-      await supabase.from('staff_transactions').insert([{
-          staff_name: targetStaff,
-          type: trxType,
-          amount: parseFloat(trxAmount),
-          note: finalNote
-      }]);
+    // যদি কমিশন পে বা অ্যাডজাস্টমেন্ট হয়
+    if (trxType === 'COMMISSION' || trxType === 'ADJUSTMENT') {
+        if (selectedCommIds.length === 0) {
+            alert("Please select at least one passport.");
+            return;
+        }
+        
+        const selectedPassports = payableCommissions.filter(c => selectedCommIds.includes(c.id));
+        const details = selectedPassports
+            .map(p => `${p.passport_list?.name} (${p.passport_list?.passport_no})`)
+            .join(", ");
+        
+        // নোটটি স্পষ্ট করা হলো যাতে হিস্ট্রিতে সব দেখা যায় ("Commission Paid" টেক্সট যুক্ত করা হয়েছে)
+        const prefixAction = trxType === 'COMMISSION' ? 'Commission Paid' : 'Adjustment';
+        finalNote = `${prefixAction} for ${selectedCommIds.length} Files: ${details}. ${trxNote}`.trim();
+        
+        // ডাটাবেসে পেমেন্ট স্ট্যাটাস আপডেট
+        await supabase.from('staff_commissions')
+            .update({ is_paid_to_staff: true })
+            .in('id', selectedCommIds);
+    }
+    
+    // ট্রানজেকশন ইনসার্ট
+    await supabase.from('staff_transactions').insert([{
+        staff_name: targetStaff,
+        type: transactionType,
+        amount: parseFloat(trxAmount),
+        note: finalNote // এখানে পাসপোর্টের ডিটেইলস সহ নোট জমা হবে
+    }]);
 
-      await logActivity('FINANCE', trxType, `Processed ${trxType} of ${trxAmount}৳ for ${targetStaff}`);
-      
-      setIsModalOpen(false);
-      setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
-      fetchData(currentUser);
+    await logActivity('FINANCE', transactionType, `Processed ${transactionType} of ${trxAmount}৳ for ${targetStaff}`);
+    
+    // ==========================================
+    // WHATSAPP NOTIFICATION LOGIC START
+    // ==========================================
+    try {
+        const { data: staffData } = await supabase
+            .from('staff_list') 
+            .select('phone') 
+            .eq('name', targetStaff) 
+            .maybeSingle();
+
+        let staffPhone = staffData?.phone;
+
+        if (staffPhone) {
+            let cleanPhone = staffPhone.replace(/\D/g, ''); 
+            if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) {
+                cleanPhone = '88' + cleanPhone;
+            }
+
+            // ট্রানজেকশনের ধরন অনুযায়ী মেসেজ ঠিক করা
+            let typeBangla = "";
+            if (transactionType === 'ADVANCE') typeBangla = "অ্যাডভান্স (Advance)";
+            else if (transactionType === 'COMMISSION') typeBangla = "কমিশন পেমেন্ট (Commission Payout)";
+            else if (transactionType === 'ADJUSTMENT') typeBangla = "অ্যাডজাস্টমেন্ট (Adjustment)";
+
+            const messageBody = `💳 *অ্যাকাউন্ট আপডেট*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${parseFloat(trxAmount).toLocaleString()} ৳\n📝 বিস্তারিত: ${finalNote}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+
+            await fetch('/api/send-whatsapp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    phone: cleanPhone,
+                    message: messageBody
+                })
+            });
+        }
+    } catch (error) {
+        console.error("WhatsApp notification error:", error);
+    }
+    // ==========================================
+    // WHATSAPP NOTIFICATION LOGIC END
+    // ==========================================
+
+    setIsModalOpen(false);
+    setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
+    fetchData(currentUser);
+    toast.success("Transaction History Updated Successfully!");
   };
 
   const getMyStats = () => {
@@ -218,7 +266,46 @@ export default function StaffCommissionPage() {
                     </button>
                  </div>
 
-                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                 {/* Desktop Table View for Admin */}
+                 <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                     <table className="w-full text-left whitespace-nowrap">
+                         <thead className="bg-gray-50 text-gray-500 font-bold border-b text-[10px] uppercase">
+                             <tr>
+                                 <th className="px-6 py-4">Staff Name</th>
+                                 <th className="px-6 py-4 text-center">Unlocked Earned</th>
+                                 <th className="px-6 py-4 text-center">Taken Advance</th>
+                                 <th className="px-6 py-4 text-center">Locked Potential</th>
+                                 <th className="px-6 py-4 text-center">Net Balance</th>
+                                 <th className="px-6 py-4 text-center">Status</th>
+                             </tr>
+                         </thead>
+                         <tbody className="divide-y divide-gray-100 text-sm">
+                             {staffSummary.map((staff, i) => (
+                                 <tr key={i} onClick={() => {setSelectedStaffForAdmin(staff.name); setViewMode("MY_VIEW")}} className="hover:bg-blue-50/50 transition cursor-pointer">
+                                     <td className="px-6 py-4 font-black text-gray-800">{staff.name}</td>
+                                     <td className="px-6 py-4 text-center font-bold text-gray-800">{staff.unlocked.toLocaleString()} ৳</td>
+                                     <td className="px-6 py-4 text-center font-bold text-red-500">-{staff.advances.toLocaleString()} ৳</td>
+                                     <td className="px-6 py-4 text-center">
+                                         <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-2 py-1 rounded inline-flex items-center gap-1">
+                                             <Lock size={10} /> {staff.locked.toLocaleString()} ৳
+                                         </span>
+                                     </td>
+                                     <td className="px-6 py-4 text-center font-black">
+                                         <span className={staff.netPayable >= 0 ? 'text-green-600' : 'text-red-600'}>{staff.netPayable.toLocaleString()} ৳</span>
+                                     </td>
+                                     <td className="px-6 py-4 text-center">
+                                         <span className={`px-3 py-1 rounded-lg text-[10px] uppercase tracking-wider font-black ${staff.netPayable >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                                             {staff.netPayable >= 0 ? 'Payable' : 'Due'}
+                                         </span>
+                                     </td>
+                                 </tr>
+                             ))}
+                         </tbody>
+                     </table>
+                 </div>
+
+                 {/* Mobile Card View for Admin */}
+                 <div className="md:hidden grid grid-cols-1 gap-4">
                     {staffSummary.map((staff, i) => (
                         <div key={i} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 active:scale-95 transition-transform cursor-pointer" onClick={() => {setSelectedStaffForAdmin(staff.name); setViewMode("MY_VIEW")}}>
                             <div className="flex justify-between items-start mb-4">
@@ -226,7 +313,7 @@ export default function StaffCommissionPage() {
                                     <h3 className="font-black text-lg text-gray-800">{staff.name}</h3>
                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tap to details</p>
                                 </div>
-                                <div className={`px-3 py-1 rounded-lg text-xs font-black ${staff.netPayable >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                                <div className={`px-3 py-1 rounded-lg text-[10px] uppercase font-black ${staff.netPayable >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
                                     {staff.netPayable >= 0 ? 'Payable' : 'Due'}
                                 </div>
                             </div>
@@ -246,7 +333,6 @@ export default function StaffCommissionPage() {
                                 </div>
                             </div>
 
-                            {/* === RESTORED & UPDATED: Locked Potential Display === */}
                             <div className="mt-3 text-center">
                                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-100 py-1.5 rounded-lg flex items-center justify-center gap-1">
                                     <Lock size={10} /> Potential (Locked): {staff.locked.toLocaleString()} ৳
@@ -292,90 +378,139 @@ export default function StaffCommissionPage() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Commission List */}
-                    <div className="lg:col-span-2 space-y-4">
+                    {/* ---------------- COMMISSION LIST ---------------- */}
+                    {/* order-2 lg:order-1 দেওয়া হয়েছে যাতে মোবাইলে নিচে এবং ডেক্সটপে বামে থাকে */}
+                    <div className="lg:col-span-2 space-y-4 order-2 lg:order-1">
                          <div className="flex items-center justify-between">
                             <h3 className="font-black text-gray-700 uppercase">Commission History</h3>
                             <span className="text-xs font-bold bg-white px-2 py-1 rounded border text-gray-500">{commissions.length}</span>
                         </div>
                         
-                        {/* Desktop Table View (Hidden on Mobile) */}
-                        <div className="hidden md:block bg-white rounded-3xl border border-gray-200 overflow-hidden">
+                        {/* Desktop Table View for Commissions */}
+                        <div className="hidden md:block bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
                             <div className="max-h-[500px] overflow-y-auto">
-                                <table className="w-full text-left">
-                                    <thead className="text-[9px] font-black uppercase text-gray-400 bg-gray-50 sticky top-0">
+                                <table className="w-full text-left whitespace-nowrap">
+                                    <thead className="text-[9px] font-black uppercase text-gray-400 bg-gray-50 sticky top-0 z-10 border-b border-gray-100">
                                         <tr>
                                             <th className="px-5 py-3">Client</th>
-                                            <th className="px-5 py-3">Trade</th>
-                                           
-                                            <th className="px-5 py-3">Amount</th>
-                                            <th className="px-5 py-3">Status</th>
+                                            <th className="px-5 py-3">Trade Category</th>
+                                            <th className="px-5 py-3 text-right">Amount</th>
+                                            <th className="px-5 py-3 text-center">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100 text-sm">
-                                        {commissions.map((c, i) => (
-                                            <tr key={i} className="hover:bg-gray-50">
-                                                <td className="px-5 py-3">
-                                                    <p className="font-bold text-gray-800">{c.passport_list?.name}</p>
-                                                    <p className="text-xs text-gray-500 font-mono">{c.passport_list?.passport_no}</p>
-                                                </td>
-                                                <td className="px-5 py-3"><span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">{c.passport_list?.category || "N/A"}</span></td>
-                                                
-                                                <td className="px-5 py-3 font-bold text-gray-700">{c.amount} ৳</td>
-                                                <td className="px-5 py-3">
-                                                    {c.is_paid_to_staff ? <span className="text-[10px] font-black text-gray-400 bg-gray-100 px-2 py-1 rounded">PAID OUT</span> : c.status === 'LOCKED' ? <span className="text-[10px] font-black text-gray-400 bg-gray-100 px-2 py-1 rounded"><Lock size={10} className="inline mr-1"/> LOCKED</span> : <span className="text-[10px] font-black text-green-600 bg-green-50 px-2 py-1 rounded"><Unlock size={10} className="inline mr-1"/> UNLOCKED</span>}
-                                                </td>
-                                            </tr>
-                                        ))}
+                                        {commissions.length === 0 ? (
+                                            <tr><td colSpan={4} className="text-center text-gray-400 text-xs py-10">No commissions found.</td></tr>
+                                        ) : (
+                                            commissions.map((c, i) => (
+                                                <tr key={i} className="hover:bg-gray-50 transition">
+                                                    <td className="px-5 py-3">
+                                                        <p className="font-bold text-gray-800 uppercase">{c.passport_list?.name}</p>
+                                                        <p className="text-[10px] text-gray-500 font-mono mt-0.5">{c.passport_list?.passport_no}</p>
+                                                    </td>
+                                                    <td className="px-5 py-3">
+                                                        <span className="text-[10px] font-bold uppercase tracking-wide text-blue-600 bg-blue-50 px-2 py-1 rounded inline-block">{c.passport_list?.category || "N/A"}</span>
+                                                    </td>
+                                                    <td className="px-5 py-3 font-bold text-gray-700 text-right">{c.amount} ৳</td>
+                                                    <td className="px-5 py-3 text-center">
+                                                        {c.is_paid_to_staff ? (
+                                                            <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-2 py-1 rounded">PAID OUT</span>
+                                                        ) : c.status === 'LOCKED' ? (
+                                                            <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-2 py-1 rounded inline-flex items-center justify-center gap-1"><Lock size={10}/> LOCKED</span>
+                                                        ) : (
+                                                            <span className="text-[10px] font-black text-green-600 bg-green-50 px-2 py-1 rounded inline-flex items-center justify-center gap-1"><Unlock size={10}/> UNLOCKED</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
                         </div>
 
-                        {/* Mobile Card View (Visible only on Mobile) */}
+                        {/* Mobile Card View for Commissions */}
                         <div className="md:hidden space-y-3">
-                            {commissions.map((c, i) => (
-                                <div key={i} className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm relative">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <div>
-                                            <h4 className="font-black text-gray-800 uppercase text-sm">{c.passport_list?.name}</h4>
-                                            <p className="text-xs text-gray-400 font-mono">{c.passport_list?.passport_no}</p>
+                            {commissions.length === 0 ? (
+                                <div className="text-center text-gray-400 text-xs py-10">No commissions found.</div>
+                            ) : (
+                                commissions.map((c, i) => (
+                                    <div key={i} className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm relative">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <div>
+                                                <h4 className="font-black text-gray-800 uppercase text-sm">{c.passport_list?.name}</h4>
+                                                <p className="text-[10px] text-gray-400 font-mono mt-0.5">{c.passport_list?.passport_no}</p>
+                                            </div>
+                                            <span className="font-black text-lg text-gray-800">{c.amount} ৳</span>
                                         </div>
-                                        <span className="font-black text-lg text-gray-800">{c.amount} ৳</span>
+                                        <div className="flex flex-wrap gap-2 mb-3">
+                                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded uppercase flex items-center gap-1"><Briefcase size={10}/> {c.passport_list?.category || "N/A"}</span>
+                                        </div>
+                                        <div className="border-t pt-3 flex justify-between items-center">
+                                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Status</span>
+                                            {c.is_paid_to_staff ? (
+                                                <span className="text-[10px] font-black text-gray-400 bg-gray-100 px-2 py-1 rounded">PAID OUT</span>
+                                            ) : c.status === 'LOCKED' ? (
+                                                <span className="flex items-center gap-1 text-[10px] font-black text-gray-400 bg-gray-100 px-2 py-1 rounded"><Lock size={10}/> LOCKED</span>
+                                            ) : (
+                                                <span className="flex items-center gap-1 text-[10px] font-black text-green-600 bg-green-50 px-2 py-1 rounded"><Unlock size={10}/> UNLOCKED</span>
+                                            )}
+                                        </div>
                                     </div>
-                                    <div className="flex flex-wrap gap-2 mb-3">
-                                        <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded flex items-center gap-1"><Briefcase size={10}/> {c.passport_list?.category || "N/A"}</span>
-                                        <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded flex items-center gap-1"><User size={10}/> {c.staff_name}</span>
-                                    </div>
-                                    <div className="border-t pt-2 flex justify-between items-center">
-                                        <span className="text-[10px] font-bold text-gray-400 uppercase">Status</span>
-                                        {c.is_paid_to_staff ? (
-                                            <span className="text-[10px] font-black text-gray-400 bg-gray-100 px-2 py-1 rounded">PAID OUT</span>
-                                        ) : c.status === 'LOCKED' ? (
-                                            <span className="flex items-center gap-1 text-[10px] font-black text-gray-400 bg-gray-100 px-2 py-1 rounded"><Lock size={10}/> LOCKED</span>
-                                        ) : (
-                                            <span className="flex items-center gap-1 text-[10px] font-black text-green-600 bg-green-50 px-2 py-1 rounded"><Unlock size={10}/> UNLOCKED</span>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
+                                ))
+                            )}
                         </div>
                     </div>
 
-                    {/* Transaction History */}
-                    <div className="space-y-4">
+                    {/* ---------------- TRANSACTION HISTORY ---------------- */}
+                    {/* order-1 lg:order-2 দেওয়া হয়েছে যাতে মোবাইলে উপরে এবং ডেক্সটপে ডানে থাকে */}
+                    <div className="space-y-4 order-1 lg:order-2">
                         <h3 className="font-black text-gray-700 uppercase">Advance & Payments</h3>
                         
-                        <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden md:max-h-[500px] overflow-y-auto p-4 space-y-3">
-                             {transactions.length === 0 ? <div className="text-center text-gray-400 text-xs py-10">No transactions yet.</div> : (
+                        {/* Desktop Table View for Transactions */}
+                        <div className="hidden md:block bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
+                            <div className="max-h-[500px] overflow-y-auto">
+                                <table className="w-full text-left whitespace-nowrap">
+                                    <thead className="text-[9px] font-black uppercase text-gray-400 bg-gray-50 sticky top-0 z-10 border-b border-gray-100">
+                                        <tr>
+                                            <th className="px-4 py-3">Date</th>
+                                            <th className="px-4 py-3">Details</th>
+                                            <th className="px-4 py-3 text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100 text-sm">
+                                        {transactions.length === 0 ? (
+                                            <tr><td colSpan={3} className="text-center text-gray-400 text-xs py-10">No transactions yet.</td></tr>
+                                        ) : (
+                                            transactions.map((t, i) => (
+                                                <tr key={i} className="hover:bg-gray-50 transition">
+                                                    <td className="px-4 py-3 text-[10px] font-bold text-gray-500 whitespace-nowrap flex items-center gap-1"><Calendar size={12}/> {t.date}</td>
+                                                    <td className="px-4 py-3">
+                                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded inline-block mb-1 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-600'}`}>{t.type}</span>
+                                                        {/* ডেক্সটপেও ফুল টেক্সট দেখানোর জন্য truncate সরিয়ে whitespace-normal দেওয়া হয়েছে */}
+                                                        <p className="text-[10px] text-gray-500 max-w-xs whitespace-normal break-words" title={t.note || "No details"}>{t.note || "No details"}</p>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right font-bold text-gray-800">{t.amount} ৳</td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Mobile Card View for Transactions */}
+                        <div className="md:hidden space-y-3">
+                             {transactions.length === 0 ? <div className="text-center text-gray-400 text-xs py-10 bg-white rounded-2xl border border-gray-100 shadow-sm">No transactions yet.</div> : (
                                  transactions.map((t, i) => (
-                                     <div key={i} className="flex justify-between items-center p-3 bg-gray-50 rounded-xl border border-gray-100 hover:bg-white transition">
-                                         <div>
-                                             <p className={`text-[10px] font-black uppercase ${t.type === 'ADVANCE' ? 'text-red-500' : 'text-green-600'}`}>{t.type}</p>
-                                             <p className="text-[10px] text-gray-400 flex items-center gap-1"><Calendar size={10}/> {t.date}</p>
-                                             <p className="text-[10px] text-gray-500 mt-1 italic">"{t.note || "No details"}"</p>
+                                     <div key={i} className="flex justify-between items-start p-4 bg-white rounded-2xl border border-gray-100 shadow-sm relative">
+                                         <div className="pr-2 flex-1">
+                                             <p className={`text-[10px] font-black uppercase inline-block px-1.5 py-0.5 rounded mb-1 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-600'}`}>{t.type}</p>
+                                             <p className="text-[10px] font-bold text-gray-400 flex items-center gap-1"><Calendar size={10}/> {t.date}</p>
+                                             {/* মোবাইলে line-clamp-2 সরিয়ে ফুল টেক্সট দেখানোর ব্যবস্থা করা হয়েছে */}
+                                             <p className="text-[11px] text-gray-600 mt-2 leading-snug break-words">"{t.note || "No details"}"</p>
                                          </div>
-                                         <span className="font-bold text-gray-800 text-sm">{t.amount} ৳</span>
+                                         <span className="font-bold text-gray-800 text-sm whitespace-nowrap mt-1">{t.amount} ৳</span>
                                      </div>
                                  ))
                              )}
@@ -400,25 +535,30 @@ export default function StaffCommissionPage() {
                                 setTargetStaff(e.target.value); 
                                 if(trxType === 'COMMISSION') fetchPayableCommissions(e.target.value);
                             }} 
-                            className="w-full border p-3 rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 focus:ring-black"
+                            className="w-full border p-3 rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 focus:ring-black cursor-pointer bg-gray-50 hover:bg-white transition"
                           >
                               <option value="">Choose Staff...</option>
                               {staffSummary.map((s,i) => <option key={i} value={s.name}>{s.name}</option>)}
                           </select>
                       </div>
                       
-                      <div className="flex gap-2">
-                          <button onClick={() => setTrxType("ADVANCE")} className={`flex-1 py-3 text-xs font-black rounded-xl border uppercase transition-all ${trxType==='ADVANCE'?'bg-red-500 text-white border-red-500 shadow-md':'bg-white text-gray-500 hover:bg-gray-50'}`}>Give Advance</button>
-                          <button 
-                            onClick={() => {
-                                setTrxType("COMMISSION");
-                                if(targetStaff) fetchPayableCommissions(targetStaff);
-                            }} 
-                            className={`flex-1 py-3 text-xs font-black rounded-xl border uppercase transition-all ${trxType==='COMMISSION'?'bg-green-600 text-white border-green-600 shadow-md':'bg-white text-gray-500 hover:bg-gray-50'}`}
-                          >
-                            Pay Commission
-                          </button>
-                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <button 
+                            onClick={() => setTrxType("ADVANCE")} 
+                            className={`py-3 text-[10px] font-black rounded-xl border ${trxType==='ADVANCE'?'bg-red-500 text-white':'bg-white'}`}>
+                            ADVANCE
+                        </button>
+                        <button 
+                            onClick={() => {setTrxType("COMMISSION"); if(targetStaff) fetchPayableCommissions(targetStaff);}} 
+                            className={`py-3 text-[10px] font-black rounded-xl border ${trxType==='COMMISSION'?'bg-green-600 text-white':'bg-white'}`}>
+                            PAY CASH
+                        </button>
+                        <button 
+                            onClick={() => {setTrxType("ADJUSTMENT"); if(targetStaff) fetchPayableCommissions(targetStaff);}} 
+                            className={`py-3 text-[10px] font-black rounded-xl border ${trxType==='ADJUSTMENT'?'bg-blue-600 text-white':'bg-white'}`}>
+                            ADJUST
+                        </button>
+                    </div>
 
                       {trxType === 'COMMISSION' ? (
                           <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
@@ -427,25 +567,25 @@ export default function StaffCommissionPage() {
                                   payableCommissions.length === 0 ? (
                                       <p className="text-sm text-red-500 font-bold text-center py-4">No unlocked commissions available.</p>
                                   ) : (
-                                      <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                                      <div className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-hide">
                                           {payableCommissions.map(comm => (
-                                              <div key={comm.id} onClick={() => toggleCommissionSelect(comm.id, comm.amount)} className={`p-3 rounded-lg border cursor-pointer flex justify-between items-center transition-all ${selectedCommIds.includes(comm.id) ? 'bg-green-100 border-green-300' : 'bg-white border-gray-200 hover:bg-white'}`}>
+                                              <div key={comm.id} onClick={() => toggleCommissionSelect(comm.id, comm.amount)} className={`p-3 rounded-lg border cursor-pointer flex justify-between items-center transition-all ${selectedCommIds.includes(comm.id) ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200 hover:bg-gray-50'}`}>
                                                   <div className="flex items-center gap-3">
-                                                      <div className={`w-5 h-5 rounded border flex items-center justify-center ${selectedCommIds.includes(comm.id) ? 'bg-green-600 border-green-600' : 'border-gray-300'}`}>
+                                                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${selectedCommIds.includes(comm.id) ? 'bg-green-600 border-green-600' : 'border-gray-300 bg-white'}`}>
                                                           {selectedCommIds.includes(comm.id) && <CheckSquare size={14} className="text-white"/>}
                                                       </div>
                                                       <div>
-                                                          <p className="font-bold text-xs uppercase">{comm.passport_list?.name}</p>
-                                                          <p className="text-[10px] text-gray-500">{comm.passport_list?.passport_no}</p>
+                                                          <p className="font-bold text-xs uppercase text-gray-800">{comm.passport_list?.name}</p>
+                                                          <p className="text-[10px] text-gray-500 font-mono">{comm.passport_list?.passport_no}</p>
                                                       </div>
                                                   </div>
-                                                  <span className="font-black text-sm">{comm.amount} ৳</span>
+                                                  <span className="font-black text-sm text-gray-800">{comm.amount} ৳</span>
                                               </div>
                                           ))}
                                       </div>
                                   )
                               ) : (
-                                  <p className="text-xs text-gray-400 text-center">Select a staff first to view list.</p>
+                                  <p className="text-xs text-gray-400 text-center py-2">Select a staff first to view list.</p>
                               )}
                           </div>
                       ) : null}
@@ -457,17 +597,19 @@ export default function StaffCommissionPage() {
                             value={trxAmount} 
                             onChange={(e) => setTrxAmount(e.target.value)} 
                             readOnly={trxType === 'COMMISSION'}
-                            className={`w-full border p-3 rounded-xl font-bold text-lg mt-1 outline-none focus:ring-2 focus:ring-black ${trxType === 'COMMISSION' ? 'bg-gray-100 text-gray-500' : 'bg-white'}`} 
-                            placeholder="0.00"
+                            className={`w-full border p-3 rounded-xl font-black text-lg mt-1 outline-none focus:ring-2 focus:ring-black transition ${trxType === 'COMMISSION' ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : 'bg-white text-gray-800'}`} 
+                            placeholder="0.00 ৳"
                           />
                       </div>
                       <div>
                           <label className="text-xs font-bold text-gray-400 uppercase">Note / Reason</label>
-                          <input type="text" value={trxNote} onChange={(e) => setTrxNote(e.target.value)} className="w-full border p-3 rounded-xl text-sm mt-1 outline-none focus:ring-2 focus:ring-black" placeholder="Optional details..."/>
+                          <input type="text" value={trxNote} onChange={(e) => setTrxNote(e.target.value)} className="w-full border p-3 rounded-xl text-sm font-medium mt-1 outline-none focus:ring-2 focus:ring-black bg-gray-50 hover:bg-white transition" placeholder="Optional details..."/>
                       </div>
 
-                      <button onClick={handleTransaction} className="w-full bg-black text-white py-4 rounded-xl font-black mt-2 uppercase tracking-wide shadow-lg active:scale-95 transition-transform">Confirm Transaction</button>
-                      <button onClick={() => setIsModalOpen(false)} className="w-full text-gray-400 py-3 text-xs font-bold hover:text-black">Cancel</button>
+                      <div className="pt-2">
+                          <button onClick={handleTransaction} className="w-full bg-black hover:bg-gray-800 text-white py-4 rounded-xl font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all">Confirm Transaction</button>
+                          <button onClick={() => setIsModalOpen(false)} className="w-full text-gray-400 py-4 text-xs font-bold hover:text-black transition">Cancel</button>
+                      </div>
                   </div>
               </div>
           </div>

@@ -16,7 +16,7 @@ interface NewReceiptModalProps {
 export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed }: NewReceiptModalProps) {
     const todayDate = new Date().toISOString().split('T')[0];
     
-    const [clientSearchTerm, setClientSearchTerm] = useState(""); 
+    const[clientSearchTerm, setClientSearchTerm] = useState(""); 
     const[filteredPassports, setFilteredPassports] = useState<any[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
     const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
@@ -135,7 +135,57 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
             await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
             
             await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} (Amount: ${netAmount} ৳)`);
-    
+            
+
+            // ==========================================
+            // STAFF WHATSAPP NOTIFICATION LOGIC START
+            // ==========================================
+            if (selectedPassportInfo.staff) {
+                try {
+                    // ১. ডেটাবেসের 'staff_list' টেবিল থেকে ফোন নম্বর আনা 
+                    const { data: staffData } = await supabase
+                        .from('staff_list') 
+                        .select('phone') 
+                        // যদি passport_list টেবিলে স্টাফের username সেভ করা থাকে, তাহলে 'name' এর জায়গায় 'username' দিবেন
+                        .eq('name', selectedPassportInfo.staff) 
+                        .maybeSingle();
+
+                    let staffPhone = staffData?.phone;
+
+                    if (staffPhone) {
+                        // ২. ফোন নম্বর ফরমেটিং: 01... থাকলে শুরুতে 88 যুক্ত করা
+                        let cleanPhone = staffPhone.replace(/\D/g, ''); // সব স্পেস বা ড্যাশ বাদ দেওয়া
+                        if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) {
+                            cleanPhone = '88' + cleanPhone;
+                        }
+
+                        // ৩. PDF জেনারেট লিংক
+                        const receiptLink = `${window.location.origin}/money-receipt`; 
+                        
+                        // ৪. মেসেজের বডি তৈরি
+                        const messageBody = `💳 *পেমেন্ট কনফার্মেশন*\n\nআপনার ক্যান্ডিডেট *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no})-এর পেমেন্ট আমাদের একাউন্টে যুক্ত হয়েছে। পেমেন্ট রিসিভ করার জন্য আপনাকে ধন্যবাদ।\n\n🧾 ভাউচার নম্বর: ${voucherNo}\n💵 টাকার পরিমাণ: ${netAmount.toLocaleString()} ৳\n📥 রিসিট ডাউনলোড: ${receiptLink}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+
+                        // ৫. API কল করা
+                        await fetch('/api/send-whatsapp', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                phone: cleanPhone,
+                                message: messageBody
+                            })
+                        });
+                    } else {
+                        console.log("স্টাফের ফোন নম্বর ডেটাবেসে পাওয়া যায়নি।");
+                    }
+                } catch (error) {
+                    console.error("WhatsApp notification error:", error);
+                }
+            }
+            // ==========================================
+            // STAFF WHATSAPP NOTIFICATION LOGIC END
+            // ==========================================
+
+
             // === REFERRAL DISCOUNT & DIGITAL WALLET LOGIC ===
             if (selectedPassportInfo.referred_by && !selectedPassportInfo.referral_discount_applied && newPaidTotal >= 100000) {
                 
