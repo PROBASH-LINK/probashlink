@@ -19,7 +19,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
     const[clientSearchTerm, setClientSearchTerm] = useState(""); 
     const[filteredPassports, setFilteredPassports] = useState<any[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
-    const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
+    const[selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
     const[uploadedFile, setUploadedFile] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({ 
@@ -146,7 +146,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                     const { data: staffData } = await supabase
                         .from('staff_list') 
                         .select('phone') 
-                        // যদি passport_list টেবিলে স্টাফের username সেভ করা থাকে, তাহলে 'name' এর জায়গায় 'username' দিবেন
                         .eq('name', selectedPassportInfo.staff) 
                         .maybeSingle();
 
@@ -154,18 +153,18 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
                     if (staffPhone) {
                         // ২. ফোন নম্বর ফরমেটিং: 01... থাকলে শুরুতে 88 যুক্ত করা
-                        let cleanPhone = staffPhone.replace(/\D/g, ''); // সব স্পেস বা ড্যাশ বাদ দেওয়া
+                        let cleanPhone = staffPhone.replace(/\D/g, ''); 
                         if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) {
                             cleanPhone = '88' + cleanPhone;
                         }
-
-                        // ৩. PDF জেনারেট লিংক
-                        const receiptLink = `${window.location.origin}/money-receipt`; 
                         
-                        // ৪. মেসেজের বডি তৈরি
-                        const messageBody = `💳 *পেমেন্ট কনফার্মেশন*\n\nআপনার ক্যান্ডিডেট *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no})-এর পেমেন্ট আমাদের একাউন্টে যুক্ত হয়েছে। পেমেন্ট রিসিভ করার জন্য আপনাকে ধন্যবাদ।\n\n🧾 ভাউচার নম্বর: ${voucherNo}\n💵 টাকার পরিমাণ: ${netAmount.toLocaleString()} ৳\n📥 রিসিট ডাউনলোড: ${receiptLink}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+                        // ৩. মেসেজের বডি তৈরি (লিংক বাদ দিয়ে এবং চার্জ যুক্ত করে)
+                        // যদি চার্জ থাকে, তাহলে ওই লাইনটি মেসেজে অ্যাড হবে।
+                        const chargeDisplay = chargeAmount > 0 ? `\n🏦 ব্যাংক/অনলাইন চার্জ: ${chargeAmount.toLocaleString()} ৳` : '';
 
-                        // ৫. API কল করা
+                        const messageBody = `💳 *পেমেন্ট কনফার্মেশন*\n\nআপনার ক্যান্ডিডেট *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no})-এর পেমেন্ট আমাদের একাউন্টে যুক্ত হয়েছে। পেমেন্ট রিসিভ করার জন্য আপনাকে ধন্যবাদ।\n\n🧾 ভাউচার নম্বর: ${voucherNo}${chargeDisplay}\n💵 টাকার পরিমাণ: ${netAmount.toLocaleString()} ৳\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+
+                        // ৪. API কল করা
                         await fetch('/api/send-whatsapp', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
