@@ -93,13 +93,32 @@ export default function LaosApplyPage() {
         const assignedName = result.staffName || "Consultant";
         let assignedPhone = result.staffPhone || "01964716016";
 
-        // Format phone number to start with 880
+        // ========================================================
+        // 🚀 NEW: ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
+        // ========================================================
+        if (assignedPhone) {
+            let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
+            if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
+
+            // আপনার দেওয়া হুবহু স্টাফ মেসেজ টেমপ্লেট
+            const staffMessage = `🚀 *New Lead Assigned!*\n\nআসসালামু আলাইকুম *${assignedName}*,\nআপনাকে একটি নতুন লিড অ্যাসাইন করা হয়েছে। দয়া করে যত দ্রুত সম্ভব ক্লায়েন্টের সাথে যোগাযোগ করুন।\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*লিড কনভার্ট করতে আপনার আন্তরিকতা একান্ত কাম্য।*\n- *AL ISLAH INT. (Lead Management System)*`;
+
+            // Fire and forget: এটি ব্যাকগ্রাউন্ডে চলবে, কাস্টমারকে ওয়েট করাবে না
+            fetch('/api/send-whatsapp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: staffPhoneForApi, message: staffMessage })
+            }).catch(err => console.error("Staff WA Notification Error:", err));
+        }
+        // ========================================================
+
+        // Format phone number to start with 880 for Customer Redirect
         assignedPhone = assignedPhone.replace(/\D/g, "");
         if (assignedPhone.startsWith("0")) assignedPhone = "88" + assignedPhone;
         if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
 
-        // Create the Exact Message Template
-        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 নাম: ${name}\n📞 মোবাইল: ${cleanMobile}\n🏙️ জেলা: ${city}\nআমি লাওস যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
+        // Create the Exact Message Template for Customer (আপনার দেওয়া হুবহু মেসেজ)
+        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি সৌদি আরবে যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
 
         const encodedMsg = encodeURIComponent(msg);
         const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;
