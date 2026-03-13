@@ -67,9 +67,10 @@ export async function GET(request: Request) {
           const bnPaid = paidAmount.toString().replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
           
           // ============================================
-          // 📩 ১. স্টাফের (এজেন্ট) মেসেজ 
           // ============================================
-          const staffMessage = `⚠️ *জরুরী নোটিশ:*\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার *${bnDays} দিন* পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন।\n- *AL ISLAH INT. RL-1628*`;
+// 📩 ১. স্টাফের (এজেন্ট) মেসেজ (আপডেট করা টেমপ্লেট)
+// ============================================
+const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
 
           await sendUltraMsg(staffPhone, staffMessage);
           sentCount++; // কাউন্ট বাড়ালাম
