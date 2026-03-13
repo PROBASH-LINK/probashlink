@@ -77,6 +77,24 @@ export default function LaosApplyPage() {
           source: "paid_leads", // === NEW: Sent to Paid Leads Dashboard ===
         });
 
+        // handleSubmit এর ভেতর যেখানে result.success == true হবে, সেখানে এটা যোগ করুন:
+const now = new Date();
+const followUpSchedules = [
+    { step: 1, time: new Date(now.getTime() + 30 * 60000) },      // 30 Min
+    { step: 2, time: new Date(now.getTime() + 24 * 3600000) },    // 24 Hours
+    { step: 3, time: new Date(now.getTime() + 48 * 3600000) },    // 48 Hours
+    { step: 4, time: new Date(now.getTime() + 70 * 3600000) }     // 70 Hours
+];
+
+const followupData = followUpSchedules.map(s => ({
+    lead_mobile: cleanMobile,
+    staff_username: result.staffUsername, // আপনার createLeadWithStaffAssignment থেকে এটি আসে
+    step: s.step,
+    scheduled_at: s.time.toISOString()
+}));
+
+await supabase.from('lead_followups').insert(followupData);
+
         if (!result.success) throw new Error(result.message);
 
         // Pixel Event
