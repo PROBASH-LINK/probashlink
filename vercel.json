@@ -6,3 +6,12 @@
     }
   ]
 }
+
+{
+  "crons": [
+    {
+      "path": "/api/cron/followup",
+      "schedule": "*/30 * * * *" 
+    }
+  ]
+}
