@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import toast, { Toaster } from "react-hot-toast"; // সাকসেস/এরর নোটিফিকেশনের জন্য
+import toast, { Toaster } from "react-hot-toast"; 
 
 const ITEMS_PER_PAGE = 20;
 
@@ -14,18 +14,15 @@ export default function MyLeadsPage() {
   const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const[currentUser, setCurrentUser] = useState<any>(null);
-  const [searchTerm, setSearchTerm] = useState(""); 
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[searchTerm, setSearchTerm] = useState(""); 
   
-  // === Pagination State ===
   const [page, setPage] = useState(0); 
-  const [totalCount, setTotalCount] = useState(0);
+  const[totalCount, setTotalCount] = useState(0);
 
-  // === Admin Missed Leads State ===
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // ১. সেশন চেক ও অ্যাডমিন ডাটা লোড
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
     if (!session) {
@@ -35,7 +32,6 @@ export default function MyLeadsPage() {
     const user = JSON.parse(session);
     setCurrentUser(user);
 
-    // শুধু অ্যাডমিন হলে Missed Leads ও Staff List লোড করবে
     if (user.role === "Admin" || user.role === "HR") {
         const missedLeads = JSON.parse(localStorage.getItem("escalatedLeads") || "[]");
         setEscalatedLeads(missedLeads);
@@ -48,17 +44,15 @@ export default function MyLeadsPage() {
     }
   }, [router]);
 
-  // ২. অটো ডিলিট লজিক (৭২ ঘণ্টার পুরনো সব লিড ডিলিট, শুধু Interested বাদে)
   const cleanOldLeads = async () => {
     const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
     await supabase
       .from('leads')
       .delete()
-      .neq('status', 'Interested') // Interested ডাটা সেফ থাকবে
+      .neq('status', 'Interested') 
       .lt('created_at', seventyTwoHoursAgo); 
   };
 
-  // ৩. ডাটা ফেচিং (সব সোর্স একত্রে)
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -68,12 +62,10 @@ export default function MyLeadsPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // কোনো নির্দিষ্ট source ফিল্টার করা হয়নি, তাই সব লিড আসবে
     let query = supabase
       .from('leads')
       .select('id, created_at, name, mobile, city, assigned_to, status, source', { count: 'estimated' });
 
-    // রোল ফিল্টার: Admin/HR সব দেখবে, বাকিরা শুধু নিজের লিড দেখবে
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
       query = query.eq('assigned_to', sessionUser.username);
     }
@@ -93,7 +85,6 @@ export default function MyLeadsPage() {
     setLoading(false);
   }, [page, searchTerm]);
 
-  // Search Debouncing
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchLeads();
@@ -101,21 +92,21 @@ export default function MyLeadsPage() {
     return () => clearTimeout(timer);
   },[fetchLeads]);
 
-  // স্ট্যাটাস আপডেট
   const handleStatusChange = async (id: number, newStatus: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
     await supabase.from('leads').update({ status: newStatus }).eq('id', id);
     toast.success("স্ট্যাটাস আপডেট হয়েছে!");
   };
 
-  // অ্যাডমিন কর্তৃক Missed Lead অ্যাসাইন করা
+  // 🔥 ফুললি অটোমেটেড Missed Lead Assign ও WhatsApp Notification
   const assignMissedLead = async (lead: any, staffUsername: string) => {
     if(!staffUsername) return;
     
-    // ডাটাবেসে নতুন লিড হিসেবে ইনসার্ট করা
+    // ১. ডাটাবেসে নতুন লিড হিসেবে ইনসার্ট করা
     const { error } = await supabase.from('leads').insert({
         name: lead.full_name,
         mobile: lead.phone_number,
+        city: lead.city || "Not Provided",
         source: 'manual_assigned',
         assigned_to: staffUsername,
         status: 'New'
@@ -129,12 +120,38 @@ export default function MyLeadsPage() {
         
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); // মেইন টেবিল রিফ্রেশ
+
+        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো
+        try {
+            // স্টাফের মোবাইল নম্বর ডাটাবেস থেকে খুঁজে বের করা
+            const { data: staffData } = await supabase
+                .from('staff_list')
+                .select('phone, name')
+                .eq('username', staffUsername)
+                .single();
+
+            if (staffData?.phone) {
+                let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
+                
+                // প্রফেশনাল মেসেজ তৈরি
+                const message = `🚀 *New Lead Assigned!*\n\nআসসালামু আলাইকুম *${staffData.name}*,\nআপনাকে একটি নতুন লিড অ্যাসাইন করা হয়েছে। দয়া করে দ্রুত ক্লায়েন্টের সাথে যোগাযোগ করুন।\n\n👤 *নাম:* ${lead.full_name}\n📱 *মোবাইল:* ${lead.phone_number}\n📍 *শহর:* ${lead.city || "N/A"}\n\n*লিড কনভার্ট করতে আপনার আন্তরিকতা একান্ত কাম্য।*\n- *AL ISLAH INT.*`;
+
+                // ব্যাকগ্রাউন্ডে মেসেজ সেন্ড
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, message })
+                });
+            }
+        } catch (err) {
+            console.error("WhatsApp notification error:", err);
+        }
+
     } else {
         toast.error("অ্যাসাইন করতে সমস্যা হয়েছে!");
     }
   };
 
-  // PDF ডাউনলোড
   const downloadPDF = async () => {
     const doc = new jsPDF('p', 'mm', 'a4');
     doc.setFillColor(33, 50, 94); 
@@ -162,7 +179,6 @@ export default function MyLeadsPage() {
     doc.save("My_Leads_Report.pdf");
   };
 
-  // ফোন ফরম্যাটিং લজিক (+88)
   const cleanPhone = (phone: any) => {
     if (!phone) return "";
     const digitsOnly = String(phone).replace(/\D/g, "");
@@ -170,7 +186,6 @@ export default function MyLeadsPage() {
     return "+88" + digitsOnly;
   };
 
-  // স্ট্যাটাস কালার
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Verified": return "bg-purple-50 text-purple-700 border-purple-200"; 
@@ -182,7 +197,6 @@ export default function MyLeadsPage() {
     }
   };
 
-  // সোর্স ব্যাজ ডিজাইন (যেকোনো জায়গা থেকে লিড আসলে চেনার জন্য)
   const getSourceBadge = (source: string) => {
       switch(source) {
           case 'apply_verified': return <span className="bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Web Verified</span>;
