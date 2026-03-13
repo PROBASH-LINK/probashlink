@@ -62,18 +62,19 @@ export default function PassportReturnPage() {
   // Edit State
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<keyof PassportReturnItem | "">("");
-  const [editValue, setEditValue] = useState("");
+  const[editValue, setEditValue] = useState("");
   const [fieldLabel, setFieldLabel] = useState("");
   const [fieldType, setFieldType] = useState<"text" | "select" | "number">("text");
   const [fieldOptions, setFieldOptions] = useState<string[]>([]);
 
   // === Access & Permission Logic ===
-  const allowedUsers =["Amjad", "Arif", "Nazmul Huda", "Shahin"];
+  // শুধুমাত্র Admin এবং Naz25 এই পেজে ডাটা অ্যাড এবং আপডেট করতে পারবে
+  const allowedUsers = ["Naz25"];
   const hasEditAccess = currentUser?.role === "Admin" || allowedUsers.includes(currentUser?.username);
 
   // --- Configuration ---
   const columns =[
-    { key: "mofa_status", label: "Mofa Status", type: "select", options: ["YES", "NO"], icon: CheckCircle },
+    { key: "mofa_status", label: "Mofa Status", type: "select", options:["YES", "NO"], icon: CheckCircle },
     { key: "mofa_fee", label: "Mofa Fee (BDT)", type: "number", icon: Wallet },
     { key: "return_by", label: "Return By (Staff)", type: "text", icon: User },
     { key: "return_person_name", label: "Receiver Name", type: "text", icon: User },

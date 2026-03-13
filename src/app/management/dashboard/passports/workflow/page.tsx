@@ -2,35 +2,44 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save, Globe } from "lucide-react";
+import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save } from "lucide-react";
 
 const ITEMS_PER_PAGE = 21; 
 
 export default function PassportWorkflowPage() {
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const[isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<string>("");
-  const [selectedStatus, setSelectedStatus] = useState("");
+  const[selectedStatus, setSelectedStatus] = useState("");
   const [currentOptions, setCurrentOptions] = useState<string[]>([]);
   
-  // === NEW: Auto Sync State ===
-  const[syncingId, setSyncingId] = useState<number | null>(null);
+  // === Permission State ===
+  const [canEdit, setCanEdit] = useState(false);
 
-  const workflowColumns =[
-    { key: "medical_status", label: "Medical", options:["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, // Updated options
-    { key: "mofa_status", label: "Mofa", options:["DONE"] },
-    { key: "tasheer_status", label: "Tasheer", options:["MISSED", "DONE"] },
-    { key: "police_status", label: "Police Clear", options:["NO", "YES"] },
-    { key: "fit_card_status", label: "Fit Card", options:["NOT UPDATE", "UPDATED"] },
-    { key: "visa_status", label: "Visa", options:["DONE"] },
-    { key: "bmet_status", label: "BMET", options:["COMPLETE"] },
-    { key: "ticket_status", label: "Ticket", options:["BOOKING", "ISSUE"] },
+  const workflowColumns = [
+    { key: "medical_status", label: "Medical", options:["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
+    { key: "mofa_status", label: "Mofa", options: ["DONE"] },
+    { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
+    { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
+    { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
+    { key: "visa_status", label: "Visa", options: ["DONE"] },
+    { key: "bmet_status", label: "BMET", options: ["COMPLETE"] },
+    { key: "ticket_status", label: "Ticket", options: ["BOOKING", "ISSUE"] },
   ];
+
+  // === Check Permissions on Mount ===
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    // Admin এবং Mehedi কে এডিট করার পারমিশন দেওয়া হচ্ছে
+    if (user.role === "Admin" || user.username === "Mehedi" || user.name === "Mehedi") {
+      setCanEdit(true);
+    }
+  },[]);
 
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
@@ -76,10 +85,10 @@ export default function PassportWorkflowPage() {
   useEffect(() => {
     const timer = setTimeout(() => fetchWorkflows(), 400);
     return () => clearTimeout(timer);
-  },[page, searchTerm, fetchWorkflows]);
+  }, [page, searchTerm, fetchWorkflows]);
 
   const getStatusStyles = (status: string) => {
-    if (!status) return { bg: "bg-gray-100", border: "border-gray-200 hover:border-black", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
+    if (!status) return { bg: "bg-gray-100", border: "border-gray-200", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
     const s = status.toUpperCase();
     
     if (["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
@@ -123,34 +132,6 @@ export default function PassportWorkflowPage() {
     }
   };
 
-  // === NEW: Auto Sync Wafid/GAMCA Medical Function ===
-  const handleAutoSyncMedical = async (id: number, passportNo: string) => {
-      setSyncingId(id);
-      try {
-          // কল করছি আমাদের তৈরি করা Backend API তে
-          const response = await fetch('/api/check-medical', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ passportNo })
-          });
-
-          const data = await response.json();
-
-          if (response.ok && data.status && data.status !== 'NOT FOUND') {
-              // ডাটাবেস আপডেট করা
-              await supabase.from('passport_list').update({ medical_status: data.status }).eq('id', id);
-              alert(`Success! Medical Status is: ${data.status}`);
-              fetchWorkflows(); // রিফ্রেশ লিস্ট
-          } else {
-              alert(data.error || "No result found on Wafid for this passport.");
-          }
-      } catch (error) {
-          alert("Failed to connect to AI Bot Server.");
-          console.error(error);
-      }
-      setSyncingId(null);
-  };
-
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans text-black tracking-wide">
       
@@ -168,7 +149,7 @@ export default function PassportWorkflowPage() {
                 type="text" 
                 value={searchTerm}
                 onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
-                placeholder="Search to find completed passports..." 
+                placeholder="Search to find passports..." 
                 className="w-full md:w-80 border border-gray-300 bg-gray-100 pl-12 pr-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black focus:bg-white transition-all shadow-sm font-bold text-black" 
               />
           </div>
@@ -221,22 +202,13 @@ export default function PassportWorkflowPage() {
                               <div key={i} className="flex flex-col gap-1.5 relative group">
                                 <div className="flex justify-between items-center pr-1">
                                     <span className="text-[10px] text-gray-500 uppercase font-black tracking-wider pl-1">{col.label}</span>
-                                    
-                                    {/* === NEW: Auto Sync Icon for Medical ONLY === */}
-                                    {col.key === 'medical_status' && (
-                                        <button 
-                                            onClick={() => handleAutoSyncMedical(item.id, item.passport_no)}
-                                            disabled={syncingId === item.id}
-                                            title="Check online on Wafid"
-                                            className="text-blue-500 hover:text-blue-700 transition"
-                                        >
-                                            {syncingId === item.id ? <Loader2 size={12} className="animate-spin"/> : <Globe size={12}/>}
-                                        </button>
-                                    )}
                                 </div>
+                                
+                                {/* Status Button (Disabled for non-authorized users) */}
                                 <button 
-                                  onClick={() => openStatusModal(item.id, col.key, item[col.key])}
-                                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text}`}
+                                  onClick={() => canEdit && openStatusModal(item.id, col.key, item[col.key])}
+                                  disabled={!canEdit}
+                                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} ${canEdit ? 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black' : 'cursor-default opacity-90'}`}
                                 >
                                   <span className="truncate pr-2">{item[col.key] || "PENDING"}</span>
                                   {styles.icon}
@@ -268,7 +240,7 @@ export default function PassportWorkflowPage() {
       </div>
 
       {/* ===================== STATUS UPDATE MODAL ===================== */}
-      {isModalOpen && (
+      {isModalOpen && canEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden scale-in-95">
             
@@ -293,7 +265,7 @@ export default function PassportWorkflowPage() {
               
               {currentOptions.map((opt, i) => {
                   const isPositive =["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
-                  const isWarning = ["IN-PROGRESS", "UNDER REVIEW"].includes(opt);
+                  const isWarning =["IN-PROGRESS", "UNDER REVIEW"].includes(opt);
                   
                   const activeClass = isPositive 
                       ? 'bg-green-600 text-white border-green-700 shadow-md' 

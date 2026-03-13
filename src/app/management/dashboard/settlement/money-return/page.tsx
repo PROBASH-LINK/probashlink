@@ -35,23 +35,23 @@ export default function MoneyReturnPage() {
 
   const [currentUser, setCurrentUser] = useState<any>(null); 
   const [dataList, setDataList] = useState<AfterKSAItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
   const[page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
 
   // KPI States (2 Cards: Total & Last 30 Days)
-  const [kpiData, setKpiData] = useState({
+  const[kpiData, setKpiData] = useState({
       totalAmount: 0, totalPersons: 0, last30Amount: 0, last30Persons: 0
   });
 
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const[isAddModalOpen, setIsAddModalOpen] = useState(false);
   const[isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [addTab, setAddTab] = useState<"search" | "manual">("search");
   
   const [importSearch, setImportSearch] = useState("");
   const[importResult, setImportResult] = useState<any>(null);
-  const [importLoading, setImportLoading] = useState(false);
+  const[importLoading, setImportLoading] = useState(false);
 
   const [manualData, setManualData] = useState({ name: "", passport_no: "" });
   const [manualLoading, setManualLoading] = useState(false);
@@ -70,7 +70,8 @@ export default function MoneyReturnPage() {
   const[printItem, setPrintItem] = useState<AfterKSAItem | null>(null);
 
   // === Access & Permission Logic ===
-  const allowedUsers =["Amjad", "Arif", "Nazmul Huda", "Shahin"];
+  // শুধুমাত্র এই ইউজারগুলো এবং এডমিন এডিট/অ্যাড করতে পারবে
+  const allowedUsers = ["Raju", "Naz25", "Shahin"];
   const hasEditAccess = currentUser?.role === "Admin" || allowedUsers.includes(currentUser?.username);
 
   // Safe Column Mapping
@@ -175,6 +176,13 @@ export default function MoneyReturnPage() {
 
   const openEditModal = (item: AfterKSAItem, col: any) => {
     if (!hasEditAccess) return;
+    
+    // === Security: Amount cannot be edited once it has a value ===
+    if (col.key === 'money_back' && item.money_back && parseFloat(item.money_back.replace(/,/g, '')) > 0) {
+        alert("Amount (BDT) cannot be changed once it is set.");
+        return;
+    }
+
     setEditingId(item.id); setEditingField(col.key); setFieldLabel(col.label); setFieldType(col.type);
     setFieldOptions(col.options || []);
     setEditValue(String(item[col.key as keyof AfterKSAItem] || ""));
@@ -338,6 +346,12 @@ export default function MoneyReturnPage() {
                                if (col.key === 'money_back') btnClass = val ? "bg-emerald-50 border-emerald-200 text-emerald-700 font-black text-base" : "bg-white";
                                if (col.key === 'doc_url') btnClass = val ? "bg-blue-50 border-blue-200" : "bg-slate-50 border-dashed border-slate-300";
 
+                               // Lock logic for the amount cell
+                               let canEditCell = hasEditAccess;
+                               if (col.key === 'money_back' && val && parseFloat(val.replace(/,/g, '')) > 0) {
+                                   canEditCell = false; // Lock editing if Amount is already set
+                               }
+
                                if (col.key === 'doc_url') {
                                    let urls =[];
                                    try { urls = JSON.parse(val || "[]"); } catch { urls = val ? [val] :[]; }
@@ -363,7 +377,7 @@ export default function MoneyReturnPage() {
 
                                return (
                                 <td key={col.key} className={`px-2 py-3 ${col.key === 'money_back' ? 'text-right' : 'text-center'}`}>
-                                  {hasEditAccess ? (
+                                  {canEditCell ? (
                                       <button onClick={() => openEditModal(item, col)} className={`w-full py-2.5 px-3 rounded-xl text-[11px] font-bold tracking-wide transition-all border truncate max-w-[160px] shadow-sm ${btnClass}`}>
                                         {val ? (col.key === 'money_back' ? `${Number(val).toLocaleString()} ৳` : val) : <span className="text-gray-400">---</span>}
                                       </button>
@@ -423,6 +437,12 @@ export default function MoneyReturnPage() {
                                     if (col.key === 'money_back') btnClass = val ? "bg-emerald-50 border-emerald-200 text-emerald-700 font-black text-sm" : "bg-slate-50";
                                     if (col.key === 'doc_url') btnClass = val ? "bg-blue-50 border-blue-200" : "bg-slate-50 border-dashed border-slate-300";
 
+                                    // Lock logic for the amount cell
+                                    let canEditCell = hasEditAccess;
+                                    if (col.key === 'money_back' && val && parseFloat(val.replace(/,/g, '')) > 0) {
+                                        canEditCell = false;
+                                    }
+
                                     if (col.key === 'doc_url') {
                                         let urls =[];
                                         try { urls = JSON.parse(val || "[]"); } catch { urls = val ? [val] :[]; }
@@ -450,12 +470,12 @@ export default function MoneyReturnPage() {
                                     return (
                                     <div key={col.key} className="flex flex-col gap-1">
                                         <label className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">{col.label}</label>
-                                        {hasEditAccess ? (
+                                        {canEditCell ? (
                                             <button onClick={() => openEditModal(item, col)} className={`py-2 px-3 text-center rounded-xl text-xs font-bold truncate transition-colors border hover:border-emerald-400 ${btnClass}`}>
                                                 {val ? (col.key === 'money_back' ? `${Number(val).toLocaleString()} ৳` : val) : <span className="text-gray-400">---</span>}
                                             </button>
                                         ) : (
-                                            <div className={`py-2 px-3 text-center rounded-xl text-xs font-bold truncate border flex items-center justify-center opacity-80 ${btnClass}`}>
+                                            <div className={`py-2 px-3 text-center rounded-xl text-xs font-bold truncate border flex items-center justify-center opacity-80 cursor-not-allowed ${btnClass}`}>
                                                 {val ? (col.key === 'money_back' ? `${Number(val).toLocaleString()} ৳` : val) : <span className="text-gray-400">---</span>}
                                             </div>
                                         )}
