@@ -24,7 +24,7 @@ export default function VisaRequestsPage() {
   const router = useRouter();
   const [requests, setRequests] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
   
   const[searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
@@ -42,9 +42,10 @@ export default function VisaRequestsPage() {
         return;
     }
 
+    // UPDATE: Fetching 'mobile' to send messages to the customer
     const { data, error } = await supabase
         .from('passport_list')
-        .select('id, unique_id, name, passport_no, category, staff, amount, due, status, visa_issued_date') 
+        .select('id, unique_id, name, passport_no, mobile, category, staff, amount, due, status, visa_issued_date') 
         .in('status',['Visa Requested', 'In-Processing', 'Visa Issued'])
         .order('id', { ascending: false });
 
@@ -110,11 +111,9 @@ export default function VisaRequestsPage() {
     if (!error) {
         toast.success(`${item.name} এর ভিসা ইস্যু হয়েছে!`);
         await logActivity('UPDATE', 'Visa Process', `${item.name}'s Visa Issued`);
-        await fetchRequests(); // ডাটা রিফ্রেশ
+        await fetchRequests(); 
 
-        // 🚀 অটো WhatsApp মেসেজ পাঠানো শুরু
         const toastId = toast.loading('অটোমেটিক WhatsApp মেসেজ পাঠানো হচ্ছে...');
-
         const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
         let phone = staffData?.phone || "";
 
@@ -143,6 +142,64 @@ export default function VisaRequestsPage() {
     }
   };
 
+  // 🔥 ম্যানুয়াল সেন্ড ওয়ার্নিং মেসেজ (স্টাফ এবং কাস্টমার উভয়কে)
+  const handleSendWarning = async (item: any) => {
+      const toastId = toast.loading('স্টাফ এবং কাস্টমারকে মেসেজ পাঠানো হচ্ছে...');
+
+      // 1. Fetch Staff Phone
+      const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
+      let staffPhone = staffData?.phone || "";
+
+      if (!staffPhone) {
+          toast.error(`দুঃখিত, ${item.staff} এর মোবাইল নম্বর ডাটাবেসে নেই!`, { id: toastId });
+          return;
+      }
+
+      // Phone Format (+88)
+      if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
+      let customerPhone = item.mobile || "";
+      if (customerPhone.startsWith("01")) customerPhone = "88" + customerPhone;
+
+      // Calculations
+      const paidAmount = (item.amount || 0) - (item.due || 0);
+      let daysPassed = 0;
+      if (item.visa_issued_date) {
+          const diffTime = Math.abs(Date.now() - new Date(item.visa_issued_date).getTime());
+          daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      }
+
+      const bnDaysPassed = toBnNum(daysPassed);
+      const bnPaidAmount = toBnNum(paidAmount);
+
+      // 📩 Staff Message
+      const staffMessage = `⚠️ *জরুরী নোটিশ:*\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার *${bnDaysPassed} দিন* পার হয়ে গেছে। কিন্তু এখনো পর্যাপ্ত পেমেন্ট জমা হয়নি!\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন।\n- *AL ISLAH INT. RL-1628*`;
+
+      // 📩 Customer Message (চূড়ান্ত সতর্কতা)
+      const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDaysPassed} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaidAmount} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য।\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${staffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন।\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+
+      try {
+          // Send to Staff
+          await fetch('/api/send-whatsapp', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ phone: staffPhone, message: staffMessage })
+          });
+
+          // Send to Customer
+          if (customerPhone) {
+              await fetch('/api/send-whatsapp', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ phone: customerPhone, message: customerMessage })
+              });
+          }
+
+          toast.success(`সফলভাবে ক্লায়েন্ট এবং স্টাফকে রিমাইন্ডার পাঠানো হয়েছে!`, { id: toastId });
+      } catch (err) {
+          toast.error('সার্ভার এরর!', { id: toastId });
+      }
+  };
+
   // 🔥 Performance & Filter Logic
   const processedRequests = useMemo(() => {
     const nowTime = Date.now();
@@ -157,7 +214,6 @@ export default function VisaRequestsPage() {
             ...r,
             _paidAmount: paidAmount,
             _bnDaysPassed: toBnNum(daysPassed),
-            // ৩ দিন পার হয়েছে এবং ১ লাখের কম পেমেন্ট থাকলে রেড অ্যালার্ট
             _showWarning: r.status === 'Visa Issued' && daysPassed >= 3 && paidAmount < 100000 
         };
     });
@@ -168,7 +224,6 @@ export default function VisaRequestsPage() {
     const issued: any[] =[];
     processedRequests.forEach(r => {
         if (r.status === 'Visa Requested' || r.status === 'In-Processing') apply.push(r);
-        // 🔥 পেমেন্ট ৯০ হাজারের বেশি হলে অটো হাইড হয়ে যাবে
         else if (r.status === 'Visa Issued' && r._paidAmount <= 90000) issued.push(r);
     });
     return { applyList: apply, issuedList: issued };
@@ -251,8 +306,7 @@ export default function VisaRequestsPage() {
                                 <th className="p-4 font-bold">Passport & Staff</th>
                                 <th className="p-4 font-bold">Financials</th>
                                 <th className="p-4 font-bold">Status/Alerts</th>
-                                {/* Apply ট্যাবে শুধু একশন বাটন দেখাবে */}
-                                {activeTab === 'apply' && <th className="p-4 font-bold text-center w-32">Actions</th>}
+                                <th className="p-4 font-bold text-center w-32">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="text-sm">
@@ -280,15 +334,19 @@ export default function VisaRequestsPage() {
                                             {showWarning && <p className="text-[10px] mt-1 text-red-600 font-bold leading-tight">⚠️ {item._bnDaysPassed} দিন পার হয়েছে!</p>}
                                         </td>
                                         
-                                        {/* Apply ট্যাবে শুধু একশন বাটন দেখাবে */}
-                                        {activeTab === 'apply' && (
-                                            <td className="p-4 text-center">
-                                                <div className="flex flex-col gap-2 items-center justify-center">
-                                                    {item.status === 'Visa Requested' && <button onClick={() => handleAcceptProcess(item.id, item.name)} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-bold uppercase w-full">📥 Accept</button>}
-                                                    {item.status === 'In-Processing' && <button onClick={() => handleVisaIssued(item)} className="px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded text-[10px] font-bold uppercase w-full">✈️ Visa Issued</button>}
-                                                </div>
-                                            </td>
-                                        )}
+                                        <td className="p-4 text-center">
+                                            <div className="flex flex-col gap-2 items-center justify-center">
+                                                {activeTab === 'apply' && item.status === 'Visa Requested' && <button onClick={() => handleAcceptProcess(item.id, item.name)} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-bold uppercase w-full">📥 Accept</button>}
+                                                {activeTab === 'apply' && item.status === 'In-Processing' && <button onClick={() => handleVisaIssued(item)} className="px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded text-[10px] font-bold uppercase w-full">✈️ Visa Issued</button>}
+                                                
+                                                {/* Issued ট্যাবে ম্যানুয়াল ওয়ার্নিং বাটন */}
+                                                {activeTab === 'issued' && showWarning && (
+                                                    <button onClick={() => handleSendWarning(item)} className="px-3 py-2 bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 rounded-lg text-[10px] font-black uppercase tracking-wider w-full flex justify-center items-center gap-1 shadow-sm transition">
+                                                        🚨 Send Warning
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </td>
                                     </tr>
                                 );
                             })}
@@ -326,13 +384,17 @@ export default function VisaRequestsPage() {
                                 </div>
                             )}
 
-                            {/* Apply ট্যাবে শুধু একশন বাটন দেখাবে */}
-                            {activeTab === 'apply' && (
-                                <div className="border-t border-dashed pt-4 flex flex-col gap-2">
-                                    {item.status === 'Visa Requested' && <button onClick={() => handleAcceptProcess(item.id, item.name)} className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">📥 Accept & Process</button>}
-                                    {item.status === 'In-Processing' && <button onClick={() => handleVisaIssued(item)} className="w-full py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">✈️ Mark as Visa Issued</button>}
-                                </div>
-                            )}
+                            <div className="border-t border-dashed pt-4 flex flex-col gap-2">
+                                {activeTab === 'apply' && item.status === 'Visa Requested' && <button onClick={() => handleAcceptProcess(item.id, item.name)} className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">📥 Accept & Process</button>}
+                                {activeTab === 'apply' && item.status === 'In-Processing' && <button onClick={() => handleVisaIssued(item)} className="w-full py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">✈️ Mark as Visa Issued</button>}
+                                
+                                {/* Issued ট্যাবে ম্যানুয়াল ওয়ার্নিং বাটন */}
+                                {activeTab === 'issued' && showWarning && (
+                                    <button onClick={() => handleSendWarning(item)} className="w-full py-3 bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm active:scale-95 transition flex justify-center items-center gap-1">
+                                        🚨 Send Final Warning
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     )})}
                 </div>
