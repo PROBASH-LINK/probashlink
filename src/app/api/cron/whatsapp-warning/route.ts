@@ -56,23 +56,24 @@ export async function GET(request: Request) {
       if (daysPassed >= 3 && paidAmount < 100000) {
         // স্টাফের নম্বর খোঁজা
         const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
-        let staffPhone = staffData?.phone || "";
+        let originalStaffPhone = staffData?.phone || "";
 
-        if (staffPhone) {
-          // স্টাফের নাম্বার ফরম্যাটিং (UltraMsg এর জন্য)
-          if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
+        if (originalStaffPhone) {
+          // API এর জন্য 88 যুক্ত করা
+          let apiStaffPhone = originalStaffPhone.startsWith("01") ? "88" + originalStaffPhone : originalStaffPhone;
+          // কাস্টমারকে মেসেজে দেখানোর জন্য 88 রিমুভ করে শুধু 01 রাখা
+          let displayStaffPhone = apiStaffPhone.startsWith("880") ? apiStaffPhone.slice(2) : originalStaffPhone;
 
           // বাংলা সংখ্যায় কনভার্ট
           const bnDays = daysPassed.toString().replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
           const bnPaid = paidAmount.toString().replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
           
           // ============================================
+          // 📩 ১. স্টাফের (এজেন্ট) মেসেজ 
           // ============================================
-// 📩 ১. স্টাফের (এজেন্ট) মেসেজ (আপডেট করা টেমপ্লেট)
-// ============================================
-const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
+          const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
 
-          await sendUltraMsg(staffPhone, staffMessage);
+          await sendUltraMsg(apiStaffPhone, staffMessage);
           sentCount++; // কাউন্ট বাড়ালাম
 
           // ============================================
@@ -82,14 +83,11 @@ const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staf
           
           if (customerPhone) {
               // কাস্টমারের নাম্বার ফরম্যাটিং (UltraMsg এর জন্য)
-              if (customerPhone.startsWith("01")) customerPhone = "88" + customerPhone;
+              let apiCustomerPhone = customerPhone.startsWith("01") ? "88" + customerPhone : customerPhone;
               
-              // মেসেজের ভিতরে দেখানোর জন্য স্টাফের নাম্বারের আগে 88 সরিয়ে দেওয়া (যাতে কাস্টমার সহজে কল করতে পারে)
-              const displayStaffPhone = staffData.phone.startsWith("01") ? staffData.phone : `0${staffPhone.replace(/^88/, '')}`;
-              
-              const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDays} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaid} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য।\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${displayStaffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন。\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+              const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDays} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaid} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${displayStaffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন。\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
-              await sendUltraMsg(customerPhone, customerMessage);
+              await sendUltraMsg(apiCustomerPhone, customerMessage);
               sentCount++; // কাউন্ট বাড়ালাম
           }
         }

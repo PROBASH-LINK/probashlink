@@ -148,15 +148,18 @@ export default function VisaRequestsPage() {
 
       // 1. Fetch Staff Phone
       const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
-      let staffPhone = staffData?.phone || "";
+      let originalStaffPhone = staffData?.phone || "";
 
-      if (!staffPhone) {
+      if (!originalStaffPhone) {
           toast.error(`দুঃখিত, ${item.staff} এর মোবাইল নম্বর ডাটাবেসে নেই!`, { id: toastId });
           return;
       }
 
-      // Phone Format (+88)
-      if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
+      // API এর জন্য 88 যুক্ত করা
+      let apiStaffPhone = originalStaffPhone.startsWith("01") ? "88" + originalStaffPhone : originalStaffPhone;
+      // কাস্টমারকে মেসেজে দেখানোর জন্য 88 রিমুভ করে শুধু 01 রাখা
+      let displayStaffPhone = apiStaffPhone.startsWith("880") ? apiStaffPhone.slice(2) : originalStaffPhone;
+
       let customerPhone = item.mobile || "";
       if (customerPhone.startsWith("01")) customerPhone = "88" + customerPhone;
 
@@ -171,18 +174,18 @@ export default function VisaRequestsPage() {
       const bnDaysPassed = toBnNum(daysPassed);
       const bnPaidAmount = toBnNum(paidAmount);
 
-      // 📩 Staff Message (আপডেট করা টেমপ্লেট)
-const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDaysPassed} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaidAmount} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
-      
+      // 📩 Staff Message
+      const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDaysPassed} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaidAmount} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
+
       // 📩 Customer Message (চূড়ান্ত সতর্কতা)
-      const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDaysPassed} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaidAmount} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য।\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${staffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন।\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+      const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDaysPassed} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaidAmount} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${displayStaffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন。\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
       try {
           // Send to Staff
           await fetch('/api/send-whatsapp', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ phone: staffPhone, message: staffMessage })
+              body: JSON.stringify({ phone: apiStaffPhone, message: staffMessage })
           });
 
           // Send to Customer
