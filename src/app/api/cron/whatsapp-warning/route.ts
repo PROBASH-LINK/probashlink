@@ -25,25 +25,9 @@ export async function GET(request: Request) {
     if (error || !passports) throw new Error('Failed to fetch data');
 
     let sentCount = 0;
-    const instanceId = process.env.ULTRAMSG_INSTANCE_ID; 
-    const token = process.env.ULTRAMSG_TOKEN; 
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://alislahint.com';
 
-    // UltraMsg API এর মাধ্যমে মেসেজ পাঠানোর হেল্পার ফাংশন
-    const sendUltraMsg = async (phone: string, body: string) => {
-        const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-        const params = new URLSearchParams({
-            token: token!,
-            to: `+${phone}`,
-            body: body
-        });
-        await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: params.toString()
-        });
-    };
-
-    // ২. চেক করা কার কার ৩ দিন পার হয়েছে এবং ১ লাখের কম পেমেন্ট
+    // ২. চেক করা কার কার ৩ দিন পার হয়েছে এবং ৫০ হাজারের কম পেমেন্ট (লজিক আপডেট)
     for (const item of passports) {
       const paidAmount = (item.amount || 0) - (item.due || 0);
       let daysPassed = 0;
@@ -53,7 +37,8 @@ export async function GET(request: Request) {
         daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
       }
 
-      if (daysPassed >= 3 && paidAmount < 100000) {
+      // 🚀 শর্ত: ৩ দিন পার এবং পেমেন্ট ৫০,০০০ টাকার কম
+      if (daysPassed >= 3 && paidAmount < 50000) {
         // স্টাফের নম্বর খোঁজা
         const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
         let originalStaffPhone = staffData?.phone || "";
@@ -69,15 +54,19 @@ export async function GET(request: Request) {
           const bnPaid = paidAmount.toString().replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
           
           // ============================================
-          // 📩 ১. স্টাফের (এজেন্ট) মেসেজ 
+          // 📩 ১. স্টাফের (এজেন্ট) মেসেজ -> (target: 'staff')
           // ============================================
           const staffMessage = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
 
-          await sendUltraMsg(apiStaffPhone, staffMessage);
-          sentCount++; // কাউন্ট বাড়ালাম
+          await fetch(`${baseUrl}/api/send-whatsapp`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ phone: apiStaffPhone, message: staffMessage, target: 'staff' }) // 🚀 টার্গেট স্টাফ
+          });
+          sentCount++;
 
           // ============================================
-          // 📩 ২. কাস্টমারের (ক্যান্ডিডেট) মেসেজ 
+          // 📩 ২. কাস্টমারের (ক্যান্ডিডেট) মেসেজ -> (target: 'customer')
           // ============================================
           let customerPhone = item.mobile || "";
           
@@ -85,10 +74,14 @@ export async function GET(request: Request) {
               // কাস্টমারের নাম্বার ফরম্যাটিং (UltraMsg এর জন্য)
               let apiCustomerPhone = customerPhone.startsWith("01") ? "88" + customerPhone : customerPhone;
               
-              const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDays} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaid} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${displayStaffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন。\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+              const customerMessage = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${bnDays} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${bnPaid} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} (মোবাইল: ${displayStaffPhone})-এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন。\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং আপনার ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে。\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
-              await sendUltraMsg(apiCustomerPhone, customerMessage);
-              sentCount++; // কাউন্ট বাড়ালাম
+              await fetch(`${baseUrl}/api/send-whatsapp`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ phone: apiCustomerPhone, message: customerMessage, target: 'customer' }) // 🚀 টার্গেট কাস্টমার
+              });
+              sentCount++; 
           }
         }
       }
