@@ -20,8 +20,8 @@ export default function MyLeadsPage() {
   const [page, setPage] = useState(0); 
   const[totalCount, setTotalCount] = useState(0);
 
-  const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const[escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
+  const[staffList, setStaffList] = useState<any[]>([]);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -121,7 +121,7 @@ export default function MyLeadsPage() {
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); // মেইন টেবিল রিফ্রেশ
 
-        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো
+        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো (UltraMsg API)
         try {
             // স্টাফের মোবাইল নম্বর ডাটাবেস থেকে খুঁজে বের করা
             const { data: staffData } = await supabase
@@ -131,16 +131,28 @@ export default function MyLeadsPage() {
                 .single();
 
             if (staffData?.phone) {
+                // নাম্বারটি 88 ফরম্যাটে কনভার্ট করা
                 let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
                 
-                // প্রফেশনাল মেসেজ তৈরি
-                const message = `🚀 *New Lead Assigned!*\n\nআসসালামু আলাইকুম *${staffData.name}*,\nআপনাকে একটি নতুন লিড অ্যাসাইন করা হয়েছে। দয়া করে দ্রুত ক্লায়েন্টের সাথে যোগাযোগ করুন।\n\n👤 *নাম:* ${lead.full_name}\n📱 *মোবাইল:* ${lead.phone_number}\n📍 *শহর:* ${lead.city || "N/A"}\n\n*লিড কনভার্ট করতে আপনার আন্তরিকতা একান্ত কাম্য।*\n- *AL ISLAH INT.*`;
+                // আপনার দেওয়া নতুন মেসেজ টেমপ্লেট
+                const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
 
-                // ব্যাকগ্রাউন্ডে মেসেজ সেন্ড
-                await fetch('/api/send-whatsapp', {
+                // UltraMsg API Credentials (From your image)
+                const instanceId = "instance165608";
+                const token = "u5vg1nipbiuzwz34";
+                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+
+                const params = new URLSearchParams({
+                    token: token,
+                    to: `+${phone}`,
+                    body: message
+                });
+
+                // সরাসরি UltraMsg API তে রিকোয়েস্ট পাঠানো
+                await fetch(apiUrl, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone, message })
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
                 });
             }
         } catch (err) {
