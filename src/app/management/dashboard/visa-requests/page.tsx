@@ -28,23 +28,23 @@ export default function VisaRequestsPage() {
   const[searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
   
-  const[selectedStaff, setSelectedStaff] = useState(""); 
-  const [activeTab, setActiveTab] = useState<'apply' | 'issued'>('apply');
+  const [selectedStaff, setSelectedStaff] = useState(""); 
+  const[activeTab, setActiveTab] = useState<'apply' | 'issued'>('apply');
 
-  const [waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
-  const[waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
+  const[waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
+  const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
 
-    // 🚀 অপটিমাইজেশন: '*' এর বদলে শুধুমাত্র প্রয়োজনীয় কলামগুলো সিলেক্ট করা হয়েছে, এতে লোডিং অনেক ফাস্ট হবে।
+    // 🚀 অপটিমাইজেশন: '*' এর বদলে নির্দিষ্ট কলাম, যাতে পেজ ফাস্ট লোড হয়
     const { data, error } = await supabase
-      .from('passport_list')
-      .select('id, name, passport_no, unique_id, status, amount, due, visa_issued_date, staff, mobile, category')
-      .in('status',['Visa Requested', 'In-Processing', 'Visa Issued'])
-      .order('id', { ascending: false });
+        .from('passport_list')
+        .select('id, name, passport_no, unique_id, status, amount, due, visa_issued_date, staff, mobile, category')
+        .in('status',['Visa Requested', 'In-Processing', 'Visa Issued'])
+        .order('id', { ascending: false });
 
     if (!error && data) {
         // ৪. ফুল পেমেন্টে অটো-ডেলিভারি
@@ -81,72 +81,62 @@ export default function VisaRequestsPage() {
     setWaModalConfig({ isOpen: false, item: null });
 
     try {
-        // ফিক্স ১: .single() এর বদলে .maybeSingle() ব্যবহার করা হয়েছে, যাতে স্টাফ খুঁজে না পেলে ক্র্যাশ না করে।
-        const { data: staffData } = await supabase
-            .from('staff_list')
-            .select('phone')
-            .eq('name', item.staff || '')
-            .maybeSingle();
-
+        // 🚀 ফিক্স: .single() এর জায়গায় .maybeSingle() দেওয়া হয়েছে যেন ডাটা না পেলে ক্র্যাশ না করে
+        const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).maybeSingle();
+        
+        // 🚀 ফিক্স: displayStaffPhone ডিফাইন করা হয়েছে
         let rawStaffPhone = staffData?.phone || "";
+        let displayStaffPhone = rawStaffPhone || "অফিস নাম্বার"; 
+
         let staffPhone = rawStaffPhone;
         if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
-
-        let displayStaffPhone = rawStaffPhone || "অফিস নাম্বার"; 
 
         let customerPhone = item.mobile || "";
         if (customerPhone && customerPhone.startsWith("01")) customerPhone = "88" + customerPhone;
 
-        let sentToAnyone = false;
-
-        // ফিক্স ২: API কলটি আলাদা একটি ফাংশনে রাখা হয়েছে, যাতে সফল/ব্যর্থ ট্র্যাক করা যায়
-        const sendMsg = async (phone: string, message: string, target: string) => {
-            const res = await fetch('/api/send-whatsapp', {
-                method: 'POST', 
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone, message, target })
-            });
-            if (!res.ok) throw new Error("API Request Failed");
-            sentToAnyone = true;
-        };
-
         if (waTemplate === 'payment_warning') {
-            const paidAmount = item._paidAmount || 0;
-            const daysPassed = item._daysPassed || 0;
+            const paidAmount = item._paidAmount;
+            const daysPassed = item._daysPassed;
 
             if (staffPhone) {
-                const staffMsg = `⚠️ জরুরী নোটিশ:\nHello ${item.staff || 'Staff'}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন।\n• AL ISLAH INT. RL-1628`;
-                await sendMsg(staffPhone, staffMsg, 'staff');
+                const staffMsg = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: staffPhone, message: staffMsg, target: 'staff' })
+                });
             }
             if (customerPhone) {
-                const staffName = item.staff || "অফিস প্রতিনিধি";
-                const customerMsg = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${toBnNum(paidAmount)} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি *${staffName}* (মোবাইল: *${displayStaffPhone}*) এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন।\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\n• AL ISLAH INTERNATIONAL (RL-1628)`;
-                await sendMsg(customerPhone, customerMsg, 'customer');
+                // কাস্টমারের মেসেজে স্টাফের নাম ও নাম্বার যুক্ত করা হয়েছে
+                const customerMsg = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${toBnNum(paidAmount)} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি *${item.staff}* (মোবাইল: *${displayStaffPhone}*) এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন।\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\n• AL ISLAH INTERNATIONAL (RL-1628)`;
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: customerPhone, message: customerMsg, target: 'customer' })
+                });
             }
         } 
+        // ৫. ম্যানুয়াল ভিসা এক্সপায়ারি মেসেজ
         else if (waTemplate === 'visa_expiry_warning') {
             if (staffPhone) {
-                const expiryMsg = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff || 'Staff'}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(item._daysPassed || 0)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে না।\n\n- *AL ISLAH INT. RL-1628*`;
-                await sendMsg(staffPhone, expiryMsg, 'staff');
+                const expiryMsg = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(item._daysPassed)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে না।\n\n- *AL ISLAH INT. RL-1628*`;
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: staffPhone, message: expiryMsg, target: 'staff' })
+                });
             }
         } 
         else if (waTemplate === 'visa_ready') {
             if (staffPhone) {
-                const msg = `Hello ${item.staff || 'Staff'}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর *${item.category || 'ভিসা'}* ভিসা স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
-                await sendMsg(staffPhone, msg, 'staff');
+                const msg = `Hello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর *${item.category}* ভিসা স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: staffPhone, message: msg, target: 'staff' })
+                });
             }
         }
-
-        // ফিক্স ৩: কোনো নাম্বারই না পেলে আলাদা ওয়ার্নিং দেখাবে
-        if (sentToAnyone) {
-            toast.success('সফলভাবে মেসেজ পাঠানো হয়েছে!', { id: toastId });
-        } else {
-            toast.error('মেসেজ পাঠানোর জন্য স্টাফ বা কাস্টমারের সঠিক মোবাইল নাম্বার পাওয়া যায়নি!', { id: toastId });
-        }
-
+        toast.success('সফলভাবে মেসেজ পাঠানো হয়েছে!', { id: toastId });
     } catch (err) {
         toast.error('মেসেজ পাঠাতে সমস্যা হয়েছে!', { id: toastId });
-        console.error("WhatsApp Error: ", err);
+        console.error(err);
     }
   };
 
@@ -227,7 +217,7 @@ export default function VisaRequestsPage() {
   }, [requests]);
 
   const { applyList, issuedList } = useMemo(() => {
-    const apply: any[] =[]; const issued: any[] =[];
+    const apply: any[] = []; const issued: any[] =[];
     processedRequests.forEach(r => {
         if (r.status === 'Visa Requested' || r.status === 'In-Processing') apply.push(r);
         // ৩. অটো হাইড লজিক: পেমেন্ট ৫০ হাজারের কম হলে দেখাবে, অথবা ৭৫ দিন পার হলে (এক্সপায়ার অ্যালার্ট) অবশ্যই দেখাবে
