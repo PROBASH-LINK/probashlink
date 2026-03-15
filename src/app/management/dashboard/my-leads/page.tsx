@@ -121,47 +121,40 @@ export default function MyLeadsPage() {
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); // মেইন টেবিল রিফ্রেশ
 
-        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো (UltraMsg API)
-        try {
-            // স্টাফের মোবাইল নম্বর ডাটাবেস থেকে খুঁজে বের করা
-            const { data: staffData } = await supabase
-                .from('staff_list')
-                .select('phone, name')
-                .eq('username', staffUsername)
-                .single();
+        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো
+try {
+    const { data: staffData } = await supabase
+        .from('staff_list')
+        .select('phone, name')
+        .eq('username', staffUsername)
+        .single();
 
-            if (staffData?.phone) {
-                // নাম্বারটি 88 ফরম্যাটে কনভার্ট করা
-                let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
-                
-                // আপনার দেওয়া নতুন মেসেজ টেমপ্লেট
-                const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
+    if (staffData?.phone) {
+        let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
+        
+        // আপনার দেওয়া নতুন মেসেজ টেমপ্লেট
+        const message = `🚀 *New Lead Assigned!*\n\nআসসালামু আলাইকুম *${staffData.name}*,\nআপনাকে একটি নতুন লিড অ্যাসাইন করা হয়েছে। দয়া করে যত দ্রুত সম্ভব ক্লায়েন্টের সাথে যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন।\n\n👤 *ক্লায়েন্টের নাম:* ${lead.full_name}\n📱 *মোবাইল নম্বর:* ${lead.phone_number}\n📍 *শহর / জেলা:* ${lead.city || "N/A"}\n\n*লিড কনভার্ট করতে আপনার আন্তরিকতা একান্ত কাম্য।*\n- *AL ISLAH INT. (Lead Management System)*`;
 
-                // UltraMsg API Credentials (From your instructions)
-                const instanceId = "instance165608";
-                const token = "u5vg1nipbiuzwz34";
-                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+        // সরাসরি আপনার নতুন API ক্রেডেনশিয়াল ব্যবহার করে রিকোয়েস্ট
+        const instanceId = "instance165608"; 
+        const token = "u5vg1nipbiuzwz34";
+        const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
 
-                const params = new URLSearchParams({
-                    token: token,
-                    to: `+${phone}`,
-                    body: message
-                });
+        const params = new URLSearchParams({
+            token: token,
+            to: `+${phone}`,
+            body: message
+        });
 
-                // সরাসরি UltraMsg API তে রিকোয়েস্ট পাঠানো (শুধুমাত্র একবার যাবে)
-                await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: params.toString()
-                });
-            }
-        } catch (err) {
-            console.error("WhatsApp notification error:", err);
-        }
-
-    } else {
-        toast.error("অ্যাসাইন করতে সমস্যা হয়েছে!");
+        await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        });
     }
+} catch (err) {
+    console.error("WhatsApp notification error:", err);
+}
   };
 
   const downloadPDF = async () => {
