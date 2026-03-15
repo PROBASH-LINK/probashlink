@@ -39,12 +39,7 @@ export default function VisaRequestsPage() {
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
 
-    // 🚀 অপটিমাইজেশন: '*' এর বদলে নির্দিষ্ট কলাম, যাতে পেজ ফাস্ট লোড হয়
-    const { data, error } = await supabase
-        .from('passport_list')
-        .select('id, name, passport_no, unique_id, status, amount, due, visa_issued_date, staff, mobile, category')
-        .in('status',['Visa Requested', 'In-Processing', 'Visa Issued'])
-        .order('id', { ascending: false });
+    const { data, error } = await supabase.from('passport_list').select('*').in('status', ['Visa Requested', 'In-Processing', 'Visa Issued']).order('id', { ascending: false });
 
     if (!error && data) {
         // ৪. ফুল পেমেন্টে অটো-ডেলিভারি
@@ -68,7 +63,7 @@ export default function VisaRequestsPage() {
         setCurrentUser(JSON.parse(session));
         fetchRequests();
     }
-  },[fetchRequests]);
+  }, [fetchRequests]);
 
   const handleTabChange = useCallback((tab: 'apply' | 'issued') => {
       setActiveTab(tab);
@@ -81,14 +76,8 @@ export default function VisaRequestsPage() {
     setWaModalConfig({ isOpen: false, item: null });
 
     try {
-        // 🚀 ফিক্স: .single() এর জায়গায় .maybeSingle() দেওয়া হয়েছে যেন ডাটা না পেলে ক্র্যাশ না করে
-        const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).maybeSingle();
-        
-        // 🚀 ফিক্স: displayStaffPhone ডিফাইন করা হয়েছে
-        let rawStaffPhone = staffData?.phone || "";
-        let displayStaffPhone = rawStaffPhone || "অফিস নাম্বার"; 
-
-        let staffPhone = rawStaffPhone;
+        const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
+        let staffPhone = staffData?.phone || "";
         if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
 
         let customerPhone = item.mobile || "";
@@ -106,8 +95,7 @@ export default function VisaRequestsPage() {
                 });
             }
             if (customerPhone) {
-                // কাস্টমারের মেসেজে স্টাফের নাম ও নাম্বার যুক্ত করা হয়েছে
-                const customerMsg = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${toBnNum(paidAmount)} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি *${item.staff}* (মোবাইল: *${displayStaffPhone}*) এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন।\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে। এর সম্পূর্ণ দায়ভার আপনার উপর বর্তাবে।\n\n• AL ISLAH INTERNATIONAL (RL-1628)`;
+                const customerMsg = `⚠️ *চূড়ান্ত সতর্কতা (Final Warning):*\n\nপ্রিয় ${item.name} (পাসপোর্ট: ${item.passport_no}),\nআপনার ভিসা স্ট্যাম্পিং সম্পন্ন হওয়ার পর ইতিমধ্যে ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। কিন্তু এ পর্যন্ত আপনার পেমেন্ট জমা হয়েছে মাত্র ${toBnNum(paidAmount)} ৳, যা সম্পূর্ণ অগ্রহণযোগ্য。\n\nদয়া করে অতি দ্রুত আমাদের অফিস প্রতিনিধি ${item.staff} এর সাথে যোগাযোগ করে আপনার বকেয়া পেমেন্ট জমা করার ব্যবস্থা করুন。\n\n🚨 *সতর্কতা:* নির্ধারিত সময়ের মধ্যে পেমেন্ট ক্লিয়ার না হলে আপনার প্রসেসিং স্থগিত করা হবে এবং ভিসা বাতিল (Cancel) করার পদক্ষেপ নেওয়া হবে।\n\n• AL ISLAH INTERNATIONAL (RL-1628)`;
                 await fetch('/api/send-whatsapp', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone: customerPhone, message: customerMsg, target: 'customer' })
