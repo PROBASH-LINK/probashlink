@@ -3,21 +3,29 @@ import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
   try {
-    // target 'staff' অথবা 'customer' রিসিভ করবে (ডিফল্ট 'staff')
-    const { phone, message, target = 'staff' } = await request.json();
+    const body = await request.json();
+    const phone = body.phone;
+    const message = body.message;
+    // যদি target উল্লেখ না থাকে, তবে ডিফল্ট 'staff' ধরবে
+    const target = body.target || 'staff'; 
 
     if (!phone || !message) {
       return NextResponse.json({ success: false, error: 'Phone and message required' }, { status: 400 });
     }
 
-    // টার্গেট অনুযায়ী Instance ID এবং Token সিলেক্ট করা
-    const instanceId = target === 'customer' 
-        ? process.env.ULTRAMSG_CUSTOMER_INSTANCE_ID 
-        : process.env.ULTRAMSG_STAFF_INSTANCE_ID;
+    let instanceId = '';
+    let token = '';
 
-    const token = target === 'customer' 
-        ? process.env.ULTRAMSG_CUSTOMER_TOKEN 
-        : process.env.ULTRAMSG_STAFF_TOKEN;
+    // 🚀 লজিক: টার্গেট অনুযায়ী আলাদা আলাদা নাম্বার (Instance) সিলেক্ট করবে
+    if (target === 'customer') {
+        // কাস্টমার হলে 01901883400 এর একাউন্ট
+        instanceId = process.env.ULTRAMSG_CUSTOMER_INSTANCE_ID || '';
+        token = process.env.ULTRAMSG_CUSTOMER_TOKEN || '';
+    } else {
+        // স্টাফ হলে 01929441286 এর একাউন্ট
+        instanceId = process.env.ULTRAMSG_STAFF_INSTANCE_ID || '';
+        token = process.env.ULTRAMSG_STAFF_TOKEN || '';
+    }
 
     if (!instanceId || !token) {
       return NextResponse.json({ success: false, error: `API credentials missing for target: ${target}` }, { status: 500 });
@@ -25,7 +33,7 @@ export async function POST(request: Request) {
 
     const formattedPhone = phone.startsWith('+') ? phone : `+${phone}`;
     const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-    
+
     const params = new URLSearchParams();
     params.append('token', token);
     params.append('to', formattedPhone);
@@ -38,7 +46,7 @@ export async function POST(request: Request) {
     });
 
     const data = await res.json();
-    
+
     if (!res.ok) {
         return NextResponse.json({ success: false, error: data }, { status: res.status });
     }
