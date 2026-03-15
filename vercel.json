@@ -1,5 +1,5 @@
 {
-  "crons": [
+  "crons":[
     {
       "path": "/api/cron/whatsapp-warning",
       "schedule": "0 4 * * *"

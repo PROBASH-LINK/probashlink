@@ -14,14 +14,14 @@ export default function MyLeadsPage() {
   const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[currentUser, setCurrentUser] = useState<any>(null);
   const[searchTerm, setSearchTerm] = useState(""); 
   
   const [page, setPage] = useState(0); 
   const[totalCount, setTotalCount] = useState(0);
 
-  const[escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
-  const[staffList, setStaffList] = useState<any[]>([]);
+  const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -83,7 +83,7 @@ export default function MyLeadsPage() {
         setTotalCount(count || 0);
     }
     setLoading(false);
-  }, [page, searchTerm]);
+  },[page, searchTerm]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -137,7 +137,7 @@ export default function MyLeadsPage() {
                 // আপনার দেওয়া নতুন মেসেজ টেমপ্লেট
                 const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
 
-                // UltraMsg API Credentials (From your image)
+                // UltraMsg API Credentials (From your instructions)
                 const instanceId = "instance165608";
                 const token = "u5vg1nipbiuzwz34";
                 const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
@@ -148,7 +148,7 @@ export default function MyLeadsPage() {
                     body: message
                 });
 
-                // সরাসরি UltraMsg API তে রিকোয়েস্ট পাঠানো
+                // সরাসরি UltraMsg API তে রিকোয়েস্ট পাঠানো (শুধুমাত্র একবার যাবে)
                 await fetch(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -251,9 +251,7 @@ export default function MyLeadsPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4">
         
-        {/* ============================================== */}
-        {/* Admin Section: Missed Leads (Action Required) */}
-        {/* ============================================== */}
+        {/* Admin Section: Missed Leads */}
         {(currentUser?.role === "Admin" || currentUser?.role === "HR") && escalatedLeads.length > 0 && (
             <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 mb-4">
@@ -282,9 +280,7 @@ export default function MyLeadsPage() {
             </div>
         )}
 
-        {/* ============================================== */}
-        {/* Main Leads List / Table */}
-        {/* ============================================== */}
+        {/* Main Leads List */}
         {loading && leads.length === 0 ? (
              <div className="text-center py-20 text-gray-400 font-bold animate-pulse">OPTIMIZING DATA...</div>
         ) : leads.length === 0 ? (
@@ -294,7 +290,6 @@ export default function MyLeadsPage() {
             </div>
         ) : (
           <>
-            {/* Desktop View */}
             <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
