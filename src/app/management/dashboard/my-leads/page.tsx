@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/my-leads/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -121,40 +120,35 @@ export default function MyLeadsPage() {
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); // মেইন টেবিল রিফ্রেশ
 
-        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো (আপনার কাস্টমার ইনস্ট্যান্স দিয়ে)
-try {
-    const { data: staffData } = await supabase
-        .from('staff_list')
-        .select('phone, name')
-        .eq('username', staffUsername)
-        .single();
+        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো (Backend API ব্যবহার করে)
+        try {
+            const { data: staffData } = await supabase
+                .from('staff_list')
+                .select('phone, name')
+                .eq('username', staffUsername)
+                .single();
 
-    if (staffData?.phone) {
-        let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
-        
-        // আপনার নতুন মেসেজ টেমপ্লেট
-        const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
+            if (staffData?.phone) {
+                let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
+                
+                // আপনার নতুন মেসেজ টেমপ্লেট
+                const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
 
-        // আপনার এনভায়রনমেন্ট ভেরিয়েবল থেকে কাস্টমার ইনস্ট্যান্স আইডি ও টোকেন ব্যবহার করা হচ্ছে
-        const instanceId = process.env.ULTRAMSG_CUSTOMER_INSTANCE_ID; // instance165608
-        const token = process.env.ULTRAMSG_CUSTOMER_TOKEN;           // u5vg1nipbiuzwz34
-        const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-
-        const params = new URLSearchParams({
-            token: token!,
-            to: `+${phone}`,
-            body: message
-        });
-
-        await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: params.toString()
-        });
+                // আপনার API-তে রিকোয়েস্ট পাঠানো হচ্ছে
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        phone: phone, 
+                        message: message, 
+                        target: 'customer' // 🎯 Customer Instance ট্রিগার করবে
+                    })
+                });
+            }
+        } catch (err) {
+            console.error("WhatsApp notification error:", err);
+        }
     }
-} catch (err) {
-    console.error("WhatsApp notification error:", err);
-}
   };
 
   const downloadPDF = async () => {
