@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
 import { createLeadWithStaffAssignment } from "@/app/actions";
 import Navbar from "@/components/Navbar";
-import { Loader2, CheckCircle } from "lucide-react";
+// @ts-ignore (যদি Loader2/CheckCircle এর জন্য কোনো এরর দেখায়)
 
 // Dynamic Imports
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
@@ -26,10 +26,10 @@ export default function LaosApplyPage() {
   const router = useRouter();
   const[isPending, startTransition] = useTransition();
 
-  const [loading, setLoading] = useState(false);
+  const[loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const[isSuccess, setIsSuccess] = useState(false);
-   const [showFloating, setShowFloating] = useState(false);
+  const [showFloating, setShowFloating] = useState(false);
 
   // 2. Direct Submission Handler (No OTP)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -79,23 +79,23 @@ export default function LaosApplyPage() {
           source: "paid_leads", // === NEW: Sent to Paid Leads Dashboard ===
         });
 
-        // handleSubmit এর ভেতর যেখানে result.success == true হবে, সেখানে এটা যোগ করুন:
-const now = new Date();
-const followUpSchedules = [
-    { step: 1, time: new Date(now.getTime() + 30 * 60000) },      // 30 Min
-    { step: 2, time: new Date(now.getTime() + 24 * 3600000) },    // 24 Hours
-    { step: 3, time: new Date(now.getTime() + 48 * 3600000) },    // 48 Hours
-    { step: 4, time: new Date(now.getTime() + 70 * 3600000) }     // 70 Hours
-];
+        // Followup Schedule Logic
+        const now = new Date();
+        const followUpSchedules =[
+            { step: 1, time: new Date(now.getTime() + 30 * 60000) },      // 30 Min
+            { step: 2, time: new Date(now.getTime() + 24 * 3600000) },    // 24 Hours
+            { step: 3, time: new Date(now.getTime() + 48 * 3600000) },    // 48 Hours
+            { step: 4, time: new Date(now.getTime() + 70 * 3600000) }     // 70 Hours
+        ];
 
-const followupData = followUpSchedules.map(s => ({
-    lead_mobile: cleanMobile,
-    staff_username: result.staffUsername, // আপনার createLeadWithStaffAssignment থেকে এটি আসে
-    step: s.step,
-    scheduled_at: s.time.toISOString()
-}));
+        const followupData = followUpSchedules.map(s => ({
+            lead_mobile: cleanMobile,
+            staff_username: result.staffUsername, 
+            step: s.step,
+            scheduled_at: s.time.toISOString()
+        }));
 
-await supabase.from('lead_followups').insert(followupData);
+        await supabase.from('lead_followups').insert(followupData);
 
         if (!result.success) throw new Error(result.message);
 
@@ -120,13 +120,18 @@ await supabase.from('lead_followups').insert(followupData);
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
-            const staffMessage = `🚀 *New Lead Assigned!*\n\nআসসালামু আলাইকুম *${assignedName}*,\nআপনাকে একটি নতুন লিড অ্যাসাইন করা হয়েছে। দয়া করে যত দ্রুত সম্ভব ক্লায়েন্টের সাথে যোগাযোগ করুন。\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*লিড কনভার্ট করতে আপনার আন্তরিকতা একান্ত কাম্য।*\n- *AL ISLAH INT. (Lead Management System)*`;
+            // 🎯 আপনার নতুন ঠিক করা মেসেজ টেমপ্লেট
+            const staffMessage = `🚀 *New Lead Assigned!*\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 নাম: ${name}\n📱 মোবাইল: ${cleanMobile}\n📍 জেলা: ${city || "N/A"}\n\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
 
             // Fire and forget: এটি ব্যাকগ্রাউন্ডে চলবে, কাস্টমারকে ওয়েট করাবে না
             fetch('/api/send-whatsapp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone: staffPhoneForApi, message: staffMessage })
+                body: JSON.stringify({ 
+                    phone: staffPhoneForApi, 
+                    message: staffMessage,
+                    target: 'customer' // 🎯 এই লাইনটি যুক্ত করা হয়েছে
+                })
             }).catch(err => console.error("Staff WA Notification Error:", err));
         }
         // ========================================================
@@ -137,7 +142,7 @@ await supabase.from('lead_followups').insert(followupData);
         if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
 
         // Create the Exact Message Template for Customer
-        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি সৌদি আরবে যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
+        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি লাওস যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
 
         const encodedMsg = encodeURIComponent(msg);
         const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;

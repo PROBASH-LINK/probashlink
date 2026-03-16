@@ -15,14 +15,37 @@ export async function GET(request: Request) {
     if (!jobs || jobs.length === 0) return NextResponse.json({ success: true, processed: 0 });
 
     for (const job of jobs) {
-        const { data: leadData } = await supabase.from('leads').select('name, mobile').eq('mobile', job.lead_mobile).single();
+        // অ্যাসাইন করা স্টাফের ডাটাবেস থেকে নাম ও নাম্বার বের করা হচ্ছে
         const { data: staffData } = await supabase.from('staff_list').select('name, phone').eq('username', job.staff_username).single();
 
-        const staffName = staffData?.name || "আমাদের প্রতিনিধি";
-        const staffPhone = staffData?.phone || "01964716016";
+        const staffName = staffData?.name || "অফিস স্টাফ";
+        const staffPhone = staffData?.phone || "";
         const customerPhone = job.lead_mobile;
 
-        const message = `👋 *AL ISLAH INTERNATIONAL (RL-1628)* - ফলো-আপ\n\nআসসালামু আলাইকুম,\nআপনি আমাদের ওয়েবসাইটে বিদেশে যাওয়ার জন্য আবেদন করেছিলেন। এ বিষয়ে আপনার কোনো প্রশ্ন বা বিস্তারিত কিছু জানার থাকলে, দয়া করে আমাদের অফিস প্রতিনিধি *${staffName}* এর সাথে সরাসরি কথা বলুন। তিনি আপনার ফাইলটি প্রসেস করার জন্য দায়িত্বে আছেন।\n\n👤 *অফিস প্রতিনিধি:* ${staffName}\n📱 *মোবাইল নম্বর:* ${staffPhone}\n\nসরাসরি কথা বলতে লিংকে ক্লিক করুন:\n🔗 https://wa.me/${staffPhone.replace(/\D/g, "")}\n\nওয়েবসাইট লিংকঃ alislahint.com\n*AL ISLAH INTERNATIONAL (RL-1628)*`;
+        // WhatsApp লিংকের জন্য নাম্বার ফরম্যাটিং (88 যুক্ত করা)
+        let waLinkPhone = staffPhone ? staffPhone.replace(/\D/g, "") : "";
+        if (waLinkPhone.startsWith("01")) {
+            waLinkPhone = "88" + waLinkPhone;
+        }
+
+        // 🎯 আপনার দেওয়া হুবহু নতুন মেসেজ টেমপ্লেট (শুধুমাত্র অ্যাসাইন করা স্টাফের নাম ও নাম্বার বসবে)
+        const message = `👋 AL ISLAH INTERNATIONAL (RL-1628) - ফলো-আপ
+
+আসসালামু আলাইকুম,
+আপনি আমাদের ওয়েবসাইটে বিদেশে যাওয়ার জন্য আবেদন করেছিলেন। এ বিষয়ে আপনার কোনো প্রশ্ন বা বিস্তারিত কিছু জানার থাকলে, দয়া করে আমাদের অফিস প্রতিনিধি এর সাথে সরাসরি কথা বলুন। 
+👤 অফিস প্রতিনিধি: ${staffName} 
+📱 মোবাইল নম্বর: ${staffPhone}
+
+সরাসরি WHATSAPP এ কথা বলতে লিংকে ক্লিক করুন:
+🔗 https://wa.me/${waLinkPhone}
+
+
+ঠিকানাঃ ক-০৯, কুরাতলী, কুরিল বিশ্বরোড, খিলখেত, ঢাকা-১২২৯
+ওয়েবসাইটঃ alislahint.com
+অফিস আইপি নাম্বারঃ 09647160160
+ফেসবুকঃ facebook.com/alislah1628
+
+AL ISLAH INTERNATIONAL (RL-1628)`;
 
         try {
             const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://alislahint.com';
