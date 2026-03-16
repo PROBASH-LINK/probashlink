@@ -3,29 +3,39 @@ import { NextResponse } from 'next/server';
 import { supabase } from "@/lib/supabase";
 
 export async function GET(request: Request) {
-    // 🚀 বাংলাদেশ সময়ের সাথে মিল রেখে বর্তমান সময় নির্ধারণ
-    const now = new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" });
-    const nowISO = new Date(now).toISOString();
+    // 🚀 বর্তমান সময় (UTC তে কনভার্ট করে যাতে Supabase এর সাথে মিলে যায়)
+    const nowISO = new Date().toISOString();
     
     const { data: jobs, error } = await supabase
         .from('lead_followups')
         .select('*')
         .eq('status', 'PENDING')
-        .lte('scheduled_at', nowISO); // এখন ডেটাবেসের UTC সময়ের সাথে তুলনা করবে
+        .lte('scheduled_at', nowISO); 
 
     if (error) return NextResponse.json({ success: false, error: error.message });
     if (!jobs || jobs.length === 0) return NextResponse.json({ success: true, processed: 0 });
 
     for (const job of jobs) {
-        // অ্যাসাইন করা স্টাফের ডাটাবেস থেকে নাম ও নাম্বার বের করা
-        const { data: staffData } = await supabase.from('staff_list').select('name, phone').eq('username', job.staff_username).single();
+        // ১. প্রথমে লিড টেবিল থেকে লিডের বিস্তারিত এবং কাকে অ্যাসাইন করা হয়েছে তা বের করা
+        const { data: leadData } = await supabase.from('leads').select('name, mobile, assigned_to').eq('mobile', job.lead_mobile).single();
 
-        const staffName = staffData?.name || "অফিস স্টাফ";
-        const staffPhone = staffData?.phone || "01964716016";
+        // ২. 🎯 মূল ফিক্স: যদি ফলোআপ টেবিলে NULL থাকে, তবে লিড টেবিলের assigned_to ব্যবহার করবে
+        const targetUsername = job.staff_username || leadData?.assigned_to;
+
+        let staffName = "আমাদের প্রতিনিধি";
+        let staffPhone = "01964716016"; // ডিফল্ট
+
+        // ৩. টার্গেট ইউজারনেম পেলে স্টাফের আসল নাম ও নাম্বার বের করা
+        if (targetUsername) {
+            const { data: staffData } = await supabase.from('staff_list').select('name, phone').eq('username', targetUsername).maybeSingle();
+            if (staffData?.name) staffName = staffData.name;
+            if (staffData?.phone) staffPhone = staffData.phone;
+        }
+
         const customerPhone = job.lead_mobile;
 
         // WhatsApp লিংকের জন্য নাম্বার ফরম্যাটিং (88 যুক্ত করা)
-        let waLinkPhone = staffPhone ? staffPhone.replace(/\D/g, "") : "";
+        let waLinkPhone = staffPhone.replace(/\D/g, "");
         if (waLinkPhone.startsWith("01")) {
             waLinkPhone = "88" + waLinkPhone;
         }

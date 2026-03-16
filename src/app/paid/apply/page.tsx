@@ -88,7 +88,7 @@ export default function LaosApplyPage() {
 
         const followupData = followUpSchedules.map(s => ({
             lead_mobile: cleanMobile,
-            staff_username: result.staffUsername, // আপনার createLeadWithStaffAssignment থেকে এটি আসে
+            staff_username: result.staffUsername || result.assigned_to || result.username || null,
             step: s.step,
             scheduled_at: s.time.toISOString()
         }));
