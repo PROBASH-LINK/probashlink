@@ -63,20 +63,20 @@ const Footer = () => {
           </div>
 
           <div className="col-span-1">
-            <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Asia</h4>
+            <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">REMOTE STAFF</h4>
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
-              <li><Link href="/services/malaysia" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Malaysia</Link></li>
-              <li><Link href="/services/maldives" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Maldives</Link></li>
-              <li><Link href="/services/brunei" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Brunei</Link></li>
+              <li><Link href="/remote/login" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">LOGIN</Link></li>
+              <li><Link href="/remote/register" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">REGISTER</Link></li>
+              <li><Link href="/remote/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">APPLY</Link></li>
             </ul>
           </div>
 
           <div className="col-span-1">
-            <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Links</h4>
+            <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">OFFICE STAFF</h4>
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
-              <li><Link href="/management/login" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Staff Login</Link></li>
-              <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Just a Apply</Link></li>
-              <li><Link href="/paid/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Now</Link></li>
+              <li><Link href="/management/login" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">LOGIN</Link></li>
+              <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">APPLY</Link></li>
+              <li><Link href="#" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">APPLY NOW</Link></li>
             </ul>
           </div>
 

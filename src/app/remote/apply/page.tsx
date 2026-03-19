@@ -21,7 +21,7 @@ const BackgroundDecorations = memo(() => (
 ));
 BackgroundDecorations.displayName = "BackgroundDecorations";
 
-export default function LaosApplyPage() {
+export default function RemoteApplyPage() {
   const router = useRouter();
   const[isPending, startTransition] = useTransition();
 
@@ -74,10 +74,10 @@ export default function LaosApplyPage() {
           city: city,
           country: "Laos", // For Laos Page
           trade: "Visa Application",
-          source: "paid_leads", // === NEW: Sent to Paid Leads Dashboard ===
+          source: "remote", // <=== Goes to Remote Staff Leads ===
         });
 
-        // handleSubmit এর ভেতর যেখানে result.success == true হবে, সেখানে এটা যোগ করুন:
+        // Follow-up Schedule Logic
         const now = new Date();
         const followUpSchedules =[
             { step: 1, time: new Date(now.getTime() + 30 * 60000) },      // 30 Min
@@ -119,16 +119,16 @@ export default function LaosApplyPage() {
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
              // আপনার দেওয়া হুবহু স্টাফ মেসেজ টেমপ্লেট
-            const staffMessage = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
+            const staffMessage = `🚀 *New Remote Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
             
-            // 🎯 Fire and forget: এটি ব্যাকগ্রাউন্ডে চলবে, কাস্টমারকে ওয়েট করাবে না (Target Customer অ্যাড করা হয়েছে)
+            // 🎯 Fire and forget: এটি ব্যাকগ্রাউন্ডে চলবে, কাস্টমারকে ওয়েট করাবে না
             fetch('/api/send-whatsapp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
                     phone: staffPhoneForApi, 
                     message: staffMessage,
-                    target: 'customer' // 🎯 এই লাইনটি যুক্ত করা হয়েছে
+                    target: 'customer' 
                 })
             }).catch(err => console.error("Staff WA Notification Error:", err));
         }
@@ -139,8 +139,8 @@ export default function LaosApplyPage() {
         if (assignedPhone.startsWith("0")) assignedPhone = "88" + assignedPhone;
         if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
 
-        // Create the Exact Message Template for Customer (আপনার দেওয়া হুবহু মেসেজ)
-        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি সৌদি আরবে যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
+        // Create the Exact Message Template for Customer
+        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি লাওস (Laos) যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
 
         const encodedMsg = encodeURIComponent(msg);
         const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;
@@ -268,8 +268,7 @@ export default function LaosApplyPage() {
                     <div className="w-24 h-24 bg-[#25D366]/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">
                         <Loader2 className="absolute inset-0 m-auto text-[#25D366] animate-spin" size={96} strokeWidth={1} />
                         <svg className="w-12 h-12 fill-[#25D366] animate-pulse" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
-                        </svg>
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
                     </div>
                     <h2 className="text-2xl font-black text-slate-800 mb-2">Connecting to WhatsApp...</h2>
                     <p className="text-slate-500 font-medium">Please wait while we transfer you to our executive.</p>
