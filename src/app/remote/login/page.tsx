@@ -12,14 +12,14 @@ export default function RemoteStaffLogin() {
   const router = useRouter();
   
   // === States ===
-  const [step, setStep] = useState(1); // Step 1: Input Phone, Step 2: Input OTP
-  const[phone, setPhone] = useState("");
+  const[step, setStep] = useState(1); // Step 1: Input Phone, Step 2: Input OTP
+  const [phone, setPhone] = useState("");
   const [enteredOtp, setEnteredOtp] = useState("");
-  const[generatedOtp, setGeneratedOtp] = useState("");
+  const [generatedOtp, setGeneratedOtp] = useState("");
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [tempUser, setTempUser] = useState<any>(null);
+  const[tempUser, setTempUser] = useState<any>(null);
 
   // ============================================
   // STEP 1: Request OTP via WhatsApp (Only remote_staff_list)
@@ -37,12 +37,15 @@ export default function RemoteStaffLogin() {
           throw new Error("Please enter a valid 11-digit mobile number.");
       }
 
-      // 🚀 শুধুমাত্র remote_staff_list চেক করা হচ্ছে
-      const { data: user, error: dbError } = await supabase
+      // 🚀 Duplicate Entry Fix: .maybeSingle() এর বদলে .limit(1) ব্যবহার করা হয়েছে
+      const { data: users, error: dbError } = await supabase
           .from('remote_staff_list')
           .select('*')
-          .ilike('phone_number', `%${searchPhone}%`)
-          .maybeSingle();
+          .or(`whatsapp_number.ilike.%${searchPhone}%,mobile_number.ilike.%${searchPhone}%`)
+          .order('id', { ascending: false }) // একাধিক থাকলে একদম শেষেরটা নিবে
+          .limit(1);
+
+      const user = users?.[0]; // অ্যারে থেকে প্রথম ডাটাটি বের করে নেওয়া হচ্ছে
 
       // যদি নাম্বার না পাওয়া যায়
       if (dbError || !user) {
@@ -65,7 +68,7 @@ export default function RemoteStaffLogin() {
       let waPhone = cleanPhone;
       if (waPhone.startsWith("0")) waPhone = "88" + waPhone;
 
-      // ৫. WhatsApp এ মেসেজ পাঠানো (Target issue fixed)
+      // ৫. WhatsApp এ মেসেজ পাঠানো
       const res = await fetch('/api/send-whatsapp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
