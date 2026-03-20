@@ -12,26 +12,25 @@ const ITEMS_PER_PAGE = 20;
 
 export default function RemoteLeadsPage() {
   const router = useRouter();
-  const[leads, setLeads] = useState<any[]>([]);
+  const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[searchTerm, setSearchTerm] = useState(""); 
   
   const [page, setPage] = useState(0); 
-  const[totalCount, setTotalCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
 
   const[escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const[staffList, setStaffList] = useState<any[]>([]);
 
   // ==========================================
-  // LOGIC & DATA FETCHING (Unchanged)
+  // LOGIC & DATA FETCHING
   // ==========================================
   useEffect(() => {
     let session = localStorage.getItem("currentUser");
     let user;
 
     if (!session) {
-      // 🚀 ম্যাজিক ফিক্স: টেস্টিংয়ের জন্য ডামি ইউজার সেট করে দেওয়া হলো, যাতে লগআউট না করে দেয়!
       user = { name: "Sarah Ahmed", username: "remote_staff", role: "Remote Staff" };
       localStorage.setItem("currentUser", JSON.stringify(user));
     } else {
@@ -52,21 +51,22 @@ export default function RemoteLeadsPage() {
     }
   }, [router]);
 
+  // === 🚀 ৭২ ঘণ্টা পর অটো ডিলিট লজিক ===
   const cleanOldLeads = async () => {
     const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
     await supabase
       .from('leads')
       .delete()
-      .neq('status', 'Interested')
-      .eq('source', 'remote') // 🎯 শুধুমাত্র রিমোট লিড ক্লিন করবে
+      .neq('status', 'Interested') // যারা Interested, তাদের ডিলিট করবে না
+      .eq('source', 'remote') // 🎯 শুধুমাত্র Remote Apply ফর্ম থেকে আসা লিড ক্লিন করবে
       .lt('created_at', seventyTwoHoursAgo); 
   };
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
-    // ডিফল্ট ইউজার দেওয়া হলো যাতে ক্র্যাশ না করে
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || '{"username": "remote_staff", "role": "Remote Staff"}');
     
+    // প্রতিবার ডাটা আনার আগে পুরনো ডাটা ক্লিন করা হবে
     await cleanOldLeads();
 
     const from = page * ITEMS_PER_PAGE;
@@ -77,6 +77,7 @@ export default function RemoteLeadsPage() {
       .select('id, created_at, name, mobile, city, assigned_to, status, source', { count: 'estimated' })
       .eq('source', 'remote'); // 🚀 ম্যাজিক: শুধুমাত্র Remote লিডগুলোই এখানে আসবে
 
+    // যদি এডমিন না হয়, তবে শুধু নিজের লিড দেখবে
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
       query = query.eq('assigned_to', sessionUser.username);
     }

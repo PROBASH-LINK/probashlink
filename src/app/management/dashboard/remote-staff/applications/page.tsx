@@ -31,27 +31,15 @@ export default function RemoteApplicationsPage() {
     if (!confirm(`Are you sure you want to approve ${staff.full_name} as a Remote Staff?`)) return;
 
     try {
-      // 1. Update Status
-      await supabase.from('remote_staff_list').update({ status: 'Approved' }).eq('id', staff.id);
+      // শুধুমাত্র remote_staff_list এর স্ট্যাটাস আপডেট হবে, staff_list এ কোনো ইউজার তৈরি হবে না
+      const { error } = await supabase
+        .from('remote_staff_list')
+        .update({ status: 'Approved' })
+        .eq('id', staff.id);
 
-      // 2. Create User in staff_list
-      const username = staff.full_name.replace(/\s/g, '').toLowerCase() + Math.floor(100 + Math.random() * 900);
-      const defaultPassword = "password123";
-      
-      // Use whatsapp_number or phone_number depending on the DB version
-      const phoneToSave = staff.whatsapp_number || staff.phone_number || "";
+      if (error) throw error;
 
-      const { error: insertError } = await supabase.from('staff_list').insert({
-        name: staff.full_name,
-        username: username,
-        phone: phoneToSave,
-        password: defaultPassword,
-        role: 'Remote Staff'
-      });
-
-      if (insertError) throw insertError;
-
-      toast.success(`Approved! Username: ${username}, Pass: ${defaultPassword}`, { duration: 6000 });
+      toast.success(`${staff.full_name} has been Approved successfully!`);
       fetchApplications();
     } catch (err: any) {
       toast.error("Error: " + err.message);

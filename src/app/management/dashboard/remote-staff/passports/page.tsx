@@ -6,7 +6,7 @@ import toast, { Toaster } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 
 export default function RemotePassportsPage() {
-  const [candidates, setCandidates] = useState<any[]>([]);
+  const[candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // ==========================================
@@ -15,54 +15,90 @@ export default function RemotePassportsPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     
-    // ১. প্রথমে রিমোট স্টাফদের লিস্ট বের করা
-    const { data: remoteStaffs } = await supabase.from('staff_list').select('name').eq('role', 'Remote Staff');
-    const staffNames = remoteStaffs ? remoteStaffs.map(s => s.name) :[];
-
-    // ২. "Sent to HQ" বা এর পরের স্ট্যাটাসের সংকেত পাওয়া ডাটাগুলো আনা
-    if (staffNames.length > 0) {
+    try {
         const { data, error } = await supabase
-          .from('interview_list')
-          .select('*')
-          .in('staff_ref', staffNames)
-          .in('result', ['Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) // 🎯 ডাটাবেস সংকেত
-          .order('id', { ascending: false });
+            .from('interview_list')
+            .select('*')
+            .in('result',['Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) 
+            .order('id', { ascending: false });
 
-        if (!error && data) setCandidates(data);
+        if (!error && data) {
+            setCandidates(data);
+        } else if (error) {
+            console.error("Supabase Error:", error);
+            toast.error("Failed to load data!");
+        }
+    } catch (error) {
+        console.error("Fetch Error:", error);
+    } finally {
+        setLoading(false);
     }
-    setLoading(false);
   },[]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // === ৩. অ্যাডমিন কর্তৃক Medical Fit করার ফাংশন ===
+  // === ৩. অ্যাডমিন কর্তৃক Medical Fit করার ফাংশন (RATE FIX) ===
   const handleMarkAsFit = async (candidate: any) => {
     if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref}.`)) return;
 
     try {
-        // ১. স্ট্যাটাস আপডেট করে PASSED করা (এর ফলে স্টাফের ৩০০০ টাকা আনলক হবে)
-        await supabase.from('interview_list').update({ result: 'PASSED' }).eq('id', candidate.id);
+        // ১. স্ট্যাটাস আপডেট করে PASSED করা (কমিশন আনলক)
+        const { error: updateError } = await supabase
+            .from('interview_list')
+            .update({ result: 'PASSED' })
+            .eq('id', candidate.id);
+            
+        if (updateError) throw new Error("Failed to update interview status.");
 
-        // ২. মেইন passport_list টেবিলে অটোমেটিক এন্ট্রি করে দেওয়া
+        // ২. work_categories থেকে ট্রেড অনুযায়ী রেট (Rate) বের করা
+        let jobRate = 0;
+        if (candidate.country && candidate.job) {
+            const { data: categoryData } = await supabase
+                .from('work_categories')
+                .select('rate')
+                .eq('country', candidate.country)
+                .eq('trade', candidate.job)
+                .maybeSingle();
+
+            if (categoryData && categoryData.rate) {
+                jobRate = parseFloat(categoryData.rate) || 0;
+            }
+        }
+
+        // ৩. মেইন passport_list টেবিলে রিয়েল রেটসহ এন্ট্রি করে দেওয়া
         const dbPassportData = {
             unique_id: Math.floor(1000 + Math.random() * 9000).toString(),
             name: candidate.name,
-            passport_no: candidate.passport,
+            passport_no: candidate.passport || `NOPASS-${Math.floor(Math.random() * 9999)}`,
             mobile: candidate.mobile,
             category: candidate.job,
             staff: candidate.staff_ref,
             date: new Date().toISOString().split('T')[0],
-            amount: 0, paid: 0, due: 0, status: "Active" 
+            amount: jobRate, // 🚀 ট্রেড অনুযায়ী রেট সেট হলো
+            paid: 0, 
+            due: jobRate,    // 🚀 ট্রেড অনুযায়ী ডিউ সেট হলো
+            status: "Active",
+            medical_status: "FIT"
         };
         
-        const { data: existing } = await supabase.from('passport_list').select('passport_no').eq('passport_no', candidate.passport).maybeSingle();
-        if (!existing) {
-            await supabase.from('passport_list').insert([dbPassportData]);
+        const { data: existing } = await supabase
+            .from('passport_list')
+            .select('passport_no')
+            .eq('passport_no', candidate.passport)
+            .maybeSingle();
+
+        if (!existing || !candidate.passport) {
+            const { error: insertError } = await supabase.from('passport_list').insert([dbPassportData]);
+            
+            if (insertError) {
+                console.error("Insert Error:", insertError);
+                throw new Error("Failed to insert into Passport List: " + insertError.message);
+            }
         }
         
-        toast.success("✅ Marked as Medical Fit! Commission unlocked.");
+        toast.success("✅ Marked as Medical Fit! Passport added with correct rate.");
         fetchData();
     } catch (err: any) {
         toast.error("Error: " + err.message);

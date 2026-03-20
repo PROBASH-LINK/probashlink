@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
-import { createLeadWithStaffAssignment } from "@/app/actions";
 import Navbar from "@/components/Navbar";
 import { Loader2, CheckCircle } from "lucide-react";
 
@@ -23,13 +22,13 @@ BackgroundDecorations.displayName = "BackgroundDecorations";
 
 export default function RemoteApplyPage() {
   const router = useRouter();
-  const[isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
-  const[loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const[isSuccess, setIsSuccess] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const[errorMsg, setErrorMsg] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
 
-  // 2. Direct Submission Handler (No OTP)
+  // 2. Direct Submission Handler (Remote Staff Distribution Logic)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg("");
@@ -44,7 +43,6 @@ export default function RemoteApplyPage() {
       const cleanMobile = mobile.replace(/\D/g, "");
       const phoneRegex = /^01[3-9][0-9]{8}$/;
 
-      // Validation
       if (!phoneRegex.test(cleanMobile)) {
         setErrorMsg("Please enter a valid 11-digit BD mobile number.");
         setLoading(false);
@@ -52,7 +50,7 @@ export default function RemoteApplyPage() {
       }
 
       try {
-        // ডুপ্লিকেট চেক (Duplicate Check)
+        // ১. ডুপ্লিকেট চেক (Duplicate Check)
         const { data: existingLead, error: checkError } = await supabase
             .from('leads')
             .select('mobile')
@@ -67,17 +65,59 @@ export default function RemoteApplyPage() {
             return;
         }
 
-        // Direct Lead Creation & Staff Assignment
-        const result = await createLeadWithStaffAssignment({
-          name: name,
-          mobile: cleanMobile,
-          city: city,
-          country: "Laos", // For Laos Page
-          trade: "Visa Application",
-          source: "remote", // <=== Goes to Remote Staff Leads ===
+        // ২. Approved Remote Staff দের ডাটাবেস থেকে আনা
+        const { data: remoteStaffs, error: staffError } = await supabase
+            .from('remote_staff_list')
+            .select('*')
+            .eq('status', 'Approved')
+            .order('id', { ascending: true });
+
+        if (staffError || !remoteStaffs || remoteStaffs.length === 0) {
+            throw new Error("No remote staff available at the moment. Please try again later.");
+        }
+
+        // রিমোট স্টাফের ইউজারনেম জেনারেট করার লজিক (যেহেতু তারা email বা name দিয়ে লগইন করে)
+        const getUsername = (staff: any) => staff.email ? staff.email.split('@')[0] : staff.full_name.replace(/\s/g, '').toLowerCase();
+
+        // ৩. Round Robin Distribution: সর্বশেষ কার কাছে লিড গেছে সেটা চেক করা
+        const { data: lastLead } = await supabase
+            .from('leads')
+            .select('assigned_to')
+            .eq('source', 'remote')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        let assignedStaff = remoteStaffs[0]; // ডিফল্ট হিসেবে প্রথম জনকে দেওয়া হলো
+
+        if (lastLead && lastLead.assigned_to) {
+            const lastIndex = remoteStaffs.findIndex(s => getUsername(s) === lastLead.assigned_to);
+            if (lastIndex !== -1 && lastIndex < remoteStaffs.length - 1) {
+                // সিরিয়ালে পরের জনকে দেওয়া হলো
+                assignedStaff = remoteStaffs[lastIndex + 1];
+            }
+        }
+
+        const assignedUsername = getUsername(assignedStaff);
+        // remote_staff_list টেবিলে whatsapp_number বা phone_number যা আছে সেটাই নিবে
+        const assignedPhone = assignedStaff.whatsapp_number || assignedStaff.phone_number;
+        const assignedName = assignedStaff.full_name;
+
+        // ৪. ডাটাবেসে নতুন লিড ইনসার্ট করা
+        const { error: leadError } = await supabase.from('leads').insert({
+            name: name,
+            mobile: cleanMobile,
+            city: city,
+            country: "Laos", 
+            trade: "Visa Application",
+            source: "remote", // 🎯 Remote staff der lead
+            assigned_to: assignedUsername,
+            status: "New"
         });
 
-        // Follow-up Schedule Logic
+        if (leadError) throw leadError;
+
+        // ৫. Follow-up Schedule Logic
         const now = new Date();
         const followUpSchedules =[
             { step: 1, time: new Date(now.getTime() + 30 * 60000) },      // 30 Min
@@ -88,14 +128,12 @@ export default function RemoteApplyPage() {
 
         const followupData = followUpSchedules.map(s => ({
             lead_mobile: cleanMobile,
-            staff_username: result.staffUsername || result.assigned_to || result.username || null,
+            staff_username: assignedUsername,
             step: s.step,
             scheduled_at: s.time.toISOString()
         }));
 
         await supabase.from('lead_followups').insert(followupData);
-
-        if (!result.success) throw new Error(result.message);
 
         // Pixel Event
         setTimeout(() => {
@@ -104,53 +142,44 @@ export default function RemoteApplyPage() {
             }
         }, 0);
 
-        // === INSTANT WHATSAPP REDIRECT LOGIC ===
         setIsSuccess(true); 
         setLoading(false);
 
-        const assignedName = result.staffName || "Consultant";
-        let assignedPhone = result.staffPhone || "01964716016";
-
         // ========================================================
-        // 🚀 NEW: ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
+        // 🚀 NEW: ব্যাকগ্রাউন্ডে রিমোট স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
         // ========================================================
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
-             // আপনার দেওয়া হুবহু স্টাফ মেসেজ টেমপ্লেট
-            const staffMessage = `🚀 *New Remote Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
+            const staffMessage = `🚀 *New Remote Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
             
-            // 🎯 Fire and forget: এটি ব্যাকগ্রাউন্ডে চলবে, কাস্টমারকে ওয়েট করাবে না
             fetch('/api/send-whatsapp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
                     phone: staffPhoneForApi, 
-                    message: staffMessage,
-                    target: 'customer' 
+                    message: staffMessage 
                 })
             }).catch(err => console.error("Staff WA Notification Error:", err));
         }
         // ========================================================
 
-        // Format phone number to start with 880 for Customer Redirect
-        assignedPhone = assignedPhone.replace(/\D/g, "");
-        if (assignedPhone.startsWith("0")) assignedPhone = "88" + assignedPhone;
-        if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
+        // কাস্টমারকে রিমোট স্টাফের WhatsApp-এ রিডাইরেক্ট করা
+        let waPhone = assignedPhone.replace(/\D/g, "");
+        if (waPhone.startsWith("0")) waPhone = "88" + waPhone;
+        if (!waPhone.startsWith("880")) waPhone = "880" + waPhone;
 
-        // Create the Exact Message Template for Customer
         const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি লাওস (Laos) যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
 
         const encodedMsg = encodeURIComponent(msg);
-        const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;
+        const waUrl = `https://wa.me/${waPhone}?text=${encodedMsg}`;
         
-        // Open WhatsApp instantly
         window.location.href = waUrl;
 
-      } catch (error) {
+      } catch (error: any) {
         console.error(error);
-        setErrorMsg("Submission failed. Please try again or check your connection.");
+        setErrorMsg(error.message || "Submission failed. Please try again or check your connection.");
         setLoading(false);
       }
     });
