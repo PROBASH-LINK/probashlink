@@ -2,22 +2,29 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save } from "lucide-react";
+import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save, FileText, Calendar } from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
 
 const ITEMS_PER_PAGE = 21; 
 
 export default function PassportWorkflowPage() {
-  const [passports, setPassports] = useState<any[]>([]);
+  const[passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const[isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
+  
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingField, setEditingField] = useState<string>("");
-  const[selectedStatus, setSelectedStatus] = useState("");
+  const[editingField, setEditingField] = useState<string>("");
+  const [selectedStatus, setSelectedStatus] = useState("");
   const [currentOptions, setCurrentOptions] = useState<string[]>([]);
   
+  // === Ticket Upload States ===
+  const [flightDate, setFlightDate] = useState("");
+  const [ticketPdf, setTicketPdf] = useState<File | null>(null);
+  const [uploadingTicket, setUploadingTicket] = useState(false);
+
   // === Permission State ===
   const [canEdit, setCanEdit] = useState(false);
 
@@ -35,7 +42,6 @@ export default function PassportWorkflowPage() {
   // === Check Permissions on Mount ===
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    // Admin এবং Mehedi কে এডিট করার পারমিশন দেওয়া হচ্ছে
     if (user.role === "Admin" || user.username === "Mehedi" || user.name === "Mehedi") {
       setCanEdit(true);
     }
@@ -49,7 +55,7 @@ export default function PassportWorkflowPage() {
 
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, medical_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
+      .select('id, name, passport_no, staff, medical_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
 
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
@@ -80,12 +86,12 @@ export default function PassportWorkflowPage() {
       setTotalCount(count || 0);
     }
     setLoading(false);
-  }, [page, searchTerm]);
+  },[page, searchTerm]);
 
   useEffect(() => {
     const timer = setTimeout(() => fetchWorkflows(), 400);
     return () => clearTimeout(timer);
-  }, [page, searchTerm, fetchWorkflows]);
+  },[page, searchTerm, fetchWorkflows]);
 
   const getStatusStyles = (status: string) => {
     if (!status) return { bg: "bg-gray-100", border: "border-gray-200", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
@@ -107,15 +113,26 @@ export default function PassportWorkflowPage() {
     setEditingId(id);
     setEditingField(field);
     setSelectedStatus(currentStatus || "");
-    const columnData = workflowColumns.find(col => col.key === field);
-    setCurrentOptions(columnData ? columnData.options :[]);
+    
+    // Reset Ticket States if opening ticket modal
+    if (field === 'ticket_status') {
+        setFlightDate("");
+        setTicketPdf(null);
+    } else {
+        const columnData = workflowColumns.find(col => col.key === field);
+        setCurrentOptions(columnData ? columnData.options :[]);
+    }
+    
     setIsModalOpen(true);
   };
 
+  // ==========================================
+  // REGULAR STATUS UPDATE
+  // ==========================================
   const handleSaveStatus = async () => {
     if (editingId !== null && editingField) {
       const updatedPassports = passports.map(p => 
-        p.id === editingId ? { ...p, [editingField]: selectedStatus } : p
+        p.id === editingId ? { ...p,[editingField]: selectedStatus } : p
       );
       setPassports(updatedPassports);
       setIsModalOpen(false);
@@ -126,15 +143,110 @@ export default function PassportWorkflowPage() {
         .eq('id', editingId);
 
       if (error) {
-        alert("System Error! Please refresh and try again.");
+        toast.error("System Error! Please refresh and try again.");
         fetchWorkflows(); 
+      } else {
+        toast.success("Status Updated!");
       }
+    }
+  };
+
+  // ==========================================
+  // 🚀 TICKET ISSUE & WHATSAPP LOGIC
+  // ==========================================
+  const handleSaveTicket = async () => {
+    if (!flightDate) {
+        toast.error("Please select a flight date.");
+        return;
+    }
+    if (!ticketPdf) {
+        toast.error("Please upload the Ticket PDF.");
+        return;
+    }
+
+    setUploadingTicket(true);
+    try {
+        const currentPassport = passports.find(p => p.id === editingId);
+        if (!currentPassport) throw new Error("Passport data not found.");
+
+        // ১. PDF Upload to Supabase 'tickets' bucket
+        const fileExt = ticketPdf.name.split('.').pop();
+        const fileName = `${currentPassport.passport_no}_${Date.now()}.${fileExt}`;
+        
+        // 🎯 Upload to 'tickets' bucket
+        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, ticketPdf);
+        if (uploadError) throw new Error("Failed to upload PDF to tickets bucket.");
+
+        // Get Public URL
+        const { data: publicUrlData } = supabase.storage.from('tickets').getPublicUrl(fileName);
+        const pdfUrl = publicUrlData.publicUrl;
+
+        // ২. Fetch Assigned Staff Phone Number from 'staff_list'
+        let staffPhone = "";
+        const staffRef = currentPassport.staff;
+        
+        if (staffRef) {
+            // staff_list থেকে name অথবা username ম্যাচ করে ফোন নাম্বার আনা হচ্ছে
+            const { data: staffData } = await supabase
+                .from('staff_list')
+                .select('phone')
+                .or(`name.eq."${staffRef}",username.eq."${staffRef}"`)
+                .maybeSingle();
+
+            if (staffData && staffData.phone) {
+                // নাম্বার ফরম্যাট করা (880 যুক্ত করা)
+                staffPhone = staffData.phone.replace(/\D/g, "");
+                if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
+            }
+        }
+
+        // ৩. Send WhatsApp Document via Ultramsg (If staff phone exists)
+        if (staffPhone.length >= 13) {
+            const message = `✈️ *ফ্লাইট কনফার্মেশন ও টিকেট ইস্যু!*\n\nহ্যালো *${staffRef}*,\nআপনার প্যাসেঞ্জার *${currentPassport.name}* (পাসপোর্ট নং: *${currentPassport.passport_no}*)-এর টিকেট সফলভাবে ইস্যু করা হয়েছে।\n\n📅 *ফ্লাইটের তারিখ:* ${flightDate}\n📄 *টিকেটের কপি:* এই মেসেজের সাথে PDF আকারে যুক্ত করা হয়েছে।\n\n*⚠️ বিশেষ সতর্কতা:*\nদয়া করে দ্রুত নিজ দায়িত্বে টিকেটটি প্যাসেঞ্জারকে বুঝিয়ে দিন এবং ফ্লাইট কনফার্ম করুন। প্যাসেঞ্জারের কোনো ভুলের কারণে ফ্লাইট মিস হলে বা কোনো সমস্যা হলে অফিস কর্তৃপক্ষ কোনোভাবেই দায়ী থাকবে না।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
+
+            const instanceId = "instance165608";
+            const token = "u5vg1nipbiuzwz34";
+
+            // 🎯 Ultramsg /messages/document API Call
+            await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    token: token,
+                    to: staffPhone, 
+                    document: pdfUrl,
+                    filename: `${currentPassport.name}_Ticket.pdf`,
+                    caption: message 
+                })
+            }).catch(err => console.error("Ticket WA Error:", err));
+        } else {
+            toast.error("Staff phone number not found. Ticket saved but WA not sent.", { duration: 4000 });
+        }
+
+        // ৪. Update Database Status to 'ISSUE'
+        const { error: dbError } = await supabase
+            .from('passport_list')
+            .update({ ticket_status: 'ISSUE' })
+            .eq('id', editingId);
+
+        if (dbError) throw dbError;
+
+        toast.success("✅ Ticket Issued & Sent via WhatsApp!");
+        setIsModalOpen(false);
+        fetchWorkflows(); 
+
+    } catch (err: any) {
+        toast.error(err.message || "Something went wrong!");
+    } finally {
+        setUploadingTicket(false);
     }
   };
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans text-black tracking-wide">
+      <Toaster position="top-center" />
       
+      {/* === HEADER === */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-30 px-6 py-5">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-5">
           <div>
@@ -156,21 +268,22 @@ export default function PassportWorkflowPage() {
         </div>
       </div>
 
+      {/* === MAIN CONTENT === */}
       <div className="max-w-[1400px] mx-auto w-full px-4 mt-8">
         {loading && passports.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-black">
-              <Loader2 className="animate-spin mb-3" size={40} />
-              <span className="text-sm font-black uppercase tracking-widest">Loading Workflows...</span>
+              <Loader2 className="animate-spin mb-3 text-blue-600" size={40} />
+              <span className="text-sm font-black uppercase tracking-widest text-gray-500">Loading Workflows...</span>
           </div>
         ) : (
           <>
             {passports.length === 0 ? (
                 <div className="text-center py-20 bg-white rounded-3xl border border-gray-200 shadow-sm">
-                    <p className="text-black font-black text-lg">No active passports found.</p>
+                    <p className="text-gray-400 font-black tracking-widest uppercase">No active passports found.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {passports.map((item, index) => {
+                  {passports.map((item) => {
                       const completedCount = workflowColumns.filter(c =>["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(item[c.key]?.toUpperCase())).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
@@ -204,7 +317,6 @@ export default function PassportWorkflowPage() {
                                     <span className="text-[10px] text-gray-500 uppercase font-black tracking-wider pl-1">{col.label}</span>
                                 </div>
                                 
-                                {/* Status Button (Disabled for non-authorized users) */}
                                 <button 
                                   onClick={() => canEdit && openStatusModal(item.id, col.key, item[col.key])}
                                   disabled={!canEdit}
@@ -242,52 +354,102 @@ export default function PassportWorkflowPage() {
       {/* ===================== STATUS UPDATE MODAL ===================== */}
       {isModalOpen && canEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden scale-in-95">
+          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100">
             
-            <div className="bg-black p-6 text-white flex justify-between items-center">
+            <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
               <div>
                 <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">Updating Stage</p>
                 <h3 className="font-black text-xl text-white">{workflowColumns.find(c => c.key === editingField)?.label}</h3>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-10 h-10 rounded-full flex items-center justify-center transition">
+              <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-red-500 hover:text-white text-gray-300 w-8 h-8 rounded-full flex items-center justify-center transition">
                   <X size={18}/>
               </button>
             </div>
             
-            <div className="p-6 bg-gray-50 space-y-3">
+            <div className="p-6 bg-white space-y-4">
               
-              <button onClick={() => setSelectedStatus("")} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === "" ? 'bg-gray-300 text-black border-gray-400 shadow-inner' : 'bg-white text-gray-500 border-gray-300 hover:border-black hover:text-black'}`}>
-                <div className="flex justify-between items-center">
-                    <span>Pending / Clear</span>
-                    {selectedStatus === "" && <CheckCircle size={18}/>}
-                </div>
-              </button>
-              
-              {currentOptions.map((opt, i) => {
-                  const isPositive =["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
-                  const isWarning =["IN-PROGRESS", "UNDER REVIEW"].includes(opt);
-                  
-                  const activeClass = isPositive 
-                      ? 'bg-green-600 text-white border-green-700 shadow-md' 
-                      : isWarning 
-                          ? 'bg-yellow-500 text-white border-yellow-600 shadow-md'
-                          : 'bg-red-600 text-white border-red-700 shadow-md';
-                          
-                  const inactiveClass = 'bg-white text-black border-gray-300 hover:border-black';
+              {editingField === 'ticket_status' ? (
+                // =====================================
+                // ✈️ SPECIAL TICKET ISSUE UI
+                // =====================================
+                <div className="space-y-5">
+                    <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl text-blue-800 text-xs font-bold leading-relaxed mb-4">
+                        Upon confirming, the PDF ticket and flight details will be automatically sent to the assigned staff via WhatsApp.
+                    </div>
 
-                  return (
-                    <button key={i} onClick={() => setSelectedStatus(opt)} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === opt ? activeClass : inactiveClass}`}>
-                        <div className="flex justify-between items-center">
-                            <span>{opt}</span>
-                            {selectedStatus === opt && <CheckCircle size={18}/>}
+                    <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Flight Date</label>
+                        <div className="relative">
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Calendar size={16}/></span>
+                            <input 
+                                type="date" 
+                                required
+                                value={flightDate}
+                                onChange={(e) => setFlightDate(e.target.value)}
+                                className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:border-blue-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer"
+                            />
                         </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Ticket (PDF)</label>
+                        <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${ticketPdf ? 'border-blue-400 bg-blue-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
+                            <FileText size={28} className={`mb-2 ${ticketPdf ? 'text-blue-500' : 'text-gray-400'}`} />
+                            <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">
+                                {ticketPdf ? <span className="text-blue-600">{ticketPdf.name}</span> : "Tap to Upload PDF"}
+                            </span>
+                            <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setTicketPdf(e.target.files[0]) }} className="hidden" />
+                        </label>
+                    </div>
+
+                    <button 
+                        onClick={handleSaveTicket} 
+                        disabled={uploadingTicket}
+                        className="w-full mt-4 bg-blue-600 text-white py-4 rounded-xl font-black hover:bg-blue-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                        {uploadingTicket ? <><Loader2 size={18} className="animate-spin"/> Processing...</> : <><Save size={18}/> Confirm & Issue Ticket</>}
                     </button>
-                  );
-              })}
-              
-              <button onClick={handleSaveStatus} className="w-full mt-8 bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2">
-                <Save size={18}/> Save Status
-              </button>
+                </div>
+
+              ) : (
+                // =====================================
+                // REGULAR STATUS UPDATE UI
+                // =====================================
+                <>
+                  <button onClick={() => setSelectedStatus("")} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === "" ? 'bg-gray-100 text-black border-gray-300 shadow-inner' : 'bg-white text-gray-500 border-gray-200 hover:border-black hover:text-black'}`}>
+                    <div className="flex justify-between items-center">
+                        <span>Pending / Clear</span>
+                        {selectedStatus === "" && <CheckCircle size={18}/>}
+                    </div>
+                  </button>
+                  
+                  {currentOptions.map((opt, i) => {
+                      const isPositive =["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
+                      const isWarning =["IN-PROGRESS", "UNDER REVIEW"].includes(opt);
+                      
+                      const activeClass = isPositive 
+                          ? 'bg-green-600 text-white border-green-700 shadow-md' 
+                          : isWarning 
+                              ? 'bg-yellow-500 text-white border-yellow-600 shadow-md'
+                              : 'bg-red-600 text-white border-red-700 shadow-md';
+                          
+                      const inactiveClass = 'bg-white text-black border-gray-200 hover:border-black';
+
+                      return (
+                        <button key={i} onClick={() => setSelectedStatus(opt)} className={`w-full p-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all border-2 ${selectedStatus === opt ? activeClass : inactiveClass}`}>
+                            <div className="flex justify-between items-center">
+                                <span>{opt}</span>
+                                {selectedStatus === opt && <CheckCircle size={18}/>}
+                            </div>
+                        </button>
+                      );
+                  })}
+                  
+                  <button onClick={handleSaveStatus} className="w-full mt-6 bg-slate-900 text-white py-4 rounded-xl font-black hover:bg-black transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2">
+                    <Save size={18}/> Save Status
+                  </button>
+                </>
+              )}
 
             </div>
           </div>
