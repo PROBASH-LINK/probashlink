@@ -7,7 +7,7 @@ import Link from "next/link";
 export default function CareersPage() {
   
   // === বেনিফিট লিস্ট ===
-  const benefits = [
+  const benefits =[
     { title: "High Commission", icon: "💰", desc: "Earn up to 30k+ per file" },
     { title: "Work from Home", icon: "🏠", desc: "Complete remote freedom" },
     { title: "Flexible Hours", icon: "⏰", desc: "Work on your own time" },
@@ -18,12 +18,12 @@ export default function CareersPage() {
     { title: "Medical Support", icon: "🏥", desc: "Health benefits for staff" },
   ];
 
-  // === ৩টি পার্টনারশিপ মডেল (Updated with 'type') ===
-  const careerPaths = [
+  // === ৩টি পার্টনারশিপ মডেল ===
+  const careerPaths =[
     {
       title: "Branch Office Partner",
       icon: "🏢",
-      type: "branch", // কোয়েরি প্যারামিটার এর জন্য
+      link: "/agent/register?type=branch", // ডায়নামিক লিংক
       description: "Open an official AL ISLAH branch in your district/thana. We provide full branding, operational support, and the highest commission structure.",
       features: ["Official Branch License", "Full Office Setup Support", "Highest Commission Rate"],
       color: "bg-blue-50 border-blue-100",
@@ -34,9 +34,9 @@ export default function CareersPage() {
     {
       title: "Official Agent",
       icon: "🤝",
-      type: "agent", // কোয়েরি প্যারামিটার এর জন্য
+      link: "/agent/register?type=agent", // ডায়নামিক লিংক
       description: "Become our verified recruiting agent. Collect passports, manage clients in your locality, and earn handsome commissions per successful visa.",
-      features: ["Official ID Card", "No Office Required", "Per File Commission"],
+      features:["Official ID Card", "No Office Required", "Per File Commission"],
       color: "bg-green-50 border-green-100",
       btnColor: "bg-green-600 hover:bg-green-700",
       btnText: "Register as Agent",
@@ -45,7 +45,7 @@ export default function CareersPage() {
     {
       title: "Remote Staff",
       icon: "💻",
-      type: "staff", // কোয়েরি প্যারামিটার এর জন্য
+      link: "/remote/register", // 🚀 নতুন ফিক্সড লিংক
       description: "Work from home as a Support Executive or Digital Marketer. Help us reach more people and manage client queries online.",
       features: ["Fixed Salary + Bonus", "Work from Anywhere", "Flexible Timing"],
       color: "bg-purple-50 border-purple-100",
@@ -119,8 +119,8 @@ export default function CareersPage() {
                             ))}
                         </div>
 
-                        {/* ডাইনামিক লিঙ্ক আপডেট */}
-                        <Link href={`/agent/register?type=${path.type}`}>
+                        {/* 🚀 আপডেটেড লিংক লজিক */}
+                        <Link href={path.link}>
                             <button className={`w-full py-4 rounded-xl text-white font-bold text-base shadow-lg hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 ${path.btnColor}`}>
                                 {path.btnText} <span className="text-xl">→</span>
                             </button>

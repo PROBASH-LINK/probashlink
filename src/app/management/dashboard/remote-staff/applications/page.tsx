@@ -6,32 +6,42 @@ import toast, { Toaster } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 
 export default function RemoteApplicationsPage() {
-  const [applications, setApplications] = useState<any[]>([]);
+  const[applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  
+  // View Details Modal States
+  const[selectedStaff, setSelectedStaff] = useState<any>(null);
 
   // ==========================================
   // ১. LOGIC & DATA FETCHING
   // ==========================================
   const fetchApplications = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('remote_staff_list')
-      .select('*')
-      .order('created_at', { ascending: false });
+    let query = supabase.from('remote_staff_list').select('*');
+
+    if (searchTerm) {
+        query = query.or(`full_name.ilike.%${searchTerm}%,whatsapp_number.ilike.%${searchTerm}%,mobile_number.ilike.%${searchTerm}%`);
+    }
+
+    const { data, error } = await query.order('created_at', { ascending: false });
 
     if (!error && data) setApplications(data);
     setLoading(false);
-  },[]);
+  },[searchTerm]);
 
   useEffect(() => {
-    fetchApplications();
+    const timer = setTimeout(() => {
+        fetchApplications();
+    }, 400);
+    return () => clearTimeout(timer);
   }, [fetchApplications]);
 
+  // === Approve Function ===
   const handleApproveStaff = async (staff: any) => {
     if (!confirm(`Are you sure you want to approve ${staff.full_name} as a Remote Staff?`)) return;
 
     try {
-      // শুধুমাত্র remote_staff_list এর স্ট্যাটাস আপডেট হবে, staff_list এ কোনো ইউজার তৈরি হবে না
       const { error } = await supabase
         .from('remote_staff_list')
         .update({ status: 'Approved' })
@@ -39,53 +49,92 @@ export default function RemoteApplicationsPage() {
 
       if (error) throw error;
 
-      toast.success(`${staff.full_name} has been Approved successfully!`);
+      // WhatsApp API
+      const phoneToSave = staff.whatsapp_number || staff.phone_number || "";
+      let cleanPhone = phoneToSave.replace(/\D/g, "");
+      if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
+      if (!cleanPhone.startsWith("+")) cleanPhone = "+" + cleanPhone;
+
+      const message = `🎉 *অভিনন্দন ${staff.full_name}!*\nAL ISLAH INTERNATIONAL (RL-1628)-এর 'রিমোট স্টাফ' হিসেবে আপনার আবেদনটি সফলভাবে এপ্রুভ (Approve) হয়েছে! 🚀\n\nআপনার ড্যাশবোর্ডে লগইন করতে নিচের লিংকে ক্লিক করুন:\n🌐 *লিংক:* https://alislahint.com/remote/login\n\n📲 *লগইন করার নিয়ম:*\n১️⃣ লিংকে প্রবেশ করুন।\n২️⃣ আপনার এই WhatsApp নম্বরটি বক্সে দিন।\n৩️⃣ সাথে সাথে পাওয়া ৪-ডিজিটের OTP কোডটি বসিয়ে লগইন করুন。\n\nকাজ শুরু করার জন্য অনেক শুভকামনা! 💼✨\n\n- *Al Islah Team*`;
+
+      const instanceId = "instance165608";
+      const token = "u5vg1nipbiuzwz34";
+
+      if (cleanPhone.length >= 13) {
+          fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ token: token, to: cleanPhone, body: message })
+          }).catch(err => console.error("Welcome WA Notification Error:", err));
+      }
+
+      toast.success(`${staff.full_name} Approved!`);
+      setSelectedStaff(null);
       fetchApplications();
     } catch (err: any) {
       toast.error("Error: " + err.message);
     }
   };
 
+  // === Permanent Reject (Delete) Function ===
   const handleRejectStaff = async (id: number) => {
-    if (!confirm("Are you sure you want to reject this application?")) return;
-    await supabase.from('remote_staff_list').update({ status: 'Rejected' }).eq('id', id);
-    toast.success("Application Rejected");
-    fetchApplications();
+    if (!confirm("Are you sure you want to permanently delete this application? This action cannot be undone.")) return;
+    
+    try {
+        const { error } = await supabase.from('remote_staff_list').delete().eq('id', id);
+        if (error) throw error;
+        
+        toast.success("Application Permanently Deleted!");
+        setSelectedStaff(null);
+        fetchApplications();
+    } catch (err: any) {
+        toast.error("Delete Error: " + err.message);
+    }
   };
 
   // ==========================================
   // RESPONSIVE UI
   // ==========================================
   return (
-    <div className="w-full animate-in fade-in duration-500 pb-20 font-sans">
+    <div className="w-full animate-in fade-in duration-500 pb-20 font-sans relative">
       <Toaster position="top-center" />
       
-      {/* === পেজ হেডার === */}
-      <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* === পেজ হেডার & সার্চ বার === */}
+      <div className="mb-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">REMOTE STAFF MANAGEMENT</p>
             <h1 className="text-2xl md:text-3xl font-black text-slate-800">
                 New Applications
             </h1>
         </div>
-        <button 
-            onClick={fetchApplications} 
-            className="w-full md:w-auto bg-white border border-slate-200 text-slate-600 px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-sm hover:bg-slate-50 transition active:scale-95 flex items-center justify-center gap-2"
-        >
-            🔄 Refresh Data
-        </button>
+        
+        <div className="flex flex-col sm:flex-row w-full lg:w-auto gap-3">
+            <div className="relative w-full sm:w-64">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                <input 
+                    type="text" 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search name or mobile..." 
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 shadow-sm transition-all placeholder:text-slate-400 placeholder:font-medium" 
+                />
+            </div>
+            <button 
+                onClick={fetchApplications} 
+                className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-slate-200 transition active:scale-95 flex items-center justify-center gap-2"
+            >
+                🔄 Refresh
+            </button>
+        </div>
       </div>
 
       {/* ==========================================
           DESKTOP VIEW TABLE
       ========================================== */}
       <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden w-full">
-          <div className="p-6 border-b border-slate-50 bg-slate-50/50">
-              <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest">Application List</h2>
-          </div>
           <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
-                  <thead className="bg-white text-slate-400 font-black border-b border-slate-100 text-[10px] uppercase tracking-widest">
+                  <thead className="bg-slate-50 text-slate-400 font-black border-b border-slate-100 text-[10px] uppercase tracking-widest">
                       <tr>
                           <th className="px-6 py-5 w-16 text-center">SL</th>
                           <th className="px-6 py-5">Applicant Info</th>
@@ -100,14 +149,13 @@ export default function RemoteApplicationsPage() {
                       ) : applications.length === 0 ? (
                           <tr><td colSpan={5} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No applications found.</td></tr>
                       ) : applications.map((item, index) => (
-                          <tr key={item.id} className="hover:bg-slate-50 transition duration-150">
+                          <tr key={item.id} className="hover:bg-blue-50/30 transition duration-150">
                               <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
                               
                               <td className="px-6 py-5">
                                   <div className="flex flex-col">
                                       <span className="font-black text-slate-800 uppercase">{item.full_name}</span>
                                       <span className="text-xs font-mono font-bold text-blue-600 mt-0.5">📱 {item.whatsapp_number || item.phone_number}</span>
-                                      {item.mobile_number && <span className="text-[10px] font-bold text-slate-400 mt-0.5">Alt: {item.mobile_number}</span>}
                                   </div>
                               </td>
 
@@ -129,14 +177,9 @@ export default function RemoteApplicationsPage() {
                               </td>
 
                               <td className="px-6 py-5 text-center">
-                                  {item.status === 'Pending' ? (
-                                      <div className="flex justify-center gap-2">
-                                          <button onClick={() => handleApproveStaff(item)} className="bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md active:scale-95">Approve</button>
-                                          <button onClick={() => handleRejectStaff(item.id)} className="bg-red-50 hover:bg-red-100 text-red-600 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition active:scale-95">Reject</button>
-                                      </div>
-                                  ) : (
-                                      <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Processed</span>
-                                  )}
+                                  <button onClick={() => setSelectedStaff(item)} className="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition shadow-sm active:scale-95 flex items-center justify-center gap-2 mx-auto">
+                                      👁️ View Details
+                                  </button>
                               </td>
                           </tr>
                       ))}
@@ -148,7 +191,7 @@ export default function RemoteApplicationsPage() {
       {/* ==========================================
           MOBILE CARD VIEW (PREMIUM UI)
       ========================================== */}
-      <div className="md:hidden flex flex-col gap-4 mt-4">
+      <div className="md:hidden flex flex-col gap-4 mt-2">
           {loading ? (
               <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
                   <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
@@ -191,26 +234,112 @@ export default function RemoteApplicationsPage() {
                   </div>
 
                   {/* Action Buttons */}
-                  {item.status === 'Pending' && (
-                      <div className="grid grid-cols-2 gap-3 mt-1">
-                          <button 
-                              onClick={() => handleApproveStaff(item)} 
-                              className="bg-[#25D366] hover:bg-[#1DA851] text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg shadow-green-200 flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase"
-                          >
-                              ✅ Approve
-                          </button>
-                          <button 
-                              onClick={() => handleRejectStaff(item.id)} 
-                              className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 py-3.5 rounded-xl text-center text-xs font-black flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase"
-                          >
-                              ❌ Reject
-                          </button>
-                      </div>
-                  )}
+                  <div className="mt-1">
+                      <button onClick={() => setSelectedStaff(item)} className="w-full bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white py-3.5 rounded-xl text-center text-xs font-black shadow-sm transition tracking-widest uppercase flex items-center justify-center gap-2">
+                          👁️ View Full Details
+                      </button>
+                  </div>
               </div>
           ))}
       </div>
 
+      {/* ==========================================
+          VIEW DETAILS MODAL (Pop-up)
+      ========================================== */}
+      {selectedStaff && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-300">
+                
+                {/* Modal Header */}
+                <div className="bg-slate-900 p-6 flex justify-between items-center text-white relative">
+                    <span className="font-black uppercase tracking-widest text-xs">Applicant Details</span>
+                    <button onClick={() => setSelectedStaff(null)} className="text-white hover:text-red-400 transition text-2xl absolute right-6 top-4">✕</button>
+                </div>
+
+                <div className="p-6 md:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                    
+                    {/* Basic Info Banner */}
+                    <div className="flex flex-col md:flex-row gap-6 items-center md:items-start bg-slate-50 p-6 rounded-3xl border border-slate-100 mb-8">
+                        <div className="w-24 h-24 rounded-full bg-slate-200 border-4 border-white shadow-lg overflow-hidden shrink-0">
+                            {selectedStaff.photo_url ? (
+                                <img src={selectedStaff.photo_url} alt="Profile" className="w-full h-full object-cover" />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-3xl font-black text-slate-400">👤</div>
+                            )}
+                        </div>
+                        <div className="text-center md:text-left flex-grow">
+                            <h2 className="text-2xl font-black text-slate-800 uppercase">{selectedStaff.full_name}</h2>
+                            <p className="text-blue-600 font-mono font-bold text-lg mt-1">📞 {selectedStaff.whatsapp_number}</p>
+                            <p className="text-slate-500 font-bold text-sm mt-1 uppercase tracking-wider">📍 {selectedStaff.district}, {selectedStaff.division}</p>
+                        </div>
+                        <div className="shrink-0">
+                            <span className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm border ${selectedStaff.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : selectedStaff.status === 'Rejected' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
+                                {selectedStaff.status}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Details Grid */}
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+                        <InfoCard label="Age" value={`${selectedStaff.age || "-"} Years`} />
+                        <InfoCard label="Education" value={selectedStaff.education || "-"} />
+                        <InfoCard label="NID Number" value={selectedStaff.nid_number || "-"} />
+                        <InfoCard label="Alt Mobile" value={selectedStaff.mobile_number || "-"} />
+                        <InfoCard label="Target Position" value={selectedStaff.target_position || "-"} />
+                        <InfoCard label="Available Hours" value={selectedStaff.available_hours || "-"} />
+                    </div>
+
+                    {/* Documents Section */}
+                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest mb-4 border-b border-slate-100 pb-2">Uploaded Documents</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                        <div>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">NID Front Side</p>
+                            <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden aspect-video flex items-center justify-center">
+                                {selectedStaff.nid_front_url ? (
+                                    <a href={selectedStaff.nid_front_url} target="_blank" rel="noopener noreferrer">
+                                        <img src={selectedStaff.nid_front_url} alt="NID Front" className="w-full h-full object-cover hover:scale-105 transition" />
+                                    </a>
+                                ) : <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">No Image</span>}
+                            </div>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">NID Back Side</p>
+                            <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden aspect-video flex items-center justify-center">
+                                {selectedStaff.nid_back_url ? (
+                                    <a href={selectedStaff.nid_back_url} target="_blank" rel="noopener noreferrer">
+                                        <img src={selectedStaff.nid_back_url} alt="NID Back" className="w-full h-full object-cover hover:scale-105 transition" />
+                                    </a>
+                                ) : <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">No Image</span>}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Actions */}
+                    {selectedStaff.status === 'Pending' && (
+                        <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-100">
+                            <button onClick={() => handleApproveStaff(selectedStaff)} className="w-full bg-[#25D366] hover:bg-[#1DA851] text-white py-4 rounded-xl text-sm font-black shadow-lg shadow-green-200 active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
+                                ✅ Approve Staff
+                            </button>
+                            <button onClick={() => handleRejectStaff(selectedStaff.id)} className="w-full bg-red-50 hover:bg-red-600 hover:text-white text-red-600 border border-red-100 py-4 rounded-xl text-sm font-black active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
+                                🗑️ Delete (Reject)
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+      )}
+
     </div>
   );
+}
+
+// Reusable Info Card Component for Modal
+function InfoCard({ label, value }: { label: string, value: string }) {
+    return (
+        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 block">{label}</span>
+            <span className="font-bold text-slate-700 text-xs uppercase">{value}</span>
+        </div>
+    );
 }
