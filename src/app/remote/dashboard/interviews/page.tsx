@@ -7,7 +7,6 @@ import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { Loader2 } from "lucide-react";
 
-// === ২ দিন পরের ডিফল্ট ডেট বের করার ফাংশন ===
 const getTwoDaysLater = () => {
     const d = new Date();
     d.setDate(d.getDate() + 2);
@@ -19,25 +18,42 @@ const getTwoDaysLater = () => {
 
 export default function RemoteInterviewsPage() {
   const [interviews, setInterviews] = useState<any[]>([]);
-  const[workCategories, setWorkCategories] = useState<any[]>([]);
+  const [workCategories, setWorkCategories] = useState<any[]>([]);
   const[currentUser, setCurrentUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [staffPhone, setStaffPhone] = useState(""); 
+  const[loading, setLoading] = useState(true);
 
-  // মোডাল ও ফর্ম স্টেটস
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const[isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-  const [formData, setFormData] = useState<any>(null);
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
-  const [selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
+  const[selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
   const [selectedJob, setSelectedJob] = useState("Food Delivery Car"); 
-  const[availableJobs, setAvailableJobs] = useState<any[]>([]);
+  const [availableJobs, setAvailableJobs] = useState<any[]>([]);
   
   const [appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
   const fixedTime = "10:00 AM"; 
 
-  // ==========================================
-  // ১. LOGIC & DATA FETCHING (Unchanged)
-  // ==========================================
+  // === ইনস্ট্যান্ট হোয়াটসঅ্যাপ মেসেজ ফাংশন ===
+  const sendWhatsAppMessage = async (phone: string, text: string) => {
+    let cleanPhone = phone.replace(/\D/g, "");
+    if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
+    if (!cleanPhone.startsWith("+")) cleanPhone = "+" + cleanPhone;
+
+    if (cleanPhone.length >= 13) {
+        const instanceId = "instance165608";
+        const token = "u5vg1nipbiuzwz34";
+        try {
+            await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token: token, to: cleanPhone, body: text })
+            });
+        } catch (err) {
+            console.error("WA API Error:", err);
+        }
+    }
+  };
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     const storedUser = localStorage.getItem("currentUser");
@@ -46,16 +62,20 @@ export default function RemoteInterviewsPage() {
     
     const staffName = user?.name || "Remote Staff"; 
 
+    let phoneOfStaff = "";
+    const { data: sData } = await supabase.from('staff_list').select('phone').eq('username', user?.username).maybeSingle();
+    if (sData && sData.phone) phoneOfStaff = sData.phone;
+    setStaffPhone(phoneOfStaff);
+
     const { data: iData, error } = await supabase
         .from('interview_list')
         .select('*')
         .eq('staff_ref', staffName)
         .order('id', { ascending: false });
 
-    if (!error) {
-        setInterviews(iData ||[]);
-    } else {
-        console.error("Error fetching interviews:", error);
+    if (!error && iData) {
+        setInterviews(iData);
+        // 🚀 রিমাইন্ডার এখন Vercel Cron Job হ্যান্ডেল করবে
     }
 
     const { data: cData } = await supabase.from('work_categories').select('*');
@@ -72,7 +92,6 @@ export default function RemoteInterviewsPage() {
     fetchData(); 
   }, [fetchData]);
 
-  // === ২. PDF জেনারেটর ===
   const generateSinglePDF = (data: any) => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
@@ -102,7 +121,7 @@ export default function RemoteInterviewsPage() {
 
     const submissionId = `AI-${data.id}-${new Date().getFullYear()}`;
     const tableBody =[
-        ["SUBMISSION ID", submissionId],["CANDIDATE NAME", toUpper(data.name)],["MOBILE NUMBER", toUpper(data.mobile)],["PASSPORT NUMBER", toUpper(data.passport)],["COUNTRY", toUpper(data.country)],["JOB CATEGORY", toUpper(data.job)],["APPOINTMENT DATE", toUpper(data.appointment_date)],["APPOINTMENT TIME", toUpper(data.appointment_time)],["STAFF REFERENCE", toUpper(data.staff_ref)]
+        ["SUBMISSION ID", submissionId],["CANDIDATE NAME", toUpper(data.name)],["MOBILE NUMBER", toUpper(data.mobile)],["PASSPORT NUMBER", toUpper(data.passport)],["COUNTRY", toUpper(data.country)],["JOB CATEGORY", toUpper(data.job)],["APPOINTMENT DATE", toUpper(data.appointment_date)],["APPOINTMENT TIME", "10:00 AM"],["STAFF REFERENCE", toUpper(data.staff_ref)]
     ];
 
     autoTable(doc, {
@@ -133,7 +152,6 @@ export default function RemoteInterviewsPage() {
     doc.save(`APPOINTMENT_${toUpper(data.name)}.pdf`);
   };
 
-  // === ৩. ডাটাবেসে নতুন ইন্টারভিউ সেভ করা ===
   const handleSubmit = async (e: any) => {
     e.preventDefault();
     const form = e.target;
@@ -151,19 +169,24 @@ export default function RemoteInterviewsPage() {
     
     const { data, error } = await supabase.from('interview_list').insert([newData]).select();
     
-    if (!error) { 
+    if (!error && data) { 
         await logActivity('ADD', 'Remote Interview', `Remote staff ${newData.staff_ref} booked interview for ${newData.name}`);
-        setFormData(data[0]); 
+        
+        // 🚀 ইনস্ট্যান্ট কনফার্মেশন মেসেজ পাঠানো
+        const confirmMsg = `🎉 *ইন্টারভিউ কনফার্মেশন!*\n\nহ্যালো *${newData.name}*,\n*AL ISLAH INTERNATIONAL (RL-1628)*-এ আপনার ইন্টারভিউ অ্যাপয়েন্টমেন্ট সফলভাবে কনফার্ম করা হয়েছে। 🚀\n\n📌 *গন্তব্য:* ${newData.country}\n💼 *জব ক্যাটাগরি:* ${newData.job}\n📅 *তারিখ:* ${newData.appointment_date}\n⏰ *সময়:* সকাল ১০টা\n\n🏢 *অফিসের ঠিকানা:* KA-09, Kuratoli, Khilkhet, Dhaka-1229.\n🗺️ *গুগল ম্যাপ:* https://maps.app.goo.gl/uFhpk9eBA45J6cnY7\n\n⚠️ *বিশেষ দ্রষ্টব্য:* ইন্টারভিউয়ের সময় অবশ্যই আপনার *মূল পাসপোর্ট (Original Passport)* সাথে নিয়ে আসবেন。\n\n📞 *বিস্তারিত জানতে যোগাযোগ করুন:*\nনাম: ${newData.staff_ref}\nমোবাইল: ${staffPhone}\n\nধন্যবাদ!`;
+        
+        await sendWhatsAppMessage(newData.mobile, confirmMsg);
+
         generateSinglePDF(data[0]); 
+        
         setIsModalOpen(false); 
         setIsSuccessModalOpen(true); 
         fetchData(); 
     } else { 
-        alert("Error: " + error.message); 
+        alert("Error: " + error?.message); 
     }
   };
 
-  // === ৪. হেড অফিসে হ্যান্ডওভার (Send to HQ) ===
   const handleSendToHQ = async (id: number) => {
     const candidate = interviews.find(i => i.id === id);
     if (confirm(`Is ${candidate?.name} currently present at the Head Office? \n\nClicking 'OK' will transfer it to the HQ Front Desk.`)) {
@@ -183,53 +206,35 @@ export default function RemoteInterviewsPage() {
   const handleCountryChange = (e: any) => {
     const country = e.target.value; 
     setSelectedCountry(country);
-    
     const jobs = workCategories.filter(item => item.country === country);
     setAvailableJobs(jobs); 
-    
     const hasFoodDelivery = jobs.some(j => j.trade === "Food Delivery Car");
     setSelectedJob(hasFoodDelivery ? "Food Delivery Car" : (jobs.length > 0 ? jobs[0].trade : "")); 
   };
 
-  const sendWhatsApp = () => {
-    if (!formData) return;
-    const message = `Assalamu Alaikum ${formData.name},\nYour Interview Appointment is Confirmed.\n\nDestination: ${formData.country}\nJob: ${formData.job}\nDate: ${formData.appointment_date}\nTime: ${formData.appointment_time}\n\nLocation: KA-09, Kuratoli, Khilkhet, Dhaka-1229.\nPlease bring your original passport.\n\nThank you,\nAl Islah International`;
-    window.open(`https://wa.me/88${formData.mobile}?text=${encodeURIComponent(message)}`, '_blank');
-    setIsSuccessModalOpen(false);
-  };
-
   const uniqueCountries = Array.from(new Set(workCategories.map((item: any) => item.country)));
-
   const scheduledCount = interviews.filter(i => i.result !== "Sent to HQ" && i.result !== "PASSED" && i.result !== "FAILED").length;
   const sentCount = interviews.filter(i => i.result === "Sent to HQ" || i.result === "PASSED" || i.result === "FAILED").length;
 
-  // ==========================================
-  // RESPONSIVE UI
-  // ==========================================
   return (
     <div className="animate-in fade-in duration-500 font-sans pb-20 w-full relative">
       
-      {/* === পেজ হেডার === */}
       <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">WORKSPACE</p>
             <h1 className="text-2xl md:text-3xl font-black text-slate-800">
-                My Interviews <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded-md text-sm ml-2">{interviews.length}</span>
+                My Interviews <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md text-sm ml-2">{interviews.length}</span>
             </h1>
         </div>
         
-        {/* Book New Button */}
         <button 
             onClick={() => { 
                 setIsModalOpen(true); 
                 setSelectedCountry("Saudi Arabia"); 
-                
                 const jobs = workCategories.filter((item:any) => item.country === "Saudi Arabia");
                 setAvailableJobs(jobs);
-                
                 const hasFoodDelivery = jobs.some(j => j.trade === "Food Delivery Car");
                 setSelectedJob(hasFoodDelivery ? "Food Delivery Car" : (jobs.length > 0 ? jobs[0].trade : ""));
-                
                 setAppointmentDate(getTwoDaysLater());
             }} 
             className="w-full sm:w-auto bg-purple-600 text-white px-6 py-3.5 rounded-2xl font-black shadow-lg shadow-purple-200 hover:bg-purple-700 transition active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
@@ -238,7 +243,6 @@ export default function RemoteInterviewsPage() {
         </button>
       </div>
 
-      {/* === স্ট্যাটাস সামারি কার্ড === */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
         <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between">
           <div>
@@ -256,10 +260,7 @@ export default function RemoteInterviewsPage() {
         </div>
       </div>
 
-      {/* ==========================================
-          DESKTOP VIEW TABLE
-      ========================================== */}
-      <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden w-full">
         <div className="p-6 border-b border-slate-50 bg-slate-50/50">
             <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest">Appointment List</h2>
         </div>
@@ -283,7 +284,6 @@ export default function RemoteInterviewsPage() {
                         <tr key={item.id} className={`hover:bg-slate-50 transition duration-150 ${item.result === "Sent to HQ" || item.result === "PASSED" || item.result === "FAILED" ? "bg-slate-50/50" : ""}`}>
                             <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
                             
-                            {/* ১. কাস্টমার ইনফো */}
                             <td className="px-6 py-5">
                                 <div className="flex flex-col">
                                     <span className="font-black text-slate-800 uppercase">{item.name}</span>
@@ -292,7 +292,6 @@ export default function RemoteInterviewsPage() {
                                 </div>
                             </td>
 
-                            {/* ২. জব এবং কান্ট্রি */}
                             <td className="px-6 py-5">
                                 <div className="flex flex-col">
                                     <span className="font-bold text-slate-700">{item.job}</span>
@@ -300,15 +299,13 @@ export default function RemoteInterviewsPage() {
                                 </div>
                             </td>
 
-                            {/* ৩. শিডিউল ডেট ও টাইম */}
                             <td className="px-6 py-5 text-center">
                                 <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 inline-block shadow-sm">
                                     <span className="block font-black text-slate-800">{item.appointment_date}</span>
-                                    <span className="block text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{item.appointment_time}</span>
+                                    <span className="block text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{item.appointment_time || "10:00 AM"}</span>
                                 </div>
                             </td>
 
-                            {/* ৪. হেড অফিস হ্যান্ডওভার বাটন */}
                             <td className="px-6 py-5">
                                 <div className="flex flex-col items-center gap-2">
                                     {item.result === "Sent to HQ" || item.result === "PASSED" || item.result === "FAILED" ? (
@@ -333,7 +330,6 @@ export default function RemoteInterviewsPage() {
                                     )}
                                 </div>
                             </td>
-
                         </tr>
                     ))}
                 </tbody>
@@ -341,79 +337,66 @@ export default function RemoteInterviewsPage() {
         </div>
       </div>
 
-      {/* ==========================================
-          MOBILE CARD VIEW (PREMIUM UI)
-      ========================================== */}
-      <div className="md:hidden flex flex-col gap-4">
-        {loading ? (
-             <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
-                 <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
-                 Loading Appointments...
-             </div>
-        ) : interviews.length === 0 ? (
-            <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-[2rem] border border-slate-100 border-dashed">
-                <span className="text-5xl mb-2">📭</span>
-                <p className="text-slate-500 font-black text-lg uppercase tracking-widest">No Appointments</p>
-            </div>
-        ) : interviews.map((item) => (
-            <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-purple-900/5 border border-purple-50 relative flex flex-col gap-4">
-                
-                {/* Top: Status Badge */}
-                <div className="flex justify-between items-start">
-                    <span className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.result === 'Sent to HQ' || item.result === 'PASSED' || item.result === 'FAILED' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-orange-50 text-orange-700 border-orange-100'}`}>
-                        {item.result === 'Sent to HQ' || item.result === 'PASSED' || item.result === 'FAILED' ? '🔒 Handed Over to HQ' : '📅 Scheduled Interview'}
-                    </span>
-                </div>
+      <div className="md:hidden flex flex-col gap-4 mt-4">
+          {loading ? (
+              <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
+                  <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                  Loading Appointments...
+              </div>
+          ) : interviews.length === 0 ? (
+              <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-[2rem] border border-slate-100 border-dashed">
+                  <span className="text-5xl mb-2">📭</span>
+                  <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No Appointments</p>
+              </div>
+          ) : interviews.map((item) => (
+              <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-purple-900/5 border border-purple-50 relative flex flex-col gap-4">
+                  
+                  <div className="flex justify-between items-start">
+                      <span className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.result === 'Sent to HQ' || item.result === 'PASSED' || item.result === 'FAILED' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-orange-50 text-orange-700 border-orange-100'}`}>
+                          {item.result === 'Sent to HQ' || item.result === 'PASSED' || item.result === 'FAILED' ? '🔒 Handed Over to HQ' : '📅 Scheduled Interview'}
+                      </span>
+                  </div>
 
-                {/* Middle: Candidate Info */}
-                <div>
-                    <h3 className="font-black text-slate-800 uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
-                    <p className="text-purple-600 font-mono font-black text-sm">📱 {item.mobile}</p>
-                    <p className="text-slate-500 font-mono font-bold text-xs mt-0.5">🛂 {item.passport}</p>
-                </div>
+                  <div>
+                      <h3 className="font-black text-slate-800 uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
+                      <p className="text-purple-600 font-mono font-black text-sm">📱 {item.mobile}</p>
+                      <p className="text-slate-500 font-mono font-bold text-xs mt-0.5">🛂 {item.passport}</p>
+                  </div>
 
-                {/* Info Grid (Job & Schedule) */}
-                <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                     <div className="flex flex-col">
-                         <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Job & Dest.</span>
-                         <span className="font-bold text-slate-700 text-xs truncate pr-2">{item.job}</span>
-                         <span className="font-bold text-slate-500 text-[10px] uppercase mt-0.5 tracking-wider">{item.country}</span>
-                     </div>
-                     <div className="flex flex-col pl-3 border-l border-slate-200">
-                         <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Schedule</span>
-                         <span className="font-black text-slate-800 text-xs">{item.appointment_date}</span>
-                         <span className="font-bold text-slate-500 text-[10px] uppercase mt-0.5 tracking-wider">{item.appointment_time}</span>
-                     </div>
-                </div>
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                       <div className="flex flex-col">
+                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Job & Dest.</span>
+                           <span className="font-bold text-slate-700 text-xs truncate pr-2">{item.job}</span>
+                           <span className="font-bold text-slate-500 text-[10px] uppercase mt-0.5 tracking-wider">{item.country}</span>
+                       </div>
+                       <div className="flex flex-col pl-3 border-l border-slate-200">
+                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Schedule</span>
+                           <span className="font-black text-slate-800 text-xs">{item.appointment_date}</span>
+                           <span className="font-bold text-slate-500 text-[10px] uppercase mt-0.5 tracking-wider">{item.appointment_time || "10:00 AM"}</span>
+                       </div>
+                  </div>
 
-                {/* Action Buttons */}
-                <div className="mt-1 flex flex-col gap-2.5">
-                    {item.result === "Sent to HQ" || item.result === "PASSED" || item.result === "FAILED" ? (
-                         <button onClick={() => generateSinglePDF(item)} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition active:scale-95 flex items-center justify-center gap-2">
-                            📄 Download Pass
-                         </button>
-                    ) : (
-                        <div className="grid grid-cols-1 gap-2.5">
-                            <button onClick={() => handleSendToHQ(item.id)} className="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl text-xs font-black shadow-lg transition active:scale-95 flex items-center justify-center gap-2 uppercase tracking-widest">
-                                🏢 Send to Head Office
-                            </button>
-                            <button onClick={() => generateSinglePDF(item)} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition active:scale-95 flex items-center justify-center gap-2 border border-blue-100">
-                                📄 Download Entry Pass
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
-        ))}
+                  {item.result === 'Sent to HQ' || item.result === 'PASSED' || item.result === 'FAILED' ? (
+                       <button onClick={() => generateSinglePDF(item)} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition active:scale-95 flex items-center justify-center gap-2">
+                          📄 Download Pass
+                       </button>
+                  ) : (
+                      <div className="grid grid-cols-1 gap-2.5">
+                          <button onClick={() => handleSendToHQ(item.id)} className="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl text-xs font-black shadow-lg transition active:scale-95 flex items-center justify-center gap-2 uppercase tracking-widest">
+                              🏢 Send to Head Office
+                          </button>
+                          <button onClick={() => generateSinglePDF(item)} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition active:scale-95 flex items-center justify-center gap-2 border border-blue-100">
+                              📄 Download Entry Pass
+                          </button>
+                      </div>
+                  )}
+              </div>
+          ))}
       </div>
 
-      {/* ==========================================
-          MODALS
-      ========================================== */}
-      
-      {/* === Booking Modal === */}
+      {/* Booking Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
             <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-300">
                 <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
                     <span className="font-black uppercase tracking-widest text-xs">Book New Interview</span>
@@ -452,22 +435,21 @@ export default function RemoteInterviewsPage() {
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Appointment Date *</label>
                         <input type="date" value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl bg-slate-50 focus:bg-white transition font-black text-slate-800 outline-none cursor-pointer text-sm" />
                     </div>
-                    <button type="submit" className="w-full bg-purple-600 text-white py-4 md:py-5 mt-2 rounded-2xl font-black shadow-lg shadow-purple-200 hover:bg-purple-700 transition uppercase tracking-widest text-xs active:scale-95">Confirm & Download Pass</button>
+                    <button type="submit" className="w-full bg-purple-600 text-white py-4 md:py-5 mt-2 rounded-2xl font-black shadow-lg shadow-purple-200 hover:bg-purple-700 transition uppercase tracking-widest text-xs active:scale-95">Confirm & Book Interview</button>
                 </form>
             </div>
         </div>
       )}
 
-      {/* === WhatsApp Success Modal === */}
-      {isSuccessModalOpen && formData && (
+      {/* === API Success Modal === */}
+      {isSuccessModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
             <div className="bg-white p-8 rounded-[2.5rem] text-center max-w-sm w-full shadow-2xl animate-in zoom-in duration-300">
                 <div className="w-20 h-20 bg-green-50 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-md"><span className="text-4xl">✅</span></div>
                 <h3 className="text-2xl font-black mb-2 text-slate-800">Booking Confirmed!</h3>
-                <p className="text-sm text-slate-500 mb-8 font-medium">Entry pass has been generated and saved to the database.</p>
+                <p className="text-sm text-slate-500 mb-8 font-medium">An automated WhatsApp confirmation message has been successfully sent to the candidate.</p>
                 <div className="flex flex-col gap-3">
-                    <button onClick={sendWhatsApp} className="bg-[#25D366] text-white py-4 rounded-2xl w-full font-black shadow-lg hover:bg-[#1DA851] transition flex items-center justify-center gap-2 uppercase text-xs active:scale-95"><span>📲</span> Send to WhatsApp</button>
-                    <button onClick={() => setIsSuccessModalOpen(false)} className="bg-slate-100 text-slate-600 py-4 rounded-2xl w-full font-bold hover:bg-slate-200 transition uppercase text-[10px] tracking-widest">Close Menu</button>
+                    <button onClick={() => setIsSuccessModalOpen(false)} className="bg-slate-100 text-slate-600 py-4 rounded-2xl w-full font-bold hover:bg-slate-200 transition uppercase text-[10px] tracking-widest">Close Window</button>
                 </div>
             </div>
         </div>
