@@ -8,7 +8,7 @@ import { Loader2 } from "lucide-react";
 export default function RemoteApplicationsPage() {
   const[applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const[searchTerm, setSearchTerm] = useState("");
   
   // View Details Modal States
   const[selectedStaff, setSelectedStaff] = useState<any>(null);
@@ -36,6 +36,27 @@ export default function RemoteApplicationsPage() {
     }, 400);
     return () => clearTimeout(timer);
   }, [fetchApplications]);
+
+  // === 🚀 ON AD / OFF AD টগল ফাংশন ===
+  const toggleAdStatus = async (id: number, currentStatus: boolean) => {
+    try {
+      const newStatus = currentStatus === false ? true : false;
+      
+      setApplications(prev => prev.map(s => s.id === id ? { ...s, on_ad: newStatus } : s));
+
+      const { error } = await supabase
+        .from('remote_staff_list')
+        .update({ on_ad: newStatus })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast.success(`Remote lead distribution turned ${newStatus ? 'ON' : 'OFF'}!`);
+    } catch (err: any) {
+      toast.error(err.message);
+      fetchApplications(); 
+    }
+  };
 
   // === Approve Function ===
   const handleApproveStaff = async (staff: any) => {
@@ -76,7 +97,7 @@ export default function RemoteApplicationsPage() {
     }
   };
 
-  // === Permanent Reject (Delete) Function ===
+  // === Permanent Reject Function ===
   const handleRejectStaff = async (id: number) => {
     if (!confirm("Are you sure you want to permanently delete this application? This action cannot be undone.")) return;
     
@@ -140,14 +161,15 @@ export default function RemoteApplicationsPage() {
                           <th className="px-6 py-5">Applicant Info</th>
                           <th className="px-6 py-5">Education & Location</th>
                           <th className="px-6 py-5 text-center">Status</th>
+                          <th className="px-6 py-5 text-center">Lead Assign</th>
                           <th className="px-6 py-5 text-center">Action</th>
                       </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
                       {loading ? (
-                          <tr><td colSpan={5} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse"><Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600 mb-2" /> Loading...</td></tr>
+                          <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse"><Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600 mb-2" /> Loading...</td></tr>
                       ) : applications.length === 0 ? (
-                          <tr><td colSpan={5} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No applications found.</td></tr>
+                          <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No applications found.</td></tr>
                       ) : applications.map((item, index) => (
                           <tr key={item.id} className="hover:bg-blue-50/30 transition duration-150">
                               <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
@@ -174,6 +196,25 @@ export default function RemoteApplicationsPage() {
                                   <span className={`inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm ${item.status === 'Approved' ? 'bg-green-50 text-green-600 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-yellow-50 text-yellow-600 border-yellow-100'}`}>
                                       {item.status}
                                   </span>
+                              </td>
+
+                              {/* 🚀 On/Off Ad Toggle (Only visible if Approved) */}
+                              <td className="px-6 py-5 text-center">
+                                  {item.status === 'Approved' ? (
+                                      <div className="flex flex-col items-center gap-1">
+                                          <button
+                                              onClick={() => toggleAdStatus(item.id, item.on_ad)}
+                                              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none shadow-inner ${item.on_ad !== false ? 'bg-green-500' : 'bg-slate-300'}`}
+                                          >
+                                              <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform shadow-sm ${item.on_ad !== false ? 'translate-x-5' : 'translate-x-1'}`} />
+                                          </button>
+                                          <span className={`text-[8px] font-black uppercase tracking-widest ${item.on_ad !== false ? 'text-green-600' : 'text-slate-400'}`}>
+                                              {item.on_ad !== false ? 'ON AD' : 'OFF AD'}
+                                          </span>
+                                      </div>
+                                  ) : (
+                                      <span className="text-[10px] text-slate-300 font-bold">-</span>
+                                  )}
                               </td>
 
                               <td className="px-6 py-5 text-center">
@@ -232,6 +273,24 @@ export default function RemoteApplicationsPage() {
                            <span className="font-black text-slate-800 text-xs uppercase">{item.district || "N/A"}</span>
                        </div>
                   </div>
+
+                  {/* 🚀 On/Off Ad Toggle (Mobile View) */}
+                  {item.status === 'Approved' && (
+                      <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100 mt-1">
+                          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Lead Distribution</span>
+                          <div className="flex items-center gap-2">
+                              <span className={`text-[10px] font-black uppercase tracking-widest ${item.on_ad !== false ? 'text-green-600' : 'text-slate-400'}`}>
+                                  {item.on_ad !== false ? 'ON' : 'OFF'}
+                              </span>
+                              <button
+                                  onClick={() => toggleAdStatus(item.id, item.on_ad)}
+                                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shadow-inner ${item.on_ad !== false ? 'bg-green-500' : 'bg-slate-300'}`}
+                              >
+                                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${item.on_ad !== false ? 'translate-x-6' : 'translate-x-1'}`} />
+                              </button>
+                          </div>
+                      </div>
+                  )}
 
                   {/* Action Buttons */}
                   <div className="mt-1">

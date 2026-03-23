@@ -65,18 +65,19 @@ export default function RemoteApplyPage() {
             return;
         }
 
-        // ২. Approved Remote Staff দের ডাটাবেস থেকে আনা
+        // ২. Approved AND On Ad Remote Staff দের ডাটাবেস থেকে আনা 🚀
         const { data: remoteStaffs, error: staffError } = await supabase
             .from('remote_staff_list')
             .select('*')
             .eq('status', 'Approved')
+            .not('on_ad', 'is', false) // 🎯 on_ad ফলস হলে স্কিপ করবে (ডিফল্ট true বা null কাউন্ট হবে)
             .order('id', { ascending: true });
 
         if (staffError || !remoteStaffs || remoteStaffs.length === 0) {
             throw new Error("No remote staff available at the moment. Please try again later.");
         }
 
-        // রিমোট স্টাফের ইউজারনেম জেনারেট করার লজিক (যেহেতু তারা email বা name দিয়ে লগইন করে)
+        // রিমোট স্টাফের ইউজারনেম জেনারেট করার লজিক
         const getUsername = (staff: any) => staff.email ? staff.email.split('@')[0] : staff.full_name.replace(/\s/g, '').toLowerCase();
 
         // ৩. Round Robin Distribution: সর্বশেষ কার কাছে লিড গেছে সেটা চেক করা
@@ -99,7 +100,6 @@ export default function RemoteApplyPage() {
         }
 
         const assignedUsername = getUsername(assignedStaff);
-        // remote_staff_list টেবিলে whatsapp_number বা phone_number যা আছে সেটাই নিবে
         const assignedPhone = assignedStaff.whatsapp_number || assignedStaff.phone_number;
         const assignedName = assignedStaff.full_name;
 
@@ -108,42 +108,39 @@ export default function RemoteApplyPage() {
             name: name,
             mobile: cleanMobile,
             city: city,
-            country: "Laos", 
+            country: "Saudi Arabia", 
             trade: "Visa Application",
-            source: "remote", // 🎯 Remote staff der lead
+            source: "remote", 
             assigned_to: assignedUsername,
             status: "New"
         });
 
         if (leadError) throw leadError;
 
-        // ৫. Follow-up Schedule Logic
-        const now = new Date();
-        const followUpSchedules =[
-            { step: 1, time: new Date(now.getTime() + 30 * 60000) },      // 30 Min
-            { step: 2, time: new Date(now.getTime() + 24 * 3600000) },    // 24 Hours
-            { step: 3, time: new Date(now.getTime() + 48 * 3600000) },    // 48 Hours
-            { step: 4, time: new Date(now.getTime() + 70 * 3600000) }     // 70 Hours
-        ];
-
-        const followupData = followUpSchedules.map(s => ({
-            lead_mobile: cleanMobile,
-            staff_username: assignedUsername,
-            step: s.step,
-            scheduled_at: s.time.toISOString()
-        }));
-
-        await supabase.from('lead_followups').insert(followupData);
-
         // Pixel Event
         setTimeout(() => {
             if (typeof window !== "undefined" && (window as any).fbq) {
-                fpixel.event("Lead", { content_name: "Laos Application", status: "Submitted", currency: "BDT", value: 0 });
+                fpixel.event("Lead", { content_name: "Saudi Arabia Application", status: "Submitted", currency: "BDT", value: 0 });
             }
         }, 0);
 
         setIsSuccess(true); 
         setLoading(false);
+
+        // ========================================================
+        // 🚀 NEW: ডেইলি লিড কাউন্ট (Daily Target Tracker) বের করা
+        // ========================================================
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0); // আজকের রাত ১২টা
+
+        const { count: dailyLeadCount } = await supabase
+            .from('leads')
+            .select('id', { count: 'exact' })
+            .eq('assigned_to', assignedUsername)
+            .eq('source', 'remote')
+            .gte('created_at', todayStart.toISOString());
+            
+        const currentLeadNumber = (dailyLeadCount || 0).toString().padStart(2, '0'); // যেমন: 01, 02, 03
 
         // ========================================================
         // 🚀 NEW: ব্যাকগ্রাউন্ডে রিমোট স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
@@ -152,7 +149,7 @@ export default function RemoteApplyPage() {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
-            const staffMessage = `🚀 *New Remote Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
+            const staffMessage = `🚀 *New Remote Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
             
             fetch('/api/send-whatsapp', {
                 method: 'POST',
@@ -170,7 +167,8 @@ export default function RemoteApplyPage() {
         if (waPhone.startsWith("0")) waPhone = "88" + waPhone;
         if (!waPhone.startsWith("880")) waPhone = "880" + waPhone;
 
-        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি লাওস (Laos) যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
+        // 🎯 মেসেজে 'লাওস' এর জায়গায় 'সৌদি আরবে' বসানো হয়েছে
+        const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি সৌদি আরবে যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
 
         const encodedMsg = encodeURIComponent(msg);
         const waUrl = `https://wa.me/${waPhone}?text=${encodedMsg}`;

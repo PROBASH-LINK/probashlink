@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import toast, { Toaster } from "react-hot-toast";
 
 export default function StaffListPage() {
   
-  const masterDepartments = [
+  const masterDepartments =[
     "Management", "Administration", "Visa Processing", "Marketing", 
     "HR & Accounts", "IT & Technical", "Support", "Operations"
   ].sort(); 
@@ -13,13 +14,13 @@ export default function StaffListPage() {
   // === স্টেটস ===
   const [staffList, setStaffList] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
   
   // === Pagination State ===
-  const [currentPage, setCurrentPage] = useState(1);
+  const[currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   
-  const [formData, setFormData] = useState({
+  const[formData, setFormData] = useState({
     name: "", department: "", phone: "", username: "", password: "", role: "Staff"
   });
 
@@ -34,18 +35,18 @@ export default function StaffListPage() {
     if (error) {
       console.error("Error fetching staff:", error);
     } else {
-      setStaffList(data || []);
+      setStaffList(data ||[]);
     }
     setLoading(false);
   };
 
   useEffect(() => {
     fetchStaff();
-  }, []);
+  },[]);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData({ ...formData,[name]: value });
   };
 
   // === ২. নতুন স্টাফ সেভ করা ===
@@ -58,9 +59,9 @@ export default function StaffListPage() {
       .select();
 
     if (error) {
-      alert("Error: " + error.message);
+      toast.error("Error: " + error.message);
     } else {
-      alert("New Staff Member Created Successfully!");
+      toast.success("New Staff Member Created Successfully!");
       fetchStaff(); // টেবিল রিফ্রেশ
       setIsModalOpen(false);
       setFormData({ name: "", department: "", phone: "", username: "", password: "", role: "Staff" });
@@ -76,10 +77,34 @@ export default function StaffListPage() {
         .eq('id', id);
 
       if (error) {
-        alert("Error deleting staff: " + error.message);
+        toast.error("Error deleting staff: " + error.message);
       } else {
+        toast.success("Staff member deleted!");
         fetchStaff();
       }
+    }
+  };
+
+  // === 🚀 8. ON AD / OFF AD টগল ফাংশন ===
+  const toggleAdStatus = async (id: number, currentStatus: boolean) => {
+    try {
+      // যদি ডাটাবেসে null থাকে, তবে true ধরে উল্টে false করবে
+      const newStatus = currentStatus === false ? true : false;
+      
+      // UI তে সাথে সাথে আপডেট দেখানোর জন্য Optimistic Update
+      setStaffList(prev => prev.map(s => s.id === id ? { ...s, on_ad: newStatus } : s));
+
+      const { error } = await supabase
+        .from('staff_list')
+        .update({ on_ad: newStatus })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast.success(`Lead distribution turned ${newStatus ? 'ON' : 'OFF'}!`);
+    } catch (err: any) {
+      toast.error(err.message);
+      fetchStaff(); // এরর হলে আবার অরিজিনাল ডাটা নিয়ে আসবে
     }
   };
 
@@ -108,6 +133,7 @@ export default function StaffListPage() {
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans">
+      <Toaster position="top-center" />
       
       {/* Header Section */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
@@ -145,14 +171,13 @@ export default function StaffListPage() {
                                 <th className="px-6 py-4">Department</th>
                                 <th className="px-6 py-4">Login User</th>
                                 <th className="px-6 py-4 text-center">Role</th>
+                                <th className="px-6 py-4 text-center">Lead Assign</th>
                                 <th className="px-6 py-4 text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {/* staffList এর বদলে currentStaff ব্যবহার করা হয়েছে */}
                             {currentStaff.map((staff, index) => (
                                 <tr key={staff.id} className="hover:bg-blue-50 transition group">
-                                    {/* ID গণনা: (Page-1)*Items + Index + 1 */}
                                     <td className="px-6 py-4 text-center text-gray-400 font-bold">
                                         #{indexOfFirstItem + index + 1}
                                     </td>
@@ -173,6 +198,20 @@ export default function StaffListPage() {
                                             {staff.role}
                                         </span>
                                     </td>
+                                    {/* 🚀 On/Off Ad Toggle Desktop */}
+                                    <td className="px-6 py-4 text-center">
+                                        <div className="flex flex-col items-center gap-1">
+                                            <button
+                                                onClick={() => toggleAdStatus(staff.id, staff.on_ad)}
+                                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none shadow-inner ${staff.on_ad !== false ? 'bg-green-500' : 'bg-gray-300'}`}
+                                            >
+                                                <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform shadow-sm ${staff.on_ad !== false ? 'translate-x-5' : 'translate-x-1'}`} />
+                                            </button>
+                                            <span className={`text-[8px] font-black uppercase tracking-widest ${staff.on_ad !== false ? 'text-green-600' : 'text-gray-400'}`}>
+                                                {staff.on_ad !== false ? 'ON AD' : 'OFF AD'}
+                                            </span>
+                                        </div>
+                                    </td>
                                     <td className="px-6 py-4 text-center">
                                         <button 
                                             onClick={() => handleDelete(staff.id)} 
@@ -192,7 +231,6 @@ export default function StaffListPage() {
 
         {/* === Mobile Card View (Visible on Mobile) === */}
         <div className="md:hidden flex flex-col gap-4 mb-4">
-            {/* staffList এর বদলে currentStaff ব্যবহার করা হয়েছে */}
             {currentStaff.map((staff) => (
                 <div key={staff.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
                     <div className="flex justify-between items-start mb-4">
@@ -221,6 +259,22 @@ export default function StaffListPage() {
                         </div>
                     </div>
 
+                    {/* 🚀 On/Off Ad Toggle Mobile */}
+                    <div className="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4">
+                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Lead Distribution</span>
+                        <div className="flex items-center gap-2">
+                            <span className={`text-[10px] font-black uppercase tracking-widest ${staff.on_ad !== false ? 'text-green-600' : 'text-gray-400'}`}>
+                                {staff.on_ad !== false ? 'ON' : 'OFF'}
+                            </span>
+                            <button
+                                onClick={() => toggleAdStatus(staff.id, staff.on_ad)}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shadow-inner ${staff.on_ad !== false ? 'bg-green-500' : 'bg-gray-300'}`}
+                            >
+                                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${staff.on_ad !== false ? 'translate-x-6' : 'translate-x-1'}`} />
+                            </button>
+                        </div>
+                    </div>
+
                     <button 
                         onClick={() => handleDelete(staff.id)} 
                         className="w-full bg-red-50 text-red-600 py-3 rounded-xl font-bold text-sm hover:bg-red-100 transition flex items-center justify-center gap-2"
@@ -234,7 +288,7 @@ export default function StaffListPage() {
             )}
         </div>
 
-        {/* === Pagination Controls (New) === */}
+        {/* === Pagination Controls === */}
         {staffList.length > 0 && (
           <div className="flex justify-center items-center gap-4 mt-6 mb-10">
             <button
