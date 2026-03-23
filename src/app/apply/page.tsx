@@ -20,16 +20,16 @@ const BackgroundDecorations = memo(() => (
 ));
 BackgroundDecorations.displayName = "BackgroundDecorations";
 
-export default function LaosApplyPage() {
+export default function RegularApplyPage() {
   const router = useRouter();
-  const[isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
-  const [loading, setLoading] = useState(false);
+  const[loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
+  const[isSuccess, setIsSuccess] = useState(false);
   const [showFloating, setShowFloating] = useState(false);
 
-  // 2. Direct Submission Handler (Remote Staff Distribution Logic)
+  // 2. Direct Submission Handler (Regular Staff Distribution Logic)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg("");
@@ -67,43 +67,39 @@ export default function LaosApplyPage() {
             return;
         }
 
-        // ২. Approved AND On Ad Remote Staff দের ডাটাবেস থেকে আনা 🚀
-        const { data: remoteStaffs, error: staffError } = await supabase
-            .from('remote_staff_list')
+        // ২. 🚀 REgular Staff দের ডাটাবেস থেকে আনা (শুধু যাদের on_ad চালু আছে)
+        const { data: regularStaffs, error: staffError } = await supabase
+            .from('staff_list')
             .select('*')
-            .eq('status', 'Approved')
-            .not('on_ad', 'is', false) // 🎯 on_ad ফলস হলে স্কিপ করবে (ডিফল্ট true বা null কাউন্ট হবে)
+            .not('on_ad', 'is', false) // 🎯 on_ad ফলস হলে স্কিপ করবে
             .order('id', { ascending: true });
 
-        if (staffError || !remoteStaffs || remoteStaffs.length === 0) {
-            throw new Error("No remote staff available at the moment. Please try again later.");
+        if (staffError || !regularStaffs || regularStaffs.length === 0) {
+            throw new Error("No staff available for lead distribution right now.");
         }
-
-        // রিমোট স্টাফের ইউজারনেম জেনারেট করার লজিক
-        const getUsername = (staff: any) => staff.email ? staff.email.split('@')[0] : staff.full_name.replace(/\s/g, '').toLowerCase();
 
         // ৩. Round Robin Distribution: সর্বশেষ কার কাছে লিড গেছে সেটা চেক করা
         const { data: lastLead } = await supabase
             .from('leads')
             .select('assigned_to')
-            .eq('source', 'remote')
+            .eq('source', 'paid_leads') // রেগুলার অ্যাডমিন/স্টাফের সোর্স
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
 
-        let assignedStaff = remoteStaffs[0]; // ডিফল্ট হিসেবে প্রথম জনকে দেওয়া হলো
+        let assignedStaff = regularStaffs[0]; // ডিফল্ট হিসেবে প্রথম জনকে দেওয়া হলো
 
         if (lastLead && lastLead.assigned_to) {
-            const lastIndex = remoteStaffs.findIndex(s => getUsername(s) === lastLead.assigned_to);
-            if (lastIndex !== -1 && lastIndex < remoteStaffs.length - 1) {
+            const lastIndex = regularStaffs.findIndex(s => s.username === lastLead.assigned_to);
+            if (lastIndex !== -1 && lastIndex < regularStaffs.length - 1) {
                 // সিরিয়ালে পরের জনকে দেওয়া হলো
-                assignedStaff = remoteStaffs[lastIndex + 1];
+                assignedStaff = regularStaffs[lastIndex + 1];
             }
         }
 
-        const assignedUsername = getUsername(assignedStaff);
-        const assignedPhone = assignedStaff.whatsapp_number || assignedStaff.phone_number;
-        const assignedName = assignedStaff.full_name;
+        const assignedUsername = assignedStaff.username;
+        const assignedPhone = assignedStaff.phone || "01964716016"; // fallback
+        const assignedName = assignedStaff.name;
 
         // ৪. ডাটাবেসে নতুন লিড ইনসার্ট করা
         const { error: leadError } = await supabase.from('leads').insert({
@@ -112,7 +108,7 @@ export default function LaosApplyPage() {
             city: city,
             country: "Saudi Arabia", 
             trade: "Visa Application",
-            source: "remote", 
+            source: "paid_leads", // 🎯 Regular Paid Lead
             assigned_to: assignedUsername,
             status: "New"
         });
@@ -140,7 +136,7 @@ export default function LaosApplyPage() {
         // Pixel Event
         setTimeout(() => {
             if (typeof window !== "undefined" && (window as any).fbq) {
-                fpixel.event("Lead", { content_name: "Saudi Arabia Application", status: "Submitted", currency: "BDT", value: 0 });
+                fpixel.event("Lead", { content_name: "Regular Visa Application", status: "Submitted", currency: "BDT", value: 0 });
             }
         }, 0);
 
@@ -157,19 +153,19 @@ export default function LaosApplyPage() {
             .from('leads')
             .select('id', { count: 'exact' })
             .eq('assigned_to', assignedUsername)
-            .eq('source', 'remote')
+            .eq('source', 'paid_leads') // শুধু রেগুলার লিড কাউন্ট করবে
             .gte('created_at', todayStart.toISOString());
             
         const currentLeadNumber = (dailyLeadCount || 0).toString().padStart(2, '0'); // যেমন: 01, 02, 03
 
         // ========================================================
-        // 🚀 NEW: ব্যাকগ্রাউন্ডে রিমোট স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
+        // 🚀 NEW: ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
         // ========================================================
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
-            const staffMessage = `🚀 *New Remote Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
+            const staffMessage = `🚀 *New Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
             
             fetch('/api/send-whatsapp', {
                 method: 'POST',
@@ -182,12 +178,11 @@ export default function LaosApplyPage() {
         }
         // ========================================================
 
-        // কাস্টমারকে রিমোট স্টাফের WhatsApp-এ রিডাইরেক্ট করা
+        // কাস্টমারকে স্টাফের WhatsApp-এ রিডাইরেক্ট করা
         let waPhone = assignedPhone.replace(/\D/g, "");
         if (waPhone.startsWith("0")) waPhone = "88" + waPhone;
         if (!waPhone.startsWith("880")) waPhone = "880" + waPhone;
 
-        // 🎯 মেসেজে 'লাওস' এর জায়গায় 'সৌদি আরবে' বসানো হয়েছে
         const msg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 ক্লায়েন্টের নাম: ${name}\n📱 মোবাইল নম্বর: ${cleanMobile}\n📍 শহর / জেলা: ${city}\nআমি সৌদি আরবে যাওয়ার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
 
         const encodedMsg = encodeURIComponent(msg);

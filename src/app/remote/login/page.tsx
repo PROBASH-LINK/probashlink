@@ -37,7 +37,7 @@ export default function RemoteStaffLogin() {
           throw new Error("Please enter a valid 11-digit mobile number.");
       }
 
-      // 🚀 Duplicate Entry Fix: .maybeSingle() এর বদলে .limit(1) ব্যবহার করা হয়েছে
+      // 🚀 শুধুমাত্র remote_staff_list চেক করা হচ্ছে
       const { data: users, error: dbError } = await supabase
           .from('remote_staff_list')
           .select('*')
@@ -66,21 +66,29 @@ export default function RemoteStaffLogin() {
 
       // ৪. WhatsApp API-তে পাঠানোর জন্য ফোন নম্বর ফরম্যাট করা
       let waPhone = cleanPhone;
-      if (waPhone.startsWith("0")) waPhone = "88" + waPhone;
+      if (waPhone.startsWith("01")) waPhone = "88" + waPhone;
+      if (!waPhone.startsWith("+")) waPhone = "+" + waPhone;
 
-      // ৫. WhatsApp এ মেসেজ পাঠানো
-      const res = await fetch('/api/send-whatsapp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: waPhone,
-          message: `🔐 *Al Islah Remote Portal*\n\nHello *${user.full_name}*,\n\nYour Login Code (OTP) is: *${otp}*\n\nPlease do not share this code with anyone.`
-        })
-      });
+      // ৫. WhatsApp এ মেসেজ পাঠানো (Ultramsg API)
+      const instanceId = "instance165608";
+      const token = "u5vg1nipbiuzwz34";
+      const messageBody = `🔐 *Al Islah Remote Portal*\n\nHello *${user.full_name}*,\n\nYour Login Code (OTP) is: *${otp}*\n\nPlease do not share this code with anyone.`;
 
-      const data = await res.json();
-      if (!data.success) {
-          throw new Error(data.error || "Failed to send WhatsApp message.");
+      if (cleanPhone.length >= 10) {
+          const res = await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ 
+                  token: token, 
+                  to: waPhone, 
+                  body: messageBody 
+              })
+          });
+
+          const data = await res.json();
+          if (data.error) {
+              throw new Error("Failed to send WhatsApp message.");
+          }
       }
 
       // ৬. সাকসেস হলে ইউজারের ডাটা সেভ করে Step 2 তে নেওয়া
