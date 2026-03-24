@@ -6,7 +6,7 @@ import toast, { Toaster } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 
 export default function RemotePassportsPage() {
-  const[candidates, setCandidates] = useState<any[]>([]);
+  const [candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // ==========================================
@@ -16,17 +16,36 @@ export default function RemotePassportsPage() {
     setLoading(true);
     
     try {
-        const { data, error } = await supabase
-            .from('interview_list')
-            .select('*')
-            .in('result',['Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) 
-            .order('id', { ascending: false });
+        const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+        const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
 
-        if (!error && data) {
-            setCandidates(data);
-        } else if (error) {
-            console.error("Supabase Error:", error);
-            toast.error("Failed to load data!");
+        // ১. রিমোট স্টাফদের লিস্ট বের করা (Team Leader Filter সহ)
+        let staffQuery = supabase.from('remote_staff_list').select('full_name, team_leader').eq('status', 'Approved');
+        
+        // 🚀 ম্যাজিক: যদি এডমিন না হয়, তবে শুধু তার আন্ডারে থাকা রিমোট স্টাফদের খুঁজবে
+        if (!isAdminOrHR) {
+            staffQuery = staffQuery.eq('team_leader', sessionUser.username);
+        }
+
+        const { data: remoteStaffs } = await staffQuery;
+        const staffNames = remoteStaffs ? remoteStaffs.map(s => s.full_name) :[];
+
+        // ২. "Sent to HQ" বা এর পরের স্ট্যাটাসের ডাটাগুলো আনা
+        if (staffNames.length > 0) {
+            const { data, error } = await supabase
+              .from('interview_list')
+              .select('*')
+              .in('staff_ref', staffNames) // 🎯 শুধুমাত্র নিজের টিমের রিমোট স্টাফদের ডাটা
+              .in('result',['Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) 
+              .order('id', { ascending: false });
+
+            if (!error && data) {
+                setCandidates(data);
+            } else if (error) {
+                console.error("Supabase Error:", error);
+            }
+        } else {
+            setCandidates([]); // যদি টিমে কেউ না থাকে
         }
     } catch (error) {
         console.error("Fetch Error:", error);
@@ -39,7 +58,7 @@ export default function RemotePassportsPage() {
     fetchData();
   }, [fetchData]);
 
-  // === ৩. অ্যাডমিন কর্তৃক Medical Fit করার ফাংশন (RATE FIX) ===
+  // === ৩. টিম লিডার / অ্যাডমিন কর্তৃক Medical Fit করার ফাংশন ===
   const handleMarkAsFit = async (candidate: any) => {
     if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref}.`)) return;
 
@@ -52,7 +71,19 @@ export default function RemotePassportsPage() {
             
         if (updateError) throw new Error("Failed to update interview status.");
 
-        // ২. work_categories থেকে ট্রেড অনুযায়ী রেট (Rate) বের করা
+        // ২. 🚀 রিমোট স্টাফের 'টিম লিডার' কে সেটা খুঁজে বের করা
+        let assignedTeamLeader = "Admin"; 
+        const { data: staffData } = await supabase
+            .from('remote_staff_list')
+            .select('team_leader')
+            .eq('full_name', candidate.staff_ref)
+            .maybeSingle();
+
+        if (staffData && staffData.team_leader) {
+            assignedTeamLeader = staffData.team_leader;
+        }
+
+        // ৩. work_categories থেকে ট্রেড অনুযায়ী রেট (Rate) বের করা
         let jobRate = 0;
         if (candidate.country && candidate.job) {
             const { data: categoryData } = await supabase
@@ -67,18 +98,18 @@ export default function RemotePassportsPage() {
             }
         }
 
-        // ৩. মেইন passport_list টেবিলে রিয়েল রেটসহ এন্ট্রি করে দেওয়া
+        // ৪. 🚀 মেইন passport_list টেবিলে রিয়েল রেট ও টিম লিডারের নামসহ এন্ট্রি করে দেওয়া
         const dbPassportData = {
             unique_id: Math.floor(1000 + Math.random() * 9000).toString(),
             name: candidate.name,
             passport_no: candidate.passport || `NOPASS-${Math.floor(Math.random() * 9999)}`,
             mobile: candidate.mobile,
             category: candidate.job,
-            staff: candidate.staff_ref,
+            staff: assignedTeamLeader, // 🚀 ম্যাজিক: রিমোট স্টাফের বদলে টিম লিডারের নামে পাসপোর্ট অ্যাসাইন হলো!
             date: new Date().toISOString().split('T')[0],
-            amount: jobRate, // 🚀 ট্রেড অনুযায়ী রেট সেট হলো
+            amount: jobRate, 
             paid: 0, 
-            due: jobRate,    // 🚀 ট্রেড অনুযায়ী ডিউ সেট হলো
+            due: jobRate,   
             status: "Active",
             medical_status: "FIT"
         };
@@ -98,7 +129,7 @@ export default function RemotePassportsPage() {
             }
         }
         
-        toast.success("✅ Marked as Medical Fit! Passport added with correct rate.");
+        toast.success("✅ Marked as Medical Fit! Assigned to Team Leader.");
         fetchData();
     } catch (err: any) {
         toast.error("Error: " + err.message);

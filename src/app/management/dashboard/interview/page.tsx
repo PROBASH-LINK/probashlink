@@ -23,7 +23,7 @@ export default function InterviewPage() {
   const[interviews, setInterviews] = useState<any[]>([]);
   const [workCategories, setWorkCategories] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const[loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState(""); 
   const[staffPhoneMap, setStaffPhoneMap] = useState<Record<string, string>>({});
   
@@ -32,11 +32,11 @@ export default function InterviewPage() {
 
   const[isModalOpen, setIsModalOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-  const [formData, setFormData] = useState<any>(null);
+  const[formData, setFormData] = useState<any>(null);
 
   const[selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
   const [selectedJob, setSelectedJob] = useState("Food Delivery Car"); 
-  const [availableJobs, setAvailableJobs] = useState<any[]>([]);
+  const[availableJobs, setAvailableJobs] = useState<any[]>([]);
   const[selectedJobRate, setSelectedJobRate] = useState("");
   
   const [appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
@@ -148,9 +148,23 @@ export default function InterviewPage() {
     const form = e.target;
     const staffName = currentUser?.name || "Admin";
     const staffPhone = staffPhoneMap[staffName] || "01964716016";
+    const passportNo = form.passport.value;
+
+    // === নতুন যুক্ত করা অংশ: ডুপ্লিকেট পাসপোর্ট চেক ===
+    const { data: existingPassport } = await supabase
+      .from('interview_list')
+      .select('passport')
+      .eq('passport', passportNo)
+      .maybeSingle();
+
+    if (existingPassport) {
+      alert("দুঃখিত! এই পাসপোর্ট নাম্বার দিয়ে ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট নেওয়া হয়েছে।");
+      return; // এখানেই থেমে যাবে, আর ইনসার্ট হবে না
+    }
+    // ===============================================
 
     const newData = {
-      name: form.name.value, mobile: form.mobile.value, passport: form.passport.value,
+      name: form.name.value, mobile: form.mobile.value, passport: passportNo,
       country: form.country.value, job: form.job.value, staff_ref: staffName,
       appointment_date: appointmentDate, appointment_time: fixedTime, result: "Pending"
     };
