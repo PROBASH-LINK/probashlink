@@ -13,7 +13,7 @@ export default function StaffListPage() {
 
   // === স্টেটস ===
   const [staffList, setStaffList] = useState<any[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const[isModalOpen, setIsModalOpen] = useState(false);
   const[loading, setLoading] = useState(true);
   
   // === Pagination State ===
@@ -117,11 +117,21 @@ export default function StaffListPage() {
     }
   };
 
+  // === 🚀 Sorting Logic: ON AD প্রথম সিরিয়ালে, তারপর OFF AD ===
+  const sortedStaffList = [...staffList].sort((a, b) => {
+    const aIsOn = a.on_ad !== false;
+    const bIsOn = b.on_ad !== false;
+    
+    if (aIsOn && !bIsOn) return -1; // a (ON) আগে আসবে
+    if (!aIsOn && bIsOn) return 1;  // b (ON) আগে আসবে
+    return a.id - b.id; // যদি দুটোরই স্ট্যাটাস সেম হয়, তাহলে ID অনুযায়ী সাজানো থাকবে
+  });
+
   // === Pagination Logic ===
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentStaff = staffList.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(staffList.length / itemsPerPage);
+  const currentStaff = sortedStaffList.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(sortedStaffList.length / itemsPerPage);
 
   const handleNextPage = () => {
     if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
