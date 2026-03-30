@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { User, DollarSign, Lock, Unlock, TrendingUp, PlusCircle, AlertTriangle, CheckSquare, Calendar, Briefcase } from "lucide-react";
 import { logActivity } from "@/lib/activityLogger";
-import { toast } from "sonner"; // Assuming you use sonner or react-hot-toast
+import { toast } from "sonner"; 
 
 export default function StaffCommissionPage() {
   const[loading, setLoading] = useState(true);
@@ -80,7 +80,11 @@ export default function StaffCommissionPage() {
                 const locked = myComms.filter((c:any) => c.status === 'LOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
                 const unlocked = myComms.filter((c:any) => c.status === 'UNLOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
                 
-                const advances = myTrxs.filter((t:any) => t.type === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
+                // 🎯 Adjustment মাইনাস করে Advance ক্যালকুলেট করা হলো
+                const rawAdvances = myTrxs.filter((t:any) => t.type === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
+                const adjustments = myTrxs.filter((t:any) => t.type === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
+                const advances = rawAdvances - adjustments;
+
                 const payments = myTrxs.filter((t:any) => t.type === 'PAYMENT' || t.type === 'COMMISSION').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
                 
                 const netPayable = unlocked - (advances + payments);
@@ -125,10 +129,10 @@ export default function StaffCommissionPage() {
     if (!trxAmount || !targetStaff) return;
     
     let finalNote = trxNote;
-    let transactionType = trxType; // ADVANCE or COMMISSION or ADJUSTMENT
+    let transactionType = trxType; 
 
-    // যদি কমিশন পে বা অ্যাডজাস্টমেন্ট হয়
-    if (trxType === 'COMMISSION' || trxType === 'ADJUSTMENT') {
+    // 🎯 COMMISSION এবং ADJUSTMENT এর লজিক আলাদা করা হয়েছে
+    if (trxType === 'COMMISSION') {
         if (selectedCommIds.length === 0) {
             alert("Please select at least one passport.");
             return;
@@ -139,22 +143,21 @@ export default function StaffCommissionPage() {
             .map(p => `${p.passport_list?.name} (${p.passport_list?.passport_no})`)
             .join(", ");
         
-        // নোটটি স্পষ্ট করা হলো যাতে হিস্ট্রিতে সব দেখা যায় ("Commission Paid" টেক্সট যুক্ত করা হয়েছে)
-        const prefixAction = trxType === 'COMMISSION' ? 'Commission Paid' : 'Adjustment';
-        finalNote = `${prefixAction} for ${selectedCommIds.length} Files: ${details}. ${trxNote}`.trim();
+        finalNote = `Commission Paid for ${selectedCommIds.length} Files: ${details}. ${trxNote}`.trim();
         
-        // ডাটাবেসে পেমেন্ট স্ট্যাটাস আপডেট
         await supabase.from('staff_commissions')
             .update({ is_paid_to_staff: true })
             .in('id', selectedCommIds);
+    } else if (trxType === 'ADJUSTMENT') {
+        // Adjustment এ কোনো পাসপোর্ট সিলেক্ট করতে হবে না
+        finalNote = `Adjustment (Deducted from Advance): ${trxNote}`.trim();
     }
     
-    // ট্রানজেকশন ইনসার্ট
     await supabase.from('staff_transactions').insert([{
         staff_name: targetStaff,
         type: transactionType,
         amount: parseFloat(trxAmount),
-        note: finalNote // এখানে পাসপোর্টের ডিটেইলস সহ নোট জমা হবে
+        note: finalNote
     }]);
 
     await logActivity('FINANCE', transactionType, `Processed ${transactionType} of ${trxAmount}৳ for ${targetStaff}`);
@@ -177,20 +180,41 @@ export default function StaffCommissionPage() {
                 cleanPhone = '88' + cleanPhone;
             }
 
-            // ট্রানজেকশনের ধরন অনুযায়ী মেসেজ ঠিক করা
             let typeBangla = "";
             if (transactionType === 'ADVANCE') typeBangla = "অ্যাডভান্স (Advance)";
             else if (transactionType === 'COMMISSION') typeBangla = "কমিশন পেমেন্ট (Commission Payout)";
             else if (transactionType === 'ADJUSTMENT') typeBangla = "অ্যাডজাস্টমেন্ট (Adjustment)";
 
-            const messageBody = `💳 *অ্যাকাউন্ট আপডেট*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${parseFloat(trxAmount).toLocaleString()} ৳\n📝 বিস্তারিত: ${finalNote}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+            // 🎯 নতুন ট্রানজেকশনের পর বর্তমান ব্যালেন্স (ডিউ) ক্যালকুলেট করা হচ্ছে
+            const staffSummaryData = staffSummary.find(s => s.name === targetStaff);
+            let currentNetPayable = staffSummaryData ? staffSummaryData.netPayable : 0;
+            let amountVal = parseFloat(trxAmount);
+
+            let newNetPayable = currentNetPayable;
+            if (trxType === 'ADVANCE') newNetPayable -= amountVal;
+            else if (trxType === 'COMMISSION') newNetPayable -= amountVal;
+            else if (trxType === 'ADJUSTMENT') newNetPayable += amountVal; // Adjustment করলে ডিউ কমে যায়
+
+            // ডিউ টেক্সট ফরম্যাটিং
+            let dueText = "";
+            if (newNetPayable < 0) {
+                dueText = `স্টাফের ডিউ: ${Math.abs(newNetPayable).toLocaleString()} ৳`;
+            } else if (newNetPayable > 0) {
+                dueText = `কোম্পানির ডিউ (স্টাফ পাবে): ${newNetPayable.toLocaleString()} ৳`;
+            } else {
+                dueText = `0 ৳`;
+            }
+
+            // 🎯 আপনার দেওয়া হুবহু মেসেজ টেমপ্লেট
+            const messageBody = `💳 *অ্যাকাউন্ট আপডেট*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n📊 মোট ডিউ এর পরিমাণ: ${dueText}\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
             await fetch('/api/send-whatsapp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     phone: cleanPhone,
-                    message: messageBody
+                    message: messageBody,
+                    target: 'staff'
                 })
             });
         }
@@ -215,7 +239,12 @@ export default function StaffCommissionPage() {
       }
       const locked = commissions.filter(c => c.status === 'LOCKED').reduce((sum, c) => sum + parseFloat(c.amount), 0);
       const unlocked = commissions.filter(c => c.status === 'UNLOCKED').reduce((sum, c) => sum + parseFloat(c.amount), 0);
-      const advances = transactions.filter(t => t.type === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      
+      // 🎯 Adjustment মাইনাস করে Advance ক্যালকুলেট
+      const rawAdvances = transactions.filter(t => t.type === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const adjustments = transactions.filter(t => t.type === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const advances = rawAdvances - adjustments;
+
       const payments = transactions.filter(t => t.type === 'PAYMENT' || t.type === 'COMMISSION').reduce((sum, t) => sum + parseFloat(t.amount), 0);
       const netBalance = unlocked - (advances + payments);
       return { locked, unlocked, advances, payments, netBalance };
@@ -379,7 +408,6 @@ export default function StaffCommissionPage() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* ---------------- COMMISSION LIST ---------------- */}
-                    {/* order-2 lg:order-1 দেওয়া হয়েছে যাতে মোবাইলে নিচে এবং ডেক্সটপে বামে থাকে */}
                     <div className="lg:col-span-2 space-y-4 order-2 lg:order-1">
                          <div className="flex items-center justify-between">
                             <h3 className="font-black text-gray-700 uppercase">Commission History</h3>
@@ -463,7 +491,6 @@ export default function StaffCommissionPage() {
                     </div>
 
                     {/* ---------------- TRANSACTION HISTORY ---------------- */}
-                    {/* order-1 lg:order-2 দেওয়া হয়েছে যাতে মোবাইলে উপরে এবং ডেক্সটপে ডানে থাকে */}
                     <div className="space-y-4 order-1 lg:order-2">
                         <h3 className="font-black text-gray-700 uppercase">Advance & Payments</h3>
                         
@@ -486,8 +513,7 @@ export default function StaffCommissionPage() {
                                                 <tr key={i} className="hover:bg-gray-50 transition">
                                                     <td className="px-4 py-3 text-[10px] font-bold text-gray-500 whitespace-nowrap flex items-center gap-1"><Calendar size={12}/> {t.date}</td>
                                                     <td className="px-4 py-3">
-                                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded inline-block mb-1 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-600'}`}>{t.type}</span>
-                                                        {/* ডেক্সটপেও ফুল টেক্সট দেখানোর জন্য truncate সরিয়ে whitespace-normal দেওয়া হয়েছে */}
+                                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded inline-block mb-1 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-500' : t.type === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600'}`}>{t.type}</span>
                                                         <p className="text-[10px] text-gray-500 max-w-xs whitespace-normal break-words" title={t.note || "No details"}>{t.note || "No details"}</p>
                                                     </td>
                                                     <td className="px-4 py-3 text-right font-bold text-gray-800">{t.amount} ৳</td>
@@ -505,9 +531,8 @@ export default function StaffCommissionPage() {
                                  transactions.map((t, i) => (
                                      <div key={i} className="flex justify-between items-start p-4 bg-white rounded-2xl border border-gray-100 shadow-sm relative">
                                          <div className="pr-2 flex-1">
-                                             <p className={`text-[10px] font-black uppercase inline-block px-1.5 py-0.5 rounded mb-1 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-600'}`}>{t.type}</p>
+                                             <p className={`text-[10px] font-black uppercase inline-block px-1.5 py-0.5 rounded mb-1 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-500' : t.type === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600'}`}>{t.type}</p>
                                              <p className="text-[10px] font-bold text-gray-400 flex items-center gap-1"><Calendar size={10}/> {t.date}</p>
-                                             {/* মোবাইলে line-clamp-2 সরিয়ে ফুল টেক্সট দেখানোর ব্যবস্থা করা হয়েছে */}
                                              <p className="text-[11px] text-gray-600 mt-2 leading-snug break-words">"{t.note || "No details"}"</p>
                                          </div>
                                          <span className="font-bold text-gray-800 text-sm whitespace-nowrap mt-1">{t.amount} ৳</span>
@@ -544,17 +569,17 @@ export default function StaffCommissionPage() {
                       
                       <div className="grid grid-cols-3 gap-2">
                         <button 
-                            onClick={() => setTrxType("ADVANCE")} 
+                            onClick={() => {setTrxType("ADVANCE"); setTrxAmount("");}} 
                             className={`py-3 text-[10px] font-black rounded-xl border ${trxType==='ADVANCE'?'bg-red-500 text-white':'bg-white'}`}>
                             ADVANCE
                         </button>
                         <button 
-                            onClick={() => {setTrxType("COMMISSION"); if(targetStaff) fetchPayableCommissions(targetStaff);}} 
+                            onClick={() => {setTrxType("COMMISSION"); setTrxAmount(""); if(targetStaff) fetchPayableCommissions(targetStaff);}} 
                             className={`py-3 text-[10px] font-black rounded-xl border ${trxType==='COMMISSION'?'bg-green-600 text-white':'bg-white'}`}>
                             PAY CASH
                         </button>
                         <button 
-                            onClick={() => {setTrxType("ADJUSTMENT"); if(targetStaff) fetchPayableCommissions(targetStaff);}} 
+                            onClick={() => {setTrxType("ADJUSTMENT"); setTrxAmount("");}} 
                             className={`py-3 text-[10px] font-black rounded-xl border ${trxType==='ADJUSTMENT'?'bg-blue-600 text-white':'bg-white'}`}>
                             ADJUST
                         </button>
