@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase"; 
 import { Search, Plus, Save, X, Loader2, UploadCloud, Eye, Paperclip, FileType, User, Printer, CheckCircle } from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
 
 // --- Types Definition ---
 interface AfterKSAItem {
@@ -13,9 +14,9 @@ interface AfterKSAItem {
   passport_no: string;
   staff_name: string;
   issue_by: string;     // Auto Date & Time
-  work_by: string;      // UI: Trade (Mapped to prevent DB error)
+  work_by: string;      // UI: Trade 
   money_back: string;   // UI: Amount
-  iqama_no: string;     // UI: Settlement By (Mapped to prevent DB error)
+  iqama_no: string;     // UI: Settlement By 
   work_update: string;  // UI: Remarks / Comments
   doc_url: string; 
   created_at: string;
@@ -33,50 +34,50 @@ export default function MoneyReturnPage() {
       return new Date(utc + (3600000 * 6));
   };
 
-  const [currentUser, setCurrentUser] = useState<any>(null); 
+  const[currentUser, setCurrentUser] = useState<any>(null); 
   const [dataList, setDataList] = useState<AfterKSAItem[]>([]);
   const[loading, setLoading] = useState(true);
   const[page, setPage] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
+  const[totalCount, setTotalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // KPI States (2 Cards: Total & Last 30 Days)
   const[kpiData, setKpiData] = useState({
       totalAmount: 0, totalPersons: 0, last30Amount: 0, last30Persons: 0
   });
 
   const[isAddModalOpen, setIsAddModalOpen] = useState(false);
   const[isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [addTab, setAddTab] = useState<"search" | "manual">("search");
+  const[addTab, setAddTab] = useState<"search" | "manual">("search");
   
-  const [importSearch, setImportSearch] = useState("");
+  const[importSearch, setImportSearch] = useState("");
   const[importResult, setImportResult] = useState<any>(null);
   const[importLoading, setImportLoading] = useState(false);
 
-  const [manualData, setManualData] = useState({ name: "", passport_no: "" });
-  const [manualLoading, setManualLoading] = useState(false);
+  const[manualData, setManualData] = useState({ name: "", passport_no: "" });
+  const[manualLoading, setManualLoading] = useState(false);
 
   const[editingId, setEditingId] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<keyof AfterKSAItem | "">("");
   const [editValue, setEditValue] = useState(""); 
   const[fieldLabel, setFieldLabel] = useState("");
   const [fieldType, setFieldType] = useState<any>("text");
-  const [fieldOptions, setFieldOptions] = useState<string[]>([]);
+  const[fieldOptions, setFieldOptions] = useState<string[]>([]);
   
   const[uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const[previewUrl, setPreviewUrl] = useState<string | null>(null);
   const[printItem, setPrintItem] = useState<AfterKSAItem | null>(null);
 
-  // === Access & Permission Logic ===
-  // শুধুমাত্র এই ইউজারগুলো এবং এডমিন এডিট/অ্যাড করতে পারবে
-  const allowedUsers = ["Raju", "Naz25", "Shahin"];
-  const hasEditAccess = currentUser?.role === "Admin" || allowedUsers.includes(currentUser?.username);
+  // 🎯 === Access & Permission Logic ===
+  const isAdmin = currentUser?.role === "Admin";
+  const isNaz25 = currentUser?.username === "Naz25";
+  
+  const canAdd = isAdmin || isNaz25; // Admin & Naz25 can add
+  const canEdit = isAdmin; // Only Admin can edit
 
-  // Safe Column Mapping
   const columns =[
-    { key: "work_by", label: "Trade", type: "select", options: ["FOOD DELIVERY BIKE", "FOOD DELIVERY CAR", "OTHER WORKS"] },
+    { key: "work_by", label: "Trade", type: "select", options:["FOOD DELIVERY BIKE", "FOOD DELIVERY CAR", "OTHER WORKS"] },
     { key: "money_back", label: "Amount (BDT)", type: "number" },
     { key: "iqama_no", label: "Settlement By", type: "text", icon: User }, 
     { key: "work_update", label: "Remarks / Comments", type: "text" }, 
@@ -139,47 +140,49 @@ export default function MoneyReturnPage() {
       }
   },[printItem]);
 
-  // --- Add/Import Logic ---
   const handleSearchPassport = async () => {
     if (!importSearch) return;
     setImportLoading(true); setImportResult(null);
     const { data } = await supabase.from('passport_list').select('id, name, passport_no, staff').ilike('passport_no', `%${importSearch}%`).maybeSingle();
-    if (data) setImportResult(data); else alert("Passport not found!");
+    if (data) setImportResult(data); else toast.error("Passport not found!");
     setImportLoading(false);
   };
 
   const handleAddToKsaList = async () => {
     if (!importResult) return;
     const { data: existing } = await supabase.from('after_ksa_list').select('id').ilike('passport_no', importResult.passport_no).maybeSingle();
-    if (existing) return alert("Passport is already in the list!");
+    if (existing) return toast.error("Passport is already in the list!");
 
     const { error } = await supabase.from('after_ksa_list').insert({
         passport_id: importResult.id, name: importResult.name, passport_no: importResult.passport_no,
         staff_name: importResult.staff || 'N/A', issue_by: '', iqama_no: '', work_update: '', work_by: '', money_back: '', doc_url: ''
     });
-    if (!error) { setIsAddModalOpen(false); setImportResult(null); fetchData(); fetchKPIs(); } else alert(error.message);
+    if (!error) { setIsAddModalOpen(false); setImportResult(null); fetchData(); fetchKPIs(); toast.success("Added successfully!"); } else toast.error(error.message);
   };
 
   const handleManualAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     setManualLoading(true);
     const { data: existing } = await supabase.from('after_ksa_list').select('id').ilike('passport_no', manualData.passport_no.trim()).maybeSingle();
-    if (existing) { alert("Passport is already in the list!"); setManualLoading(false); return; }
+    if (existing) { toast.error("Passport is already in the list!"); setManualLoading(false); return; }
 
     const { error } = await supabase.from('after_ksa_list').insert({
         passport_id: null, name: manualData.name.toUpperCase(), passport_no: manualData.passport_no.toUpperCase().trim(),
         staff_name: currentUser?.name || "Admin", issue_by: '', iqama_no: '', work_update: '', work_by: '', money_back: '', doc_url: ''
     });
-    if (!error) { setIsAddModalOpen(false); setManualData({ name: "", passport_no: "" }); fetchData(); fetchKPIs(); } else alert(error.message);
+    if (!error) { setIsAddModalOpen(false); setManualData({ name: "", passport_no: "" }); fetchData(); fetchKPIs(); toast.success("Added successfully!"); } else toast.error(error.message);
     setManualLoading(false);
   };
 
   const openEditModal = (item: AfterKSAItem, col: any) => {
-    if (!hasEditAccess) return;
+    if (!canEdit) {
+        toast.error("You don't have permission to edit.");
+        return;
+    }
     
-    // === Security: Amount cannot be edited once it has a value ===
+    // Security: Amount cannot be edited once it has a value
     if (col.key === 'money_back' && item.money_back && parseFloat(item.money_back.replace(/,/g, '')) > 0) {
-        alert("Amount (BDT) cannot be changed once it is set.");
+        toast.error("Amount (BDT) cannot be changed once it is set.");
         return;
     }
 
@@ -193,9 +196,9 @@ export default function MoneyReturnPage() {
     if (e) e.preventDefault();
     if (!editingId || !editingField) return;
     
-    let updatePayload: any = { [editingField]: editValue };
+    let updatePayload: any = {[editingField]: editValue };
 
-    // === AUTO DATE & TIME LOGIC ===
+    // AUTO DATE & TIME LOGIC
     if (editingField === 'money_back' || editingField === 'iqama_no') {
         const bdDate = getBDTime();
         const formattedDate = `${bdDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} at ${bdDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
@@ -208,21 +211,24 @@ export default function MoneyReturnPage() {
     
     await supabase.from('after_ksa_list').update(updatePayload).eq('id', editingId);
     fetchKPIs();
+    toast.success("Updated successfully!");
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!event.target.files || event.target.files.length === 0 || !editingId) return;
     setUploading(true);
-    const files = Array.from(event.target.files).slice(0, 3); 
+    
+    const files = Array.from(event.target.files).slice(0, 4); 
     let currentUrls: string[] =[];
     
     const currentItem = dataList.find(i => i.id === editingId);
     if (currentItem?.doc_url) {
-        try { currentUrls = JSON.parse(currentItem.doc_url); } catch { currentUrls = [currentItem.doc_url]; }
+        try { currentUrls = JSON.parse(currentItem.doc_url); } catch { currentUrls =[currentItem.doc_url]; }
     }
 
     for (const file of files) {
-        const fileName = `${editingId}_${Date.now()}_${file.name}`;
+        const cleanName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '');
+        const fileName = `${editingId}_${Date.now()}_${cleanName}`;
         const { error: uploadError } = await supabase.storage.from('passport_docs').upload(`post_ksa/${fileName}`, file);
         if (!uploadError) {
             const { data: { publicUrl } } = supabase.storage.from('passport_docs').getPublicUrl(`post_ksa/${fileName}`);
@@ -235,8 +241,12 @@ export default function MoneyReturnPage() {
 
     if (!dbError) {
         const updatedList = dataList.map(item => item.id === editingId ? { ...item, doc_url: finalJson } : item);
-        setDataList(updatedList); setIsEditModalOpen(false);
-    } 
+        setDataList(updatedList); 
+        setIsEditModalOpen(false);
+        toast.success("Files uploaded successfully!");
+    } else {
+        toast.error("Failed to update database.");
+    }
     setUploading(false);
   };
 
@@ -244,8 +254,8 @@ export default function MoneyReturnPage() {
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-[#F8FAFC] pb-20 font-sans text-slate-800">
+      <Toaster position="top-center" />
       
-      {/* ================= SCREEN VIEW (HIDDEN ON PRINT) ================= */}
       <div className="print:hidden">
           
           {/* Header */}
@@ -262,7 +272,8 @@ export default function MoneyReturnPage() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                   <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search Passport/Name..." className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500 font-medium" />
                 </div>
-                {hasEditAccess && (
+                {/* 🎯 Access Control for Add Button */}
+                {canAdd && (
                     <button onClick={() => { setIsAddModalOpen(true); setAddTab("search"); setImportResult(null); }} className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition active:scale-95 whitespace-nowrap">
                     <Plus size={18} /> <span>Add Client</span>
                     </button>
@@ -271,7 +282,7 @@ export default function MoneyReturnPage() {
             </div>
           </div>
 
-          {/* KPI Cards Section (2 Cards) */}
+          {/* KPI Cards */}
           <div className="max-w-[1400px] mx-auto w-full px-4 mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 rounded-3xl shadow-lg text-white relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -mr-10 -mt-10"></div>
@@ -291,7 +302,6 @@ export default function MoneyReturnPage() {
               </div>
           </div>
 
-          {/* Main Content Area */}
           <div className="max-w-[1400px] mx-auto w-full px-4">
             {loading ? (
                <div className="flex flex-col items-center justify-center h-64 text-slate-400"><Loader2 className="animate-spin mb-2" size={32} /></div>
@@ -328,7 +338,6 @@ export default function MoneyReturnPage() {
                               </div>
                             </td>
                             
-                            {/* Status & Date Column */}
                             <td className="px-5 py-4 text-center">
                                 <div className="flex flex-col items-center gap-1.5">
                                     <span className={`px-3 py-1 text-[9px] font-black rounded-full uppercase tracking-wider ${isRefunded ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-600 border border-red-100'}`}>
@@ -338,7 +347,6 @@ export default function MoneyReturnPage() {
                                 </div>
                             </td>
 
-                            {/* Dynamic Columns */}
                             {columns.map((col) => {
                                const val = item[col.key as keyof AfterKSAItem] as string;
                                let btnClass = "bg-white text-slate-600 border-slate-200 hover:border-emerald-400";
@@ -346,10 +354,10 @@ export default function MoneyReturnPage() {
                                if (col.key === 'money_back') btnClass = val ? "bg-emerald-50 border-emerald-200 text-emerald-700 font-black text-base" : "bg-white";
                                if (col.key === 'doc_url') btnClass = val ? "bg-blue-50 border-blue-200" : "bg-slate-50 border-dashed border-slate-300";
 
-                               // Lock logic for the amount cell
-                               let canEditCell = hasEditAccess;
+                               // 🎯 Access Control logic for editing cells
+                               let canEditCell = canEdit;
                                if (col.key === 'money_back' && val && parseFloat(val.replace(/,/g, '')) > 0) {
-                                   canEditCell = false; // Lock editing if Amount is already set
+                                   canEditCell = false; 
                                }
 
                                if (col.key === 'doc_url') {
@@ -365,7 +373,8 @@ export default function MoneyReturnPage() {
                                                       </button>
                                                   ))
                                               ) : <span className="text-gray-400 mb-1"><UploadCloud size={18}/></span>}
-                                              {hasEditAccess && (
+                                              {/* 🎯 Access Control for File Upload */}
+                                              {canEdit && (
                                                   <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openEditModal(item, col); }} className="text-[10px] text-slate-500 hover:text-blue-600 mt-1 underline">
                                                       {urls.length > 0 ? "+ Add/Edit" : "Upload File"}
                                                   </button>
@@ -390,7 +399,6 @@ export default function MoneyReturnPage() {
                                );
                             })}
                             
-                            {/* Action / Print Column */}
                             <td className="px-5 py-4 text-center">
                                 <button 
                                     onClick={() => setPrintItem(item)}
@@ -409,7 +417,7 @@ export default function MoneyReturnPage() {
                   </div>
                 </div>
 
-                {/* MOBILE CARD VIEW (Responsive) */}
+                {/* MOBILE CARD VIEW */}
                 <div className="md:hidden flex flex-col gap-4 mt-2">
                     {dataList.map((item) => {
                         const amt = parseFloat(item.money_back?.replace(/,/g, '') || "0");
@@ -437,11 +445,9 @@ export default function MoneyReturnPage() {
                                     if (col.key === 'money_back') btnClass = val ? "bg-emerald-50 border-emerald-200 text-emerald-700 font-black text-sm" : "bg-slate-50";
                                     if (col.key === 'doc_url') btnClass = val ? "bg-blue-50 border-blue-200" : "bg-slate-50 border-dashed border-slate-300";
 
-                                    // Lock logic for the amount cell
-                                    let canEditCell = hasEditAccess;
-                                    if (col.key === 'money_back' && val && parseFloat(val.replace(/,/g, '')) > 0) {
-                                        canEditCell = false;
-                                    }
+                                    // 🎯 Access Control Logic for Mobile
+                                    let canEditCell = canEdit;
+                                    if (col.key === 'money_back' && val && parseFloat(val.replace(/,/g, '')) > 0) canEditCell = false;
 
                                     if (col.key === 'doc_url') {
                                         let urls =[];
@@ -457,7 +463,8 @@ export default function MoneyReturnPage() {
                                                             </button>
                                                         ))
                                                     ) : <span className="text-gray-400 flex justify-center"><UploadCloud size={16}/></span>}
-                                                    {hasEditAccess && (
+                                                    {/* 🎯 Access Control */}
+                                                    {canEdit && (
                                                         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openEditModal(item, col); }} className="text-[9px] text-slate-500 hover:text-blue-600 mt-1 underline">
                                                             {urls.length > 0 ? "Add/Edit" : "Upload"}
                                                         </button>
@@ -496,7 +503,6 @@ export default function MoneyReturnPage() {
                     )})}
                 </div>
 
-                {/* Pagination */}
                 <div className="flex justify-between items-center mt-6">
                     <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="bg-white border border-slate-300 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm disabled:opacity-50">Previous</button>
                     <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Page {page + 1}</span>
@@ -525,6 +531,31 @@ export default function MoneyReturnPage() {
                         ))}
                         <button onClick={(e) => handleSaveUpdate(e)} className="w-full mt-6 bg-slate-800 text-white py-3.5 rounded-xl font-bold text-sm uppercase tracking-widest active:scale-95 transition-transform flex items-center justify-center gap-2 shadow-lg"><Save size={18} /> Save Update</button>
                     </div>
+                  ) : fieldType === 'file' ? (
+                    <div className="space-y-4">
+                        <div className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 transition-colors rounded-2xl p-8 bg-white relative">
+                            {uploading ? (
+                                <div className="flex flex-col items-center gap-3 text-slate-500">
+                                    <Loader2 className="animate-spin text-emerald-500" size={32} />
+                                    <span className="text-sm font-bold animate-pulse">Uploading files... please wait</span>
+                                </div>
+                            ) : (
+                                <>
+                                    <UploadCloud size={40} className="text-slate-400 mb-3" />
+                                    <p className="text-sm font-bold text-slate-600 mb-1">Select PDF or Images</p>
+                                    <p className="text-[10px] text-slate-400 mb-4 text-center">You can select up to 4 files at once.</p>
+                                    <input 
+                                        type="file" 
+                                        multiple 
+                                        accept="image/jpeg, image/png, image/jpg, application/pdf" 
+                                        onChange={handleFileUpload} 
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    />
+                                    <button className="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-lg text-xs font-bold pointer-events-none">Browse Files</button>
+                                </>
+                            )}
+                        </div>
+                    </div>
                   ) : (
                     <>
                      <input type={fieldType === 'number' ? "number" : "text"} placeholder={`Enter ${fieldLabel}`} value={editValue} onChange={(e) => setEditValue(e.target.value)} className="w-full p-4 text-lg font-bold border border-slate-300 rounded-xl focus:border-emerald-500 outline-none text-center bg-white shadow-sm" autoFocus />
@@ -537,7 +568,7 @@ export default function MoneyReturnPage() {
           )}
 
           {/* ADD / IMPORT MODAL */}
-          {isAddModalOpen && hasEditAccess && (
+          {isAddModalOpen && canAdd && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
               <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
                  <div className="px-6 py-5 border-b flex justify-between items-center bg-slate-50">
@@ -571,27 +602,35 @@ export default function MoneyReturnPage() {
               </div>
             </div>
           )}
+
+          {/* PREVIEW MODAL */}
+          {previewUrl && (
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" onClick={() => setPreviewUrl(null)}>
+                <div className="relative w-full max-w-4xl h-[85vh] flex items-center justify-center flex-col" onClick={e => e.stopPropagation()}>
+                    <button onClick={() => setPreviewUrl(null)} className="absolute -top-10 right-0 text-white hover:text-red-500 font-bold flex items-center gap-2 transition">
+                        <X size={24}/> Close Preview
+                    </button>
+                    {previewUrl.toLowerCase().includes('.pdf') ? (
+                        <iframe src={previewUrl} className="w-full h-full rounded-2xl bg-white shadow-2xl" />
+                    ) : (
+                        <img src={previewUrl} alt="Document Preview" className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl" />
+                    )}
+                </div>
+            </div>
+          )}
       </div>
 
       {/* ================= BEAUTIFUL PRINT VIEW VOUCHER ================= */}
       <div className="hidden print:flex justify-center items-center bg-white w-full min-h-screen">
           <div className="w-[800px] border-[10px] border-double border-indigo-50 rounded-3xl overflow-hidden relative shadow-2xl">
-              
-              {/* Background Watermark */}
               <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-slate-100 font-black text-9xl uppercase -rotate-45 pointer-events-none whitespace-nowrap z-0 opacity-40">
                   REFUNDED
               </div>
-
-              {/* Colorful Header */}
               <div className="bg-gradient-to-r from-indigo-700 via-blue-600 to-indigo-700 text-white p-10 text-center relative z-10">
                   <h1 className="text-4xl font-black tracking-widest uppercase drop-shadow-md">Al Islah International</h1>
                   <p className="text-indigo-100 tracking-widest mt-2 font-bold text-sm bg-black/20 inline-block px-4 py-1 rounded-full">OFFICIAL REFUND VOUCHER</p>
               </div>
-
-              {/* Content Area */}
               <div className="p-12 relative z-10 bg-white/90">
-                  
-                  {/* Voucher Meta */}
                   <div className="flex justify-between items-end border-b-2 border-slate-200 pb-6 mb-8">
                       <div>
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Voucher Number</p>
@@ -602,8 +641,6 @@ export default function MoneyReturnPage() {
                           <p className="text-sm font-bold text-slate-800 bg-slate-100 px-3 py-1 rounded-md">{printItem?.issue_by || getBDTime().toLocaleDateString()}</p>
                       </div>
                   </div>
-
-                  {/* Client Info Grid */}
                   <div className="grid grid-cols-2 gap-y-8 mb-10">
                       <div>
                           <span className="font-bold text-slate-400 uppercase text-[10px] tracking-widest block mb-1">Client Name</span>
@@ -626,14 +663,10 @@ export default function MoneyReturnPage() {
                           <span className="font-medium text-slate-700 italic">{printItem?.work_update || "No additional remarks added for this transaction."}</span>
                       </div>
                   </div>
-
-                  {/* Big Amount Box */}
                   <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-8 text-center mb-16 shadow-inner">
                       <p className="text-[11px] font-black text-emerald-600 uppercase tracking-widest mb-2">Total Amount Refunded</p>
                       <h2 className="text-5xl font-black text-emerald-700 drop-shadow-sm">{Number(printItem?.money_back?.replace(/,/g, '') || 0).toLocaleString()} <span className="text-2xl text-emerald-600/70">BDT</span></h2>
                   </div>
-
-                  {/* Signatures */}
                   <div className="flex justify-between items-end pt-10 px-4">
                       <div className="text-center w-56">
                           <div className="border-t-2 border-slate-300 pt-3 font-black text-xs uppercase tracking-widest text-slate-600">Client Signature</div>
@@ -647,7 +680,6 @@ export default function MoneyReturnPage() {
               </div>
           </div>
       </div>
-
     </div>
   );
 }

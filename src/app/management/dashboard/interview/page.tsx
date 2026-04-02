@@ -8,13 +8,9 @@ import { generateListPDF, generateSinglePDF } from "@/utils/pdfGenerator";
 
 const ITEMS_PER_PAGE = 10;
 
-const getTwoDaysLater = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+// 🎯 ডিফল্ট ডেট ফিক্সড করে 09 April 2026 করে দেওয়া হয়েছে
+const getDefaultDate = () => {
+    return "2026-04-09";
 };
 
 export default function InterviewPage() {
@@ -24,7 +20,7 @@ export default function InterviewPage() {
   const [workCategories, setWorkCategories] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState(""); 
+  const[searchTerm, setSearchTerm] = useState(""); 
   const[staffPhoneMap, setStaffPhoneMap] = useState<Record<string, string>>({});
   
   const [page, setPage] = useState(0); 
@@ -39,7 +35,7 @@ export default function InterviewPage() {
   const[availableJobs, setAvailableJobs] = useState<any[]>([]);
   const[selectedJobRate, setSelectedJobRate] = useState("");
   
-  const [appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
+  const [appointmentDate, setAppointmentDate] = useState(getDefaultDate());
   const fixedTime = "10:00 AM"; 
 
   // === ইনস্ট্যান্ট হোয়াটসঅ্যাপ মেসেজ ফাংশন ===
@@ -102,7 +98,6 @@ export default function InterviewPage() {
     if (!error && iData) {
         setInterviews(iData);
         setTotalCount(count || 0); 
-        // 🚀 রিমাইন্ডার এখন Vercel Cron Job হ্যান্ডেল করবে
     }
 
     const { data: cData } = await supabase.from('work_categories').select('*');
@@ -123,7 +118,7 @@ export default function InterviewPage() {
   },[fetchData]); 
 
   useEffect(() => {
-    setAppointmentDate(getTwoDaysLater());
+    setAppointmentDate(getDefaultDate());
     setSelectedJob("Food Delivery Car");
   },[]);
 
@@ -150,7 +145,6 @@ export default function InterviewPage() {
     const staffPhone = staffPhoneMap[staffName] || "01964716016";
     const passportNo = form.passport.value;
 
-    // === নতুন যুক্ত করা অংশ: ডুপ্লিকেট পাসপোর্ট চেক ===
     const { data: existingPassport } = await supabase
       .from('interview_list')
       .select('passport')
@@ -159,9 +153,8 @@ export default function InterviewPage() {
 
     if (existingPassport) {
       alert("দুঃখিত! এই পাসপোর্ট নাম্বার দিয়ে ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট নেওয়া হয়েছে।");
-      return; // এখানেই থেমে যাবে, আর ইনসার্ট হবে না
+      return; 
     }
-    // ===============================================
 
     const newData = {
       name: form.name.value, mobile: form.mobile.value, passport: passportNo,
@@ -175,7 +168,6 @@ export default function InterviewPage() {
         await logActivity('ADD', 'Interview', `Booked new interview for ${newData.name} (Passport: ${newData.passport}) to ${newData.country}`);
         setFormData(data[0]); 
         
-        // 🚀 ইনস্ট্যান্ট কনফার্মেশন মেসেজ
         const confirmMsg = `🎉 *ইন্টারভিউ কনফার্মেশন!*\n\nহ্যালো *${newData.name}*,\n*AL ISLAH INTERNATIONAL (RL-1628)*-এ আপনার ইন্টারভিউ অ্যাপয়েন্টমেন্ট সফলভাবে কনফার্ম করা হয়েছে। 🚀\n\n📌 *গন্তব্য:* ${newData.country}\n💼 *জব ক্যাটাগরি:* ${newData.job}\n📅 *তারিখ:* ${newData.appointment_date}\n⏰ *সময়:* সকাল ১০টা\n\n🏢 *অফিসের ঠিকানা:* KA-09, Kuratoli, Khilkhet, Dhaka-1229.\n🗺️ *গুগল ম্যাপ:* https://maps.app.goo.gl/uFhpk9eBA45J6cnY7\n\n⚠️ *বিশেষ দ্রষ্টব্য:* ইন্টারভিউয়ের সময় অবশ্যই আপনার *মূল পাসপোর্ট (Original Passport)* সাথে নিয়ে আসবেন。\n\n📞 *বিস্তারিত জানতে যোগাযোগ করুন:*\nনাম: ${staffName}\nমোবাইল: ${staffPhone}\n\nধন্যবাদ!`;
         
         await sendWhatsAppMessage(newData.mobile, confirmMsg);
@@ -284,7 +276,8 @@ export default function InterviewPage() {
                             const hasFoodDelivery = jobs.some(j => j.trade === "Food Delivery Car");
                             setSelectedJob(hasFoodDelivery ? "Food Delivery Car" : (jobs.length > 0 ? jobs[0].trade : ""));
                             
-                            setAppointmentDate(getTwoDaysLater());
+                            // 🎯 ডিফল্ট ডেট সেট করা হচ্ছে এখানেও
+                            setAppointmentDate(getDefaultDate());
                         }} 
                         className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 text-xs whitespace-nowrap"
                     >
