@@ -1,17 +1,16 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import toast, { Toaster } from "react-hot-toast"; 
-
-const ITEMS_PER_PAGE = 20;
+import { Send, MessageSquare, Loader2 } from "lucide-react"; // Icons
 
 export default function MyLeadsPage() {
   const router = useRouter();
-  const [leads, setLeads] = useState<any[]>([]);
+  const[leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const[currentUser, setCurrentUser] = useState<any>(null);
   const[searchTerm, setSearchTerm] = useState(""); 
@@ -19,8 +18,18 @@ export default function MyLeadsPage() {
   const [page, setPage] = useState(0); 
   const[totalCount, setTotalCount] = useState(0);
 
-  const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const[escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
+  const[staffList, setStaffList] = useState<any[]>([]);
+
+  // 🎯 Marketing Campaign States (Admin Only)
+  const[isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const[campaignType, setCampaignType] = useState<"SMS" | "WHATSAPP">("SMS");
+  const[campaignMessage, setCampaignMessage] = useState("");
+  const[isSendingCampaign, setIsSendingCampaign] = useState(false);
+  const[campaignProgress, setCampaignProgress] = useState({ current: 0, total: 0 });
+
+  // 🚀 ডাইনামিক লিমিট: এডমিন হলে ৫০০, অন্যথায় ২০
+  const limit = currentUser?.role === "Admin" ? 500 : 20;
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -36,30 +45,22 @@ export default function MyLeadsPage() {
         setEscalatedLeads(missedLeads);
 
         const fetchStaffs = async () => {
-            const { data } = await supabase.from('staff_list').select('name, username');
+            const { data } = await supabase.from('staff_list').select('name, username, phone');
             if (data) setStaffList(data);
         };
         fetchStaffs();
     }
   }, [router]);
 
-  const cleanOldLeads = async () => {
-    const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
-    await supabase
-      .from('leads')
-      .delete()
-      .neq('status', 'Interested') 
-      .lt('created_at', seventyTwoHoursAgo); 
-  };
-
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     
-    await cleanOldLeads();
+    // 🎯 ডাইনামিক লিমিট ফেচিংয়ের জন্য
+    const fetchLimit = sessionUser.role === "Admin" ? 500 : 20;
 
-    const from = page * ITEMS_PER_PAGE;
-    const to = from + ITEMS_PER_PAGE - 1;
+    const from = page * fetchLimit;
+    const to = from + fetchLimit - 1;
 
     let query = supabase
       .from('leads')
@@ -97,11 +98,9 @@ export default function MyLeadsPage() {
     toast.success("স্ট্যাটাস আপডেট হয়েছে!");
   };
 
-  // 🔥 ফুললি অটোমেটেড Missed Lead Assign ও WhatsApp Notification
   const assignMissedLead = async (lead: any, staffUsername: string) => {
     if(!staffUsername) return;
     
-    // ১. ডাটাবেসে নতুন লিড হিসেবে ইনসার্ট করা
     const { error } = await supabase.from('leads').insert({
         name: lead.full_name,
         mobile: lead.phone_number,
@@ -112,37 +111,23 @@ export default function MyLeadsPage() {
     });
 
     if (!error) {
-        // লোকাল স্টোরেজ থেকে রিমুভ করা
         const updatedEscalated = escalatedLeads.filter(l => l.phone_number !== lead.phone_number);
         setEscalatedLeads(updatedEscalated);
         localStorage.setItem("escalatedLeads", JSON.stringify(updatedEscalated));
         
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
-        fetchLeads(); // মেইন টেবিল রিফ্রেশ
+        fetchLeads(); 
 
-        // ২. 🚀 অটোমেটিক WhatsApp নোটিফিকেশন পাঠানো (Backend API ব্যবহার করে)
         try {
-            const { data: staffData } = await supabase
-                .from('staff_list')
-                .select('phone, name')
-                .eq('username', staffUsername)
-                .single();
-
+            const staffData = staffList.find(s => s.username === staffUsername);
             if (staffData?.phone) {
                 let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
-                
-                // আপনার নতুন মেসেজ টেমপ্লেট
                 const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
 
-                // আপনার API-তে রিকোয়েস্ট পাঠানো হচ্ছে
                 await fetch('/api/send-whatsapp', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        phone: phone, 
-                        message: message, 
-                        target: 'customer' // 🎯 Customer Instance ট্রিগার করবে
-                    })
+                    body: JSON.stringify({ phone: phone, message: message, target: 'staff' }) 
                 });
             }
         } catch (err) {
@@ -206,6 +191,77 @@ export default function MyLeadsPage() {
       }
   };
 
+  // ==========================================
+  // 🚀 MARKETING CAMPAIGN LOGIC (Admin Only)
+  // ==========================================
+  const openCampaignModal = (type: "SMS" | "WHATSAPP") => {
+      if (leads.length === 0) {
+          toast.error("পাঠানোর মতো কোনো লিড নেই!");
+          return;
+      }
+      setCampaignType(type);
+      setIsCampaignModalOpen(true);
+  };
+
+  const handleSendCampaign = async () => {
+      if (!campaignMessage.trim()) {
+          toast.error("দয়া করে মেসেজ লিখুন!");
+          return;
+      }
+
+      setIsSendingCampaign(true);
+      setCampaignProgress({ current: 0, total: leads.length });
+      let successCount = 0;
+
+      for (let i = 0; i < leads.length; i++) {
+          const lead = leads[i];
+          const staff = staffList.find(s => s.username === lead.assigned_to);
+          const staffName = staff?.name || "আমাদের প্রতিনিধি";
+          const staffPhone = staff?.phone || "09647160160";
+
+          // 🎯 ডায়নামিক সিগনেচার যুক্ত করা হলো
+          const finalMessage = `${campaignMessage}\n\nবিস্তারিত জানতে যোগাযোগ করুন:\n👤 নাম: ${staffName}\n📞 মোবাইল: ${staffPhone}\n• AL ISLAH INT. (RL-1628)`;
+
+          if (campaignType === "WHATSAPP") {
+              try {
+                  await fetch('/api/send-whatsapp', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ 
+                          phone: lead.mobile, 
+                          message: finalMessage, 
+                          target: 'customer',           // 🎯 এটি 01901883400 ট্রিগার করবে
+                          isBulkCampaign: true          // 🎯 API কে জানিয়ে দেওয়া যে এটি বাল্ক মেসেজ
+                      })
+                  });
+                  successCount++;
+              } catch (err) { console.error("WA Error:", err); }
+              
+              // WhatsApp ব্যান এড়াতে প্রতি মেসেজের পর ২ সেকেন্ডের Delay
+              await new Promise(resolve => setTimeout(resolve, 2000));
+
+          } else if (campaignType === "SMS") {
+              try {
+                  await fetch('/api/send-sms', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ numbers: [lead.mobile], message: finalMessage })
+                  });
+                  successCount++;
+              } catch (err) { console.error("SMS Error:", err); }
+              // SMS এ হালকা Delay
+              await new Promise(resolve => setTimeout(resolve, 500));
+          }
+
+          setCampaignProgress({ current: i + 1, total: leads.length });
+      }
+
+      toast.success(`সফলভাবে ${successCount} টি লিডের কাছে ${campaignType} পাঠানো হয়েছে!`);
+      setIsSendingCampaign(false);
+      setIsCampaignModalOpen(false);
+      setCampaignMessage("");
+  };
+
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans relative">
       <Toaster position="top-center" />
@@ -228,7 +284,18 @@ export default function MyLeadsPage() {
                     className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
                 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                    {/* 🎯 Marketing Buttons (Admin Only) */}
+                    {currentUser?.role === "Admin" && (
+                        <>
+                            <button onClick={() => openCampaignModal("SMS")} className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition flex items-center gap-1.5">
+                                <MessageSquare size={16} /> Bulk SMS
+                            </button>
+                            <button onClick={() => openCampaignModal("WHATSAPP")} className="bg-[#25D366] hover:bg-[#128C7E] text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition flex items-center gap-1.5">
+                                <Send size={16} /> Bulk WA
+                            </button>
+                        </>
+                    )}
                     <button onClick={downloadPDF} className="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition">📄 PDF</button>
                     <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition">🔄 Refresh</button>
                 </div>
@@ -293,7 +360,7 @@ export default function MyLeadsPage() {
                     <tbody className="divide-y divide-gray-100">
                         {leads.map((item, index) => (
                             <tr key={item.id} className="hover:bg-blue-50/50 transition">
-                                <td className="px-6 py-4 text-gray-300 font-mono font-bold">{(page * ITEMS_PER_PAGE) + index + 1}</td>
+                                <td className="px-6 py-4 text-gray-300 font-mono font-bold">{(page * limit) + index + 1}</td>
                                 <td className="px-6 py-4">
                                     <div className="flex flex-col items-start gap-1">
                                         <span className="text-xs text-gray-500 font-semibold">{new Date(item.created_at).toLocaleDateString()}</span>
@@ -339,7 +406,7 @@ export default function MyLeadsPage() {
                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Page {page + 1}</span>
                     <div className="flex gap-2">
                         <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-gray-50">Prev</button>
-                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-blue-700">Next</button>
+                        <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-blue-700">Next</button>
                     </div>
                 </div>
             </div>
@@ -388,12 +455,63 @@ export default function MyLeadsPage() {
                 <div className="flex justify-between items-center px-2 py-4">
                     <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition">⬅️</button>
                     <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Page {page + 1}</span>
-                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition">➡️</button>
+                    <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition">➡️</button>
                 </div>
             </div>
           </>
         )}
       </div>
+
+      {/* 🎯 Marketing Campaign Modal (Admin Only) */}
+      {isCampaignModalOpen && currentUser?.role === "Admin" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 animate-in fade-in">
+            <div className="bg-white rounded-3xl w-full max-w-lg p-6 md:p-8 shadow-2xl">
+                <div className="flex justify-between items-center mb-6">
+                    <h3 className="font-black text-xl text-gray-800 flex items-center gap-2">
+                        {campaignType === "WHATSAPP" ? <span className="text-[#25D366]"><MessageSquare size={24}/></span> : <span className="text-purple-600"><Send size={24}/></span>}
+                        Bulk {campaignType} Campaign
+                    </h3>
+                    <button onClick={() => !isSendingCampaign && setIsCampaignModalOpen(false)} className="text-gray-400 hover:text-red-500 font-bold text-xl">✕</button>
+                </div>
+                
+                <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-5 text-sm text-blue-800 font-medium leading-relaxed">
+                    আপনি এখন <span className="font-black px-1.5 py-0.5 bg-blue-200 rounded">{leads.length} জন</span> কাস্টমারকে একসাথে মেসেজ পাঠাবেন। 
+                    <br/><br/>
+                    <span className="font-bold">💡 প্রো-টিপ:</span> বক্সে শুধু অফারের মূল কথাটি লিখুন। সিস্টেম নিজে থেকেই প্রতিটি মেসেজের নিচে <strong>"ওই লিড যার নামে অ্যাসাইন করা আছে, তার নাম ও নাম্বার"</strong> যুক্ত করে দিবে!
+                </div>
+
+                <div className="space-y-4">
+                    <div>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1.5 block">Marketing Message</label>
+                        <textarea 
+                            value={campaignMessage} 
+                            onChange={(e) => setCampaignMessage(e.target.value)}
+                            disabled={isSendingCampaign}
+                            placeholder="যেমন: ফ্রি ভিসায় সৌদি যাওয়ার দারুণ সুযোগ! বিস্তারিত জানতে আজই যোগাযোগ করুন..."
+                            rows={6}
+                            className="w-full border-2 p-4 rounded-xl text-sm font-medium outline-none focus:border-blue-500 bg-gray-50 hover:bg-white transition resize-none disabled:opacity-50"
+                        ></textarea>
+                    </div>
+
+                    {isSendingCampaign ? (
+                        <div className="bg-gray-100 rounded-2xl p-4 text-center border">
+                            <Loader2 className="animate-spin mx-auto text-blue-600 mb-2" size={28} />
+                            <p className="font-black text-lg text-gray-800">{campaignProgress.current} / {campaignProgress.total} Sent</p>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase mt-1">Please wait, anti-spam delay is active...</p>
+                        </div>
+                    ) : (
+                        <button 
+                            onClick={handleSendCampaign} 
+                            className={`w-full py-4 rounded-2xl font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all flex justify-center items-center gap-2 ${campaignType === 'WHATSAPP' ? 'bg-[#25D366] hover:bg-[#128C7E] text-white' : 'bg-purple-600 hover:bg-purple-700 text-white'}`}
+                        >
+                            Start Marketing Campaign
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+      )}
+
     </div>
   );
 }

@@ -11,9 +11,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Phone and message required' }, { status: 400 });
     }
 
-    // 🎯 ১০০% কনফার্মেশন ফিক্স: 
-    // মেসেজে যদি "Lead", "লিড" বা "New Lead" লেখা থাকে, তবে জোরপূর্বক কাস্টমার ইনস্ট্যান্স ব্যবহার করবে!
-    if (message.includes('New Lead') || message.includes('লিড') || message.includes('Lead Assigned')) {
+    // 🎯 Bulk Marketing অথবা Lead সংক্রান্ত মেসেজ হলে জোরপূর্বক 'customer' (01901883400) ব্যবহার করবে!
+    if (message.includes('New Lead') || message.includes('লিড') || message.includes('Lead Assigned') || body.isBulkCampaign) {
         target = 'customer';
     }
 
@@ -22,11 +21,11 @@ export async function POST(request: Request) {
 
     // 🚀 লজিক: টার্গেট অনুযায়ী আলাদা আলাদা নাম্বার (Instance) সিলেক্ট করবে
     if (target === 'customer') {
-        // কাস্টমার হলে 01901883400 এর একাউন্ট
+        // কাস্টমার বা বাল্ক মার্কেটিং হলে 01901883400 এর একাউন্ট
         instanceId = process.env.ULTRAMSG_CUSTOMER_INSTANCE_ID || '';
         token = process.env.ULTRAMSG_CUSTOMER_TOKEN || '';
     } else {
-        // স্টাফ হলে 01929441286 এর একাউন্ট
+        // স্টাফের সাধারণ মেসেজ হলে 01929441286 এর একাউন্ট
         instanceId = process.env.ULTRAMSG_STAFF_INSTANCE_ID || '';
         token = process.env.ULTRAMSG_STAFF_TOKEN || '';
     }
