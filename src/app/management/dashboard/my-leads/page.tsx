@@ -344,6 +344,7 @@ export default function MyLeadsPage() {
             </div>
         ) : (
           <>
+            {/* 🎯 FIXED DESKTOP TABLE VIEW */}
             <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
