@@ -152,7 +152,7 @@ export default function JobEligibility() {
               <div className="space-y-4">
                 <div>
                   <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                    ✅ কেন আপনি উপযুক্ত?
+                    ✅ কেন আপনি এটার উপযুক্ত?
                   </h4>
                   <p className="text-gray-600 text-sm mt-1 leading-relaxed bg-gray-50 p-3 rounded-lg border border-gray-100">
                     {result.reasoning}
