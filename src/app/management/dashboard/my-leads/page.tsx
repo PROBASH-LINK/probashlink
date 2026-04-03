@@ -220,7 +220,7 @@ export default function MyLeadsPage() {
           const staffPhone = staff?.phone || "09647160160";
 
           // 🎯 ডায়নামিক সিগনেচার যুক্ত করা হলো
-          const finalMessage = `${campaignMessage}\n\nবিস্তারিত জানতে যোগাযোগ করুন:\n👤 নাম: ${staffName}\n📞 মোবাইল: ${staffPhone}\n• AL ISLAH INT. (RL-1628)`;
+          const finalMessage = `${campaignMessage}\n\nবিস্তারিত জানতে:\n ${staffPhone}\n• আল ইসলাহ ইন্টারন্যাশনাল (RL-1628)`;
 
           if (campaignType === "WHATSAPP") {
               try {
