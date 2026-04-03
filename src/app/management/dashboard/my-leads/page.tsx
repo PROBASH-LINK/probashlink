@@ -230,8 +230,8 @@ export default function MyLeadsPage() {
                       body: JSON.stringify({ 
                           phone: lead.mobile, 
                           message: finalMessage, 
-                          target: 'customer',           // 🎯 এটি 01901883400 ট্রিগার করবে
-                          isBulkCampaign: true          // 🎯 API কে জানিয়ে দেওয়া যে এটি বাল্ক মেসেজ
+                          target: 'customer',           
+                          isBulkCampaign: true          
                       })
                   });
                   successCount++;
@@ -245,7 +245,7 @@ export default function MyLeadsPage() {
                   await fetch('/api/send-sms', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ numbers: [lead.mobile], message: finalMessage })
+                      body: JSON.stringify({ numbers:[lead.mobile], message: finalMessage })
                   });
                   successCount++;
               } catch (err) { console.error("SMS Error:", err); }
@@ -344,7 +344,7 @@ export default function MyLeadsPage() {
             </div>
         ) : (
           <>
-            {/* 🎯 FIXED DESKTOP TABLE VIEW */}
+            {/* 🎯 DESKTOP TABLE VIEW */}
             <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
@@ -355,7 +355,10 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4">City</th>
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
-                            <th className="px-6 py-4 text-center">Action</th>
+                            {/* 🎯 Action Button header is ONLY for Admin/HR */}
+                            {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                                <th className="px-6 py-4 text-center">Action</th>
+                            )}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -393,12 +396,15 @@ export default function MyLeadsPage() {
                                         <option value="Not Interested">NO</option>
                                     </select>
                                 </td>
-                                <td className="px-6 py-4 text-center">
-                                    <div className="flex justify-center gap-2">
-                                        <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 border border-blue-100 rounded-full hover:bg-blue-100 hover:scale-105 transition shadow-sm">📞</a>
-                                        <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 hover:scale-105 transition shadow-sm">💬</a>
-                                    </div>
-                                </td>
+                                {/* 🎯 Action Buttons are ONLY for Admin/HR */}
+                                {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                                    <td className="px-6 py-4 text-center">
+                                        <div className="flex justify-center gap-2">
+                                            <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 border border-blue-100 rounded-full hover:bg-blue-100 hover:scale-105 transition shadow-sm" title="Call Client">📞</a>
+                                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 hover:scale-105 transition shadow-sm" title="Message on WhatsApp">💬</a>
+                                        </div>
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>
@@ -446,10 +452,13 @@ export default function MyLeadsPage() {
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
                         
-                        <div className="grid grid-cols-2 gap-3">
-                            <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition">CALL</a>
-                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WHATSAPP</a>
-                        </div>
+                        {/* 🎯 Mobile Action Buttons (Admin Only) */}
+                        {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                            <div className="grid grid-cols-2 gap-3">
+                                <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition">CALL</a>
+                                <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WHATSAPP</a>
+                            </div>
+                        )}
                     </div>
                 ))}
                 

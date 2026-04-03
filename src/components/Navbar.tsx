@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/components/Navbar.tsx
 "use client";
 
 import Link from 'next/link';
@@ -9,13 +10,13 @@ import { supabase } from "@/lib/supabase";
 const Navbar = () => {
   // === স্টেটস ===
   const[isVisaOpen, setIsVisaOpen] = useState(false);
-  const [isAIOpen, setIsAIOpen] = useState(false); // AI Services মেগা মেনুর জন্য
+  const [isAIOpen, setIsAIOpen] = useState(false); 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileVisaOpen, setMobileVisaOpen] = useState(false);
-  const [mobileAIOpen, setMobileAIOpen] = useState(false); // মোবাইলে AI মেনুর জন্য
+  const[mobileVisaOpen, setMobileVisaOpen] = useState(false);
+  const[mobileAIOpen, setMobileAIOpen] = useState(false); 
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[isScrolled, setIsScrolled] = useState(false);
-  const [staffPhones, setStaffPhones] = useState<string[]>([]);
+  const[staffPhones, setStaffPhones] = useState<string[]>([]);
   const pathname = usePathname();
 
   // === স্ক্রল ডিটেকশন ===
@@ -27,22 +28,21 @@ const Navbar = () => {
 
   // === ইউজার এবং স্টাফ নাম্বার লোড ===
   useEffect(() => {
-    // লগআউট করার কোনো অপশন নেই, তাই একবার লগইন করলে ডাটা লোকাল স্টোরেজেই থেকে যাবে
     const storedUser = localStorage.getItem("currentUser");
     if (storedUser) setCurrentUser(JSON.parse(storedUser));
 
+    // 🎯 ডাটাবেস থেকে শুধু স্টাফদের নাম্বার ফেচ করা (Admin বাদে)
     const fetchStaffPhones = async () => {
         const { data } = await supabase
             .from('staff_list')
-            .select('phone')
+            .select('phone, role')
             .not('phone', 'is', null)
-            .neq('phone', ''); 
+            .neq('phone', '')
+            .neq('role', 'Admin'); // Admin এর নাম্বার বাদ
 
         if (data && data.length > 0) {
             const phones = data.map(item => item.phone);
             setStaffPhones(phones);
-        } else {
-            setStaffPhones(["01964716016", "01700000000"]); 
         }
     };
     fetchStaffPhones();
@@ -55,15 +55,22 @@ const Navbar = () => {
     setIsAIOpen(false);
   }, [pathname]);
 
-  // === র‍্যান্ডম কল ফাংশন ===
+  // 🎯 র‍্যান্ডম কল ফাংশন (ডাটাবেস থেকে পাওয়া নাম্বার দিয়ে)
   const handleRandomCall = (e: any) => {
       e.preventDefault();
+      let selectedNumber = "09647160160"; // ডিফল্ট নাম্বার (যদি ডাটাবেসে নাম্বার না পাওয়া যায়)
+
       if (staffPhones.length > 0) {
-          const randomPhone = staffPhones[Math.floor(Math.random() * staffPhones.length)];
-          window.location.href = `tel:${randomPhone}`;
-      } else {
-          window.location.href = `tel:01964716016`;
+          const randomIndex = Math.floor(Math.random() * staffPhones.length);
+          let rawPhone = staffPhones[randomIndex].replace(/\D/g, "");
+
+          if (rawPhone.startsWith("0")) rawPhone = "+88" + rawPhone;
+          if (!rawPhone.startsWith("+880")) rawPhone = "+880" + rawPhone;
+          
+          selectedNumber = rawPhone;
       }
+      
+      window.location.href = `tel:${selectedNumber}`;
   };
 
   // === AI Services ডাটা ===

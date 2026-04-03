@@ -2,14 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase"; // ডাটাবেস কানেকশন ইম্পোর্ট করা হলো
+import { supabase } from "@/lib/supabase"; 
 
 const FloatingUI = () => {
   const router = useRouter();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const[staffPhones, setStaffPhones] = useState<string[]>([]); // স্টাফদের নাম্বার রাখার স্টেট
+  const[staffPhones, setStaffPhones] = useState<string[]>([]); 
 
-  // === ১. লগইন চেক এবং স্টাফ নাম্বার ফেচ করা ===
   useEffect(() => {
     // লগইন চেক
     const user = localStorage.getItem("currentUser");
@@ -19,16 +18,16 @@ const FloatingUI = () => {
       setIsLoggedIn(false);
     }
 
-    // ডাটাবেস থেকে স্টাফদের নাম্বার ফেচ করা
+    // ডাটাবেস থেকে শুধু স্টাফদের নাম্বার ফেচ করা (Admin বাদে)
     const fetchStaffPhones = async () => {
         const { data } = await supabase
             .from('staff_list')
-            .select('phone')
-            .not('phone', 'is', null) // যাদের নাম্বার আছে শুধু তাদেরটাই আনবে
-            .neq('phone', ''); 
+            .select('phone, role')
+            .not('phone', 'is', null) 
+            .neq('phone', '')
+            .neq('role', 'Admin'); // 🎯 Admin এর নাম্বার বাদ দেওয়া হলো
 
         if (data && data.length > 0) {
-            // ডাটাবেস থেকে পাওয়া নাম্বারগুলো লিস্টে সেভ করা
             const phones = data.map(item => item.phone);
             setStaffPhones(phones);
         }
@@ -36,11 +35,12 @@ const FloatingUI = () => {
     fetchStaffPhones();
   },[]);
 
-// === ২. ডাইনামিক র‍্যান্ডম WhatsApp ক্লিক হ্যান্ডলার ===
+  // 🎯 ডাইনামিক র‍্যান্ডম WhatsApp ক্লিক হ্যান্ডলার
   const handleWhatsAppClick = () => {
-    let selectedNumber = "09647160160";
+    let selectedNumber = "09647160160"; // Fallback Number
 
     if (staffPhones.length > 0) {
+        // স্টাফদের লিস্ট থেকে যেকোনো একটি নাম্বার র‍্যান্ডমলি সিলেক্ট হবে
         const randomIndex = Math.floor(Math.random() * staffPhones.length);
         let rawPhone = staffPhones[randomIndex].replace(/\D/g, "");
 
@@ -50,7 +50,6 @@ const FloatingUI = () => {
         selectedNumber = rawPhone;
     }
 
-    // === আপডেট করা সুন্দর মেসেজ টেমপ্লেট ===
     const message = encodeURIComponent(
         "আসসালামু আলাইকুম।\nআমি আপনাদের ওয়েবসাইট ভিজিট করে অত্যন্ত মুগ্ধ। আপনাদের মাধ্যমে বিদেশে যাওয়ার প্রসেসিং সম্পর্কে আমি কিছু বিস্তারিত তথ্য জানতে চাচ্ছি।\nদয়া করে আমাকে একটু সময় দিলে উপকৃত হতাম। ধন্যবাদ।"
     );
@@ -81,8 +80,7 @@ const FloatingUI = () => {
         </svg>
       </button>
 
-      {/* === ২. কন্ডিশনাল WhatsApp বাটন === */}
-      {/* যদি isLoggedIn false হয়, তবেই এটি দেখাবে */}
+      {/* কন্ডিশনাল WhatsApp বাটন */}
       {!isLoggedIn && (
         <button 
           onClick={handleWhatsAppClick}
