@@ -216,11 +216,10 @@ export default function MyLeadsPage() {
       for (let i = 0; i < leads.length; i++) {
           const lead = leads[i];
           const staff = staffList.find(s => s.username === lead.assigned_to);
-          const staffName = staff?.name || "আমাদের প্রতিনিধি";
           const staffPhone = staff?.phone || "09647160160";
 
-          // 🎯 ডায়নামিক সিগনেচার যুক্ত করা হলো
-          const finalMessage = `${campaignMessage}\n\nবিস্তারিত জানতে:\n ${staffPhone}\n• আল ইসলাহ ইন্টারন্যাশনাল (RL-1628)`;
+          // 🎯 ছোট ও সাশ্রয়ী সিগনেচার (No Emoji)
+          const finalMessage = `${campaignMessage}\nকল: ${staffPhone}, আল ইসলাহ RL-1628`;
 
           if (campaignType === "WHATSAPP") {
               try {
