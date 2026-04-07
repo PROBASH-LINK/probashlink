@@ -89,14 +89,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     Dashboard
                 </div>
             </Link>
-
-            {/* 2. My Interviews */}
-            <Link href="/management/dashboard/interview" onClick={closeSidebar}>
-                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActive('/management/dashboard/interview') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">🎤</span> My Interviews</span>
-                </div>
-            </Link>
-
             {/* 3. My Passports */}
             <Link href="/management/dashboard/passports" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActive('/management/dashboard/passports') ? 'bg-teal-50 text-teal-700 shadow-sm border border-teal-100' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -117,14 +109,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
                 </div>
             </Link>
-
-            {/* 6. Referral & Wallet */}
-            <Link href="/management/dashboard/referrals" onClick={closeSidebar}>
-                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/referrals') ? 'bg-green-50 text-green-700 shadow-sm border border-green-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">🤝</span> Referral & Wallet</span>
-                </div>
-            </Link>
-
             {/* 7. Money Return (🎯 Moved outside, available to everyone) */}
             <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
