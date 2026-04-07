@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -10,6 +9,7 @@ import PassportFormModal from "@/components/PassportFormModal";
 // Notifications & Alerts
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
+import { Lock } from "lucide-react"; // 🎯 Lock icon imported
 
 const ITEMS_PER_PAGE = 10;
 
@@ -18,13 +18,13 @@ export default function PassportListPage() {
 
   const [passports, setPassports] = useState<any[]>([]);
   const[searchTerm, setSearchTerm] = useState("");
-  const [selectedStaff, setSelectedStaff] = useState(""); // Staff Filter State
+  const [selectedStaff, setSelectedStaff] = useState(""); 
   const[currentUser, setCurrentUser] = useState<any>(null);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
-  const [allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
+  const[allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
 
-  const [page, setPage] = useState(0); 
+  const[page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
   const [stats, setStats] = useState({ total: 0, currentMonth: 0, previousMonth: 0 });
 
@@ -32,7 +32,7 @@ export default function PassportListPage() {
   const[isModalOpen, setIsModalOpen] = useState(false);
   const [editData, setEditData] = useState<any>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [selectedScan, setSelectedScan] = useState<string | null>(null);
+  const[selectedScan, setSelectedScan] = useState<string | null>(null);
   const[loadingScan, setLoadingScan] = useState(false);
 
   const fetchStats = async (user: any) => {
@@ -72,7 +72,7 @@ export default function PassportListPage() {
             supabase.from('passport_list').select('id, name, passport_no, staff').order('id', { ascending: false }) 
         ]);
         setCategoriesList(catRes.data ||[]);
-        setStaffList(staffRes.data || []);
+        setStaffList(staffRes.data ||[]);
         setAllPassportsForRef(allPassRes.data ||[]);
     };
     loadMetadata();
@@ -83,7 +83,8 @@ export default function PassportListPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    let query = supabase.from('passport_list').select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical', { count: 'estimated' });
+    // 🎯 UPDATE: Added `takamol_status` in the select query
+    let query = supabase.from('passport_list').select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' });
 
     if (searchTerm) query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     
@@ -119,14 +120,24 @@ export default function PassportListPage() {
     }
   };
 
+  // 🎯 NEW: Locked Button Handler
+  const handleLockedVisaClick = () => {
+      Swal.fire({
+          icon: 'warning',
+          title: 'Takamol Required! 🔒',
+          text: 'এই ক্যান্ডিডেটের ভিসা আবেদন করার জন্য আগে তাকামুল (Skill Test) সম্পন্ন করতে হবে। দয়া করে Workflow পেজ থেকে স্ট্যাটাস আপডেট করুন।',
+          confirmButtonColor: '#f59e0b',
+          confirmButtonText: 'ঠিক আছে'
+      });
+  };
+
   // === 1-Click Visa Apply Function (With Strict Due Warning Logic) ===
   const handleApplyVisa = async (item: any) => {
-    // ১. চেক করা: গত ৯০ দিনে কয়টা ভিসার ডিউ আছে?
+    
     const ninetyDaysAgo = new Date();
     ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-    const dateString = ninetyDaysAgo.toISOString().split('T')[0]; // YYYY-MM-DD
+    const dateString = ninetyDaysAgo.toISOString().split('T')[0];
 
-    // ডাটাবেস থেকে শুধু status, amount এবং due আনা হলো
     const { data: dueDataRaw } = await supabase
         .from('passport_list')
         .select('id, name, amount, due, status')
@@ -135,13 +146,11 @@ export default function PassportListPage() {
         .gt('due', 0)
         .gte('date', dateString);
 
-    // ২. ফিল্টারিং লজিক: ৯০ হাজার এর উপরে পেমেন্ট করা থাকলে ডিউ কাউন্ট হবে না
     const dueData = dueDataRaw?.filter(r => {
         const paidAmount = (r.amount || 0) - (r.due || 0);
         return paidAmount <= 90000;
     }) ||[];
 
-    // যদি ২ টার বেশি ডিউ থাকে, তাহলে ব্লক করে দিবে!
     if (dueData.length > 2) {
         Swal.fire({
             icon: 'error',
@@ -160,10 +169,9 @@ export default function PassportListPage() {
             confirmButtonColor: '#d33',
             confirmButtonText: 'বুঝতে পেরেছি'
         });
-        return; // এখানেই ফাংশন বন্ধ হয়ে যাবে।
+        return; 
     }
 
-    // ৩. যদি ডিউ লিমিটের মধ্যে থাকে, তাহলে নরমাল কনফার্মেশন দেখাবে
     const result = await Swal.fire({
         title: 'ভিসা আবেদন?',
         text: `${item.name} এর জন্য কি ভিসা আবেদন (Visa Apply) করতে চান?`,
@@ -177,7 +185,6 @@ export default function PassportListPage() {
 
     if (!result.isConfirmed) return;
 
-    // ৪. ডাটাবেসে স্ট্যাটাস আপডেট
     const { error } = await supabase.from('passport_list').update({ status: 'Visa Requested' }).eq('id', item.id);
     if (!error) {
         await logActivity('UPDATE', 'Visa Apply', `${currentUser?.name} requested visa for ${item.name}`);
@@ -304,10 +311,17 @@ export default function PassportListPage() {
                                 <div className="flex justify-center gap-2">
                                     <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full hover:bg-gray-200 transition" title="View Scan">👁️</button>
                                     
+                                    {/* 🎯 UPDATE: Takamol Smart Lock Logic */}
                                     {(item.status === 'Active' || item.status === 'Pending') && (
-                                        <button onClick={() => handleApplyVisa(item)} className="px-3 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 text-[10px] uppercase font-bold rounded-full hover:bg-indigo-100 transition shadow-sm border border-indigo-100">
-                                            ✈️ Apply Visa
-                                        </button>
+                                        item.takamol_status === 'PASSED' ? (
+                                            <button onClick={() => handleApplyVisa(item)} className="px-3 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 text-[10px] uppercase font-bold rounded-full hover:bg-indigo-100 transition shadow-sm border border-indigo-100">
+                                                ✈️ Apply Visa
+                                            </button>
+                                        ) : (
+                                            <button onClick={handleLockedVisaClick} className="px-3 h-8 flex items-center justify-center bg-gray-100 text-gray-400 text-[10px] uppercase font-bold rounded-full cursor-not-allowed border border-gray-200 gap-1.5" title="Takamol Pending">
+                                                <Lock size={12}/> Locked
+                                            </button>
+                                        )
                                     )}
 
                                     {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
@@ -376,12 +390,19 @@ export default function PassportListPage() {
                             <div className="col-span-1"></div>
                         )}
 
-                        {/* 1-Click Apply Visa Mobile Button */}
+                        {/* 🎯 UPDATE: Mobile 1-Click Apply Visa Locked Logic */}
                         {(item.status === 'Active' || item.status === 'Pending') && (
-                            <button onClick={() => handleApplyVisa(item)} className="col-span-2 mt-1 py-3.5 bg-indigo-600 rounded-xl text-[12px] font-black tracking-wider text-white shadow-lg active:scale-95 transition border border-indigo-700 flex justify-center items-center gap-2">
-                                ✈️ APPLY VISA NOW
-                            </button>
+                            item.takamol_status === 'PASSED' ? (
+                                <button onClick={() => handleApplyVisa(item)} className="col-span-2 mt-1 py-3.5 bg-indigo-600 rounded-xl text-[12px] font-black tracking-wider text-white shadow-lg active:scale-95 transition border border-indigo-700 flex justify-center items-center gap-2">
+                                    ✈️ APPLY VISA NOW
+                                </button>
+                            ) : (
+                                <button onClick={handleLockedVisaClick} className="col-span-2 mt-1 py-3.5 bg-gray-100 rounded-xl text-[12px] font-black tracking-wider text-gray-400 shadow-sm transition border border-gray-200 flex justify-center items-center gap-2 cursor-not-allowed">
+                                    <Lock size={16}/> VISA LOCKED (TAKAMOL PENDING)
+                                </button>
+                            )
                         )}
+
                         {item.status === 'Visa Requested' && (
                             <div className="col-span-2 mt-1 py-3 bg-orange-50 rounded-xl text-[11px] font-black text-orange-600 text-center border border-orange-100 flex justify-center items-center gap-2">
                                 ⏳ SENT TO ADMIN FOR PROCESSING

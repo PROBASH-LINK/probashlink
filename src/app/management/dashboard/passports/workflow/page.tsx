@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/workflow/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -11,25 +12,27 @@ export default function PassportWorkflowPage() {
   const[passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const[isModalOpen, setIsModalOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const[searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
+  const[totalCount, setTotalCount] = useState(0);
   
   const [editingId, setEditingId] = useState<number | null>(null);
   const[editingField, setEditingField] = useState<string>("");
-  const [selectedStatus, setSelectedStatus] = useState("");
+  const[selectedStatus, setSelectedStatus] = useState("");
   const [currentOptions, setCurrentOptions] = useState<string[]>([]);
   
   // === Ticket Upload States ===
   const [flightDate, setFlightDate] = useState("");
-  const [ticketPdf, setTicketPdf] = useState<File | null>(null);
+  const[ticketPdf, setTicketPdf] = useState<File | null>(null);
   const [uploadingTicket, setUploadingTicket] = useState(false);
 
   // === Permission State ===
   const [canEdit, setCanEdit] = useState(false);
 
-  const workflowColumns = [
+  // 🎯 UPDATE: Medical এর পরে Takamol যুক্ত করা হলো
+  const workflowColumns =[
     { key: "medical_status", label: "Medical", options:["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
+    { key: "takamol_status", label: "Takamol", options: ["PROCESSING", "FAILED", "PASSED"] }, // 🎯 NEW TAB
     { key: "mofa_status", label: "Mofa", options: ["DONE"] },
     { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
     { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
@@ -53,15 +56,18 @@ export default function PassportWorkflowPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
+    // 🎯 UPDATE: Select list এ takamol_status যোগ করা হলো
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, medical_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
+      .select('id, name, passport_no, staff, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
 
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     } else {
+      // 🎯 UPDATE: Takamol পেন্ডিং বা আনকমপ্লিট ফিল্টার যোগ করা হলো
       const pendingConditions =[
         "medical_status.is.null", "medical_status.neq.FIT",
+        "takamol_status.is.null", "takamol_status.neq.PASSED", // 🎯 NEW condition
         "mofa_status.is.null", "mofa_status.neq.DONE",
         "tasheer_status.is.null", "tasheer_status.neq.DONE",
         "police_status.is.null", "police_status.neq.YES",
@@ -94,13 +100,14 @@ export default function PassportWorkflowPage() {
   },[page, searchTerm, fetchWorkflows]);
 
   const getStatusStyles = (status: string) => {
-    if (!status) return { bg: "bg-gray-100", border: "border-gray-200", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
+    if (!status || status === "Pending") return { bg: "bg-gray-100", border: "border-gray-200", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
     const s = status.toUpperCase();
     
-    if (["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
+    // 🎯 UPDATE: "PASSED" অ্যাড করা হলো গ্রিন স্টাইলের জন্য
+    if (["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
         return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
     }
-    if (["UNFIT", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
+    if (["UNFIT", "FAILED", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
         return { bg: "bg-red-100", border: "border-red-300", text: "text-red-700", icon: <AlertCircle size={14} /> };
     }
     if (["BOOKING", "PROCESSING", "IN-PROGRESS", "UNDER REVIEW"].includes(s)) {
@@ -114,7 +121,6 @@ export default function PassportWorkflowPage() {
     setEditingField(field);
     setSelectedStatus(currentStatus || "");
     
-    // Reset Ticket States if opening ticket modal
     if (field === 'ticket_status') {
         setFlightDate("");
         setTicketPdf(null);
@@ -169,24 +175,19 @@ export default function PassportWorkflowPage() {
         const currentPassport = passports.find(p => p.id === editingId);
         if (!currentPassport) throw new Error("Passport data not found.");
 
-        // ১. PDF Upload to Supabase 'tickets' bucket
         const fileExt = ticketPdf.name.split('.').pop();
         const fileName = `${currentPassport.passport_no}_${Date.now()}.${fileExt}`;
         
-        // 🎯 Upload to 'tickets' bucket
         const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, ticketPdf);
         if (uploadError) throw new Error("Failed to upload PDF to tickets bucket.");
 
-        // Get Public URL
         const { data: publicUrlData } = supabase.storage.from('tickets').getPublicUrl(fileName);
         const pdfUrl = publicUrlData.publicUrl;
 
-        // ২. Fetch Assigned Staff Phone Number from 'staff_list'
         let staffPhone = "";
         const staffRef = currentPassport.staff;
         
         if (staffRef) {
-            // staff_list থেকে name অথবা username ম্যাচ করে ফোন নাম্বার আনা হচ্ছে
             const { data: staffData } = await supabase
                 .from('staff_list')
                 .select('phone')
@@ -194,20 +195,17 @@ export default function PassportWorkflowPage() {
                 .maybeSingle();
 
             if (staffData && staffData.phone) {
-                // নাম্বার ফরম্যাট করা (880 যুক্ত করা)
                 staffPhone = staffData.phone.replace(/\D/g, "");
                 if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
             }
         }
 
-        // ৩. Send WhatsApp Document via Ultramsg (If staff phone exists)
         if (staffPhone.length >= 13) {
             const message = `✈️ *ফ্লাইট কনফার্মেশন ও টিকেট ইস্যু!*\n\nহ্যালো *${staffRef}*,\nআপনার প্যাসেঞ্জার *${currentPassport.name}* (পাসপোর্ট নং: *${currentPassport.passport_no}*)-এর টিকেট সফলভাবে ইস্যু করা হয়েছে।\n\n📅 *ফ্লাইটের তারিখ:* ${flightDate}\n📄 *টিকেটের কপি:* এই মেসেজের সাথে PDF আকারে যুক্ত করা হয়েছে।\n\n*⚠️ বিশেষ সতর্কতা:*\nদয়া করে দ্রুত নিজ দায়িত্বে টিকেটটি প্যাসেঞ্জারকে বুঝিয়ে দিন এবং ফ্লাইট কনফার্ম করুন। প্যাসেঞ্জারের কোনো ভুলের কারণে ফ্লাইট মিস হলে বা কোনো সমস্যা হলে অফিস কর্তৃপক্ষ কোনোভাবেই দায়ী থাকবে না।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
 
             const instanceId = "instance165608";
             const token = "u5vg1nipbiuzwz34";
 
-            // 🎯 Ultramsg /messages/document API Call
             await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -223,7 +221,6 @@ export default function PassportWorkflowPage() {
             toast.error("Staff phone number not found. Ticket saved but WA not sent.", { duration: 4000 });
         }
 
-        // ৪. Update Database Status to 'ISSUE'
         const { error: dbError } = await supabase
             .from('passport_list')
             .update({ ticket_status: 'ISSUE' })
@@ -284,7 +281,7 @@ export default function PassportWorkflowPage() {
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {passports.map((item) => {
-                      const completedCount = workflowColumns.filter(c =>["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(item[c.key]?.toUpperCase())).length;
+                      const completedCount = workflowColumns.filter(c =>["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(item[c.key]?.toUpperCase())).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
 
@@ -424,8 +421,8 @@ export default function PassportWorkflowPage() {
                   </button>
                   
                   {currentOptions.map((opt, i) => {
-                      const isPositive =["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
-                      const isWarning =["IN-PROGRESS", "UNDER REVIEW"].includes(opt);
+                      const isPositive =["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
+                      const isWarning =["IN-PROGRESS", "PROCESSING", "UNDER REVIEW"].includes(opt);
                       
                       const activeClass = isPositive 
                           ? 'bg-green-600 text-white border-green-700 shadow-md' 

@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/layout.tsx (বা DashboardLayout এর ফাইল)
 "use client";
 
 import Link from "next/link";
@@ -89,12 +88,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     Dashboard
                 </div>
             </Link>
-            {/* 3. My Passports */}
+            
+            {/* 2. My Passports */}
             <Link href="/management/dashboard/passports" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActive('/management/dashboard/passports') ? 'bg-teal-50 text-teal-700 shadow-sm border border-teal-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">🛂</span> My Passports</span>
                 </div>
             </Link>
+
+            {/* 🎯 Workflow Status (Only for Admin & HR - Moved below Passports) */}
+            {(currentUser.role === "Admin" || currentUser.role === "HR") && (
+                <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Workflow Status</span>
+                    </div>
+                </Link>
+            )}
 
             {/* 4. My Commissions */}
             <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
@@ -103,44 +112,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
             
-            {/* 5. My Leads (NEW) */}
+            {/* 5. My Leads */}
             <Link href="/management/dashboard/my-leads" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/my-leads') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
                 </div>
             </Link>
-            {/* 7. Money Return (🎯 Moved outside, available to everyone) */}
+            {/* 7. Money Return (Available to everyone) */}
             <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">💸</span> Money Return</span>
                 </div>
             </Link>
 
-            {/* === Core Modules (Only for Admin & HR) === */}
-            {(currentUser.role === "Admin" || currentUser.role === "HR") && (
-                <>
-                <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Operations</div>
-                
-                <details className="group/core" open={isActiveGroup('/management/dashboard/passports/workflow') || isActiveGroup('/management/dashboard/settlement/passport-return')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/passports/workflow') || isActiveGroup('/management/dashboard/settlement/passport-return') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Core Modules</span>
-                        <span className="text-xs transition-transform group-open/core:rotate-180 text-gray-400">▼</span>
-                    </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/passports/workflow') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Workflow Status
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/passport-return') ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-gray-100 text-gray-500 hover:text-blue-600 hover:border-blue-300'}`}>
-                                Passport Return
-                            </div>
-                        </Link>
-                    </div>
-                </details>
-                </>
-            )}
+            {/* 🎯 8. Passport Return (Available to everyone - Moved below Money Return) */}
+            <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/passport-return') ? 'bg-rose-50 text-rose-700 shadow-sm border border-rose-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">📕</span> Passport Return</span>
+                </div>
+            </Link>
 
             {/* === Finance / Accounts === */}
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
