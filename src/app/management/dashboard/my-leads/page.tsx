@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/my-leads/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -8,26 +7,25 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import toast, { Toaster } from "react-hot-toast"; 
 import { Send, MessageSquare } from "lucide-react"; 
-import CampaignModal from "./CampaignModal"; // 🎯 আলাদা করা মোডাল ইমপোর্ট
+import CampaignModal from "./CampaignModal"; 
 
 export default function MyLeadsPage() {
   const router = useRouter();
   const[leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const[currentUser, setCurrentUser] = useState<any>(null);
-  const[searchTerm, setSearchTerm] = useState(""); 
+  const [searchTerm, setSearchTerm] = useState(""); 
   
   const [page, setPage] = useState(0); 
   const[totalCount, setTotalCount] = useState(0);
 
   const[escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
-  const[staffList, setStaffList] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
 
-  // 🎯 Marketing Campaign States (Admin Only)
-  const[isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
-  const[campaignType, setCampaignType] = useState<"SMS" | "WHATSAPP">("SMS");
+  // Marketing Campaign States
+  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const [campaignType, setCampaignType] = useState<"SMS" | "WHATSAPP">("SMS");
 
-  // 🚀 ডাইনামিক লিমিট: এডমিন হলে ৫০০, অন্যথায় ২০
   const limit = currentUser?.role === "Admin" ? 500 : 20;
 
   useEffect(() => {
@@ -189,7 +187,7 @@ export default function MyLeadsPage() {
   };
 
   const openCampaignModal = (type: "SMS" | "WHATSAPP") => {
-      if (leads.length === 0) {
+      if (totalCount === 0) {
           toast.error("পাঠানোর মতো কোনো লিড নেই!");
           return;
       }
@@ -220,7 +218,6 @@ export default function MyLeadsPage() {
                 />
                 
                 <div className="flex flex-wrap gap-2">
-                    {/* 🎯 Marketing Buttons (Admin Only) */}
                     {currentUser?.role === "Admin" && (
                         <>
                             <button onClick={() => openCampaignModal("SMS")} className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition flex items-center gap-1.5">
@@ -279,7 +276,7 @@ export default function MyLeadsPage() {
             </div>
         ) : (
           <>
-            {/* 🎯 DESKTOP TABLE VIEW */}
+            {/* DESKTOP TABLE VIEW */}
             <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
@@ -290,7 +287,6 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4">City</th>
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
-                            {/* 🎯 Desktop Action Button header is ONLY for Admin/HR */}
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                                 <th className="px-6 py-4 text-center">Action</th>
                             )}
@@ -331,7 +327,6 @@ export default function MyLeadsPage() {
                                         <option value="Not Interested">NO</option>
                                     </select>
                                 </td>
-                                {/* 🎯 Desktop Action Buttons are ONLY for Admin/HR */}
                                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-2">
@@ -387,7 +382,6 @@ export default function MyLeadsPage() {
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
                         
-                        {/* 🎯 Mobile Action Buttons (সবার জন্য উন্মুক্ত) */}
                         <div className="grid grid-cols-2 gap-3">
                             <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition">CALL</a>
                             <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WHATSAPP</a>
@@ -411,7 +405,8 @@ export default function MyLeadsPage() {
               isOpen={isCampaignModalOpen}
               onClose={() => setIsCampaignModalOpen(false)}
               type={campaignType}
-              leads={leads}
+              currentLeads={leads}        // 🎯 Current Page Leads
+              totalCount={totalCount}     // 🎯 All Leads Count
               staffList={staffList}
           />
       )}
