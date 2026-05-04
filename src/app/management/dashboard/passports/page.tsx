@@ -9,35 +9,45 @@ import PassportFormModal from "@/components/PassportFormModal";
 // Notifications & Alerts
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Lock } from "lucide-react"; // 🎯 Lock icon imported
+import { Lock } from "lucide-react"; 
 
 const ITEMS_PER_PAGE = 10;
 
 export default function PassportListPage() {
   const router = useRouter();
 
-  const [passports, setPassports] = useState<any[]>([]);
+  const[passports, setPassports] = useState<any[]>([]);
   const[searchTerm, setSearchTerm] = useState("");
-  const [selectedStaff, setSelectedStaff] = useState(""); 
+  const[selectedStaff, setSelectedStaff] = useState(""); 
   const[currentUser, setCurrentUser] = useState<any>(null);
-  const [categoriesList, setCategoriesList] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const[categoriesList, setCategoriesList] = useState<any[]>([]);
+  const[staffList, setStaffList] = useState<any[]>([]);
   const[allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
 
   const[page, setPage] = useState(0); 
-  const [totalCount, setTotalCount] = useState(0);
-  const [stats, setStats] = useState({ total: 0, currentMonth: 0, previousMonth: 0 });
+  const[totalCount, setTotalCount] = useState(0);
+  
+  const[stats, setStats] = useState({ 
+      total: 0, currentMonth: 0, previousMonth: 0,
+      activeCount: 0, processingCount: 0, issuedCount: 0, lockedCount: 0
+  });
 
-  // Modal States
   const[isModalOpen, setIsModalOpen] = useState(false);
-  const [editData, setEditData] = useState<any>(null);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const[selectedScan, setSelectedScan] = useState<string | null>(null);
-  const[loadingScan, setLoadingScan] = useState(false);
+  const[editData, setEditData] = useState<any>(null);
+  const[isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [selectedScan, setSelectedScan] = useState<string | null>(null);
+  const [loadingScan, setLoadingScan] = useState(false);
+
+  // 🎯 LOGIC: আইডি ১২০১ বা তার উপরের সবার জন্য আজীবন -NEW দেখাবে
+  const isNewEntry = (uniqueId: string) => {
+      if (!uniqueId) return false;
+      return parseInt(uniqueId) >= 1201; 
+  };
 
   const fetchStats = async (user: any) => {
-    let query = supabase.from('passport_list').select('date');
+    let query = supabase.from('passport_list').select('date, status, takamol_status');
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
+    
     const { data } = await query;
     if (data) {
         const now = new Date();
@@ -47,14 +57,32 @@ export default function PassportListPage() {
         if (prevMonth < 0) { prevMonth = 11; prevYear--; }
 
         let currMonthCount = 0, prevMonthCount = 0;
+        let active = 0, processing = 0, issued = 0, locked = 0;
+
         data.forEach((item: any) => {
             if (item.date) {
                 const d = new Date(item.date);
                 if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) currMonthCount++;
                 if (d.getMonth() === prevMonth && d.getFullYear() === prevYear) prevMonthCount++;
             }
+            
+            if (item.status === 'Active' || item.status === 'Pending') {
+                active++;
+                if (item.takamol_status !== 'PASSED') locked++;
+            }
+            else if (item.status === 'Visa Requested') processing++;
+            else if (item.status === 'Visa Issued' || item.status === 'Delivered') issued++;
         });
-        setStats({ total: data.length, currentMonth: currMonthCount, previousMonth: prevMonthCount });
+
+        setStats({ 
+            total: data.length, 
+            currentMonth: currMonthCount, 
+            previousMonth: prevMonthCount,
+            activeCount: active,
+            processingCount: processing,
+            issuedCount: issued,
+            lockedCount: locked
+        });
     }
   };
 
@@ -83,12 +111,10 @@ export default function PassportListPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // 🎯 UPDATE: Added `takamol_status` in the select query
     let query = supabase.from('passport_list').select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' });
 
     if (searchTerm) query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     
-    // Staff Filtering Logic
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
         query = query.eq('staff', sessionUser.name);
     } else if (selectedStaff) {
@@ -98,7 +124,7 @@ export default function PassportListPage() {
     const { data, count } = await query.order('id', { ascending: false }).range(from, to);
     setPassports(data ||[]);
     setTotalCount(count || 0);
-  }, [page, searchTerm, selectedStaff]);
+  },[page, searchTerm, selectedStaff]);
 
   useEffect(() => {
     const timer = setTimeout(() => fetchData(), 400);
@@ -120,7 +146,6 @@ export default function PassportListPage() {
     }
   };
 
-  // 🎯 NEW: Locked Button Handler
   const handleLockedVisaClick = () => {
       Swal.fire({
           icon: 'warning',
@@ -131,9 +156,7 @@ export default function PassportListPage() {
       });
   };
 
-  // === 1-Click Visa Apply Function (With Strict Due Warning Logic) ===
   const handleApplyVisa = async (item: any) => {
-    
     const ninetyDaysAgo = new Date();
     ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
     const dateString = ninetyDaysAgo.toISOString().split('T')[0];
@@ -190,6 +213,7 @@ export default function PassportListPage() {
         await logActivity('UPDATE', 'Visa Apply', `${currentUser?.name} requested visa for ${item.name}`);
         toast.success(`✅ Visa Request Sent to Admin for ${item.name}`); 
         fetchData(); 
+        fetchStats(currentUser); 
     } else {
         toast.error("❌ Error sending request. Please try again.");
     }
@@ -208,7 +232,6 @@ export default function PassportListPage() {
             </div>
             
             <div className="flex flex-col md:flex-row w-full md:w-auto gap-2">
-                {/* Staff Filter Dropdown (Only for Admin & HR) */}
                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                     <select 
                         value={selectedStaff}
@@ -240,7 +263,7 @@ export default function PassportListPage() {
       <div className="px-4 max-w-7xl mx-auto w-full">
         
         {/* Stats Summary Cards */}
-        <div className="grid grid-cols-3 gap-3 md:gap-6 mb-6">
+        <div className="grid grid-cols-3 gap-3 md:gap-6 mb-4">
             <div className="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-blue-100 relative overflow-hidden transition hover:shadow-md">
                 <div className="absolute right-[-10px] top-[-10px] p-4 opacity-[0.03] text-blue-600 text-6xl md:text-7xl pointer-events-none">📊</div>
                 <p className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest">Total</p>
@@ -258,6 +281,45 @@ export default function PassportListPage() {
             </div>
         </div>
 
+        {/* Micro-visualizations (Pipeline & Readiness) */}
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row gap-6 items-center justify-between">
+            <div className="w-full md:w-2/3">
+                <div className="flex justify-between text-[10px] font-bold text-gray-400 mb-2 uppercase">
+                    <span>Pipeline Overview</span>
+                    <span>{stats.total > 0 ? "100%" : "0%"} Total</span>
+                </div>
+                <div className="w-full h-3 rounded-full bg-gray-100 flex overflow-hidden">
+                    <div className="bg-blue-500 h-full transition-all duration-1000" style={{ width: `${stats.total ? (stats.activeCount / stats.total) * 100 : 0}%` }} title={`Active (${stats.activeCount})`}></div>
+                    <div className="bg-orange-400 h-full transition-all duration-1000" style={{ width: `${stats.total ? (stats.processingCount / stats.total) * 100 : 0}%` }} title={`Processing (${stats.processingCount})`}></div>
+                    <div className="bg-green-500 h-full transition-all duration-1000" style={{ width: `${stats.total ? (stats.issuedCount / stats.total) * 100 : 0}%` }} title={`Issued (${stats.issuedCount})`}></div>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2.5 text-[10px] font-bold">
+                    <span className="text-blue-600 flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-sm"></span> Active ({stats.activeCount})</span>
+                    <span className="text-orange-600 flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-400 shadow-sm"></span> Processing ({stats.processingCount})</span>
+                    <span className="text-green-600 flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-sm"></span> Issued ({stats.issuedCount})</span>
+                </div>
+            </div>
+
+            <div className="w-full md:w-1/3 flex items-center gap-4 md:border-l border-gray-100 md:pl-6 pt-4 md:pt-0 border-t md:border-t-0">
+                <div className={`relative w-12 h-12 flex items-center justify-center rounded-full shrink-0 ${stats.lockedCount > 0 ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-50 text-gray-400'}`}>
+                    <Lock size={20} />
+                    {stats.lockedCount > 0 && (
+                        <span className="absolute top-0 right-0 flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white"></span>
+                        </span>
+                    )}
+                </div>
+                <div>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Action Needed</p>
+                    <p className={`text-sm font-black ${stats.lockedCount > 0 ? 'text-gray-800' : 'text-gray-400'}`}>
+                        {stats.lockedCount} Files Locked
+                    </p>
+                    <p className="text-[9px] font-semibold text-gray-500 mt-0.5">Takamol Pending required</p>
+                </div>
+            </div>
+        </div>
+
         {/* Desktop View Table */}
         <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
             <table className="w-full text-left text-sm whitespace-nowrap">
@@ -266,151 +328,194 @@ export default function PassportListPage() {
                         <th className="px-6 py-4">ID & Category</th>
                         <th className="px-6 py-4">Name & Passport</th>
                         <th className="px-6 py-4">Date & Staff</th>
-                        <th className="px-6 py-4 text-center">Status & Due</th>
+                        {/* 🚀 NEW: Added "Status & Total" column */}
+                        <th className="px-6 py-4 text-center">Status & Total</th>
+                        <th className="px-6 py-4 text-center">Paid & Due</th>
                         <th className="px-6 py-4 text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                    {passports.map((item) => (
-                        <tr key={item.id} className="hover:bg-blue-50/50 transition">
-                            <td className="px-6 py-4">
-                                <div className="flex flex-col">
-                                    <span className="font-bold text-blue-600 font-mono">#{item.unique_id}</span>
-                                    <span className="text-[10px] text-gray-400 font-bold uppercase">{item.category}</span>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4">
-                                <div className="flex flex-col">
-                                    <span className="font-extrabold text-gray-800 uppercase flex items-center gap-2">
-                                        {item.name}
-                                        {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200">🎁 Free GAMCA</span>}
-                                    </span>
-                                    <span className="text-xs text-gray-400 font-mono">🛂 {item.passport_no}</span>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4">
-                                <div className="flex flex-col">
-                                    <span className="font-semibold text-gray-700">{item.date}</span>
-                                    <span className="text-[10px] text-gray-500 font-bold bg-gray-100 inline-block px-2 py-0.5 rounded mt-1 w-fit">{item.staff}</span>
-                                </div>
-                            </td>
-                            
-                            <td className="px-6 py-4 text-center">
-                                <div className="flex flex-col items-center justify-center gap-1.5">
-                                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase border ${
-                                        item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 
-                                        item.status === 'Active' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-600 border-gray-200'
-                                    }`}>
-                                        {item.status}
-                                    </span>
-                                    <span className="font-black text-red-500">{item.due} ৳</span>
-                                </div>
-                            </td>
+                    {passports.map((item) => {
+                        const amount = item.amount || 0;
+                        const due = item.due || 0;
+                        const paid = Math.max(0, amount - due);
 
-                            <td className="px-6 py-4 text-center">
-                                <div className="flex justify-center gap-2">
-                                    <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full hover:bg-gray-200 transition" title="View Scan">👁️</button>
-                                    
-                                    {/* 🎯 UPDATE: Takamol Smart Lock Logic */}
-                                    {(item.status === 'Active' || item.status === 'Pending') && (
-                                        item.takamol_status === 'PASSED' ? (
-                                            <button onClick={() => handleApplyVisa(item)} className="px-3 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 text-[10px] uppercase font-bold rounded-full hover:bg-indigo-100 transition shadow-sm border border-indigo-100">
-                                                ✈️ Apply Visa
-                                            </button>
-                                        ) : (
-                                            <button onClick={handleLockedVisaClick} className="px-3 h-8 flex items-center justify-center bg-gray-100 text-gray-400 text-[10px] uppercase font-bold rounded-full cursor-not-allowed border border-gray-200 gap-1.5" title="Takamol Pending">
-                                                <Lock size={12}/> Locked
-                                            </button>
-                                        )
-                                    )}
+                        return (
+                            <tr key={item.id} className="hover:bg-blue-50/50 transition">
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-blue-600 font-mono text-sm flex items-center">
+                                            #{item.unique_id}
+                                            {isNewEntry(item.unique_id) && <span className="text-red-500 text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
+                                        </span>
+                                        <span className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">{item.category}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                        <span className="font-extrabold text-gray-800 uppercase flex items-center gap-2">
+                                            {item.name}
+                                            {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200">🎁 Free GAMCA</span>}
+                                        </span>
+                                        <span className="text-xs text-gray-400 font-mono">🛂 {item.passport_no}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold text-gray-700">{item.date}</span>
+                                        <span className="text-[10px] text-gray-500 font-bold bg-gray-100 inline-block px-2 py-0.5 rounded mt-1 w-fit">{item.staff}</span>
+                                    </div>
+                                </td>
+                                
+                                {/* 🚀 NEW: Status & Total Column */}
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex flex-col items-center justify-center gap-1.5 w-full max-w-[130px] mx-auto">
+                                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase border w-full text-center ${
+                                            item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 
+                                            (item.status === 'Visa Issued' || item.status === 'Delivered') ? 'bg-green-100 text-green-700 border-green-200' :
+                                            item.status === 'Active' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-600 border-gray-200'
+                                        }`}>
+                                            {item.status}
+                                        </span>
+                                        <span className="text-[10px] font-black text-slate-600 uppercase tracking-wider bg-slate-50 px-2 py-0.5 rounded border border-slate-100 w-full text-center">
+                                            T: {amount.toLocaleString()} ৳
+                                        </span>
+                                    </div>
+                                </td>
 
-                                    {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
-                                        <button onClick={() => handleOpenEdit(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition" title="Edit">✏️</button>
-                                    )}
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
+                                {/* 🚀 UPDATED: Paid & Due Column Content */}
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex flex-col justify-center gap-1.5 w-full max-w-[120px] mx-auto">
+                                        <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                                            <span className="text-gray-400">Paid:</span>
+                                            <span className="text-green-600">{paid.toLocaleString()} ৳</span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-[10px] font-black uppercase border-t border-dashed border-gray-200 pt-1">
+                                            <span className="text-gray-400">Due:</span>
+                                            <span className={due > 0 ? "text-red-500" : "text-gray-400"}>{due > 0 ? `${due.toLocaleString()} ৳` : '0 ৳'}</span>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex justify-center gap-2">
+                                        <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full hover:bg-gray-200 transition" title="View Scan">👁️</button>
+                                        
+                                        {(item.status === 'Active' || item.status === 'Pending') && (
+                                            item.takamol_status === 'PASSED' ? (
+                                                <button onClick={() => handleApplyVisa(item)} className="px-3 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 text-[10px] uppercase font-bold rounded-full hover:bg-indigo-100 transition shadow-sm border border-indigo-100">
+                                                    ✈️ Apply Visa
+                                                </button>
+                                            ) : (
+                                                <button onClick={handleLockedVisaClick} className="px-3 h-8 flex items-center justify-center bg-gray-100 text-gray-400 text-[10px] uppercase font-bold rounded-full cursor-not-allowed border border-gray-200 gap-1.5" title="Takamol Pending">
+                                                    <Lock size={12}/> Locked
+                                                </button>
+                                            )
+                                        )}
+
+                                        {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
+                                            <button onClick={() => handleOpenEdit(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition" title="Edit">✏️</button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
             <div className="flex justify-between items-center bg-gray-50 p-4 border-t">
                 <p className="text-[10px] font-bold text-gray-400 uppercase">Records: {totalCount}</p>
                 <div className="flex gap-2">
-                    <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30">Prev</button>
-                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">Next</button>
+                    <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Prev</button>
+                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Next</button>
                 </div>
             </div>
         </div>
 
         {/* Mobile View */}
         <div className="md:hidden space-y-4">
-            {passports.map((item) => (
-                <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
-                    <div className="flex justify-between items-start mb-2">
-                        <span className="text-blue-600 font-mono font-bold text-[10px] bg-blue-50 px-2 py-0.5 rounded">#{item.unique_id}</span>
-                    </div>
-                    <h3 className="font-black text-gray-800 uppercase text-lg leading-tight mb-4 flex items-center gap-2">
-                        {item.name}
-                        {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200">🎁 Free GAMCA</span>}
-                    </h3>
-                    <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-xs border-t border-dashed pt-4">
-                        <div>
-                            <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Passport No</p>
-                            <p className="font-semibold text-gray-700">🛂 {item.passport_no}</p>
-                        </div>
-                        <div>
-                            <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Category</p>
-                            <p className="font-extrabold text-indigo-600 uppercase">{item.category}</p>
-                        </div>
-                    </div>
-                    
-                    <div className="mt-4 p-3 bg-red-50 rounded-xl flex justify-between items-center px-4 border border-red-100">
-                        <div className="flex flex-col gap-1 items-start">
-                            <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Current Status</span>
+            {passports.map((item) => {
+                const amount = item.amount || 0;
+                const due = item.due || 0;
+                const paid = Math.max(0, amount - due);
+
+                return (
+                    <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
+                        <div className="flex justify-between items-start mb-2">
+                            <span className="text-blue-600 font-mono font-bold text-[11px] bg-blue-50 px-2.5 py-1 rounded-md flex items-center">
+                                #{item.unique_id}
+                                {isNewEntry(item.unique_id) && <span className="text-red-500 text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
+                            </span>
                             <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase border ${
                                 item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 
+                                (item.status === 'Visa Issued' || item.status === 'Delivered') ? 'bg-green-100 text-green-700 border-green-200' :
                                 item.status === 'Active' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-600 border-gray-200'
                             }`}>
                                 {item.status}
                             </span>
                         </div>
-                        <div className="flex flex-col gap-1 items-end">
-                            <span className="text-[9px] font-black text-red-400 uppercase tracking-widest">Total Due</span>
-                            <span className="font-black text-red-600 text-lg leading-none">{item.due} ৳</span>
+                        <h3 className="font-black text-gray-800 uppercase text-lg leading-tight mb-4 flex items-center gap-2">
+                            {item.name}
+                            {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200">🎁 Free GAMCA</span>}
+                        </h3>
+                        <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-xs border-t border-dashed pt-4">
+                            <div>
+                                <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Passport No</p>
+                                <p className="font-semibold text-gray-700">🛂 {item.passport_no}</p>
+                            </div>
+                            <div>
+                                <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Category</p>
+                                <p className="font-extrabold text-indigo-600 uppercase">{item.category}</p>
+                            </div>
+                        </div>
+                        
+                        <div className="mt-4 p-3 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center">
+                            <span className="text-[11px] font-black px-2.5 py-1 rounded-md border text-green-700 bg-green-50 border-green-200 uppercase">
+                                PAID: {paid.toLocaleString()} ৳
+                            </span>
+                            <span className={`text-[11px] font-black px-2.5 py-1 rounded-md border uppercase ${due > 0 ? "text-red-600 bg-red-50 border-red-100" : "text-gray-500 bg-gray-100 border-gray-200"}`}>
+                                {due > 0 ? `DUE: ${due.toLocaleString()} ৳` : 'NO DUE'}
+                            </span>
+                        </div>
+
+                        {/* Buttons Layout Mobile */}
+                        <div className="grid grid-cols-2 gap-2 mt-4">
+                            <button onClick={() => handleViewScan(item.id)} className="col-span-1 py-3 bg-gray-100 rounded-xl text-[11px] font-bold text-gray-600 active:scale-95 transition">Scan 👁️</button>
+                            
+                            {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
+                                <button onClick={() => handleOpenEdit(item)} className="col-span-1 py-3 bg-blue-100 rounded-xl text-[11px] font-bold text-blue-700 active:scale-95 transition">Edit ✏️</button>
+                            ) : (
+                                <div className="col-span-1"></div>
+                            )}
+
+                            {(item.status === 'Active' || item.status === 'Pending') && (
+                                item.takamol_status === 'PASSED' ? (
+                                    <button onClick={() => handleApplyVisa(item)} className="col-span-2 mt-1 py-3.5 bg-indigo-600 rounded-xl text-[12px] font-black tracking-wider text-white shadow-lg active:scale-95 transition border border-indigo-700 flex justify-center items-center gap-2">
+                                        ✈️ APPLY VISA NOW
+                                    </button>
+                                ) : (
+                                    <button onClick={handleLockedVisaClick} className="col-span-2 mt-1 py-3.5 bg-gray-100 rounded-xl text-[12px] font-black tracking-wider text-gray-400 shadow-sm transition border border-gray-200 flex justify-center items-center gap-2 cursor-not-allowed">
+                                        <Lock size={16}/> VISA LOCKED (TAKAMOL PENDING)
+                                    </button>
+                                )
+                            )}
+
+                            {item.status === 'Visa Requested' && (
+                                <div className="col-span-2 mt-1 py-3 bg-orange-50 rounded-xl text-[11px] font-black text-orange-600 text-center border border-orange-100 flex justify-center items-center gap-2">
+                                    ⏳ SENT TO ADMIN FOR PROCESSING
+                                </div>
+                            )}
                         </div>
                     </div>
-
-                    {/* Buttons Layout Mobile */}
-                    <div className="grid grid-cols-2 gap-2 mt-4">
-                        <button onClick={() => handleViewScan(item.id)} className="col-span-1 py-3 bg-gray-100 rounded-xl text-[11px] font-bold text-gray-600 active:scale-95 transition">Scan 👁️</button>
-                        
-                        {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                            <button onClick={() => handleOpenEdit(item)} className="col-span-1 py-3 bg-blue-100 rounded-xl text-[11px] font-bold text-blue-700 active:scale-95 transition">Edit ✏️</button>
-                        ) : (
-                            <div className="col-span-1"></div>
-                        )}
-
-                        {/* 🎯 UPDATE: Mobile 1-Click Apply Visa Locked Logic */}
-                        {(item.status === 'Active' || item.status === 'Pending') && (
-                            item.takamol_status === 'PASSED' ? (
-                                <button onClick={() => handleApplyVisa(item)} className="col-span-2 mt-1 py-3.5 bg-indigo-600 rounded-xl text-[12px] font-black tracking-wider text-white shadow-lg active:scale-95 transition border border-indigo-700 flex justify-center items-center gap-2">
-                                    ✈️ APPLY VISA NOW
-                                </button>
-                            ) : (
-                                <button onClick={handleLockedVisaClick} className="col-span-2 mt-1 py-3.5 bg-gray-100 rounded-xl text-[12px] font-black tracking-wider text-gray-400 shadow-sm transition border border-gray-200 flex justify-center items-center gap-2 cursor-not-allowed">
-                                    <Lock size={16}/> VISA LOCKED (TAKAMOL PENDING)
-                                </button>
-                            )
-                        )}
-
-                        {item.status === 'Visa Requested' && (
-                            <div className="col-span-2 mt-1 py-3 bg-orange-50 rounded-xl text-[11px] font-black text-orange-600 text-center border border-orange-100 flex justify-center items-center gap-2">
-                                ⏳ SENT TO ADMIN FOR PROCESSING
-                            </div>
-                        )}
-                    </div>
-                </div>
-            ))}
+                );
+            })}
+            
+            {/* Mobile Pagination */}
+            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mt-4">
+                <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold disabled:opacity-30">Prev</button>
+                <p className="text-[10px] font-bold text-gray-400 uppercase">Pg {page + 1}</p>
+                <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">Next</button>
+            </div>
         </div>
       </div>
 
@@ -428,11 +533,14 @@ export default function PassportListPage() {
       {isViewModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/95 backdrop-blur-sm" onClick={() => setIsViewModalOpen(false)}>
             <div className="relative w-full max-w-4xl flex flex-col items-center">
-                <button className="absolute -top-12 right-0 text-white text-3xl">✕</button>
+                <button className="absolute -top-12 right-0 text-white text-3xl hover:text-red-500 transition-colors">✕</button>
                 {loadingScan ? (
-                    <div className="text-white flex flex-col items-center font-bold uppercase tracking-widest text-xs animate-pulse">Fetching Document...</div>
+                    <div className="text-white flex flex-col items-center font-bold uppercase tracking-widest text-xs animate-pulse gap-3">
+                        <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+                        Fetching Document...
+                    </div>
                 ) : (
-                    <img src={selectedScan || ""} alt="Scan" className="max-w-full max-h-[85vh] rounded-2xl shadow-2xl border-2 border-white/20 shadow-white/10" />
+                    <img src={selectedScan || ""} alt="Scan" className="max-w-full max-h-[85vh] rounded-2xl shadow-2xl border-2 border-white/20 shadow-white/10 object-contain" />
                 )}
             </div>
         </div>

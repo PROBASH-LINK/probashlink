@@ -13,6 +13,10 @@ export default function RemoteApplicationsPage() {
   // View Details Modal States
   const[selectedStaff, setSelectedStaff] = useState<any>(null);
 
+  // === Team Leader Assignment States ===
+  const [teamLeaders, setTeamLeaders] = useState<any[]>([]);
+  const[selectedLeader, setSelectedLeader] = useState("");
+
   // ==========================================
   // ১. LOGIC & DATA FETCHING
   // ==========================================
@@ -27,8 +31,27 @@ export default function RemoteApplicationsPage() {
     const { data, error } = await query.order('created_at', { ascending: false });
 
     if (!error && data) setApplications(data);
+    
+    // Fetch Main Staffs to assign as Team Leaders
+    fetchTeamLeaders();
     setLoading(false);
   },[searchTerm]);
+
+  const fetchTeamLeaders = async () => {
+    // মেইন স্টাফ লিস্ট আনা
+    const { data: staffData } = await supabase.from('staff_list').select('name');
+    // ইতিমধ্যে অ্যাসাইন হওয়া রিমোট স্টাফের ডাটা আনা
+    const { data: remoteData } = await supabase.from('remote_staff_list').select('team_leader').eq('status', 'Approved');
+
+    if (staffData) {
+        // কার আন্ডারে কতজন আছে তা কাউন্ট করা
+        const leaderCounts = staffData.map(staff => {
+            const count = remoteData ? remoteData.filter(r => r.team_leader === staff.name).length : 0;
+            return { name: staff.name, count };
+        });
+        setTeamLeaders(leaderCounts);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -58,14 +81,19 @@ export default function RemoteApplicationsPage() {
     }
   };
 
-  // === Approve Function ===
+  // === Approve Function (With Team Leader Assignment) ===
   const handleApproveStaff = async (staff: any) => {
-    if (!confirm(`Are you sure you want to approve ${staff.full_name} as a Remote Staff?`)) return;
+    if (!selectedLeader) {
+        toast.error("Please select a Team Leader to assign this staff!");
+        return;
+    }
+
+    if (!confirm(`Are you sure you want to approve ${staff.full_name} and assign under ${selectedLeader}?`)) return;
 
     try {
       const { error } = await supabase
         .from('remote_staff_list')
-        .update({ status: 'Approved' })
+        .update({ status: 'Approved', team_leader: selectedLeader })
         .eq('id', staff.id);
 
       if (error) throw error;
@@ -76,7 +104,7 @@ export default function RemoteApplicationsPage() {
       if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
       if (!cleanPhone.startsWith("+")) cleanPhone = "+" + cleanPhone;
 
-      const message = `🎉 *অভিনন্দন ${staff.full_name}!*\nAL ISLAH INTERNATIONAL (RL-1628)-এর 'রিমোট স্টাফ' হিসেবে আপনার আবেদনটি সফলভাবে এপ্রুভ (Approve) হয়েছে! 🚀\n\nআপনার ড্যাশবোর্ডে লগইন করতে নিচের লিংকে ক্লিক করুন:\n🌐 *লিংক:* https://alislahint.com/remote/login\n\n📲 *লগইন করার নিয়ম:*\n১️⃣ লিংকে প্রবেশ করুন।\n২️⃣ আপনার এই WhatsApp নম্বরটি বক্সে দিন।\n৩️⃣ সাথে সাথে পাওয়া ৪-ডিজিটের OTP কোডটি বসিয়ে লগইন করুন。\n\nকাজ শুরু করার জন্য অনেক শুভকামনা! 💼✨\n\n- *Al Islah Team*`;
+      const message = `🎉 *অভিনন্দন ${staff.full_name}!*\nAL ISLAH INTERNATIONAL (RL-1628)-এর 'রিমোট স্টাফ' হিসেবে আপনার আবেদনটি সফলভাবে এপ্রুভ (Approve) হয়েছে! 🚀\n\nআপনার টিম লিডার: *${selectedLeader}*\n\nআপনার ড্যাশবোর্ডে লগইন করতে নিচের লিংকে ক্লিক করুন:\n🌐 *লিংক:* https://alislahint.com/remote/login\n\n📲 *লগইন করার নিয়ম:*\n১️⃣ লিংকে প্রবেশ করুন।\n২️⃣ আপনার এই WhatsApp নম্বরটি বক্সে দিন।\n৩️⃣ সাথে সাথে পাওয়া ৪-ডিজিটের OTP কোডটি বসিয়ে লগইন করুন。\n\nকাজ শুরু করার জন্য অনেক শুভকামনা! 💼✨\n\n- *Al Islah Team*`;
 
       const instanceId = "instance165608";
       const token = "u5vg1nipbiuzwz34";
@@ -89,8 +117,9 @@ export default function RemoteApplicationsPage() {
           }).catch(err => console.error("Welcome WA Notification Error:", err));
       }
 
-      toast.success(`${staff.full_name} Approved!`);
+      toast.success(`${staff.full_name} Approved & Assigned to ${selectedLeader}!`);
       setSelectedStaff(null);
+      setSelectedLeader(""); // reset selection
       fetchApplications();
     } catch (err: any) {
       toast.error("Error: " + err.message);
@@ -160,7 +189,7 @@ export default function RemoteApplicationsPage() {
                           <th className="px-6 py-5 w-16 text-center">SL</th>
                           <th className="px-6 py-5">Applicant Info</th>
                           <th className="px-6 py-5">Education & Location</th>
-                          <th className="px-6 py-5 text-center">Status</th>
+                          <th className="px-6 py-5 text-center">Status / Team</th>
                           <th className="px-6 py-5 text-center">Lead Assign</th>
                           <th className="px-6 py-5 text-center">Action</th>
                       </tr>
@@ -193,9 +222,16 @@ export default function RemoteApplicationsPage() {
                               </td>
 
                               <td className="px-6 py-5 text-center">
-                                  <span className={`inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm ${item.status === 'Approved' ? 'bg-green-50 text-green-600 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-yellow-50 text-yellow-600 border-yellow-100'}`}>
-                                      {item.status}
-                                  </span>
+                                  <div className="flex flex-col items-center gap-1">
+                                      <span className={`inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm ${item.status === 'Approved' ? 'bg-green-50 text-green-600 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-yellow-50 text-yellow-600 border-yellow-100'}`}>
+                                          {item.status}
+                                      </span>
+                                      {item.team_leader && (
+                                          <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 mt-1">
+                                              Lead: {item.team_leader}
+                                          </span>
+                                      )}
+                                  </div>
                               </td>
 
                               {/* 🚀 On/Off Ad Toggle (Only visible if Approved) */}
@@ -248,9 +284,16 @@ export default function RemoteApplicationsPage() {
                   
                   {/* Top: Status Badge & Date */}
                   <div className="flex justify-between items-start">
-                      <span className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
-                          {item.status}
-                      </span>
+                      <div className="flex flex-col gap-1.5">
+                          <span className={`w-fit px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
+                              {item.status}
+                          </span>
+                          {item.team_leader && (
+                              <span className="w-fit text-[8px] font-black text-slate-500 uppercase tracking-widest bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                                  Lead: {item.team_leader}
+                              </span>
+                          )}
+                      </div>
                       <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
                           {new Date(item.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </div>
@@ -312,7 +355,7 @@ export default function RemoteApplicationsPage() {
                 {/* Modal Header */}
                 <div className="bg-slate-900 p-6 flex justify-between items-center text-white relative">
                     <span className="font-black uppercase tracking-widest text-xs">Applicant Details</span>
-                    <button onClick={() => setSelectedStaff(null)} className="text-white hover:text-red-400 transition text-2xl absolute right-6 top-4">✕</button>
+                    <button onClick={() => {setSelectedStaff(null); setSelectedLeader("");}} className="text-white hover:text-red-400 transition text-2xl absolute right-6 top-4">✕</button>
                 </div>
 
                 <div className="p-6 md:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
@@ -373,15 +416,34 @@ export default function RemoteApplicationsPage() {
                         </div>
                     </div>
 
-                    {/* Actions */}
+                    {/* === Team Leader Selection & Actions (Visible only if Pending) === */}
                     {selectedStaff.status === 'Pending' && (
-                        <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-100">
-                            <button onClick={() => handleApproveStaff(selectedStaff)} className="w-full bg-[#25D366] hover:bg-[#1DA851] text-white py-4 rounded-xl text-sm font-black shadow-lg shadow-green-200 active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
-                                ✅ Approve Staff
-                            </button>
-                            <button onClick={() => handleRejectStaff(selectedStaff.id)} className="w-full bg-red-50 hover:bg-red-600 hover:text-white text-red-600 border border-red-100 py-4 rounded-xl text-sm font-black active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
-                                🗑️ Delete (Reject)
-                            </button>
+                        <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 mt-6 pt-6">
+                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">
+                                Assign Team Leader (Max 10 per Leader) <span className="text-red-500">*</span>
+                            </label>
+                            
+                            <select 
+                                value={selectedLeader} 
+                                onChange={(e) => setSelectedLeader(e.target.value)}
+                                className="w-full mb-6 bg-white border border-slate-300 text-slate-700 p-3 rounded-xl text-sm font-bold outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 transition shadow-sm appearance-none"
+                            >
+                                <option value="">-- Select Team Leader --</option>
+                                {teamLeaders.map((leader, i) => (
+                                    <option key={i} value={leader.name} disabled={leader.count >= 10}>
+                                        {leader.name} ({leader.count}/10 Assigned) {leader.count >= 10 ? "⛔ Full" : ""}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <button onClick={() => handleApproveStaff(selectedStaff)} className="w-full bg-[#25D366] hover:bg-[#1DA851] text-white py-4 rounded-xl text-sm font-black shadow-lg shadow-green-200 active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
+                                    ✅ Approve Staff
+                                </button>
+                                <button onClick={() => handleRejectStaff(selectedStaff.id)} className="w-full bg-red-50 hover:bg-red-600 hover:text-white text-red-600 border border-red-100 py-4 rounded-xl text-sm font-black active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
+                                    🗑️ Delete (Reject)
+                                </button>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -396,7 +458,7 @@ export default function RemoteApplicationsPage() {
 // Reusable Info Card Component for Modal
 function InfoCard({ label, value }: { label: string, value: string }) {
     return (
-        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 block">{label}</span>
             <span className="font-bold text-slate-700 text-xs uppercase">{value}</span>
         </div>

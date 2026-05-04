@@ -18,31 +18,35 @@ export default function RemotePassportsPage() {
     try {
         const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
         const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
+        const sessionUserName = sessionUser.name || sessionUser.username; 
 
-        // ১. রিমোট স্টাফদের লিস্ট বের করা (Team Leader Filter সহ)
+        // ১. রিমোট স্টাফদের লিস্ট বের করা
         let staffQuery = supabase.from('remote_staff_list').select('full_name, team_leader').eq('status', 'Approved');
         
-        // 🚀 ম্যাজিক: যদি এডমিন না হয়, তবে শুধু তার আন্ডারে থাকা রিমোট স্টাফদের খুঁজবে
+        // 🚀 Team Leader Filter: এডমিন না হলে শুধু নিজের রিমোট স্টাফদের খুঁজবে
         if (!isAdminOrHR) {
-            staffQuery = staffQuery.eq('team_leader', sessionUser.username);
+            staffQuery = staffQuery.eq('team_leader', sessionUserName);
         }
 
         const { data: remoteStaffs } = await staffQuery;
         const staffNames = remoteStaffs ? remoteStaffs.map(s => s.full_name) :[];
 
         // ২. "Sent to HQ" বা এর পরের স্ট্যাটাসের ডাটাগুলো আনা
-        if (staffNames.length > 0) {
-            const { data, error } = await supabase
+        if (isAdminOrHR || staffNames.length > 0) {
+            let query = supabase
               .from('interview_list')
               .select('*')
-              .in('staff_ref', staffNames) // 🎯 শুধুমাত্র নিজের টিমের রিমোট স্টাফদের ডাটা
               .in('result',['Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) 
               .order('id', { ascending: false });
 
+            // যদি এডমিন না হয়, শুধু তার টিমের এজেন্টদের ডাটা দেখাবে
+            if (!isAdminOrHR) {
+                query = query.in('staff_ref', staffNames);
+            }
+
+            const { data, error } = await query;
             if (!error && data) {
                 setCandidates(data);
-            } else if (error) {
-                console.error("Supabase Error:", error);
             }
         } else {
             setCandidates([]); // যদি টিমে কেউ না থাকে
@@ -56,9 +60,9 @@ export default function RemotePassportsPage() {
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+  },[fetchData]);
 
-  // === ৩. টিম লিডার / অ্যাডমিন কর্তৃক Medical Fit করার ফাংশন ===
+  // === ৩. Team Leader / Admin কর্তৃক Medical Fit করার ফাংশন ===
   const handleMarkAsFit = async (candidate: any) => {
     if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref}.`)) return;
 
@@ -71,16 +75,20 @@ export default function RemotePassportsPage() {
             
         if (updateError) throw new Error("Failed to update interview status.");
 
-        // ২. 🚀 রিমোট স্টাফের 'টিম লিডার' কে সেটা খুঁজে বের করা
-        let assignedTeamLeader = "Admin"; 
-        const { data: staffData } = await supabase
-            .from('remote_staff_list')
-            .select('team_leader')
-            .eq('full_name', candidate.staff_ref)
-            .maybeSingle();
+        // ২. 🚀 পাসপোর্ট কার নামে এসাইন হবে সেটা বের করা (নতুন ফুল-প্রুফ লজিক)
+        let targetStaffName = candidate.staff_ref; // ডিফল্ট
 
-        if (staffData && staffData.team_leader) {
-            assignedTeamLeader = staffData.team_leader;
+        if (candidate.staff_ref) {
+            // রিমোট স্টাফের নাম দিয়ে তার অ্যাসাইন করা "টিম লিডার" কে খুঁজবে
+            const { data: staffData } = await supabase
+                .from('remote_staff_list')
+                .select('team_leader')
+                .ilike('full_name', candidate.staff_ref)
+                .maybeSingle();
+
+            if (staffData && staffData.team_leader) {
+                targetStaffName = staffData.team_leader; // 🎯 পাসপোর্ট এন্ট্রি হবে সরাসরি এই টিম লিডারের নামে!
+            }
         }
 
         // ৩. work_categories থেকে ট্রেড অনুযায়ী রেট (Rate) বের করা
@@ -105,7 +113,7 @@ export default function RemotePassportsPage() {
             passport_no: candidate.passport || `NOPASS-${Math.floor(Math.random() * 9999)}`,
             mobile: candidate.mobile,
             category: candidate.job,
-            staff: assignedTeamLeader, // 🚀 ম্যাজিক: রিমোট স্টাফের বদলে টিম লিডারের নামে পাসপোর্ট অ্যাসাইন হলো!
+            staff: targetStaffName, // 🚀 এখানে অ্যাসাইন করা টিম লিডারের নাম বসে যাবে
             date: new Date().toISOString().split('T')[0],
             amount: jobRate, 
             paid: 0, 
@@ -129,7 +137,7 @@ export default function RemotePassportsPage() {
             }
         }
         
-        toast.success("✅ Marked as Medical Fit! Assigned to Team Leader.");
+        toast.success(`✅ Marked as Medical Fit! Passport assigned to ${targetStaffName}.`);
         fetchData();
     } catch (err: any) {
         toast.error("Error: " + err.message);

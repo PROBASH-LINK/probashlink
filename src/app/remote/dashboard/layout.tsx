@@ -50,7 +50,7 @@ export default function RemoteDashboardLayout({ children }: { children: React.Re
         <nav className="flex-1 py-6 px-4 space-y-1">
           <SidebarItem href="/remote/dashboard" icon="📊" label="Overview" isActive={pathname === "/remote/dashboard"} onClick={closeSidebar} />
           <SidebarItem href="/remote/dashboard/leads" icon="👥" label="My Leads" isActive={pathname.includes("/leads")} onClick={closeSidebar} />
-          <SidebarItem href="/remote/dashboard/interviews" icon="🎤" label="My Interviews" isActive={pathname.includes("/interviews")} onClick={closeSidebar} />
+          <SidebarItem href="/remote/dashboard/interviews" icon="🎤" label="My Schedule" isActive={pathname.includes("/interviews")} onClick={closeSidebar} />
           <SidebarItem href="/remote/dashboard/commissions" icon="💰" label="My Wallet" isActive={pathname.includes("/commissions")} onClick={closeSidebar} />
         </nav>
 

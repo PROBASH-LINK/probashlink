@@ -29,8 +29,11 @@
     "papaparse": "^5.5.3",
     "puppeteer-core": "^24.38.0",
     "react": "19.2.3",
+    "react-confetti": "^6.4.0",
     "react-dom": "19.2.3",
     "react-hot-toast": "^2.6.0",
+    "react-use": "^17.6.0",
+    "recharts": "^3.8.1",
     "sonner": "^2.0.7",
     "sweetalert2": "^11.26.22"
   },
