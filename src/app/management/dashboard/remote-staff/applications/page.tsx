@@ -420,7 +420,7 @@ export default function RemoteApplicationsPage() {
                     {selectedStaff.status === 'Pending' && (
                         <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 mt-6 pt-6">
                             <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">
-                                Assign Team Leader (Max 10 per Leader) <span className="text-red-500">*</span>
+                                Assign Team Leader (Max 30 per Leader) <span className="text-red-500">*</span>
                             </label>
                             
                             <select 
@@ -430,8 +430,8 @@ export default function RemoteApplicationsPage() {
                             >
                                 <option value="">-- Select Team Leader --</option>
                                 {teamLeaders.map((leader, i) => (
-                                    <option key={i} value={leader.name} disabled={leader.count >= 10}>
-                                        {leader.name} ({leader.count}/10 Assigned) {leader.count >= 10 ? "⛔ Full" : ""}
+                                    <option key={i} value={leader.name} disabled={leader.count >= 30}>
+                                        {leader.name} ({leader.count}/30 Assigned) {leader.count >= 30 ? "⛔ Full" : ""}
                                     </option>
                                 ))}
                             </select>
