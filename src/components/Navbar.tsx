@@ -10,8 +10,8 @@ import { supabase } from "@/lib/supabase";
 const Navbar = () => {
   // === স্টেটস ===
   const[isVisaOpen, setIsVisaOpen] = useState(false);
-  const [isAIOpen, setIsAIOpen] = useState(false); 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const[isAIOpen, setIsAIOpen] = useState(false); 
+  const[mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const[mobileVisaOpen, setMobileVisaOpen] = useState(false);
   const[mobileAIOpen, setMobileAIOpen] = useState(false); 
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -58,7 +58,7 @@ const Navbar = () => {
   // 🎯 র‍্যান্ডম কল ফাংশন (ডাটাবেস থেকে পাওয়া নাম্বার দিয়ে)
   const handleRandomCall = (e: any) => {
       e.preventDefault();
-      let selectedNumber = "09647160160"; // ডিফল্ট নাম্বার (যদি ডাটাবেসে নাম্বার না পাওয়া যায়)
+      let selectedNumber = "09647160160"; // ডিফল্ট নাম্বার
 
       if (staffPhones.length > 0) {
           const randomIndex = Math.floor(Math.random() * staffPhones.length);
@@ -72,6 +72,18 @@ const Navbar = () => {
       
       window.location.href = `tel:${selectedNumber}`;
   };
+
+  // 🚀 NEW: ডাইনামিক ড্যাশবোর্ড রাউটিং লজিক (Main Staff vs Remote Staff)
+  const getDashboardUrl = () => {
+      if (!currentUser) return "/management/login";
+      // রিমোট স্টাফদের রোল সাধারণত "Remote Staff" বা "Agent" হয়
+      if (currentUser.role === "Remote Staff" || currentUser.role === "Agent" || currentUser.is_remote) {
+          return "/remote/dashboard";
+      }
+      return "/management/dashboard";
+  };
+  
+  const dashboardLink = getDashboardUrl();
 
   // === AI Services ডাটা ===
   const aiCategories =[
@@ -250,8 +262,8 @@ const Navbar = () => {
           {/* === ৩. অ্যাকশন বাটন === */}
           <div className="hidden lg:flex items-center gap-3">
             {currentUser ? (
-                // একবার লগইন করলে এই ড্যাশবোর্ড বাটনই দেখাবে। লগআউটের কোনো বাটন রাখা হয়নি।
-                <Link href="/management/dashboard" className="flex items-center gap-3 bg-white pl-1 pr-4 py-1 rounded-full border border-gray-200 hover:border-blue-200 hover:shadow-md transition group">
+                // 🎯 ডাইনামিক রাউট (Remote Staff vs Main Staff)
+                <Link href={dashboardLink} className="flex items-center gap-3 bg-white pl-1 pr-4 py-1 rounded-full border border-gray-200 hover:border-blue-200 hover:shadow-md transition group">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg uppercase shadow-sm group-hover:scale-105 transition-transform">
                         {currentUser.name?.charAt(0) || 'U'}
                     </div>
@@ -289,9 +301,9 @@ const Navbar = () => {
         <div className="lg:hidden fixed inset-0 top-[60px] bg-white z-40 overflow-y-auto animate-in slide-in-from-right-10 duration-300">
           <div className="px-4 py-6 space-y-2 pb-20">
             
-            {/* প্রোফাইল বাটন (মোবাইল) */}
+            {/* 🎯 প্রোফাইল বাটন (মোবাইল ডাইনামিক রাউট) */}
             {currentUser && (
-                <Link href="/management/dashboard" onClick={() => setMobileMenuOpen(false)}>
+                <Link href={dashboardLink} onClick={() => setMobileMenuOpen(false)}>
                     <div className="flex items-center gap-4 bg-blue-50 p-4 rounded-2xl border border-blue-100 mb-6">
                         <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xl uppercase shadow-md">
                             {currentUser.name?.charAt(0) || 'U'}
