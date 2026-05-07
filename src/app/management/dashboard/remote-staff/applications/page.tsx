@@ -14,15 +14,17 @@ export default function RemoteApplicationsPage() {
   const[selectedStaff, setSelectedStaff] = useState<any>(null);
 
   // === Team Leader Assignment States ===
-  const [teamLeaders, setTeamLeaders] = useState<any[]>([]);
+  const[teamLeaders, setTeamLeaders] = useState<any[]>([]);
   const[selectedLeader, setSelectedLeader] = useState("");
 
   // ==========================================
-  // ১. LOGIC & DATA FETCHING
+  // ১. LOGIC & DATA FETCHING (Rejected Filtered Out & Custom Sorting)
   // ==========================================
   const fetchApplications = useCallback(async () => {
     setLoading(true);
-    let query = supabase.from('remote_staff_list').select('*');
+    
+    // Rejected ডাটা লিস্টে আসবে না
+    let query = supabase.from('remote_staff_list').select('*').neq('status', 'Rejected');
 
     if (searchTerm) {
         query = query.or(`full_name.ilike.%${searchTerm}%,whatsapp_number.ilike.%${searchTerm}%,mobile_number.ilike.%${searchTerm}%`);
@@ -30,7 +32,29 @@ export default function RemoteApplicationsPage() {
 
     const { data, error } = await query.order('created_at', { ascending: false });
 
-    if (!error && data) setApplications(data);
+    if (!error && data) {
+        // ডেটা সর্ট করা হচ্ছে (Priority: 1. Approved & Lead ON, 2. Approved & Lead OFF, 3. Pending)
+        const sortedData = data.sort((a, b) => {
+            const getPriority = (item: any) => {
+                if (item.status === 'Approved') {
+                    return item.on_ad !== false ? 0 : 1; // 0 = Lead ON, 1 = Lead OFF
+                }
+                return 2; // 2 = Pending
+            };
+
+            const priorityA = getPriority(a);
+            const priorityB = getPriority(b);
+
+            if (priorityA !== priorityB) {
+                return priorityA - priorityB; // ছোট প্রায়োরিটি নম্বর আগে আসবে
+            }
+
+            // প্রায়োরিটি সেম হলে, নতুন আবেদনগুলো আগে দেখাবে
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+
+        setApplications(sortedData);
+    }
     
     // Fetch Main Staffs to assign as Team Leaders
     fetchTeamLeaders();
@@ -223,7 +247,7 @@ export default function RemoteApplicationsPage() {
 
                               <td className="px-6 py-5 text-center">
                                   <div className="flex flex-col items-center gap-1">
-                                      <span className={`inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm ${item.status === 'Approved' ? 'bg-green-50 text-green-600 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-yellow-50 text-yellow-600 border-yellow-100'}`}>
+                                      <span className={`inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm ${item.status === 'Approved' ? 'bg-green-50 text-green-600 border-green-100' : 'bg-yellow-50 text-yellow-600 border-yellow-100'}`}>
                                           {item.status}
                                       </span>
                                       {item.team_leader && (
@@ -285,7 +309,7 @@ export default function RemoteApplicationsPage() {
                   {/* Top: Status Badge & Date */}
                   <div className="flex justify-between items-start">
                       <div className="flex flex-col gap-1.5">
-                          <span className={`w-fit px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : item.status === 'Rejected' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
+                          <span className={`w-fit px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
                               {item.status}
                           </span>
                           {item.team_leader && (
@@ -375,7 +399,7 @@ export default function RemoteApplicationsPage() {
                             <p className="text-slate-500 font-bold text-sm mt-1 uppercase tracking-wider">📍 {selectedStaff.district}, {selectedStaff.division}</p>
                         </div>
                         <div className="shrink-0">
-                            <span className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm border ${selectedStaff.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : selectedStaff.status === 'Rejected' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
+                            <span className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm border ${selectedStaff.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
                                 {selectedStaff.status}
                             </span>
                         </div>
