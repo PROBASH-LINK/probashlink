@@ -255,10 +255,12 @@ export default function RemotePassportsPage() {
       }
   };
 
-  // 🎯 Simplified Stats
+  // 🎯 Simplified Stats & Unique Countries Fix
   const scheduledCount = candidates.filter(c => c.result === "Pending").length;
   const arrivedCount = candidates.filter(c => c.result === "Sent to HQ").length;
   const fitCount = candidates.filter(c => c.result === "PASSED" || c.result === "Withdraw Requested" || c.result === "Commission Cleared").length;
+  
+  const uniqueCountries = Array.from(new Set(workCategories.map((item: any) => item.country)));
 
   return (
     <div className="w-full animate-in fade-in duration-500 pb-20 font-sans">
@@ -422,9 +424,15 @@ export default function RemotePassportsPage() {
       </div>
 
       {/* ==========================================
-          MOBILE CARD VIEW 
+          MOBILE CARD VIEW (Fixed List Visibility)
       ========================================== */}
-      <div className="md:hidden flex flex-col gap-4 mt-4">
+      <div className="md:hidden flex flex-col gap-4 mt-6">
+          
+          <div className="px-2 flex justify-between items-center mb-2">
+              <h2 className="text-sm font-black text-black uppercase tracking-widest">Customer List</h2>
+              <p className="text-xs font-bold text-gray-500">Total: {candidates.length} Files</p>
+          </div>
+
           {loading ? (
               <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
                   <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
@@ -433,11 +441,12 @@ export default function RemotePassportsPage() {
           ) : candidates.length === 0 ? (
               <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-[2rem] border border-slate-100 border-dashed">
                   <span className="text-5xl mb-2">📭</span>
-                  <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No Schedules Yet</p>
+                  <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No HQ Handovers Yet</p>
               </div>
           ) : candidates.map((item) => (
               <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-slate-200/20 border border-slate-100 relative flex flex-col gap-4">
                   
+                  {/* Top: Arrival Date & Ref Badge */}
                   <div className="flex justify-between items-start border-b border-dashed border-gray-200 pb-3">
                       <div className="flex flex-col items-start gap-1">
                           <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">HQ Arrival Date</span>
@@ -461,12 +470,14 @@ export default function RemotePassportsPage() {
                       </div>
                   </div>
 
+                  {/* Middle: Candidate Info */}
                   <div>
                       <h3 className="font-black text-black uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
                       <p className="text-blue-600 font-mono font-black text-base">🛂 {item.passport}</p>
                       <p className="text-gray-500 font-bold text-xs mt-0.5">📱 {item.mobile}</p>
                   </div>
 
+                  {/* Info Grid: Job & Country */}
                   <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                        <div className="flex flex-col">
                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Job Category</span>
@@ -478,6 +489,7 @@ export default function RemotePassportsPage() {
                        </div>
                   </div>
 
+                  {/* Action Buttons */}
                   <div className="mt-1">
                       {item.result === 'Pending' ? (
                           <button 
@@ -509,7 +521,7 @@ export default function RemotePassportsPage() {
           ))}
       </div>
 
-      {/* 🎯 Add Schedule Modal (No PDF/Messages) */}
+      {/* 🎯 Add Schedule Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
             <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-300">
@@ -536,7 +548,7 @@ export default function RemotePassportsPage() {
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Destination *</label>
                             <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
-                                {workCategories.map((c:any, i:number) => <option key={i} value={c.country}>{c.country}</option>)}
+                                {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
                             </select>
                         </div>
                         <div className="space-y-1.5">
