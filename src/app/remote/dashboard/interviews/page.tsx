@@ -1,12 +1,12 @@
+// ফাইল পাথ: src/app/management/dashboard/remote-staff/passports/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase";
-import { logActivity } from "@/lib/activityLogger";
-import { Loader2, CalendarClock, Building2, Stethoscope, CheckCircle2 } from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
+import { Loader2, Calendar, Clock, Edit3, X, CalendarClock, Building2, Stethoscope } from "lucide-react";
 
+// Helper function to get default date (+2 days)
 const getTwoDaysLater = () => {
     const d = new Date();
     d.setDate(d.getDate() + 2);
@@ -16,193 +16,75 @@ const getTwoDaysLater = () => {
     return `${year}-${month}-${day}`;
 };
 
-export default function CustomerArrivalsPage() {
-  const [customers, setCustomers] = useState<any[]>([]);
-  const[workCategories, setWorkCategories] = useState<any[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const[staffPhone, setStaffPhone] = useState(""); 
+export default function RemotePassportsPage() {
+  const [candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const[currentUser, setCurrentUser] = useState<any>(null);
 
-  const[isModalOpen, setIsModalOpen] = useState(false);
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-
+  const [workCategories, setWorkCategories] = useState<any[]>([]);
+  const [availableJobs, setAvailableJobs] = useState<any[]>([]);
   const [selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
   const [selectedJob, setSelectedJob] = useState("Food Delivery Car"); 
-  const[availableJobs, setAvailableJobs] = useState<any[]>([]);
-  
   const [appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
-  const fixedTime = "10:00 AM"; 
 
-  // === ইনস্ট্যান্ট হোয়াটসঅ্যাপ মেসেজ ফাংশন ===
-  const sendWhatsAppMessage = async (phone: string, text: string) => {
-    let cleanPhone = phone.replace(/\D/g, "");
-    if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
-    if (!cleanPhone.startsWith("+")) cleanPhone = "+" + cleanPhone;
-
-    if (cleanPhone.length >= 13) {
-        const instanceId = "instance165608";
-        const token = "u5vg1nipbiuzwz34";
-        try {
-            await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: token, to: cleanPhone, body: text })
-            });
-        } catch (err) {
-            console.error("WA API Error:", err);
-        }
-    }
-  };
+  // 🎯 Scheduling States
+  const[isModalOpen, setIsModalOpen] = useState(false);
+  const[isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
+  const[newDate, setNewDate] = useState("");
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const storedUser = localStorage.getItem("currentUser");
-    const user = storedUser ? JSON.parse(storedUser) : null;
-    setCurrentUser(user);
     
-    const staffName = user?.name || "Remote Staff"; 
-
-    let phoneOfStaff = "";
-    const { data: sData } = await supabase.from('staff_list').select('phone').eq('username', user?.username).maybeSingle();
-    if (sData && sData.phone) phoneOfStaff = sData.phone;
-    setStaffPhone(phoneOfStaff);
-
-    // 🎯 Fetching from interview_list but treating it as Customer Arrivals
-    const { data: iData, error } = await supabase
-        .from('interview_list')
-        .select('*')
-        .eq('staff_ref', staffName)
-        .order('id', { ascending: false });
-
-    if (!error && iData) {
-        setCustomers(iData);
-    }
-
-    const { data: cData } = await supabase.from('work_categories').select('*');
-    if (cData) {
-        setWorkCategories(cData);
-        const jobs = cData.filter((item: any) => item.country === selectedCountry);
-        setAvailableJobs(jobs);
-    }
-    
-    setLoading(false);
-  }, [selectedCountry]);
-
-  useEffect(() => { 
-    fetchData(); 
-  },[fetchData]);
-
-  // 🎯 Office Appointment PDF Generator
-  const generateSinglePDF = (data: any) => {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.width;
-    const pageHeight = doc.internal.pageSize.height;
-    const toUpper = (str: any) => (str ? String(str).toUpperCase() : "");
-
-    const imgBn = new Image(); const imgEn = new Image();
-    imgBn.src = "/images/bn.png"; imgEn.src = "/images/en.png";
     try {
-        doc.addImage(imgBn, "PNG", 15, 10, 25, 25);
-        doc.addImage(imgEn, "PNG", pageWidth - 40, 10, 25, 25);
-    } catch (e) {
-        doc.setDrawColor(200); doc.rect(15, 10, 25, 25); doc.rect(pageWidth - 40, 10, 25, 25);
-    }
+        const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+        setCurrentUser(sessionUser);
+        const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
 
-    doc.setFont("helvetica", "bold"); doc.setTextColor(24, 119, 242); doc.setFontSize(24);
-    doc.text("AL ISLAH INTERNATIONAL", pageWidth / 2, 22, { align: "center" });
-    doc.setFontSize(18); doc.text("RL-1628", pageWidth / 2, 29, { align: "center" });
-    doc.setTextColor(0, 0, 0); doc.setFontSize(10); doc.setFont("helvetica", "normal");
-    doc.text("KA-09, KURATOLI, KHILKHET, DHAKA -1229 BANGLADESH.", pageWidth / 2, 36, { align: "center" });
-    doc.text("PHONE: 09647-160160 | E-MAIL: INFO@ALISLAHINT.COM", pageWidth / 2, 41, { align: "center" });
-    doc.text("WEBSITE: ALISLAHINT.COM", pageWidth / 2, 46, { align: "center" });
-    doc.setDrawColor(24, 119, 242); doc.setLineWidth(0.5); doc.line(15, 50, pageWidth - 15, 50);
-
-    doc.setFontSize(14); doc.setFont("helvetica", "bold"); doc.setTextColor(24, 119, 242);
-    doc.text("OFFICE APPOINTMENT & MEDICAL PASS", pageWidth / 2, 60, { align: "center" }); // 🎯 Changed Title
-
-    const submissionId = `AI-${data.id}-${new Date().getFullYear()}`;
-    const tableBody =[
-        ["SUBMISSION ID", submissionId],["CANDIDATE NAME", toUpper(data.name)],["MOBILE NUMBER", toUpper(data.mobile)],["PASSPORT NUMBER", toUpper(data.passport)],["COUNTRY", toUpper(data.country)],["JOB CATEGORY", toUpper(data.job)],["EXPECTED ARRIVAL DATE", toUpper(data.appointment_date)],["REPORTING TIME", "10:00 AM"],["STAFF REFERENCE", toUpper(data.staff_ref)]
-    ];
-
-    autoTable(doc, {
-        startY: 65, body: tableBody, theme: 'grid',
-        styles: { fontSize: 10, cellPadding: 4, lineColor:[200, 200, 200], textColor:[50, 50, 50] },
-        columnStyles: { 0: { fontStyle: 'bold', cellWidth: 70, fillColor:[240, 245, 255], textColor:[24, 119, 242] }, 1: { textColor:[0, 0, 0], fontStyle: "bold" } },
-    });
-
-    const finalY = (doc as any).lastAutoTable.finalY + 10;
-    doc.setFillColor(231, 243, 255); doc.setDrawColor(24, 119, 242);  
-    doc.roundedRect(15, finalY, pageWidth - 30, 25, 3, 3, "FD");
-    doc.setFontSize(11); doc.setFont("helvetica", "bold"); doc.setTextColor(24, 119, 242);
-    doc.text("OFFICE LOCATION:", 20, finalY + 8);
-    doc.setFontSize(9); doc.setTextColor(0, 0, 0);
-    const locationText = "DHAKA, KURIL BISHWA ROAD , 300 FEET ROAD, KURA TOLI, SARKER BARI AL-NOOR JAME MOSQUE NEAR OFFICE AL ISLAH INTERNATIONAL RL-1628";
-    const splitText = doc.splitTextToSize(locationText, pageWidth - 45);
-    doc.text(splitText, 20, finalY + 14);
-
-    const footerY = pageHeight - 45;
-    doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.text("IMPORTANT INSTRUCTIONS:", 15, footerY);
-    doc.setFontSize(9); doc.setFont("helvetica", "normal");
-    doc.text("1. PLEASE BRING THIS ENTRY PASS ALONG WITH YOUR ORIGINAL PASSPORT.", 15, footerY + 6);
-    doc.text("2. YOU MUST BRING SUFFICIENT FUNDS FOR YOUR MEDICAL CHECKUP.", 15, footerY + 12); // 🎯 Updated Instruction
-    const sigY = pageHeight - 15;
-    doc.line(pageWidth - 70, sigY, pageWidth - 20, sigY);
-    doc.text("AUTHORIZATION SIGNATURE", pageWidth - 45, sigY + 5, { align: "center" });
-
-    doc.save(`APPOINTMENT_${toUpper(data.name)}.pdf`);
-  };
-
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
-    const form = e.target;
-    const newData = {
-      name: form.name.value, 
-      mobile: form.mobile.value, 
-      passport: form.passport.value,
-      country: form.country.value, 
-      job: form.job.value, 
-      staff_ref: currentUser?.name || "Remote Staff",
-      appointment_date: appointmentDate, 
-      appointment_time: fixedTime, 
-      result: "Pending" 
-    };
-    
-    const { data, error } = await supabase.from('interview_list').insert([newData]).select();
-    
-    if (!error && data) { 
-        await logActivity('ADD', 'Customer Scheduled', `Remote staff ${newData.staff_ref} scheduled arrival for ${newData.name}`);
+        // ১. রিমোট স্টাফদের লিস্ট বের করা (Team Leader Filter সহ)
+        let staffQuery = supabase.from('remote_staff_list').select('full_name, team_leader').eq('status', 'Approved');
         
-        // 🚀 🎯 Updated WhatsApp Message for Office/Medical Arrival
-        const confirmMsg = `🎉 *অফিস ভিজিট কনফার্মেশন!*\n\nহ্যালো *${newData.name}*,\nআপনার অফিস ভিজিট ও মেডিকেল প্রক্রিয়ার জন্য অ্যাপয়েন্টমেন্ট কনফার্ম করা হয়েছে। 🚀\n\n📌 *গন্তব্য:* ${newData.country}\n💼 *জব ক্যাটাগরি:* ${newData.job}\n📅 *আসার তারিখ:* ${newData.appointment_date}\n⏰ *রিপোর্টিং সময়:* সকাল ১০:০০ টা\n\n🏢 *আমাদের ঠিকানা:* KA-09, Kuratoli, Khilkhet, Dhaka-1229.\n🗺️ *গুগল ম্যাপ:* https://maps.app.goo.gl/uFhpk9eBA45J6cnY7\n\n⚠️ *জরুরি নির্দেশনা:*\nঅফিসে আসার সময় অবশ্যই আপনার *মূল পাসপোর্ট (Original Passport)* এবং মেডিকেলের টাকা সাথে নিয়ে আসবেন।\n\n📞 *আপনার যেকোনো প্রয়োজনে যোগাযোগ করুন:*\nনাম: ${newData.staff_ref}\nমোবাইল: ${staffPhone}\n\nধন্যবাদ!\nAL ISLAH INTERNATIONAL (RL-1628)`;
-        
-        await sendWhatsAppMessage(newData.mobile, confirmMsg);
+        if (!isAdminOrHR) {
+            staffQuery = staffQuery.eq('team_leader', sessionUser.username);
+        }
 
-        generateSinglePDF(data[0]); 
-        
-        setIsModalOpen(false); 
-        setIsSuccessModalOpen(true); 
-        fetchData(); 
-    } else { 
-        alert("Error: " + error?.message); 
-    }
-  };
+        const { data: remoteStaffs } = await staffQuery;
+        const staffNames = remoteStaffs ? remoteStaffs.map(s => s.full_name) :[];
 
-  const handleSendToHQ = async (id: number) => {
-    const customer = customers.find(c => c.id === id);
-    if (confirm(`Is ${customer?.name} arriving or already at the Head Office? \n\nClicking 'OK' will notify HQ. Once they pass Medical, your commission will be unlocked.`)) {
-      
-      const { error } = await supabase.from('interview_list').update({ result: 'Sent to HQ' }).eq('id', id);
-      
-      if(!error) {
-          await logActivity('UPDATE', 'HQ Handover', `Remote staff sent ${customer?.name} to Head Office for Medical.`);
-          alert("✅ Successfully updated! Waiting for HQ to mark them as 'Medical Fit'.");
-          fetchData(); 
-      } else {
-          alert("Error: " + error.message);
-      }
+        // ২. ডাটা আনা
+        if (staffNames.length > 0) {
+            const { data, error } = await supabase
+              .from('interview_list')
+              .select('*')
+              .in('staff_ref', staffNames) 
+              .in('result',['Pending', 'Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) 
+              .order('appointment_date', { ascending: true }); 
+
+            if (!error && data) {
+                setCandidates(data);
+            }
+        } else {
+            setCandidates([]);
+        }
+
+        // Fetch Work Categories for Modal
+        const { data: cData } = await supabase.from('work_categories').select('*');
+        if (cData) {
+            setWorkCategories(cData);
+            const jobs = cData.filter((item: any) => item.country === selectedCountry);
+            setAvailableJobs(jobs);
+        }
+
+    } catch (error) {
+        console.error("Fetch Error:", error);
+    } finally {
+        setLoading(false);
     }
-  };
+  },[selectedCountry]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleCountryChange = (e: any) => {
     const country = e.target.value; 
@@ -213,41 +95,206 @@ export default function CustomerArrivalsPage() {
     setSelectedJob(hasFoodDelivery ? "Food Delivery Car" : (jobs.length > 0 ? jobs[0].trade : "")); 
   };
 
-  const uniqueCountries = Array.from(new Set(workCategories.map((item: any) => item.country)));
-  
+  // ==========================================
+  // 🎯 Add New Schedule (No PDF, No Message)
+  // ==========================================
+  const handleAddNewSchedule = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+
+    const newData = {
+      name: (form.elements.namedItem('name') as HTMLInputElement).value, 
+      mobile: (form.elements.namedItem('mobile') as HTMLInputElement).value, 
+      passport: (form.elements.namedItem('passport') as HTMLInputElement).value,
+      country: (form.elements.namedItem('country') as HTMLSelectElement).value, 
+      job: (form.elements.namedItem('job') as HTMLSelectElement).value, 
+      staff_ref: currentUser?.name || "Remote Staff",
+      appointment_date: appointmentDate, 
+      appointment_time: "10:00 AM", 
+      result: "Pending" 
+    };
+    
+    const { error } = await supabase.from('interview_list').insert([newData]);
+    
+    if (!error) { 
+        toast.success("Schedule Added Successfully!");
+        setIsModalOpen(false); 
+        fetchData(); 
+    } else { 
+        toast.error("Error: " + error.message); 
+    }
+  };
+
+  // ==========================================
+  // 🎯 Change Existing Schedule Date
+  // ==========================================
+  const handleUpdateSchedule = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!newDate || !selectedCandidate) return;
+
+      try {
+          const { error } = await supabase
+              .from('interview_list')
+              .update({ appointment_date: newDate })
+              .eq('id', selectedCandidate.id);
+
+          if (error) throw error;
+
+          toast.success("অফিসে আসার তারিখ সফলভাবে আপডেট হয়েছে!");
+          setIsScheduleModalOpen(false);
+          fetchData();
+      } catch (err: any) {
+          toast.error("Error: " + err.message);
+      }
+  };
+
+  // ==========================================
+  // 🎯 Send to HQ (With WhatsApp to Team Leader)
+  // ==========================================
+  const handleSendToHQ = async (customer: any) => {
+    if (confirm(`Send ${customer.name} to Head Office? \n\nThis will notify your Team Leader.`)) {
+      
+      const { error } = await supabase.from('interview_list').update({ result: 'Sent to HQ' }).eq('id', customer.id);
+      
+      if(!error) {
+          toast.success("✅ Sent to HQ successfully!");
+          fetchData(); 
+
+          // 🚀 টিম লিডারের নাম্বার বের করে মেসেজ পাঠানো
+          try {
+              const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').eq('full_name', customer.staff_ref).maybeSingle();
+              
+              if (remoteStaffData && remoteStaffData.team_leader) {
+                  const { data: teamLeaderData } = await supabase.from('staff_list').select('phone, name').eq('username', remoteStaffData.team_leader).maybeSingle();
+                  
+                  if (teamLeaderData && teamLeaderData.phone) {
+                      let tlPhone = teamLeaderData.phone.replace(/\D/g, '');
+                      if (tlPhone.length === 11 && tlPhone.startsWith("01")) tlPhone = "88" + tlPhone;
+
+                      const msg = `🔔 *Attention: ${teamLeaderData.name}*\n\nআপনার রিমোট স্টাফ (*${customer.staff_ref}*) নিচের ক্লায়েন্টকে অফিসে পাঠিয়েছে।\n\n*ক্লাইন্ট ডিটেইলস:*\n👤 ক্লাইন্ট নাম: ${customer.name}\n🛂 ক্লাইন্ট পাসপোর্ট নাম্বার: ${customer.passport || 'N/A'}\n📱 ক্লাইন্ট ফোন নাম্বার: ${customer.mobile}\n\nদয়া করে অফিসে রিসিভ করার ব্যবস্থা করুন।\n- Al Islah Management`;
+
+                      await fetch('/api/send-whatsapp', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ phone: tlPhone, message: msg, target: 'staff' })
+                      });
+                  }
+              }
+          } catch (err) {
+              console.error("WA Notification Failed", err);
+          }
+      } else {
+          toast.error("Error: " + error.message);
+      }
+    }
+  };
+
+  // ==========================================
+  // 🎯 Mark as Medical Fit (Admin/Team Leader)
+  // ==========================================
+  const handleMarkAsFit = async (candidate: any) => {
+    if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref}.`)) return;
+
+    try {
+        const { error: updateError } = await supabase.from('interview_list').update({ result: 'PASSED' }).eq('id', candidate.id);
+        if (updateError) throw new Error("Failed to update interview status.");
+
+        let assignedTeamLeader = "Admin"; 
+        const { data: staffData } = await supabase.from('remote_staff_list').select('team_leader').eq('full_name', candidate.staff_ref).maybeSingle();
+
+        if (staffData && staffData.team_leader) {
+            assignedTeamLeader = staffData.team_leader;
+        }
+
+        let jobRate = 0;
+        if (candidate.country && candidate.job) {
+            const { data: categoryData } = await supabase.from('work_categories').select('rate').eq('country', candidate.country).eq('trade', candidate.job).maybeSingle();
+            if (categoryData && categoryData.rate) jobRate = parseFloat(categoryData.rate) || 0;
+        }
+
+        const dbPassportData = {
+            unique_id: Math.floor(1000 + Math.random() * 9000).toString(),
+            name: candidate.name,
+            passport_no: candidate.passport || `NOPASS-${Math.floor(Math.random() * 9999)}`,
+            mobile: candidate.mobile,
+            category: candidate.job,
+            staff: assignedTeamLeader, 
+            date: new Date().toISOString().split('T')[0],
+            amount: jobRate, 
+            paid: 0, 
+            due: jobRate,   
+            status: "Active",
+            medical_status: "FIT"
+        };
+        
+        const { data: existing } = await supabase.from('passport_list').select('passport_no').eq('passport_no', candidate.passport).maybeSingle();
+
+        if (!existing || !candidate.passport) {
+            const { error: insertError } = await supabase.from('passport_list').insert([dbPassportData]);
+            if (insertError) throw new Error("Failed to insert into Passport List: " + insertError.message);
+        }
+        
+        toast.success("✅ Marked as Medical Fit! Commission Unlocked.");
+        fetchData();
+    } catch (err: any) {
+        toast.error("Error: " + err.message);
+    }
+  };
+
+  // 🎯 তারিখ অনুযায়ী ব্যাজ (Badge) দেখানোর লজিক
+  const getDateBadge = (dateStr: string) => {
+      if (!dateStr) return <span className="text-gray-400 font-bold text-[10px]">No Date Set</span>;
+      
+      const today = new Date().toISOString().split('T')[0];
+      if (dateStr === today) {
+          return <span className="bg-green-100 text-green-700 border border-green-200 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest animate-pulse">🎯 Arriving Today</span>;
+      } else if (dateStr < today) {
+          return <span className="bg-red-50 text-red-600 border border-red-100 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest">⚠️ Overdue</span>;
+      } else {
+          return <span className="bg-blue-50 text-blue-600 border border-blue-100 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1 w-max"><Clock size={10}/> Upcoming</span>;
+      }
+  };
+
   // 🎯 Simplified Stats
-  const scheduledCount = customers.filter(c => c.result === "Pending").length;
-  const arrivedCount = customers.filter(c => c.result === "Sent to HQ").length;
-  const fitCount = customers.filter(c => c.result === "PASSED" || c.result === "Withdraw Requested" || c.result === "Commission Cleared").length;
+  const scheduledCount = candidates.filter(c => c.result === "Pending").length;
+  const arrivedCount = candidates.filter(c => c.result === "Sent to HQ").length;
+  const fitCount = candidates.filter(c => c.result === "PASSED" || c.result === "Withdraw Requested" || c.result === "Commission Cleared").length;
 
   return (
-    <div className="animate-in fade-in duration-500 font-sans pb-20 w-full relative">
+    <div className="w-full animate-in fade-in duration-500 pb-20 font-sans">
+      <Toaster position="top-center" />
       
+      {/* === পেজ হেডার === */}
       <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">WORKSPACE</p>
-            <h1 className="text-2xl md:text-3xl font-black text-slate-800">
-                Customer Arrivals <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md text-sm ml-2">{customers.length}</span>
+            <h1 className="text-2xl md:text-3xl font-black text-black">
+                My Schedule
             </h1>
         </div>
         
-        <button 
-            onClick={() => { 
-                setIsModalOpen(true); 
-                setSelectedCountry("Saudi Arabia"); 
-                const jobs = workCategories.filter((item:any) => item.country === "Saudi Arabia");
-                setAvailableJobs(jobs);
-                const hasFoodDelivery = jobs.some(j => j.trade === "Food Delivery Car");
-                setSelectedJob(hasFoodDelivery ? "Food Delivery Car" : (jobs.length > 0 ? jobs[0].trade : ""));
-                setAppointmentDate(getTwoDaysLater());
-            }} 
-            className="w-full sm:w-auto bg-blue-600 text-white px-6 py-3.5 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
-        >
-            <span>📅</span> Schedule Arrival
-        </button>
+        <div className="flex gap-3 w-full md:w-auto">
+            <button 
+                onClick={fetchData} 
+                className="flex-1 md:flex-none bg-white border border-slate-200 text-slate-600 px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-sm hover:bg-slate-50 transition active:scale-95 flex items-center justify-center gap-2"
+            >
+                🔄 Refresh
+            </button>
+            <button 
+                onClick={() => { 
+                    setIsModalOpen(true); 
+                    setAppointmentDate(getTwoDaysLater());
+                }} 
+                className="flex-1 md:flex-none bg-blue-600 text-white px-6 py-3.5 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
+            >
+                <span>📅</span> Add Schedule
+            </button>
+        </div>
       </div>
 
-      {/* 🎯 Updated Stats UI */}
+      {/* ==========================================
+          STATS UI
+      ========================================== */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between">
           <div>
@@ -272,204 +319,272 @@ export default function CustomerArrivalsPage() {
         </div>
       </div>
 
-      {/* Desktop Table View */}
+      {/* ==========================================
+          DESKTOP VIEW TABLE
+      ========================================== */}
       <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden w-full">
-        <div className="p-6 border-b border-slate-50 bg-slate-50/50">
-            <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest">Customer List</h2>
-        </div>
-        <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-white text-slate-400 font-black border-b border-slate-100 text-[10px] uppercase tracking-widest">
-                    <tr>
-                        <th className="px-6 py-5 w-16 text-center">SL</th>
-                        <th className="px-6 py-5">Customer Info</th>
-                        <th className="px-6 py-5">Job & Destination</th>
-                        <th className="px-6 py-5 text-center">Arrival Date</th>
-                        <th className="px-6 py-5 text-center">Status / Action</th>
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
-                    {loading ? (
-                        <tr><td colSpan={5} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse">Loading Customers...</td></tr>
-                    ) : customers.length === 0 ? (
-                        <tr><td colSpan={5} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No customers found.</td></tr>
-                    ) : customers.map((item, index) => (
-                        <tr key={item.id} className={`hover:bg-slate-50 transition duration-150 ${item.result === "Sent to HQ" || item.result === "PASSED" || item.result === "FAILED" ? "bg-slate-50/50" : ""}`}>
-                            <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
-                            
-                            <td className="px-6 py-5">
-                                <div className="flex flex-col">
-                                    <span className="font-black text-slate-800 uppercase">{item.name}</span>
-                                    <span className="text-xs font-bold text-slate-500 mt-0.5">📱 {item.mobile}</span>
-                                    <span className="text-[10px] font-mono font-bold text-blue-600 mt-0.5">🛂 {item.passport}</span>
-                                </div>
-                            </td>
+          <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
+              <h2 className="text-sm font-black text-black uppercase tracking-widest">Scheduled Customers</h2>
+              <p className="text-xs font-bold text-gray-500">Total: {candidates.length} Files</p>
+          </div>
+          <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                  <thead className="bg-white text-slate-400 font-black border-b border-slate-100 text-[10px] uppercase tracking-widest">
+                      <tr>
+                          <th className="px-6 py-5 w-16 text-center">SL</th>
+                          <th className="px-6 py-5">Candidate Info</th>
+                          <th className="px-6 py-5">Job & Destination</th>
+                          <th className="px-6 py-5">Agent Ref</th>
+                          <th className="px-6 py-5">HQ Arrival Date</th>
+                          <th className="px-6 py-5 text-center">Action</th>
+                      </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                      {loading ? (
+                          <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse"><Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600 mb-2" /> Loading...</td></tr>
+                      ) : candidates.length === 0 ? (
+                          <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No scheduled customers yet.</td></tr>
+                      ) : candidates.map((item, index) => (
+                          <tr key={item.id} className="hover:bg-slate-50 transition duration-150">
+                              <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
+                              
+                              <td className="px-6 py-5">
+                                  <div className="flex flex-col">
+                                      <span className="font-black text-black uppercase">{item.name}</span>
+                                      <span className="text-xs font-mono font-black text-blue-600 mt-0.5">🛂 {item.passport}</span>
+                                      <span className="text-[10px] font-bold text-slate-400 mt-0.5">📱 {item.mobile}</span>
+                                  </div>
+                              </td>
 
-                            <td className="px-6 py-5">
-                                <div className="flex flex-col">
-                                    <span className="font-bold text-slate-700">{item.job}</span>
-                                    <span className="text-[10px] bg-slate-100 font-bold text-slate-500 px-2 py-0.5 rounded-md w-fit mt-1 uppercase tracking-widest">{item.country}</span>
-                                </div>
-                            </td>
+                              <td className="px-6 py-5">
+                                  <div className="flex flex-col items-start gap-1.5">
+                                      <span className="font-black text-slate-700">{item.job}</span>
+                                      <span className="text-[10px] font-black uppercase tracking-widest bg-slate-100 text-slate-500 px-2.5 py-1 rounded-md border border-slate-200">
+                                          {item.country}
+                                      </span>
+                                  </div>
+                              </td>
 
-                            <td className="px-6 py-5 text-center">
-                                <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 inline-block shadow-sm">
-                                    <span className="block font-black text-slate-800">{item.appointment_date}</span>
-                                </div>
-                            </td>
+                              <td className="px-6 py-5">
+                                  <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-purple-50 text-purple-700 border border-purple-100 shadow-sm">
+                                      💻 {item.staff_ref}
+                                  </span>
+                              </td>
 
-                            <td className="px-6 py-5">
-                                <div className="flex flex-col items-center gap-2">
-                                    {item.result === "Sent to HQ" ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black tracking-widest uppercase bg-purple-50 text-purple-600 border border-purple-100">
-                                            🏢 Sent to HQ
+                              <td className="px-6 py-5">
+                                  <div className="flex flex-col items-start gap-1">
+                                      <div className="flex items-center gap-2">
+                                          <span className="font-bold text-sm text-gray-800">{item.appointment_date || "Not Set"}</span>
+                                          {(item.result === 'Pending' || item.result === 'Sent to HQ') && (
+                                              <button onClick={() => { setSelectedCandidate(item); setNewDate(item.appointment_date || ""); setIsScheduleModalOpen(true); }} className="text-blue-500 hover:text-blue-700 transition" title="Change Date">
+                                                  <Edit3 size={14}/>
+                                              </button>
+                                          )}
+                                      </div>
+                                      {(item.result === 'Pending' || item.result === 'Sent to HQ') ? getDateBadge(item.appointment_date) : (
+                                          <span className="text-[10px] font-bold text-green-600 uppercase tracking-widest">Medical Done</span>
+                                      )}
+                                  </div>
+                              </td>
+
+                              <td className="px-6 py-5 text-center">
+                                  {item.result === 'Pending' ? (
+                                      <button 
+                                          onClick={() => handleSendToHQ(item)} 
+                                          className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-xs font-black transition shadow-md active:scale-95 flex items-center justify-center gap-1.5 mx-auto tracking-widest uppercase"
+                                      >
+                                          ✈️ Send to HQ
+                                      </button>
+                                  ) : item.result === 'Sent to HQ' ? (
+                                      (currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
+                                        <button 
+                                            onClick={() => handleMarkAsFit(item)} 
+                                            className="bg-[#25D366] hover:bg-[#1DA851] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md active:scale-95 flex items-center justify-center gap-1.5 mx-auto"
+                                        >
+                                            <span>✅</span> Mark as Fit
+                                        </button>
+                                      ) : (
+                                        <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-orange-50 text-orange-600 border border-orange-100">
+                                            ⏳ Processing HQ
                                         </span>
-                                    ) : item.result === "PASSED" || item.result === "Withdraw Requested" || item.result === "Commission Cleared" ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black tracking-widest uppercase bg-green-50 text-green-600 border border-green-100">
-                                            ✅ Medical Fit (Commission Unlocked)
-                                        </span>
-                                    ) : (
-                                        <>
-                                            <button 
-                                                onClick={() => handleSendToHQ(item.id)}
-                                                className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-xs font-black transition shadow-md active:scale-95 flex items-center justify-center gap-2 w-48 tracking-widest uppercase"
-                                            >
-                                                ✈️ Send to HQ
-                                            </button>
-                                            <button 
-                                                onClick={() => generateSinglePDF(item)}
-                                                className="text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-blue-100 transition tracking-widest uppercase"
-                                            >
-                                                📄 Download Pass
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+                                      )
+                                  ) : (
+                                      <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-blue-50 text-blue-600 border border-blue-100">
+                                          💸 Commissioned
+                                      </span>
+                                  )}
+                              </td>
+                          </tr>
+                      ))}
+                  </tbody>
+              </table>
+          </div>
       </div>
 
-      {/* Mobile Card View */}
+      {/* ==========================================
+          MOBILE CARD VIEW 
+      ========================================== */}
       <div className="md:hidden flex flex-col gap-4 mt-4">
           {loading ? (
               <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
                   <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                  Loading Customers...
+                  Loading...
               </div>
-          ) : customers.length === 0 ? (
+          ) : candidates.length === 0 ? (
               <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-[2rem] border border-slate-100 border-dashed">
                   <span className="text-5xl mb-2">📭</span>
-                  <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No Customers</p>
+                  <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No Schedules Yet</p>
               </div>
-          ) : customers.map((item) => (
-              <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-blue-900/5 border border-blue-50 relative flex flex-col gap-4">
+          ) : candidates.map((item) => (
+              <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-slate-200/20 border border-slate-100 relative flex flex-col gap-4">
                   
-                  <div className="flex justify-between items-start">
-                      <span className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${item.result === 'Sent to HQ' ? 'bg-purple-50 text-purple-700 border-purple-100' : item.result === 'PASSED' || item.result === 'Withdraw Requested' || item.result === 'Commission Cleared' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-orange-50 text-orange-700 border-orange-100'}`}>
-                          {item.result === 'Sent to HQ' ? '🏢 Processing at HQ' : item.result === 'PASSED' || item.result === 'Withdraw Requested' || item.result === 'Commission Cleared' ? '✅ Medical Fit (Commissioned)' : '📅 Scheduled Arrival'}
-                      </span>
+                  <div className="flex justify-between items-start border-b border-dashed border-gray-200 pb-3">
+                      <div className="flex flex-col items-start gap-1">
+                          <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">HQ Arrival Date</span>
+                          <div className="flex items-center gap-2">
+                              <span className="font-black text-black flex items-center gap-1"><Calendar size={12} className="text-blue-500"/> {item.appointment_date || "Not Set"}</span>
+                              {(item.result === 'Pending' || item.result === 'Sent to HQ') && (
+                                  <button onClick={() => { setSelectedCandidate(item); setNewDate(item.appointment_date || ""); setIsScheduleModalOpen(true); }} className="text-blue-500 bg-blue-50 p-1 rounded-md">
+                                      <Edit3 size={12}/>
+                                  </button>
+                              )}
+                          </div>
+                          {(item.result === 'Pending' || item.result === 'Sent to HQ') && getDateBadge(item.appointment_date)}
+                      </div>
+                      
+                      <div className="flex flex-col items-end gap-1.5">
+                          <div className="text-[9px] font-black text-purple-700 uppercase tracking-widest bg-purple-50 px-2 py-1 rounded-md border border-purple-100 text-right">
+                              💻 {item.staff_ref}
+                          </div>
+                          {item.result === 'Sent to HQ' && <span className="px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-orange-50 text-orange-600 border-orange-100">⏳ Processing</span>}
+                          {item.result === 'PASSED' && <span className="px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-green-50 text-green-600 border-green-100">🏥 Medical Fit</span>}
+                      </div>
                   </div>
 
                   <div>
-                      <h3 className="font-black text-slate-800 uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
-                      <p className="text-blue-600 font-mono font-black text-sm">📱 {item.mobile}</p>
-                      <p className="text-slate-500 font-mono font-bold text-xs mt-0.5">🛂 {item.passport}</p>
+                      <h3 className="font-black text-black uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
+                      <p className="text-blue-600 font-mono font-black text-base">🛂 {item.passport}</p>
+                      <p className="text-gray-500 font-bold text-xs mt-0.5">📱 {item.mobile}</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                        <div className="flex flex-col">
-                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Job & Dest.</span>
-                           <span className="font-bold text-slate-700 text-xs truncate pr-2">{item.job}</span>
-                           <span className="font-bold text-slate-500 text-[10px] uppercase mt-0.5 tracking-wider">{item.country}</span>
+                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Job Category</span>
+                           <span className="font-black text-black text-xs uppercase truncate pr-2">{item.job}</span>
                        </div>
                        <div className="flex flex-col pl-3 border-l border-slate-200">
-                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Arrival Date</span>
-                           <span className="font-black text-slate-800 text-xs">{item.appointment_date}</span>
+                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Destination</span>
+                           <span className="font-black text-black text-xs uppercase">{item.country}</span>
                        </div>
                   </div>
 
-                  {item.result === 'Sent to HQ' || item.result === 'PASSED' || item.result === 'Withdraw Requested' || item.result === 'Commission Cleared' ? (
-                       <button onClick={() => generateSinglePDF(item)} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition active:scale-95 flex items-center justify-center gap-2">
-                          📄 Download Pass
-                       </button>
-                  ) : (
-                      <div className="grid grid-cols-1 gap-2.5">
-                          <button onClick={() => handleSendToHQ(item.id)} className="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl text-xs font-black shadow-lg transition active:scale-95 flex items-center justify-center gap-2 uppercase tracking-widest">
+                  <div className="mt-1">
+                      {item.result === 'Pending' ? (
+                          <button 
+                              onClick={() => handleSendToHQ(item)} 
+                              className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase"
+                          >
                               ✈️ Send to HQ
                           </button>
-                          <button onClick={() => generateSinglePDF(item)} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition active:scale-95 flex items-center justify-center gap-2 border border-blue-100">
-                              📄 Download Entry Pass
-                          </button>
-                      </div>
-                  )}
+                      ) : item.result === 'Sent to HQ' ? (
+                          (currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
+                              <button 
+                                  onClick={() => handleMarkAsFit(item)} 
+                                  className="w-full bg-[#25D366] hover:bg-[#1DA851] text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase"
+                              >
+                                  ✅ Mark as Medical Fit
+                              </button>
+                          ) : (
+                              <div className="w-full bg-orange-50 text-orange-600 py-3.5 rounded-xl text-center text-xs font-black border border-orange-100 tracking-widest uppercase">
+                                  ⏳ Waiting for HQ Approval
+                              </div>
+                          )
+                      ) : (
+                          <div className="w-full bg-blue-50 text-blue-600 py-3.5 rounded-xl text-center text-xs font-black border border-blue-100 tracking-widest uppercase">
+                              💸 Commission Processed
+                          </div>
+                      )}
+                  </div>
               </div>
           ))}
       </div>
 
-      {/* Booking Modal */}
+      {/* 🎯 Add Schedule Modal (No PDF/Messages) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
             <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-300">
                 <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
-                    <span className="font-black uppercase tracking-widest text-xs">Schedule Customer Arrival</span>
+                    <span className="font-black uppercase tracking-widest text-xs">Add New Schedule</span>
                     <button onClick={() => setIsModalOpen(false)} className="text-white hover:text-red-200 transition text-2xl">✕</button>
                 </div>
-                <form onSubmit={handleSubmit} className="p-6 md:p-8 space-y-5 bg-white">
+                <form onSubmit={handleAddNewSchedule} className="p-6 md:p-8 space-y-5 bg-white">
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Customer Name *</label>
-                        <input required name="name" className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-bold text-slate-700 text-sm" placeholder="Full Name" />
+                        <input required name="name" className="w-full border-2 border-slate-100 p-3.5 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-bold text-slate-700 text-sm" placeholder="Full Name" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Mobile No *</label>
-                            <input required name="mobile" className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-bold text-slate-700 text-sm" placeholder="017..." />
+                            <input required name="mobile" className="w-full border-2 border-slate-100 p-3.5 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-bold text-slate-700 text-sm" placeholder="017..." />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Passport No *</label>
-                            <input required name="passport" className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-mono font-bold text-slate-700 text-sm" placeholder="E0..." />
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Passport No *</label>
+                            <input required name="passport" className="w-full border-2 border-slate-100 p-3.5 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-mono font-bold text-slate-700 text-sm" placeholder="E0..." />
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Destination *</label>
-                            <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
-                                {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
+                            <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
+                                {workCategories.map((c:any, i:number) => <option key={i} value={c.country}>{c.country}</option>)}
                             </select>
                         </div>
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Job Trade *</label>
-                            <select required name="job" value={selectedJob} onChange={(e) => setSelectedJob(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
+                            <select required name="job" value={selectedJob} onChange={(e) => setSelectedJob(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
                                 {availableJobs.map((j:any, i:number) => <option key={i} value={j.trade}>{j.trade}</option>)}
                             </select>
                         </div>
                     </div>
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Expected Arrival Date *</label>
-                        <input type="date" value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 md:p-4 rounded-2xl bg-slate-50 focus:bg-white transition font-black text-slate-800 outline-none cursor-pointer text-sm" />
+                        <input type="date" value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white transition font-black text-slate-800 outline-none cursor-pointer text-sm" />
                     </div>
-                    <button type="submit" className="w-full bg-blue-600 text-white py-4 md:py-5 mt-2 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition uppercase tracking-widest text-xs active:scale-95">Confirm Customer Arrival</button>
+                    <button type="submit" className="w-full bg-blue-600 text-white py-4 mt-2 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition uppercase tracking-widest text-xs active:scale-95">Save Schedule</button>
                 </form>
             </div>
         </div>
       )}
 
-      {/* === API Success Modal === */}
-      {isSuccessModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-            <div className="bg-white p-8 rounded-[2.5rem] text-center max-w-sm w-full shadow-2xl animate-in zoom-in duration-300">
-                <div className="w-20 h-20 bg-green-50 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-md"><span className="text-4xl">✅</span></div>
-                <h3 className="text-2xl font-black mb-2 text-slate-800">Arrival Confirmed!</h3>
-                <p className="text-sm text-slate-500 mb-8 font-medium">An automated WhatsApp confirmation message has been successfully sent to the customer.</p>
-                <div className="flex flex-col gap-3">
-                    <button onClick={() => setIsSuccessModalOpen(false)} className="bg-slate-100 text-slate-600 py-4 rounded-2xl w-full font-bold hover:bg-slate-200 transition uppercase text-[10px] tracking-widest">Close Window</button>
-                </div>
-            </div>
-        </div>
+      {/* 🎯 Change Schedule Modal */}
+      {isScheduleModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+              <div className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl animate-in zoom-in-95">
+                  <div className="bg-slate-900 p-5 flex justify-between items-center text-white">
+                      <h3 className="font-black text-sm uppercase tracking-widest">📅 Change Date</h3>
+                      <button onClick={() => setIsScheduleModalOpen(false)} className="hover:text-red-500 transition"><X size={20}/></button>
+                  </div>
+                  <form onSubmit={handleUpdateSchedule} className="p-6">
+                      <p className="text-xs text-gray-500 font-bold mb-4">কাস্টমার <span className="text-black font-black uppercase">{selectedCandidate?.name}</span> কবে অফিসে আসবে সেই তারিখ নির্ধারণ করুন:</p>
+                      
+                      <div className="mb-6">
+                          <input 
+                              type="date" 
+                              required
+                              value={newDate} 
+                              onChange={(e) => setNewDate(e.target.value)} 
+                              className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-gray-800 outline-none focus:border-blue-500 transition"
+                          />
+                      </div>
+
+                      <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-95 transition">
+                          Update Schedule
+                      </button>
+                  </form>
+              </div>
+          </div>
       )}
+
     </div>
   );
 }
