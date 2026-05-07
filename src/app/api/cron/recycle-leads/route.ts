@@ -6,33 +6,36 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
     try {
-        // 🎯 [টেস্টিং মোড]: ৭২ ঘণ্টার বদলে মাত্র ৫ মিনিট (5 mins) আগের লিড খুঁজবে
-        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        // ৭২ ঘণ্টা (৩ দিন) পুরোনো লিড
+        const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
 
+        // 🎯 VERCEL CRASH FIX: প্রতি মিনিটে সর্বোচ্চ ২০ জনকে পাঠাবে
         const { data: oldLeads, error: fetchError } = await supabase
             .from('leads')
             .select('*')
-            .in('source', ['paid_leads', 'web']) 
+            .in('source',['paid_leads', 'web']) 
             .neq('status', 'Interested') 
             .neq('status', 'Recycled')   
-            .lt('created_at', fiveMinutesAgo); // 🎯 ৫ মিনিটের কন্ডিশন
+            .lt('created_at', seventyTwoHoursAgo)
+            .limit(20); 
 
         if (fetchError) throw fetchError;
 
         if (!oldLeads || oldLeads.length === 0) {
-            return NextResponse.json({ success: true, message: "No old leads found to recycle in this hour." });
+            return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
         }
 
+        // 🎯 FIX 2: %approved% ব্যবহার করা হয়েছে (যাতে নামের আগে-পিছে স্পেস থাকলেও কাজ করে)
         const { data: remoteStaffs } = await supabase
             .from('remote_staff_list')
             .select('full_name, phone') 
-            .eq('status', 'Approved');
+            .ilike('status', '%approved%'); 
 
         if (!remoteStaffs || remoteStaffs.length === 0) {
-            return NextResponse.json({ success: false, message: "No remote staff available." });
+            return NextResponse.json({ success: false, message: "No remote staff available (Check RLS or Status)." });
         }
 
-        // 1. আজকের দিনের শুরু (রাত ১২টা) বের করা 
+        // 1. আজকের দিনের শুরু
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
@@ -44,22 +47,23 @@ export async function GET(request: Request) {
             .gte('created_at', todayStart.toISOString());
 
         const staffLeadCounts: Record<string, number> = {};
-        
         if (todayRemoteLeads) {
             todayRemoteLeads.forEach(l => {
                 staffLeadCounts[l.assigned_to] = (staffLeadCounts[l.assigned_to] || 0) + 1;
             });
         }
 
-        const newRemoteLeads: any[] = [];
+        const newRemoteLeads: any[] =[];
         const messagesToSend: any[] =[];
 
+        // 🎯 রিমোট স্টাফদের লিস্ট র্যান্ডমাইজ করা যাতে লিড সমানভাবে বন্টন হয়
+        const shuffledStaffs = [...remoteStaffs].sort(() => 0.5 - Math.random());
+
         oldLeads.forEach((lead, index) => {
-            const assignedStaffObj = remoteStaffs[index % remoteStaffs.length];
+            const assignedStaffObj = shuffledStaffs[index % shuffledStaffs.length];
             const assignedStaffName = assignedStaffObj.full_name;
             const assignedStaffPhone = assignedStaffObj.phone;
 
-            // 3. আজকের লিড নাম্বার আপডেট করা
             staffLeadCounts[assignedStaffName] = (staffLeadCounts[assignedStaffName] || 0) + 1;
             const currentLeadNumber = staffLeadCounts[assignedStaffName].toString().padStart(2, '0');
 
@@ -84,44 +88,45 @@ export async function GET(request: Request) {
             }
         });
 
-        // নতুন লিড সেভ করা
+        // 3. নতুন লিড সেভ করা
         const { error: insertError } = await supabase.from('leads').insert(newRemoteLeads);
         if (insertError) throw insertError;
 
-        // পুরোনো লিডের স্ট্যাটাস আপডেট করা 
+        // 4. পুরোনো লিডের স্ট্যাটাস আপডেট করা 
         const oldIds = oldLeads.map(l => l.id);
         await supabase.from('leads').update({ status: 'Recycled' }).in('id', oldIds);
 
-        // 🚀 হোয়াটসঅ্যাপ মেসেজ পাঠানো
+        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (Vercel Timeout এড়ানোর জন্য অপ্টিমাইজড)
         const instanceId = process.env.ULTRAMSG_STAFF_INSTANCE_ID || process.env.ULTRAMSG_INSTANCE_ID || '';
         const token = process.env.ULTRAMSG_STAFF_TOKEN || process.env.ULTRAMSG_TOKEN || '';
         
         if (instanceId && token) {
-            for (const msgData of messagesToSend) {
-                const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
-                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-                
-                const params = new URLSearchParams();
-                params.append('token', token);
-                params.append('to', formattedPhone);
-                params.append('body', msgData.message);
+            messagesToSend.forEach((msgData, idx) => {
+                setTimeout(() => {
+                    const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
+                    const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+                    
+                    const params = new URLSearchParams();
+                    params.append('token', token);
+                    params.append('to', formattedPhone);
+                    params.append('body', msgData.message);
 
-                fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: params.toString()
-                }).catch(err => console.error("Cron WA Error:", err));
-                
-                await new Promise(resolve => setTimeout(resolve, 1000));
-            }
+                    fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: params.toString()
+                    }).catch(err => console.error("Cron WA Error:", err));
+                }, idx * 250); 
+            });
         }
 
         return NextResponse.json({ 
             success: true, 
-            message: `${oldLeads.length} leads successfully recycled in this test!` 
+            message: `${oldLeads.length} leads successfully recycled and assigned in this batch!` 
         });
 
     } catch (error: any) {
+        console.error("Cron Error:", error);
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 }
