@@ -1,0 +1,127 @@
+// ফাইল পাথ: src/app/api/cron/recycle-leads/route.ts
+import { NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+    try {
+        // 🎯 [টেস্টিং মোড]: ৭২ ঘণ্টার বদলে মাত্র ৫ মিনিট (5 mins) আগের লিড খুঁজবে
+        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+        const { data: oldLeads, error: fetchError } = await supabase
+            .from('leads')
+            .select('*')
+            .in('source', ['paid_leads', 'web']) 
+            .neq('status', 'Interested') 
+            .neq('status', 'Recycled')   
+            .lt('created_at', fiveMinutesAgo); // 🎯 ৫ মিনিটের কন্ডিশন
+
+        if (fetchError) throw fetchError;
+
+        if (!oldLeads || oldLeads.length === 0) {
+            return NextResponse.json({ success: true, message: "No old leads found to recycle in this hour." });
+        }
+
+        const { data: remoteStaffs } = await supabase
+            .from('remote_staff_list')
+            .select('full_name, phone') 
+            .eq('status', 'Approved');
+
+        if (!remoteStaffs || remoteStaffs.length === 0) {
+            return NextResponse.json({ success: false, message: "No remote staff available." });
+        }
+
+        // 1. আজকের দিনের শুরু (রাত ১২টা) বের করা 
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+
+        // 2. ডাটাবেস থেকে স্টাফদের আজকের রিমোট লিড কাউন্ট বের করা
+        const { data: todayRemoteLeads } = await supabase
+            .from('leads')
+            .select('assigned_to')
+            .eq('source', 'remote_apply')
+            .gte('created_at', todayStart.toISOString());
+
+        const staffLeadCounts: Record<string, number> = {};
+        
+        if (todayRemoteLeads) {
+            todayRemoteLeads.forEach(l => {
+                staffLeadCounts[l.assigned_to] = (staffLeadCounts[l.assigned_to] || 0) + 1;
+            });
+        }
+
+        const newRemoteLeads: any[] = [];
+        const messagesToSend: any[] =[];
+
+        oldLeads.forEach((lead, index) => {
+            const assignedStaffObj = remoteStaffs[index % remoteStaffs.length];
+            const assignedStaffName = assignedStaffObj.full_name;
+            const assignedStaffPhone = assignedStaffObj.phone;
+
+            // 3. আজকের লিড নাম্বার আপডেট করা
+            staffLeadCounts[assignedStaffName] = (staffLeadCounts[assignedStaffName] || 0) + 1;
+            const currentLeadNumber = staffLeadCounts[assignedStaffName].toString().padStart(2, '0');
+
+            newRemoteLeads.push({
+                name: lead.name,
+                mobile: lead.mobile,
+                city: lead.city,
+                country: lead.country || "Saudi Arabia",
+                trade: lead.trade || "Visa Application",
+                source: "remote_apply", 
+                status: "New", 
+                assigned_to: assignedStaffName
+            });
+
+            if (assignedStaffPhone) {
+                let cleanPhone = assignedStaffPhone.replace(/\D/g, "");
+                if (cleanPhone.length === 11 && cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
+
+                const msg = `🚀 *New Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${lead.name}\n📱 *মোবাইল নম্বর:* ${lead.mobile}\n📍 *শহর / জেলা:* ${lead.city || "Not Provided"}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
+                
+                messagesToSend.push({ phone: cleanPhone, message: msg });
+            }
+        });
+
+        // নতুন লিড সেভ করা
+        const { error: insertError } = await supabase.from('leads').insert(newRemoteLeads);
+        if (insertError) throw insertError;
+
+        // পুরোনো লিডের স্ট্যাটাস আপডেট করা 
+        const oldIds = oldLeads.map(l => l.id);
+        await supabase.from('leads').update({ status: 'Recycled' }).in('id', oldIds);
+
+        // 🚀 হোয়াটসঅ্যাপ মেসেজ পাঠানো
+        const instanceId = process.env.ULTRAMSG_STAFF_INSTANCE_ID || process.env.ULTRAMSG_INSTANCE_ID || '';
+        const token = process.env.ULTRAMSG_STAFF_TOKEN || process.env.ULTRAMSG_TOKEN || '';
+        
+        if (instanceId && token) {
+            for (const msgData of messagesToSend) {
+                const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
+                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+                
+                const params = new URLSearchParams();
+                params.append('token', token);
+                params.append('to', formattedPhone);
+                params.append('body', msgData.message);
+
+                fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                }).catch(err => console.error("Cron WA Error:", err));
+                
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+        }
+
+        return NextResponse.json({ 
+            success: true, 
+            message: `${oldLeads.length} leads successfully recycled in this test!` 
+        });
+
+    } catch (error: any) {
+        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+}
