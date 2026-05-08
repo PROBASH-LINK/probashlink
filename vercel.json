@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/recycle-leads",
-      "schedule": "* * * * *"
+      "schedule": "0 * * * *"
     }
   ]
 }

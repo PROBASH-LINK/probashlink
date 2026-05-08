@@ -25,16 +25,17 @@ export async function GET(request: Request) {
             return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
         }
 
-        // 🚀 FIX: 'whatsapp_number' কলামটি ব্যবহার করা হচ্ছে
+        // 🚀 FIX: স্ট্যাটাস 'Approved' এবং 'on_ad' ট্রু (ON AD) হতে হবে
         const { data: remoteStaffs, error: staffError } = await supabase
             .from('remote_staff_list')
             .select('full_name, whatsapp_number') 
-            .ilike('status', '%approved%'); 
+            .ilike('status', '%approved%')
+            .eq('on_ad', true); 
 
         if (staffError) throw staffError;
 
         if (!remoteStaffs || remoteStaffs.length === 0) {
-            return NextResponse.json({ success: false, message: "No remote staff available (Status must be Approved)." });
+            return NextResponse.json({ success: false, message: "No eligible remote staff available (Must be Approved & ON AD)." });
         }
 
         // 1. আজকের দিনের শুরু
@@ -99,7 +100,7 @@ export async function GET(request: Request) {
         await supabase.from('leads').update({ status: 'Recycled' }).in('id', oldIds);
 
         // ========================================================
-        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (Fix: Instance 165608)
+        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (আপনার দেওয়া API দিয়ে)
         // ========================================================
         const instanceId = 'instance165608';
         const token = 'u5vg1nipbiuzwz34'; 
