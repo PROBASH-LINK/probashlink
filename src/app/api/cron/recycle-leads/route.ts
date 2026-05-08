@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/api/cron/recycle-leads/route.ts
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
@@ -6,10 +5,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
     try {
-        // ৭২ ঘণ্টা (৩ দিন) পুরোনো লিড
         const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
 
-        // 🎯 VERCEL CRASH FIX: প্রতি মিনিটে সর্বোচ্চ ২০ জনকে পাঠাবে
+        // 1. Fetching old leads
         const { data: oldLeads, error: fetchError } = await supabase
             .from('leads')
             .select('*')
@@ -25,21 +23,39 @@ export async function GET(request: Request) {
             return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
         }
 
-        // 🎯 FIX 2: %approved% ব্যবহার করা হয়েছে (যাতে নামের আগে-পিছে স্পেস থাকলেও কাজ করে)
-        const { data: remoteStaffs } = await supabase
+        // 🎯 2. DIAGNOSTIC FETCH: ডাটাবেস থেকে সব রিমোট স্টাফ নিয়ে আসা হচ্ছে (কোনো ফিল্টার ছাড়া)
+        const { data: allRemoteStaffs, error: staffError } = await supabase
             .from('remote_staff_list')
-            .select('full_name, phone') 
-            .ilike('status', '%approved%'); 
+            .select('full_name, phone, status');
 
-        if (!remoteStaffs || remoteStaffs.length === 0) {
-            return NextResponse.json({ success: false, message: "No remote staff available (Check RLS or Status)." });
+        if (staffError) {
+            return NextResponse.json({ success: false, error: "Database error when fetching remote staff: " + staffError.message });
         }
 
-        // 1. আজকের দিনের শুরু
+        if (!allRemoteStaffs || allRemoteStaffs.length === 0) {
+            return NextResponse.json({ success: false, message: "Table 'remote_staff_list' is completely EMPTY or RLS is still blocking!" });
+        }
+
+        // 🎯 3. JavaScript দিয়ে ফিল্টার করে দেখা হচ্ছে
+        const approvedStaffs = allRemoteStaffs.filter(s => 
+            s.status && s.status.toLowerCase().includes('approved')
+        );
+
+        // 🚨 যদি Approved স্টাফ না পায়, তবে সে স্ক্রিনে দেখাবে আসলে কী স্ট্যাটাস সেভ করা আছে!
+        if (approvedStaffs.length === 0) {
+            // ডাটাবেসে থাকা প্রথম ১০টি স্ট্যাটাস স্ক্রিনে দেখানোর জন্য
+            const rawStatuses = allRemoteStaffs.slice(0, 10).map(s => `[${s.status}]`);
+            return NextResponse.json({ 
+                success: false, 
+                message: "স্টাফ পাওয়া গেছে, কিন্তু কারো স্ট্যাটাস 'Approved' নয়!",
+                what_is_in_database: rawStatuses 
+            });
+        }
+
+        // 4. বাকি কাজ (রিসাইক্লিং) আগের মতোই চলবে...
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
-        // 2. ডাটাবেস থেকে স্টাফদের আজকের রিমোট লিড কাউন্ট বের করা
         const { data: todayRemoteLeads } = await supabase
             .from('leads')
             .select('assigned_to')
@@ -56,8 +72,7 @@ export async function GET(request: Request) {
         const newRemoteLeads: any[] =[];
         const messagesToSend: any[] =[];
 
-        // 🎯 রিমোট স্টাফদের লিস্ট র্যান্ডমাইজ করা যাতে লিড সমানভাবে বন্টন হয়
-        const shuffledStaffs = [...remoteStaffs].sort(() => 0.5 - Math.random());
+        const shuffledStaffs = [...approvedStaffs].sort(() => 0.5 - Math.random());
 
         oldLeads.forEach((lead, index) => {
             const assignedStaffObj = shuffledStaffs[index % shuffledStaffs.length];
@@ -88,15 +103,12 @@ export async function GET(request: Request) {
             }
         });
 
-        // 3. নতুন লিড সেভ করা
         const { error: insertError } = await supabase.from('leads').insert(newRemoteLeads);
         if (insertError) throw insertError;
 
-        // 4. পুরোনো লিডের স্ট্যাটাস আপডেট করা 
         const oldIds = oldLeads.map(l => l.id);
         await supabase.from('leads').update({ status: 'Recycled' }).in('id', oldIds);
 
-        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (Vercel Timeout এড়ানোর জন্য অপ্টিমাইজড)
         const instanceId = process.env.ULTRAMSG_STAFF_INSTANCE_ID || process.env.ULTRAMSG_INSTANCE_ID || '';
         const token = process.env.ULTRAMSG_STAFF_TOKEN || process.env.ULTRAMSG_TOKEN || '';
         
@@ -111,11 +123,7 @@ export async function GET(request: Request) {
                     params.append('to', formattedPhone);
                     params.append('body', msgData.message);
 
-                    fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: params.toString()
-                    }).catch(err => console.error("Cron WA Error:", err));
+                    fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() }).catch(e=>e);
                 }, idx * 250); 
             });
         }
