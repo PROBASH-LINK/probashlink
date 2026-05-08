@@ -25,7 +25,7 @@ export async function GET(request: Request) {
             return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
         }
 
-        // 🚀 FIX: 'phone' এর বদলে 'whatsapp_number' কলামটি ব্যবহার করা হচ্ছে (ছবি অনুযায়ী)
+        // 🚀 FIX: 'whatsapp_number' কলামটি ব্যবহার করা হচ্ছে
         const { data: remoteStaffs, error: staffError } = await supabase
             .from('remote_staff_list')
             .select('full_name, whatsapp_number') 
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
         oldLeads.forEach((lead, index) => {
             const assignedStaffObj = shuffledStaffs[index % shuffledStaffs.length];
             const assignedStaffName = assignedStaffObj.full_name;
-            const assignedStaffPhone = assignedStaffObj.whatsapp_number; // 🎯 Updated Variable
+            const assignedStaffPhone = assignedStaffObj.whatsapp_number; 
 
             staffLeadCounts[assignedStaffName] = (staffLeadCounts[assignedStaffName] || 0) + 1;
             const currentLeadNumber = staffLeadCounts[assignedStaffName].toString().padStart(2, '0');
@@ -98,9 +98,11 @@ export async function GET(request: Request) {
         const oldIds = oldLeads.map(l => l.id);
         await supabase.from('leads').update({ status: 'Recycled' }).in('id', oldIds);
 
-        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং
-        const instanceId = process.env.ULTRAMSG_STAFF_INSTANCE_ID || process.env.ULTRAMSG_INSTANCE_ID || '';
-        const token = process.env.ULTRAMSG_STAFF_TOKEN || process.env.ULTRAMSG_TOKEN || '';
+        // ========================================================
+        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (Fix: Instance 165608)
+        // ========================================================
+        const instanceId = 'instance165608';
+        const token = 'u5vg1nipbiuzwz34'; 
         
         if (instanceId && token) {
             messagesToSend.forEach((msgData, idx) => {
