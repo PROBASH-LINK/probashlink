@@ -6,17 +6,17 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
     try {
-        // 🎯 ৭২ ঘণ্টা (৩ দিন) পুরোনো লিড
-        const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+        // 🎯 ২৪ ঘণ্টা (১ দিন) পুরোনো লিড বের করার লজিক
+        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
         // 🎯 VERCEL CRASH FIX: প্রতি মিনিটে সর্বোচ্চ ২০ জনকে পাঠাবে (লিমিট ২০)
         const { data: oldLeads, error: fetchError } = await supabase
             .from('leads')
             .select('*')
-            .in('source', ['paid_leads', 'web']) 
+            .in('source',['paid_leads', 'web']) 
             .neq('status', 'Interested') 
             .neq('status', 'Recycled')   
-            .lt('created_at', seventyTwoHoursAgo)
+            .lt('created_at', twentyFourHoursAgo) // 🎯 ২৪ ঘণ্টার কন্ডিশন
             .limit(20); 
 
         if (fetchError) throw fetchError;
@@ -100,7 +100,7 @@ export async function GET(request: Request) {
         await supabase.from('leads').update({ status: 'Recycled' }).in('id', oldIds);
 
         // ========================================================
-        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (আপনার দেওয়া API দিয়ে)
+        // 🚀 5. ফাস্ট হোয়াটসঅ্যাপ মেসেজ সেন্ডিং (Fix: Instance 165608)
         // ========================================================
         const instanceId = 'instance165608';
         const token = 'u5vg1nipbiuzwz34'; 
