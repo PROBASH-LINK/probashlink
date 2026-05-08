@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
     try {
-        // ৭২ ঘণ্টা (৩ দিন) পুরোনো লিড (আপনার টেস্ট করার জন্য এখানে ৫ মিনিট দেওয়া থাকলে সেভাবেই কাজ করবে)
+        // 🎯 ৭২ ঘণ্টা (৩ দিন) পুরোনো লিড
         const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
 
         // 🎯 VERCEL CRASH FIX: প্রতি মিনিটে সর্বোচ্চ ২০ জনকে পাঠাবে (লিমিট ২০)
@@ -25,11 +25,13 @@ export async function GET(request: Request) {
             return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
         }
 
-        // 🎯 FIX: 'phone' কলামটি রিমুভ করা হলো। শুধু নাম ও ইউজারনেম আনা হচ্ছে।
-        const { data: remoteStaffs } = await supabase
+        // 🚀 FIX: 'phone' এর বদলে 'whatsapp_number' কলামটি ব্যবহার করা হচ্ছে (ছবি অনুযায়ী)
+        const { data: remoteStaffs, error: staffError } = await supabase
             .from('remote_staff_list')
-            .select('full_name, username') 
+            .select('full_name, whatsapp_number') 
             .ilike('status', '%approved%'); 
+
+        if (staffError) throw staffError;
 
         if (!remoteStaffs || remoteStaffs.length === 0) {
             return NextResponse.json({ success: false, message: "No remote staff available (Status must be Approved)." });
@@ -53,9 +55,6 @@ export async function GET(request: Request) {
             });
         }
 
-        // 🎯 মেইন staff_list থেকে সব নাম্বার একসাথে নিয়ে আসা হচ্ছে (যাতে মেসেজ পাঠানো যায়)
-        const { data: mainStaffs } = await supabase.from('staff_list').select('username, phone');
-
         const newRemoteLeads: any[] =[];
         const messagesToSend: any[] =[];
 
@@ -65,11 +64,7 @@ export async function GET(request: Request) {
         oldLeads.forEach((lead, index) => {
             const assignedStaffObj = shuffledStaffs[index % shuffledStaffs.length];
             const assignedStaffName = assignedStaffObj.full_name;
-            const assignedStaffUsername = assignedStaffObj.username;
-            
-            // 🎯 মেইন টেবিল থেকে ওই স্টাফের নাম্বারটি খুঁজে বের করা
-            const mainStaffMatch = mainStaffs?.find(s => s.username === assignedStaffUsername);
-            const assignedStaffPhone = mainStaffMatch?.phone;
+            const assignedStaffPhone = assignedStaffObj.whatsapp_number; // 🎯 Updated Variable
 
             staffLeadCounts[assignedStaffName] = (staffLeadCounts[assignedStaffName] || 0) + 1;
             const currentLeadNumber = staffLeadCounts[assignedStaffName].toString().padStart(2, '0');
