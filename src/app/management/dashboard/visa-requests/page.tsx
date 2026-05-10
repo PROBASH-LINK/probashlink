@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Lock } from "lucide-react"; 
+import { Lock, Briefcase } from "lucide-react"; // 🎯 Briefcase আইকন যুক্ত করা হলো
 
 const toBnNum = (num: number | string) => {
   const bnDigits =['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -31,13 +31,12 @@ export default function VisaRequestsPage() {
   const deferredSearchTerm = useDeferredValue(searchTerm);
   
   const [selectedStaff, setSelectedStaff] = useState(""); 
-  const [activeTab, setActiveTab] = useState<'apply' | 'issued'>('apply');
+  const[activeTab, setActiveTab] = useState<'apply' | 'issued'>('apply');
   const[staffList, setStaffList] = useState<string[]>([]);
   
-  // 🎯 NEW: Status Filter for Visa Issued Tab
   const [issuedFilter, setIssuedFilter] = useState<"ALL" | "DUE" | "EXPIRE" | "COMPLETE">("ALL");
 
-  const [page, setPage] = useState(0);
+  const[page, setPage] = useState(0);
   const[totalCount, setTotalCount] = useState(0);
 
   const[waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
@@ -55,7 +54,6 @@ export default function VisaRequestsPage() {
     let query = supabase.from('passport_list')
         .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, takamol_status', { count: 'exact' });
 
-    // 🎯 Fetching logic updated to include 'Delivered'
     if (activeTab === 'apply') {
         query = query.in('status',['Visa Requested', 'In-Processing']);
     } else {
@@ -96,7 +94,7 @@ export default function VisaRequestsPage() {
   const handleTabChange = useCallback((tab: 'apply' | 'issued') => {
       setActiveTab(tab);
       setPage(0); 
-      setIssuedFilter("ALL"); // Reset filter when tab changes
+      setIssuedFilter("ALL"); 
   },[]);
 
   const handleLockedVisaClick = () => {
@@ -179,14 +177,23 @@ export default function VisaRequestsPage() {
     }
   };
 
+  // 🎯 Update: Work Management Sync Notification
   const handleDelivered = async (id: number, name: string) => {
     const result = await Swal.fire({
         title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info',
         showCancelButton: true, confirmButtonColor: '#4b5563', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল'
     });
+    
     if(result.isConfirmed){
         await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
-        toast.success('Successfully Delivered!');
+        
+        // 🚀 Notification explaining that it went to Work Management
+        Swal.fire({
+            icon: 'success',
+            title: 'ডেলিভারি সম্পন্ন!',
+            text: `${name}-এর পাসপোর্টটি সফলভাবে ডেলিভারি হয়েছে এবং এটি অটোমেটিক Work Management পেজে স্থানান্তরিত হয়েছে।`
+        });
+        
         fetchRequests();
     }
   };
@@ -217,7 +224,6 @@ export default function VisaRequestsPage() {
         if (r.status === 'Visa Requested' || r.status === 'In-Processing') {
             apply.push(r);
         } else if (r.status === 'Visa Issued' || r.status === 'Delivered') {
-            // 🎯 NEW: Dropdown Filter Logic applied here
             if (issuedFilter === "ALL") {
                 issued.push(r);
             } else if (issuedFilter === "DUE" && r.status === 'Visa Issued' && r._paidAmount < 50000) {
@@ -261,7 +267,6 @@ export default function VisaRequestsPage() {
                 
                 <div className="w-full md:w-auto flex flex-col md:flex-row gap-3">
                     
-                    {/* 🎯 NEW: Smart Filter Dropdown for Issued Tab */}
                     {activeTab === 'issued' && (
                         <select 
                             value={issuedFilter} 
@@ -372,8 +377,12 @@ export default function VisaRequestsPage() {
                                                         <button onClick={() => handleDelivered(item.id, item.name)} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-900 text-white rounded text-[10px] font-bold uppercase w-full shadow-md">📦 Delivered</button>
                                                     </>
                                                 )}
+                                                
+                                                {/* 🎯 Desktop Work Management Indicator */}
                                                 {item.status === 'Delivered' && (
-                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">No Action</span>
+                                                    <span className="text-[9px] font-black text-indigo-500 bg-indigo-50 px-2 py-1.5 rounded uppercase tracking-widest flex items-center justify-center gap-1.5 border border-indigo-100 w-full text-center shadow-sm">
+                                                        <Briefcase size={12}/> In Work Mgt.
+                                                    </span>
                                                 )}
                                             </div>
                                         </td>
@@ -391,7 +400,7 @@ export default function VisaRequestsPage() {
                         const isExpiringSoon = activeTab === 'issued' && item._isExpiringSoon;
 
                         return (
-                        <div key={`mob-${item.id}`} className={`bg-white p-5 rounded-2xl shadow-sm border relative overflow-hidden transition ${item.status === 'Delivered' ? 'opacity-60' : isExpiringSoon ? 'border-red-400 shadow-red-100' : showWarning ? 'border-orange-300 shadow-orange-100' : 'border-gray-100'}`}>
+                        <div key={`mob-${item.id}`} className={`bg-white p-5 rounded-2xl shadow-sm border relative overflow-hidden transition ${item.status === 'Delivered' ? 'opacity-70' : isExpiringSoon ? 'border-red-400 shadow-red-100' : showWarning ? 'border-orange-300 shadow-orange-100' : 'border-gray-100'}`}>
                             <div className="flex justify-between items-start mb-3">
                                 <div className="flex items-center gap-2">
                                     <span className="font-bold text-xs bg-gray-200 text-gray-600 px-2.5 py-0.5 rounded-full">{(page * ITEMS_PER_PAGE) + index + 1}</span>
@@ -445,6 +454,15 @@ export default function VisaRequestsPage() {
                                 <div className="border-t border-dashed pt-4 flex flex-col gap-2">
                                     <button onClick={() => setWaModalConfig({isOpen: true, item})} className={`w-full py-3 border rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition ${isExpiringSoon ? 'bg-red-600 text-white hover:bg-red-700 shadow-md' : showWarning ? 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200' : 'bg-green-50 hover:bg-green-100 text-green-700 border-green-200'}`}>💬 Message Send (Staff)</button>
                                     <button onClick={() => handleDelivered(item.id, item.name)} className="w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition shadow-lg">📦 Mark as Delivered</button>
+                                </div>
+                            )}
+                            
+                            {/* 🎯 Mobile Work Management Indicator */}
+                            {activeTab === 'issued' && item.status === 'Delivered' && (
+                                <div className="border-t border-dashed pt-4 flex flex-col gap-2">
+                                    <div className="w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl text-[11px] font-black uppercase tracking-wider text-center border border-indigo-100 flex items-center justify-center gap-2">
+                                        <Briefcase size={14}/> MOVED TO WORK MANAGEMENT
+                                    </div>
                                 </div>
                             )}
                         </div>

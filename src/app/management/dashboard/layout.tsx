@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   
   const[currentUser, setCurrentUser] = useState<any>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const[isSidebarOpen, setIsSidebarOpen] = useState(false);
   const[isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   
   const router = useRouter();
@@ -96,7 +96,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
 
-            {/* 🎯 Workflow Status (Only for Admin & HR - Moved below Passports) */}
+            {/* 🎯 Workflow Status (Only for Admin & HR) */}
             {(currentUser.role === "Admin" || currentUser.role === "HR") && (
                 <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -118,14 +118,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
                 </div>
             </Link>
-            {/* 7. Money Return (Available to everyone) */}
+            
+            {/* 7. Money Return */}
             <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">💸</span> Money Return</span>
                 </div>
             </Link>
 
-            {/* 🎯 8. Passport Return (Available to everyone - Moved below Money Return) */}
+            {/* 🎯 8. Passport Return */}
             <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/passport-return') ? 'bg-rose-50 text-rose-700 shadow-sm border border-rose-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">📕</span> Passport Return</span>
@@ -136,8 +137,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
-                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') || isActiveGroup('/management/dashboard/expenses')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') || isActiveGroup('/management/dashboard/expenses') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">💰</span> Accounts</span>
                         <span className="text-xs transition-transform group-open/finance:rotate-180 text-gray-400">▼</span>
                     </summary>
@@ -152,15 +153,43 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 Daily Settlement
                             </div>
                         </Link>
+                        <Link href="/management/dashboard/expenses" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/expenses') ? 'border-green-500 text-green-700 bg-green-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-green-600 hover:border-green-300'}`}>
+                                Profit & Expenses
+                            </div>
+                        </Link>
                     </div>
                 </details>
                 </>
+            )}
+
+            {/* === 🚀 NEW: Visa & Work Center === */}
+            {(currentUser.role === "Admin" || currentUser.role === "HR") && (
+                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa & Work Center</span>
+                        <span className="text-xs transition-transform group-open/visawork:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/visa-requests" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-requests') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Visa Center
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/work-management" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/work-management') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Work Management
+                            </div>
+                        </Link>
+                    </div>
+                </details>
             )}
 
             {/* === System Settings (Only for Admin) === */}
             {currentUser.role === "Admin" && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
+                
                 {/* === Remote Staff Dropdown === */}
                 <details className="group/remote" open={isActiveGroup('/management/dashboard/remote-staff')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/remote-staff') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
@@ -185,18 +214,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         </Link>
                     </div>
                 </details>
+                
                 {/* Notice & Activity Dropdown */}
-                <details className="group/notices" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                <details className="group/notices" open={isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">🔔</span> Notice & Activity</span>
                         <span className="text-xs transition-transform group-open/notices:rotate-180 text-gray-400">▼</span>
                     </summary>
                     <div className="pl-4 mt-2 space-y-1">
-                         <Link href="/management/dashboard/visa-requests" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-requests') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
-                                Visa Requests
-                            </div>
-                        </Link>
                         <Link href="/management/dashboard/notices" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/notices') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
                                 Manage Notices
