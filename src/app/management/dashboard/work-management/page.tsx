@@ -11,7 +11,7 @@ import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 
 const KSA_STATUS_OPTIONS =["In Room", "In Work", "Kafela Done"];
-const MANAGER_OPTIONS = ["Shawon", "Subhan"];
+const MANAGER_OPTIONS =["SHAWON", "SUBHAN", "RABBIR AHMED", "SANY"];
 
 export default function WorkManagementPage() {
   const [loading, setLoading] = useState(true);

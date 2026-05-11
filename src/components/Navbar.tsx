@@ -1,11 +1,9 @@
-// ফাইল পাথ: src/components/Navbar.tsx
 "use client";
 
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect } from "react";
 import { usePathname } from 'next/navigation';
-import { supabase } from "@/lib/supabase";
 
 const Navbar = () => {
   // === স্টেটস ===
@@ -16,7 +14,6 @@ const Navbar = () => {
   const[mobileAIOpen, setMobileAIOpen] = useState(false); 
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[isScrolled, setIsScrolled] = useState(false);
-  const[staffPhones, setStaffPhones] = useState<string[]>([]);
   const pathname = usePathname();
 
   // === স্ক্রল ডিটেকশন ===
@@ -26,26 +23,10 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   },[]);
 
-  // === ইউজার এবং স্টাফ নাম্বার লোড ===
+  // === ইউজার লোড ===
   useEffect(() => {
     const storedUser = localStorage.getItem("currentUser");
     if (storedUser) setCurrentUser(JSON.parse(storedUser));
-
-    // 🎯 ডাটাবেস থেকে শুধু স্টাফদের নাম্বার ফেচ করা (Admin বাদে)
-    const fetchStaffPhones = async () => {
-        const { data } = await supabase
-            .from('staff_list')
-            .select('phone, role')
-            .not('phone', 'is', null)
-            .neq('phone', '')
-            .neq('role', 'Admin'); // Admin এর নাম্বার বাদ
-
-        if (data && data.length > 0) {
-            const phones = data.map(item => item.phone);
-            setStaffPhones(phones);
-        }
-    };
-    fetchStaffPhones();
   },[]);
 
   // === রাউট চেইঞ্জ হলে মেনু বন্ধ হবে ===
@@ -55,28 +36,9 @@ const Navbar = () => {
     setIsAIOpen(false);
   }, [pathname]);
 
-  // 🎯 র‍্যান্ডম কল ফাংশন (ডাটাবেস থেকে পাওয়া নাম্বার দিয়ে)
-  const handleRandomCall = (e: any) => {
-      e.preventDefault();
-      let selectedNumber = "09647160160"; // ডিফল্ট নাম্বার
-
-      if (staffPhones.length > 0) {
-          const randomIndex = Math.floor(Math.random() * staffPhones.length);
-          let rawPhone = staffPhones[randomIndex].replace(/\D/g, "");
-
-          if (rawPhone.startsWith("0")) rawPhone = "+88" + rawPhone;
-          if (!rawPhone.startsWith("+880")) rawPhone = "+880" + rawPhone;
-          
-          selectedNumber = rawPhone;
-      }
-      
-      window.location.href = `tel:${selectedNumber}`;
-  };
-
-  // 🚀 NEW: ডাইনামিক ড্যাশবোর্ড রাউটিং লজিক (Main Staff vs Remote Staff)
+  // 🚀 ডাইনামিক ড্যাশবোর্ড রাউটিং লজিক (Main Staff vs Remote/Agent Staff)
   const getDashboardUrl = () => {
-      if (!currentUser) return "/management/login";
-      // রিমোট স্টাফদের রোল সাধারণত "Remote Staff" বা "Agent" হয়
+      if (!currentUser) return "/login";
       if (currentUser.role === "Remote Staff" || currentUser.role === "Agent" || currentUser.is_remote) {
           return "/remote/dashboard";
       }
@@ -262,7 +224,7 @@ const Navbar = () => {
           {/* === ৩. অ্যাকশন বাটন === */}
           <div className="hidden lg:flex items-center gap-3">
             {currentUser ? (
-                // 🎯 ডাইনামিক রাউট (Remote Staff vs Main Staff)
+                // 🎯 ডাইনামিক রাউট (লগড-ইন ইউজারদের জন্য)
                 <Link href={dashboardLink} className="flex items-center gap-3 bg-white pl-1 pr-4 py-1 rounded-full border border-gray-200 hover:border-blue-200 hover:shadow-md transition group">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg uppercase shadow-sm group-hover:scale-105 transition-transform">
                         {currentUser.name?.charAt(0) || 'U'}
@@ -273,10 +235,11 @@ const Navbar = () => {
                     </div>
                 </Link>
             ) : (
-                <button onClick={handleRandomCall} className="bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95 flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-                    <span>Call Now</span>
-                </button>
+                // 🚀 NEW: Login Button (For desktop)
+                <Link href="/login" className="bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95 flex items-center gap-2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                    <span>Login</span>
+                </Link>
             )}
           </div>
 
@@ -301,7 +264,7 @@ const Navbar = () => {
         <div className="lg:hidden fixed inset-0 top-[60px] bg-white z-40 overflow-y-auto animate-in slide-in-from-right-10 duration-300">
           <div className="px-4 py-6 space-y-2 pb-20">
             
-            {/* 🎯 প্রোফাইল বাটন (মোবাইল ডাইনামিক রাউট) */}
+            {/* 🎯 প্রোফাইল বাটন (লগড-ইন মোবাইল ইউজারদের জন্য) */}
             {currentUser && (
                 <Link href={dashboardLink} onClick={() => setMobileMenuOpen(false)}>
                     <div className="flex items-center gap-4 bg-blue-50 p-4 rounded-2xl border border-blue-100 mb-6">
@@ -389,13 +352,13 @@ const Navbar = () => {
                 </Link>
             </div>
 
-            {/* Mobile Call Now Button */}
+            {/* 🚀 NEW: Mobile Login Button */}
             {!currentUser && (
                 <div className="pt-8 px-4">
-                    <button onClick={handleRandomCall} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition flex items-center justify-center gap-2">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-                        Call Now
-                    </button>
+                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition flex items-center justify-center gap-2">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                        Login
+                    </Link>
                 </div>
             )}
           </div>

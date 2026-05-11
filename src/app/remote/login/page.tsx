@@ -12,17 +12,17 @@ export default function RemoteStaffLogin() {
   const router = useRouter();
   
   // === States ===
-  const[step, setStep] = useState(1); // Step 1: Input Phone, Step 2: Input OTP
+  const [step, setStep] = useState(1); // Step 1: Input Phone, Step 2: Input OTP
   const [phone, setPhone] = useState("");
   const [enteredOtp, setEnteredOtp] = useState("");
   const [generatedOtp, setGeneratedOtp] = useState("");
   
-  const [loading, setLoading] = useState(false);
+  const[loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const[tempUser, setTempUser] = useState<any>(null);
 
   // ============================================
-  // STEP 1: Request OTP via WhatsApp (Only remote_staff_list)
+  // STEP 1: Unified Check (Main Staff OR Remote Staff)
   // ============================================
   const handleRequestOTP = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,58 +31,75 @@ export default function RemoteStaffLogin() {
 
     try {
       const cleanPhone = phone.replace(/\D/g, "");
-      const searchPhone = cleanPhone.slice(-10); // শেষ ১০ ডিজিট নিচ্ছি (+880 বা 01 ইস্যু এড়াতে)
+      const searchPhone = cleanPhone.slice(-10); // শেষ ১০ ডিজিট
 
       if (searchPhone.length < 10) {
           throw new Error("Please enter a valid 11-digit mobile number.");
       }
 
-      // 🚀 শুধুমাত্র remote_staff_list চেক করা হচ্ছে
-      const { data: users, error: dbError } = await supabase
-          .from('remote_staff_list')
+      let targetUser = null;
+      let isMainStaff = false;
+
+      // 🎯 ১. প্রথমে চেক করবো সে Main Staff কিনা (`staff_list` টেবিল)
+      const { data: mainStaff } = await supabase
+          .from('staff_list')
           .select('*')
-          .or(`whatsapp_number.ilike.%${searchPhone}%,mobile_number.ilike.%${searchPhone}%`)
-          .order('id', { ascending: false }) // একাধিক থাকলে একদম শেষেরটা নিবে
-          .limit(1);
+          .ilike('phone', `%${searchPhone}%`)
+          .maybeSingle();
 
-      const user = users?.[0]; // অ্যারে থেকে প্রথম ডাটাটি বের করে নেওয়া হচ্ছে
+      if (mainStaff) {
+          targetUser = mainStaff;
+          isMainStaff = true;
+      } else {
+          // 🎯 ২. Main Staff না হলে চেক করবো Remote Staff কিনা (`remote_staff_list` টেবিল)
+          const { data: remoteStaffs, error: dbError } = await supabase
+              .from('remote_staff_list')
+              .select('*')
+              .or(`whatsapp_number.ilike.%${searchPhone}%,mobile_number.ilike.%${searchPhone}%`)
+              .order('id', { ascending: false })
+              .limit(1);
 
-      // যদি নাম্বার না পাওয়া যায়
-      if (dbError || !user) {
-          throw new Error("This number is not registered as a Remote Staff.");
-      }
-      
-      // স্ট্যাটাস ভ্যালিডেশন
-      if (user.status === 'Pending') {
-          throw new Error("Your application is currently pending HR approval.");
-      }
-      if (user.status === 'Rejected') {
-          throw new Error("Your application was not approved by HR.");
+          const remoteStaff = remoteStaffs?.[0];
+
+          if (dbError || !remoteStaff) {
+              throw new Error("This number is not registered as a Staff or Remote Partner.");
+          }
+          
+          // রিমোট স্টাফ হলে স্ট্যাটাস ভ্যালিডেশন
+          if (remoteStaff.status === 'Pending') {
+              throw new Error("Your application is currently pending HR approval.");
+          }
+          if (remoteStaff.status === 'Rejected') {
+              throw new Error("Your application was not approved by HR.");
+          }
+
+          targetUser = remoteStaff;
+          isMainStaff = false;
       }
 
-      // ৩. ৪-ডিজিটের Random OTP জেনারেট করা
+      // 🎯 ৩. OTP জেনারেট করা
       const otp = Math.floor(1000 + Math.random() * 9000).toString();
       setGeneratedOtp(otp);
 
-      // ৪. WhatsApp API-তে পাঠানোর জন্য ফোন নম্বর ফরম্যাট করা
+      // 🎯 ৪. WhatsApp API-তে পাঠানোর জন্য নম্বর ফরম্যাট করা
       let waPhone = cleanPhone;
       if (waPhone.startsWith("01")) waPhone = "88" + waPhone;
       if (!waPhone.startsWith("+")) waPhone = "+" + waPhone;
 
-      // ৫. WhatsApp এ মেসেজ পাঠানো (Ultramsg API)
+      const userName = isMainStaff ? (targetUser.name || targetUser.username) : targetUser.full_name;
+      const portalName = isMainStaff ? "Al Islah Staff Portal" : "Al Islah Remote Portal";
+
+      const messageBody = `🔐 *${portalName}*\n\nHello *${userName}*,\n\nYour Login Code (OTP) is: *${otp}*\n\nPlease do not share this code with anyone.`;
+
+      // 🎯 ৫. WhatsApp এ মেসেজ পাঠানো
       const instanceId = "instance165608";
       const token = "u5vg1nipbiuzwz34";
-      const messageBody = `🔐 *Al Islah Remote Portal*\n\nHello *${user.full_name}*,\n\nYour Login Code (OTP) is: *${otp}*\n\nPlease do not share this code with anyone.`;
 
       if (cleanPhone.length >= 10) {
           const res = await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ 
-                  token: token, 
-                  to: waPhone, 
-                  body: messageBody 
-              })
+              body: JSON.stringify({ token: token, to: waPhone, body: messageBody })
           });
 
           const data = await res.json();
@@ -91,13 +108,25 @@ export default function RemoteStaffLogin() {
           }
       }
 
-      // ৬. সাকসেস হলে ইউজারের ডাটা সেভ করে Step 2 তে নেওয়া
-      setTempUser({
-        username: user.email ? user.email.split('@')[0] : user.full_name.replace(/\s/g, '').toLowerCase(),
-        name: user.full_name,
-        role: "Remote Staff",
-        loginTime: new Date().getTime()
-      });
+      // 🎯 ৬. ইউজার ডাটা এবং সঠিক Redirect URL সেভ করে রাখা
+      if (isMainStaff) {
+          setTempUser({
+              username: targetUser.username,
+              name: targetUser.name || targetUser.username,
+              role: targetUser.role || "Staff",
+              image: targetUser.image || null,
+              loginTime: new Date().getTime(),
+              redirectUrl: "/management/dashboard" // 🚀 Main Staff Dashboard
+          });
+      } else {
+          setTempUser({
+              username: targetUser.email ? targetUser.email.split('@')[0] : targetUser.full_name.replace(/\s/g, '').toLowerCase(),
+              name: targetUser.full_name,
+              role: "Remote Staff",
+              loginTime: new Date().getTime(),
+              redirectUrl: "/remote/dashboard" // 🚀 Remote Staff Dashboard
+          });
+      }
 
       setStep(2);
 
@@ -119,14 +148,18 @@ export default function RemoteStaffLogin() {
     setTimeout(() => {
         if (enteredOtp.trim() === generatedOtp) {
             // OTP মিলে গেলে লগইন সাকসেস!
+            const { redirectUrl, ...userDataToSave } = tempUser; // redirectUrl বাদে বাকি ডাটা সেভ করবো
+            
             localStorage.clear();
-            localStorage.setItem("currentUser", JSON.stringify(tempUser));
-            router.push("/remote/dashboard");
+            localStorage.setItem("currentUser", JSON.stringify(userDataToSave));
+            
+            // 🚀 ইউজার অনুযায়ী সঠিক ড্যাশবোর্ডে পাঠিয়ে দেওয়া হচ্ছে
+            router.push(redirectUrl);
         } else {
             setError("❌ Invalid OTP! Please try again.");
             setLoading(false);
         }
-    }, 800); // হালকা ডিলের জন্য (UI ফিল)
+    }, 800);
   };
 
   return (
@@ -148,7 +181,7 @@ export default function RemoteStaffLogin() {
               {step === 1 ? "💻" : "💬"}
             </div>
             <span className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-purple-600 bg-purple-50 border border-purple-100">
-              Remote Partner
+              Staff & Partner Login
             </span>
             <h1 className="text-2xl font-black text-slate-800">
                 {step === 1 ? "Welcome Back" : "Verify WhatsApp"}

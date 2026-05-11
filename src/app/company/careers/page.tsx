@@ -34,7 +34,7 @@ export default function CareersPage() {
     {
       title: "Official Agent",
       icon: "🤝",
-      link: "/agent/register?type=agent", // ডায়নামিক লিংক
+      link: "/agent/register", // 🚀 নতুন ফিক্সড লিংক
       description: "Become our verified recruiting agent. Collect passports, manage clients in your locality, and earn handsome commissions per successful visa.",
       features:["Official ID Card", "No Office Required", "Per File Commission"],
       color: "bg-green-50 border-green-100",

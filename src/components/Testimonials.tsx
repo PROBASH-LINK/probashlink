@@ -1,18 +1,38 @@
 "use client";
 
 const Testimonials = () => {
-  // 🎯 ৬টি ফেসবুক ভিডিওর URL এবং টাইটেল
+  // 🎯 আপডেট করা ৬টি ফেসবুক রিলস/ভিডিওর URL
   const videos =[
     { 
-      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/alislah1628/videos/3096856283855701/", 
+      // ১ নাম্বার
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/2478601065988621",
+      title: ""
     },
     { 
-      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/alislah1628/videos/1253638573613466/", 
+      // ২ নাম্বার
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/1432209271503314",
+      title: ""
     },
     { 
-      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/alislah1628/videos/1573932997045943/", 
+      // ৩ নাম্বার (আপডেট করা হয়েছে)
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/955881917426876",
+      title: ""
     },
-    
+    { 
+      // ৪ নাম্বার
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/1573932997045943",
+      title: ""
+    },
+    { 
+      // ৫ নাম্বার (আপডেট করা হয়েছে)
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/26576357748724130",
+      title: ""
+    },
+    { 
+      // ৬ নাম্বার
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/1714102453360366",
+      title: ""
+    }
   ];
 
   return (
@@ -56,11 +76,13 @@ const Testimonials = () => {
                 ></iframe>
 
                 {/* 🎯 Title Footer (Top Overlay) */}
-                <div className="absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-transparent p-4 text-left pointer-events-none">
-                    <p className="text-white font-bold text-sm md:text-base leading-tight tracking-wide drop-shadow-md">
-                      {video.title}
-                    </p>
-                </div>
+                {video.title && (
+                  <div className="absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-transparent p-4 text-left pointer-events-none">
+                      <p className="text-white font-bold text-sm md:text-base leading-tight tracking-wide drop-shadow-md">
+                        {video.title}
+                      </p>
+                  </div>
+                )}
             </div>
           ))}
         </div>

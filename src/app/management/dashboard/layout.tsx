@@ -8,9 +8,9 @@ import { supabase } from "@/lib/supabase";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   
-  const[currentUser, setCurrentUser] = useState<any>(null);
-  const[isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const[isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   
   const router = useRouter();
   const pathname = usePathname(); 
@@ -20,7 +20,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const storedUser = JSON.parse(localStorage.getItem("currentUser") || "null");
     
     if (!storedUser) {
-        router.push("/management/login");
+        router.push("/login");
         return;
     }
 
@@ -54,7 +54,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
-    router.push("/management/login");
+    router.push("/login");
   };
 
   const isActive = (path: string) => pathname === path;
@@ -163,7 +163,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </>
             )}
 
-            {/* === 🚀 NEW: Visa & Work Center === */}
+            {/* === Visa & Work Center === */}
             {(currentUser.role === "Admin" || currentUser.role === "HR") && (
                 <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -190,34 +190,69 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
                 
-                {/* === Remote Staff Dropdown === */}
-                <details className="group/remote" open={isActiveGroup('/management/dashboard/remote-staff')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/remote-staff') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">💻</span> Remote Staff</span>
-                        <span className="text-xs transition-transform group-open/remote:rotate-180 text-gray-400">▼</span>
+                {/* 🚀 NEW: Consolidated Staff Management Dropdown */}
+                <details className="group/staff" open={isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/remote-staff') || isActiveGroup('/management/dashboard/agent')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/remote-staff') || isActiveGroup('/management/dashboard/agent') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">👥</span> Staff Management</span>
+                        <span className="text-xs transition-transform group-open/staff:rotate-180 text-gray-400">▼</span>
                     </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/remote-staff/applications" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/remote-staff/applications') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
-                                New Applications
+                    <div className="pl-4 mt-3 space-y-4 pb-2">
+                        
+                        {/* 1. Office Staff */}
+                        <div>
+                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest pl-5 mb-1 flex items-center gap-1">🏢 Office Staff</p>
+                            <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
+                                <div className={`pl-9 pr-4 py-1.5 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/staff-list') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                    Staff List
+                                </div>
+                            </Link>
+                        </div>
+
+                        {/* 2. Remote Staff */}
+                        <div>
+                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest pl-5 mb-1 flex items-center gap-1">💻 Remote Staff</p>
+                            <div className="space-y-0.5">
+                                <Link href="/management/dashboard/remote-staff/applications" onClick={closeSidebar}>
+                                    <div className={`pl-9 pr-4 py-1.5 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/remote-staff/applications') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                        New Applications
+                                    </div>
+                                </Link>
+                                <Link href="/management/dashboard/remote-staff/passports" onClick={closeSidebar}>
+                                    <div className={`pl-9 pr-4 py-1.5 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/remote-staff/passports') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                        Passport List
+                                    </div>
+                                </Link>
+                                <Link href="/management/dashboard/remote-staff/withdrawals" onClick={closeSidebar}>
+                                    <div className={`pl-9 pr-4 py-1.5 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/remote-staff/withdrawals') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                        Withdraw Requests
+                                    </div>
+                                </Link>
                             </div>
-                        </Link>
-                        <Link href="/management/dashboard/remote-staff/passports" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/remote-staff/passports') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
-                                Passport List
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/remote-staff/withdrawals" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/remote-staff/withdrawals') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
-                                Withdraw Requests
-                            </div>
-                        </Link>
+                        </div>
+
+                        {/* 3. Official Agent */}
+                        <div>
+                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest pl-5 mb-1 flex items-center gap-1">🤝 Official Agent</p>
+                            <Link href="/management/dashboard/agent/applications" onClick={closeSidebar}>
+                                <div className={`pl-9 pr-4 py-1.5 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/agent/applications') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
+                                    New Applications
+                                </div>
+                            </Link>
+                        </div>
+
                     </div>
                 </details>
+
+                {/* Work Categories (Separate) */}
+                <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">⚙️</span> Work Categories</span>
+                    </div>
+                </Link>
                 
                 {/* Notice & Activity Dropdown */}
                 <details className="group/notices" open={isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/notices') || isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">🔔</span> Notice & Activity</span>
                         <span className="text-xs transition-transform group-open/notices:rotate-180 text-gray-400">▼</span>
                     </summary>
@@ -230,26 +265,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <Link href="/management/dashboard/reports" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/reports') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
                                 Activity Reports
-                            </div>
-                        </Link>
-                    </div>
-                </details>
-
-                {/* Staff & Work Dropdown */}
-                <details className="group/staff" open={isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/work-categories')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">⚙️</span> Staff & Work</span>
-                        <span className="text-xs transition-transform group-open/staff:rotate-180 text-gray-400">▼</span>
-                    </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/staff-list') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
-                                Staff Management
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/work-categories') ? 'border-gray-500 text-gray-800 bg-gray-100 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-gray-800 hover:border-gray-300'}`}>
-                                Work Categories
                             </div>
                         </Link>
                     </div>
