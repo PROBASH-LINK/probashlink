@@ -6,7 +6,11 @@
     },
     {
       "path": "/api/cron/recycle-leads",
-      "schedule": "0 * * * *"
+      "schedule": "*/5 4 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-report",
+      "schedule": "0 11 * * 4"
     }
   ]
 }

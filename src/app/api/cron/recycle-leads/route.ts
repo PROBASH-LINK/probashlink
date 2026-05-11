@@ -11,34 +11,14 @@ export async function GET(request: Request) {
         // ==========================================
         const now = new Date();
         const bdTime = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
-        const bdHour = bdTime.getHours(); // 0 to 23
+        const bdHour = bdTime.getHours();
 
-        // যদি সকাল ১০টার আগে বা বিকেল ৫টার (১৭:০০) পর হয়, তবে কাজ করবে না
         if (bdHour < 10 || bdHour >= 17) {
-            return NextResponse.json({ success: true, message: "Outside operating hours (10 AM - 5 PM BD Time). System is resting." });
+            return NextResponse.json({ success: true, message: "Outside operating hours (10 AM - 5 PM). System is resting." });
         }
 
         // ==========================================
-        // 🎯 2. Fetch Old Leads (Limit 20 per minute)
-        // ==========================================
-        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
-        const { data: oldLeads, error: fetchError } = await supabase
-            .from('leads')
-            .select('*')
-            .in('source',['paid_leads', 'web']) 
-            .neq('status', 'Interested') 
-            .neq('status', 'Recycled')   
-            .lt('created_at', twentyFourHoursAgo)
-            .limit(20); 
-
-        if (fetchError) throw fetchError;
-        if (!oldLeads || oldLeads.length === 0) {
-            return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
-        }
-
-        // ==========================================
-        // 👥 3. Fetch All Eligible Staffs (Main + Remote)
+        // 👥 2. Fetch All Eligible Staffs (Main + Remote)
         // ==========================================
         const { data: mainStaffs } = await supabase.from('staff_list').select('name, phone').eq('on_ad', true);
         const { data: remoteStaffs } = await supabase.from('remote_staff_list').select('full_name, whatsapp_number').ilike('status', '%approved%').eq('on_ad', true);
@@ -57,15 +37,15 @@ export async function GET(request: Request) {
         }
 
         // ==========================================
-        // 📊 4. Check Today's Quota (Max 10 per staff)
+        // 📊 3. Check Today's Quota (Max 10 per staff)
         // ==========================================
-        bdTime.setHours(0, 0, 0, 0); // BD Midnight
+        bdTime.setHours(0, 0, 0, 0); 
         const utcStartOfBdDay = new Date(bdTime.getTime() - (6 * 60 * 60 * 1000)).toISOString();
 
         const { data: todayAssigned } = await supabase
             .from('leads')
             .select('assigned_to')
-            .in('source', ['remote_apply', 'recycled_lead']) // রিসাইকেল করা সোর্সগুলো
+            .in('source',['remote_apply', 'recycled_lead'])
             .gte('created_at', utcStartOfBdDay);
 
         const staffLeadCounts: Record<string, number> = {};
@@ -75,32 +55,51 @@ export async function GET(request: Request) {
             });
         }
 
-        // যারা ইতিমধ্যে ১০টি লিড পেয়ে গেছে, তাদের লিস্ট থেকে বাদ দেওয়া
+        // 🎯 যারা ইতিমধ্যে ১০টি লিড পেয়ে গেছে, তাদের বাদ দেওয়া
         let staffNeedingLeads = allEligibleStaffs.filter(s => (staffLeadCounts[s.name] || 0) < 10);
 
         if (staffNeedingLeads.length === 0) {
             return NextResponse.json({ success: true, message: "All staffs have already received their maximum quota (10 leads) for today." });
         }
 
+        // 🎯 Drip Feed Logic: একবারে শুধু সবার জন্য ১টি করে লিড আনা হবে
+        // যদি ৫০ জন স্টাফ থাকে, তাহলে এইবার শুধু ৫০টি লিড আনা হবে।
+        const totalLeadsNeeded = staffNeedingLeads.length; 
+
         // ==========================================
-        // ⚙️ 5. Distribute Leads Round-Robin
+        // 🎯 4. Fetch Old Leads (1 Per Staff Limit)
+        // ==========================================
+        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+        const { data: oldLeads, error: fetchError } = await supabase
+            .from('leads')
+            .select('*')
+            .in('source', ['paid_leads', 'web']) 
+            .neq('status', 'Interested') 
+            .neq('status', 'Recycled')   
+            .lt('created_at', twentyFourHoursAgo)
+            .limit(totalLeadsNeeded); 
+
+        if (fetchError) throw fetchError;
+        if (!oldLeads || oldLeads.length === 0) {
+            return NextResponse.json({ success: true, message: "No old leads found to recycle right now." });
+        }
+
+        // ==========================================
+        // ⚙️ 5. Distribute Leads (Exactly 1 per staff per 5 mins)
         // ==========================================
         const newLeadsToInsert: any[] =[];
         const messagesToSend: any[] = [];
         const oldIdsToUpdate: number[] =[];
         
-        // র্যান্ডমাইজ স্টাফ লিস্ট
+        // 🎯 ফেয়ারনেসের জন্য স্টাফদের লিস্ট র্যান্ডমাইজ করা হচ্ছে
         staffNeedingLeads = staffNeedingLeads.sort(() => 0.5 - Math.random());
-        let staffIndex = 0;
 
-        for (const lead of oldLeads) {
-            if (staffNeedingLeads.length === 0) break; // সবার ১০টি পূর্ণ হয়ে গেলে ব্রেক
-
-            const currentStaff = staffNeedingLeads[staffIndex];
+        for (let i = 0; i < oldLeads.length; i++) {
+            const lead = oldLeads[i];
+            const currentStaff = staffNeedingLeads[i]; // একেকজনকে একটি করে দেওয়া হচ্ছে
             
-            // কাউন্ট বাড়ানো
-            staffLeadCounts[currentStaff.name] = (staffLeadCounts[currentStaff.name] || 0) + 1;
-            const currentDailyCount = staffLeadCounts[currentStaff.name];
+            const currentDailyCount = (staffLeadCounts[currentStaff.name] || 0) + 1;
 
             newLeadsToInsert.push({
                 name: lead.name,
@@ -122,18 +121,10 @@ export async function GET(request: Request) {
                 
                 messagesToSend.push({ phone: cleanPhone, message: msg });
             }
-
-            // যদি এই স্টাফের ১০টি পূর্ণ হয়ে যায়, তবে তাকে লিস্ট থেকে রিমুভ করা
-            if (currentDailyCount >= 10) {
-                staffNeedingLeads.splice(staffIndex, 1);
-                if (staffIndex >= staffNeedingLeads.length) staffIndex = 0; 
-            } else {
-                staffIndex = (staffIndex + 1) % staffNeedingLeads.length;
-            }
         }
 
         // ==========================================
-        // 💾 6. Save Data & Send WhatsApp
+        // 💾 6. Save Data & Send WhatsApp (Slowly)
         // ==========================================
         if (newLeadsToInsert.length > 0) {
             const { error: insertError } = await supabase.from('leads').insert(newLeadsToInsert);
@@ -145,6 +136,7 @@ export async function GET(request: Request) {
             const token = 'u5vg1nipbiuzwz34'; 
             
             if (instanceId && token) {
+                // 🎯 WhatsApp ব্লক ঠেকাতে প্রতি মেসেজে ৩০০ মিলি-সেকেন্ড গ্যাপ
                 messagesToSend.forEach((msgData, idx) => {
                     setTimeout(() => {
                         const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
@@ -160,14 +152,14 @@ export async function GET(request: Request) {
                             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                             body: params.toString()
                         }).catch(err => console.error("Cron WA Error:", err));
-                    }, idx * 250); 
+                    }, idx * 300); 
                 });
             }
         }
 
         return NextResponse.json({ 
             success: true, 
-            message: `${newLeadsToInsert.length} leads successfully recycled and distributed!` 
+            message: `${newLeadsToInsert.length} leads successfully distributed in this 5-minute cycle!` 
         });
 
     } catch (error: any) {
