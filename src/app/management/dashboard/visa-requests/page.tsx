@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/visa-requests/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useDeferredValue } from "react";
@@ -6,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Lock, Briefcase } from "lucide-react"; // 🎯 Briefcase আইকন যুক্ত করা হলো
+import { Lock, Briefcase } from "lucide-react"; 
 
 const toBnNum = (num: number | string) => {
   const bnDigits =['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -23,11 +24,11 @@ const ITEMS_PER_PAGE = 20;
 
 export default function VisaRequestsPage() {
   const router = useRouter();
-  const [requests, setRequests] = useState<any[]>([]);
+  const[requests, setRequests] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[loading, setLoading] = useState(true);
   
-  const [searchTerm, setSearchTerm] = useState("");
+  const[searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
   
   const [selectedStaff, setSelectedStaff] = useState(""); 
@@ -113,6 +114,7 @@ export default function VisaRequestsPage() {
     setWaModalConfig({ isOpen: false, item: null });
 
     try {
+        // 🎯 লজিক: শুধুমাত্র Staff List টেবিল থেকে স্টাফের নাম্বার নেওয়া হচ্ছে। কাস্টমারের নাম্বার নেওয়া হচ্ছে না।
         const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
         let staffPhone = staffData?.phone || "";
         if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
@@ -124,7 +126,7 @@ export default function VisaRequestsPage() {
                 const daysPassed = item._daysPassed;
                 message = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
             } else if (waTemplate === 'visa_expiry_warning') {
-                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(item._daysPassed)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে না।\n\n- *AL ISLAH INT. RL-1628*`;
+                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(item._daysPassed)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে।\n\n- *AL ISLAH INT. RL-1628*`;
             } else if (waTemplate === 'visa_ready') {
                 message = `Hello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর *${item.category}* ভিসা স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
             }
@@ -133,7 +135,7 @@ export default function VisaRequestsPage() {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phone: staffPhone, message: message, target: 'staff' })
             });
-            toast.success('সফলভাবে মেসেজ পাঠানো হয়েছে!', { id: toastId });
+            toast.success('সফলভাবে স্টাফকে মেসেজ পাঠানো হয়েছে!', { id: toastId });
         } else {
              toast.error('স্টাফের ফোন নাম্বার পাওয়া যায়নি!', { id: toastId });
         }
@@ -214,7 +216,7 @@ export default function VisaRequestsPage() {
             _isExpiringSoon: r.status === 'Visa Issued' && daysPassed >= 75 
         };
     });
-  }, [requests]);
+  },[requests]);
 
   const { applyList, issuedList } = useMemo(() => {
     const apply: any[] = []; 
@@ -236,7 +238,7 @@ export default function VisaRequestsPage() {
         }
     });
     return { applyList: apply, issuedList: issued };
-  }, [processedRequests, issuedFilter]);
+  },[processedRequests, issuedFilter]);
 
   const SkeletonLoader = () => (
       <div className="space-y-4">
@@ -496,21 +498,21 @@ export default function VisaRequestsPage() {
                       <label className={`block border p-4 rounded-2xl cursor-pointer transition ${waTemplate === 'visa_ready' ? 'border-green-500 bg-green-50 ring-2 ring-green-200' : 'hover:bg-gray-50'}`}>
                           <div className="flex items-center gap-3">
                               <input type="radio" name="waTemplate" checked={waTemplate === 'visa_ready'} onChange={() => setWaTemplate('visa_ready')} className="accent-green-600 w-4 h-4"/>
-                              <span className="font-bold text-sm text-green-800">✅ Visa Ready Message</span>
+                              <span className="font-bold text-sm text-green-800">✅ Visa Ready Message <span className="text-[10px] ml-1 bg-green-200 text-green-900 px-2 py-0.5 rounded-full">Staff Only</span></span>
                           </div>
                       </label>
 
                       <label className={`block border p-4 rounded-2xl cursor-pointer transition ${waTemplate === 'payment_warning' ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-200' : 'hover:bg-gray-50'}`}>
                           <div className="flex items-center gap-3">
                               <input type="radio" name="waTemplate" checked={waTemplate === 'payment_warning'} onChange={() => setWaTemplate('payment_warning')} className="accent-orange-600 w-4 h-4"/>
-                              <span className="font-bold text-sm text-orange-800">⚠️ Payment Warning (Staff Only)</span>
+                              <span className="font-bold text-sm text-orange-800">⚠️ Payment Warning <span className="text-[10px] ml-1 bg-orange-200 text-orange-900 px-2 py-0.5 rounded-full">Staff Only</span></span>
                           </div>
                       </label>
                       
                       <label className={`block border p-4 rounded-2xl cursor-pointer transition ${waTemplate === 'visa_expiry_warning' ? 'border-red-600 bg-red-50 ring-2 ring-red-200' : 'hover:bg-gray-50'}`}>
                           <div className="flex items-center gap-3">
                               <input type="radio" name="waTemplate" checked={waTemplate === 'visa_expiry_warning'} onChange={() => setWaTemplate('visa_expiry_warning')} className="accent-red-600 w-4 h-4"/>
-                              <span className="font-black text-sm text-red-700">🚨 ভিসা মেয়াদের সতর্কবার্তা (৭৫ দিন)</span>
+                              <span className="font-black text-sm text-red-700">🚨 ভিসা মেয়াদের সতর্কবার্তা <span className="text-[10px] ml-1 bg-red-200 text-red-900 px-2 py-0.5 rounded-full">Staff Only</span></span>
                           </div>
                           <p className="text-[10px] text-gray-500 mt-1.5 ml-7">ভিসার মেয়াদ শেষ হওয়ার পথে, দ্রুত ফ্লাইট দেওয়ার নোটিশ।</p>
                       </label>
