@@ -51,6 +51,10 @@ export default function RemoteDashboardLayout({ children }: { children: React.Re
           <SidebarItem href="/remote/dashboard" icon="📊" label="Overview" isActive={pathname === "/remote/dashboard"} onClick={closeSidebar} />
           <SidebarItem href="/remote/dashboard/leads" icon="👥" label="My Leads" isActive={pathname.includes("/leads")} onClick={closeSidebar} />
           <SidebarItem href="/remote/dashboard/interviews" icon="🎤" label="My Schedule" isActive={pathname.includes("/interviews")} onClick={closeSidebar} />
+          
+          {/* 🚀 নতুন পাসপোর্ট ট্রাকিং বাটন */}
+          <SidebarItem href="/remote/dashboard/passport-tracking" icon="🛂" label="Passport Tracking" isActive={pathname.includes("/passport-tracking")} onClick={closeSidebar} />
+          
           <SidebarItem href="/remote/dashboard/commissions" icon="💰" label="My Wallet" isActive={pathname.includes("/commissions")} onClick={closeSidebar} />
         </nav>
 

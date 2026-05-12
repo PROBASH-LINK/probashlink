@@ -1,10 +1,11 @@
+// ফাইল পাথ: src/app/remote/dashboard/commissions/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
-import { Loader2 } from "lucide-react";
+import { Loader2, Smartphone, Wallet, CheckCircle, Clock, ChevronRight, X } from "lucide-react";
 
 const COMMISSION_PER_FILE = 3000;
 
@@ -12,226 +13,172 @@ export default function MyCommissionsPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const[commissions, setCommissions] = useState<any[]>([]);
-  const [withdrawing, setWithdrawing] = useState(false);
+  const [commissions, setCommissions] = useState<any[]>([]);
+  
+  const [bkashNumber, setBkashNumber] = useState("");
+  const [savingBkash, setSavingBkash] = useState(false);
+  const [showBkashModal, setShowBkashModal] = useState(false);
 
-  // ==========================================
-  // ১. LOGIC & DATA FETCHING (Unchanged)
-  // ==========================================
   const fetchData = useCallback(async () => {
     setLoading(true);
     let session = localStorage.getItem("currentUser");
-    let user;
-
-    if (!session) {
-      user = { name: "Sarah Ahmed", username: "remote_staff", role: "Remote Staff" };
-      localStorage.setItem("currentUser", JSON.stringify(user));
-    } else {
-      user = JSON.parse(session);
-    }
+    if (!session) return router.push("/remote/login");
+    const user = JSON.parse(session);
     setCurrentUser(user);
 
-    const { data, error } = await supabase
+    // ১. Fetch Commissions
+    const { data: cData } = await supabase
       .from('interview_list')
       .select('*')
-      .eq('staff_ref', user.name)
-      .in('result',['Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared'])
+      .eq('staff_ref', user.name || user.full_name)
+      .in('result',['Sent to HQ', 'PASSED', 'Commission Cleared'])
       .order('id', { ascending: false });
 
-    if (!error && data) {
-        setCommissions(data);
-    }
+    if (cData) setCommissions(cData);
+
+    // ২. Fetch saved bKash Number
+    const { data: bData } = await supabase
+      .from('remote_staff_list')
+      .select('bkash_number')
+      .eq('full_name', user.name || user.full_name)
+      .maybeSingle();
+
+    if (bData && bData.bkash_number) setBkashNumber(bData.bkash_number);
+
     setLoading(false);
-  },[]);
+  },[router]);
 
-  useEffect(() => {
-    fetchData();
-  },[fetchData]);
+  useEffect(() => { fetchData(); },[fetchData]);
 
-  // === ২. ব্যালেন্স ক্যালকুলেশন ===
+  const handleSaveBkash = async () => {
+      if (!bkashNumber) return toast.error("Please enter a valid number");
+      setSavingBkash(true);
+      const { error } = await supabase
+          .from('remote_staff_list')
+          .update({ bkash_number: bkashNumber })
+          .eq('full_name', currentUser.name || currentUser.full_name);
+          
+      if (!error) {
+          toast.success("✅ bKash Number Saved Successfully!");
+          setShowBkashModal(false);
+      } else {
+          toast.error("Error saving bKash number.");
+      }
+      setSavingBkash(false);
+  };
+
   const pendingFiles = commissions.filter(c => c.result === "Sent to HQ");
   const expectedBalance = pendingFiles.length * COMMISSION_PER_FILE;
 
   const unlockedFiles = commissions.filter(c => c.result === "PASSED");
   const availableBalance = unlockedFiles.length * COMMISSION_PER_FILE;
 
-  const requestedFiles = commissions.filter(c => c.result === "Withdraw Requested");
-  const requestedBalance = requestedFiles.length * COMMISSION_PER_FILE;
-
   const clearedFiles = commissions.filter(c => c.result === "Commission Cleared");
   const clearedBalance = clearedFiles.length * COMMISSION_PER_FILE;
 
-  // === ৩. Withdraw Request পাঠানো ===
-  const handleWithdrawRequest = async () => {
-    if (availableBalance <= 0) return;
-    
-    if (confirm(`Are you sure you want to send a withdraw request for ৳${availableBalance.toLocaleString()}?`)) {
-        setWithdrawing(true);
-        
-        const idsToUpdate = unlockedFiles.map(f => f.id);
-        
-        const { error } = await supabase
-            .from('interview_list')
-            .update({ result: 'Withdraw Requested' })
-            .in('id', idsToUpdate);
-
-        if (!error) {
-            toast.success("✅ Withdraw request sent to HQ successfully!");
-            fetchData();
-        } else {
-            toast.error("Error sending request: " + error.message);
-        }
-        setWithdrawing(false);
-    }
-  };
-
-  // ==========================================
-  // RESPONSIVE UI
-  // ==========================================
   return (
     <div className="w-full flex flex-col min-h-screen font-sans relative animate-in fade-in duration-500 pb-20">
       <Toaster position="top-center" />
 
-      {/* === Header Section === */}
+      {/* 🚀 Header Section with bKash Button */}
       <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">FINANCE & EARNINGS</p>
-            <h1 className="text-2xl md:text-3xl font-black text-slate-800">
-                My Commissions 
-            </h1>
+            <h1 className="text-2xl md:text-3xl font-black text-slate-800">My Commissions</h1>
         </div>
-        <button onClick={fetchData} className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-purple-200 transition active:scale-95 flex items-center justify-center gap-2">
-            🔄 Refresh Ledger
+        
+        {/* 💖 bKash Payment Button */}
+        <button 
+            onClick={() => setShowBkashModal(true)} 
+            className="w-full md:w-auto flex items-center justify-center gap-2.5 bg-[#E2136E] hover:bg-[#c91060] text-white px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-pink-500/30 transition-all active:scale-95 group"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 group-hover:animate-bounce">
+                <path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5A9.5 9.5 0 0 0 12 2.5zm0 17a7.5 7.5 0 1 1 7.5-7.5 7.5 7.5 0 0 1-7.5 7.5zm-3.5-7h7v2h-7zm0-4h7v2h-7z" />
+            </svg>
+            {bkashNumber ? "Update bKash" : "Add bKash Number"}
         </button>
       </div>
 
-      {/* === 💳 Wallet & Balance Cards === */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      {/* 💳 Wallet & Balance Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-10">
         
-        {/* Main Wallet Card (Unlocked Balance) */}
-        <div className="lg:col-span-2 bg-gradient-to-br from-purple-600 to-indigo-700 rounded-[2rem] p-8 shadow-xl shadow-purple-200 text-white relative overflow-hidden flex flex-col justify-between min-h-[200px]">
-            <div className="absolute right-[-10%] top-[-20%] w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-            
-            <div className="relative z-10">
-                <div className="flex items-center gap-2 mb-3">
-                    <span className="text-purple-200 text-[10px] font-black uppercase tracking-widest bg-white/10 px-3 py-1 rounded-md">Available Wallet Balance</span>
-                    <span className="relative flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                    </span>
+        {/* Available Balance Card */}
+        <div className="md:col-span-1 bg-gradient-to-br from-indigo-600 to-purple-700 rounded-[2rem] p-6 shadow-xl text-white relative overflow-hidden flex flex-col justify-center">
+            <div className="absolute right-[-10%] top-[-20%] w-40 h-40 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="relative z-10 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-purple-200" />
+                    <p className="text-purple-200 text-[10px] font-black uppercase tracking-widest">Ready to Pay</p>
                 </div>
-                <h2 className="text-4xl md:text-5xl font-black tracking-tight">৳ {availableBalance.toLocaleString()}</h2>
-                <p className="text-purple-200 text-xs md:text-sm mt-2 font-bold">Ready to withdraw ({unlockedFiles.length} Medical Fit Candidates)</p>
-            </div>
-
-            <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 relative z-10">
-                <button 
-                    onClick={handleWithdrawRequest}
-                    disabled={availableBalance === 0 || withdrawing}
-                    className="w-full sm:w-auto bg-white text-purple-700 px-8 py-4 rounded-2xl font-black shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed flex items-center justify-center gap-2 uppercase tracking-widest text-xs"
-                >
-                    {withdrawing ? <Loader2 className="w-5 h-5 animate-spin" /> : "💸 Request Withdraw"}
-                </button>
-                {requestedBalance > 0 && (
-                    <span className="text-[10px] md:text-xs font-black uppercase tracking-widest bg-white/20 px-4 py-3 rounded-xl backdrop-blur-sm border border-white/20 w-full sm:w-auto text-center">
-                        ⏳ ৳ {requestedBalance.toLocaleString()} Pending Admin
-                    </span>
-                )}
+                <h2 className="text-4xl font-black tracking-tight">৳ {availableBalance.toLocaleString()}</h2>
+                <p className="text-purple-200 text-xs font-bold bg-white/10 px-3 py-1.5 rounded-lg w-fit mt-2">
+                    {unlockedFiles.length} Approved Files
+                </p>
             </div>
         </div>
 
-        {/* Stats Column */}
-        <div className="flex flex-col gap-4">
-            <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex-1 flex flex-col justify-center relative overflow-hidden">
-                <div className="absolute right-[-10%] top-[-20%] w-32 h-32 bg-orange-50 rounded-full blur-2xl pointer-events-none"></div>
-                <p className="text-[10px] font-black text-orange-500 uppercase tracking-widest mb-1 relative z-10">Expected Earnings 🔒</p>
-                <h3 className="text-2xl md:text-3xl font-black text-slate-800 relative z-10">৳ {expectedBalance.toLocaleString()}</h3>
-                <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-widest relative z-10">From {pendingFiles.length} files at HQ</p>
+        {/* Expected Earnings */}
+        <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col justify-center relative overflow-hidden group hover:border-orange-200 transition-colors">
+            <div className="flex items-center gap-2 mb-2">
+                <Clock className="w-4 h-4 text-orange-400" />
+                <p className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Expected Earnings</p>
             </div>
-            <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex-1 flex flex-col justify-center relative overflow-hidden">
-                <div className="absolute right-[-10%] bottom-[-20%] w-32 h-32 bg-green-50 rounded-full blur-2xl pointer-events-none"></div>
-                <p className="text-[10px] font-black text-green-500 uppercase tracking-widest mb-1 relative z-10">Total Cleared 🎉</p>
-                <h3 className="text-2xl md:text-3xl font-black text-slate-800 relative z-10">৳ {clearedBalance.toLocaleString()}</h3>
-                <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-widest relative z-10">From {clearedFiles.length} paid files</p>
+            <h3 className="text-3xl font-black text-slate-800">৳ {expectedBalance.toLocaleString()}</h3>
+            <p className="text-[10px] text-slate-400 font-bold mt-2 uppercase tracking-widest">
+                From {pendingFiles.length} files at HQ
+            </p>
+        </div>
+
+        {/* Total Cleared */}
+        <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col justify-center relative overflow-hidden group hover:border-green-200 transition-colors">
+            <div className="flex items-center gap-2 mb-2">
+                <CheckCircle className="w-4 h-4 text-green-500" />
+                <p className="text-[10px] font-black text-green-500 uppercase tracking-widest">Total Cleared</p>
             </div>
+            <h3 className="text-3xl font-black text-slate-800">৳ {clearedBalance.toLocaleString()}</h3>
+            <p className="text-[10px] text-slate-400 font-bold mt-2 uppercase tracking-widest">
+                From {clearedFiles.length} paid files
+            </p>
         </div>
       </div>
 
-      {/* ==========================================
-          DESKTOP VIEW TABLE
-      ========================================== */}
-      <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden w-full">
-        <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-            <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest">Commission Ledger</h2>
-            <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-md text-[10px] font-black tracking-widest border border-purple-200">RATE: ৳3000 / FILE</span>
-        </div>
+      {/* 📊 COMMISSION LEDGER */}
+      <div className="mb-4">
+          <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest pl-2 border-l-4 border-indigo-500">Transaction Ledger</h2>
+      </div>
 
+      {/* DESKTOP VIEW (TABLE) */}
+      <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden w-full">
         <div className="overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-white text-slate-400 font-black border-b border-slate-100 text-[10px] uppercase tracking-widest">
+                <thead className="bg-slate-50 text-slate-400 font-black border-b border-slate-100 text-[10px] uppercase tracking-widest">
                     <tr>
-                        <th className="px-6 py-5">Candidate Name</th>
-                        <th className="px-6 py-5">HQ Processing Status</th>
-                        <th className="px-6 py-5 text-right">Commission Amount</th>
-                        <th className="px-6 py-5 text-center">Wallet Status</th>
+                        <th className="px-6 py-5">Candidate Info</th>
+                        <th className="px-6 py-5">Processing Status</th>
+                        <th className="px-6 py-5 text-right">Commission</th>
+                        <th className="px-6 py-5 text-center">Payment Status</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                     {loading ? (
                         <tr><td colSpan={4} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse">Loading Ledger...</td></tr>
                     ) : commissions.length === 0 ? (
-                        <tr><td colSpan={4} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No candidates sent to HQ yet.</td></tr>
+                        <tr><td colSpan={4} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No transactions yet.</td></tr>
                     ) : commissions.map((item) => (
-                        <tr key={item.id} className="hover:bg-slate-50 transition duration-150 group">
-                            
+                        <tr key={item.id} className="hover:bg-slate-50/80 transition duration-150">
                             <td className="px-6 py-5">
-                                <div className="flex flex-col">
-                                    <span className="font-black text-slate-800 uppercase">{item.name}</span>
-                                    <span className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">Passport: <span className="text-slate-600">{item.passport}</span></span>
-                                </div>
+                                <span className="font-black text-slate-800 uppercase block text-sm">{item.name}</span>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 block">PP: <span className="text-indigo-500 font-mono">{item.passport}</span></span>
                             </td>
-
                             <td className="px-6 py-5">
-                                {item.result === "Sent to HQ" ? (
-                                    <span className="text-[10px] font-black text-orange-600 bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-100 flex items-center gap-1.5 w-fit uppercase tracking-widest">
-                                        ⏳ Waiting for Medical
-                                    </span>
-                                ) : (
-                                    <span className="text-[10px] font-black text-green-600 bg-green-50 px-3 py-1.5 rounded-lg border border-green-100 flex items-center gap-1.5 w-fit uppercase tracking-widest">
-                                        🏥 Medical Fit (Passed)
-                                    </span>
-                                )}
+                                {item.result === "Sent to HQ" ? <span className="text-[10px] font-black text-orange-600 bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-100 uppercase inline-flex items-center gap-1"><Clock className="w-3 h-3"/> Pending Medical</span> : <span className="text-[10px] font-black text-green-600 bg-green-50 px-3 py-1.5 rounded-lg border border-green-100 uppercase inline-flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Medical Fit</span>}
                             </td>
-
-                            <td className="px-6 py-5 text-right">
-                                <span className={`font-black text-lg ${item.result === "Sent to HQ" ? "text-slate-400" : "text-slate-800"}`}>
-                                    ৳ 3,000
-                                </span>
+                            <td className="px-6 py-5 text-right font-black text-lg text-slate-700">৳ 3,000</td>
+                            <td className="px-6 py-5 flex justify-center">
+                                {item.result === "Sent to HQ" && <span className="text-[10px] font-black bg-slate-100 text-slate-500 px-4 py-2 rounded-xl border border-slate-200 uppercase w-32 text-center">🔒 Locked</span>}
+                                {item.result === "PASSED" && <span className="text-[10px] font-black bg-yellow-100 text-yellow-700 px-4 py-2 rounded-xl border border-yellow-200 uppercase w-32 text-center shadow-sm">⏳ Processing</span>}
+                                {item.result === "Commission Cleared" && <span className="text-[10px] font-black bg-green-100 text-green-700 px-4 py-2 rounded-xl border border-green-200 uppercase w-32 text-center shadow-sm">💸 Paid</span>}
                             </td>
-
-                            <td className="px-6 py-5 text-center">
-                                {item.result === "Sent to HQ" && (
-                                    <span className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase bg-slate-100 text-slate-500 border border-slate-200 shadow-sm">
-                                        🔒 Locked
-                                    </span>
-                                )}
-                                {item.result === "PASSED" && (
-                                    <span className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase bg-purple-100 text-purple-700 shadow-sm border border-purple-200">
-                                        ✅ Unlocked
-                                    </span>
-                                )}
-                                {item.result === "Withdraw Requested" && (
-                                    <span className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase bg-yellow-100 text-yellow-700 shadow-sm border border-yellow-200">
-                                        ⏳ Requested
-                                    </span>
-                                )}
-                                {item.result === "Commission Cleared" && (
-                                    <span className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase bg-green-100 text-green-700 shadow-sm border border-green-200">
-                                        💸 Paid
-                                    </span>
-                                )}
-                            </td>
-
                         </tr>
                     ))}
                 </tbody>
@@ -239,65 +186,80 @@ export default function MyCommissionsPage() {
         </div>
       </div>
 
-      {/* ==========================================
-          MOBILE CARD VIEW (PREMIUM UI)
-      ========================================== */}
+      {/* MOBILE VIEW (CARDS) */}
       <div className="md:hidden flex flex-col gap-4">
-        <div className="flex justify-between items-center px-1 mb-2 mt-2">
-            <h2 className="text-xs font-black text-slate-600 uppercase tracking-widest">Transaction Ledger</h2>
-            <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded-md text-[9px] font-black tracking-widest border border-purple-200">RATE: ৳3000 / FILE</span>
-        </div>
-
-        {loading ? (
-             <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
-                 <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
-                 Loading Ledger...
-             </div>
-        ) : commissions.length === 0 ? (
-            <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-[2rem] border border-slate-100 border-dashed">
-                <span className="text-5xl mb-2">📭</span>
-                <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No Transactions</p>
-            </div>
-        ) : commissions.map((item) => (
-            <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-purple-900/5 border border-purple-50 relative flex flex-col gap-4">
-                
-                {/* Top: HQ Status Badge */}
-                <div className="flex justify-between items-start">
-                    {item.result === "Sent to HQ" ? (
-                        <span className="px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-orange-50 text-orange-600 border-orange-100">
-                            ⏳ Waiting for Medical
-                        </span>
-                    ) : (
-                        <span className="px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-green-50 text-green-600 border-green-100">
-                            🏥 Medical Fit (Passed)
-                        </span>
-                    )}
-                    
-                    {/* Wallet Status Indicator */}
-                    <div className="text-[10px] font-black uppercase tracking-widest">
-                        {item.result === "Sent to HQ" && <span className="text-slate-400">🔒 Locked</span>}
-                        {item.result === "PASSED" && <span className="text-purple-600">✅ Unlocked</span>}
-                        {item.result === "Withdraw Requested" && <span className="text-yellow-600">⏳ Requested</span>}
-                        {item.result === "Commission Cleared" && <span className="text-green-600">💸 Paid</span>}
-                    </div>
-                </div>
-
-                {/* Middle: Candidate Info */}
-                <div>
-                    <h3 className="font-black text-slate-800 uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
-                    <p className="text-slate-500 font-mono font-bold text-xs uppercase tracking-widest">🛂 Passport: <span className="text-slate-700">{item.passport}</span></p>
-                </div>
-
-                {/* Bottom Highlight: Amount */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex justify-between items-center mt-1">
-                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Commission</span>
-                     <span className={`text-2xl font-black ${item.result === 'Sent to HQ' ? 'text-slate-400' : 'text-slate-800'}`}>
-                         ৳ 3,000
-                     </span>
-                </div>
-            </div>
-        ))}
+          {loading ? (
+              <div className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse bg-white rounded-3xl">Loading...</div>
+          ) : commissions.length === 0 ? (
+              <div className="p-10 text-center text-slate-400 font-black tracking-widest uppercase bg-white rounded-3xl">No transactions yet.</div>
+          ) : commissions.map((item) => (
+              <div key={item.id} className="bg-white p-5 rounded-[2rem] shadow-[0_5px_20px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col gap-4">
+                  <div className="flex justify-between items-start">
+                      <div>
+                          <h3 className="font-black text-slate-800 uppercase text-base">{item.name}</h3>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">PP: <span className="text-indigo-500 font-mono">{item.passport}</span></p>
+                      </div>
+                      <span className="font-black text-lg text-slate-800">৳3K</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between border-t border-slate-50 pt-4 mt-1">
+                      {item.result === "Sent to HQ" ? <span className="text-[9px] font-black text-orange-600 bg-orange-50 px-2.5 py-1.5 rounded-lg border border-orange-100 uppercase inline-flex items-center gap-1"><Clock className="w-3 h-3"/> Pending Medical</span> : <span className="text-[9px] font-black text-green-600 bg-green-50 px-2.5 py-1.5 rounded-lg border border-green-100 uppercase inline-flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Medical Fit</span>}
+                      
+                      {item.result === "Sent to HQ" && <span className="text-[9px] font-black bg-slate-100 text-slate-500 px-3 py-1.5 rounded-xl border border-slate-200 uppercase">🔒 Locked</span>}
+                      {item.result === "PASSED" && <span className="text-[9px] font-black bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-xl border border-yellow-200 uppercase">⏳ Processing</span>}
+                      {item.result === "Commission Cleared" && <span className="text-[9px] font-black bg-green-100 text-green-700 px-3 py-1.5 rounded-xl border border-green-200 uppercase">💸 Paid</span>}
+                  </div>
+              </div>
+          ))}
       </div>
+
+      {/* 💖 bKash Number Setup Modal */}
+      {showBkashModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+            <div className="bg-white w-full max-w-sm rounded-[2.5rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in-95 duration-300">
+                {/* Modal Header */}
+                <div className="bg-[#E2136E] p-6 flex justify-between items-center text-white relative">
+                    <div className="flex items-center gap-2">
+                        <Smartphone className="w-5 h-5" />
+                        <span className="font-black uppercase tracking-widest text-sm">bKash Number</span>
+                    </div>
+                    <button onClick={() => setShowBkashModal(false)} className="text-white hover:text-pink-200 bg-black/10 p-2 rounded-full transition-colors">
+                        <X className="w-5 h-5" />
+                    </button>
+                </div>
+                
+                {/* Modal Body */}
+                <div className="p-6 md:p-8">
+                    <div className="mb-6">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2 block pl-1">bKash Number</label>
+                        <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <span className="font-black text-slate-300">📱</span>
+                            </div>
+                            <input 
+                                type="text" 
+                                value={bkashNumber} 
+                                onChange={(e) => setBkashNumber(e.target.value)} 
+                                placeholder="e.g. 017XXXXXXXX"
+                                className="w-full bg-slate-50 text-slate-800 placeholder-slate-300 pl-12 pr-4 py-4 rounded-2xl outline-none font-bold text-sm border-2 border-slate-100 focus:border-[#E2136E] focus:bg-white transition-all shadow-sm" 
+                            />
+                        </div>
+                        <p className="text-[10px] text-slate-400 font-bold mt-3 text-center">
+                            Office will send your commission to this number. Please double check before saving.
+                        </p>
+                    </div>
+
+                    <button 
+                        onClick={handleSaveBkash} 
+                        disabled={savingBkash} 
+                        className="w-full bg-[#E2136E] disabled:bg-slate-300 text-white py-4 rounded-2xl text-sm font-black shadow-xl shadow-pink-500/20 flex justify-center items-center gap-2 uppercase tracking-widest transition active:scale-95 hover:bg-[#c91060]"
+                    >
+                        {savingBkash ? <Loader2 className="animate-spin w-5 h-5" /> : (bkashNumber ? "Update Number" : "Save Number")}
+                    </button>
+                </div>
+            </div>
+        </div>
+      )}
 
     </div>
   );

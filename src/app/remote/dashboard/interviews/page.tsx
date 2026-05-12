@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
-import { Loader2, Calendar, Clock, Edit3, X, CalendarClock, Building2, Stethoscope } from "lucide-react";
+import { Loader2, Calendar, Clock, Edit3, X, CalendarClock, Building2, Stethoscope, MapPin, Briefcase, User, Phone, FileText } from "lucide-react";
 
 const getTwoDaysLater = () => {
     const d = new Date();
@@ -20,17 +20,17 @@ export default function RemotePassportsPage() {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
-  const[workCategories, setWorkCategories] = useState<any[]>([]);
+  const [workCategories, setWorkCategories] = useState<any[]>([]);
   const [availableJobs, setAvailableJobs] = useState<any[]>([]);
   const [selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
   const [selectedJob, setSelectedJob] = useState("Food Delivery Car"); 
-  const[appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
+  const [appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
 
   // 🎯 Scheduling States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
-  const[newDate, setNewDate] = useState("");
+  const [newDate, setNewDate] = useState("");
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -39,18 +39,33 @@ export default function RemotePassportsPage() {
         const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
         setCurrentUser(sessionUser);
         
-        // রিমোট স্টাফের নাম বের করা (ফ্রি ফিল্ড সাপোর্ট)
         const staffName = sessionUser.name || sessionUser.full_name || "Remote Staff";
         const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
 
-        // 🎯 ফিক্সড ডাটা ফেচিং লজিক (রিমোট স্টাফ শুধুমাত্র তার নিজের এড করা কাস্টমার দেখবে)
+        let staffQuery = supabase.from('remote_staff_list').select('full_name, team_leader').eq('status', 'Approved');
+        
+        if (!isAdminOrHR) {
+            staffQuery = staffQuery.eq('team_leader', staffName);
+        }
+
+        const { data: remoteStaffs } = await staffQuery;
+        
+        // 🚀 Staff to Team Leader Mapping
+        const staffMap: Record<string, string> = {};
+        const staffNames: string[] =[];
+        if (remoteStaffs) {
+            remoteStaffs.forEach(s => {
+                staffNames.push(s.full_name);
+                staffMap[s.full_name] = s.team_leader;
+            });
+        }
+
         let query = supabase
             .from('interview_list')
             .select('*')
             .in('result',['Pending', 'Sent to HQ', 'PASSED', 'Withdraw Requested', 'Commission Cleared']) 
             .order('appointment_date', { ascending: true }); 
 
-        // এডমিন না হলে শুধু নিজের ডাটা আনবে
         if (!isAdminOrHR) {
             query = query.eq('staff_ref', staffName);
         }
@@ -58,7 +73,12 @@ export default function RemotePassportsPage() {
         const { data, error } = await query;
 
         if (!error && data) {
-            setCandidates(data);
+            // 🎯 ডাটার সাথে Team Leader যুক্ত করা হচ্ছে
+            const enrichedData = data.map(item => ({
+                ...item,
+                team_leader: staffMap[item.staff_ref] || "Admin/HQ"
+            }));
+            setCandidates(enrichedData);
         } else {
             setCandidates([]);
         }
@@ -92,7 +112,7 @@ export default function RemotePassportsPage() {
   };
 
   // ==========================================
-  // 🎯 Add New Schedule (Fixed Insertion & Instant Render)
+  // 🎯 Add New Schedule & Send WhatsApp
   // ==========================================
   const handleAddNewSchedule = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -102,7 +122,7 @@ export default function RemotePassportsPage() {
     const newData = {
       name: (form.elements.namedItem('name') as HTMLInputElement).value, 
       mobile: (form.elements.namedItem('mobile') as HTMLInputElement).value, 
-      passport: (form.elements.namedItem('passport') as HTMLInputElement).value,
+      passport: (form.elements.namedItem('passport') as HTMLInputElement).value, 
       country: (form.elements.namedItem('country') as HTMLSelectElement).value, 
       job: (form.elements.namedItem('job') as HTMLSelectElement).value, 
       staff_ref: staffName, 
@@ -111,18 +131,48 @@ export default function RemotePassportsPage() {
       result: "Pending" 
     };
     
-    // 🎯 ডাটাবেসে সেভ করা এবং সাথে সাথে রিটার্ন করা ডাটা নিয়ে আসা
     const { data, error } = await supabase.from('interview_list').insert([newData]).select();
     
     if (!error && data) { 
         toast.success("Schedule Added Successfully!");
         
-        // 🚀 অপ্টিমাইজেশন: নতুন ডাটাটি লোকাল স্টেটে সাথে সাথেই যোগ করে দেওয়া হচ্ছে, এতে চোখের পলকে রেন্ডার হবে
-        setCandidates(prev => [...prev, data[0]].sort((a, b) => new Date(a.appointment_date).getTime() - new Date(b.appointment_date).getTime()));
+        // Optimistic Update
+        const insertedData = { ...data[0], team_leader: "Loading..." }; 
+        setCandidates(prev => [...prev, insertedData].sort((a, b) => new Date(a.appointment_date).getTime() - new Date(b.appointment_date).getTime()));
         
         setIsModalOpen(false); 
-        // ব্যাকগ্রাউন্ডে আরেকবার ফেচিং চলবে সিঙ্ক রাখার জন্য, কিন্তু ইউজার তা বুঝতে পারবে না।
         fetchData(); 
+
+        // Send WhatsApp Message
+        try {
+            const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').eq('full_name', staffName).maybeSingle();
+            if (remoteStaffData && remoteStaffData.team_leader) {
+                const { data: tlData } = await supabase.from('staff_list').select('phone, name').eq('username', remoteStaffData.team_leader).maybeSingle();
+                
+                if (tlData && tlData.phone) {
+                    let tlPhone = tlData.phone.replace(/\D/g, '');
+                    if (tlPhone.length === 11 && tlPhone.startsWith("01")) tlPhone = "88" + tlPhone;
+                    const formattedPhone = tlPhone.startsWith('+') ? tlPhone : `+${tlPhone}`;
+
+                    const msg = `📅 *নতুন শিডিউল এন্ট্রি!*\n\nআপনার টিমের এজেন্ট (*${staffName}*) নতুন একজন ক্যান্ডিডেটের শিডিউল তৈরি করেছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${newData.name}\nপাসপোর্ট: ${newData.passport}\nমোবাইল: ${newData.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${newData.job}\nদেশ: ${newData.country}\n\n🗓️ *অফিসে আসার তারিখ:* ${newData.appointment_date}\n\nদয়া করে ফলোআপ করুন।\n- *AL ISLAH INT. RL-1628*`;
+
+                    const instanceId = 'instance165608';
+                    const token = 'u5vg1nipbiuzwz34';
+                    const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+                    
+                    const params = new URLSearchParams();
+                    params.append('token', token);
+                    params.append('to', formattedPhone);
+                    params.append('body', msg);
+
+                    await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: params.toString()
+                    });
+                }
+            }
+        } catch (err) { console.error("WA Notification Failed", err); }
     } else { 
         toast.error("Error: " + error?.message); 
     }
@@ -136,31 +186,23 @@ export default function RemotePassportsPage() {
       if (!newDate || !selectedCandidate) return;
 
       try {
-          // 🚀 অপ্টিমাইজেশন: লোকাল স্টেট আপডেট করে দেওয়া হলো যাতে রিফ্রেশ ছাড়াই সাথে সাথে দেখায়
           setCandidates(prev => prev.map(c => c.id === selectedCandidate.id ? { ...c, appointment_date: newDate } : c).sort((a, b) => new Date(a.appointment_date).getTime() - new Date(b.appointment_date).getTime()));
           setIsScheduleModalOpen(false);
 
-          const { error } = await supabase
-              .from('interview_list')
-              .update({ appointment_date: newDate })
-              .eq('id', selectedCandidate.id);
-
+          const { error } = await supabase.from('interview_list').update({ appointment_date: newDate }).eq('id', selectedCandidate.id);
           if (error) throw error;
 
           toast.success("অফিসে আসার তারিখ সফলভাবে আপডেট হয়েছে!");
           fetchData();
-      } catch (err: any) {
-          toast.error("Error: " + err.message);
-      }
+      } catch (err: any) { toast.error("Error: " + err.message); }
   };
 
   // ==========================================
-  // 🎯 Send to HQ (With WhatsApp to Team Leader)
+  // 🎯 Send to HQ (With Advanced WhatsApp via Ultramsg)
   // ==========================================
   const handleSendToHQ = async (customer: any) => {
     if (confirm(`Send ${customer.name} to Head Office? \n\nThis will notify your Team Leader.`)) {
       
-      // 🚀 অপ্টিমাইজেশন: লোকাল স্টেট আপডেট
       setCandidates(prev => prev.map(c => c.id === customer.id ? { ...c, result: 'Sent to HQ' } : c));
 
       const { error } = await supabase.from('interview_list').update({ result: 'Sent to HQ' }).eq('id', customer.id);
@@ -176,13 +218,23 @@ export default function RemotePassportsPage() {
                   if (teamLeaderData && teamLeaderData.phone) {
                       let tlPhone = teamLeaderData.phone.replace(/\D/g, '');
                       if (tlPhone.length === 11 && tlPhone.startsWith("01")) tlPhone = "88" + tlPhone;
+                      const formattedPhone = tlPhone.startsWith('+') ? tlPhone : `+${tlPhone}`;
 
-                      const msg = `🔔 *Attention: ${teamLeaderData.name}*\n\nআপনার রিমোট স্টাফ (*${customer.staff_ref}*) নিচের ক্লায়েন্টকে অফিসে পাঠিয়েছে।\n\n*ক্লাইন্ট ডিটেইলস:*\n👤 ক্লাইন্ট নাম: ${customer.name}\n🛂 ক্লাইন্ট পাসপোর্ট নাম্বার: ${customer.passport || 'N/A'}\n📱 ক্লাইন্ট ফোন নাম্বার: ${customer.mobile}\n\nদয়া করে অফিসে রিসিভ করার ব্যবস্থা করুন।\n- Al Islah Management`;
+                      const msg = `🚀 *ক্যান্ডিডেট অফিসে পাঠানো হয়েছে!*\n\nআপনার টিমের রিমোট স্টাফ (*${customer.staff_ref}*) নিচের ক্যান্ডিডেটকে হেড অফিসে পাঠিয়েছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${customer.name}\nপাসপোর্ট: ${customer.passport || 'N/A'}\nমোবাইল: ${customer.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${customer.job}\nদেশ: ${customer.country}\n\n🗓️ *অফিসে আসার কথা ছিল:* ${customer.appointment_date || 'N/A'}\n\nদয়া করে ক্যান্ডিডেটকে অফিসে রিসিভ করার ব্যবস্থা করুন।\n- *AL ISLAH INT. RL-1628*`;
 
-                      await fetch('/api/send-whatsapp', {
+                      const instanceId = 'instance165608';
+                      const token = 'u5vg1nipbiuzwz34';
+                      const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+                      
+                      const params = new URLSearchParams();
+                      params.append('token', token);
+                      params.append('to', formattedPhone);
+                      params.append('body', msg);
+
+                      await fetch(apiUrl, {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ phone: tlPhone, message: msg, target: 'staff' })
+                          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                          body: params.toString()
                       });
                   }
               }
@@ -200,9 +252,7 @@ export default function RemotePassportsPage() {
         const { error: updateError } = await supabase.from('interview_list').update({ result: 'PASSED' }).eq('id', candidate.id);
         if (updateError) throw new Error("Failed to update interview status.");
 
-        let assignedTeamLeader = "Admin"; 
-        const { data: staffData } = await supabase.from('remote_staff_list').select('team_leader').eq('full_name', candidate.staff_ref).maybeSingle();
-        if (staffData && staffData.team_leader) assignedTeamLeader = staffData.team_leader;
+        let assignedTeamLeader = candidate.team_leader || "Admin"; 
 
         let jobRate = 0;
         if (candidate.country && candidate.job) {
@@ -225,26 +275,23 @@ export default function RemotePassportsPage() {
         const { data: existing } = await supabase.from('passport_list').select('passport_no').eq('passport_no', candidate.passport).maybeSingle();
 
         if (!existing || !candidate.passport) {
-            const { error: insertError } = await supabase.from('passport_list').insert([dbPassportData]);
-            if (insertError) throw new Error("Failed to insert into Passport List");
+            await supabase.from('passport_list').insert([dbPassportData]);
         }
         
         toast.success("✅ Marked as Medical Fit! Commission Unlocked.");
         fetchData();
-    } catch (err: any) {
-        toast.error("Error: " + err.message);
-    }
+    } catch (err: any) { toast.error("Error: " + err.message); }
   };
 
   const getDateBadge = (dateStr: string) => {
       if (!dateStr) return <span className="text-gray-400 font-bold text-[10px]">No Date Set</span>;
       const today = new Date().toISOString().split('T')[0];
       if (dateStr === today) {
-          return <span className="bg-green-100 text-green-700 border border-green-200 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest animate-pulse">🎯 Arriving Today</span>;
+          return <span className="bg-green-50 text-green-700 border border-green-100 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest animate-pulse shadow-sm">🎯 Arriving Today</span>;
       } else if (dateStr < today) {
-          return <span className="bg-red-50 text-red-600 border border-red-100 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest">⚠️ Overdue</span>;
+          return <span className="bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest shadow-sm">⚠️ Overdue</span>;
       } else {
-          return <span className="bg-blue-50 text-blue-600 border border-blue-100 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1 w-max"><Clock size={10}/> Upcoming</span>;
+          return <span className="bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest flex items-center gap-1 w-max shadow-sm"><Clock size={10}/> Upcoming</span>;
       }
   };
 
@@ -262,7 +309,7 @@ export default function RemotePassportsPage() {
       <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">WORKSPACE</p>
-            <h1 className="text-2xl md:text-3xl font-black text-black">My Schedule</h1>
+            <h1 className="text-2xl md:text-3xl font-black text-slate-900">My Schedule</h1>
         </div>
         
         <div className="flex gap-3 w-full md:w-auto">
@@ -270,32 +317,34 @@ export default function RemotePassportsPage() {
                 🔄 Refresh
             </button>
             <button onClick={() => { setIsModalOpen(true); setAppointmentDate(getTwoDaysLater()); }} className="flex-1 md:flex-none bg-blue-600 text-white px-6 py-3.5 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-widest">
-                <span>📅</span> Add Schedule
+                <Calendar size={16}/> Add Schedule
             </button>
         </div>
       </div>
 
       {/* Stats UI */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between">
+        <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between group hover:border-orange-200 transition-colors">
           <div><p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Scheduled to Arrive</p><h2 className="text-3xl font-black text-slate-800 mt-1">{scheduledCount}</h2></div>
-          <div className="w-14 h-14 bg-orange-50 text-orange-500 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-orange-100"><CalendarClock size={28}/></div>
+          <div className="w-14 h-14 bg-orange-50 text-orange-500 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-orange-100 group-hover:scale-110 transition-transform"><CalendarClock size={28}/></div>
         </div>
-        <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between">
+        <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between group hover:border-purple-200 transition-colors">
           <div><p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sent to HQ</p><h2 className="text-3xl font-black text-slate-800 mt-1">{arrivedCount}</h2></div>
-          <div className="w-14 h-14 bg-purple-50 text-purple-500 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-purple-100"><Building2 size={28}/></div>
+          <div className="w-14 h-14 bg-purple-50 text-purple-500 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-purple-100 group-hover:scale-110 transition-transform"><Building2 size={28}/></div>
         </div>
-        <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between">
-          <div><p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Medical Fit (Commission)</p><h2 className="text-3xl font-black text-slate-800 mt-1">{fitCount}</h2></div>
-          <div className="w-14 h-14 bg-green-50 text-green-500 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-green-100"><Stethoscope size={28}/></div>
+        <div className="bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center justify-between group hover:border-green-200 transition-colors">
+          <div><p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Medical Fit</p><h2 className="text-3xl font-black text-slate-800 mt-1">{fitCount}</h2></div>
+          <div className="w-14 h-14 bg-green-50 text-green-500 rounded-2xl flex items-center justify-center text-3xl shadow-sm border border-green-100 group-hover:scale-110 transition-transform"><Stethoscope size={28}/></div>
         </div>
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden w-full">
-          <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-              <h2 className="text-sm font-black text-black uppercase tracking-widest">Scheduled Customers</h2>
-              <p className="text-xs font-bold text-gray-500">Total: {candidates.length} Files</p>
+      <div className="hidden md:block bg-white rounded-[2rem] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.02)] border border-slate-100 overflow-hidden w-full">
+          <div className="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
+              <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+                  <User size={16} className="text-blue-500"/> Scheduled Customers
+              </h2>
+              <p className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">Total: {candidates.length} Files</p>
           </div>
           <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
@@ -311,48 +360,53 @@ export default function RemotePassportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-50">
                       {loading ? (
-                          <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse"><Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600 mb-2" /> Loading...</td></tr>
+                          <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase animate-pulse"><Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-500 mb-2" /> Loading Details...</td></tr>
                       ) : candidates.length === 0 ? (
                           <tr><td colSpan={6} className="p-10 text-center text-slate-400 font-black tracking-widest uppercase">No scheduled customers yet.</td></tr>
                       ) : candidates.map((item, index) => (
-                          <tr key={item.id} className="hover:bg-slate-50 transition duration-150">
+                          <tr key={item.id} className="hover:bg-slate-50/80 transition duration-150">
                               <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
                               
                               <td className="px-6 py-5">
                                   <div className="flex flex-col">
-                                      <span className="font-black text-black uppercase">{item.name}</span>
-                                      <span className="text-xs font-mono font-black text-blue-600 mt-0.5">🛂 {item.passport || "N/A"}</span>
-                                      <span className="text-[10px] font-bold text-slate-400 mt-0.5">📱 {item.mobile}</span>
+                                      <span className="font-black text-slate-800 uppercase text-sm">{item.name}</span>
+                                      <span className="text-[11px] font-mono font-black text-blue-600 mt-1 bg-blue-50 px-2 py-0.5 rounded-md w-fit">🛂 PP: {item.passport || "N/A"}</span>
+                                      <span className="text-[10px] font-bold text-slate-500 mt-1 flex items-center gap-1"><Phone size={10}/> {item.mobile}</span>
                                   </div>
                               </td>
 
                               <td className="px-6 py-5">
                                   <div className="flex flex-col items-start gap-1.5">
                                       <span className="font-black text-slate-700">{item.job}</span>
-                                      <span className="text-[10px] font-black uppercase tracking-widest bg-slate-100 text-slate-500 px-2.5 py-1 rounded-md border border-slate-200">
-                                          {item.country}
+                                      <span className="text-[10px] font-black uppercase tracking-widest bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md border border-slate-200 flex items-center gap-1">
+                                          <MapPin size={10}/> {item.country}
                                       </span>
                                   </div>
                               </td>
 
                               <td className="px-6 py-5">
-                                  <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-purple-50 text-purple-700 border border-purple-100 shadow-sm">
-                                      💻 {item.staff_ref}
-                                  </span>
+                                  <div className="flex flex-col gap-1.5 items-start">
+                                      <span className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">
+                                          👑 TL: {item.team_leader}
+                                      </span>
+                                      <span className="inline-flex px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest bg-purple-50 text-purple-700 border border-purple-100 shadow-sm">
+                                          💻 AG: {item.staff_ref}
+                                      </span>
+                                  </div>
                               </td>
 
                               <td className="px-6 py-5">
-                                  <div className="flex flex-col items-start gap-1">
+                                  <div className="flex flex-col items-start gap-1.5">
                                       <div className="flex items-center gap-2">
-                                          <span className="font-bold text-sm text-gray-800">{item.appointment_date || "Not Set"}</span>
+                                          <span className="font-bold text-sm text-slate-800">{item.appointment_date || "Not Set"}</span>
                                           {(item.result === 'Pending' || item.result === 'Sent to HQ') && (
-                                              <button onClick={() => { setSelectedCandidate(item); setNewDate(item.appointment_date || ""); setIsScheduleModalOpen(true); }} className="text-blue-500 hover:text-blue-700 transition" title="Change Date">
+                                              <button onClick={() => { setSelectedCandidate(item); setNewDate(item.appointment_date || ""); setIsScheduleModalOpen(true); }} className="text-blue-500 hover:text-blue-700 bg-blue-50 p-1 rounded-md transition" title="Change Date">
                                                   <Edit3 size={14}/>
                                               </button>
                                           )}
                                       </div>
                                       {(item.result === 'Pending' || item.result === 'Sent to HQ') ? getDateBadge(item.appointment_date) : (
-                                          <span className="text-[10px] font-bold text-green-600 uppercase tracking-widest">Medical Done</span>
+                                          <span className="text-[10px] font-black text-green-600 bg-green-50 px-2.5 py-1 rounded-md border border-green-100 uppercase tracking-widest">🏥 Medical Done</span>
                                       )}
                                   </div>
                               </td>
@@ -364,8 +418,8 @@ export default function RemotePassportsPage() {
                                       </button>
                                   ) : item.result === 'Sent to HQ' ? (
                                       (currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                                        <button onClick={() => handleMarkAsFit(item)} className="bg-[#25D366] hover:bg-[#1DA851] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md active:scale-95 flex items-center justify-center gap-1.5 mx-auto">
-                                            <span>✅</span> Mark as Fit
+                                        <button onClick={() => handleMarkAsFit(item)} className="bg-[#10b981] hover:bg-[#059669] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md active:scale-95 flex items-center justify-center gap-1.5 mx-auto">
+                                            <Stethoscope size={14}/> Mark as Fit
                                         </button>
                                       ) : (
                                         <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-orange-50 text-orange-600 border border-orange-100">
@@ -387,73 +441,86 @@ export default function RemotePassportsPage() {
 
       {/* Mobile Card View */}
       <div className="md:hidden flex flex-col gap-4 mt-6">
-          <div className="px-2 flex justify-between items-center mb-2">
-              <h2 className="text-sm font-black text-black uppercase tracking-widest">Customer List</h2>
-              <p className="text-xs font-bold text-gray-500">Total: {candidates.length} Files</p>
+          <div className="px-1 flex justify-between items-center mb-2">
+              <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+                  <User size={16} className="text-blue-500"/> List
+              </h2>
+              <p className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">{candidates.length} Files</p>
           </div>
 
           {loading ? (
               <div className="text-center py-20 text-slate-400 font-black tracking-widest uppercase flex flex-col items-center gap-3">
-                  <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                  <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                   Loading...
               </div>
           ) : candidates.length === 0 ? (
-              <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-[2rem] border border-slate-100 border-dashed">
+              <div className="text-center py-20 flex flex-col items-center gap-3 opacity-60 bg-white rounded-[2rem] border border-slate-200 border-dashed">
                   <span className="text-5xl mb-2">📭</span>
                   <p className="text-slate-500 font-black text-sm uppercase tracking-widest">No Schedules Yet</p>
               </div>
           ) : candidates.map((item) => (
-              <div key={item.id} className="bg-white p-6 rounded-[2rem] shadow-lg shadow-slate-200/20 border border-slate-100 relative flex flex-col gap-4">
+              <div key={item.id} className="bg-white p-5 rounded-[1.5rem] shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] border border-slate-100 relative flex flex-col gap-4">
                   
-                  <div className="flex justify-between items-start border-b border-dashed border-gray-200 pb-3">
-                      <div className="flex flex-col items-start gap-1">
-                          <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">HQ Arrival Date</span>
-                          <div className="flex items-center gap-2">
-                              <span className="font-black text-black flex items-center gap-1"><Calendar size={12} className="text-blue-500"/> {item.appointment_date || "Not Set"}</span>
-                              {(item.result === 'Pending' || item.result === 'Sent to HQ') && (
-                                  <button onClick={() => { setSelectedCandidate(item); setNewDate(item.appointment_date || ""); setIsScheduleModalOpen(true); }} className="text-blue-500 bg-blue-50 p-1 rounded-md">
-                                      <Edit3 size={12}/>
-                                  </button>
-                              )}
+                  {/* Top: Badges & TL Info */}
+                  <div className="flex justify-between items-start pb-3 border-b border-slate-50">
+                      <div className="flex flex-col gap-1.5">
+                          <div className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">👑 TL: {item.team_leader}</div>
+                          <div className="text-[9px] font-black text-purple-700 uppercase tracking-widest bg-purple-50 px-2 py-1 rounded-md border border-purple-100 w-fit">
+                              💻 AG: {item.staff_ref}
                           </div>
-                          {(item.result === 'Pending' || item.result === 'Sent to HQ') && getDateBadge(item.appointment_date)}
                       </div>
                       
                       <div className="flex flex-col items-end gap-1.5">
-                          <div className="text-[9px] font-black text-purple-700 uppercase tracking-widest bg-purple-50 px-2 py-1 rounded-md border border-purple-100 text-right">
-                              💻 {item.staff_ref}
-                          </div>
-                          {item.result === 'Sent to HQ' && <span className="px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-orange-50 text-orange-600 border-orange-100">⏳ Processing</span>}
-                          {(item.result === 'PASSED' || item.result === 'Withdraw Requested' || item.result === 'Commission Cleared') && <span className="px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-green-50 text-green-600 border-green-100">🏥 Medical Fit</span>}
+                          {item.result === 'Sent to HQ' && <span className="px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-orange-50 text-orange-600 border-orange-100">⏳ Processing</span>}
+                          {(item.result === 'PASSED' || item.result === 'Withdraw Requested' || item.result === 'Commission Cleared') && <span className="px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border bg-green-50 text-green-600 border-green-100">🏥 Medical Fit</span>}
                       </div>
                   </div>
 
+                  {/* Middle: Info */}
                   <div>
-                      <h3 className="font-black text-black uppercase text-xl leading-tight tracking-tight mb-1">{item.name}</h3>
-                      <p className="text-blue-600 font-mono font-black text-base">🛂 {item.passport || "N/A"}</p>
-                      <p className="text-gray-500 font-bold text-xs mt-0.5">📱 {item.mobile}</p>
+                      <h3 className="font-black text-slate-800 uppercase text-lg leading-tight tracking-tight mb-1.5">{item.name}</h3>
+                      <div className="flex items-center gap-3 mb-1">
+                          <p className="text-blue-600 font-mono font-black text-sm bg-blue-50 px-2 py-0.5 rounded-md">🛂 PP: {item.passport || "N/A"}</p>
+                      </div>
+                      <p className="text-slate-500 font-bold text-xs flex items-center gap-1.5 mt-2"><Phone size={12}/> {item.mobile}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                       <div className="flex flex-col">
-                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Job Category</span>
-                           <span className="font-black text-black text-xs uppercase truncate pr-2">{item.job}</span>
+                  <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                       <div className="flex flex-col gap-1">
+                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1"><Briefcase size={10}/> Job</span>
+                           <span className="font-black text-slate-800 text-xs uppercase truncate pr-2">{item.job}</span>
                        </div>
-                       <div className="flex flex-col pl-3 border-l border-slate-200">
-                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Destination</span>
-                           <span className="font-black text-black text-xs uppercase">{item.country}</span>
+                       <div className="flex flex-col gap-1 pl-3 border-l border-slate-200">
+                           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1"><MapPin size={10}/> Dest</span>
+                           <span className="font-black text-slate-800 text-xs uppercase">{item.country}</span>
                        </div>
                   </div>
 
-                  <div className="mt-1">
+                  {/* Bottom: Date & Actions */}
+                  <div className="pt-2 flex flex-col gap-3">
+                      <div className="flex justify-between items-center bg-white border border-slate-100 p-3 rounded-xl shadow-sm">
+                          <div className="flex flex-col gap-1">
+                              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">HQ Arrival</span>
+                              <span className="font-black text-slate-800 text-sm flex items-center gap-1.5"><Calendar size={14} className="text-blue-500"/> {item.appointment_date || "Not Set"}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                              {(item.result === 'Pending' || item.result === 'Sent to HQ') && (
+                                  <button onClick={() => { setSelectedCandidate(item); setNewDate(item.appointment_date || ""); setIsScheduleModalOpen(true); }} className="text-blue-600 bg-blue-50 p-2 rounded-lg border border-blue-100 shadow-sm active:scale-95 transition">
+                                      <Edit3 size={14}/>
+                                  </button>
+                              )}
+                              {(item.result === 'Pending' || item.result === 'Sent to HQ') && getDateBadge(item.appointment_date)}
+                          </div>
+                      </div>
+
                       {item.result === 'Pending' ? (
-                          <button onClick={() => handleSendToHQ(item)} className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase">
+                          <button onClick={() => handleSendToHQ(item)} className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg shadow-slate-900/20 flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase">
                               ✈️ Send to HQ
                           </button>
                       ) : item.result === 'Sent to HQ' ? (
                           (currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                              <button onClick={() => handleMarkAsFit(item)} className="w-full bg-[#25D366] hover:bg-[#1DA851] text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase">
-                                  ✅ Mark as Medical Fit
+                              <button onClick={() => handleMarkAsFit(item)} className="w-full bg-[#10b981] hover:bg-[#059669] text-white py-3.5 rounded-xl text-center text-xs font-black shadow-lg shadow-green-500/20 flex justify-center items-center gap-2 active:scale-95 transition tracking-widest uppercase">
+                                  <Stethoscope size={16}/> Mark as Medical Fit
                               </button>
                           ) : (
                               <div className="w-full bg-orange-50 text-orange-600 py-3.5 rounded-xl text-center text-xs font-black border border-orange-100 tracking-widest uppercase">
@@ -472,46 +539,75 @@ export default function RemotePassportsPage() {
 
       {/* 🎯 Add Schedule Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-300">
-                <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
-                    <span className="font-black uppercase tracking-widest text-xs">Add New Schedule</span>
-                    <button onClick={() => setIsModalOpen(false)} className="text-white hover:text-red-200 transition text-2xl">✕</button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in-95 duration-200 border border-slate-200">
+                
+                {/* 🚀 Solid Dark Header */}
+                <div className="bg-slate-900 p-6 flex justify-between items-center text-white">
+                    <h3 className="font-black uppercase tracking-widest flex items-center gap-2 text-sm">
+                        <Calendar size={18} className="text-blue-400"/> Add New Schedule
+                    </h3>
+                    <button onClick={() => setIsModalOpen(false)} className="text-slate-300 hover:text-white hover:bg-slate-800 p-2 rounded-full transition"><X size={20}/></button>
                 </div>
+                
                 <form onSubmit={handleAddNewSchedule} className="p-6 md:p-8 space-y-5 bg-white">
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Customer Name *</label>
-                        <input required name="name" className="w-full border-2 border-slate-100 p-3.5 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-bold text-slate-700 text-sm" placeholder="Full Name" />
+                    <div className="space-y-2">
+                        <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Customer Name <span className="text-red-500">*</span></label>
+                        <div className="relative">
+                            <User className="absolute left-4 top-4 text-slate-500" size={18}/>
+                            <input required name="name" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black text-slate-900 text-sm uppercase placeholder:text-slate-400 placeholder:font-bold shadow-sm" placeholder="e.g. RAHIM MIA" />
+                        </div>
                     </div>
+                    
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Mobile No *</label>
-                            <input required name="mobile" className="w-full border-2 border-slate-100 p-3.5 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-bold text-slate-700 text-sm" placeholder="017..." />
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Mobile No <span className="text-red-500">*</span></label>
+                            <div className="relative">
+                                <Phone className="absolute left-4 top-4 text-slate-500" size={18}/>
+                                <input required name="mobile" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black text-slate-900 font-mono text-sm placeholder:text-slate-400 placeholder:font-bold shadow-sm" placeholder="017..." />
+                            </div>
                         </div>
-                        <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Passport No (Optional)</label>
-                            <input name="passport" className="w-full border-2 border-slate-100 p-3.5 rounded-2xl outline-none focus:border-blue-500 bg-slate-50 focus:bg-white transition font-mono font-bold text-slate-700 text-sm" placeholder="E0..." />
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Passport No <span className="text-red-500">*</span></label>
+                            <div className="relative">
+                                <FileText className="absolute left-4 top-4 text-slate-500" size={18}/>
+                                <input required name="passport" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black font-mono text-slate-900 text-sm uppercase placeholder:text-slate-400 placeholder:font-bold shadow-sm" placeholder="A1234567" />
+                            </div>
                         </div>
                     </div>
+
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Destination *</label>
-                            <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
-                                {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
-                            </select>
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Destination <span className="text-red-500">*</span></label>
+                            <div className="relative">
+                                <MapPin className="absolute left-4 top-4 text-slate-500" size={18}/>
+                                <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 font-black text-slate-900 outline-none appearance-none cursor-pointer transition text-sm shadow-sm">
+                                    {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
+                                </select>
+                            </div>
                         </div>
-                        <div className="space-y-1.5">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Job Trade *</label>
-                            <select required name="job" value={selectedJob} onChange={(e) => setSelectedJob(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white font-bold text-slate-700 outline-none appearance-none cursor-pointer transition text-sm">
-                                {availableJobs.map((j:any, i:number) => <option key={i} value={j.trade}>{j.trade}</option>)}
-                            </select>
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Job Trade <span className="text-red-500">*</span></label>
+                            <div className="relative">
+                                <Briefcase className="absolute left-4 top-4 text-slate-500" size={18}/>
+                                <select required name="job" value={selectedJob} onChange={(e) => setSelectedJob(e.target.value)} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 font-black text-slate-900 outline-none appearance-none cursor-pointer transition text-sm shadow-sm">
+                                    {availableJobs.map((j:any, i:number) => <option key={i} value={j.trade}>{j.trade}</option>)}
+                                </select>
+                            </div>
                         </div>
                     </div>
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Expected Arrival Date *</label>
-                        <input type="date" required value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-100 p-3.5 rounded-2xl bg-slate-50 focus:bg-white transition font-black text-slate-800 outline-none cursor-pointer text-sm" />
+
+                    <div className="space-y-2">
+                        <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Expected Arrival Date <span className="text-red-500">*</span></label>
+                        <div className="relative">
+                            <CalendarClock className="absolute left-4 top-4 text-slate-500" size={18}/>
+                            <input type="date" required value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition font-black text-slate-900 outline-none cursor-pointer text-sm shadow-sm" />
+                        </div>
                     </div>
-                    <button type="submit" className="w-full bg-blue-600 text-white py-4 mt-2 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition uppercase tracking-widest text-xs active:scale-95">Save Schedule</button>
+
+                    <button type="submit" className="w-full bg-blue-600 text-white py-4 mt-6 rounded-2xl font-black shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition uppercase tracking-widest text-sm active:scale-95 flex justify-center items-center gap-2">
+                        💾 Save Schedule
+                    </button>
                 </form>
             </div>
         </div>
@@ -519,27 +615,35 @@ export default function RemotePassportsPage() {
 
       {/* 🎯 Change Schedule Modal */}
       {isScheduleModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-              <div className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl animate-in zoom-in-95">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-in fade-in">
+              <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-200">
+                  
+                  {/* 🚀 Solid Dark Header */}
                   <div className="bg-slate-900 p-5 flex justify-between items-center text-white">
-                      <h3 className="font-black text-sm uppercase tracking-widest">📅 Change Date</h3>
-                      <button onClick={() => setIsScheduleModalOpen(false)} className="hover:text-red-500 transition"><X size={20}/></button>
+                      <h3 className="font-black text-sm uppercase tracking-widest flex items-center gap-2">
+                          <CalendarClock size={18} className="text-blue-400"/> Change Date
+                      </h3>
+                      <button onClick={() => setIsScheduleModalOpen(false)} className="text-slate-300 hover:text-white hover:bg-slate-800 p-2 rounded-full transition"><X size={18}/></button>
                   </div>
-                  <form onSubmit={handleUpdateSchedule} className="p-6">
-                      <p className="text-xs text-gray-500 font-bold mb-4">কাস্টমার <span className="text-black font-black uppercase">{selectedCandidate?.name}</span> কবে অফিসে আসবে সেই তারিখ নির্ধারণ করুন:</p>
+
+                  <form onSubmit={handleUpdateSchedule} className="p-6 md:p-8">
+                      <p className="text-xs text-slate-600 font-bold mb-6 leading-relaxed">
+                          কাস্টমার <span className="text-indigo-700 font-black uppercase bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">{selectedCandidate?.name}</span> কবে অফিসে আসবে সেই নতুন তারিখ নির্ধারণ করুন:
+                      </p>
                       
-                      <div className="mb-6">
+                      <div className="mb-8 relative">
+                          <Calendar className="absolute left-4 top-4 text-slate-500" size={18}/>
                           <input 
                               type="date" 
                               required
                               value={newDate} 
                               onChange={(e) => setNewDate(e.target.value)} 
-                              className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-gray-800 outline-none focus:border-blue-500 transition"
+                              className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl font-black text-slate-900 bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 outline-none transition shadow-sm"
                           />
                       </div>
 
-                      <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-95 transition">
-                          Update Schedule
+                      <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-blue-500/30 active:scale-95 transition flex justify-center items-center gap-2">
+                          <Edit3 size={18}/> Update Schedule
                       </button>
                   </form>
               </div>
