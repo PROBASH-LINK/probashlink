@@ -143,16 +143,27 @@ export default function RemotePassportsPage() {
         setIsModalOpen(false); 
         fetchData(); 
 
-        // Send WhatsApp Message
+        // 📲 🚀 WhatsApp to Team Leader
         try {
-            const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').eq('full_name', staffName).maybeSingle();
+            const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').ilike('full_name', staffName).maybeSingle();
+            
             if (remoteStaffData && remoteStaffData.team_leader) {
-                const { data: tlData } = await supabase.from('staff_list').select('phone, name').eq('username', remoteStaffData.team_leader).maybeSingle();
-                
-                if (tlData && tlData.phone) {
-                    let tlPhone = tlData.phone.replace(/\D/g, '');
-                    if (tlPhone.length === 11 && tlPhone.startsWith("01")) tlPhone = "88" + tlPhone;
-                    const formattedPhone = tlPhone.startsWith('+') ? tlPhone : `+${tlPhone}`;
+                let tlPhone = null;
+
+                // ১. Username অনুযায়ী খুঁজুন
+                const { data: byUsername } = await supabase.from('staff_list').select('phone').ilike('username', remoteStaffData.team_leader).maybeSingle();
+                if (byUsername && byUsername.phone) tlPhone = byUsername.phone;
+
+                // ২. Name অনুযায়ী খুঁজুন (যদি Username দিয়ে না পাওয়া যায়)
+                if (!tlPhone) {
+                    const { data: byName } = await supabase.from('staff_list').select('phone').ilike('name', remoteStaffData.team_leader).maybeSingle();
+                    if (byName && byName.phone) tlPhone = byName.phone;
+                }
+
+                if (tlPhone) {
+                    let sPhone = tlPhone.replace(/\D/g, '');
+                    if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
+                    const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
 
                     const msg = `📅 *নতুন শিডিউল এন্ট্রি!*\n\nআপনার টিমের এজেন্ট (*${staffName}*) নতুন একজন ক্যান্ডিডেটের শিডিউল তৈরি করেছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${newData.name}\nপাসপোর্ট: ${newData.passport}\nমোবাইল: ${newData.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${newData.job}\nদেশ: ${newData.country}\n\n🗓️ *অফিসে আসার তারিখ:* ${newData.appointment_date}\n\nদয়া করে ফলোআপ করুন।\n- *AL ISLAH INT. RL-1628*`;
 
@@ -165,14 +176,29 @@ export default function RemotePassportsPage() {
                     params.append('to', formattedPhone);
                     params.append('body', msg);
 
-                    await fetch(apiUrl, {
+                    const waRes = await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                         body: params.toString()
                     });
+                    
+                    const waData = await waRes.json();
+                    
+                    if(waData.sent) {
+                        toast.success("✅ Team Leader Notified via WhatsApp!");
+                    } else {
+                        console.error("WA Not sent:", waData);
+                        toast.error("⚠️ Failed to send WhatsApp message (API Error).");
+                    }
+                } else {
+                    console.warn("TL Phone not found.");
+                    toast.error("⚠️ WhatsApp Error: Team Leader's Phone Number Not Found!");
                 }
+            } else {
+                toast.error("⚠️ Team Leader not mapped to this staff.");
             }
         } catch (err) { console.error("WA Notification Failed", err); }
+
     } else { 
         toast.error("Error: " + error?.message); 
     }
@@ -211,14 +237,25 @@ export default function RemotePassportsPage() {
           toast.success("✅ Sent to HQ successfully!");
 
           try {
-              const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').eq('full_name', customer.staff_ref).maybeSingle();
+              const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').ilike('full_name', customer.staff_ref).maybeSingle();
+              
               if (remoteStaffData && remoteStaffData.team_leader) {
-                  const { data: teamLeaderData } = await supabase.from('staff_list').select('phone, name').eq('username', remoteStaffData.team_leader).maybeSingle();
+                  let tlPhone = null;
+
+                  // ১. Username অনুযায়ী খুঁজুন
+                  const { data: byUsername } = await supabase.from('staff_list').select('phone').ilike('username', remoteStaffData.team_leader).maybeSingle();
+                  if (byUsername && byUsername.phone) tlPhone = byUsername.phone;
+
+                  // ২. Name অনুযায়ী খুঁজুন
+                  if (!tlPhone) {
+                      const { data: byName } = await supabase.from('staff_list').select('phone').ilike('name', remoteStaffData.team_leader).maybeSingle();
+                      if (byName && byName.phone) tlPhone = byName.phone;
+                  }
                   
-                  if (teamLeaderData && teamLeaderData.phone) {
-                      let tlPhone = teamLeaderData.phone.replace(/\D/g, '');
-                      if (tlPhone.length === 11 && tlPhone.startsWith("01")) tlPhone = "88" + tlPhone;
-                      const formattedPhone = tlPhone.startsWith('+') ? tlPhone : `+${tlPhone}`;
+                  if (tlPhone) {
+                      let sPhone = tlPhone.replace(/\D/g, '');
+                      if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
+                      const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
 
                       const msg = `🚀 *ক্যান্ডিডেট অফিসে পাঠানো হয়েছে!*\n\nআপনার টিমের রিমোট স্টাফ (*${customer.staff_ref}*) নিচের ক্যান্ডিডেটকে হেড অফিসে পাঠিয়েছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${customer.name}\nপাসপোর্ট: ${customer.passport || 'N/A'}\nমোবাইল: ${customer.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${customer.job}\nদেশ: ${customer.country}\n\n🗓️ *অফিসে আসার কথা ছিল:* ${customer.appointment_date || 'N/A'}\n\nদয়া করে ক্যান্ডিডেটকে অফিসে রিসিভ করার ব্যবস্থা করুন।\n- *AL ISLAH INT. RL-1628*`;
 
@@ -231,12 +268,25 @@ export default function RemotePassportsPage() {
                       params.append('to', formattedPhone);
                       params.append('body', msg);
 
-                      await fetch(apiUrl, {
+                      const waRes = await fetch(apiUrl, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                           body: params.toString()
                       });
+
+                      const waData = await waRes.json();
+                      if (waData.sent) {
+                          toast.success("✅ WA Notification Sent to TL!");
+                      } else {
+                          console.error("WA Not sent:", waData);
+                          toast.error("⚠️ Failed to send WhatsApp message (API Error).");
+                      }
+                  } else {
+                      console.warn("TL Phone not found in DB.");
+                      toast.error("⚠️ WhatsApp Error: Team Leader's Phone Number Not Found!");
                   }
+              } else {
+                  console.warn("Team Leader not mapped for this staff.");
               }
           } catch (err) { console.error("WA Notification Failed", err); }
       } else {
