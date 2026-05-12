@@ -30,7 +30,7 @@ export default function RemotePassportsPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newCountry, setNewCountry] = useState("Saudi Arabia");
   const [newJob, setNewJob] = useState("");
-  const [selectedTeamLeader, setSelectedTeamLeader] = useState(""); // 🚀 New: Team Leader State
+  const [selectedTeamLeader, setSelectedTeamLeader] = useState(""); 
   const [selectedAgent, setSelectedAgent] = useState("");
   const [appointmentDate, setAppointmentDate] = useState(getTwoDaysLater());
 
@@ -172,8 +172,11 @@ export default function RemotePassportsPage() {
       setSaving(false);
   };
 
+  // ==========================================
+  // 🎯 MARK AS FIT & SEND WHATSAPP MESSAGE
+  // ==========================================
   const handleMarkAsFit = async (candidate: any) => {
-    if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref}.`)) return;
+    if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref} and notify them.`)) return;
 
     try {
         const { error: updateError } = await supabase
@@ -227,6 +230,54 @@ export default function RemotePassportsPage() {
         
         toast.success(`✅ Marked as Medical Fit! Passport assigned to ${targetStaffName}.`);
         fetchData();
+
+        // 📲 🚀 Send WhatsApp to Remote Staff
+        try {
+            // রিমোট স্টাফের ডেটা ফেচ করা হচ্ছে
+            const { data: remoteStaffData } = await supabase
+                .from('remote_staff_list')
+                .select('whatsapp_number')
+                .ilike('full_name', candidate.staff_ref)
+                .maybeSingle();
+
+            if (remoteStaffData && remoteStaffData.whatsapp_number) {
+                let sPhone = remoteStaffData.whatsapp_number.replace(/\D/g, '');
+                if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
+                const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
+
+                // মেসেজের ফরম্যাট (বাংলায়)
+                const msg = `🏥 *মেডিকেল ফিট স্ট্যাটাস!*\n\nহ্যালো ${candidate.staff_ref},\nআপনার ক্যান্ডিডেট *${candidate.name}* (PP: ${candidate.passport || 'N/A'})-কে মেডিকেল ফিট হিসেবে মার্ক করা হয়েছে। ✅\n\nআপনার *৳৩,০০০* কমিশন আনলক হয়েছে এবং ড্যাশবোর্ডে যোগ হয়েছে।\n\n- *AL ISLAH INT. HQ*`;
+
+                const instanceId = 'instance165608';
+                const token = 'u5vg1nipbiuzwz34';
+                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+
+                const params = new URLSearchParams();
+                params.append('token', token);
+                params.append('to', formattedPhone);
+                params.append('body', msg);
+
+                const waRes = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+
+                const waData = await waRes.json();
+                if (waData.sent) {
+                    toast.success("✅ WA Notification Sent to Remote Staff!");
+                } else {
+                    console.error("WA Not sent:", waData);
+                    toast.error("⚠️ Failed to send WhatsApp message to Remote Staff.");
+                }
+            } else {
+                console.warn("Remote staff whatsapp number not found.");
+                toast.error("⚠️ WhatsApp Error: Remote Staff's Number Not Found!");
+            }
+        } catch (err) {
+            console.error("WA Notification Failed", err);
+        }
+
     } catch (err: any) {
         toast.error("Error: " + err.message);
     }
@@ -235,7 +286,6 @@ export default function RemotePassportsPage() {
   const uniqueCountries = Array.from(new Set(workCategories.map(c => c.country)));
   const availableTradesEdit = workCategories.filter(c => c.country === editData?.country).map(c => c.trade);
   
-  // 🚀 Unique Team Leaders
   const uniqueTeamLeaders = Array.from(new Set(allRemoteStaffs.map(s => s.team_leader).filter(Boolean)));
 
   return (
@@ -499,7 +549,6 @@ export default function RemotePassportsPage() {
                     </div>
 
                     <div className="pt-2 border-t border-slate-100 space-y-4">
-                        {/* 🚀 Updated Select Agent Logic: TL first, then Agent */}
                         <div className="space-y-1">
                             <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Team Leader *</label>
                             <select 

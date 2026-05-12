@@ -165,7 +165,8 @@ export default function RemotePassportsPage() {
                     if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
                     const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
 
-                    const msg = `📅 *নতুন শিডিউল এন্ট্রি!*\n\nআপনার টিমের এজেন্ট (*${staffName}*) নতুন একজন ক্যান্ডিডেটের শিডিউল তৈরি করেছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${newData.name}\nপাসপোর্ট: ${newData.passport}\nমোবাইল: ${newData.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${newData.job}\nদেশ: ${newData.country}\n\n🗓️ *অফিসে আসার তারিখ:* ${newData.appointment_date}\n\nদয়া করে ফলোআপ করুন।\n- *AL ISLAH INT. RL-1628*`;
+                    // 🚀 মেসেজ আপডেট করা হয়েছে ("আপনার টিমের রিমোট স্টাফ")
+                    const msg = `📅 *নতুন শিডিউল এন্ট্রি!*\n\nআপনার টিমের রিমোট স্টাফ (*${staffName}*) নতুন একজন ক্যান্ডিডেটের শিডিউল তৈরি করেছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${newData.name}\nপাসপোর্ট: ${newData.passport}\nমোবাইল: ${newData.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${newData.job}\nদেশ: ${newData.country}\n\n🗓️ *অফিসে আসার তারিখ:* ${newData.appointment_date}\n\nদয়া করে ফলোআপ করুন।\n- *AL ISLAH INT. RL-1628*`;
 
                     const instanceId = 'instance165608';
                     const token = 'u5vg1nipbiuzwz34';
