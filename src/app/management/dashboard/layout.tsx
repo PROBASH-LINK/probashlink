@@ -143,18 +143,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
                 </div>
             </Link>
-            
-            {/* 7. Money Return */}
-            <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
-                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">💸</span> Money Return</span>
-                </div>
-            </Link>
 
-            {/* 🎯 8. Passport Return */}
-            <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
-                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/settlement/passport-return') ? 'bg-rose-50 text-rose-700 shadow-sm border border-rose-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">📕</span> Passport Return</span>
+            {/* 🚀 6. NEW: My Team */}
+            <Link href="/management/dashboard/my-team" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/my-team') ? 'bg-cyan-50 text-cyan-700 shadow-sm border border-cyan-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">👥</span> My Team</span>
                 </div>
             </Link>
 
@@ -162,8 +155,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
-                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') || isActiveGroup('/management/dashboard/expenses')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') || isActiveGroup('/management/dashboard/expenses') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') || isActiveGroup('/management/dashboard/expenses') || isActiveGroup('/management/dashboard/online-payments')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/daily-settlement') || isActiveGroup('/management/dashboard/expenses') || isActiveGroup('/management/dashboard/online-payments') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">💰</span> Accounts</span>
                         <span className="text-xs transition-transform group-open/finance:rotate-180 text-gray-400">▼</span>
                     </summary>
@@ -183,6 +176,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 Profit & Expenses
                             </div>
                         </Link>
+                        <Link href="/management/dashboard/online-payments" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/online-payments') ? 'border-green-500 text-green-700 bg-green-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-green-600 hover:border-green-300'}`}>
+                                Online Payments
+                            </div>
+                        </Link>
                     </div>
                 </details>
                 </>
@@ -190,8 +188,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             {/* === Visa & Work Center === */}
             {(currentUser.role === "Admin" || currentUser.role === "HR") && (
-                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return') || isActiveGroup('/management/dashboard/settlement/passport-return')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return') || isActiveGroup('/management/dashboard/settlement/passport-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa & Work Center</span>
                         <span className="text-xs transition-transform group-open/visawork:rotate-180 text-gray-400">▼</span>
                     </summary>
@@ -204,6 +202,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <Link href="/management/dashboard/work-management" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/work-management') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
                                 Work Management
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/money-return') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Money Return
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/settlement/passport-return" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/passport-return') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Passport Return
                             </div>
                         </Link>
                     </div>
@@ -328,7 +336,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {/* 3. 🌟 COUNTRY TOGGLE BUTTON (WITH CONFIRMATION) 🌟 */}
             <div className="flex bg-gray-100 p-1.5 rounded-[1rem] shadow-inner border border-gray-200 mx-auto lg:mx-0 shrink-0">
                 <button 
-                    onClick={() => handleCountrySwitch("Saudi Arabia")} // 🚀 Added handleCountrySwitch
+                    onClick={() => handleCountrySwitch("Saudi Arabia")} 
                     className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${
                         selectedCountry === "Saudi Arabia" ? "bg-white text-emerald-600 shadow-md" : "text-gray-400 hover:text-gray-600"
                     }`}
@@ -336,7 +344,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <span className="text-sm lg:text-base">🇸🇦</span> <span className="hidden sm:inline">Saudi Arabia</span><span className="sm:hidden">KSA</span>
                 </button>
                 <button 
-                    onClick={() => handleCountrySwitch("Malaysia")} // 🚀 Added handleCountrySwitch
+                    onClick={() => handleCountrySwitch("Malaysia")} 
                     className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${
                         selectedCountry === "Malaysia" ? "bg-white text-blue-600 shadow-md" : "text-gray-400 hover:text-gray-600"
                     }`}

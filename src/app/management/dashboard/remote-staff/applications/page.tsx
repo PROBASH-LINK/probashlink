@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/remote-staff/applications/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -150,7 +151,7 @@ export default function RemoteApplicationsPage() {
     }
   };
 
-  // === Permanent Reject Function ===
+  // === Permanent Reject/Delete Function ===
   const handleRejectStaff = async (id: number) => {
     if (!confirm("Are you sure you want to permanently delete this application? This action cannot be undone.")) return;
     
@@ -440,36 +441,40 @@ export default function RemoteApplicationsPage() {
                         </div>
                     </div>
 
-                    {/* === Team Leader Selection & Actions (Visible only if Pending) === */}
-                    {selectedStaff.status === 'Pending' && (
-                        <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 mt-6 pt-6">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">
-                                Assign Team Leader (Max 30 per Leader) <span className="text-red-500">*</span>
-                            </label>
-                            
-                            <select 
-                                value={selectedLeader} 
-                                onChange={(e) => setSelectedLeader(e.target.value)}
-                                className="w-full mb-6 bg-white border border-slate-300 text-slate-700 p-3 rounded-xl text-sm font-bold outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 transition shadow-sm appearance-none"
-                            >
-                                <option value="">-- Select Team Leader --</option>
-                                {teamLeaders.map((leader, i) => (
-                                    <option key={i} value={leader.name} disabled={leader.count >= 30}>
-                                        {leader.name} ({leader.count}/30 Assigned) {leader.count >= 30 ? "⛔ Full" : ""}
-                                    </option>
-                                ))}
-                            </select>
+                    {/* === Actions Section === */}
+                    <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 mt-6 pt-6">
+                        {selectedStaff.status === 'Pending' && (
+                            <>
+                                <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">
+                                    Assign Team Leader (Max 30 per Leader) <span className="text-red-500">*</span>
+                                </label>
+                                
+                                <select 
+                                    value={selectedLeader} 
+                                    onChange={(e) => setSelectedLeader(e.target.value)}
+                                    className="w-full mb-6 bg-white border border-slate-300 text-slate-700 p-3 rounded-xl text-sm font-bold outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 transition shadow-sm appearance-none"
+                                >
+                                    <option value="">-- Select Team Leader --</option>
+                                    {teamLeaders.map((leader, i) => (
+                                        <option key={i} value={leader.name} disabled={leader.count >= 30}>
+                                            {leader.name} ({leader.count}/30 Assigned) {leader.count >= 30 ? "⛔ Full" : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
 
-                            <div className="grid grid-cols-2 gap-4">
+                        <div className={`grid ${selectedStaff.status === 'Pending' ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
+                            {selectedStaff.status === 'Pending' && (
                                 <button onClick={() => handleApproveStaff(selectedStaff)} className="w-full bg-[#25D366] hover:bg-[#1DA851] text-white py-4 rounded-xl text-sm font-black shadow-lg shadow-green-200 active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
                                     ✅ Approve Staff
                                 </button>
-                                <button onClick={() => handleRejectStaff(selectedStaff.id)} className="w-full bg-red-50 hover:bg-red-600 hover:text-white text-red-600 border border-red-100 py-4 rounded-xl text-sm font-black active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
-                                    🗑️ Delete (Reject)
-                                </button>
-                            </div>
+                            )}
+                            <button onClick={() => handleRejectStaff(selectedStaff.id)} className="w-full bg-red-50 hover:bg-red-600 hover:text-white text-red-600 border border-red-100 py-4 rounded-xl text-sm font-black active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
+                                🗑️ {selectedStaff.status === 'Approved' ? "Delete Application" : "Delete (Reject)"}
+                            </button>
                         </div>
-                    )}
+                    </div>
                 </div>
             </div>
         </div>
