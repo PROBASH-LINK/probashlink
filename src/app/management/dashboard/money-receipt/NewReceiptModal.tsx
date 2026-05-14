@@ -1,27 +1,33 @@
+// ফাইল পাথ: src/app/management/dashboard/money-receipt/NewReceiptModal.tsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
-import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator } from "lucide-react"; 
+import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react"; 
 
-const PRIMARY_COLOR_CLASS = "bg-[oklch(0.63_0.19_147.2)]";
+// 🚀 FIXED: Changed oklch to standard HEX color
+const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 
 interface NewReceiptModalProps {
     onClose: () => void;
     onSuccess: () => void;
     passports: any[];
     isLedgerClosed: boolean;
+    selectedCountry: string; 
 }
 
-export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed }: NewReceiptModalProps) {
+export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed, selectedCountry }: NewReceiptModalProps) {
     const todayDate = new Date().toISOString().split('T')[0];
     
-    const[clientSearchTerm, setClientSearchTerm] = useState(""); 
+    const [clientSearchTerm, setClientSearchTerm] = useState(""); 
     const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
-    const[selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
-    const[uploadedFile, setUploadedFile] = useState<string | null>(null);
+    const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
+    const [loading, setLoading] = useState(false);
+
+    // Payment Slip Upload State
+    const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
     const [formData, setFormData] = useState({ 
         date: todayDate, 
@@ -33,18 +39,15 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         note: "" 
     });
 
-    // 🎯 DATE Checking Logic: 1st June 2026 বা তার পরে এন্ট্রি হলে New Entry
     const isNewEntry = selectedPassportInfo && selectedPassportInfo.date 
         ? new Date(selectedPassportInfo.date) >= new Date("2026-06-01") 
         : false;
 
-    // Anti-Corruption Variables
     const basePrice = selectedPassportInfo ? parseFloat(selectedPassportInfo.amount || "0") : 0;
     const totalPaid = selectedPassportInfo ? parseFloat(selectedPassportInfo.paid || "0") : 0;
     const finalDue = Math.max(0, basePrice - totalPaid);
     const currentNetAmount = (parseFloat(formData.grossAmount || "0") - parseFloat(formData.chargeAmount || "0"));
 
-    // Auto-Calculate Installment & Non-Refundable Note
     useEffect(() => {
         if (!selectedPassportInfo || formData.paymentPurpose === "Visa Payment") {
             setFormData(prev => ({ ...prev, note: "" }));
@@ -61,7 +64,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
             autoAmount = selectedPassportInfo.is_other_done ? "8500" : "10000"; 
         }
 
-        // 🎯 Red Warning Text
         const warningNote = "Non-Refundable: Once processed, this fee cannot be refunded under any circumstances.";
 
         setFormData(prev => ({ ...prev, grossAmount: autoAmount, chargeAmount: "", note: warningNote }));
@@ -87,17 +89,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         setSelectedPassportInfo(passport);
         setClientSearchTerm(`${passport.name} (ID: ${passport.unique_id || 'N/A'})`);
         setShowDropdown(false);
-        // Reset state on new selection
         setFormData(prev => ({ ...prev, paymentPurpose: "Visa Payment", grossAmount: "", chargeAmount: "", note: "" }));
-    };
-
-    const handleFileChange = (e: any) => {
-        const file = e.target.files[0];
-        if (file) {
-          const reader = new FileReader();
-          reader.onloadend = () => setUploadedFile(reader.result as string);
-          reader.readAsDataURL(file);
-        }
     };
 
     const generateVoucherNo = async () => {
@@ -136,31 +128,51 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         } else if (formData.paymentMethod !== "Cash" && !formData.transactionId) {
             return alert("Transaction ID or Slip Number is required for Bank/Online payments.");
         }
+
+        setLoading(true);
     
-        const voucherNo = await generateVoucherNo();
-    
-        const { error: rError } = await supabase.from('money_receipts').insert([{
-          voucher_no: voucherNo,
-          date: formData.date,
-          passport_id: selectedPassportInfo.id,
-          passport_name: selectedPassportInfo.name,
-          passport_no: selectedPassportInfo.passport_no,
-          method: formData.paymentMethod,
-          purpose: formData.paymentPurpose, 
-          gross_amount: grossAmount,
-          charge_amount: chargeAmount,
-          amount: netAmount, 
-          transaction_id: formData.transactionId.trim(),
-          note: formData.note,
-          attachment: uploadedFile
-        }]);
-    
-        if (!rError) {
+        try {
+            let uploadedUrl = null;
+            if (receiptFile && formData.paymentMethod !== "Cash") {
+                const fileExt = receiptFile.name.split('.').pop();
+                const fileName = `mr_slip_${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
+
+                const { error: uploadError } = await supabase.storage
+                    .from('receipts') 
+                    .upload(fileName, receiptFile);
+
+                if (uploadError) throw new Error("Payment Slip Upload Failed!");
+
+                const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+                uploadedUrl = publicUrlData.publicUrl;
+            }
+
+            const voucherNo = await generateVoucherNo();
+        
+            const { error: rError } = await supabase.from('money_receipts').insert([{
+                voucher_no: voucherNo,
+                date: formData.date,
+                passport_id: selectedPassportInfo.id,
+                passport_name: selectedPassportInfo.name,
+                passport_no: selectedPassportInfo.passport_no,
+                method: formData.paymentMethod,
+                purpose: formData.paymentPurpose, 
+                gross_amount: grossAmount,
+                charge_amount: chargeAmount,
+                amount: netAmount, 
+                transaction_id: formData.transactionId.trim(),
+                note: formData.note,
+                attachment_url: uploadedUrl, 
+                country: selectedCountry 
+            }]);
+        
+            if (rError) throw rError;
+
             const newPaidTotal = parseFloat(selectedPassportInfo.paid || "0") + netAmount;
             const newDueTotal = parseFloat(selectedPassportInfo.amount || "0") - newPaidTotal;
             await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
             
-            await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} (Amount: ${netAmount} ৳)`);
+            await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} in ${selectedCountry} (Amount: ${netAmount} ৳)`);
             
             if (selectedPassportInfo.staff) {
                 try {
@@ -170,7 +182,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                         if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
                         
                         const chargeDisplay = chargeAmount > 0 ? `\n🏦 Bank Charge: ${chargeAmount.toLocaleString()} ৳` : '';
-                        const messageBody = `💳 *Payment Confirmation*\n\nPayment for candidate *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no}) has been successfully credited to our account.\n\n🧾 Voucher No: ${voucherNo}${chargeDisplay}\n💵 Amount: ${netAmount.toLocaleString()} ৳\n📌 Purpose: ${formData.paymentPurpose}\n\nThank You.\nAL ISLAH INTERNATIONAL (RL-1628)`;
+                        const messageBody = `💳 *Payment Confirmation*\n\nPayment for candidate *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no}) has been successfully credited to our account.\n\n🧾 Voucher No: ${voucherNo}${chargeDisplay}\n💵 Amount: ${netAmount.toLocaleString()} ৳\n📌 Purpose: ${formData.paymentPurpose}\n📍 Country: ${selectedCountry}\n\nThank You.\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
                         await fetch('/api/send-whatsapp', {
                             method: 'POST',
@@ -217,8 +229,10 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
             onSuccess();
             onClose();
-        } else {
-            alert("Error saving receipt.");
+        } catch (err: any) {
+            alert(err.message);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -229,7 +243,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                 {/* ================= LEFT SIDE: Form & Entry ================= */}
                 <div className="w-full md:w-[60%] flex flex-col max-h-[85vh] overflow-y-auto">
                     <div className={`${PRIMARY_COLOR_CLASS} p-6 text-white flex justify-between items-center sticky top-0 z-10`}>
-                        <span className="font-bold uppercase text-xs tracking-[0.2em]">New Money Receipt</span>
+                        <span className="font-bold uppercase text-xs tracking-[0.2em]">New Money Receipt ({selectedCountry})</span>
                         <button onClick={onClose} className="md:hidden text-white/70 hover:text-white transition"><X size={20}/></button>
                     </div>
 
@@ -263,7 +277,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                 <select value={formData.paymentPurpose} onChange={(e) => setFormData({...formData, paymentPurpose: e.target.value})} className="w-full bg-white border border-blue-200 p-3.5 rounded-xl text-sm font-black text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                                     <option value="Visa Payment">Visa Payment</option>
                                     
-                                    {/* 🚀 ONLY SHOW THESE OPTIONS IF ENTERED ON OR AFTER JUNE 1, 2026 */}
                                     {isNewEntry && (
                                         <>
                                             <option value="Medical Fee">Medical Fee</option>
@@ -279,7 +292,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                     </p>
                                 )}
 
-                                {/* UI Warning for Non-Refundable */}
                                 {formData.paymentPurpose !== "Visa Payment" && (
                                     <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl flex gap-2 items-start">
                                         <AlertCircle className="text-red-600 shrink-0 mt-0.5" size={14}/>
@@ -310,9 +322,21 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                         </div>
 
                         {formData.paymentMethod !== "Cash" && (
-                            <div>
-                                <label className="text-xs font-black text-slate-400 uppercase mb-2 flex items-center gap-1">Transaction ID / Slip No <span className="text-red-500">*</span></label>
-                                <input type="text" required placeholder="e.g. TXN987654321" value={formData.transactionId} onChange={(e) => setFormData({...formData, transactionId: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="text-xs font-black text-slate-400 uppercase mb-2 flex items-center gap-1">Transaction ID / Slip No <span className="text-red-500">*</span></label>
+                                    <input type="text" required placeholder="e.g. TXN987654321" value={formData.transactionId} onChange={(e) => setFormData({...formData, transactionId: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
+                                </div>
+                                
+                                <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100">
+                                    <label className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-2 flex items-center gap-1">
+                                        <Paperclip size={12}/> Upload Payment Slip / Screenshot
+                                    </label>
+                                    <label className={`w-full flex items-center justify-center gap-2 border-2 border-dashed ${receiptFile ? 'border-blue-400 bg-white' : 'border-blue-200 hover:bg-white'} p-4 rounded-xl cursor-pointer transition-all`}>
+                                        <span className="text-xs font-bold text-blue-700">{receiptFile ? receiptFile.name : "Tap to select an image..."}</span>
+                                        <input type="file" accept="image/*" onChange={(e) => setReceiptFile(e.target.files?.[0] || null)} className="hidden" />
+                                    </label>
+                                </div>
                             </div>
                         )}
 
@@ -351,7 +375,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
                         <div>
                             <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Note / Remarks</label>
-                            {/* 🚀 Textarea text turns RED if it contains the Non-Refundable warning */}
                             <textarea 
                                 placeholder="Write a note..." 
                                 value={formData.note} 
@@ -360,13 +383,13 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                             />
                         </div>
                         
-                        <button disabled={currentNetAmount > finalDue} type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} disabled:bg-slate-400 text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2`}>
-                            <ShieldCheck size={18}/> Confirm & Save Payment
+                        <button disabled={currentNetAmount > finalDue || loading} type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} disabled:bg-slate-400 text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2`}>
+                            {loading ? <Loader2 className="animate-spin" size={18}/> : <><ShieldCheck size={18}/> Confirm & Save Payment</>}
                         </button>
                     </form>
                 </div>
 
-                {/* ================= RIGHT SIDE: Anti-Corruption Financial Breakdown ================= */}
+                {/* ================= RIGHT SIDE: Anti-Corruption Breakdown ================= */}
                 <div className="w-full md:w-[40%] bg-slate-900 p-6 md:p-8 flex flex-col relative overflow-hidden">
                     <button onClick={onClose} className="hidden md:block absolute top-6 right-6 text-slate-400 hover:text-white transition-colors"><X size={24}/></button>
                     <div className="absolute -top-20 -right-20 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>

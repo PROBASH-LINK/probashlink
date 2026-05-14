@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/my-leads/page.tsx (বা আপনার যে ফোল্ডার নাম আছে)
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -8,9 +9,12 @@ import autoTable from "jspdf-autotable";
 import toast, { Toaster } from "react-hot-toast"; 
 import { Send, MessageSquare } from "lucide-react"; 
 import CampaignModal from "./CampaignModal"; 
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 export default function MyLeadsPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+
   const[leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const[currentUser, setCurrentUser] = useState<any>(null);
@@ -38,6 +42,7 @@ export default function MyLeadsPage() {
     setCurrentUser(user);
 
     if (user.role === "Admin" || user.role === "HR") {
+        // 🚀 Missed Leads (Local storage থেকে নেওয়া, যদি এটাতেও দেশ ফিল্টার করতে চান, তবে লজিক আপডেট করতে হবে)
         const missedLeads = JSON.parse(localStorage.getItem("escalatedLeads") || "[]");
         setEscalatedLeads(missedLeads);
 
@@ -57,9 +62,11 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
+    // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, assigned_to, status, source', { count: 'estimated' });
+      .select('id, created_at, name, mobile, city, assigned_to, status, source', { count: 'estimated' })
+      .eq('country', selectedCountry); // 🚀 Magic Filter!
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
       query = query.eq('assigned_to', sessionUser.username);
@@ -78,14 +85,14 @@ export default function MyLeadsPage() {
         setTotalCount(count || 0);
     }
     setLoading(false);
-  },[page, searchTerm]);
+  },[page, searchTerm, selectedCountry]); // 🚀 ৪. Dependency-তে selectedCountry যুক্ত করা হলো
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchLeads();
     }, 400);
     return () => clearTimeout(timer);
-  },[fetchLeads]);
+  },[fetchLeads, selectedCountry]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
 
   const handleStatusChange = async (id: number, newStatus: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
@@ -102,7 +109,8 @@ export default function MyLeadsPage() {
         city: lead.city || "Not Provided",
         source: 'manual_assigned',
         assigned_to: staffUsername,
-        status: 'New'
+        status: 'New',
+        country: selectedCountry // 🚀 ম্যানুয়ালি অ্যাসাইন করার সময় দেশ সেভ হবে
     });
 
     if (!error) {
@@ -117,7 +125,7 @@ export default function MyLeadsPage() {
             const staffData = staffList.find(s => s.username === staffUsername);
             if (staffData?.phone) {
                 let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
-                const message = `🚀 New Lead Assigned!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
+                const message = `🚀 New Lead Assigned (${selectedCountry})!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
 
                 await fetch('/api/send-whatsapp', {
                     method: 'POST',
@@ -136,7 +144,7 @@ export default function MyLeadsPage() {
     doc.setFillColor(33, 50, 94); 
     doc.rect(0, 0, 210, 25, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.text("AL ISLAH INT. - My Leads Report", 105, 15, { align: "center" });
+    doc.text(`AL ISLAH INT. - My Leads Report (${selectedCountry})`, 105, 15, { align: "center" });
     
     const tableRows = leads.map((lead, index) =>[
       index + 1,
@@ -155,7 +163,7 @@ export default function MyLeadsPage() {
       theme: 'grid',
       headStyles: { fillColor:[37, 99, 235] },
     });
-    doc.save("My_Leads_Report.pdf");
+    doc.save(`Leads_Report_${selectedCountry}.pdf`); // 🚀 ফাইলের নামে দেশ অ্যাড করা হলো
   };
 
   const cleanPhone = (phone: any) => {
@@ -188,7 +196,7 @@ export default function MyLeadsPage() {
 
   const openCampaignModal = (type: "SMS" | "WHATSAPP") => {
       if (totalCount === 0) {
-          toast.error("পাঠানোর মতো কোনো লিড নেই!");
+          toast.error(`পাঠানোর মতো কোনো লিড নেই (${selectedCountry})!`);
           return;
       }
       setCampaignType(type);
@@ -204,8 +212,10 @@ export default function MyLeadsPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
-                <h1 className="text-xl font-extrabold text-gray-800">
-                    My Leads <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs ml-2">{totalCount}</span>
+                {/* 🚀 ৫. হেডারে সিলেক্টেড দেশ শো করা হলো */}
+                <h1 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
+                    My Leads <span className="text-blue-600">({selectedCountry})</span>
+                    <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs">{totalCount}</span>
                 </h1>
             </div>
             
@@ -272,7 +282,7 @@ export default function MyLeadsPage() {
         ) : leads.length === 0 ? (
             <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50">
                 <span className="text-5xl">📭</span>
-                <p className="text-gray-500 font-bold text-lg uppercase">কোনো লিড পাওয়া যায়নি!</p>
+                <p className="text-gray-500 font-bold text-lg uppercase">কোনো লিড পাওয়া যায়নি ({selectedCountry})!</p>
             </div>
         ) : (
           <>
@@ -408,6 +418,7 @@ export default function MyLeadsPage() {
               currentLeads={leads}        // 🎯 Current Page Leads
               totalCount={totalCount}     // 🎯 All Leads Count
               staffList={staffList}
+              selectedCountry={selectedCountry} // 🚀 ৬. মডালে দেশ পাস করা হলো
           />
       )}
 

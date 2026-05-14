@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/layout.tsx
 "use client";
 
 import Link from "next/link";
@@ -5,6 +6,8 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation"; 
 import { supabase } from "@/lib/supabase";
+import { useCountry } from "@/context/CountryContext"; // 🚀 গ্লোবাল টগল ইম্পোর্ট
+import Swal from "sweetalert2"; // 🚀 পপআপের জন্য ইম্পোর্ট
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   
@@ -14,6 +17,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   
   const router = useRouter();
   const pathname = usePathname(); 
+  const { selectedCountry, setSelectedCountry } = useCountry(); // 🚀 টগল স্টেট
 
   // === সেশন ভ্যালিডেশন ===
   const validateSession = async () => {
@@ -55,6 +59,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
     router.push("/login");
+  };
+
+  // 🚀 দেশ পরিবর্তন কনফার্মেশন লজিক
+  const handleCountrySwitch = (targetCountry: string) => {
+    if (selectedCountry === targetCountry) return; // যদি একই দেশে ক্লিক করে, তাহলে কিছু হবে না
+
+    Swal.fire({
+      title: 'Change Workspace?',
+      html: `Are you sure you want to switch to <b>${targetCountry}</b>?<br/><span class="text-sm text-gray-500 mt-2 block">This will load all initial processing and dashboard data for ${targetCountry} only.</span>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: targetCountry === 'Malaysia' ? '#2563eb' : '#059669', // মালয়েশিয়ার জন্য নীল, সৌদির জন্য সবুজ
+      cancelButtonColor: '#64748b',
+      confirmButtonText: `Yes, Switch to ${targetCountry}`,
+      cancelButtonText: 'Cancel',
+      customClass: { popup: 'rounded-2xl' }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        setSelectedCountry(targetCountry);
+      }
+    });
   };
 
   const isActive = (path: string) => pathname === path;
@@ -190,7 +215,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
                 
-                {/* 🚀 NEW: Consolidated Staff Management Dropdown */}
+                {/* Consolidated Staff Management Dropdown */}
                 <details className="group/staff" open={isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/remote-staff') || isActiveGroup('/management/dashboard/agent')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/staff-list') || isActiveGroup('/management/dashboard/remote-staff') || isActiveGroup('/management/dashboard/agent') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">👥</span> Staff Management</span>
@@ -283,23 +308,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm transition-opacity"></div>}
 
       <div className="flex-1 flex flex-col min-h-screen w-full transition-all duration-300 bg-gray-50/50">
-        <header className="bg-white/80 backdrop-blur-md shadow-sm h-20 flex items-center justify-between px-6 sticky top-0 z-30 border-b border-gray-100">
-            <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 cursor-pointer text-gray-600 transition">
+        
+        {/* 🚀 Updated Header with Country Toggle and Confirmation Modal */}
+        <header className="bg-white/80 backdrop-blur-md shadow-sm h-20 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30 border-b border-gray-100 gap-2">
+            
+            {/* 1. Mobile Menu Button */}
+            <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 cursor-pointer text-gray-600 transition shrink-0">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </div>
 
-            <div className="hidden md:block">
+            {/* 2. Welcome Text (Desktop Only) */}
+            <div className="hidden lg:block shrink-0">
                 <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">{new Date().toDateString()}</p>
                 <h2 className="text-gray-800 font-bold text-lg uppercase leading-none mt-1">
                     Welcome back, {currentUser.name?.split(' ')[0]}!
                 </h2>
             </div>
             
-            <div className="flex items-center gap-4 lg:gap-6">
+            {/* 3. 🌟 COUNTRY TOGGLE BUTTON (WITH CONFIRMATION) 🌟 */}
+            <div className="flex bg-gray-100 p-1.5 rounded-[1rem] shadow-inner border border-gray-200 mx-auto lg:mx-0 shrink-0">
+                <button 
+                    onClick={() => handleCountrySwitch("Saudi Arabia")} // 🚀 Added handleCountrySwitch
+                    className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${
+                        selectedCountry === "Saudi Arabia" ? "bg-white text-emerald-600 shadow-md" : "text-gray-400 hover:text-gray-600"
+                    }`}
+                >
+                    <span className="text-sm lg:text-base">🇸🇦</span> <span className="hidden sm:inline">Saudi Arabia</span><span className="sm:hidden">KSA</span>
+                </button>
+                <button 
+                    onClick={() => handleCountrySwitch("Malaysia")} // 🚀 Added handleCountrySwitch
+                    className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${
+                        selectedCountry === "Malaysia" ? "bg-white text-blue-600 shadow-md" : "text-gray-400 hover:text-gray-600"
+                    }`}
+                >
+                    <span className="text-sm lg:text-base">🇲🇾</span> <span className="hidden sm:inline">Malaysia</span><span className="sm:hidden">MY</span>
+                </button>
+            </div>
+            
+            {/* 4. Profile Dropdown */}
+            <div className="flex items-center shrink-0">
                 <div className="relative">
                     <button 
                         onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                        className="flex items-center gap-3 pl-4 border-l border-gray-200 focus:outline-none group"
+                        className="flex items-center gap-3 pl-4 sm:border-l border-gray-200 focus:outline-none group"
                     >
                         <div className="text-right hidden sm:block group-hover:opacity-80 transition">
                             <p className="text-sm font-bold text-gray-800 leading-none">{currentUser.name}</p>

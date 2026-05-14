@@ -1,15 +1,16 @@
+// ফাইল পাথ: src/app/management/dashboard/work-categories/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 export default function WorkCategoriesPage() {
-  
-  // === ১. মাস্টার ডাটা ===
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+
+  // === ১. মাস্টার ডাটা (শুধুমাত্র সৌদি আরব এবং মালয়েশিয়া) ===
   const masterCountryList = [
-    "Saudi Arabia", "Dubai (UAE)", "Qatar", "Oman", "Kuwait", "Bahrain",
-    "Malaysia", "Singapore", "South Korea", "Maldives", "Brunei",
-    "Italy", "Romania", "Poland"
+    "Saudi Arabia", "Malaysia"
   ];
 
   // === ২. স্টেটস ===
@@ -27,22 +28,24 @@ export default function WorkCategoriesPage() {
   });
 
   // === ৩. ডাটাবেস থেকে ডাটা আনা ===
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     setLoading(true);
+    // 🚀 ৩. ফিল্টারিং বাই কান্ট্রি
     const { data, error } = await supabase
       .from('work_categories')
       .select('*')
+      .eq('country', selectedCountry) // 🚀 ম্যাজিক
       .order('id', { ascending: true });
 
     if (!error) {
       setCategories(data || []);
     }
     setLoading(false);
-  };
+  }, [selectedCountry]);
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]); // 🚀 দেশ চেঞ্জ হলে রিফ্রেশ হবে
 
   // ইনপুট হ্যান্ডলার
   const handleInputChange = (e: any) => {
@@ -52,7 +55,8 @@ export default function WorkCategoriesPage() {
 
   // মডাল ওপেন
   const openAddModal = () => {
-    setFormData({ country: "", trade: "", rate: "" });
+    // 🚀 ৪. নতুন ক্যাটাগরি অ্যাড করার সময় ডিফল্টভাবে সিলেক্টেড দেশ বসবে
+    setFormData({ country: selectedCountry, trade: "", rate: "" });
     setIsEditMode(false);
     setCurrentEditId(null);
     setIsModalOpen(true);
@@ -125,8 +129,9 @@ export default function WorkCategoriesPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="w-full md:w-auto">
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">System Settings</p>
-                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
-                    Work Categories <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle ml-1">{categories.length}</span>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    Work Categories <span className="text-blue-600">({selectedCountry})</span>
+                    <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle ml-1">{categories.length}</span>
                 </h1>
             </div>
             
@@ -171,7 +176,9 @@ export default function WorkCategoriesPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {filteredCategories.map((item, index) => (
+                            {filteredCategories.length === 0 ? (
+                                <tr><td colSpan={5} className="text-center py-10 text-gray-400">No categories found for {selectedCountry}.</td></tr>
+                            ) : filteredCategories.map((item, index) => (
                                 <tr key={item.id} className="hover:bg-blue-50 transition group">
                                     <td className="px-6 py-4 text-center text-gray-400 font-bold">{index + 1}</td>
                                     <td className="px-6 py-4 font-bold text-gray-700 flex items-center gap-2">
@@ -197,9 +204,6 @@ export default function WorkCategoriesPage() {
                                     </td>
                                 </tr>
                             ))}
-                            {filteredCategories.length === 0 && (
-                                <tr><td colSpan={5} className="text-center py-10 text-gray-400">No categories found matching your search.</td></tr>
-                            )}
                         </tbody>
                     </table>
                 </div>
@@ -207,8 +211,11 @@ export default function WorkCategoriesPage() {
         )}
 
         {/* === Mobile Card View (Visible on Mobile) === */}
+        {!loading && (
         <div className="md:hidden flex flex-col gap-4 mb-20">
-            {filteredCategories.map((item) => (
+            {filteredCategories.length === 0 ? (
+                <div className="text-center py-10 bg-white rounded-2xl border text-slate-400 shadow-sm">No categories found for {selectedCountry}.</div>
+            ) : filteredCategories.map((item) => (
                 <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
                     <div className="flex justify-between items-start mb-3 border-b border-gray-50 pb-3">
                         <div className="flex items-center gap-2">
@@ -240,10 +247,8 @@ export default function WorkCategoriesPage() {
                     </div>
                 </div>
             ))}
-             {filteredCategories.length === 0 && !loading && (
-                <div className="text-center py-10 text-gray-400">No categories found.</div>
-            )}
         </div>
+        )}
 
       </div>
 
@@ -254,7 +259,7 @@ export default function WorkCategoriesPage() {
                 <div className="bg-[#0f172a] p-5 text-white flex justify-between items-center">
                     <div>
                         <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Database Action</p>
-                        <h2 className="font-bold text-lg">{isEditMode ? "Update Details" : "New Entry"}</h2>
+                        <h2 className="font-bold text-lg">{isEditMode ? "Update Details" : "New Entry"} ({formData.country})</h2>
                     </div>
                     <button onClick={() => setIsModalOpen(false)} className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition text-sm">✕</button>
                 </div>

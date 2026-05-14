@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/settlement/passport-return/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -5,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase"; 
 import { Search, Plus, Save, X, Loader2, CheckCircle, User, Wallet, FileText, Phone, Users } from "lucide-react";
 import { logActivity } from "@/lib/activityLogger";
+import toast, { Toaster } from "react-hot-toast";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 // --- Types Definition ---
 interface PassportReturnItem {
@@ -27,6 +30,7 @@ const ITEMS_PER_PAGE = 10;
 
 export default function PassportReturnPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
 
   // === Bangladesh Time Helper (GMT+6) ===
   const getBDTime = () => {
@@ -68,7 +72,6 @@ export default function PassportReturnPage() {
   const [fieldOptions, setFieldOptions] = useState<string[]>([]);
 
   // === Access & Permission Logic ===
-  // শুধুমাত্র Admin এবং Naz25 এই পেজে ডাটা অ্যাড এবং আপডেট করতে পারবে
   const allowedUsers = ["Naz25"];
   const hasEditAccess = currentUser?.role === "Admin" || allowedUsers.includes(currentUser?.username);
 
@@ -83,9 +86,12 @@ export default function PassportReturnPage() {
     { key: "remarks", label: "Remarks / Comments", type: "text", icon: FileText },
   ];
 
-  // --- Fetch KPI Data ---
-  const fetchKPIs = async () => {
-    const { data } = await supabase.from('passport_return_list').select('mofa_fee');
+  // --- 🚀 ৩. Fetch KPI Data with Country Filter ---
+  const fetchKPIs = useCallback(async () => {
+    const { data } = await supabase.from('passport_return_list')
+        .select('mofa_fee')
+        .eq('country', selectedCountry); // 🚀 Magic Filter!
+
     if (data) {
         let tFee = 0;
         data.forEach(item => {
@@ -94,15 +100,17 @@ export default function PassportReturnPage() {
         });
         setKpiData({ totalFee: tFee, totalPassports: data.length });
     }
-  };
+  }, [selectedCountry]);
 
-  // --- Fetch Main Data ---
+  // --- 🚀 ৪. Fetch Main Data with Country Filter ---
   const fetchData = useCallback(async () => {
     setLoading(true);
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    let query = supabase.from('passport_return_list').select('*', { count: 'estimated' });
+    let query = supabase.from('passport_return_list')
+        .select('*', { count: 'estimated' })
+        .eq('country', selectedCountry); // 🚀 Magic Filter!
 
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
@@ -115,7 +123,7 @@ export default function PassportReturnPage() {
       setTotalCount(count || 0);
     }
     setLoading(false);
-  }, [page, searchTerm]);
+  }, [page, searchTerm, selectedCountry]); // 🚀 দেশ পরিবর্তন হলে রিফ্রেশ হবে
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -123,52 +131,74 @@ export default function PassportReturnPage() {
     setCurrentUser(user);
     fetchData();
     fetchKPIs();
-  }, [fetchData, router]);
+  }, [fetchData, fetchKPIs, router]);
 
   // --- Search & Add Logic ---
   const handleSearchPassport = async () => {
     if (!importSearch) return;
     setImportLoading(true); setImportResult(null);
 
-    const { data } = await supabase.from('passport_list').select('id, name, passport_no, staff').ilike('passport_no', `%${importSearch}%`).maybeSingle();
-    if (data) setImportResult(data); else alert("Passport not found in system!");
+    // 🚀 ৫. সার্চ করার সময় শুধু ওই দেশের পাসপোর্ট খুঁজবে
+    const { data } = await supabase.from('passport_list')
+        .select('id, name, passport_no, staff')
+        .ilike('passport_no', `%${importSearch}%`)
+        .eq('country', selectedCountry) // 🚀 ফিল্টার
+        .maybeSingle();
+
+    if (data) setImportResult(data); 
+    else toast.error(`Passport not found in ${selectedCountry}!`);
     setImportLoading(false);
   };
 
   const handleAddToReturnList = async () => {
     if (!importResult) return;
-    const { data: existing } = await supabase.from('passport_return_list').select('id').ilike('passport_no', importResult.passport_no).maybeSingle();
-    if (existing) { alert("This passport is already in the return list!"); return; }
+    
+    const { data: existing } = await supabase.from('passport_return_list')
+        .select('id')
+        .ilike('passport_no', importResult.passport_no)
+        .eq('country', selectedCountry)
+        .maybeSingle();
+
+    if (existing) { toast.error("This passport is already in the return list!"); return; }
 
     const { error } = await supabase.from('passport_return_list').insert({
         passport_id: importResult.id, name: importResult.name, passport_no: importResult.passport_no,
-        staff_name: importResult.staff || 'N/A', mofa_status: 'NO', mofa_fee: '0', return_by: '', return_date: '', remarks: ''
+        staff_name: importResult.staff || 'N/A', mofa_status: 'NO', mofa_fee: '0', return_by: '', return_date: '', remarks: '',
+        country: selectedCountry // 🚀 ৬. সেভ করার সময় দেশ যুক্ত করা হলো
     });
 
     if (!error) { 
-        await logActivity('ADD', 'Passport Return', `Added ${importResult.name} to return list`);
+        await logActivity('ADD', 'Passport Return', `Added ${importResult.name} to return list (${selectedCountry})`);
         setIsAddModalOpen(false); setImportResult(null); setImportSearch(""); fetchData(); fetchKPIs(); 
+        toast.success("Added Successfully!");
     } 
-    else alert("Error: " + error.message);
+    else toast.error("Error: " + error.message);
   };
 
   const handleManualAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     setManualLoading(true);
 
-    const { data: existing } = await supabase.from('passport_return_list').select('id').ilike('passport_no', manualData.passport_no.trim()).maybeSingle();
-    if (existing) { alert("This passport is already in the return list!"); setManualLoading(false); return; }
+    const { data: existing } = await supabase.from('passport_return_list')
+        .select('id')
+        .ilike('passport_no', manualData.passport_no.trim())
+        .eq('country', selectedCountry)
+        .maybeSingle();
+
+    if (existing) { toast.error("This passport is already in the return list!"); setManualLoading(false); return; }
 
     const { error } = await supabase.from('passport_return_list').insert({
         passport_id: null, name: manualData.name.toUpperCase(), passport_no: manualData.passport_no.toUpperCase().trim(),
-        staff_name: currentUser?.name || "Admin", mofa_status: 'NO', mofa_fee: '0', return_by: '', return_date: '', remarks: ''
+        staff_name: currentUser?.name || "Admin", mofa_status: 'NO', mofa_fee: '0', return_by: '', return_date: '', remarks: '',
+        country: selectedCountry // 🚀 ৭. ম্যানুয়াল সেভের সময় দেশ যুক্ত করা হলো
     });
 
     if (!error) { 
-        await logActivity('ADD', 'Passport Return', `Manually added ${manualData.name} to return list`);
+        await logActivity('ADD', 'Passport Return', `Manually added ${manualData.name} to return list (${selectedCountry})`);
         setIsAddModalOpen(false); setManualData({ name: "", passport_no: "" }); fetchData(); fetchKPIs(); 
+        toast.success("Added Successfully!");
     } 
-    else alert("Error: " + error.message);
+    else toast.error("Error: " + error.message);
     setManualLoading(false);
   };
 
@@ -187,7 +217,6 @@ export default function PassportReturnPage() {
     let updatePayload: any = { [editingField]: editValue };
 
     // === AUTO DATE & TIME LOGIC ===
-    // When any return related field is updated, update the return_date
     if (['return_by', 'return_person_name', 'return_person_phone'].includes(editingField) && editValue.trim() !== "") {
         const bdDate = getBDTime();
         const formattedDate = `${bdDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} at ${bdDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
@@ -200,21 +229,21 @@ export default function PassportReturnPage() {
     
     await supabase.from('passport_return_list').update(updatePayload).eq('id', editingId);
     
-    // Auto-refresh KPIs if Mofa fee is updated
     if(editingField === 'mofa_fee') fetchKPIs();
+    toast.success("Updated successfully!");
   };
 
   if (!currentUser) return null;
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-[#F8FAFC] pb-20 font-sans text-slate-800">
-      
+      <Toaster position="top-center" />
       {/* --- Header --- */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-30 px-4 py-4 mb-6">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <div>
             <h1 className="text-xl md:text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2">
-                <span className="text-blue-600 text-2xl">📘</span> Passport Return System
+                <span className="text-blue-600 text-2xl">📘</span> Passport Return System <span className="text-blue-600 text-lg">({selectedCountry})</span>
             </h1>
             <p className="text-xs text-slate-500 font-bold mt-1 uppercase tracking-widest">Manage Handover & Document Release</p>
           </div>
@@ -238,7 +267,7 @@ export default function PassportReturnPage() {
       <div className="max-w-[1400px] mx-auto w-full px-4 mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 rounded-3xl shadow-lg text-white relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -mr-10 -mt-10"></div>
-              <p className="font-bold text-blue-200 uppercase text-xs tracking-widest mb-1">Total Passports in Return List</p>
+              <p className="font-bold text-blue-200 uppercase text-xs tracking-widest mb-1">Total Passports in Return List ({selectedCountry})</p>
               <h3 className="text-4xl font-black">{kpiData.totalPassports} <span className="text-xl font-bold text-blue-200">Passports</span></h3>
           </div>
           <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 rounded-3xl shadow-lg text-white relative overflow-hidden">
@@ -268,7 +297,7 @@ export default function PassportReturnPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {dataList.length === 0 ? (
-                        <tr><td colSpan={10} className="text-center py-10 text-slate-400 font-bold">No data found.</td></tr>
+                        <tr><td colSpan={10} className="text-center py-10 text-slate-400 font-bold">No data found for {selectedCountry}.</td></tr>
                     ) : (
                         dataList.map((item, index) => (
                         <tr key={item.id} className="hover:bg-slate-50 transition duration-150">
@@ -322,7 +351,9 @@ export default function PassportReturnPage() {
 
             {/* --- MOBILE CARD VIEW (Responsive) --- */}
             <div className="md:hidden flex flex-col gap-4 mt-2">
-                {dataList.map((item) => (
+                {dataList.length === 0 ? (
+                    <div className="text-center py-10 bg-white rounded-2xl border text-slate-400">No records found for {selectedCountry}.</div>
+                ) : dataList.map((item) => (
                     <div key={item.id} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                         <div className={`absolute top-0 left-0 w-1.5 h-full ${item.return_date ? 'bg-blue-500' : 'bg-slate-300'}`}></div>
                         
@@ -382,7 +413,7 @@ export default function PassportReturnPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
              <div className="px-6 py-5 border-b flex justify-between items-center bg-slate-50">
-                <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2"><span className="text-blue-600">📘</span> Add to Return List</h3>
+                <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2"><span className="text-blue-600">📘</span> Add to Return List ({selectedCountry})</h3>
                 <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-red-500 transition"><X size={20}/></button>
              </div>
              

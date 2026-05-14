@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/layout.tsx
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -5,6 +6,7 @@ import FloatingUI from "@/components/FloatingUI";
 import FacebookPixel from "@/components/FacebookPixel"; 
 import { Suspense } from "react"; 
 import Providers from "./providers";
+import { CountryProvider } from "@/context/CountryContext"; // 🚀 গ্লোবাল স্টেট প্রোভাইডার ইম্পোর্ট
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -119,22 +121,25 @@ export default function RootLayout({
       <body className={inter.className} suppressHydrationWarning>
         
         <Providers>
-          
-          {/* Facebook Pixel */}
-          <Suspense fallback={null}>
-            <FacebookPixel />
-          </Suspense>
+          {/* 🚀 Country Provider দিয়ে পুরো ওয়েবসাইট র‍্যাপ করা হলো */}
+          <CountryProvider>
+            
+            {/* Facebook Pixel */}
+            <Suspense fallback={null}>
+              <FacebookPixel />
+            </Suspense>
 
-          {/* মেইন কন্টেন্ট */}
-          {children}
-          
-          {/* ফ্লোটিং বাটন */}
-          <FloatingUI />
+            {/* মেইন কন্টেন্ট */}
+            {children}
+            
+            {/* ফ্লোটিং বাটন */}
+            <FloatingUI />
 
-          {/* Speed Insights এবং Analytics */}
-          <SpeedInsights />
-          <Analytics />
-          
+            {/* Speed Insights এবং Analytics */}
+            <SpeedInsights />
+            <Analytics />
+            
+          </CountryProvider>
         </Providers>
 
       </body>

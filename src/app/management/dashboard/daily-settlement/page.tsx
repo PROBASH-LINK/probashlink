@@ -1,11 +1,14 @@
+// ফাইল পাথ: src/app/management/dashboard/daily-settlement/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import html2canvas from "html2canvas";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 export default function DailySettlementPage() {
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
   
   // === 100% Accurate Bangladesh Time Helper ===
   const getBDDateString = () => {
@@ -44,40 +47,56 @@ export default function DailySettlementPage() {
   
   // তারিখকে সুন্দর ফরমেটে (06 March 2026, Friday) দেখানোর ফাংশন
   const getDisplayDate = (dateString: string) => {
-      // লোকাল টাইমজোনের সমস্যা এড়াতে T12:00:00Z যোগ করা হয়েছে
       const dateObj = new Date(`${dateString}T12:00:00Z`);
       return `${dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${dateObj.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}`;
   };
 
   const displayDate = getDisplayDate(todayDate);
 
-  // ... (এর নিচ থেকে আপনার আগের useEffect এবং বাকি সব ফাংশন হুবহু থাকবে) ...
+  const fetchDataForDate = useCallback(async (targetDate: string, countryFilter: string) => {
+    setLoading(true);
+    // 🚀 ৩. শুধু ওই দেশের রিসিট আনবে
+    const { data: dayReceipts } = await supabase.from('money_receipts')
+        .select('*')
+        .eq('date', targetDate)
+        .eq('country', countryFilter) 
+        .order('id', { ascending: false });
+    setReceipts(dayReceipts || []);
+
+    // 🚀 শুধু ওই দেশের লেজার আনবে
+    const { data: existing } = await supabase.from('daily_settlements')
+        .select('*')
+        .eq('settlement_date', targetDate)
+        .eq('country', countryFilter)
+        .maybeSingle();
+    setSettlementData(existing || null);
+    setViewingDate(targetDate);
+    setLoading(false);
+  }, []);
+
+  const fetchHistory = useCallback(async (countryFilter: string) => {
+      setLoading(true);
+      // 🚀 ৪. শুধু ওই দেশের হিস্ট্রি আনবে
+      const { data } = await supabase.from('daily_settlements')
+          .select('*')
+          .eq('country', countryFilter)
+          .order('settlement_date', { ascending: false });
+      setHistoryLogs(data || []);
+      setActiveTab('History');
+      setLoading(false);
+  }, []);
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
-    setViewingDate(todayDate);
-    fetchDataForDate(todayDate);
-  },[]);
-
-  const fetchDataForDate = async (targetDate: string) => {
-    setLoading(true);
-    const { data: dayReceipts } = await supabase.from('money_receipts').select('*').eq('date', targetDate).order('id', { ascending: false });
-    setReceipts(dayReceipts ||[]);
-
-    const { data: existing } = await supabase.from('daily_settlements').select('*').eq('settlement_date', targetDate).maybeSingle();
-    setSettlementData(existing || null);
-    setViewingDate(targetDate);
-    setLoading(false);
-  };
-
-  const fetchHistory = async () => {
-      setLoading(true);
-      const { data } = await supabase.from('daily_settlements').select('*').order('settlement_date', { ascending: false });
-      setHistoryLogs(data ||[]);
-      setActiveTab('History');
-      setLoading(false);
-  };
+    
+    // 🚀 ৫. দেশ চেঞ্জ হলে অটোমেটিকভাবে নতুন ডাটা রিলোড হবে
+    if (activeTab === 'Today') {
+        fetchDataForDate(viewingDate || todayDate, selectedCountry);
+    } else {
+        fetchHistory(selectedCountry);
+    }
+  }, [selectedCountry]); // Country Dependency
 
   const sysTotals = {
       total: receipts.reduce((sum, r) => sum + Number(r.amount), 0),
@@ -94,14 +113,14 @@ export default function DailySettlementPage() {
 
   const handleSettlementSubmit = async (e: any) => {
     e.preventDefault();
-    if(receipts.length === 0) return alert("No collections found for today!");
+    if(receipts.length === 0) return alert(`No collections found for today in ${selectedCountry}!`);
     setIsProcessing(true);
 
-    // === Voucher Range (Removing 'MR-' and joining by comma) ===
     const vRange = receipts.length > 0 
         ? receipts.map(r => r.voucher_no.replace('MR-', '')).join(', ') 
         : 'N/A';
 
+    // 🚀 ৬. সেভ করার সময় দেশ সেভ হবে
     const { error } = await supabase.from('daily_settlements').insert([{
         settlement_date: todayDate,
         voucher_range: vRange,
@@ -115,17 +134,16 @@ export default function DailySettlementPage() {
         note: inputs.note,
         manager_name: currentUser.name,
         manager_signature: currentUser.signature_url || null, 
+        country: selectedCountry, // 🚀 Magic
         status: 'Pending'
     }]);
 
     if (!error) {
-        await logActivity('ADD', 'Daily Settlement', `Submitted Ledger for ${displayDate}`);
-        fetchDataForDate(todayDate);
+        await logActivity('ADD', 'Daily Settlement', `Submitted Ledger for ${displayDate} (${selectedCountry})`);
+        fetchDataForDate(todayDate, selectedCountry);
     } else {
-       if (error) {
-    console.log("Supabase Error:", error);
-    alert("Error saving settlement: " + error.message);
-}
+        console.log("Supabase Error:", error);
+        alert("Error saving settlement: " + error.message);
     }
     setIsProcessing(false);
   };
@@ -139,12 +157,12 @@ export default function DailySettlementPage() {
               admin_signature: currentUser.signature_url || null, 
               admin_seal: currentUser.seal_url || null 
           }).eq('id', settlementData.id);
-          await logActivity('UPDATE', 'Daily Settlement', `Approved Ledger for ${getDisplayDate(viewingDate)}`);
+          await logActivity('UPDATE', 'Daily Settlement', `Approved Ledger for ${getDisplayDate(viewingDate)} (${selectedCountry})`);
       } else {
           await supabase.from('daily_settlements').delete().eq('id', settlementData.id);
-          await logActivity('DELETE', 'Daily Settlement', `Rejected Ledger for ${getDisplayDate(viewingDate)}`);
+          await logActivity('DELETE', 'Daily Settlement', `Rejected Ledger for ${getDisplayDate(viewingDate)} (${selectedCountry})`);
       }
-      fetchDataForDate(viewingDate);
+      fetchDataForDate(viewingDate, selectedCountry);
       setIsProcessing(false);
   };
 
@@ -166,7 +184,8 @@ export default function DailySettlementPage() {
             const dataURL = canvas.toDataURL("image/png");
             const link = document.createElement("a");
             link.href = dataURL;
-            link.download = `Settlement_${viewingDate}.png`;
+            // 🚀 ডাউনলোডের নামে দেশের নাম অ্যাড করা হলো
+            link.download = `Settlement_${selectedCountry}_${viewingDate}.png`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -187,8 +206,9 @@ export default function DailySettlementPage() {
       <div className="print:hidden">
           <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <div>
+                  {/* 🚀 ৭. হেডারে দেশের নাম শো করানো হলো */}
                   <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-                      <span className="text-3xl">🧾</span> Ledger & Settlement
+                      <span className="text-3xl">🧾</span> Ledger & Settlement <span className="text-teal-600 text-lg">({selectedCountry})</span>
                   </h1>
                   <p className="text-slate-500 font-bold mt-1 text-sm">
                       {activeTab === 'Today' ? `Viewing: ${getDisplayDate(viewingDate)}` : "All Past Settlements"}
@@ -198,13 +218,13 @@ export default function DailySettlementPage() {
               {/* Tab Buttons */}
               <div className="flex bg-slate-100 p-1 rounded-xl">
                   <button 
-                      onClick={() => { setActiveTab('Today'); fetchDataForDate(todayDate); }} 
+                      onClick={() => { setActiveTab('Today'); fetchDataForDate(todayDate, selectedCountry); }} 
                       className={`px-6 py-2 rounded-lg font-bold text-sm transition ${activeTab === 'Today' && viewingDate === todayDate ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                   >
                       Today's Ledger
                   </button>
                   <button 
-                      onClick={fetchHistory} 
+                      onClick={() => fetchHistory(selectedCountry)} 
                       className={`px-6 py-2 rounded-lg font-bold text-sm transition ${activeTab === 'History' ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                   >
                       History
@@ -229,7 +249,7 @@ export default function DailySettlementPage() {
                           </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50">
-                          {historyLogs.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-slate-400 font-bold">No history found.</td></tr> : null}
+                          {historyLogs.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-slate-400 font-bold">No history found for {selectedCountry}.</td></tr> : null}
                           {historyLogs.map(log => (
                               <tr key={log.id} className="hover:bg-slate-50 transition">
                                   <td className="px-6 py-4 font-bold text-slate-700">{getDisplayDate(log.settlement_date)}</td>
@@ -245,7 +265,7 @@ export default function DailySettlementPage() {
                                   </td>
                                   <td className="px-6 py-4 text-center">
                                       <button 
-                                          onClick={() => { setActiveTab('Today'); fetchDataForDate(log.settlement_date); }} 
+                                          onClick={() => { setActiveTab('Today'); fetchDataForDate(log.settlement_date, selectedCountry); }} 
                                           className="bg-slate-100 text-slate-600 hover:bg-slate-800 hover:text-white px-4 py-1.5 rounded-lg text-xs font-bold transition"
                                       >
                                           View Ledger
@@ -265,7 +285,7 @@ export default function DailySettlementPage() {
           
           <div className="mb-6 flex justify-between items-center print:hidden">
               {viewingDate !== todayDate && (
-                  <button onClick={() => fetchDataForDate(todayDate)} className="text-slate-500 font-bold text-sm flex items-center gap-1 hover:text-teal-600 transition">
+                  <button onClick={() => fetchDataForDate(todayDate, selectedCountry)} className="text-slate-500 font-bold text-sm flex items-center gap-1 hover:text-teal-600 transition">
                       ⬅ Back to Today
                   </button>
               )}
@@ -347,7 +367,8 @@ export default function DailySettlementPage() {
                       <div className="relative z-10">
                           <div className="text-center border-b-2 border-black pb-4 mb-6">
                               <h1 className="text-2xl md:text-4xl font-black uppercase tracking-widest text-slate-900">Al Islah International</h1>
-                              <p className="text-sm font-bold mt-1 tracking-widest text-slate-600">DAILY SETTLEMENT LEDGER</p>
+                              {/* 🚀 ৮. প্রিন্ট লেজারেও দেশের নাম শো করবে */}
+                              <p className="text-sm font-bold mt-1 tracking-widest text-slate-600">DAILY SETTLEMENT LEDGER ({selectedCountry.toUpperCase()})</p>
                           </div>
 
                           <div className="flex justify-between items-end mb-8 text-slate-800">

@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/work-management/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -9,37 +10,31 @@ import {
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
-const KSA_STATUS_OPTIONS =["In Room", "In Work", "Kafela Done"];
-const MANAGER_OPTIONS =["SHAWON", "SUBHAN", "RABBIR AHMED", "SANY"];
+const STATUS_OPTIONS = ["In Room", "In Work", "Kafela Done"]; // Changed from KSA_STATUS to generic
+const MANAGER_OPTIONS = ["SHAWON", "SUBHAN", "RABBIR AHMED", "SANY"];
 
 export default function WorkManagementPage() {
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   
   const [deliveredPassports, setDeliveredPassports] = useState<any[]>([]);
   const [costsData, setCostsData] = useState<any>({});
-  const[searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
-  const[submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // Cost Form States
-  const[jobCost, setJobCost] = useState<number | string>(""); 
+  const [jobCost, setJobCost] = useState<number | string>(""); 
   const [otherCost, setOtherCost] = useState<number | string>(""); 
 
-  useEffect(() => {
-    const session = localStorage.getItem("currentUser");
-    if (!session) {
-      window.location.href = "/management/login";
-      return;
-    }
-    setCurrentUser(JSON.parse(session));
-    fetchData();
-  },[]);
-
+  // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -47,6 +42,7 @@ export default function WorkManagementPage() {
             .select('id, name, passport_no, staff, category, amount, due, ksa_status, ksa_status_note, show_in_work_mgt, iqama_no')
             .eq('status', 'Delivered')
             .eq('show_in_work_mgt', true) // Soft hide logic
+            .eq('country', selectedCountry) // 🚀 Magic Filter!
             .order('id', { ascending: false });
 
         if (error) throw error;
@@ -64,12 +60,25 @@ export default function WorkManagementPage() {
                 if (costs) costs.forEach(c => { costMap[c.passport_id] = c; });
                 setCostsData(costMap);
             }
+        } else {
+            setDeliveredPassports([]);
+            setCostsData({});
         }
     } catch (error) {
         console.error("Fetch Error:", error);
     }
     setLoading(false);
-  },[]);
+  }, [selectedCountry]); // 🚀 ৪. Dependency-তে selectedCountry যুক্ত করা হলো
+
+  useEffect(() => {
+    const session = localStorage.getItem("currentUser");
+    if (!session) {
+      window.location.href = "/management/login";
+      return;
+    }
+    setCurrentUser(JSON.parse(session));
+    fetchData();
+  }, [fetchData]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
 
   // 🎯 Quick Inline Update (For Select & Iqama Input)
   const handleQuickUpdate = async (id: number, field: string, value: string) => {
@@ -159,7 +168,8 @@ export default function WorkManagementPage() {
               other_costs: newOtherCost, 
               total_cost: totalCost, 
               gross_profit: grossProfit, 
-              updated_by: currentUser?.name || "Admin" 
+              updated_by: currentUser?.name || "Admin",
+              country: selectedCountry // 🚀 5. কস্ট সেভ করার সময় দেশ যুক্ত করা হলো
           };
           
           delete costPayload.id; 
@@ -188,8 +198,6 @@ export default function WorkManagementPage() {
       (p.iqama_no && p.iqama_no.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  // 🚀 NEW: Sorting Logic (In Room -> In Work -> Kafela Done)
-  // এর ফলে স্ট্যাটাস আপডেট করলেই সেটা অটোমেটিক লিস্টের নিচে চলে যাবে
   const getStatusWeight = (status: string) => {
       if (status === "Kafela Done") return 3;
       if (status === "In Work") return 2;
@@ -213,10 +221,10 @@ export default function WorkManagementPage() {
       <div className="bg-white/80 backdrop-blur-xl shadow-sm border-b sticky top-0 z-20 px-4 py-5 mb-6">
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto">
             <div>
-                <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-1">KSA Operations</p>
+                <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-1">HQ Operations</p>
                 <h1 className="text-2xl font-black text-gray-800 flex items-center gap-2">
                     <div className="bg-indigo-100 p-2 rounded-xl text-indigo-600"><Briefcase size={20}/></div>
-                    Work Management
+                    Work Management <span className="text-indigo-600 text-xl">({selectedCountry})</span>
                 </h1>
             </div>
             <div className="w-full md:w-80 relative group">
@@ -242,7 +250,7 @@ export default function WorkManagementPage() {
             <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
                 <div className="bg-gray-50 p-6 rounded-full mb-4"><Briefcase size={40} className="text-gray-300"/></div>
                 <h3 className="text-lg font-black text-gray-700">No active work data found</h3>
-                <p className="text-sm text-gray-400 font-medium mt-1 text-center">Deliver passports to see them in this workspace.</p>
+                <p className="text-sm text-gray-400 font-medium mt-1 text-center">Deliver passports in {selectedCountry} to see them in this workspace.</p>
             </div>
         ) : (
             <>
@@ -263,9 +271,8 @@ export default function WorkManagementPage() {
                                 const costData = costsData[item.id] || {};
                                 const c1 = costData.job_arrangement_cost || 0;
                                 const c2 = costData.other_costs || 0;
-                                const status = item.ksa_status || "In Room";
+                                const status = item.ksa_status || "In Room"; // Keeping 'ksa_status' logic but generalizing UI
 
-                                // 🚀 NEW: Deep Green styles applied for 'Kafela Done'
                                 const rowClass = status === "In Work" ? "bg-blue-50/40 hover:bg-blue-50/80" : 
                                                  status === "Kafela Done" ? "bg-green-50/60 hover:bg-green-100 opacity-95" : 
                                                  "bg-white hover:bg-indigo-50/30";
@@ -317,7 +324,7 @@ export default function WorkManagementPage() {
                                                         onChange={(e) => handleQuickUpdate(item.id, 'ksa_status', e.target.value)}
                                                         className={`w-full appearance-none font-bold text-xs pl-7 pr-8 py-2 rounded-lg border outline-none focus:ring-2 cursor-pointer shadow-sm transition-colors ${selectClass}`}
                                                     >
-                                                        {KSA_STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800 font-semibold">{opt}</option>)}
+                                                        {STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800 font-semibold">{opt}</option>)}
                                                     </select>
                                                     <ChevronDown size={14} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${iconColor}`}/>
                                                 </div>
@@ -427,14 +434,14 @@ export default function WorkManagementPage() {
 
                             <div className="grid grid-cols-2 gap-3 mb-4">
                                 <div>
-                                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">KSA Status</p>
+                                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Status</p>
                                     <div className="relative">
                                         <select 
                                             value={status} 
                                             onChange={(e) => handleQuickUpdate(item.id, 'ksa_status', e.target.value)}
                                             className={`w-full appearance-none font-bold text-xs pl-3 pr-8 py-2.5 rounded-xl border outline-none transition-colors shadow-sm ${selectClass}`}
                                         >
-                                            {KSA_STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800 font-semibold">{opt}</option>)}
+                                            {STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800 font-semibold">{opt}</option>)}
                                         </select>
                                         <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${iconColor}`}/>
                                     </div>
@@ -481,7 +488,7 @@ export default function WorkManagementPage() {
                               <Wallet size={18}/> Work Costs Setup
                           </h3>
                           <p className="text-[10px] text-indigo-200 font-bold mt-1 uppercase tracking-wider">
-                              {selectedCandidate.name}
+                              {selectedCandidate.name} ({selectedCountry})
                           </p>
                       </div>
                       <button onClick={() => setIsModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full transition"><X size={18}/></button>

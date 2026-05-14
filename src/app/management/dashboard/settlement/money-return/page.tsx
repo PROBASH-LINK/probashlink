@@ -1,10 +1,12 @@
+// ফাইল পাথ: src/app/management/dashboard/settlement/money-return/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase"; 
 import { Search, Plus, Save, X, Loader2, UploadCloud, Eye, User, Printer, CheckCircle } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 interface AfterKSAItem {
   id: number;
@@ -25,6 +27,7 @@ const ITEMS_PER_PAGE = 10;
 
 export default function MoneyReturnPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
   
   const getBDTime = () => {
       const now = new Date();
@@ -80,8 +83,12 @@ export default function MoneyReturnPage() {
     { key: "doc_url", label: "Documents", type: "file" },
   ];
 
-  const fetchKPIs = async () => {
-    const { data } = await supabase.from('after_ksa_list').select('money_back, created_at');
+  // 🚀 ৩. শুধু সিলেক্টেড দেশের KPI হিসাব করবে
+  const fetchKPIs = useCallback(async () => {
+    const { data } = await supabase.from('after_ksa_list')
+      .select('money_back, created_at')
+      .eq('country', selectedCountry); // 🚀 ম্যাজিক ফিল্টার
+
     if(data) {
         let tAmount = 0, tPersons = 0, l30Amount = 0, l30Persons = 0;
         const now = getBDTime();
@@ -101,14 +108,18 @@ export default function MoneyReturnPage() {
         });
         setKpiData({ totalAmount: tAmount, totalPersons: tPersons, last30Amount: l30Amount, last30Persons: l30Persons });
     }
-  };
+  }, [selectedCountry]);
 
+  // 🚀 ৪. শুধু সিলেক্টেড দেশের লিস্ট আনবে
   const fetchData = useCallback(async () => {
     setLoading(true);
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    let query = supabase.from('after_ksa_list').select('*', { count: 'estimated' });
+    let query = supabase.from('after_ksa_list')
+      .select('*', { count: 'estimated' })
+      .eq('country', selectedCountry); // 🚀 ম্যাজিক ফিল্টার
+
     if (searchTerm) query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
 
     const { data, count, error } = await query.order('id', { ascending: false }).range(from, to);
@@ -117,7 +128,7 @@ export default function MoneyReturnPage() {
       setTotalCount(count || 0);
     }
     setLoading(false);
-  },[page, searchTerm]);
+  }, [page, searchTerm, selectedCountry]);
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -128,41 +139,62 @@ export default function MoneyReturnPage() {
 
     window.onafterprint = () => setPrintItem(null);
     return () => { window.onafterprint = null; };
-  }, [fetchData, router]);
+  }, [fetchData, fetchKPIs, router, selectedCountry]); // 🚀 দেশ পরিবর্তন হলে রিফ্রেশ হবে
 
   useEffect(() => {
       if(printItem) setTimeout(() => window.print(), 500);
   },[printItem]);
 
+  // 🚀 ৫. শুধু ওই দেশের পাসপোর্ট খুঁজবে
   const handleSearchPassport = async () => {
     if (!importSearch) return;
     setImportLoading(true); setImportResult(null);
-    const { data } = await supabase.from('passport_list').select('id, name, passport_no, staff').ilike('passport_no', `%${importSearch}%`).maybeSingle();
-    if (data) setImportResult(data); else toast.error("Passport not found!");
+    const { data } = await supabase.from('passport_list')
+      .select('id, name, passport_no, staff')
+      .ilike('passport_no', `%${importSearch}%`)
+      .eq('country', selectedCountry) // 🚀 শুধু ওই দেশের পাসপোর্ট
+      .maybeSingle();
+      
+    if (data) setImportResult(data); 
+    else toast.error(`Passport not found in ${selectedCountry}!`);
     setImportLoading(false);
   };
 
+  // 🚀 ৬. ইনসার্ট করার সময় country সেভ হবে
   const handleAddToKsaList = async () => {
     if (!importResult) return;
-    const { data: existing } = await supabase.from('after_ksa_list').select('id').ilike('passport_no', importResult.passport_no).maybeSingle();
+    const { data: existing } = await supabase.from('after_ksa_list')
+      .select('id')
+      .ilike('passport_no', importResult.passport_no)
+      .eq('country', selectedCountry) // 🚀 ফিল্টার
+      .maybeSingle();
+      
     if (existing) return toast.error("Passport is already in the list!");
 
     const { error } = await supabase.from('after_ksa_list').insert({
         passport_id: importResult.id, name: importResult.name, passport_no: importResult.passport_no,
-        staff_name: importResult.staff || 'N/A', issue_by: '', iqama_no: '', work_update: '', work_by: '', money_back: '', doc_url: ''
+        staff_name: importResult.staff || 'N/A', issue_by: '', iqama_no: '', work_update: '', work_by: '', money_back: '', doc_url: '',
+        country: selectedCountry // 🚀 সেভ করার সময় দেশ যুক্ত করা হলো
     });
     if (!error) { setIsAddModalOpen(false); setImportResult(null); fetchData(); fetchKPIs(); toast.success("Added successfully!"); } else toast.error(error.message);
   };
 
+  // 🚀 ৭. ম্যানুয়াল এন্ট্রিতেও country সেভ হবে
   const handleManualAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     setManualLoading(true);
-    const { data: existing } = await supabase.from('after_ksa_list').select('id').ilike('passport_no', manualData.passport_no.trim()).maybeSingle();
+    const { data: existing } = await supabase.from('after_ksa_list')
+      .select('id')
+      .ilike('passport_no', manualData.passport_no.trim())
+      .eq('country', selectedCountry) // 🚀 ফিল্টার
+      .maybeSingle();
+      
     if (existing) { toast.error("Passport is already in the list!"); setManualLoading(false); return; }
 
     const { error } = await supabase.from('after_ksa_list').insert({
         passport_id: null, name: manualData.name.toUpperCase(), passport_no: manualData.passport_no.toUpperCase().trim(),
-        staff_name: currentUser?.name || "Admin", issue_by: '', iqama_no: '', work_update: '', work_by: '', money_back: '', doc_url: ''
+        staff_name: currentUser?.name || "Admin", issue_by: '', iqama_no: '', work_update: '', work_by: '', money_back: '', doc_url: '',
+        country: selectedCountry // 🚀 সেভ করার সময় দেশ যুক্ত করা হলো
     });
     if (!error) { setIsAddModalOpen(false); setManualData({ name: "", passport_no: "" }); fetchData(); fetchKPIs(); toast.success("Added successfully!"); } else toast.error(error.message);
     setManualLoading(false);
@@ -231,7 +263,7 @@ export default function MoneyReturnPage() {
                     kafeel_refund: refundAmt,
                     total_cost: newTotalCost,
                     gross_profit: newGrossProfit,
-                    updated_at: new Date().toISOString() // আপডেট ডেট চেঞ্জ করে দেওয়া হলো যাতে লেটেস্ট মাসে শো করে
+                    updated_at: new Date().toISOString() 
                 }).eq('id', costData.id);
             }
         }
@@ -275,15 +307,15 @@ export default function MoneyReturnPage() {
   if (!currentUser) return null; 
 
   return (
-    // ... (নিচের পুরো HTML/UI অংশটুকু আগের মতোই থাকবে। কোনো পরিবর্তন নেই)
     <div className="w-full flex flex-col min-h-screen bg-[#F8FAFC] pb-20 font-sans text-slate-800">
       <Toaster position="top-center" />
       <div className="print:hidden">
           <div className="bg-white shadow-sm border-b sticky top-0 z-30 px-4 py-4 mb-6">
             <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
               <div>
+                {/* 🚀 ৮. হেডারে দেশ শো করানো হলো */}
                 <h1 className="text-xl md:text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2">
-                    <span className="text-emerald-500 text-2xl">💸</span> Client Refund Tracker
+                    <span className="text-emerald-500 text-2xl">💸</span> Client Refund Tracker <span className="text-blue-600 text-lg">({selectedCountry})</span>
                 </h1>
                 <p className="text-xs text-slate-500 font-bold mt-1 uppercase tracking-widest">Manage Settlements & Money Returns</p>
               </div>
@@ -304,7 +336,7 @@ export default function MoneyReturnPage() {
           <div className="max-w-[1400px] mx-auto w-full px-4 mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 rounded-3xl shadow-lg text-white relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -mr-10 -mt-10"></div>
-                  <p className="font-bold text-emerald-100 uppercase text-xs tracking-widest mb-1">Total Refunded (All Time)</p>
+                  <p className="font-bold text-emerald-100 uppercase text-xs tracking-widest mb-1">Total Refunded ({selectedCountry})</p>
                   <h3 className="text-4xl font-black">{kpiData.totalAmount.toLocaleString()} BDT</h3>
                   <div className="mt-4 bg-black/20 w-max px-4 py-1.5 rounded-full flex items-center gap-2">
                       <User size={14} /> <span className="text-sm font-bold">{kpiData.totalPersons} Clients Processed</span>
@@ -338,7 +370,9 @@ export default function MoneyReturnPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {dataList.map((item, index) => {
+                        {dataList.length === 0 ? (
+                            <tr><td colSpan={8} className="text-center py-10 text-slate-400">No records found for {selectedCountry}.</td></tr>
+                        ) : dataList.map((item, index) => {
                           const amt = parseFloat(item.money_back?.replace(/,/g, '') || "0");
                           const isRefunded = amt > 0;
 
@@ -428,7 +462,9 @@ export default function MoneyReturnPage() {
 
                 {/* MOBILE CARD VIEW */}
                 <div className="md:hidden flex flex-col gap-4 mt-2">
-                    {dataList.map((item) => {
+                    {dataList.length === 0 ? (
+                        <div className="text-center py-10 bg-white rounded-2xl border text-slate-400">No records found for {selectedCountry}.</div>
+                    ) : dataList.map((item) => {
                         const amt = parseFloat(item.money_back?.replace(/,/g, '') || "0");
                         const isRefunded = amt > 0;
 
@@ -570,7 +606,7 @@ export default function MoneyReturnPage() {
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
               <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
                  <div className="px-6 py-5 border-b flex justify-between items-center bg-slate-50">
-                    <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2"><span className="text-emerald-500">💸</span> Add to Return List</h3>
+                    <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2"><span className="text-emerald-500">💸</span> Add to Return List ({selectedCountry})</h3>
                     <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-red-500 transition"><X size={20}/></button>
                  </div>
                  <div className="flex border-b">
@@ -592,7 +628,7 @@ export default function MoneyReturnPage() {
                             <input required type="text" value={manualData.name} onChange={(e) => setManualData({...manualData, name: e.target.value})} placeholder="Client Name" className="w-full border-2 p-3.5 rounded-xl uppercase outline-none focus:border-emerald-500 shadow-sm"/>
                             <input required type="text" value={manualData.passport_no} onChange={(e) => setManualData({...manualData, passport_no: e.target.value.toUpperCase()})} placeholder="Passport Number" className="w-full border-2 p-3.5 rounded-xl uppercase font-mono outline-none focus:border-emerald-500 shadow-sm"/>
                             <button disabled={manualLoading} type="submit" className="w-full bg-slate-800 text-white py-3.5 rounded-xl font-bold uppercase tracking-widest flex justify-center items-center gap-2 hover:bg-black transition shadow-lg mt-2">
-                                {manualLoading ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>} Save Old Client
+                                {manualLoading ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>} Save Manual Entry
                             </button>
                         </form>
                     )}
@@ -626,7 +662,7 @@ export default function MoneyReturnPage() {
               </div>
               <div className="bg-gradient-to-r from-indigo-700 via-blue-600 to-indigo-700 text-white p-10 text-center relative z-10">
                   <h1 className="text-4xl font-black tracking-widest uppercase drop-shadow-md">Al Islah International</h1>
-                  <p className="text-indigo-100 tracking-widest mt-2 font-bold text-sm bg-black/20 inline-block px-4 py-1 rounded-full">OFFICIAL REFUND VOUCHER</p>
+                  <p className="text-indigo-100 tracking-widest mt-2 font-bold text-sm bg-black/20 inline-block px-4 py-1 rounded-full">OFFICIAL REFUND VOUCHER ({selectedCountry})</p>
               </div>
               <div className="p-12 relative z-10 bg-white/90">
                   <div className="flex justify-between items-end border-b-2 border-slate-200 pb-6 mb-8">

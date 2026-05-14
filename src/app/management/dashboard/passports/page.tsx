@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import PassportFormModal from "@/components/PassportFormModal"; 
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 // Notifications & Alerts
 import toast, { Toaster } from "react-hot-toast";
@@ -16,6 +17,7 @@ const ITEMS_PER_PAGE = 10;
 
 export default function PassportListPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
 
   const[passports, setPassports] = useState<any[]>([]);
   const[searchTerm, setSearchTerm] = useState("");
@@ -55,8 +57,10 @@ export default function PassportListPage() {
       return parseInt(uniqueId) >= 1201; 
   };
 
-  const fetchStats = async (user: any) => {
-    let query = supabase.from('passport_list').select('date, status, takamol_status');
+  const fetchStats = useCallback(async (user: any) => {
+    // 🚀 ৩. শুধু সিলেক্ট করা দেশের স্ট্যাটস ক্যালকুলেট করবে
+    let query = supabase.from('passport_list').select('date, status, takamol_status').eq('country', selectedCountry);
+    
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
     
     const { data } = await query;
@@ -95,7 +99,7 @@ export default function PassportListPage() {
             lockedCount: locked
         });
     }
-  };
+  }, [selectedCountry]);
 
   useEffect(() => {
     const loadMetadata = async () => {
@@ -106,23 +110,25 @@ export default function PassportListPage() {
         fetchStats(user);
 
         const[catRes, staffRes, allPassRes] = await Promise.all([
-            supabase.from('work_categories').select('*'),
+            supabase.from('work_categories').select('*').eq('country', selectedCountry), // 🚀 জব ক্যাটাগরি ফিল্টার
             supabase.from('staff_list').select('name'),
-            supabase.from('passport_list').select('id, name, passport_no, staff').order('id', { ascending: false }) 
+            supabase.from('passport_list').select('id, name, passport_no, staff').eq('country', selectedCountry).order('id', { ascending: false }) // 🚀 রেফারেন্স ফিল্টার
         ]);
         setCategoriesList(catRes.data ||[]);
         setStaffList(staffRes.data ||[]);
         setAllPassportsForRef(allPassRes.data ||[]);
     };
     loadMetadata();
-  }, [router]);
+  }, [router, selectedCountry, fetchStats]); // 🚀 দেশ পরিবর্তন হলে রিলোড হবে
 
   const fetchData = useCallback(async () => {
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    let query = supabase.from('passport_list').select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' });
+    // 🚀 ৪. মেইন টেবিলের ডাটা ফিল্টার
+    let query = supabase.from('passport_list').select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' })
+      .eq('country', selectedCountry); 
 
     if (searchTerm) query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     
@@ -135,7 +141,7 @@ export default function PassportListPage() {
     const { data, count } = await query.order('id', { ascending: false }).range(from, to);
     setPassports(data ||[]);
     setTotalCount(count || 0);
-  },[page, searchTerm, selectedStaff]);
+  },[page, searchTerm, selectedStaff, selectedCountry]); // 🚀 ডিপেন্ডেন্সি আপডেট
 
   useEffect(() => {
     const timer = setTimeout(() => fetchData(), 400);
@@ -170,6 +176,7 @@ export default function PassportListPage() {
           .from('after_ksa_list')
           .select('money_back')
           .eq('passport_no', item.passport_no)
+          .eq('country', selectedCountry) // 🚀 দেশের সাথে মিলিয়ে আনবে
           .maybeSingle();
           
         if (refundData && refundData.money_back) {
@@ -218,6 +225,7 @@ export default function PassportListPage() {
           ...costingData,
           total_cost: totalCost,
           gross_profit: grossProfit,
+          country: selectedCountry, // 🚀 Costing ডাটাবেসেও দেশ সেভ হবে
           updated_by: currentUser?.name || "Admin"
       };
 
@@ -252,6 +260,7 @@ export default function PassportListPage() {
         .from('passport_list')
         .select('id, name, amount, due, status')
         .eq('staff', item.staff)
+        .eq('country', selectedCountry) // 🚀 দেশের সাপেক্ষে ব্লকিং
         .in('status',['Visa Issued', 'Delivered'])
         .gt('due', 0)
         .gte('date', dateString);
@@ -297,7 +306,7 @@ export default function PassportListPage() {
 
     const { error } = await supabase.from('passport_list').update({ status: 'Visa Requested' }).eq('id', item.id);
     if (!error) {
-        await logActivity('UPDATE', 'Visa Apply', `${currentUser?.name} requested visa for ${item.name}`);
+        await logActivity('UPDATE', 'Visa Apply', `${currentUser?.name} requested visa for ${item.name} in ${selectedCountry}`);
         toast.success(`✅ Visa Request Sent to Admin for ${item.name}`); 
         fetchData(); 
         fetchStats(currentUser); 
@@ -315,7 +324,7 @@ export default function PassportListPage() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto">
             <div className="w-full md:w-auto text-left">
                 <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Management</p>
-                <h1 className="text-xl font-extrabold text-gray-800">Passport Database</h1>
+                <h1 className="text-xl font-extrabold text-gray-800">Passport Database <span className="text-blue-600">({selectedCountry})</span></h1>
             </div>
             
             <div className="flex flex-col md:flex-row w-full md:w-auto gap-2">
@@ -627,6 +636,7 @@ export default function PassportListPage() {
         categoriesList={categoriesList}
         staffList={staffList}
         allPassportsForRef={allPassportsForRef}
+        selectedCountry={selectedCountry} // 🚀 ৫. Modal-এ দেশ পাঠিয়ে দেওয়া হলো
       />
 
       {/* ==========================================================

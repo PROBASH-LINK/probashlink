@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/interviews/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -5,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { generateListPDF, generateSinglePDF } from "@/utils/pdfGenerator";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 const ITEMS_PER_PAGE = 10;
 
@@ -15,28 +17,35 @@ const getDefaultDate = () => {
 
 export default function InterviewPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
   
-  const[interviews, setInterviews] = useState<any[]>([]);
+  const [interviews, setInterviews] = useState<any[]>([]);
   const [workCategories, setWorkCategories] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const[loading, setLoading] = useState(true);
-  const[searchTerm, setSearchTerm] = useState(""); 
-  const[staffPhoneMap, setStaffPhoneMap] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState(""); 
+  const [staffPhoneMap, setStaffPhoneMap] = useState<Record<string, string>>({});
   
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
 
-  const[isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-  const[formData, setFormData] = useState<any>(null);
+  const [formData, setFormData] = useState<any>(null);
 
-  const[selectedCountry, setSelectedCountry] = useState("Saudi Arabia");
+  // Modal States
+  const [newCountry, setNewCountry] = useState(selectedCountry); // 🚀 ৩. মডালের জন্য দেশ
   const [selectedJob, setSelectedJob] = useState("Food Delivery Car"); 
-  const[availableJobs, setAvailableJobs] = useState<any[]>([]);
-  const[selectedJobRate, setSelectedJobRate] = useState("");
+  const [availableJobs, setAvailableJobs] = useState<any[]>([]);
+  const [selectedJobRate, setSelectedJobRate] = useState("");
   
   const [appointmentDate, setAppointmentDate] = useState(getDefaultDate());
   const fixedTime = "10:00 AM"; 
+
+  // 🚀 দেশ পরিবর্তন হলে মডালের ডিফল্ট দেশও পরিবর্তন হবে
+  useEffect(() => {
+      setNewCountry(selectedCountry);
+  }, [selectedCountry]);
 
   // === ইনস্ট্যান্ট হোয়াটসঅ্যাপ মেসেজ ফাংশন ===
   const sendWhatsAppMessage = async (phone: string, text: string) => {
@@ -79,9 +88,11 @@ export default function InterviewPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
+    // 🚀 ৪. Magic Filter: সিলেক্ট করা দেশের ডাটাই শুধু আনবে
     let query = supabase
       .from('interview_list')
-      .select('id, name, mobile, passport, country, job, appointment_date, appointment_time, staff_ref, result, reminder_24h_sent, reminder_16h_sent', { count: 'exact' });
+      .select('id, name, mobile, passport, country, job, appointment_date, appointment_time, staff_ref, result, reminder_24h_sent, reminder_16h_sent', { count: 'exact' })
+      .eq('country', selectedCountry); 
 
     if (searchTerm) {
         query = query.or(`name.ilike.%${searchTerm}%,passport.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%`);
@@ -103,28 +114,29 @@ export default function InterviewPage() {
     const { data: cData } = await supabase.from('work_categories').select('*');
     if (cData) {
         setWorkCategories(cData);
+        // মডালের জন্য বর্তমান দেশের জবগুলো ফিল্টার করে রাখছি
         const jobs = cData.filter((item: any) => item.country === selectedCountry);
         setAvailableJobs(jobs);
     }
     
     setLoading(false);
-  },[page, searchTerm, selectedCountry]);
+  }, [page, searchTerm, selectedCountry]); // 🚀 ডিপেন্ডেন্সিতে selectedCountry
 
   useEffect(() => { 
     const timer = setTimeout(() => {
         fetchData();
     }, 400);
     return () => clearTimeout(timer);
-  },[fetchData]); 
+  }, [fetchData]); 
 
   useEffect(() => {
     setAppointmentDate(getDefaultDate());
     setSelectedJob("Food Delivery Car");
-  },[]);
+  }, []);
 
   const handleCountryChange = (e: any) => {
     const country = e.target.value; 
-    setSelectedCountry(country);
+    setNewCountry(country);
     const jobs = workCategories.filter(item => item.country === country);
     setAvailableJobs(jobs); 
     const hasFoodDelivery = jobs.some(j => j.trade === "Food Delivery Car");
@@ -158,7 +170,7 @@ export default function InterviewPage() {
 
     const newData = {
       name: form.name.value, mobile: form.mobile.value, passport: passportNo,
-      country: form.country.value, job: form.job.value, staff_ref: staffName,
+      country: newCountry, job: form.job.value, staff_ref: staffName,
       appointment_date: appointmentDate, appointment_time: fixedTime, result: "Pending"
     };
     
@@ -196,6 +208,7 @@ export default function InterviewPage() {
           unique_id: Math.floor(1000 + Math.random() * 9000).toString(),
           name: candidate.name, passport_no: candidate.passport, mobile: candidate.mobile,
           category: candidate.job, staff: candidate.staff_ref,
+          country: candidate.country, // 🚀 পাসপোর্টের দেশ
           date: new Date().toISOString().split('T')[0],
           amount: amount, paid: 0, due: amount, status: "Active" 
       };
@@ -233,8 +246,9 @@ export default function InterviewPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="w-full md:w-auto">
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Dashboard / Interview</p>
-                <h1 className="text-xl md:text-2xl font-bold text-gray-800">
-                    Interview Appointments <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle ml-1">{totalCount}</span>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    Interview Appointments <span className="text-blue-600">({selectedCountry})</span>
+                    <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs align-middle">{totalCount}</span>
                 </h1>
             </div>
             
@@ -268,15 +282,15 @@ export default function InterviewPage() {
                     <button 
                         onClick={() => { 
                             setIsModalOpen(true); 
-                            setSelectedCountry("Saudi Arabia"); 
+                            // 🚀 5. নতুন বুকিংয়ে অটোমেটিক সিলেক্টেড দেশ থাকবে
+                            setNewCountry(selectedCountry); 
                             
-                            const jobs = workCategories.filter((item:any) => item.country === "Saudi Arabia");
+                            const jobs = workCategories.filter((item:any) => item.country === selectedCountry);
                             setAvailableJobs(jobs);
                             
                             const hasFoodDelivery = jobs.some(j => j.trade === "Food Delivery Car");
                             setSelectedJob(hasFoodDelivery ? "Food Delivery Car" : (jobs.length > 0 ? jobs[0].trade : ""));
                             
-                            // 🎯 ডিফল্ট ডেট সেট করা হচ্ছে এখানেও
                             setAppointmentDate(getDefaultDate());
                         }} 
                         className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center justify-center gap-2 text-xs whitespace-nowrap"
@@ -313,7 +327,9 @@ export default function InterviewPage() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                                {interviews.map((item, index) => (
+                                {interviews.length === 0 ? (
+                                    <tr><td colSpan={7} className="text-center py-10 text-gray-400">No interviews found for {selectedCountry}.</td></tr>
+                                ) : interviews.map((item, index) => (
                                     <tr key={item.id} className="hover:bg-blue-50 transition group">
                                         <td className="px-6 py-4 font-bold text-gray-400 text-center">{(page * ITEMS_PER_PAGE) + index + 1}</td>
                                         <td className="px-6 py-4">
@@ -367,7 +383,9 @@ export default function InterviewPage() {
 
                 {/* Mobile Card View */}
                 <div className="md:hidden flex flex-col gap-4 mb-20">
-                    {interviews.map((item) => (
+                    {interviews.length === 0 ? (
+                        <div className="text-center py-10 text-gray-400 bg-white rounded-xl shadow-sm">No interviews found.</div>
+                    ) : interviews.map((item) => (
                         <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
                             <div className={`absolute top-0 left-0 w-1.5 h-full ${item.result === 'PASSED' ? 'bg-green-500' : item.result === 'FAILED' ? 'bg-red-500' : 'bg-yellow-500'}`}></div>
                             <div className="flex justify-between items-start mb-3 pl-2">
@@ -435,7 +453,7 @@ export default function InterviewPage() {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Destination *</label>
-                            <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-gray-200 border p-3.5 rounded-2xl bg-white shadow-sm outline-none appearance-none">
+                            <select required name="country" value={newCountry} onChange={handleCountryChange} className="w-full border-gray-200 border p-3.5 rounded-2xl bg-white shadow-sm outline-none appearance-none">
                                 {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
                             </select>
                         </div>

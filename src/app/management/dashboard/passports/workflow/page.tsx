@@ -5,34 +5,37 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { Search, Loader2, RefreshCw, X, CheckCircle, Clock, AlertCircle, Save, FileText, Calendar } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 const ITEMS_PER_PAGE = 21; 
 
 export default function PassportWorkflowPage() {
-  const[passports, setPassports] = useState<any[]>([]);
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+
+  const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const[isModalOpen, setIsModalOpen] = useState(false);
-  const[searchTerm, setSearchTerm] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
-  const[totalCount, setTotalCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   
   const [editingId, setEditingId] = useState<number | null>(null);
-  const[editingField, setEditingField] = useState<string>("");
-  const[selectedStatus, setSelectedStatus] = useState("");
+  const [editingField, setEditingField] = useState<string>("");
+  const [selectedStatus, setSelectedStatus] = useState("");
   const [currentOptions, setCurrentOptions] = useState<string[]>([]);
   
   // === Ticket Upload States ===
   const [flightDate, setFlightDate] = useState("");
-  const[ticketPdf, setTicketPdf] = useState<File | null>(null);
+  const [ticketPdf, setTicketPdf] = useState<File | null>(null);
   const [uploadingTicket, setUploadingTicket] = useState(false);
 
   // === Permission State ===
   const [canEdit, setCanEdit] = useState(false);
 
-  // 🎯 UPDATE: Medical এর পরে Takamol যুক্ত করা হলো
-  const workflowColumns =[
-    { key: "medical_status", label: "Medical", options:["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
-    { key: "takamol_status", label: "Takamol", options: ["PROCESSING", "FAILED", "PASSED"] }, // 🎯 NEW TAB
+  // 🎯 Workflow Columns
+  const workflowColumns = [
+    { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
+    { key: "takamol_status", label: "Takamol", options: ["PROCESSING", "FAILED", "PASSED"] }, 
     { key: "mofa_status", label: "Mofa", options: ["DONE"] },
     { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
     { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
@@ -56,18 +59,18 @@ export default function PassportWorkflowPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // 🎯 UPDATE: Select list এ takamol_status যোগ করা হলো
+    // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' });
+      .select('id, name, passport_no, staff, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' })
+      .eq('country', selectedCountry); // 🚀 Magic here!
 
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     } else {
-      // 🎯 UPDATE: Takamol পেন্ডিং বা আনকমপ্লিট ফিল্টার যোগ করা হলো
-      const pendingConditions =[
+      const pendingConditions = [
         "medical_status.is.null", "medical_status.neq.FIT",
-        "takamol_status.is.null", "takamol_status.neq.PASSED", // 🎯 NEW condition
+        "takamol_status.is.null", "takamol_status.neq.PASSED",
         "mofa_status.is.null", "mofa_status.neq.DONE",
         "tasheer_status.is.null", "tasheer_status.neq.DONE",
         "police_status.is.null", "police_status.neq.YES",
@@ -88,22 +91,21 @@ export default function PassportWorkflowPage() {
       .range(from, to);
 
     if (!error) {
-      setPassports(data ||[]);
+      setPassports(data || []);
       setTotalCount(count || 0);
     }
     setLoading(false);
-  },[page, searchTerm]);
+  }, [page, searchTerm, selectedCountry]); // 🚀 ৪. Dependency-তে selectedCountry যুক্ত করা হলো
 
   useEffect(() => {
     const timer = setTimeout(() => fetchWorkflows(), 400);
     return () => clearTimeout(timer);
-  },[page, searchTerm, fetchWorkflows]);
+  }, [page, searchTerm, fetchWorkflows, selectedCountry]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
 
   const getStatusStyles = (status: string) => {
     if (!status || status === "Pending") return { bg: "bg-gray-100", border: "border-gray-200", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
     const s = status.toUpperCase();
     
-    // 🎯 UPDATE: "PASSED" অ্যাড করা হলো গ্রিন স্টাইলের জন্য
     if (["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
         return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
     }
@@ -126,7 +128,7 @@ export default function PassportWorkflowPage() {
         setTicketPdf(null);
     } else {
         const columnData = workflowColumns.find(col => col.key === field);
-        setCurrentOptions(columnData ? columnData.options :[]);
+        setCurrentOptions(columnData ? columnData.options : []);
     }
     
     setIsModalOpen(true);
@@ -138,7 +140,7 @@ export default function PassportWorkflowPage() {
   const handleSaveStatus = async () => {
     if (editingId !== null && editingField) {
       const updatedPassports = passports.map(p => 
-        p.id === editingId ? { ...p,[editingField]: selectedStatus } : p
+        p.id === editingId ? { ...p, [editingField]: selectedStatus } : p
       );
       setPassports(updatedPassports);
       setIsModalOpen(false);
@@ -250,7 +252,8 @@ export default function PassportWorkflowPage() {
             <p className="text-blue-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
                 <RefreshCw size={12}/> Workflow Tracker
             </p>
-            <h1 className="text-2xl md:text-3xl font-black text-black tracking-tight">Passport Processing</h1>
+            {/* 🚀 ৫. হেডারে সিলেক্টেড দেশ শো করা হলো */}
+            <h1 className="text-2xl md:text-3xl font-black text-black tracking-tight">Passport Processing <span className="text-blue-600 text-xl">({selectedCountry})</span></h1>
           </div>
           <div className="w-full md:w-auto relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
@@ -276,12 +279,12 @@ export default function PassportWorkflowPage() {
           <>
             {passports.length === 0 ? (
                 <div className="text-center py-20 bg-white rounded-3xl border border-gray-200 shadow-sm">
-                    <p className="text-gray-400 font-black tracking-widest uppercase">No active passports found.</p>
+                    <p className="text-gray-400 font-black tracking-widest uppercase">No active passports found for {selectedCountry}.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {passports.map((item) => {
-                      const completedCount = workflowColumns.filter(c =>["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(item[c.key]?.toUpperCase())).length;
+                      const completedCount = workflowColumns.filter(c => ["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(item[c.key]?.toUpperCase())).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
 
@@ -421,8 +424,8 @@ export default function PassportWorkflowPage() {
                   </button>
                   
                   {currentOptions.map((opt, i) => {
-                      const isPositive =["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
-                      const isWarning =["IN-PROGRESS", "PROCESSING", "UNDER REVIEW"].includes(opt);
+                      const isPositive = ["FIT", "PASSED", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
+                      const isWarning = ["IN-PROGRESS", "PROCESSING", "UNDER REVIEW"].includes(opt);
                       
                       const activeClass = isPositive 
                           ? 'bg-green-600 text-white border-green-700 shadow-md' 

@@ -145,10 +145,12 @@ export default function RemotePassportsPage() {
 
         // 📲 🚀 WhatsApp to Team Leader
         try {
-            const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').ilike('full_name', staffName).maybeSingle();
+            // 🚀 রিমোট স্টাফের whatsapp_number ফেচ করা হচ্ছে
+            const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader, whatsapp_number').ilike('full_name', staffName).maybeSingle();
             
             if (remoteStaffData && remoteStaffData.team_leader) {
                 let tlPhone = null;
+                let remoteStaffPhone = remoteStaffData.whatsapp_number || "Not Found";
 
                 // ১. Username অনুযায়ী খুঁজুন
                 const { data: byUsername } = await supabase.from('staff_list').select('phone').ilike('username', remoteStaffData.team_leader).maybeSingle();
@@ -165,8 +167,8 @@ export default function RemotePassportsPage() {
                     if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
                     const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
 
-                    // 🚀 মেসেজ আপডেট করা হয়েছে ("আপনার টিমের রিমোট স্টাফ")
-                    const msg = `📅 *নতুন শিডিউল এন্ট্রি!*\n\nআপনার টিমের রিমোট স্টাফ (*${staffName}*) নতুন একজন ক্যান্ডিডেটের শিডিউল তৈরি করেছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${newData.name}\nপাসপোর্ট: ${newData.passport}\nমোবাইল: ${newData.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${newData.job}\nদেশ: ${newData.country}\n\n🗓️ *অফিসে আসার তারিখ:* ${newData.appointment_date}\n\nদয়া করে ফলোআপ করুন।\n- *AL ISLAH INT. RL-1628*`;
+                    // 🚀 মেসেজ আপডেট: রিমোট স্টাফের নাম এবং নাম্বার একসাথে
+                    const msg = `📅 *নতুন শিডিউল এন্ট্রি!*\n\nআপনার টিমের রিমোট স্টাফ (*${staffName}*, 📞 ${remoteStaffPhone}) নতুন একজন ক্যান্ডিডেটের শিডিউল তৈরি করেছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${newData.name}\nপাসপোর্ট: ${newData.passport}\nমোবাইল: ${newData.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${newData.job}\nদেশ: ${newData.country}\n\n🗓️ *অফিসে আসার তারিখ:* ${newData.appointment_date}\n\nদয়া করে ফলোআপ করুন।\n- *AL ISLAH INT. RL-1628*`;
 
                     const instanceId = 'instance165608';
                     const token = 'u5vg1nipbiuzwz34';
@@ -238,10 +240,12 @@ export default function RemotePassportsPage() {
           toast.success("✅ Sent to HQ successfully!");
 
           try {
-              const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader').ilike('full_name', customer.staff_ref).maybeSingle();
+              // 🚀 রিমোট স্টাফের whatsapp_number ফেচ করা হচ্ছে
+              const { data: remoteStaffData } = await supabase.from('remote_staff_list').select('team_leader, whatsapp_number').ilike('full_name', customer.staff_ref).maybeSingle();
               
               if (remoteStaffData && remoteStaffData.team_leader) {
                   let tlPhone = null;
+                  let remoteStaffPhone = remoteStaffData.whatsapp_number || "Not Found";
 
                   // ১. Username অনুযায়ী খুঁজুন
                   const { data: byUsername } = await supabase.from('staff_list').select('phone').ilike('username', remoteStaffData.team_leader).maybeSingle();
@@ -258,7 +262,8 @@ export default function RemotePassportsPage() {
                       if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
                       const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
 
-                      const msg = `🚀 *ক্যান্ডিডেট অফিসে পাঠানো হয়েছে!*\n\nআপনার টিমের রিমোট স্টাফ (*${customer.staff_ref}*) নিচের ক্যান্ডিডেটকে হেড অফিসে পাঠিয়েছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${customer.name}\nপাসপোর্ট: ${customer.passport || 'N/A'}\nমোবাইল: ${customer.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${customer.job}\nদেশ: ${customer.country}\n\n🗓️ *অফিসে আসার কথা ছিল:* ${customer.appointment_date || 'N/A'}\n\nদয়া করে ক্যান্ডিডেটকে অফিসে রিসিভ করার ব্যবস্থা করুন।\n- *AL ISLAH INT. RL-1628*`;
+                      // 🚀 মেসেজ আপডেট: রিমোট স্টাফের নাম এবং নাম্বার একসাথে
+                      const msg = `🚀 *ক্যান্ডিডেট অফিসে পাঠানো হয়েছে!*\n\nআপনার টিমের রিমোট স্টাফ (*${customer.staff_ref}*, 📞 ${remoteStaffPhone}) নিচের ক্যান্ডিডেটকে হেড অফিসে পাঠিয়েছেন।\n\n👤 *ক্যান্ডিডেট ইনফো:*\nনাম: ${customer.name}\nপাসপোর্ট: ${customer.passport || 'N/A'}\nমোবাইল: ${customer.mobile}\n\n💼 *কাজের বিবরণ:*\nট্রেড: ${customer.job}\nদেশ: ${customer.country}\n\n🗓️ *অফিসে আসার কথা ছিল:* ${customer.appointment_date || 'N/A'}\n\nদয়া করে ক্যান্ডিডেটকে অফিসে রিসিভ করার ব্যবস্থা করুন।\n- *AL ISLAH INT. RL-1628*`;
 
                       const instanceId = 'instance165608';
                       const token = 'u5vg1nipbiuzwz34';
@@ -606,7 +611,7 @@ export default function RemotePassportsPage() {
                         <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Customer Name <span className="text-red-500">*</span></label>
                         <div className="relative">
                             <User className="absolute left-4 top-4 text-slate-500" size={18}/>
-                            <input required name="name" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black text-slate-900 text-sm uppercase placeholder:text-slate-400 placeholder:font-bold shadow-sm" placeholder="e.g. RAHIM MIA" />
+                            <input required name="name" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black text-black text-sm uppercase placeholder:text-gray-300 placeholder:font-normal shadow-sm" placeholder="e.g. RAHIM MIA" />
                         </div>
                     </div>
                     
@@ -615,14 +620,14 @@ export default function RemotePassportsPage() {
                             <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Mobile No <span className="text-red-500">*</span></label>
                             <div className="relative">
                                 <Phone className="absolute left-4 top-4 text-slate-500" size={18}/>
-                                <input required name="mobile" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black text-slate-900 font-mono text-sm placeholder:text-slate-400 placeholder:font-bold shadow-sm" placeholder="017..." />
+                                <input required name="mobile" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black text-black font-mono text-sm placeholder:text-gray-300 placeholder:font-normal shadow-sm" placeholder="017..." />
                             </div>
                         </div>
                         <div className="space-y-2">
                             <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Passport No <span className="text-red-500">*</span></label>
                             <div className="relative">
                                 <FileText className="absolute left-4 top-4 text-slate-500" size={18}/>
-                                <input required name="passport" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black font-mono text-slate-900 text-sm uppercase placeholder:text-slate-400 placeholder:font-bold shadow-sm" placeholder="A1234567" />
+                                <input required name="passport" className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 bg-white transition font-black font-mono text-black text-sm uppercase placeholder:text-gray-300 placeholder:font-normal shadow-sm" placeholder="A1234567" />
                             </div>
                         </div>
                     </div>
@@ -632,7 +637,7 @@ export default function RemotePassportsPage() {
                             <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Destination <span className="text-red-500">*</span></label>
                             <div className="relative">
                                 <MapPin className="absolute left-4 top-4 text-slate-500" size={18}/>
-                                <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 font-black text-slate-900 outline-none appearance-none cursor-pointer transition text-sm shadow-sm">
+                                <select required name="country" value={selectedCountry} onChange={handleCountryChange} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 font-black text-black outline-none appearance-none cursor-pointer transition text-sm shadow-sm">
                                     {uniqueCountries.map((c:any, i:number) => <option key={i} value={c}>{c}</option>)}
                                 </select>
                             </div>
@@ -641,7 +646,7 @@ export default function RemotePassportsPage() {
                             <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Job Trade <span className="text-red-500">*</span></label>
                             <div className="relative">
                                 <Briefcase className="absolute left-4 top-4 text-slate-500" size={18}/>
-                                <select required name="job" value={selectedJob} onChange={(e) => setSelectedJob(e.target.value)} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 font-black text-slate-900 outline-none appearance-none cursor-pointer transition text-sm shadow-sm">
+                                <select required name="job" value={selectedJob} onChange={(e) => setSelectedJob(e.target.value)} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 font-black text-black outline-none appearance-none cursor-pointer transition text-sm shadow-sm">
                                     {availableJobs.map((j:any, i:number) => <option key={i} value={j.trade}>{j.trade}</option>)}
                                 </select>
                             </div>
@@ -652,7 +657,7 @@ export default function RemotePassportsPage() {
                         <label className="text-[11px] font-black text-slate-800 uppercase tracking-widest ml-1">Expected Arrival Date <span className="text-red-500">*</span></label>
                         <div className="relative">
                             <CalendarClock className="absolute left-4 top-4 text-slate-500" size={18}/>
-                            <input type="date" required value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition font-black text-slate-900 outline-none cursor-pointer text-sm shadow-sm" />
+                            <input type="date" required value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} className="w-full border-2 border-slate-300 pl-12 pr-4 py-3.5 rounded-2xl bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition font-black text-black outline-none cursor-pointer text-sm shadow-sm" />
                         </div>
                     </div>
 

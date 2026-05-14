@@ -1,11 +1,12 @@
 // ফাইল পাথ: src/app/management/dashboard/expenses/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { Loader2, DollarSign, TrendingDown, TrendingUp, Plus, X, Calendar, FileText, Briefcase, CheckCircle2, Wallet } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 // 🎯 Expense Categories Updated
 const EXPENSE_CATEGORIES =[
@@ -14,6 +15,8 @@ const EXPENSE_CATEGORIES =[
 ];
 
 export default function ProfitAndLossDashboard() {
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+  
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   
@@ -50,10 +53,11 @@ export default function ProfitAndLossDashboard() {
         return;
     }
     setCurrentUser(user);
-    fetchDashboardData(currentMonthValue);
+    // 🚀 ইনিশিয়াল লোড
   },[]);
 
-  const fetchDashboardData = async (monthStr: string) => {
+  // 🚀 ৩. Fetch Data Function (with Country Filter)
+  const fetchDashboardData = useCallback(async (monthStr: string, countryFilter: string) => {
     setLoading(true);
     try {
         const startDate = `${monthStr}-01T00:00:00.000Z`;
@@ -67,7 +71,8 @@ export default function ProfitAndLossDashboard() {
             .from('money_receipts')
             .select('amount')
             .gte('date', `${monthStr}-01`)
-            .lte('date', `${monthStr}-31`);
+            .lte('date', `${monthStr}-31`)
+            .eq('country', countryFilter); // 🚀 Filter 1
             
         const calcCash = cashData ? cashData.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0) : 0;
         setTotalCashCollection(calcCash);
@@ -80,6 +85,7 @@ export default function ProfitAndLossDashboard() {
             .select('*')
             .gte('updated_at', startDate)
             .lt('updated_at', endDate)
+            .eq('country', countryFilter) // 🚀 Filter 2
             .order('updated_at', { ascending: false });
 
         let grossProfitSum = 0;
@@ -100,12 +106,10 @@ export default function ProfitAndLossDashboard() {
             }
 
             costsData.forEach(cost => {
-                // 🎯 আসল রিসিভ করা টাকা (Paid) এবং মোট খরচ (Cost)
                 const paidAmount = parseFloat(passportMap[cost.passport_id]?.paid || 0);
                 const totalCost = parseFloat(cost.total_cost || 0);
                 const fileStatus = passportMap[cost.passport_id]?.status || "Active";
                 
-                // 🎯 আসল প্রফিট ক্যালকুলেশন (পেমেন্ট রিসিভ - খরচ)
                 const fileProfit = paidAmount - totalCost;
                 grossProfitSum += fileProfit;
 
@@ -113,7 +117,7 @@ export default function ProfitAndLossDashboard() {
                     ...cost,
                     name: passportMap[cost.passport_id]?.name || "Unknown",
                     passport_no: passportMap[cost.passport_id]?.passport_no || "N/A",
-                    staff: passportMap[cost.passport_id]?.staff || "N/A", // 🚀 স্টাফ যুক্ত করা হলো
+                    staff: passportMap[cost.passport_id]?.staff || "N/A",
                     status: fileStatus,
                     paidAmount: paidAmount,
                     calculatedProfit: fileProfit
@@ -132,6 +136,7 @@ export default function ProfitAndLossDashboard() {
             .select('*')
             .gte('date', `${monthStr}-01`)
             .lte('date', `${monthStr}-31`)
+            .eq('country', countryFilter) // 🚀 Filter 3
             .order('date', { ascending: false });
 
         if (expenseData) {
@@ -147,11 +152,15 @@ export default function ProfitAndLossDashboard() {
         console.error("Error fetching data", error);
     }
     setLoading(false);
-  };
+  }, []);
+
+  // 🚀 ৪. দেশ বা মাস পরিবর্তন হলে ডাটা রিফ্রেশ হবে
+  useEffect(() => {
+      fetchDashboardData(selectedMonth, selectedCountry);
+  }, [selectedCountry, selectedMonth, fetchDashboardData]);
 
   const handleMonthChange = (e: any) => {
       setSelectedMonth(e.target.value);
-      fetchDashboardData(e.target.value);
   };
 
   const handleAddExpense = async (e: React.FormEvent) => {
@@ -163,19 +172,20 @@ export default function ProfitAndLossDashboard() {
           category,
           amount: parseFloat(amount),
           note,
-          added_by: currentUser?.name || "Admin"
+          added_by: currentUser?.name || "Admin",
+          country: selectedCountry // 🚀 ৫. সেভ করার সময় দেশ সেভ হবে
       };
 
       const { error } = await supabase.from('expenses').insert([insertData]);
 
       if (!error) {
-          toast.success("Expense added successfully!");
-          await logActivity('INSERT', 'Expense', `Added new expense: ${category} (${amount} ৳)`);
+          toast.success(`Expense added for ${selectedCountry}!`);
+          await logActivity('INSERT', 'Expense', `Added new expense: ${category} (${amount} ৳) in ${selectedCountry}`);
           
           setIsModalOpen(false);
           setAmount("");
           setNote("");
-          fetchDashboardData(selectedMonth);
+          fetchDashboardData(selectedMonth, selectedCountry);
       } else {
           toast.error("Failed to add expense.");
       }
@@ -188,8 +198,8 @@ export default function ProfitAndLossDashboard() {
       const { error } = await supabase.from('expenses').delete().eq('id', id);
       if (!error) {
           toast.success("Expense deleted successfully!");
-          await logActivity('DELETE', 'Expense', `Deleted expense: ${cat} (${amount} ৳)`);
-          fetchDashboardData(selectedMonth);
+          await logActivity('DELETE', 'Expense', `Deleted expense: ${cat} (${amount} ৳) from ${selectedCountry}`);
+          fetchDashboardData(selectedMonth, selectedCountry);
       }
   };
 
@@ -210,7 +220,8 @@ export default function ProfitAndLossDashboard() {
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Financial Overview</p>
                 <h1 className="text-2xl font-extrabold text-gray-800 flex items-center gap-2">
-                    <Briefcase className="text-blue-600"/> Master P&L Dashboard
+                    {/* 🚀 ৬. হেডারে দেশ শো করানো হলো */}
+                    <Briefcase className="text-blue-600"/> Master P&L Dashboard <span className="text-blue-600 text-lg">({selectedCountry})</span>
                 </h1>
             </div>
             
@@ -297,7 +308,6 @@ export default function ProfitAndLossDashboard() {
                           <thead className="bg-white text-gray-400 font-black border-b border-gray-100 text-[10px] uppercase tracking-widest sticky top-0 z-10">
                               <tr>
                                   <th className="px-4 py-3">Client Details</th>
-                                  {/* 🚀 নতুন কলাম যোগ করা হলো */}
                                   <th className="px-4 py-3">Staff Status</th> 
                                   <th className="px-4 py-3 text-right">Cash In vs Cost</th>
                                   <th className="px-4 py-3 text-right">Running Profit</th>
@@ -312,13 +322,11 @@ export default function ProfitAndLossDashboard() {
                                   
                                   return (
                                   <tr key={index} className="hover:bg-green-50/30 transition duration-150">
-                                      {/* 🚀 ১. Client Details কলাম (নাম এবং নিচে পাসপোর্ট নাম্বার) */}
                                       <td className="px-4 py-3">
                                           <p className="font-black text-gray-800 uppercase text-xs truncate max-w-[130px]">{item.name}</p>
                                           <p className="text-[10px] font-bold text-gray-500 mt-0.5 font-mono">🛂 {item.passport_no}</p>
                                       </td>
 
-                                      {/* 🚀 ২. Staff Status কলাম (স্টাফ নাম এবং নিচে স্ট্যাটাস) */}
                                       <td className="px-4 py-3">
                                           <p className="font-black text-indigo-600 uppercase text-[10px] truncate max-w-[120px]">{item.staff}</p>
                                           <span className={`mt-1 inline-block text-[8px] font-bold px-1.5 py-0.5 rounded uppercase border ${isDelivered ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'}`}>
@@ -327,7 +335,6 @@ export default function ProfitAndLossDashboard() {
                                       </td>
 
                                       <td className="px-4 py-3 text-right">
-                                          {/* 🎯 PAID Amount vs Cost showing here */}
                                           <p className="text-xs font-bold text-blue-600">Paid: {item.paidAmount.toLocaleString()} ৳</p>
                                           <p className="text-[10px] text-red-500 font-bold mt-0.5">Cost: -{parseFloat(item.total_cost).toLocaleString()} ৳</p>
                                       </td>
@@ -392,7 +399,9 @@ export default function ProfitAndLossDashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
                 <div className="bg-slate-900 p-6 flex justify-between items-center text-white">
-                    <h3 className="font-black text-sm uppercase tracking-widest flex items-center gap-2"><TrendingDown size={18} className="text-red-400"/> Record Expense</h3>
+                    <h3 className="font-black text-sm uppercase tracking-widest flex items-center gap-2">
+                        <TrendingDown size={18} className="text-red-400"/> Record Expense <span className="text-blue-400">({selectedCountry})</span>
+                    </h3>
                     <button onClick={() => setIsModalOpen(false)} className="hover:text-red-400 transition"><X size={20}/></button>
                 </div>
                 <form onSubmit={handleAddExpense} className="p-6 md:p-8 space-y-5">

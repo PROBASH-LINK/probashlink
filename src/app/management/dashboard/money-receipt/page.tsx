@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/money-receipt/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -6,20 +7,20 @@ import { supabase } from "@/lib/supabase";
 import PrintReceipt from "./PrintReceipt";
 import NewReceiptModal from "./NewReceiptModal"; 
 import { logActivity } from "@/lib/activityLogger";
-
-// PDF Libraries
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import { useCountry } from "@/context/CountryContext"; 
+import { Eye, Printer, Trash2 } from "lucide-react"; 
 
 const ITEMS_PER_PAGE = 20; 
-const PRIMARY_COLOR_CLASS = "bg-[oklch(0.63_0.19_147.2)]";
-const TEXT_COLOR_MAIN = "text-[oklch(0.63_0.19_147.2)]"; 
+// 🚀 FIXED: Changed oklch to standard HEX color
+const PRIMARY_COLOR_CLASS = "bg-[#059669]";
+const TEXT_COLOR_MAIN = "text-[#059669]"; 
 
 export default function MoneyReceiptPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); 
   
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const[isAuthorized, setIsAuthorized] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [userRole, setUserRole] = useState("");
   
   // States for General Receipts
@@ -29,11 +30,10 @@ export default function MoneyReceiptPage() {
   const [totalCount, setTotalCount] = useState(0);
 
   const [loading, setLoading] = useState(true);
-  const[isLedgerClosed, setIsLedgerClosed] = useState(false);
+  const [isLedgerClosed, setIsLedgerClosed] = useState(false);
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [previewAttachment, setPreviewAttachment] = useState<string | null>(null);
   const [printReceipt, setPrintReceipt] = useState<any>(null);
 
   const [listSearchTerm, setListSearchTerm] = useState(""); 
@@ -51,26 +51,32 @@ export default function MoneyReceiptPage() {
 
     if (user.username === "AC-Minhaj-402" || user.username === "Shahin" || user.role === "Admin") {
         setIsAuthorized(true);
-        fetchPassportSearchList(); 
-        checkLedgerStatus(); 
     } else {
         router.push("/management/dashboard");
     }
   }, [router]);
 
-  const checkLedgerStatus = async () => {
-      const { data } = await supabase.from('daily_settlements').select('status').eq('settlement_date', todayDate).maybeSingle();
+  const checkLedgerStatus = useCallback(async () => {
+      const { data } = await supabase.from('daily_settlements')
+          .select('status')
+          .eq('settlement_date', todayDate)
+          .eq('country', selectedCountry) 
+          .maybeSingle();
+
       if (data && (data.status === 'Pending' || data.status === 'Approved')) {
           setIsLedgerClosed(true);
       } else {
           setIsLedgerClosed(false);
       }
-  };
+  }, [selectedCountry, todayDate]);
 
-  const fetchPassportSearchList = async () => {
-    const { data } = await supabase.from('passport_list').select('id, name, passport_no, unique_id, amount, paid, staff, referred_by, referral_discount_applied, is_free_medical');
+  const fetchPassportSearchList = useCallback(async () => {
+    const { data } = await supabase.from('passport_list')
+        .select('id, name, passport_no, unique_id, amount, paid, staff, referred_by, referral_discount_applied, is_free_medical')
+        .eq('country', selectedCountry); 
+        
     setPassports(data ||[]);
-  };
+  }, [selectedCountry]);
 
   // General Receipts Fetch
   const fetchReceiptData = useCallback(async () => {
@@ -78,7 +84,9 @@ export default function MoneyReceiptPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    let query = supabase.from('money_receipts').select('*', { count: 'exact' });
+    let query = supabase.from('money_receipts')
+        .select('*', { count: 'exact' })
+        .eq('country', selectedCountry); 
 
     if (listSearchTerm) {
         query = query.or(`voucher_no.ilike.%${listSearchTerm}%,passport_name.ilike.%${listSearchTerm}%,passport_no.ilike.%${listSearchTerm}%`);
@@ -91,27 +99,19 @@ export default function MoneyReceiptPage() {
       setTotalCount(count || 0);
     }
     setLoading(false);
-  },[page, listSearchTerm]);
+  }, [page, listSearchTerm, selectedCountry]); 
 
   useEffect(() => {
     if (isAuthorized) {
+        checkLedgerStatus();
+        fetchPassportSearchList(); 
         fetchReceiptData();
     }
-  }, [fetchReceiptData, isAuthorized]);
+  }, [fetchReceiptData, fetchPassportSearchList, checkLedgerStatus, isAuthorized, selectedCountry]); 
 
   const getStaffName = (passportId: number) => {
     const found = passports.find(p => p.id === passportId);
     return found?.staff || "";
-  };
-
-  const handleDownloadAttachment = (attachmentStr: string, voucherNo: string) => {
-    if (!attachmentStr) return;
-    const link = document.createElement("a");
-    link.href = attachmentStr;
-    link.download = `Voucher-${voucherNo}-Attachment`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const handleDeleteReceipt = async (receipt: any) => {
@@ -131,7 +131,7 @@ export default function MoneyReceiptPage() {
     const { error } = await supabase.from('money_receipts').delete().eq('id', receipt.id);
 
     if(!error) {
-        await logActivity('DELETE', 'Money Receipt', `Deleted Receipt ${receipt.voucher_no}`);
+        await logActivity('DELETE', 'Money Receipt', `Deleted Receipt ${receipt.voucher_no} (${selectedCountry})`);
         setPrintReceipt(null);
         fetchReceiptData();
         fetchPassportSearchList();
@@ -151,7 +151,7 @@ export default function MoneyReceiptPage() {
             
             <div className="flex flex-col md:flex-row justify-between items-center gap-4">
                 <div>
-                    <h1 className={`text-xl md:text-2xl font-black tracking-tight ${TEXT_COLOR_MAIN}`}>Accounts Department</h1>
+                    <h1 className={`text-xl md:text-2xl font-black tracking-tight ${TEXT_COLOR_MAIN}`}>Accounts Department <span className="text-slate-800 text-lg">({selectedCountry})</span></h1>
                     <p className="text-[11px] text-slate-500 font-bold uppercase tracking-widest">Al Islah International</p>
                 </div>
                 <div className="flex w-full md:w-auto gap-2">
@@ -185,6 +185,7 @@ export default function MoneyReceiptPage() {
             <div className="text-center py-20 text-slate-400 animate-pulse font-bold uppercase text-xs tracking-widest">Synchronizing Data...</div>
         ) : (
             <div className="space-y-4">
+                {/* Desktop Table View */}
                 <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <table className="w-full text-left">
                         <thead className="bg-slate-50 border-b border-slate-100">
@@ -197,7 +198,9 @@ export default function MoneyReceiptPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
-                            {receipts.map(item => {
+                            {receipts.length === 0 ? (
+                                <tr><td colSpan={5} className="text-center py-10 text-slate-400 font-bold">No receipts found for {selectedCountry}.</td></tr>
+                            ) : receipts.map(item => {
                                 const staffName = getStaffName(item.passport_id);
                                 return (
                                 <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
@@ -211,21 +214,73 @@ export default function MoneyReceiptPage() {
                                     </td>
                                     <td className="px-6 py-4">
                                         <p className="text-xs font-bold text-slate-600">{item.date}</p>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase">{item.method}</p>
+                                        <div className="flex items-center gap-2 mt-0.5">
+                                            <span className="text-[10px] font-black text-slate-400 uppercase">{item.method}</span>
+                                            {item.attachment_url && (
+                                                <a href={item.attachment_url} target="_blank" rel="noopener noreferrer" className="text-[9px] font-black text-blue-600 uppercase flex items-center gap-1 hover:underline bg-blue-50 px-1.5 py-0.5 rounded">
+                                                    <Eye size={12}/> View Slip
+                                                </a>
+                                            )}
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <span className="text-base font-black text-slate-900">{item.amount.toLocaleString()} ৳</span>
                                     </td>
                                     <td className="px-6 py-4 text-center">
-                                        <button onClick={() => setPrintReceipt(item)} className="p-2 hover:bg-slate-100 rounded-full transition-all">🖨️</button>
-                                        {userRole === 'Admin' && (
-                                            <button onClick={() => handleDeleteReceipt(item)} className="p-2 hover:bg-red-50 rounded-full text-red-500 transition-all">🗑️</button>
-                                        )}
+                                        <div className="flex justify-center items-center gap-2">
+                                            <button onClick={() => setPrintReceipt(item)} className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all" title="Print Receipt">
+                                                <Printer size={16}/>
+                                            </button>
+                                            {userRole === 'Admin' && (
+                                                <button onClick={() => handleDeleteReceipt(item)} className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all" title="Delete Receipt">
+                                                    <Trash2 size={16}/>
+                                                </button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             )})}
                         </tbody>
                     </table>
+                </div>
+
+                {/* Mobile View */}
+                <div className="md:hidden space-y-3">
+                    {receipts.length === 0 ? (
+                        <div className="text-center py-10 bg-white rounded-2xl border text-slate-400">No receipts found.</div>
+                    ) : receipts.map(item => {
+                        const staffName = getStaffName(item.passport_id);
+                        return (
+                            <div key={item.id} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                                <div className="flex justify-between items-start mb-2 border-b pb-2">
+                                    <div>
+                                        <p className={`font-mono font-black ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</p>
+                                        <p className="text-xs text-slate-500 font-bold mt-0.5">{item.date}</p>
+                                    </div>
+                                    <span className="text-lg font-black text-slate-900">{item.amount.toLocaleString()} ৳</span>
+                                </div>
+                                <div>
+                                    <p className="font-bold text-slate-800 text-sm uppercase">{item.passport_name}</p>
+                                    <p className="text-xs text-slate-500 font-mono mt-0.5">{item.passport_no}</p>
+                                </div>
+                                <div className="flex justify-between items-center mt-3 pt-3 border-t">
+                                    <div className="flex gap-2">
+                                        <button onClick={() => setPrintReceipt(item)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+                                            <Printer size={14}/> Print
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {item.attachment_url && (
+                                            <a href={item.attachment_url} target="_blank" rel="noopener noreferrer" className="text-[10px] font-black text-blue-600 uppercase flex items-center gap-1 hover:underline">
+                                                <Eye size={12}/> View Slip
+                                            </a>
+                                        )}
+                                        <span className="text-[10px] font-black text-slate-400 uppercase bg-slate-100 px-2 py-0.5 rounded">{item.method}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    })}
                 </div>
 
                 {/* Pagination */}
@@ -240,7 +295,13 @@ export default function MoneyReceiptPage() {
 
       {/* Modals */}
       {isModalOpen && (
-        <NewReceiptModal passports={passports} isLedgerClosed={isLedgerClosed} onClose={() => setIsModalOpen(false)} onSuccess={() => { fetchReceiptData(); fetchPassportSearchList(); }} />
+        <NewReceiptModal 
+            passports={passports} 
+            isLedgerClosed={isLedgerClosed} 
+            onClose={() => setIsModalOpen(false)} 
+            onSuccess={() => { fetchReceiptData(); fetchPassportSearchList(); }} 
+            selectedCountry={selectedCountry} 
+        />
       )}
 
       {printReceipt && <PrintReceipt printReceipt={printReceipt} onClose={() => setPrintReceipt(null)} />}

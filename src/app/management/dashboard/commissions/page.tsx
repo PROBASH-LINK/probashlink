@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/commissions/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -5,30 +6,33 @@ import { supabase } from "@/lib/supabase";
 import { User, DollarSign, Lock, Unlock, TrendingUp, PlusCircle, AlertTriangle, CheckSquare, Calendar, Briefcase } from "lucide-react";
 import { logActivity } from "@/lib/activityLogger";
 import { toast } from "sonner"; 
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 export default function StaffCommissionPage() {
-  const[loading, setLoading] = useState(true);
-  const[currentUser, setCurrentUser] = useState<any>(null);
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+
+  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   
   // Data States
-  const[commissions, setCommissions] = useState<any[]>([]);
+  const [commissions, setCommissions] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
-  const[staffSummary, setStaffSummary] = useState<any[]>([]);
+  const [staffSummary, setStaffSummary] = useState<any[]>([]);
   
   // View Control
-  const[viewMode, setViewMode] = useState<"MY_VIEW" | "ADMIN_VIEW">("MY_VIEW");
-  const[selectedStaffForAdmin, setSelectedStaffForAdmin] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"MY_VIEW" | "ADMIN_VIEW">("MY_VIEW");
+  const [selectedStaffForAdmin, setSelectedStaffForAdmin] = useState<string | null>(null);
 
   // Modal State
-  const[isModalOpen, setIsModalOpen] = useState(false);
-  const[trxType, setTrxType] = useState<"ADVANCE" | "COMMISSION" | "ADJUSTMENT">("ADVANCE");
-  const[trxAmount, setTrxAmount] = useState("");
-  const[trxNote, setTrxNote] = useState("");
-  const[targetStaff, setTargetStaff] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [trxType, setTrxType] = useState<"ADVANCE" | "COMMISSION" | "ADJUSTMENT">("ADVANCE");
+  const [trxAmount, setTrxAmount] = useState("");
+  const [trxNote, setTrxNote] = useState("");
+  const [targetStaff, setTargetStaff] = useState("");
 
   // Payable Commissions State
-  const[payableCommissions, setPayableCommissions] = useState<any[]>([]);
-  const[selectedCommIds, setSelectedCommIds] = useState<number[]>([]);
+  const [payableCommissions, setPayableCommissions] = useState<any[]>([]);
+  const [selectedCommIds, setSelectedCommIds] = useState<number[]>([]);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -42,35 +46,48 @@ export default function StaffCommissionPage() {
         }
         fetchData(user);
     }
-  },[]);
+  }, [selectedCountry]); // 🚀 দেশ পরিবর্তন হলে ডেটা রিফ্রেশ হবে
 
   const fetchData = async (user: any) => {
     setLoading(true);
     
-    // 1. Fetch Commissions (With Category)
+    // 1. Fetch Commissions (With Category) 
+    // 🚀 ৩. country ফিল্টার যুক্ত করা হলো
     let commQuery = supabase.from('staff_commissions')
-        .select('*, passport_list(name, passport_no, category)')
+        .select('*, passport_list!inner(name, passport_no, category, country)')
+        .eq('passport_list.country', selectedCountry) // 🚀 Magic Filter!
         .order('id', {ascending: false});
         
     if (user.role !== 'Admin') {
         commQuery = commQuery.ilike('staff_name', user.name);
     }
     const { data: commData } = await commQuery;
-    setCommissions(commData ||[]);
+    setCommissions(commData || []);
 
     // 2. Fetch Transactions
-    let trxQuery = supabase.from('staff_transactions').select('*').order('date', {ascending: false});
+    // 🚀 Transaction টেবিলেও country ফিল্টার
+    let trxQuery = supabase.from('staff_transactions')
+        .select('*')
+        .eq('country', selectedCountry) // 🚀 Magic Filter!
+        .order('date', {ascending: false});
     if (user.role !== 'Admin') {
         trxQuery = trxQuery.ilike('staff_name', user.name);
     }
     const { data: trxData } = await trxQuery;
-    setTransactions(trxData ||[]);
+    setTransactions(trxData || []);
 
     // 3. Admin Summary Calculation
     if (user.role === 'Admin') {
         const { data: allStaff } = await supabase.from('staff_list').select('name');
-        const { data: allComms } = await supabase.from('staff_commissions').select('*');
-        const { data: allTrxs } = await supabase.from('staff_transactions').select('*');
+        
+        // 🚀 Admin summary র জন্যও ফিল্টার করা ডাটা
+        const { data: allComms } = await supabase.from('staff_commissions')
+            .select('*, passport_list!inner(country)')
+            .eq('passport_list.country', selectedCountry);
+            
+        const { data: allTrxs } = await supabase.from('staff_transactions')
+            .select('*')
+            .eq('country', selectedCountry);
 
         if (allStaff && allComms && allTrxs) {
             const summary = allStaff.map(s => {
@@ -80,7 +97,6 @@ export default function StaffCommissionPage() {
                 const locked = myComms.filter((c:any) => c.status === 'LOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
                 const unlocked = myComms.filter((c:any) => c.status === 'UNLOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
                 
-                // 🎯 Adjustment মাইনাস করে Advance ক্যালকুলেট করা হলো
                 const rawAdvances = myTrxs.filter((t:any) => t.type === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
                 const adjustments = myTrxs.filter((t:any) => t.type === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
                 const advances = rawAdvances - adjustments;
@@ -99,12 +115,13 @@ export default function StaffCommissionPage() {
 
   const fetchPayableCommissions = async (staffName: string) => {
       const { data } = await supabase.from('staff_commissions')
-          .select('*, passport_list(name, passport_no)')
+          .select('*, passport_list!inner(name, passport_no, country)')
           .eq('staff_name', staffName)
           .eq('status', 'UNLOCKED')
-          .eq('is_paid_to_staff', false); 
+          .eq('is_paid_to_staff', false)
+          .eq('passport_list.country', selectedCountry); // 🚀 
       
-      setPayableCommissions(data ||[]);
+      setPayableCommissions(data || []);
       setSelectedCommIds([]);
       setTrxAmount("");
   };
@@ -131,7 +148,6 @@ export default function StaffCommissionPage() {
     let finalNote = trxNote;
     let transactionType = trxType; 
 
-    // 🎯 COMMISSION এবং ADJUSTMENT এর লজিক আলাদা করা হয়েছে
     if (trxType === 'COMMISSION') {
         if (selectedCommIds.length === 0) {
             alert("Please select at least one passport.");
@@ -149,7 +165,6 @@ export default function StaffCommissionPage() {
             .update({ is_paid_to_staff: true })
             .in('id', selectedCommIds);
     } else if (trxType === 'ADJUSTMENT') {
-        // Adjustment এ কোনো পাসপোর্ট সিলেক্ট করতে হবে না
         finalNote = `Adjustment (Deducted from Advance): ${trxNote}`.trim();
     }
     
@@ -157,10 +172,11 @@ export default function StaffCommissionPage() {
         staff_name: targetStaff,
         type: transactionType,
         amount: parseFloat(trxAmount),
-        note: finalNote
+        note: finalNote,
+        country: selectedCountry // 🚀 Transactions টেবিলে country সেভ হবে
     }]);
 
-    await logActivity('FINANCE', transactionType, `Processed ${transactionType} of ${trxAmount}৳ for ${targetStaff}`);
+    await logActivity('FINANCE', transactionType, `Processed ${transactionType} of ${trxAmount}৳ for ${targetStaff} in ${selectedCountry}`);
     
     // ==========================================
     // WHATSAPP NOTIFICATION LOGIC START
@@ -185,7 +201,6 @@ export default function StaffCommissionPage() {
             else if (transactionType === 'COMMISSION') typeBangla = "কমিশন পেমেন্ট (Commission Payout)";
             else if (transactionType === 'ADJUSTMENT') typeBangla = "অ্যাডজাস্টমেন্ট (Adjustment)";
 
-            // 🎯 নতুন ট্রানজেকশনের পর বর্তমান ব্যালেন্স (ডিউ) ক্যালকুলেট করা হচ্ছে
             const staffSummaryData = staffSummary.find(s => s.name === targetStaff);
             let currentNetPayable = staffSummaryData ? staffSummaryData.netPayable : 0;
             let amountVal = parseFloat(trxAmount);
@@ -193,9 +208,8 @@ export default function StaffCommissionPage() {
             let newNetPayable = currentNetPayable;
             if (trxType === 'ADVANCE') newNetPayable -= amountVal;
             else if (trxType === 'COMMISSION') newNetPayable -= amountVal;
-            else if (trxType === 'ADJUSTMENT') newNetPayable += amountVal; // Adjustment করলে ডিউ কমে যায়
+            else if (trxType === 'ADJUSTMENT') newNetPayable += amountVal; 
 
-            // ডিউ টেক্সট ফরম্যাটিং
             let dueText = "";
             if (newNetPayable < 0) {
                 dueText = `স্টাফের ডিউ: ${Math.abs(newNetPayable).toLocaleString()} ৳`;
@@ -205,8 +219,8 @@ export default function StaffCommissionPage() {
                 dueText = `0 ৳`;
             }
 
-            // 🎯 আপনার দেওয়া হুবহু মেসেজ টেমপ্লেট
-            const messageBody = `💳 *অ্যাকাউন্ট আপডেট*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n📊 মোট ডিউ এর পরিমাণ: ${dueText}\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+            // 🚀 মেসেজেও দেশের নাম যুক্ত করা হলো
+            const messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n📊 মোট ডিউ এর পরিমাণ: ${dueText}\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
             await fetch('/api/send-whatsapp', {
                 method: 'POST',
@@ -240,7 +254,6 @@ export default function StaffCommissionPage() {
       const locked = commissions.filter(c => c.status === 'LOCKED').reduce((sum, c) => sum + parseFloat(c.amount), 0);
       const unlocked = commissions.filter(c => c.status === 'UNLOCKED').reduce((sum, c) => sum + parseFloat(c.amount), 0);
       
-      // 🎯 Adjustment মাইনাস করে Advance ক্যালকুলেট
       const rawAdvances = transactions.filter(t => t.type === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount), 0);
       const adjustments = transactions.filter(t => t.type === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount), 0);
       const advances = rawAdvances - adjustments;
@@ -262,7 +275,8 @@ export default function StaffCommissionPage() {
             <p className="text-purple-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
                 <TrendingUp size={12}/> Earnings & Finance
             </p>
-            <h1 className="text-2xl font-black text-black tracking-tight">Commission Dashboard</h1>
+            {/* 🚀 ৪. হেডারে সিলেক্টেড দেশ শো করা হলো */}
+            <h1 className="text-2xl font-black text-black tracking-tight">Commission Dashboard <span className="text-blue-600 text-lg">({selectedCountry})</span></h1>
           </div>
           
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
@@ -309,26 +323,30 @@ export default function StaffCommissionPage() {
                              </tr>
                          </thead>
                          <tbody className="divide-y divide-gray-100 text-sm">
-                             {staffSummary.map((staff, i) => (
-                                 <tr key={i} onClick={() => {setSelectedStaffForAdmin(staff.name); setViewMode("MY_VIEW")}} className="hover:bg-blue-50/50 transition cursor-pointer">
-                                     <td className="px-6 py-4 font-black text-gray-800">{staff.name}</td>
-                                     <td className="px-6 py-4 text-center font-bold text-gray-800">{staff.unlocked.toLocaleString()} ৳</td>
-                                     <td className="px-6 py-4 text-center font-bold text-red-500">-{staff.advances.toLocaleString()} ৳</td>
-                                     <td className="px-6 py-4 text-center">
-                                         <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-2 py-1 rounded inline-flex items-center gap-1">
-                                             <Lock size={10} /> {staff.locked.toLocaleString()} ৳
-                                         </span>
-                                     </td>
-                                     <td className="px-6 py-4 text-center font-black">
-                                         <span className={staff.netPayable >= 0 ? 'text-green-600' : 'text-red-600'}>{staff.netPayable.toLocaleString()} ৳</span>
-                                     </td>
-                                     <td className="px-6 py-4 text-center">
-                                         <span className={`px-3 py-1 rounded-lg text-[10px] uppercase tracking-wider font-black ${staff.netPayable >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                                             {staff.netPayable >= 0 ? 'Payable' : 'Due'}
-                                         </span>
-                                     </td>
-                                 </tr>
-                             ))}
+                             {staffSummary.length === 0 ? (
+                                 <tr><td colSpan={6} className="text-center py-10 text-gray-400">No data available for {selectedCountry}</td></tr>
+                             ) : (
+                                 staffSummary.map((staff, i) => (
+                                     <tr key={i} onClick={() => {setSelectedStaffForAdmin(staff.name); setViewMode("MY_VIEW")}} className="hover:bg-blue-50/50 transition cursor-pointer">
+                                         <td className="px-6 py-4 font-black text-gray-800">{staff.name}</td>
+                                         <td className="px-6 py-4 text-center font-bold text-gray-800">{staff.unlocked.toLocaleString()} ৳</td>
+                                         <td className="px-6 py-4 text-center font-bold text-red-500">-{staff.advances.toLocaleString()} ৳</td>
+                                         <td className="px-6 py-4 text-center">
+                                             <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-2 py-1 rounded inline-flex items-center gap-1">
+                                                 <Lock size={10} /> {staff.locked.toLocaleString()} ৳
+                                             </span>
+                                         </td>
+                                         <td className="px-6 py-4 text-center font-black">
+                                             <span className={staff.netPayable >= 0 ? 'text-green-600' : 'text-red-600'}>{staff.netPayable.toLocaleString()} ৳</span>
+                                         </td>
+                                         <td className="px-6 py-4 text-center">
+                                             <span className={`px-3 py-1 rounded-lg text-[10px] uppercase tracking-wider font-black ${staff.netPayable >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                                                 {staff.netPayable >= 0 ? 'Payable' : 'Due'}
+                                             </span>
+                                         </td>
+                                     </tr>
+                                 ))
+                             )}
                          </tbody>
                      </table>
                  </div>
@@ -428,7 +446,7 @@ export default function StaffCommissionPage() {
                                     </thead>
                                     <tbody className="divide-y divide-gray-100 text-sm">
                                         {commissions.length === 0 ? (
-                                            <tr><td colSpan={4} className="text-center text-gray-400 text-xs py-10">No commissions found.</td></tr>
+                                            <tr><td colSpan={4} className="text-center text-gray-400 text-xs py-10">No commissions found for {selectedCountry}.</td></tr>
                                         ) : (
                                             commissions.map((c, i) => (
                                                 <tr key={i} className="hover:bg-gray-50 transition">
@@ -460,7 +478,7 @@ export default function StaffCommissionPage() {
                         {/* Mobile Card View for Commissions */}
                         <div className="md:hidden space-y-3">
                             {commissions.length === 0 ? (
-                                <div className="text-center text-gray-400 text-xs py-10">No commissions found.</div>
+                                <div className="text-center text-gray-400 text-xs py-10 bg-white rounded-2xl border">No commissions found.</div>
                             ) : (
                                 commissions.map((c, i) => (
                                     <div key={i} className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm relative">
@@ -550,7 +568,7 @@ export default function StaffCommissionPage() {
       {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm">
               <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 animate-in zoom-in max-h-[90vh] overflow-y-auto">
-                  <h3 className="font-black text-lg mb-4">New Transaction</h3>
+                  <h3 className="font-black text-lg mb-4">New Transaction <span className="text-blue-600 text-sm">({selectedCountry})</span></h3>
                   <div className="space-y-4">
                       <div>
                           <label className="text-xs font-bold text-gray-400 uppercase">Select Staff</label>
@@ -590,7 +608,7 @@ export default function StaffCommissionPage() {
                               <label className="text-xs font-bold text-gray-500 uppercase mb-2 block">Select Unpaid Unlocked Passports</label>
                               {targetStaff ? (
                                   payableCommissions.length === 0 ? (
-                                      <p className="text-sm text-red-500 font-bold text-center py-4">No unlocked commissions available.</p>
+                                      <p className="text-sm text-red-500 font-bold text-center py-4">No unlocked commissions available in {selectedCountry}.</p>
                                   ) : (
                                       <div className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-hide">
                                           {payableCommissions.map(comm => (

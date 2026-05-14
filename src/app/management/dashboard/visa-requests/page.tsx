@@ -8,6 +8,7 @@ import { logActivity } from "@/lib/activityLogger";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { Lock, Briefcase } from "lucide-react"; 
+import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 
 const toBnNum = (num: number | string) => {
   const bnDigits =['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -24,6 +25,8 @@ const ITEMS_PER_PAGE = 20;
 
 export default function VisaRequestsPage() {
   const router = useRouter();
+  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+
   const[requests, setRequests] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[loading, setLoading] = useState(true);
@@ -43,7 +46,7 @@ export default function VisaRequestsPage() {
   const[waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
   const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
 
-  // 🚀 SUPER FAST FETCH LOGIC
+  // 🚀 SUPER FAST FETCH LOGIC WITH COUNTRY FILTER
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -52,8 +55,10 @@ export default function VisaRequestsPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
+    // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
     let query = supabase.from('passport_list')
-        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, takamol_status', { count: 'exact' });
+        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, takamol_status', { count: 'exact' })
+        .eq('country', selectedCountry); // 🚀 Magic Filter!
 
     if (activeTab === 'apply') {
         query = query.in('status',['Visa Requested', 'In-Processing']);
@@ -78,7 +83,7 @@ export default function VisaRequestsPage() {
         setTotalCount(count || 0);
     }
     setLoading(false);
-  },[router, activeTab, page, deferredSearchTerm, selectedStaff]);
+  },[router, activeTab, page, deferredSearchTerm, selectedStaff, selectedCountry]); // 🚀 ৪. Dependency আপডেট
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -90,7 +95,7 @@ export default function VisaRequestsPage() {
             if(data) setStaffList(data.map(s => s.name));
         });
     }
-  },[fetchRequests]);
+  },[fetchRequests]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
 
   const handleTabChange = useCallback((tab: 'apply' | 'issued') => {
       setActiveTab(tab);
@@ -114,21 +119,21 @@ export default function VisaRequestsPage() {
     setWaModalConfig({ isOpen: false, item: null });
 
     try {
-        // 🎯 লজিক: শুধুমাত্র Staff List টেবিল থেকে স্টাফের নাম্বার নেওয়া হচ্ছে। কাস্টমারের নাম্বার নেওয়া হচ্ছে না।
         const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
         let staffPhone = staffData?.phone || "";
         if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
 
         if (staffPhone) {
             let message = "";
+            // 🚀 ৫. মেসেজেও দেশের নাম অ্যাড করা হলো
             if (waTemplate === 'payment_warning') {
                 const paidAmount = item._paidAmount;
                 const daysPassed = item._daysPassed;
-                message = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
+                message = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
             } else if (waTemplate === 'visa_expiry_warning') {
-                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(item._daysPassed)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে।\n\n- *AL ISLAH INT. RL-1628*`;
+                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(item._daysPassed)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে।\n\n- *AL ISLAH INT. RL-1628*`;
             } else if (waTemplate === 'visa_ready') {
-                message = `Hello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর *${item.category}* ভিসা স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
+                message = `Hello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর *${item.category}* ভিসা (${selectedCountry}) স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
             }
 
             await fetch('/api/send-whatsapp', {
@@ -156,7 +161,7 @@ export default function VisaRequestsPage() {
     const { error } = await supabase.from('passport_list').update({ status: 'In-Processing' }).eq('id', id);
     if (!error) {
         toast.success(`${name} is now In-Processing!`);
-        await logActivity('UPDATE', 'Visa Process', `${name} is now In-Processing`);
+        await logActivity('UPDATE', 'Visa Process', `${name} is now In-Processing in ${selectedCountry}`);
         fetchRequests();
     }
   };
@@ -174,12 +179,11 @@ export default function VisaRequestsPage() {
     
     if (!error) {
         toast.success(`${item.name}'s Visa Issued Successfully!`);
-        await logActivity('UPDATE', 'Visa Process', `${item.name}'s Visa Issued`);
+        await logActivity('UPDATE', 'Visa Process', `${item.name}'s Visa Issued in ${selectedCountry}`);
         fetchRequests();
     }
   };
 
-  // 🎯 Update: Work Management Sync Notification
   const handleDelivered = async (id: number, name: string) => {
     const result = await Swal.fire({
         title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info',
@@ -189,7 +193,6 @@ export default function VisaRequestsPage() {
     if(result.isConfirmed){
         await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
         
-        // 🚀 Notification explaining that it went to Work Management
         Swal.fire({
             icon: 'success',
             title: 'ডেলিভারি সম্পন্ন!',
@@ -264,7 +267,8 @@ export default function VisaRequestsPage() {
             <div className="flex justify-between items-end flex-wrap gap-4">
                 <div>
                     <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Admin Dashboard</p>
-                    <h1 className="text-xl font-extrabold text-gray-800">Visa Processing Center ✈️</h1>
+                    {/* 🚀 ৬. হেডারে দেশ শো করানো হলো */}
+                    <h1 className="text-xl font-extrabold text-gray-800">Visa Processing Center <span className="text-blue-600 text-lg">({selectedCountry})</span> ✈️</h1>
                 </div>
                 
                 <div className="w-full md:w-auto flex flex-col md:flex-row gap-3">
@@ -305,7 +309,7 @@ export default function VisaRequestsPage() {
         {loading ? <SkeletonLoader /> : (activeTab === 'apply' ? applyList : issuedList).length === 0 ? (
             <div className="text-center mt-20 text-gray-400 font-bold flex flex-col items-center gap-2">
                 <span className="text-4xl opacity-50">{activeTab === 'apply' ? '📥' : '✅'}</span>
-                {searchTerm || selectedStaff || issuedFilter !== "ALL" ? 'কোনো ডাটা পাওয়া যায়নি!' : activeTab === 'apply' ? 'কোনো নতুন ভিসার রিকোয়েস্ট নেই!' : 'এই মুহূর্তে শো করার মতো কোনো ইস্যু করা ভিসা নেই!'}
+                {searchTerm || selectedStaff || issuedFilter !== "ALL" ? `কোনো ডাটা পাওয়া যায়নি (${selectedCountry})!` : activeTab === 'apply' ? `কোনো নতুন ভিসার রিকোয়েস্ট নেই (${selectedCountry})!` : `এই মুহূর্তে শো করার মতো কোনো ইস্যু করা ভিসা নেই (${selectedCountry})!`}
             </div>
         ) : (
             <>
