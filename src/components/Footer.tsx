@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/components/Footer.tsx
 "use client";
 
 import Link from 'next/link';
@@ -15,10 +16,9 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
         {/* === মেইন গ্রিড === */}
-        {/* 🚀 UPDATE: Europe মেনু বাদ দেওয়ায় আবার 6 কলাম করা হলো */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-y-10 gap-x-6 mb-12">
           
-          {/* === ১. ব্র্যান্ডিং ও সোশ্যাল (ডেস্কটপে ১ কলাম) === */}
+          {/* === ১. ব্র্যান্ডিং ও সোশ্যাল === */}
           <div className="col-span-2 md:col-span-1 lg:col-span-1 flex flex-col items-start">
             <Link href="/" className="inline-block mb-6 cursor-pointer hover:opacity-80 transition">
               <Image 
@@ -30,7 +30,7 @@ const Footer = () => {
               />
             </Link>
             
-            {/* 6 Social Media Links */}
+            {/* Social Media Links */}
             <div className="flex flex-wrap gap-2">
                {/* FB Page 1 */}
                <a href="https://facebook.com/alislahint" target="_blank" rel="noopener noreferrer" className="w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition shadow-sm group" title="Facebook Page">
@@ -72,17 +72,18 @@ const Footer = () => {
           <div className="col-span-1">
             <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Asia Pacific</h4>
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
-              <li><Link href="/services/malaysia" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Malaysia</Link></li>
+              <li><Link href="/services/asia/malaysia" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Malaysia</Link></li>
               <li><Link href="/services/laos" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Laos</Link></li>
               <li><Link href="/services/maldives" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Maldives</Link></li>
             </ul>
           </div>
 
+          {/* 🚀 Updated Links */}
           <div className="col-span-1">
             <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Links</h4>
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
-              <li><Link href="/login" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Login</Link></li>
-              <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply</Link></li>
+              <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply KSA</Link></li>
+              <li><Link href="/services/asia/malaysia/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Malaysia</Link></li>
               <li><Link href="/remote/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Now</Link></li>
             </ul>
           </div>
@@ -96,7 +97,7 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* === ৬. Sister Concerns (কার্ড স্টাইল) === */}
+          {/* === ৬. Sister Concerns === */}
           <div className="col-span-2 md:col-span-1 lg:col-span-1">
             <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Sister Concerns</h4>
             <div className="space-y-3">

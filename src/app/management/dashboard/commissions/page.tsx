@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { User, DollarSign, Lock, Unlock, TrendingUp, PlusCircle, CheckSquare, Calendar, Briefcase, X } from "lucide-react"; // 🚀 X আইকন ইম্পোর্ট করা হলো
+import { User, DollarSign, Lock, Unlock, TrendingUp, PlusCircle, CheckSquare, Calendar, Briefcase, X } from "lucide-react"; 
 import { logActivity } from "@/lib/activityLogger";
 import { toast } from "sonner"; 
 import { useCountry } from "@/context/CountryContext"; 
@@ -94,14 +94,9 @@ export default function StaffCommissionPage() {
                 const rawAdvances = myTrxs.filter((t:any) => t.type === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
                 const adjustments = myTrxs.filter((t:any) => t.type === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
                 
-                // 🚀 শুধু অ্যাডভান্স ডিউ ক্যালকুলেট করা হলো
                 const advances = rawAdvances - adjustments;
 
-                const payments = myTrxs.filter((t:any) => t.type === 'PAYMENT' || t.type === 'COMMISSION').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
-                
-                const netPayable = unlocked - payments - adjustments;
-
-                return { name: s.name, locked, unlocked, advances, payments, netPayable };
+                return { name: s.name, locked, advances };
             });
             setStaffSummary(summary);
         }
@@ -199,26 +194,28 @@ export default function StaffCommissionPage() {
 
             const staffSummaryData = staffSummary.find(s => s.name === targetStaff);
             let advanceDue = staffSummaryData ? staffSummaryData.advances : 0;
-            let lockedPotential = staffSummaryData ? staffSummaryData.locked : 0;
             let amountVal = parseFloat(trxAmount);
 
-            // 🚀 ট্রানজেকশনের ধরন অনুযায়ী অ্যাডভান্স ডিউ আপডেট
+            // ট্রানজেকশনের ধরন অনুযায়ী অ্যাডভান্স ডিউ আপডেট
             if (trxType === 'ADVANCE') {
                 advanceDue += amountVal;
             } else if (trxType === 'ADJUSTMENT') {
                 advanceDue -= amountVal;
             }
 
-            const messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n🔒 লকড পটেনশিয়াল: ${lockedPotential.toLocaleString()} ৳\n📉 বর্তমান অ্যাডভান্স ডিউ: ${advanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+            // 🚀 লকড পটেনশিয়াল বাদ দেওয়া হয়েছে
+            const messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n📉 বর্তমান অ্যাডভান্স ডিউ: ${advanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
-            await fetch('/api/send-whatsapp', {
+            // সরাসরি Ultramsg API কল
+            const params = new URLSearchParams();
+            params.append('token', 'u5vg1nipbiuzwz34'); 
+            params.append('to', "+" + cleanPhone);
+            params.append('body', messageBody);
+
+            await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    phone: cleanPhone,
-                    message: messageBody,
-                    target: 'staff'
-                })
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
             });
         }
     } catch (error) {
@@ -242,7 +239,7 @@ export default function StaffCommissionPage() {
       const rawAdvances = transactions.filter(t => t.type === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount), 0);
       const adjustments = transactions.filter(t => t.type === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount), 0);
       
-      // 🚀 শুধু অ্যাডভান্স ডিউ
+      // শুধু অ্যাডভান্স ডিউ
       const advances = rawAdvances - adjustments;
 
       return { locked, advances };
