@@ -8,7 +8,7 @@ import { Loader2, UploadCloud, AlertCircle, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function PassportFormModal({ 
-    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList 
+    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry // 🚀 Added selectedCountry Prop
 }: any) {
   
   const [loading, setLoading] = useState(false);
@@ -18,7 +18,7 @@ export default function PassportFormModal({
 
   const[formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
-    amount: 450000, 
+    amount: 0, // 🚀 Default changed to 0
     date: new Date().toISOString().split('T')[0], status: "Active", age: ""
   });
 
@@ -39,26 +39,41 @@ export default function PassportFormModal({
 
   // 🎯 Calculate Dynamic Amount based on Category and Checkboxes
   useEffect(() => {
-      let finalAmount = 450000;
+      // 🚀 ১. প্রথমে সিলেক্টেড ক্যাটাগরি অনুযায়ী ডাটাবেসের রেট (Rate) বের করা
+      const selectedCategoryData = categoriesList.find((c: any) => c.trade === formData.category);
+      let baseRate = 0;
+      
+      if (selectedCategoryData && selectedCategoryData.rate) {
+          // কমা (,) থাকলে মুছে সংখ্যায় রূপান্তর
+          baseRate = parseFloat(String(selectedCategoryData.rate).replace(/,/g, ''));
+      }
+
+      let finalAmount = baseRate;
       const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
 
-      if (isFreeVisa) {
-          // 🚀 FREE VISA LOGIC (Base 2.5L + Additions)
-          finalAmount = 250000; // Base: Visa + Processing
-          if (freeVisaOptions.includeTicket) finalAmount += 50000;
-          if (freeVisaOptions.includeMedical) finalAmount += 20000;
-          if (freeVisaOptions.includeTakamol) finalAmount += 20000;
-          if (freeVisaOptions.includeOther) finalAmount += 10000;
+      // 🚀 ২. শুধুমাত্র সৌদি আরবের জন্যই (Free Visa বা Package Adjustments) লজিক কাজ করবে
+      if (selectedCountry === "Saudi Arabia") {
+          if (isFreeVisa) {
+              // FREE VISA LOGIC
+              finalAmount = 250000; 
+              if (freeVisaOptions.includeTicket) finalAmount += 50000;
+              if (freeVisaOptions.includeMedical) finalAmount += 20000;
+              if (freeVisaOptions.includeTakamol) finalAmount += 20000;
+              if (freeVisaOptions.includeOther) finalAmount += 10000;
+          } else {
+              // REGULAR PACKAGE LOGIC
+              finalAmount = baseRate || 450000; // যদি ডাটাবেসে রেট না থাকে তবে 4.5L
+              if (options.isMedicalDone) finalAmount -= 10000;
+              if (options.isTakamolDone) finalAmount -= 7000;
+              if (options.isOtherDone) finalAmount -= 1500;
+          }
       } else {
-          // 🚀 REGULAR PACKAGE LOGIC (Base 4.5L - Subtractions)
-          finalAmount = 450000; // Base: Full Package
-          if (options.isMedicalDone) finalAmount -= 10000;
-          if (options.isTakamolDone) finalAmount -= 7000;
-          if (options.isOtherDone) finalAmount -= 1500;
+          // 🚀 ৩. মালয়েশিয়া বা অন্য দেশের জন্য ডাটাবেসের ফিক্সড রেট বসবে
+          finalAmount = baseRate;
       }
       
       setFormData(prev => prev.amount !== finalAmount ? { ...prev, amount: finalAmount } : prev);
-  }, [options, freeVisaOptions, formData.category]);
+  }, [options, freeVisaOptions, formData.category, categoriesList, selectedCountry]);
 
   useEffect(() => {
     if (editData) {
@@ -71,7 +86,7 @@ export default function PassportFormModal({
     } else {
         setFormData({
             name: "", passportNo: "", mobile: "", category: "", staff: "", 
-            amount: 450000, date: new Date().toISOString().split('T')[0], status: "Active", age: ""
+            amount: 0, date: new Date().toISOString().split('T')[0], status: "Active", age: ""
         });
         setOptions({ isMedicalDone: false, isTakamolDone: false, isOtherDone: false });
         setFreeVisaOptions({ includeTicket: false, includeMedical: false, includeTakamol: false, includeOther: false });
@@ -104,8 +119,8 @@ export default function PassportFormModal({
 
     const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
 
-    // 🎯 Mandatory Proof Check for REGULAR package discounts
-    if (!isFreeVisa && (options.isMedicalDone || options.isTakamolDone || options.isOtherDone) && !proofFile && !editData) {
+    // 🎯 Mandatory Proof Check for REGULAR package discounts (Only for Saudi Arabia)
+    if (selectedCountry === "Saudi Arabia" && !isFreeVisa && (options.isMedicalDone || options.isTakamolDone || options.isOtherDone) && !proofFile && !editData) {
         toast.error("Please upload Proof Document since you selected pre-done options!");
         return;
     }
@@ -121,8 +136,9 @@ export default function PassportFormModal({
         due: formData.amount,
         status: editData ? editData.status : "Active", 
         passport_scan: uploadedFile, person_photo: personPhoto,
+        country: selectedCountry, // 🚀 দেশ সেভ হবে
         
-        // 🚀 NEW: ডাটাবেসে চেকবক্সের ডাটা সেভ করার জন্য এই ৩ লাইন যোগ করুন
+        // 🚀 Checkbox Data
         is_medical_done: options.isMedicalDone,
         is_takamol_done: options.isTakamolDone,
         is_other_done: options.isOtherDone
@@ -144,7 +160,8 @@ export default function PassportFormModal({
               passport_id: newPassport.id,
               staff_name: dbData.staff,
               amount: commAmount,
-              status: 'LOCKED'
+              status: 'LOCKED',
+              country: selectedCountry // 🚀 কমিশনেও দেশ সেভ হবে
           }]);
 
           try {
@@ -155,7 +172,7 @@ export default function PassportFormModal({
                   let cleanPhone = staffPhone.replace(/\D/g, ''); 
                   if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
 
-                  const messageBody = `🎉 *নতুন ফাইল এন্ট্রি*\n\nপ্রিয় ${dbData.staff},\nআপনার প্যানেলে একটি নতুন ক্যান্ডিডেটের ফাইল এন্ট্রি করা হয়েছে।\n\n👤 নাম: ${dbData.name}\n🛂 পাসপোর্ট নং: ${dbData.passport_no}\n🗂 ক্যাটাগরি: ${dbData.category || 'N/A'}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+                  const messageBody = `🎉 *নতুন ফাইল এন্ট্রি*\n\nপ্রিয় ${dbData.staff},\nআপনার প্যানেলে একটি নতুন ক্যান্ডিডেটের ফাইল এন্ট্রি করা হয়েছে।\n\n👤 নাম: ${dbData.name}\n🛂 পাসপোর্ট নং: ${dbData.passport_no}\n🗂 ক্যাটাগরি: ${dbData.category || 'N/A'}\n📍 দেশ: ${selectedCountry}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
                   await fetch('/api/send-whatsapp', {
                       method: 'POST',
@@ -165,7 +182,7 @@ export default function PassportFormModal({
               }
           } catch (error) { console.error("WhatsApp notification error:", error); }
       }
-      await logActivity('ADD', 'Passport List', `Added new passport for ${dbData.name}`);
+      await logActivity('ADD', 'Passport List', `Added new passport for ${dbData.name} (${selectedCountry})`);
     }
     
     setLoading(false);
@@ -176,13 +193,12 @@ export default function PassportFormModal({
   if (!isOpen) return null;
 
   const isFreeVisaSelected = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
-  const hasRegularDiscounts = options.isMedicalDone || options.isTakamolDone || options.isOtherDone;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
         <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden my-auto mt-10 mb-10">
             <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
-                <h2 className="font-bold uppercase tracking-widest text-sm">{editData ? "Update Details" : "New Registration"}</h2>
+                <h2 className="font-bold uppercase tracking-widest text-sm">{editData ? "Update Details" : "New Registration"} <span className="text-blue-200">({selectedCountry})</span></h2>
                 <button onClick={onClose} className="text-white hover:opacity-70 transition text-2xl">✕</button>
             </div>
             
@@ -190,7 +206,7 @@ export default function PassportFormModal({
                 <div className="grid grid-cols-1 gap-4">
                     <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Full Name <span className="text-red-500">*</span></label>
-                        <input required name="name" value={formData.name} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm font-bold text-sm" placeholder="Applicant Name" />
+                        <input required name="name" value={formData.name} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm font-bold text-sm uppercase" placeholder="Applicant Name" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
@@ -205,7 +221,7 @@ export default function PassportFormModal({
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Category <span className="text-red-500">*</span></label>
-                            <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700">
+                            <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 uppercase cursor-pointer">
                                 <option value="">Select Job</option>
                                 {categoriesList.map((c:any, i:number) => <option key={i} value={c.trade}>{c.trade}</option>)}
                             </select>
@@ -218,18 +234,17 @@ export default function PassportFormModal({
                     
                     <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Staff Reference <span className="text-red-500">*</span></label>
-                        <select required name="staff" value={formData.staff} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700">
+                        <select required name="staff" value={formData.staff} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 cursor-pointer">
                             <option value="">Select Staff</option>
                             {staffList.map((s:any, i:number) => <option key={i} value={s.name}>{s.name}</option>)}
                         </select>
                     </div>
 
                     {/* ===================================================
-                        🎯 DYNAMIC PACKAGE LOGIC (FREE VISA VS REGULAR)
+                        🎯 DYNAMIC PACKAGE LOGIC (ONLY FOR SAUDI ARABIA)
                         =================================================== */}
-                    {!editData && (
+                    {!editData && selectedCountry === "Saudi Arabia" && (
                         isFreeVisaSelected ? (
-                            // 🚀 FREE VISA CUSTOMIZATION BLOCK
                             <div className="bg-indigo-50 border border-indigo-200 p-5 rounded-2xl shadow-sm mt-2">
                                 <div className="flex items-center gap-2 mb-4 border-b border-indigo-100 pb-3">
                                     <CheckCircle2 size={20} className="text-indigo-600"/>
@@ -274,13 +289,12 @@ export default function PassportFormModal({
                                 </div>
                             </div>
                         ) : (
-                            // 🚀 REGULAR PACKAGE ADJUSTMENTS BLOCK
                             <div className="bg-orange-50 border border-orange-200 p-5 rounded-2xl shadow-sm mt-2">
                                 <div className="flex items-center gap-2 mb-4 border-b border-orange-100 pb-3">
                                     <AlertCircle size={20} className="text-orange-600"/>
                                     <div>
                                         <h3 className="text-xs font-black text-orange-800 uppercase tracking-widest">Package Adjustments</h3>
-                                        <p className="text-[10px] font-bold text-orange-600">Base Price: 4,50,000 ৳ (Full Package)</p>
+                                        <p className="text-[10px] font-bold text-orange-600">Apply discounts if already done</p>
                                     </div>
                                 </div>
                                 
@@ -367,12 +381,12 @@ export default function PassportFormModal({
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4 mt-2">
-                        <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 p-4 rounded-2xl cursor-pointer hover:bg-gray-100 transition group">
+                        <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 p-4 rounded-2xl cursor-pointer hover:bg-gray-100 transition group bg-white">
                             <span className="text-2xl mb-1">{uploadedFile ? "✅" : "📄"}</span>
                             <span className="text-[8px] font-black uppercase text-gray-500">Passport Scan</span>
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'passport')} className="hidden" />
                         </label>
-                        <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 p-4 rounded-2xl cursor-pointer hover:bg-gray-100 transition group">
+                        <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 p-4 rounded-2xl cursor-pointer hover:bg-gray-100 transition group bg-white">
                             <span className="text-2xl mb-1">{personPhoto ? "✅" : "👤"}</span>
                             <span className="text-[8px] font-black uppercase text-gray-500">Applicant Photo</span>
                             <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, 'photo')} className="hidden" />
@@ -380,9 +394,11 @@ export default function PassportFormModal({
                     </div>
                 </div>
 
-                <button disabled={loading} type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4.5 mt-2 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-blue-200 transition-all active:scale-95 disabled:bg-gray-400 disabled:shadow-none flex items-center justify-center gap-2 text-sm">
-                    {loading ? <><Loader2 className="animate-spin" size={18}/> Processing...</> : (editData ? "Update Passport" : "Confirm Registration")}
-                </button>
+                <div className="pt-2">
+                    <button disabled={loading || !formData.category} type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4.5 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-blue-200 transition-all active:scale-95 disabled:bg-gray-400 disabled:shadow-none flex items-center justify-center gap-2 text-sm">
+                        {loading ? <><Loader2 className="animate-spin" size={18}/> Processing...</> : (editData ? "Update Passport" : "Confirm Registration")}
+                    </button>
+                </div>
             </form>
         </div>
     </div>
