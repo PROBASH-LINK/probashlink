@@ -69,11 +69,14 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
     } else {
       toast.success("Status Updated!");
       
-      // 🚀 TAKAMOL "PASSED" WhatsApp Logic
+      // ========================================================
+      // 🚀 TAKAMOL "PASSED" WhatsApp Logic (Updated Token)
+      // ========================================================
       if (editingField === 'takamol_status' && selectedStatus.startsWith('PASSED FOR')) {
           try {
               const { data: mediaData } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
+              // 🎯 যাকে মেসেজ যাবে তার নাম্বার
               const TARGET_PHONE_NUMBER = "01326767701"; 
               let cleanPhone = TARGET_PHONE_NUMBER.replace(/\D/g, '');
               if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
@@ -81,27 +84,50 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
               const profession = selectedStatus.replace("PASSED FOR ", "");
               const msg = `✅ *তাকামুল সম্পন্ন!*\n\nনাম: ${passport.name}\nপাসপোর্ট নং: ${passport.passport_no}\nপেশা: *${profession}*\n\n📌 এই পেশায় তাকামুল কমপ্লিট। দয়া করে এই পেশায় মোফা করে তাসির ফিঙ্গার শিডিউল তুলে দিন।`;
 
+              // 🚀 আপনার দেওয়া নতুন টোকেন
               const instanceId = "instance165313";
-              const token = "u5vg1nipbiuzwz34"; 
+              const token = "j4wmrhbthtv5m0w5"; 
 
+              // 🚀 ছবি পাঠানোর ফাংশন (JSON Format)
               const sendWaImage = async (imageUrl: string, captionText: string) => {
-                  const params = new URLSearchParams();
-                  params.append('token', token); params.append('to', "+" + cleanPhone); params.append('image', imageUrl); params.append('caption', captionText);
-                  await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+                  const payload = {
+                      token: token,
+                      to: "+" + cleanPhone,
+                      image: imageUrl,
+                      caption: captionText
+                  };
+                  const res = await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, { 
+                      method: 'POST', 
+                      headers: { 'Content-Type': 'application/json' }, 
+                      body: JSON.stringify(payload) 
+                  });
+                  const result = await res.json();
+                  if (result.error) throw new Error(result.error);
               };
 
+              // 🚀 টেক্সট পাঠানোর ফাংশন (JSON Format)
               const sendWaText = async (text: string) => {
-                  const params = new URLSearchParams();
-                  params.append('token', token); params.append('to', "+" + cleanPhone); params.append('body', text);
-                  await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+                  const payload = {
+                      token: token,
+                      to: "+" + cleanPhone,
+                      body: text
+                  };
+                  const res = await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, { 
+                      method: 'POST', 
+                      headers: { 'Content-Type': 'application/json' }, 
+                      body: JSON.stringify(payload) 
+                  });
+                  const result = await res.json();
+                  if (result.error) throw new Error(result.error);
               };
 
               const ppScan = mediaData?.passport_scan;
               const pPhoto = mediaData?.person_photo;
 
+              // ডাটাবেসে ছবি থাকলে ছবিসহ পাঠাবে, না থাকলে শুধু টেক্সট পাঠাবে
               if (ppScan && pPhoto) {
-                  await sendWaImage(ppScan, msg); 
-                  await sendWaImage(pPhoto, "Applicant Photo"); 
+                  await sendWaImage(ppScan, msg); // পাসপোর্ট স্ক্যান + মেইন মেসেজ
+                  await sendWaImage(pPhoto, "Applicant Photo"); // ক্যান্ডিডেটের ছবি
               } else if (ppScan) {
                   await sendWaImage(ppScan, msg);
               } else if (pPhoto) {
@@ -109,9 +135,11 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
               } else {
                   await sendWaText(msg + "\n\n(No images found in database)");
               }
-              toast.success("Takamol images sent to MOFA handler!");
-          } catch (waErr) {
+              
+              toast.success("Takamol update & Images sent to WhatsApp!");
+          } catch (waErr: any) {
               console.error("Takamol WA Error:", waErr);
+              toast.error("WhatsApp message failed: " + (waErr.message || "API Error"));
           }
       }
 
@@ -150,8 +178,10 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
 
         if (staffPhone.length >= 13) {
             const message = `🗓️ *তাসির (Tasheer) ফিঙ্গার শিডিউল!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাসির ফিঙ্গারের শিডিউল সফলভাবে বুক করা হয়েছে।\n\n📅 *তারিখ:* ${tasheerDate}\n⏰ *সময়:* ${tasheerTime}\n📄 *শিডিউল কপি:* এই মেসেজের সাথে PDF আকারে যুক্ত করা হয়েছে।\n\n📌 *বিশেষ নির্দেশনা:* আপনার ক্লায়েন্টকে জানিয়ে দিন যেন সঠিক তারিখে এবং নির্দিষ্ট সময়ে *Jamuna Future Park*-এ ফিঙ্গার দিতে উপস্থিত থাকেন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
+            
+            // 🚀 আপনার দেওয়া নতুন টোকেন
             const instanceId = "instance165313";
-            const token = "u5vg1nipbiuzwz34";
+            const token = "j4wmrhbthtv5m0w5";
 
             await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -199,6 +229,8 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
 
         if (staffPhone.length >= 13) {
             const message = `✈️ *ফ্লাইট কনফার্মেশন ও টিকেট ইস্যু!*\n\nহ্যালো *${passport.staff}*,\nআপনার প্যাসেঞ্জার *${passport.name}* (পাসপোর্ট নং: *${passport.passport_no}*)-এর টিকেট সফলভাবে ইস্যু করা হয়েছে।\n\n📅 *ফ্লাইটের তারিখ:* ${flightDate}\n📄 *টিকেটের কপি:* এই মেসেজের সাথে PDF আকারে যুক্ত করা হয়েছে।\n\n*⚠️ বিশেষ সতর্কতা:*\nদয়া করে দ্রুত নিজ দায়িত্বে টিকেটটি প্যাসেঞ্জারকে বুঝিয়ে দিন এবং ফ্লাইট কনফার্ম করুন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
+            
+            // Ticket এর জন্য মেইন কোম্পানির API ব্যবহার হচ্ছে
             const instanceId = "instance165608";
             const token = "u5vg1nipbiuzwz34";
 
@@ -303,7 +335,12 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
                   const isPositive = opt.startsWith("PASSED") || ["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
                   const isWarning = ["IN-PROGRESS", "PROCESSING", "UNDER REVIEW"].includes(opt);
                   
-                  const activeClass = isPositive ? 'bg-green-600 text-white border-green-700 shadow-md' : isWarning ? 'bg-yellow-500 text-white border-yellow-600 shadow-md' : 'bg-red-600 text-white border-red-700 shadow-md';
+                  const activeClass = isPositive 
+                      ? 'bg-green-600 text-white border-green-700 shadow-md' 
+                      : isWarning 
+                          ? 'bg-yellow-500 text-white border-yellow-600 shadow-md'
+                          : 'bg-red-600 text-white border-red-700 shadow-md';
+                      
                   const inactiveClass = 'bg-white text-black border-gray-200 hover:border-black';
 
                   return (
