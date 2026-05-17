@@ -87,10 +87,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
             let cp = pData.mobile.replace(/\D/g, "");
             if (cp.startsWith("01")) cp = "88" + cp;
             
-            // 🚀 স্টাফের নাম্বার 8801... থেকে 01... এ কনভার্ট করা হয়েছে
             const displayPhone = staffPhone?.startsWith("88") ? staffPhone.substring(2) : staffPhone;
-            
-            // 🚀 নতুন SMS মেসেজ ফরম্যাট
             const smsText = `আপনি গামকা মেডিকেলে ফিট হয়েছেন। পরবর্তী ধাপ তাকামুল সার্টিফিকেটের জন্য ${passport.staff} এর সাথে যোগাযোগ করুন।${displayPhone ? ` কলঃ ${displayPhone}` : ""}`;
             
             const smsUrl = `https://bulksmsbd.net/api/smsapi?api_key=HQhy3vfn2LSgTHE8RSSw&type=unicode&number=${cp}&senderid=8809648904790&message=${encodeURIComponent(smsText)}`;
@@ -107,7 +104,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
       setUploading(true);
       try {
           let pdfUrl = null;
-          // 🚀 Update: "PASSED FOR" বাদ দিয়ে শুধু পেশার নাম চেক করা হচ্ছে
           const isTakamolPassed = ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(selectedStatus);
 
           if (isTakamolPassed && takamolPdf) {
@@ -117,9 +113,24 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           await supabase.from('passport_list').update({ takamol_status: selectedStatus }).eq('id', passport.id);
 
           if (isTakamolPassed) {
-              const profession = selectedStatus; // 🚀 Update: এখানে আর ".replace" করার দরকার নেই
+              const profession = selectedStatus; 
               const mofaPhone = "8801326767701"; 
-              const msgMofa = `✅ *তাকামুল সম্পন্ন!*\n\nনাম: ${passport.name}\nপاسপোর্ট নং: ${passport.passport_no}\nপেশা: *${profession}*\n\n📌 এই পেশায় তাকামুল কমপ্লিট। দয়া করে এই পেশায় মোফা করে তাসির ফিঙ্গার শিডিউল তুলে দিন।`;
+
+              const todayDate = new Date().toISOString().split("T")[0];
+              const savedDate = localStorage.getItem("takamol_serial_date");
+              let currentSerial = 1;
+
+              if (savedDate === todayDate) {
+                  currentSerial = parseInt(localStorage.getItem("takamol_serial_count") || "0") + 1;
+              }
+
+              localStorage.setItem("takamol_serial_date", todayDate);
+              localStorage.setItem("takamol_serial_count", currentSerial.toString());
+
+              const toBn = (num: number) => num.toString().replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
+              const serialText = `${toBn(currentSerial)}নং`;
+
+              const msgMofa = `✅ *${serialText} তাকামুল সম্পন্ন হয়েছে!*\n\nনাম: ${passport.name}\nপাসপোর্ট নং: ${passport.passport_no}\nপেশা: *${profession}*\n\n📌 এই পেশায় তাকামুল কমপ্লিট। দয়া করে এই পেশায় মোফা করে তাসির ফিঙ্গার শিডিউল তুলে দিন।`;
               
               const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
@@ -178,10 +189,31 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
     if (!trainingFile && !fingerFile) return toast.error("Upload at least one doc");
     setUploading(true);
     try {
-        if (trainingFile) await uploadPdfToTickets(trainingFile, "Training", passport.passport_no);
-        if (fingerFile) await uploadPdfToTickets(fingerFile, "Finger", passport.passport_no);
+        let trainingUrl = null;
+        let fingerUrl = null;
+
+        if (trainingFile) trainingUrl = await uploadPdfToTickets(trainingFile, "Training", passport.passport_no);
+        if (fingerFile) fingerUrl = await uploadPdfToTickets(fingerFile, "Finger", passport.passport_no);
+        
         await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', passport.id);
-        toast.success("Training Uploaded!");
+
+        // 🚀 Update: Send WhatsApp message to specific number for Training & Finger
+        const targetPhone = "8801813382455";
+        const msgText = `কান্ডিটেট নামঃ ${passport.name} ও পাসপোর্ট নংঃ ${passport.passport_no}\nইনি BMET ট্রেনিং ও ফিঙ্গার কমপ্লিট করেছে। দয়া করে পাসপোর্টটির ম্যানপাওয়ার কমপ্লিট করবেন। ধন্যবাদ।`;
+        
+        await sendWaText(targetPhone, msgText);
+
+        if (trainingUrl) {
+            if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, "Training Card");
+            else await sendWaDocument(targetPhone, trainingUrl, "Training.pdf", "Training Card");
+        }
+
+        if (fingerUrl) {
+            if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, "Fingerprint");
+            else await sendWaDocument(targetPhone, fingerUrl, "Fingerprint.pdf", "Fingerprint");
+        }
+
+        toast.success("Training Uploaded & Sent!");
         onSuccess(passport.id, 'bmet_training_status', 'DONE');
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
@@ -286,7 +318,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           {editingField === 'takamol_status' && (
             <div className="space-y-4">
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
-                {/* 🚀 Update: "PASSED FOR" বাদ দিয়ে নতুন অপশনগুলো চেক করা হয়েছে */}
                 {["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(selectedStatus) && (
                     <UploadField label="Upload Takamol PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
                 )}
