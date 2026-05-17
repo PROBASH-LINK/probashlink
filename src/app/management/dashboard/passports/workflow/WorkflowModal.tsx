@@ -197,20 +197,24 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         
         await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', passport.id);
 
-        // 🚀 Update: Send WhatsApp message to specific number for Training & Finger
         const targetPhone = "8801813382455";
         const msgText = `কান্ডিটেট নামঃ ${passport.name} ও পাসপোর্ট নংঃ ${passport.passport_no}\nইনি BMET ট্রেনিং ও ফিঙ্গার কমপ্লিট করেছে। দয়া করে পাসপোর্টটির ম্যানপাওয়ার কমপ্লিট করবেন। ধন্যবাদ।`;
         
-        await sendWaText(targetPhone, msgText);
+        // 🚀 Update: মেসেজটিকে আলাদা না পাঠিয়ে ফাইলের ক্যাপশন হিসেবে পাঠানো হচ্ছে
+        let isMessageAttached = false;
 
         if (trainingUrl) {
-            if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, "Training Card");
-            else await sendWaDocument(targetPhone, trainingUrl, "Training.pdf", "Training Card");
+            const caption = !isMessageAttached ? msgText : "Training Card";
+            if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, caption);
+            else await sendWaDocument(targetPhone, trainingUrl, "Training.pdf", caption);
+            isMessageAttached = true;
         }
 
         if (fingerUrl) {
-            if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, "Fingerprint");
-            else await sendWaDocument(targetPhone, fingerUrl, "Fingerprint.pdf", "Fingerprint");
+            const caption = !isMessageAttached ? msgText : "Fingerprint";
+            if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, caption);
+            else await sendWaDocument(targetPhone, fingerUrl, "Fingerprint.pdf", caption);
+            isMessageAttached = true;
         }
 
         toast.success("Training Uploaded & Sent!");
