@@ -1,10 +1,13 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowModal.tsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { X, CheckCircle, Save, Calendar, FileText, Clock, Loader2, AlertCircle } from "lucide-react";
+import { X, Save, Loader2, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
+
+// 🚀 ইম্পোর্ট করা হলো নতুন কম্পোনেন্টগুলো
+import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
+import { UploadField, DateField, TimeField, StatusButtons, NoticeBox } from "./WorkflowForms";
 
 interface WorkflowModalProps {
   isOpen: boolean;
@@ -17,570 +20,311 @@ interface WorkflowModalProps {
   workflowColumns: any[];
 }
 
-export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, editingField, currentStatus, selectedCountry, workflowColumns }: WorkflowModalProps) {
-  const initialStatus = currentStatus?.startsWith('SCHEDULED|') ? "" : (currentStatus || "");
-  const [selectedStatus, setSelectedStatus] = useState(initialStatus);
+export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, editingField, currentStatus, workflowColumns }: WorkflowModalProps) {
+  const [selectedStatus, setSelectedStatus] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  // Ticket States
+  // Form States
   const [flightDate, setFlightDate] = useState("");
   const [ticketPdf, setTicketPdf] = useState<File | null>(null);
-
-  // Tasheer States
   const [tasheerDate, setTasheerDate] = useState("");
   const [tasheerTime, setTasheerTime] = useState("");
   const [tasheerPdf, setTasheerPdf] = useState<File | null>(null);
-
-  // Takamol States
   const [takamolPdf, setTakamolPdf] = useState<File | null>(null);
-
-  // Training & Finger States
   const [trainingFile, setTrainingFile] = useState<File | null>(null);
   const [fingerFile, setFingerFile] = useState<File | null>(null);
-
-  // Manpower States
   const [manpowerDate, setManpowerDate] = useState("");
   const [manpowerPdf, setManpowerPdf] = useState<File | null>(null);
-
-  // 🚀 Visa States
   const [visaDate, setVisaDate] = useState("");
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
 
   const columnData = workflowColumns.find(col => col.key === editingField);
   const currentOptions = columnData ? columnData.options : [];
 
-  // 🚀 Auto-fill existing date and time & Reset States
   useEffect(() => {
     if (isOpen) {
-      setFlightDate(""); setTicketPdf(null);
-      setTakamolPdf(null);
-      setManpowerDate(""); setManpowerPdf(null);
-      setTrainingFile(null); setFingerFile(null);
-      setVisaDate(""); setVisaPdf(null); // Reset Visa States
+      setFlightDate(""); setTicketPdf(null); setTakamolPdf(null);
+      setManpowerDate(""); setManpowerPdf(null); setTrainingFile(null); setFingerFile(null);
+      setVisaDate(""); setVisaPdf(null); 
       
-      // 🎯 Tasheer Date Auto-Fill
       if (editingField === 'tasheer_status' && currentStatus?.includes('|')) {
           const dtStr = currentStatus.split('|')[1];
           if (dtStr) {
               const [d, t] = dtStr.split('T');
-              setTasheerDate(d);
-              setTasheerTime(t ? t.substring(0, 5) : "");
+              setTasheerDate(d); setTasheerTime(t ? t.substring(0, 5) : "");
           }
       } else {
           setTasheerDate(""); setTasheerTime("");
       }
       setTasheerPdf(null);
-
       setSelectedStatus(currentStatus?.startsWith('SCHEDULED|') || currentStatus?.startsWith('DONE|') ? "" : (currentStatus || ""));
     }
   }, [isOpen, editingField, currentStatus]);
 
   if (!isOpen || !passport) return null;
 
-  const getStaffPhone = async (staffName: string) => {
-      if (!staffName) return "";
-      const { data } = await supabase.from('staff_list').select('phone').or(`name.eq."${staffName}",username.eq."${staffName}"`).maybeSingle();
-      if (data && data.phone) {
-          let p = data.phone.replace(/\D/g, "");
-          return p.length === 11 && p.startsWith("01") ? "88" + p : p;
-      }
-      return "";
-  };
-
-  const handleDirectStatusUpdate = async (status: string) => {
+  const updateDB = async (status: string) => {
     setUploading(true);
     const { error } = await supabase.from('passport_list').update({ [editingField]: status }).eq('id', passport.id);
-
-    if (error) {
-      toast.error("System Error! Please try again.");
-    } else {
-      toast.success("Status Updated!");
-      onSuccess(passport.id, editingField, status);
-      onClose();
-    }
+    if (!error) { toast.success("Status Updated!"); onSuccess(passport.id, editingField, status); onClose(); }
+    else { toast.error("System Error!"); }
     setUploading(false);
   };
 
-  // ==========================================
-  // 🚀 TAKAMOL UPDATE & WHATSAPP LOGIC
-  // ==========================================
+  const handleSaveMedical = async () => {
+    if (selectedStatus !== "FIT") return toast.error("Please select FIT.");
+    setUploading(true);
+    try {
+        await supabase.from('passport_list').update({ medical_status: 'FIT' }).eq('id', passport.id);
+        const staffPhone = await getStaffPhone(passport.staff);
+        
+        if (staffPhone) {
+            await sendWaText(staffPhone, `✅ *মেডিকেল ফিট (GAMCA)!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর মেডিকেল রিপোর্ট 'FIT' এসেছে।\n\n📌 দয়া করে তাকামুল (Takamol) এর জন্য দ্রুত ব্যবস্থা নিন।`);
+        }
+
+        const { data: pData } = await supabase.from('passport_list').select('mobile').eq('id', passport.id).maybeSingle();
+        if (pData?.mobile) {
+            let cp = pData.mobile.replace(/\D/g, "");
+            if (cp.startsWith("01")) cp = "88" + cp;
+            
+            // 🚀 স্টাফের নাম্বার 8801... থেকে 01... এ কনভার্ট করা হয়েছে
+            const displayPhone = staffPhone?.startsWith("88") ? staffPhone.substring(2) : staffPhone;
+            
+            // 🚀 নতুন SMS মেসেজ ফরম্যাট
+            const smsText = `আপনি গামকা মেডিকেলে ফিট হয়েছেন। পরবর্তী ধাপ তাকামুল সার্টিফিকেটের জন্য ${passport.staff} এর সাথে যোগাযোগ করুন।${displayPhone ? ` কলঃ ${displayPhone}` : ""}`;
+            
+            const smsUrl = `https://bulksmsbd.net/api/smsapi?api_key=HQhy3vfn2LSgTHE8RSSw&type=unicode&number=${cp}&senderid=8809648904790&message=${encodeURIComponent(smsText)}`;
+            fetch(smsUrl).catch(() => {});
+        }
+        toast.success("Medical FIT & SMS Sent!");
+        onSuccess(passport.id, 'medical_status', 'FIT');
+        onClose();
+    } catch (err) { toast.error("Error occurred"); } finally { setUploading(false); }
+  };
+
   const handleSaveTakamol = async () => {
-      if (!selectedStatus) return toast.error("Please select a valid option.");
-      
+      if (!selectedStatus) return toast.error("Please select an option.");
       setUploading(true);
       try {
           let pdfUrl = null;
-          // Upload PDF if exists
-          if (selectedStatus.startsWith('PASSED FOR') && takamolPdf) {
-              const fileExt = takamolPdf.name.split('.').pop();
-              const fileName = `Takamol_${passport.passport_no}_${Date.now()}.${fileExt}`;
-              const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, takamolPdf);
-              if (!uploadError) {
-                  pdfUrl = supabase.storage.from('tickets').getPublicUrl(fileName).data.publicUrl;
-              }
+          // 🚀 Update: "PASSED FOR" বাদ দিয়ে শুধু পেশার নাম চেক করা হচ্ছে
+          const isTakamolPassed = ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(selectedStatus);
+
+          if (isTakamolPassed && takamolPdf) {
+              pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.passport_no);
           }
 
-          const { error } = await supabase.from('passport_list').update({ takamol_status: selectedStatus }).eq('id', passport.id);
-          if (error) throw error;
+          await supabase.from('passport_list').update({ takamol_status: selectedStatus }).eq('id', passport.id);
 
-          if (selectedStatus.startsWith('PASSED FOR')) {
-              const profession = selectedStatus.replace("PASSED FOR ", "");
-              const instanceId = "instance165313";
-              const token = "j4wmrhbthtv5m0w5"; 
-
-              // 1. Send to MOFA Handler
+          if (isTakamolPassed) {
+              const profession = selectedStatus; // 🚀 Update: এখানে আর ".replace" করার দরকার নেই
               const mofaPhone = "8801326767701"; 
-              const { data: mediaData } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
-              const msgMofa = `✅ *তাকামুল সম্পন্ন!*\n\nনাম: ${passport.name}\nপাসপোর্ট নং: ${passport.passport_no}\nপেশা: *${profession}*\n\n📌 এই পেশায় তাকামুল কমপ্লিট। দয়া করে এই পেশায় মোফা করে তাসির ফিঙ্গার শিডিউল তুলে দিন।`;
+              const msgMofa = `✅ *তাকামুল সম্পন্ন!*\n\nনাম: ${passport.name}\nপاسপোর্ট নং: ${passport.passport_no}\nপেশা: *${profession}*\n\n📌 এই পেশায় তাকামুল কমপ্লিট। দয়া করে এই পেশায় মোফা করে তাসির ফিঙ্গার শিডিউল তুলে দিন।`;
               
-              const sendWaImage = async (phone: string, imageUrl: string, captionText: string) => {
-                  const payload = { token, to: "+" + phone, image: imageUrl, caption: captionText };
-                  await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-              };
-              const sendWaText = async (phone: string, text: string) => {
-                  const payload = { token, to: "+" + phone, body: text };
-                  await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-              };
+              const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
-              if (mediaData?.passport_scan && mediaData?.person_photo) {
-                  await sendWaImage(mofaPhone, mediaData.passport_scan, msgMofa); 
-                  await sendWaImage(mofaPhone, mediaData.person_photo, "Applicant Photo"); 
-              } else if (mediaData?.passport_scan) {
-                  await sendWaImage(mofaPhone, mediaData.passport_scan, msgMofa);
-              } else {
-                  await sendWaText(mofaPhone, msgMofa);
-              }
+              if (media?.passport_scan) await sendWaImage(mofaPhone, media.passport_scan, msgMofa);
+              else await sendWaText(mofaPhone, msgMofa);
 
-              // 2. Send to Assigned Staff (If PDF is uploaded)
               if (pdfUrl) {
                   const staffPhone = await getStaffPhone(passport.staff);
-                  if (staffPhone && staffPhone.length >= 13) {
-                      const msgStaff = `✅ *তাকামুল সম্পন্ন!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাকামুল সফলভাবে পাস হয়েছে।\n\n📄 *তাকামুল কপি:* মেসেজের সাথে যুক্ত করা হয়েছে।`;
-                      await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
-                          method: 'POST', headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ token, to: staffPhone, document: pdfUrl, filename: `${passport.name}_Takamol.pdf`, caption: msgStaff })
-                      });
-                  }
+                  if (staffPhone) await sendWaDocument(staffPhone, pdfUrl, "Takamol.pdf", `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* এর তাকামুল পাস হয়েছে।`);
               }
           }
-
-          toast.success("Takamol Status Updated Successfully!");
+          toast.success("Takamol Status Updated!");
           onSuccess(passport.id, 'takamol_status', selectedStatus);
           onClose();
-      } catch (err: any) {
-          toast.error("Error: " + err.message);
-      } finally {
-          setUploading(false);
-      }
+      } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  const handleSaveRegularStatus = async () => {
-      if (!selectedStatus) return toast.error("Please select an option.");
-      setUploading(true);
-      const { error } = await supabase.from('passport_list').update({ [editingField]: selectedStatus }).eq('id', passport.id);
-      if (error) {
-          toast.error("System Error!");
-      } else {
-          toast.success("Status Updated!");
-          onSuccess(passport.id, editingField, selectedStatus);
-          onClose();
-      }
-      setUploading(false);
-  };
-
-  // ==========================================
-  // 🚀 TASHEER ISSUE & AUTO DONE LOGIC
-  // ==========================================
   const handleSaveTasheer = async () => {
-    if (!tasheerDate || !tasheerTime) return toast.error("Please select date and time.");
-    if (!tasheerPdf) return toast.error("Please upload the Tasheer PDF schedule.");
-
+    if (!tasheerDate || !tasheerTime || !tasheerPdf) return toast.error("Missing fields");
     setUploading(true);
     try {
-        const fileExt = tasheerPdf.name.split('.').pop();
-        const fileName = `Tasheer_${passport.passport_no}_${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, tasheerPdf);
-        if (uploadError) throw new Error("Failed to upload Tasheer PDF.");
-
-        const pdfUrl = supabase.storage.from('tickets').getPublicUrl(fileName).data.publicUrl;
+        const pdfUrl = await uploadPdfToTickets(tasheerPdf, "Tasheer", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
-
-        if (staffPhone && staffPhone.length >= 13) {
-            const message = `🗓️ *তাসির (Tasheer) ফিঙ্গার শিডিউল!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাসির ফিঙ্গারের শিডিউল সফলভাবে বুক করা হয়েছে।\n\n📅 *তারিখ:* ${tasheerDate}\n⏰ *সময়:* ${tasheerTime}\n📄 *শিডিউল কপি:* এই মেসেজের সাথে PDF আকারে যুক্ত করা হয়েছে।\n\n📌 *বিশেষ নির্দেশনা:* আপনার ক্লায়েন্টকে জানিয়ে দিন যেন সঠিক তারিখে এবং নির্দিষ্ট সময়ে *Jamuna Future Park*-এ ফিঙ্গার দিতে উপস্থিত থাকেন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
-            const instanceId = "instance165313";
-            const token = "j4wmrhbthtv5m0w5";
-            await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: token, to: staffPhone, document: pdfUrl, filename: `${passport.name}_Tasheer.pdf`, caption: message })
-            });
+        if (staffPhone) {
+            await sendWaDocument(staffPhone, pdfUrl, "Tasheer.pdf", `🗓️ *তাসির ফিঙ্গার শিডিউল!*\n\nতারিখ: ${tasheerDate}\nসময়: ${tasheerTime}\nআপনার ক্লায়েন্টকে Jamuna Future Park এ উপস্থিত থাকতে বলুন।`);
         }
-
-        const scheduledDateTimeStr = `${tasheerDate}T${tasheerTime}:00`;
-        const scheduledTimeObj = new Date(scheduledDateTimeStr);
-        const now = new Date();
-
-        const finalStatus = now >= scheduledTimeObj ? `DONE|${scheduledDateTimeStr}` : `SCHEDULED|${scheduledDateTimeStr}`;
-
-        const { error: dbError } = await supabase.from('passport_list').update({ tasheer_status: finalStatus, mofa_status: finalStatus }).eq('id', passport.id);
-        if (dbError) throw dbError;
-
-        if (now >= scheduledTimeObj) toast.success("Tasheer & Mofa marked as DONE immediately!");
-        else toast.success("Tasheer Scheduled! Will auto-update to DONE.");
         
+        const scheduledTime = new Date(`${tasheerDate}T${tasheerTime}:00`);
+        const finalStatus = new Date() >= scheduledTime ? `DONE|${tasheerDate}T${tasheerTime}:00` : `SCHEDULED|${tasheerDate}T${tasheerTime}:00`;
+
+        await supabase.from('passport_list').update({ tasheer_status: finalStatus, mofa_status: finalStatus }).eq('id', passport.id);
+        toast.success("Tasheer Scheduled!");
         onSuccess(passport.id, 'tasheer_status', finalStatus);
         onSuccess(passport.id, 'mofa_status', finalStatus);
         onClose();
-    } catch (err: any) {
-        toast.error(err.message || "Something went wrong!");
-    } finally {
-        setUploading(false);
-    }
+    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // ==========================================
-  // 🚀 VISA UPLOAD & WHATSAPP LOGIC
-  // ==========================================
   const handleSaveVisa = async () => {
-    if (!visaDate) return toast.error("Please select a Visa issue date.");
-    if (!visaPdf) return toast.error("Please upload the Visa PDF.");
-
+    if (!visaDate || !visaPdf) return toast.error("Missing fields");
     setUploading(true);
     try {
-        const fileExt = visaPdf.name.split('.').pop();
-        const fileName = `Visa_${passport.passport_no}_${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, visaPdf);
-        if (uploadError) throw new Error("Upload Failed");
-
-        const pdfUrl = supabase.storage.from('tickets').getPublicUrl(fileName).data.publicUrl;
+        const pdfUrl = await uploadPdfToTickets(visaPdf, "Visa", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
-
-        if (staffPhone && staffPhone.length >= 13) {
-            const message = `✅ *ভিসা ইস্যু সম্পন্ন!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর ভিসা সফলভাবে ইস্যু করা হয়েছে।\n\n📅 *ভিসা ইস্যুর তারিখ:* ${visaDate}\n📄 *ভিসা কপি:* মেসেজের সাথে যুক্ত করা হয়েছে।\n\n📌 *বিশেষ নির্দেশনা:* দয়া করে আপনার ক্লায়েন্টকে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট কমপ্লিট করতে বলুন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
-            const instanceId = "instance165313";
-            const token = "j4wmrhbthtv5m0w5";
-            await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: token, to: staffPhone, document: pdfUrl, filename: `${passport.name}_Visa.pdf`, caption: message })
-            });
+        if (staffPhone) {
+            await sendWaDocument(staffPhone, pdfUrl, "Visa.pdf", `✅ *ভিসা ইস্যু সম্পন্ন!*\n\nতারিখ: ${visaDate}\nদ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট কমপ্লিট করতে বলুন।`);
         }
-
         await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate }).eq('id', passport.id);
-        toast.success("Visa Issued & Sent via WhatsApp!");
+        toast.success("Visa Issued!");
         onSuccess(passport.id, 'visa_status', 'DONE');
         onClose();
-    } catch (err: any) { toast.error(err.message); } 
-    finally { setUploading(false); }
+    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // ==========================================
-  // 🚀 TICKET ISSUE LOGIC
-  // ==========================================
-  const handleSaveTicket = async () => {
-    if (!flightDate || !ticketPdf) return toast.error("Please provide date and upload PDF.");
-    setUploading(true);
-    try {
-        const fileExt = ticketPdf.name.split('.').pop();
-        const fileName = `Ticket_${passport.passport_no}_${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, ticketPdf);
-        if (uploadError) throw new Error("Upload Failed");
-
-        const pdfUrl = supabase.storage.from('tickets').getPublicUrl(fileName).data.publicUrl;
-        const staffPhone = await getStaffPhone(passport.staff);
-
-        if (staffPhone && staffPhone.length >= 13) {
-            const message = `✈️ *ফ্লাইট কনফার্মেশন ও টিকেট ইস্যু!*\n\nহ্যালো *${passport.staff}*,\nআপনার প্যাসেঞ্জার *${passport.name}* (PP: *${passport.passport_no}*)-এর টিকেট সফলভাবে ইস্যু করা হয়েছে।\n\n📅 *ফ্লাইটের তারিখ:* ${flightDate}\n📄 *টিকেটের কপি:* মেসেজের সাথে যুক্ত করা হয়েছে।\n\n*⚠️ বিশেষ সতর্কতা:* দ্রুত নিজ দায়িত্বে টিকেটটি প্যাসেঞ্জারকে বুঝিয়ে দিন এবং ফ্লাইট কনফার্ম করুন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
-            await fetch(`https://api.ultramsg.com/instance165608/messages/document`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: "u5vg1nipbiuzwz34", to: staffPhone, document: pdfUrl, filename: `${passport.name}_Ticket.pdf`, caption: message })
-            });
-        }
-
-        await supabase.from('passport_list').update({ ticket_status: 'ISSUE' }).eq('id', passport.id);
-        toast.success("Ticket Issued & Sent via WhatsApp!");
-        onSuccess(passport.id, 'ticket_status', 'ISSUE');
-        onClose();
-    } catch (err: any) { toast.error(err.message); } 
-    finally { setUploading(false); }
-  };
-
-  // ==========================================
-  // 🚀 TRAINING & FINGER UPLOAD LOGIC
-  // ==========================================
   const handleSaveTrainingFinger = async () => {
-    if (!trainingFile && !fingerFile) return toast.error("Please upload at least one document.");
+    if (!trainingFile && !fingerFile) return toast.error("Upload at least one doc");
     setUploading(true);
     try {
-        if (trainingFile) {
-            const tName = `Training_${passport.passport_no}_${Date.now()}.${trainingFile.name.split('.').pop()}`;
-            await supabase.storage.from('tickets').upload(tName, trainingFile);
-        }
-        if (fingerFile) {
-            const fName = `Finger_${passport.passport_no}_${Date.now()}.${fingerFile.name.split('.').pop()}`;
-            await supabase.storage.from('tickets').upload(fName, fingerFile);
-        }
-
+        if (trainingFile) await uploadPdfToTickets(trainingFile, "Training", passport.passport_no);
+        if (fingerFile) await uploadPdfToTickets(fingerFile, "Finger", passport.passport_no);
         await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', passport.id);
-        toast.success("✅ Training & Fingerprint Uploaded Successfully!");
+        toast.success("Training Uploaded!");
         onSuccess(passport.id, 'bmet_training_status', 'DONE');
         onClose();
-    } catch (err: any) { toast.error(err.message); } 
-    finally { setUploading(false); }
+    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // ==========================================
-  // 🚀 MANPOWER UPLOAD LOGIC
-  // ==========================================
   const handleSaveManpower = async () => {
-      if (!manpowerDate || !manpowerPdf) return toast.error("Please provide date and upload PDF.");
+      if (!manpowerDate || !manpowerPdf) return toast.error("Missing fields");
       setUploading(true);
       try {
-          const fileExt = manpowerPdf.name.split('.').pop();
-          const fileName = `Manpower_${passport.passport_no}_${Date.now()}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, manpowerPdf);
-          if (uploadError) throw new Error("Upload Failed");
-
-          const pdfUrl = supabase.storage.from('tickets').getPublicUrl(fileName).data.publicUrl;
+          const pdfUrl = await uploadPdfToTickets(manpowerPdf, "Manpower", passport.passport_no);
           const staffPhone = await getStaffPhone(passport.staff);
-
-          if (staffPhone && staffPhone.length >= 13) {
-              const message = `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর ম্যানপাওয়ার সফলভাবে সম্পন্ন হয়েছে।\n\n📅 *তারিখ:* ${manpowerDate}\n📄 *ম্যানপাওয়ার কপি:* মেসেজের সাথে যুক্ত করা হয়েছে।\n\n📌 *বিশেষ নির্দেশনা:* ক্লায়েন্টের সাথে কথা বলে দ্রুত ফ্লাইট দেওয়ার জন্য রেডি করুন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
-              const instanceId = "instance165313";
-              const token = "j4wmrhbthtv5m0w5";
-
-              await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
-                  method: 'POST', headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ token, to: staffPhone, document: pdfUrl, filename: `${passport.name}_Manpower.pdf`, caption: message })
-              });
+          if (staffPhone) {
+              await sendWaDocument(staffPhone, pdfUrl, "Manpower.pdf", `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\nতারিখ: ${manpowerDate}\nদ্রুত ফ্লাইট দেওয়ার জন্য রেডি করুন।`);
           }
-
           await supabase.from('passport_list').update({ bmet_status: 'COMPLETE' }).eq('id', passport.id);
-          toast.success("Manpower Completed & Sent via WhatsApp!");
+          toast.success("Manpower Completed!");
           onSuccess(passport.id, 'bmet_status', 'COMPLETE');
           onClose();
-      } catch (err: any) { toast.error(err.message); } 
-      finally { setUploading(false); }
+      } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
+  const handleSaveTicket = async () => {
+    if (!flightDate || !ticketPdf) return toast.error("Missing fields");
+    setUploading(true);
+    try {
+        const pdfUrl = await uploadPdfToTickets(ticketPdf, "Ticket", passport.passport_no);
+        const staffPhone = await getStaffPhone(passport.staff);
+        if (staffPhone) {
+            await sendWaDocument(staffPhone, pdfUrl, "Ticket.pdf", `✈️ *টিকেট ইস্যু!*\n\nফ্লাইটের তারিখ: ${flightDate}\nপ্যাসেঞ্জারকে দ্রুত টিকেট বুঝিয়ে দিন।`);
+        }
+        await supabase.from('passport_list').update({ ticket_status: 'ISSUE' }).eq('id', passport.id);
+        toast.success("Ticket Issued!");
+        onSuccess(passport.id, 'ticket_status', 'ISSUE');
+        onClose();
+    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+  };
+
+  // ==========================================
+  // RENDER MODAL
+  // ==========================================
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
       <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100">
         <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
-          <div>
-            <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">Updating Stage</p>
-            <h3 className="font-black text-xl text-white">{columnData?.label || "Update"}</h3>
-          </div>
-          <button onClick={onClose} className="bg-white/10 hover:bg-red-500 hover:text-white text-gray-300 w-8 h-8 rounded-full flex items-center justify-center transition"><X size={18}/></button>
+          <div><p className="text-[9px] text-gray-400 uppercase tracking-widest mb-1">Updating Stage</p><h3 className="font-black text-xl">{columnData?.label || "Update"}</h3></div>
+          <button onClick={onClose} className="hover:text-red-500 w-8 h-8 flex items-center justify-center transition"><X size={18}/></button>
         </div>
         
-        <div className="p-6 bg-white space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
+        <div className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
           
-          {editingField === 'ticket_status' ? (
-            <div className="space-y-5">
-                <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl text-blue-800 text-xs font-bold leading-relaxed mb-4">
-                    Upon confirming, the PDF ticket and flight details will be sent to the assigned staff via WhatsApp.
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Flight Date</label>
-                    <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Calendar size={16}/></span>
-                        <input type="date" required value={flightDate} onChange={(e) => setFlightDate(e.target.value)} className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:border-blue-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer"/>
-                    </div>
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Ticket (PDF)</label>
-                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${ticketPdf ? 'border-blue-400 bg-blue-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                        <FileText size={28} className={`mb-2 ${ticketPdf ? 'text-blue-500' : 'text-gray-400'}`} />
-                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{ticketPdf ? <span className="text-blue-600">{ticketPdf.name}</span> : "Tap to Upload PDF"}</span>
-                        <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setTicketPdf(e.target.files[0]) }} className="hidden" />
-                    </label>
-                </div>
-                <button onClick={handleSaveTicket} disabled={uploading} className="w-full mt-4 bg-blue-600 text-white py-4 rounded-xl font-black hover:bg-blue-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                    {uploading ? <><Loader2 size={18} className="animate-spin"/> Processing...</> : <><Save size={18}/> Confirm & Issue Ticket</>}
-                </button>
-            </div>
-          ) : editingField === 'visa_status' ? (
-            // =====================================
-            // 🚀 VISA UPLOAD UI
-            // =====================================
-            <div className="space-y-5">
-                <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-xl text-emerald-800 text-xs font-bold leading-relaxed mb-4">
-                    Upon confirming, the PDF Visa copy and issue date will be sent to the assigned staff via WhatsApp.
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Visa Issue Date</label>
-                    <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Calendar size={16}/></span>
-                        <input type="date" required value={visaDate} onChange={(e) => setVisaDate(e.target.value)} className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:border-emerald-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer"/>
-                    </div>
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Visa (PDF)</label>
-                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${visaPdf ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                        <FileText size={28} className={`mb-2 ${visaPdf ? 'text-emerald-500' : 'text-gray-400'}`} />
-                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{visaPdf ? <span className="text-emerald-600">{visaPdf.name}</span> : "Tap to Upload PDF"}</span>
-                        <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setVisaPdf(e.target.files[0]) }} className="hidden" />
-                    </label>
-                </div>
-                <button onClick={handleSaveVisa} disabled={uploading} className="w-full mt-4 bg-emerald-600 text-white py-4 rounded-xl font-black hover:bg-emerald-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                    {uploading ? <><Loader2 size={18} className="animate-spin"/> Processing...</> : <><Save size={18}/> Confirm & Issue Visa</>}
-                </button>
-            </div>
-          ) : editingField === 'tasheer_status' ? (
-            <div className="space-y-5">
-                <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl text-indigo-800 text-xs font-bold leading-relaxed mb-4">
-                    Upon confirming, the PDF schedule and time details will be sent to the assigned staff via WhatsApp.
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Date</label>
-                        <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><Calendar size={14}/></span>
-                            <input type="date" required value={tasheerDate} onChange={(e) => setTasheerDate(e.target.value)} className="w-full pl-9 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-indigo-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer" />
-                        </div>
-                    </div>
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Time</label>
-                        <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><Clock size={14}/></span>
-                            <input type="time" required value={tasheerTime} onChange={(e) => setTasheerTime(e.target.value)} className="w-full pl-9 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-indigo-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer" />
-                        </div>
-                    </div>
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Schedule (PDF)</label>
-                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${tasheerPdf ? 'border-indigo-400 bg-indigo-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                        <FileText size={28} className={`mb-2 ${tasheerPdf ? 'text-indigo-500' : 'text-gray-400'}`} />
-                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{tasheerPdf ? <span className="text-indigo-600">{tasheerPdf.name}</span> : "Tap to Upload PDF"}</span>
-                        <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setTasheerPdf(e.target.files[0]) }} className="hidden" />
-                    </label>
-                </div>
-                <div className="pt-2 flex flex-col gap-3">
-                    <button onClick={handleSaveTasheer} disabled={uploading} className="w-full bg-indigo-600 text-white py-4 rounded-xl font-black hover:bg-indigo-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                        {uploading ? <><Loader2 size={18} className="animate-spin"/> Processing...</> : <><Save size={18}/> Send Schedule to Staff</>}
-                    </button>
-                    <button onClick={() => handleDirectStatusUpdate("MISSED")} className="w-full bg-red-50 text-red-600 border border-red-100 py-3 rounded-xl font-black hover:bg-red-100 transition active:scale-95 text-xs uppercase tracking-widest flex items-center justify-center gap-2">
-                        <AlertCircle size={16}/> Mark as MISSED
-                    </button>
-                </div>
-            </div>
-          ) : editingField === 'bmet_training_status' ? (
-            <div className="space-y-5">
-                <div className="bg-purple-50 border border-purple-100 p-4 rounded-xl text-purple-800 text-xs font-bold leading-relaxed mb-4">
-                    Please upload the Training and Fingerprint documents to mark this step as complete.
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Training Card</label>
-                        <label className={`flex flex-col items-center justify-center p-4 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${trainingFile ? 'border-purple-400 bg-purple-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                            <FileText size={24} className={`mb-2 ${trainingFile ? 'text-purple-500' : 'text-gray-400'}`} />
-                            <span className="text-[10px] font-black text-gray-700 truncate w-full px-2">{trainingFile ? <span className="text-purple-600">{trainingFile.name}</span> : "Upload File"}</span>
-                            <input type="file" accept="image/*,application/pdf" onChange={(e) => { if(e.target.files) setTrainingFile(e.target.files[0]) }} className="hidden" />
-                        </label>
-                    </div>
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Fingerprint</label>
-                        <label className={`flex flex-col items-center justify-center p-4 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${fingerFile ? 'border-purple-400 bg-purple-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                            <FileText size={24} className={`mb-2 ${fingerFile ? 'text-purple-500' : 'text-gray-400'}`} />
-                            <span className="text-[10px] font-black text-gray-700 truncate w-full px-2">{fingerFile ? <span className="text-purple-600">{fingerFile.name}</span> : "Upload File"}</span>
-                            <input type="file" accept="image/*,application/pdf" onChange={(e) => { if(e.target.files) setFingerFile(e.target.files[0]) }} className="hidden" />
-                        </label>
-                    </div>
-                </div>
-                <button onClick={handleSaveTrainingFinger} disabled={uploading} className="w-full mt-4 bg-purple-600 text-white py-4 rounded-xl font-black hover:bg-purple-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                    {uploading ? <><Loader2 size={18} className="animate-spin"/> Uploading...</> : <><Save size={18}/> Submit Documents</>}
-                </button>
-            </div>
-          ) : editingField === 'bmet_status' ? (
-            // =====================================
-            // 🚀 MANPOWER UPLOAD UI
-            // =====================================
-            <div className="space-y-5">
-                <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-xl text-emerald-800 text-xs font-bold leading-relaxed mb-4">
-                    Upon confirming, the PDF document and details will be sent to the assigned staff via WhatsApp.
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Manpower Date</label>
-                    <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Calendar size={16}/></span>
-                        <input type="date" required value={manpowerDate} onChange={(e) => setManpowerDate(e.target.value)} className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:border-emerald-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer"/>
-                    </div>
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Manpower (PDF)</label>
-                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${manpowerPdf ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                        <FileText size={28} className={`mb-2 ${manpowerPdf ? 'text-emerald-500' : 'text-gray-400'}`} />
-                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{manpowerPdf ? <span className="text-emerald-600">{manpowerPdf.name}</span> : "Tap to Upload PDF"}</span>
-                        <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setManpowerPdf(e.target.files[0]) }} className="hidden" />
-                    </label>
-                </div>
-                <button onClick={handleSaveManpower} disabled={uploading} className="w-full mt-4 bg-emerald-600 text-white py-4 rounded-xl font-black hover:bg-emerald-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                    {uploading ? <><Loader2 size={18} className="animate-spin"/> Processing...</> : <><Save size={18}/> Confirm & Issue Manpower</>}
-                </button>
-            </div>
-          ) : editingField === 'takamol_status' ? (
-            // =====================================
-            // 🚀 TAKAMOL UPLOAD UI
-            // =====================================
+          {editingField === 'ticket_status' && (
             <div className="space-y-4">
-              {currentOptions.map((opt, i) => {
-                  const isPositive = opt.startsWith("PASSED");
-                  const isWarning = ["IN-PROGRESS", "PROCESSING", "UNDER REVIEW"].includes(opt);
-                  
-                  const activeClass = isPositive ? 'bg-green-600 text-white border-green-700 shadow-md' : isWarning ? 'bg-yellow-500 text-white border-yellow-600 shadow-md' : 'bg-red-600 text-white border-red-700 shadow-md';
-                  const inactiveClass = 'bg-white text-black border-gray-200 hover:border-black';
-
-                  return (
-                    <button key={i} onClick={() => setSelectedStatus(opt)} className={`w-full p-4 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all border-2 ${selectedStatus === opt ? activeClass : inactiveClass}`}>
-                        <div className="flex justify-between items-center text-left">
-                            <span className="leading-snug pr-2">{opt}</span>
-                            {selectedStatus === opt && <CheckCircle size={18} className="shrink-0"/>}
-                        </div>
-                    </button>
-                  );
-              })}
-              
-              {/* TAKAMOL PDF UPLOAD (Only if PASSED is selected) */}
-              {selectedStatus.startsWith("PASSED FOR") && (
-                  <div className="mt-4 space-y-1.5 animate-in fade-in">
-                       <label className="text-[10px] font-black text-gray-500 uppercase ml-1">Upload Takamol PDF (Optional)</label>
-                       <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100">
-                           <FileText size={24} className={takamolPdf ? 'text-blue-500' : 'text-gray-400'} />
-                           <span className="text-[11px] font-black mt-2 text-center w-full truncate px-2">{takamolPdf ? takamolPdf.name : 'Tap to Upload PDF'}</span>
-                           <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setTakamolPdf(e.target.files[0]) }} className="hidden" />
-                       </label>
-                  </div>
-              )}
-
-              <button onClick={handleSaveTakamol} disabled={!selectedStatus || uploading} className="w-full mt-6 bg-slate-900 disabled:bg-slate-400 text-white py-4 rounded-xl font-black hover:bg-black transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2">
-                {uploading ? <Loader2 size={18} className="animate-spin"/> : <Save size={18}/>} Save Takamol
-              </button>
+                <NoticeBox color="blue" text="PDF ticket and flight details will be sent to the assigned staff via WhatsApp." />
+                <DateField label="Flight Date" value={flightDate} setValue={setFlightDate} />
+                <UploadField label="Upload Ticket (PDF)" file={ticketPdf} setFile={setTicketPdf} iconColor="text-blue-500" />
+                <ActionButton label="Confirm & Issue Ticket" onClick={handleSaveTicket} loading={uploading} color="blue" />
             </div>
-          ) : (
-            <>
-              {currentOptions.map((opt, i) => {
-                  const isPositive = ["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(opt);
-                  const isWarning = ["IN-PROGRESS", "PROCESSING", "UNDER REVIEW"].includes(opt);
-                  
-                  const activeClass = isPositive ? 'bg-green-600 text-white border-green-700 shadow-md' : isWarning ? 'bg-yellow-500 text-white border-yellow-600 shadow-md' : 'bg-red-600 text-white border-red-700 shadow-md';
-                  const inactiveClass = 'bg-white text-black border-gray-200 hover:border-black';
+          )}
 
-                  return (
-                    <button key={i} onClick={() => setSelectedStatus(opt)} className={`w-full p-4 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all border-2 ${selectedStatus === opt ? activeClass : inactiveClass}`}>
-                        <div className="flex justify-between items-center text-left">
-                            <span className="leading-snug pr-2">{opt}</span>
-                            {selectedStatus === opt && <CheckCircle size={18} className="shrink-0"/>}
-                        </div>
-                    </button>
-                  );
-              })}
-              <button onClick={handleSaveStatus} disabled={!selectedStatus || uploading} className="w-full mt-6 bg-slate-900 disabled:bg-slate-400 text-white py-4 rounded-xl font-black hover:bg-black transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2">
-                {uploading ? <Loader2 size={18} className="animate-spin"/> : <Save size={18}/>} Save Status
-              </button>
-            </>
+          {editingField === 'visa_status' && (
+            <div className="space-y-4">
+                <NoticeBox color="emerald" text="Visa PDF will be sent to the assigned staff via WhatsApp." />
+                <DateField label="Visa Issue Date" value={visaDate} setValue={setVisaDate} />
+                <UploadField label="Upload Visa (PDF)" file={visaPdf} setFile={setVisaPdf} iconColor="text-emerald-500" />
+                <ActionButton label="Confirm & Issue Visa" onClick={handleSaveVisa} loading={uploading} color="emerald" />
+            </div>
+          )}
+
+          {editingField === 'tasheer_status' && (
+            <div className="space-y-4">
+                <NoticeBox color="indigo" text="Tasheer schedule will be sent to the assigned staff." />
+                <div className="grid grid-cols-2 gap-4">
+                    <DateField label="Date" value={tasheerDate} setValue={setTasheerDate} />
+                    <TimeField label="Time" value={tasheerTime} setValue={setTasheerTime} />
+                </div>
+                <UploadField label="Upload Schedule (PDF)" file={tasheerPdf} setFile={setTasheerPdf} iconColor="text-indigo-500" />
+                <ActionButton label="Send Schedule" onClick={handleSaveTasheer} loading={uploading} color="indigo" />
+                <button onClick={() => updateDB("MISSED")} className="w-full bg-red-50 text-red-600 border border-red-100 py-3 rounded-xl font-black uppercase text-xs flex justify-center gap-2"><AlertCircle size={16}/> Mark as MISSED</button>
+            </div>
+          )}
+
+          {editingField === 'bmet_training_status' && (
+            <div className="space-y-4">
+                <NoticeBox color="purple" text="Please upload Training and Fingerprint documents." />
+                <div className="grid grid-cols-2 gap-4">
+                    <UploadField label="Training Card" file={trainingFile} setFile={setTrainingFile} accept="image/*,application/pdf" iconColor="text-purple-500" />
+                    <UploadField label="Fingerprint" file={fingerFile} setFile={setFingerFile} accept="image/*,application/pdf" iconColor="text-purple-500" />
+                </div>
+                <ActionButton label="Submit Documents" onClick={handleSaveTrainingFinger} loading={uploading} color="purple" />
+            </div>
+          )}
+
+          {editingField === 'bmet_status' && (
+            <div className="space-y-4">
+                <NoticeBox color="emerald" text="Manpower PDF will be sent to the staff via WhatsApp." />
+                <DateField label="Manpower Date" value={manpowerDate} setValue={setManpowerDate} />
+                <UploadField label="Upload Manpower (PDF)" file={manpowerPdf} setFile={setManpowerPdf} iconColor="text-emerald-500" />
+                <ActionButton label="Confirm & Issue Manpower" onClick={handleSaveManpower} loading={uploading} color="emerald" />
+            </div>
+          )}
+
+          {editingField === 'takamol_status' && (
+            <div className="space-y-4">
+                <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
+                {/* 🚀 Update: "PASSED FOR" বাদ দিয়ে নতুন অপশনগুলো চেক করা হয়েছে */}
+                {["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(selectedStatus) && (
+                    <UploadField label="Upload Takamol PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
+                )}
+                <ActionButton label="Save Takamol" onClick={handleSaveTakamol} loading={uploading} disabled={!selectedStatus} color="slate" />
+            </div>
+          )}
+
+          {editingField === 'medical_status' && (
+            <div className="space-y-4">
+                <StatusButtons isMedical={true} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
+                <ActionButton label="Save Medical" onClick={handleSaveMedical} loading={uploading} disabled={!selectedStatus} color="slate" />
+            </div>
+          )}
+
+          {/* Regular Fallback */}
+          {!['ticket_status','visa_status','tasheer_status','bmet_training_status','bmet_status','takamol_status','medical_status'].includes(editingField) && (
+            <div className="space-y-4">
+                <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
+                <ActionButton label="Save Status" onClick={() => updateDB(selectedStatus)} loading={uploading} disabled={!selectedStatus} color="slate" />
+            </div>
           )}
 
         </div>
       </div>
     </div>
   );
+}
+
+// Reusable Action Button
+function ActionButton({ label, onClick, loading, color, disabled = false }: any) {
+    const colorClasses: any = {
+        blue: "bg-blue-600 hover:bg-blue-700", emerald: "bg-emerald-600 hover:bg-emerald-700",
+        indigo: "bg-indigo-600 hover:bg-indigo-700", purple: "bg-purple-600 hover:bg-purple-700",
+        slate: "bg-slate-900 hover:bg-black"
+    };
+    return (
+        <button onClick={onClick} disabled={loading || disabled} className={`w-full text-white py-4 rounded-xl font-black uppercase text-sm flex justify-center gap-2 transition disabled:opacity-70 ${colorClasses[color]}`}>
+            {loading ? <Loader2 size={18} className="animate-spin"/> : <Save size={18}/>} {label}
+        </button>
+    );
 }

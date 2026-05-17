@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -12,16 +11,16 @@ const WorkflowModal = dynamic(() => import('./WorkflowModal'), { ssr: false });
 
 const ITEMS_PER_PAGE = 21; 
 
-// 🚀 UPDATE: নতুন কলাম ও নাম পরিবর্তন
 const workflowColumns = [
   { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
   { 
     key: "takamol_status", 
     label: "Takamol", 
+    // 🚀 Update: "PASSED FOR" রিমুভ করা হয়েছে
     options: [
-      "PASSED FOR LOAD-UNLOAD WORKER", 
-      "PASSED FOR WAREHOUSE WORKER", 
-      "PASSED FOR TRANSPORT CAR WORKER"
+      "LOAD-UNLOAD WORKER", 
+      "WAREHOUSE WORKER", 
+      "TRANSPORT CAR WORKER"
     ] 
   }, 
   { key: "mofa_status", label: "Mofa", options: ["DONE"] },
@@ -29,8 +28,8 @@ const workflowColumns = [
   { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
   { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
   { key: "visa_status", label: "Visa", options: ["DONE"] },
-  { key: "bmet_training_status", label: "Training & Finger", options: ["DONE"] }, // 🚀 NEW Custom Flow
-  { key: "bmet_status", label: "Manpower", options: ["COMPLETE"] }, // 🚀 Renamed from BMET
+  { key: "bmet_training_status", label: "Training & Finger", options: ["DONE"] }, 
+  { key: "bmet_status", label: "Manpower", options: ["COMPLETE"] }, 
   { key: "ticket_status", label: "Ticket", options: ["BOOKING", "ISSUE"] },
 ];
 
@@ -43,7 +42,8 @@ const getStatusStyles = (status: string) => {
       return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <Clock size={14} className="animate-pulse" /> };
   }
   
-  if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
+  // 🚀 Update: নতুন তাকামুল স্ট্যাটাসগুলো গ্রিন কালারের জন্য যুক্ত করা হয়েছে
+  if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(s)) {
       return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
   }
   if (["UNFIT", "FAILED", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
@@ -57,7 +57,7 @@ const getStatusStyles = (status: string) => {
 
 const formatDisplayStatus = (status: string) => {
     if (status?.startsWith("SCHEDULED|")) return "SCHEDULED";
-    if (status?.startsWith("DONE|")) return "DONE"; // 🚀 Added DONE handler
+    if (status?.startsWith("DONE|")) return "DONE"; 
     return status || "PENDING";
 };
 
@@ -67,7 +67,11 @@ export default function PassportWorkflowPage() {
   const [currentUser, setCurrentUser] = useState<any>(null); 
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedStaff, setSelectedStaff] = useState(""); 
+  const [staffList, setStaffList] = useState<string[]>([]);
+  
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [canEdit, setCanEdit] = useState(false);
@@ -81,9 +85,16 @@ export default function PassportWorkflowPage() {
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    setCurrentUser(user); 
+    setCurrentUser(user);
+    
     if (user.role === "Admin" || user.role === "HR" || user.username === "Mehedi" || user.name === "Mehedi") {
       setCanEdit(true);
+    }
+
+    if (user.role === "Admin" || user.role === "HR") {
+        supabase.from('staff_list').select('name').then(({data}) => {
+            if(data) setStaffList(data.map(s => s.name));
+        });
     }
   },[]);
 
@@ -93,7 +104,6 @@ export default function PassportWorkflowPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // 🚀 Added bmet_training_status to fetch query
     let query = supabase
       .from('passport_list')
       .select('id, name, passport_no, staff, category, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' })
@@ -102,9 +112,10 @@ export default function PassportWorkflowPage() {
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     } else {
+      // 🚀 Update: Pending Logic updated for new Takamol statuses
       const pendingConditions = [
         "medical_status.is.null", "medical_status.neq.FIT",
-        "takamol_status.is.null", "takamol_status.not.ilike.PASSED%", 
+        "takamol_status.is.null", "takamol_status.not.ilike.%WORKER%", 
         "mofa_status.is.null", "mofa_status.not.ilike.DONE%",
         "tasheer_status.is.null", "tasheer_status.not.ilike.DONE%",
         "police_status.is.null", "police_status.neq.YES",
@@ -119,6 +130,8 @@ export default function PassportWorkflowPage() {
 
     if (user.role !== "Admin" && user.role !== "HR") {
       query = query.eq('staff', user.name);
+    } else if (selectedStaff) {
+      query = query.eq('staff', selectedStaff);
     }
 
     const { data, count, error } = await query
@@ -134,12 +147,10 @@ export default function PassportWorkflowPage() {
 
           ['tasheer_status', 'mofa_status'].forEach(key => {
               if (item[key] && item[key].startsWith("SCHEDULED|")) {
-                  const scheduledDateTimeStr = item[key].split("|")[1];
-                  const scheduledTime = new Date(scheduledDateTimeStr);
+                  const scheduledTime = new Date(item[key].split("|")[1]);
                   if (now >= scheduledTime) {
-                      const newStatus = `DONE|${scheduledDateTimeStr}`;
-                      updatedItem[key] = newStatus;
-                      dbUpdates[key] = newStatus;
+                      updatedItem[key] = "DONE";
+                      dbUpdates[key] = "DONE";
                   }
               }
           });
@@ -155,12 +166,12 @@ export default function PassportWorkflowPage() {
       setTotalCount(count || 0);
     }
     setLoading(false);
-  }, [page, searchTerm, selectedCountry]); 
+  }, [page, searchTerm, selectedCountry, selectedStaff]); 
 
   useEffect(() => {
     const timer = setTimeout(() => fetchWorkflows(), 400);
     return () => clearTimeout(timer);
-  }, [page, searchTerm, fetchWorkflows, selectedCountry]); 
+  }, [page, searchTerm, fetchWorkflows, selectedCountry, selectedStaff]); 
 
   const handleUpdateOptimistic = (id: number, field: string, value: string) => {
       setPassports(prev => prev.map(p => {
@@ -183,22 +194,36 @@ export default function PassportWorkflowPage() {
       
       {/* === HEADER === */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-30 px-6 py-5">
-        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-5">
+        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
           <div>
             <p className="text-blue-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
                 <RefreshCw size={12}/> Workflow Tracker
             </p>
             <h1 className="text-2xl md:text-3xl font-black text-black tracking-tight">Passport Processing <span className="text-blue-600 text-xl">({selectedCountry})</span></h1>
           </div>
-          <div className="w-full md:w-auto relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
-              <input 
-                type="text" 
-                value={searchTerm}
-                onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
-                placeholder="Search to find passports..." 
-                className="w-full md:w-80 border border-gray-300 bg-gray-100 pl-12 pr-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black focus:bg-white transition-all shadow-sm font-bold text-black" 
-              />
+          
+          <div className="w-full lg:w-auto flex flex-col sm:flex-row gap-3">
+              {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                  <select 
+                      value={selectedStaff}
+                      onChange={(e) => { setSelectedStaff(e.target.value); setPage(0); }}
+                      className="w-full sm:w-48 px-4 py-3 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black transition-all shadow-sm font-bold text-gray-700 cursor-pointer"
+                  >
+                      <option value="">All Staffs</option>
+                      {staffList.map((s, i) => <option key={i} value={s}>{s}</option>)}
+                  </select>
+              )}
+
+              <div className="relative w-full sm:w-80">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                  <input 
+                    type="text" 
+                    value={searchTerm}
+                    onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
+                    placeholder="Search to find passports..." 
+                    className="w-full border border-gray-300 bg-gray-100 pl-12 pr-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black focus:bg-white transition-all shadow-sm font-bold text-black" 
+                  />
+              </div>
           </div>
         </div>
       </div>
@@ -221,12 +246,12 @@ export default function PassportWorkflowPage() {
                   {passports.map((item) => {
                       const completedCount = workflowColumns.filter(c => {
                           const val = item[c.key]?.toUpperCase() || "";
-                          return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(val);
+                          // 🚀 Update: নতুন তাকামুল স্ট্যাটাসগুলো কমপ্লিট কাউন্টের জন্য যুক্ত করা হয়েছে
+                          return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(val);
                       }).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
 
-                      // 🚀 Permission logic for specific items
                       const isAssignedStaff = currentUser?.name === item.staff || currentUser?.username === item.staff;
 
                       return (
@@ -239,9 +264,14 @@ export default function PassportWorkflowPage() {
                         )}
 
                         <div className="p-5 border-b border-gray-200 flex justify-between items-start bg-gray-50">
-                            <div className="pr-16">
+                            <div className="pr-16 w-full">
                                 <h3 className="font-black text-black text-lg uppercase tracking-tight">{item.name}</h3>
-                                <p className="text-blue-700 font-mono font-bold text-sm mt-1 tracking-widest">🛂 {item.passport_no}</p>
+                                <div className="flex flex-col mt-1 bg-white border border-gray-200 rounded-lg p-2 w-fit">
+                                    <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
+                                    <p className="text-[10px] font-bold text-gray-500 uppercase mt-1 border-t border-gray-100 pt-1">
+                                        Staff: <span className="text-gray-700">{item.staff}</span>
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
@@ -253,7 +283,6 @@ export default function PassportWorkflowPage() {
                           {workflowColumns.map((col, i) => {
                             const styles = getStatusStyles(item[col.key]);
                             
-                            // 🚀 Admin OR Assigned Staff for BMET Training can edit
                             const hasPermission = canEdit || (isAssignedStaff && col.key === 'bmet_training_status');
 
                             return (
@@ -296,7 +325,6 @@ export default function PassportWorkflowPage() {
         )}
       </div>
 
-      {/* 🚀 Dynamic Modal Component */}
       {modalConfig.isOpen && (
           <WorkflowModal 
               isOpen={modalConfig.isOpen}
