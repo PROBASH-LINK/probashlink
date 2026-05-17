@@ -1,14 +1,14 @@
-// ফাইল পাথ: src/app/management/dashboard/visa-requests/page.tsx
+// ফাইল পাথ: src/app/management/dashboard/visa-issued/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useDeferredValue } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { logActivity } from "@/lib/activityLogger";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Lock, Briefcase } from "lucide-react"; 
-import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
+import { Briefcase, FileText, Save, X, Loader2, CheckCircle2 } from "lucide-react"; 
+import { useCountry } from "@/context/CountryContext"; 
+import Link from "next/link";
 
 const toBnNum = (num: number | string) => {
   const bnDigits =['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -23,30 +23,33 @@ const formatDate = (dateString: string | null) => {
 
 const ITEMS_PER_PAGE = 20;
 
-export default function VisaRequestsPage() {
+export default function VisaIssuedPage() {
   const router = useRouter();
-  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+  const { selectedCountry } = useCountry(); 
 
-  const[requests, setRequests] = useState<any[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const[loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   
-  const[searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
   
   const [selectedStaff, setSelectedStaff] = useState(""); 
-  const[activeTab, setActiveTab] = useState<'apply' | 'issued'>('apply');
-  const[staffList, setStaffList] = useState<string[]>([]);
+  const [staffList, setStaffList] = useState<string[]>([]);
   
   const [issuedFilter, setIssuedFilter] = useState<"ALL" | "DUE" | "EXPIRE" | "COMPLETE">("ALL");
 
-  const[page, setPage] = useState(0);
-  const[totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const[waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
+  const [waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
   const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
 
-  // 🚀 SUPER FAST FETCH LOGIC WITH COUNTRY FILTER
+  // === 🚀 BMET Training States ===
+  const [bmetModal, setBmetModal] = useState({ isOpen: false, item: null as any });
+  const [bmetFile, setBmetFile] = useState<File | null>(null);
+  const [uploadingBmet, setUploadingBmet] = useState(false);
+
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -55,63 +58,33 @@ export default function VisaRequestsPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
     let query = supabase.from('passport_list')
-        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, takamol_status', { count: 'exact' })
-        .eq('country', selectedCountry); // 🚀 Magic Filter!
+        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, bmet_training_status', { count: 'exact' })
+        .eq('country', selectedCountry)
+        .in('status', ['Visa Issued', 'Delivered']); // 🚀 শুধু Issued ডাটা
 
-    if (activeTab === 'apply') {
-        query = query.in('status',['Visa Requested', 'In-Processing']);
-    } else {
-        query = query.in('status',['Visa Issued', 'Delivered']);
-    }
+    if (deferredSearchTerm) query = query.or(`name.ilike.%${deferredSearchTerm}%,passport_no.ilike.%${deferredSearchTerm}%`);
+    if (selectedStaff) query = query.eq('staff', selectedStaff);
 
-    if (deferredSearchTerm) {
-        query = query.or(`name.ilike.%${deferredSearchTerm}%,passport_no.ilike.%${deferredSearchTerm}%`);
-    }
-
-    if (selectedStaff) {
-        query = query.eq('staff', selectedStaff);
-    }
-
-    const { data, count, error } = await query
-        .order('id', { ascending: false })
-        .range(from, to);
+    const { data, count, error } = await query.order('id', { ascending: false }).range(from, to);
 
     if (!error && data) {
         setRequests(data);
         setTotalCount(count || 0);
     }
     setLoading(false);
-  },[router, activeTab, page, deferredSearchTerm, selectedStaff, selectedCountry]); // 🚀 ৪. Dependency আপডেট
+  },[router, page, deferredSearchTerm, selectedStaff, selectedCountry]); 
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
     if (session) {
         setCurrentUser(JSON.parse(session));
         fetchRequests();
-        
         supabase.from('staff_list').select('name').then(({data}) => {
             if(data) setStaffList(data.map(s => s.name));
         });
     }
-  },[fetchRequests]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
-
-  const handleTabChange = useCallback((tab: 'apply' | 'issued') => {
-      setActiveTab(tab);
-      setPage(0); 
-      setIssuedFilter("ALL"); 
-  },[]);
-
-  const handleLockedVisaClick = () => {
-      Swal.fire({
-          icon: 'warning',
-          title: 'Takamol Required! 🔒',
-          text: 'এই ক্যান্ডিডেটের ভিসা আবেদন করার জন্য আগে তাকামুল (Skill Test) সম্পন্ন করতে হবে। দয়া করে Workflow পেজ থেকে স্ট্যাটাস আপডেট করুন।',
-          confirmButtonColor: '#f59e0b',
-          confirmButtonText: 'ঠিক আছে'
-      });
-  };
+  },[fetchRequests]); 
 
   const executeWaMessage = async () => {
     const item = waModalConfig.item;
@@ -125,7 +98,6 @@ export default function VisaRequestsPage() {
 
         if (staffPhone) {
             let message = "";
-            // 🚀 ৫. মেসেজেও দেশের নাম অ্যাড করা হলো
             if (waTemplate === 'payment_warning') {
                 const paidAmount = item._paidAmount;
                 const daysPassed = item._daysPassed;
@@ -146,41 +118,6 @@ export default function VisaRequestsPage() {
         }
     } catch (err) {
         toast.error('মেসেজ পাঠাতে সমস্যা হয়েছে!', { id: toastId });
-        console.error(err);
-    }
-  };
-
-  const handleAcceptProcess = async (id: number, name: string) => {
-    const result = await Swal.fire({
-        title: 'প্রসেসিং শুরু করুন?', text: `${name} এর ভিসা প্রসেসিং কি শুরু করতে চান?`, icon: 'question',
-        showCancelButton: true, confirmButtonColor: '#2563eb', cancelButtonColor: '#d33',
-        confirmButtonText: 'হ্যাঁ, শুরু করুন', cancelButtonText: 'না'
-    });
-    if (!result.isConfirmed) return;
-
-    const { error } = await supabase.from('passport_list').update({ status: 'In-Processing' }).eq('id', id);
-    if (!error) {
-        toast.success(`${name} is now In-Processing!`);
-        await logActivity('UPDATE', 'Visa Process', `${name} is now In-Processing in ${selectedCountry}`);
-        fetchRequests();
-    }
-  };
-
-  const handleVisaIssued = async (item: any) => {
-    const result = await Swal.fire({
-        title: 'ভিসা স্ট্যাম্পিং সম্পন্ন?', text: `${item.name} এর ভিসা কি স্ট্যাম্পিং সম্পন্ন হয়েছে?`, icon: 'success',
-        showCancelButton: true, confirmButtonColor: '#16a34a', cancelButtonColor: '#d33',
-        confirmButtonText: 'হ্যাঁ, সম্পন্ন', cancelButtonText: 'না'
-    });
-    if (!result.isConfirmed) return;
-
-    const todayDate = new Date().toISOString(); 
-    const { error } = await supabase.from('passport_list').update({ status: 'Visa Issued', visa_issued_date: todayDate }).eq('id', item.id);
-    
-    if (!error) {
-        toast.success(`${item.name}'s Visa Issued Successfully!`);
-        await logActivity('UPDATE', 'Visa Process', `${item.name}'s Visa Issued in ${selectedCountry}`);
-        fetchRequests();
     }
   };
 
@@ -192,18 +129,39 @@ export default function VisaRequestsPage() {
     
     if(result.isConfirmed){
         await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
-        
         Swal.fire({
-            icon: 'success',
-            title: 'ডেলিভারি সম্পন্ন!',
+            icon: 'success', title: 'ডেলিভারি সম্পন্ন!',
             text: `${name}-এর পাসপোর্টটি সফলভাবে ডেলিভারি হয়েছে এবং এটি অটোমেটিক Work Management পেজে স্থানান্তরিত হয়েছে।`
         });
-        
         fetchRequests();
     }
   };
 
-  // 🚀 মেমরি ক্যাশিং ও ফিল্টারিং লজিক
+  // 🚀 BMET TRAINING UPLOAD LOGIC
+  const handleSaveBmet = async () => {
+    if (!bmetFile) return toast.error("Please upload the BMET Training Document.");
+
+    setUploadingBmet(true);
+    try {
+        const item = bmetModal.item;
+        const fileExt = bmetFile.name.split('.').pop();
+        const fileName = `BMET_${item.passport_no}_${Date.now()}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, bmetFile);
+        if (uploadError) throw new Error("Failed to upload BMET file.");
+
+        const { error: dbError } = await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', item.id);
+        if (dbError) throw dbError;
+
+        toast.success("✅ BMET Training & Finger Uploaded Successfully!");
+        setBmetModal({ isOpen: false, item: null });
+        setBmetFile(null);
+        fetchRequests(); 
+
+    } catch (err: any) { toast.error(err.message || "Something went wrong!"); } 
+    finally { setUploadingBmet(false); }
+  };
+
   const processedRequests = useMemo(() => {
     const nowTime = Date.now();
     return requests.map(r => {
@@ -221,38 +179,21 @@ export default function VisaRequestsPage() {
     });
   },[requests]);
 
-  const { applyList, issuedList } = useMemo(() => {
-    const apply: any[] = []; 
+  const issuedList = useMemo(() => {
     const issued: any[] =[];
-    
     processedRequests.forEach(r => {
-        if (r.status === 'Visa Requested' || r.status === 'In-Processing') {
-            apply.push(r);
-        } else if (r.status === 'Visa Issued' || r.status === 'Delivered') {
-            if (issuedFilter === "ALL") {
-                issued.push(r);
-            } else if (issuedFilter === "DUE" && r.status === 'Visa Issued' && r._paidAmount < 50000) {
-                issued.push(r);
-            } else if (issuedFilter === "EXPIRE" && r.status === 'Visa Issued' && r._isExpiringSoon) {
-                issued.push(r);
-            } else if (issuedFilter === "COMPLETE" && r.status === 'Delivered') {
-                issued.push(r);
-            }
-        }
+        if (issuedFilter === "ALL") { issued.push(r); } 
+        else if (issuedFilter === "DUE" && r.status === 'Visa Issued' && r._paidAmount < 50000) { issued.push(r); } 
+        else if (issuedFilter === "EXPIRE" && r.status === 'Visa Issued' && r._isExpiringSoon) { issued.push(r); } 
+        else if (issuedFilter === "COMPLETE" && r.status === 'Delivered') { issued.push(r); }
     });
-    return { applyList: apply, issuedList: issued };
+    return issued;
   },[processedRequests, issuedFilter]);
 
   const SkeletonLoader = () => (
       <div className="space-y-4">
-          {[1, 2, 3, 4].map(i => (
-              <div key={i} className="animate-pulse bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4 justify-between">
-                  <div className="flex-1 space-y-3 w-full">
-                      <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                      <div className="h-3 bg-gray-200 rounded w-1/3"></div>
-                  </div>
-              </div>
+          {[1, 2, 3].map(i => (
+              <div key={i} className="animate-pulse bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex gap-4"><div className="flex-1 space-y-3"><div className="h-4 bg-gray-200 rounded w-1/4"></div><div className="h-3 bg-gray-200 rounded w-1/2"></div></div></div>
           ))}
       </div>
   );
@@ -267,24 +208,16 @@ export default function VisaRequestsPage() {
             <div className="flex justify-between items-end flex-wrap gap-4">
                 <div>
                     <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Admin Dashboard</p>
-                    {/* 🚀 ৬. হেডারে দেশ শো করানো হলো */}
                     <h1 className="text-xl font-extrabold text-gray-800">Visa Processing Center <span className="text-blue-600 text-lg">({selectedCountry})</span> ✈️</h1>
                 </div>
                 
                 <div className="w-full md:w-auto flex flex-col md:flex-row gap-3">
-                    
-                    {activeTab === 'issued' && (
-                        <select 
-                            value={issuedFilter} 
-                            onChange={(e) => {setIssuedFilter(e.target.value as any); setPage(0);}} 
-                            className="px-3 py-2 text-sm border border-blue-200 rounded-lg outline-none bg-blue-50 text-blue-700 font-bold shadow-sm cursor-pointer"
-                        >
-                            <option value="ALL">📋 All Visas</option>
-                            <option value="DUE">⚠️ Due Visas (Payment &lt; 50k)</option>
-                            <option value="EXPIRE">🚨 Expire Visas (&gt; 75 Days)</option>
-                            <option value="COMPLETE">✅ Complete (Delivered)</option>
-                        </select>
-                    )}
+                    <select value={issuedFilter} onChange={(e) => {setIssuedFilter(e.target.value as any); setPage(0);}} className="px-3 py-2 text-sm border border-blue-200 rounded-lg outline-none bg-blue-50 text-blue-700 font-bold shadow-sm cursor-pointer">
+                        <option value="ALL">📋 All Visas</option>
+                        <option value="DUE">⚠️ Due Visas (Payment &lt; 50k)</option>
+                        <option value="EXPIRE">🚨 Expire Visas (&gt; 75 Days)</option>
+                        <option value="COMPLETE">✅ Complete (Delivered)</option>
+                    </select>
 
                     <select value={selectedStaff} onChange={(e) => {setSelectedStaff(e.target.value); setPage(0);}} className="px-3 py-2 text-sm border rounded-lg outline-none bg-gray-50 font-medium text-gray-700 cursor-pointer">
                         <option value="">All Staffs</option>
@@ -295,21 +228,21 @@ export default function VisaRequestsPage() {
             </div>
             
             <div className="flex gap-4 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
-                <button onClick={() => handleTabChange('apply')} className={`pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'apply' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-400 hover:text-gray-600'}`}>
-                    Visa Apply {activeTab === 'apply' && <span className="ml-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px]">{applyList.length}</span>}
-                </button>
-                <button onClick={() => handleTabChange('issued')} className={`pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'issued' ? 'border-green-600 text-green-600' : 'border-transparent text-gray-400 hover:text-gray-600'}`}>
-                    Visa Issued {activeTab === 'issued' && <span className="ml-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px]">{issuedList.length}</span>}
-                </button>
+                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition">
+                    Visa Apply
+                </Link>
+                <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-green-600 text-green-600">
+                    Visa Issued <span className="ml-1 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[10px]">{totalCount}</span>
+                </div>
             </div>
         </div>
       </div>
 
       <div className="px-4 max-w-7xl mx-auto w-full">
-        {loading ? <SkeletonLoader /> : (activeTab === 'apply' ? applyList : issuedList).length === 0 ? (
+        {loading ? <SkeletonLoader /> : issuedList.length === 0 ? (
             <div className="text-center mt-20 text-gray-400 font-bold flex flex-col items-center gap-2">
-                <span className="text-4xl opacity-50">{activeTab === 'apply' ? '📥' : '✅'}</span>
-                {searchTerm || selectedStaff || issuedFilter !== "ALL" ? `কোনো ডাটা পাওয়া যায়নি (${selectedCountry})!` : activeTab === 'apply' ? `কোনো নতুন ভিসার রিকোয়েস্ট নেই (${selectedCountry})!` : `এই মুহূর্তে শো করার মতো কোনো ইস্যু করা ভিসা নেই (${selectedCountry})!`}
+                <span className="text-4xl opacity-50">✅</span>
+                {searchTerm || selectedStaff || issuedFilter !== "ALL" ? `কোনো ডাটা পাওয়া যায়নি (${selectedCountry})!` : `এই মুহূর্তে শো করার মতো কোনো ইস্যু করা ভিসা নেই (${selectedCountry})!`}
             </div>
         ) : (
             <>
@@ -327,9 +260,9 @@ export default function VisaRequestsPage() {
                             </tr>
                         </thead>
                         <tbody className="text-sm">
-                            {(activeTab === 'apply' ? applyList : issuedList).map((item, index) => {
-                                const showWarning = activeTab === 'issued' && item._showWarning;
-                                const isExpiringSoon = activeTab === 'issued' && item._isExpiringSoon;
+                            {issuedList.map((item, index) => {
+                                const showWarning = item._showWarning;
+                                const isExpiringSoon = item._isExpiringSoon;
                                 
                                 return (
                                     <tr key={item.id} className={`border-b hover:bg-gray-50 transition ${item.status === 'Delivered' ? 'bg-gray-50/50 opacity-60' : isExpiringSoon ? 'bg-red-50/50' : showWarning ? 'bg-yellow-50/30' : ''}`}>
@@ -347,7 +280,7 @@ export default function VisaRequestsPage() {
                                             <p className="text-[10px] text-gray-400 uppercase mt-1">Total Paid</p>
                                         </td>
                                         <td className="p-4 max-w-[220px]">
-                                            <span className={`inline-block text-[10px] font-black px-2 py-1 rounded uppercase border ${item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : item.status === 'In-Processing' ? 'bg-blue-100 text-blue-700 border-blue-200' : item.status === 'Delivered' ? 'bg-gray-200 text-gray-500 border-gray-300' : 'bg-green-100 text-green-700 border-green-200'}`}>{item.status}</span>
+                                            <span className={`inline-block text-[10px] font-black px-2 py-1 rounded uppercase border ${item.status === 'Delivered' ? 'bg-gray-200 text-gray-500 border-gray-300' : 'bg-green-100 text-green-700 border-green-200'}`}>{item.status}</span>
                                             {item.visa_issued_date && item.status !== 'Delivered' && <p className="text-[10px] mt-1 text-gray-500 font-bold">📅 {formatDate(item.visa_issued_date)}</p>}
                                             
                                             {isExpiringSoon && item.status !== 'Delivered' && (
@@ -362,29 +295,24 @@ export default function VisaRequestsPage() {
                                         
                                         <td className="p-4 text-center">
                                             <div className="flex flex-col gap-2 items-center justify-center">
-                                                
-                                                {/* 🎯 Desktop Takamol Lock Logic */}
-                                                {activeTab === 'apply' && item.status === 'Visa Requested' && (
-                                                    item.takamol_status === 'PASSED' ? (
-                                                        <button onClick={() => handleAcceptProcess(item.id, item.name)} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-bold uppercase w-full shadow-sm">
-                                                            📥 Accept
-                                                        </button>
-                                                    ) : (
-                                                        <button onClick={handleLockedVisaClick} className="px-3 py-1.5 bg-gray-100 text-gray-400 text-[10px] uppercase font-bold rounded cursor-not-allowed border border-gray-200 flex items-center justify-center gap-1 w-full" title="Takamol Pending">
-                                                            <Lock size={12}/> Locked
-                                                        </button>
-                                                    )
-                                                )}
-
-                                                {activeTab === 'apply' && item.status === 'In-Processing' && <button onClick={() => handleVisaIssued(item)} className="px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded text-[10px] font-bold uppercase w-full shadow-sm">✈️ Visa Issued</button>}
-                                                {activeTab === 'issued' && item.status !== 'Delivered' && (
+                                                {item.status !== 'Delivered' && (
                                                     <>
                                                         <button onClick={() => setWaModalConfig({isOpen: true, item})} className={`px-3 py-1.5 rounded text-[10px] font-bold uppercase w-full border transition ${isExpiringSoon ? 'bg-red-600 text-white hover:bg-red-700' : showWarning ? 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100' : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'}`}>💬 Msg (Staff)</button>
+                                                        
+                                                        {item.bmet_training_status === 'DONE' ? (
+                                                            <span className="px-3 py-1.5 bg-purple-50 text-purple-600 border border-purple-200 rounded text-[10px] font-bold uppercase w-full shadow-sm text-center flex justify-center items-center gap-1">
+                                                                <CheckCircle2 size={12}/> BMET Uploaded
+                                                            </span>
+                                                        ) : (
+                                                            <button onClick={() => setBmetModal({ isOpen: true, item })} className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded text-[10px] font-bold uppercase w-full shadow-sm flex justify-center items-center gap-1">
+                                                                🎓 Upload BMET
+                                                            </button>
+                                                        )}
+
                                                         <button onClick={() => handleDelivered(item.id, item.name)} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-900 text-white rounded text-[10px] font-bold uppercase w-full shadow-md">📦 Delivered</button>
                                                     </>
                                                 )}
                                                 
-                                                {/* 🎯 Desktop Work Management Indicator */}
                                                 {item.status === 'Delivered' && (
                                                     <span className="text-[9px] font-black text-indigo-500 bg-indigo-50 px-2 py-1.5 rounded uppercase tracking-widest flex items-center justify-center gap-1.5 border border-indigo-100 w-full text-center shadow-sm">
                                                         <Briefcase size={12}/> In Work Mgt.
@@ -401,9 +329,9 @@ export default function VisaRequestsPage() {
 
                 {/* MOBILE CARD VIEW */}
                 <div className="grid grid-cols-1 md:hidden gap-4">
-                    {(activeTab === 'apply' ? applyList : issuedList).map((item, index) => {
-                        const showWarning = activeTab === 'issued' && item._showWarning;
-                        const isExpiringSoon = activeTab === 'issued' && item._isExpiringSoon;
+                    {issuedList.map((item, index) => {
+                        const showWarning = item._showWarning;
+                        const isExpiringSoon = item._isExpiringSoon;
 
                         return (
                         <div key={`mob-${item.id}`} className={`bg-white p-5 rounded-2xl shadow-sm border relative overflow-hidden transition ${item.status === 'Delivered' ? 'opacity-70' : isExpiringSoon ? 'border-red-400 shadow-red-100' : showWarning ? 'border-orange-300 shadow-orange-100' : 'border-gray-100'}`}>
@@ -412,7 +340,7 @@ export default function VisaRequestsPage() {
                                     <span className="font-bold text-xs bg-gray-200 text-gray-600 px-2.5 py-0.5 rounded-full">{(page * ITEMS_PER_PAGE) + index + 1}</span>
                                     <span className="font-mono text-[10px] text-gray-400 font-bold bg-gray-50 px-2 py-0.5 rounded">#{item.unique_id}</span>
                                 </div>
-                                <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase border ${item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : item.status === 'In-Processing' ? 'bg-blue-100 text-blue-700 border-blue-200' : item.status === 'Delivered' ? 'bg-gray-200 text-gray-500 border-gray-300' : 'bg-green-100 text-green-700 border-green-200'}`}>{item.status}</span>
+                                <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase border ${item.status === 'Delivered' ? 'bg-gray-200 text-gray-500 border-gray-300' : 'bg-green-100 text-green-700 border-green-200'}`}>{item.status}</span>
                             </div>
 
                             <h3 className={`font-black uppercase text-lg leading-tight mb-2 ${item.status === 'Delivered' ? 'text-gray-500 line-through' : 'text-gray-800'}`}>{item.name}</h3>
@@ -423,7 +351,6 @@ export default function VisaRequestsPage() {
                                 {item.visa_issued_date && item.status !== 'Delivered' && <p className="flex justify-between"><span className="text-gray-400">Issue Date:</span> <span className="font-bold text-blue-600">{formatDate(item.visa_issued_date)}</span></p>}
                             </div>
 
-                            {/* ৫. ভিসা মেয়াদের এলার্ট (Mobile) */}
                             {isExpiringSoon && item.status !== 'Delivered' && (
                                 <div className="mb-4 bg-red-50 border border-red-300 p-3 rounded-xl shadow-inner">
                                     <p className="text-[11px] font-black text-red-600 uppercase mb-1 flex items-center gap-1">🚨 Visa Expiring Soon</p>
@@ -438,33 +365,25 @@ export default function VisaRequestsPage() {
                                 </div>
                             )}
 
-                            {activeTab === 'apply' && (
-                                <div className="border-t border-dashed pt-4 flex flex-col gap-2">
-                                    {/* 🎯 Mobile Takamol Lock Logic */}
-                                    {item.status === 'Visa Requested' && (
-                                        item.takamol_status === 'PASSED' ? (
-                                            <button onClick={() => handleAcceptProcess(item.id, item.name)} className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">
-                                                📥 Accept & Process
-                                            </button>
-                                        ) : (
-                                            <button onClick={handleLockedVisaClick} className="w-full py-3 bg-gray-100 rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm transition border border-gray-200 flex justify-center items-center gap-2 cursor-not-allowed text-gray-400">
-                                                <Lock size={14}/> LOCKED (TAKAMOL PENDING)
-                                            </button>
-                                        )
-                                    )}
-                                    {item.status === 'In-Processing' && <button onClick={() => handleVisaIssued(item)} className="w-full py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">✈️ Mark as Visa Issued</button>}
-                                </div>
-                            )}
-
-                            {activeTab === 'issued' && item.status !== 'Delivered' && (
+                            {item.status !== 'Delivered' && (
                                 <div className="border-t border-dashed pt-4 flex flex-col gap-2">
                                     <button onClick={() => setWaModalConfig({isOpen: true, item})} className={`w-full py-3 border rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition ${isExpiringSoon ? 'bg-red-600 text-white hover:bg-red-700 shadow-md' : showWarning ? 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200' : 'bg-green-50 hover:bg-green-100 text-green-700 border-green-200'}`}>💬 Message Send (Staff)</button>
+                                    
+                                    {item.bmet_training_status === 'DONE' ? (
+                                        <span className="w-full py-3 bg-purple-50 text-purple-600 border border-purple-200 rounded-xl text-[11px] font-black uppercase tracking-wider flex justify-center items-center gap-1 shadow-sm">
+                                            <CheckCircle2 size={14}/> BMET Uploaded
+                                        </span>
+                                    ) : (
+                                        <button onClick={() => setBmetModal({ isOpen: true, item })} className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm flex justify-center items-center gap-1">
+                                            🎓 Upload BMET
+                                        </button>
+                                    )}
+
                                     <button onClick={() => handleDelivered(item.id, item.name)} className="w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition shadow-lg">📦 Mark as Delivered</button>
                                 </div>
                             )}
                             
-                            {/* 🎯 Mobile Work Management Indicator */}
-                            {activeTab === 'issued' && item.status === 'Delivered' && (
+                            {item.status === 'Delivered' && (
                                 <div className="border-t border-dashed pt-4 flex flex-col gap-2">
                                     <div className="w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl text-[11px] font-black uppercase tracking-wider text-center border border-indigo-100 flex items-center justify-center gap-2">
                                         <Briefcase size={14}/> MOVED TO WORK MANAGEMENT
@@ -475,7 +394,6 @@ export default function VisaRequestsPage() {
                     )})}
                 </div>
 
-                {/* Pagination */}
                 <div className="flex justify-between items-center bg-gray-50 p-4 border-t mt-4 rounded-xl">
                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Page {page + 1}</span>
                     <div className="flex gap-2">
@@ -486,6 +404,37 @@ export default function VisaRequestsPage() {
             </>
         )}
       </div>
+
+      {/* ===================== BMET TRAINING MODAL ===================== */}
+      {bmetModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100">
+            <div className="bg-purple-600 p-6 text-white flex justify-between items-center">
+              <div>
+                <p className="text-[9px] text-purple-200 uppercase font-black tracking-widest mb-1">Pre-Departure</p>
+                <h3 className="font-black text-xl text-white">BMET Training & Finger</h3>
+              </div>
+              <button onClick={() => setBmetModal({isOpen: false, item: null})} className="bg-white/10 hover:bg-red-500 hover:text-white text-purple-100 w-8 h-8 rounded-full flex items-center justify-center transition"><X size={18}/></button>
+            </div>
+            <div className="p-6 bg-white space-y-5">
+                <div className="bg-purple-50 border border-purple-100 p-4 rounded-xl text-purple-800 text-xs font-bold leading-relaxed mb-4">
+                    Please upload the BMET Training & Fingerprint document to mark this step as complete.
+                </div>
+                <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Document (Image/PDF)</label>
+                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${bmetFile ? 'border-purple-400 bg-purple-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
+                        <FileText size={28} className={`mb-2 ${bmetFile ? 'text-purple-500' : 'text-gray-400'}`} />
+                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{bmetFile ? <span className="text-purple-600">{bmetFile.name}</span> : "Tap to Upload File"}</span>
+                        <input type="file" accept="image/*,application/pdf" onChange={(e) => { if(e.target.files) setBmetFile(e.target.files[0]) }} className="hidden" />
+                    </label>
+                </div>
+                <button onClick={handleSaveBmet} disabled={uploadingBmet} className="w-full mt-4 bg-purple-600 text-white py-4 rounded-xl font-black hover:bg-purple-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
+                    {uploadingBmet ? <><Loader2 size={18} className="animate-spin"/> Uploading...</> : <><Save size={18}/> Submit Document</>}
+                </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* WhatsApp Message Template Modal */}
       {waModalConfig.isOpen && waModalConfig.item && (
@@ -518,7 +467,7 @@ export default function VisaRequestsPage() {
                               <input type="radio" name="waTemplate" checked={waTemplate === 'visa_expiry_warning'} onChange={() => setWaTemplate('visa_expiry_warning')} className="accent-red-600 w-4 h-4"/>
                               <span className="font-black text-sm text-red-700">🚨 ভিসা মেয়াদের সতর্কবার্তা <span className="text-[10px] ml-1 bg-red-200 text-red-900 px-2 py-0.5 rounded-full">Staff Only</span></span>
                           </div>
-                          <p className="text-[10px] text-gray-500 mt-1.5 ml-7">ভিসার মেয়াদ শেষ হওয়ার পথে, দ্রুত ফ্লাইট দেওয়ার নোটিশ।</p>
+                          <p className="text-[10px] text-gray-500 mt-1.5 ml-7">ভিসা স্ট্যাম্পিং পার হওয়ার সতর্কবার্তা পাঠান।</p>
                       </label>
                   </div>
 

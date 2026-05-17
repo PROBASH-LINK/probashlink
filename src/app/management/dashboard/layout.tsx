@@ -194,8 +194,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <span className="text-xs transition-transform group-open/visawork:rotate-180 text-gray-400">▼</span>
                     </summary>
                     <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/visa-requests" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-requests') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                        <Link href="/management/dashboard/visa-apply" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-apply') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
                                 Visa Center
                             </div>
                         </Link>

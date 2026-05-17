@@ -8,11 +8,11 @@ import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle } from "luc
 import toast, { Toaster } from "react-hot-toast";
 import { useCountry } from "@/context/CountryContext"; 
 
-// 🚀 মডালটিকে ডাইনামিক ইম্পোর্ট করা হলো (Super Fast Loading এর জন্য)
 const WorkflowModal = dynamic(() => import('./WorkflowModal'), { ssr: false });
 
 const ITEMS_PER_PAGE = 21; 
 
+// 🚀 UPDATE: নতুন কলাম ও নাম পরিবর্তন
 const workflowColumns = [
   { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
   { 
@@ -29,15 +29,21 @@ const workflowColumns = [
   { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
   { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
   { key: "visa_status", label: "Visa", options: ["DONE"] },
-  { key: "bmet_status", label: "BMET", options: ["COMPLETE"] },
+  { key: "bmet_training_status", label: "Training & Finger", options: ["DONE"] }, // 🚀 NEW Custom Flow
+  { key: "bmet_status", label: "Manpower", options: ["COMPLETE"] }, // 🚀 Renamed from BMET
   { key: "ticket_status", label: "Ticket", options: ["BOOKING", "ISSUE"] },
 ];
 
 const getStatusStyles = (status: string) => {
   if (!status || status === "Pending") return { bg: "bg-gray-100", border: "border-gray-200", text: "text-gray-500", icon: <Clock size={14} className="opacity-50" /> };
+  
   const s = status.toUpperCase();
   
-  if (s.startsWith("PASSED") || ["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
+  if (s.startsWith("SCHEDULED|")) {
+      return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <Clock size={14} className="animate-pulse" /> };
+  }
+  
+  if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(s)) {
       return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
   }
   if (["UNFIT", "FAILED", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
@@ -49,9 +55,16 @@ const getStatusStyles = (status: string) => {
   return { bg: "bg-gray-100", border: "border-gray-300", text: "text-black", icon: <span className="text-[10px]">●</span> };
 };
 
+const formatDisplayStatus = (status: string) => {
+    if (status?.startsWith("SCHEDULED|")) return "SCHEDULED";
+    if (status?.startsWith("DONE|")) return "DONE"; // 🚀 Added DONE handler
+    return status || "PENDING";
+};
+
 export default function PassportWorkflowPage() {
   const { selectedCountry } = useCountry(); 
 
+  const [currentUser, setCurrentUser] = useState<any>(null); 
   const [passports, setPassports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -59,7 +72,6 @@ export default function PassportWorkflowPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [canEdit, setCanEdit] = useState(false);
 
-  // Modal Control States
   const [modalConfig, setModalConfig] = useState({
       isOpen: false,
       passport: null as any,
@@ -69,7 +81,8 @@ export default function PassportWorkflowPage() {
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (user.role === "Admin" || user.username === "Mehedi" || user.name === "Mehedi") {
+    setCurrentUser(user); 
+    if (user.role === "Admin" || user.role === "HR" || user.username === "Mehedi" || user.name === "Mehedi") {
       setCanEdit(true);
     }
   },[]);
@@ -80,9 +93,10 @@ export default function PassportWorkflowPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
+    // 🚀 Added bmet_training_status to fetch query
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, category, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' })
+      .select('id, name, passport_no, staff, category, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (searchTerm) {
@@ -91,11 +105,12 @@ export default function PassportWorkflowPage() {
       const pendingConditions = [
         "medical_status.is.null", "medical_status.neq.FIT",
         "takamol_status.is.null", "takamol_status.not.ilike.PASSED%", 
-        "mofa_status.is.null", "mofa_status.neq.DONE",
-        "tasheer_status.is.null", "tasheer_status.neq.DONE",
+        "mofa_status.is.null", "mofa_status.not.ilike.DONE%",
+        "tasheer_status.is.null", "tasheer_status.not.ilike.DONE%",
         "police_status.is.null", "police_status.neq.YES",
         "fit_card_status.is.null", "fit_card_status.neq.UPDATED",
         "visa_status.is.null", "visa_status.neq.DONE",
+        "bmet_training_status.is.null", "bmet_training_status.neq.DONE", 
         "bmet_status.is.null", "bmet_status.neq.COMPLETE",
         "ticket_status.is.null", "ticket_status.neq.ISSUE"
       ].join(",");
@@ -110,8 +125,33 @@ export default function PassportWorkflowPage() {
       .order('id', { ascending: false })
       .range(from, to);
 
-    if (!error) {
-      setPassports(data || []);
+    if (!error && data) {
+      const now = new Date();
+      
+      const processedData = data.map((item) => {
+          let updatedItem = { ...item };
+          let dbUpdates: any = {};
+
+          ['tasheer_status', 'mofa_status'].forEach(key => {
+              if (item[key] && item[key].startsWith("SCHEDULED|")) {
+                  const scheduledDateTimeStr = item[key].split("|")[1];
+                  const scheduledTime = new Date(scheduledDateTimeStr);
+                  if (now >= scheduledTime) {
+                      const newStatus = `DONE|${scheduledDateTimeStr}`;
+                      updatedItem[key] = newStatus;
+                      dbUpdates[key] = newStatus;
+                  }
+              }
+          });
+
+          if (Object.keys(dbUpdates).length > 0) {
+              supabase.from('passport_list').update(dbUpdates).eq('id', item.id).then();
+          }
+
+          return updatedItem;
+      });
+
+      setPassports(processedData);
       setTotalCount(count || 0);
     }
     setLoading(false);
@@ -123,7 +163,18 @@ export default function PassportWorkflowPage() {
   }, [page, searchTerm, fetchWorkflows, selectedCountry]); 
 
   const handleUpdateOptimistic = (id: number, field: string, value: string) => {
-      setPassports(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
+      setPassports(prev => prev.map(p => {
+          if (p.id === id) {
+              if(field === 'tasheer_status' && value.startsWith('SCHEDULED|')) {
+                  return { ...p, tasheer_status: value, mofa_status: value };
+              }
+              if(field === 'tasheer_status' && value.startsWith('DONE|')) {
+                  return { ...p, tasheer_status: value, mofa_status: value };
+              }
+              return { ...p, [field]: value };
+          }
+          return p;
+      }));
   };
 
   return (
@@ -170,10 +221,13 @@ export default function PassportWorkflowPage() {
                   {passports.map((item) => {
                       const completedCount = workflowColumns.filter(c => {
                           const val = item[c.key]?.toUpperCase() || "";
-                          return val.startsWith("PASSED") || ["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(val);
+                          return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE"].includes(val);
                       }).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
+
+                      // 🚀 Permission logic for specific items
+                      const isAssignedStaff = currentUser?.name === item.staff || currentUser?.username === item.staff;
 
                       return (
                       <div key={item.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-shadow duration-300 relative ${isFullyCompleted ? 'border-green-400' : 'border-gray-200'}`}>
@@ -198,18 +252,22 @@ export default function PassportWorkflowPage() {
                         <div className="p-5 grid grid-cols-2 gap-3">
                           {workflowColumns.map((col, i) => {
                             const styles = getStatusStyles(item[col.key]);
+                            
+                            // 🚀 Admin OR Assigned Staff for BMET Training can edit
+                            const hasPermission = canEdit || (isAssignedStaff && col.key === 'bmet_training_status');
+
                             return (
                               <div key={i} className="flex flex-col gap-1.5 relative group">
                                 <div className="flex justify-between items-center pr-1">
-                                    <span className="text-[10px] text-gray-500 uppercase font-black tracking-wider pl-1">{col.label}</span>
+                                    <span className={`text-[10px] uppercase font-black tracking-wider pl-1 ${col.key === 'bmet_training_status' ? 'text-purple-600' : 'text-gray-500'}`}>{col.label}</span>
                                 </div>
                                 
                                 <button 
-                                  onClick={() => canEdit && setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] })}
-                                  disabled={!canEdit}
-                                  className={`w-full py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} ${canEdit ? 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black' : 'cursor-default opacity-90'}`}
+                                  onClick={() => hasPermission && setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] })}
+                                  disabled={!hasPermission}
+                                  className={`w-full py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} ${hasPermission ? 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black' : 'cursor-default opacity-90'}`}
                                 >
-                                  <span className="truncate pr-1">{item[col.key] || "PENDING"}</span>
+                                  <span className="truncate pr-1">{formatDisplayStatus(item[col.key])}</span>
                                   {styles.icon}
                                 </button>
                               </div>
@@ -239,7 +297,7 @@ export default function PassportWorkflowPage() {
       </div>
 
       {/* 🚀 Dynamic Modal Component */}
-      {modalConfig.isOpen && canEdit && (
+      {modalConfig.isOpen && (
           <WorkflowModal 
               isOpen={modalConfig.isOpen}
               onClose={() => setModalConfig({...modalConfig, isOpen: false})}
