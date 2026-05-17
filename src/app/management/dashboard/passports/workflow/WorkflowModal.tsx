@@ -79,7 +79,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const staffPhone = await getStaffPhone(passport.staff);
         
         if (staffPhone) {
-            await sendWaText(staffPhone, `✅ *মেডিকেল ফিট (GAMCA)!*\n\nহ্যালো *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর মেডিকেল রিপোর্ট 'FIT' এসেছে।\n\n📌 দয়া করে তাকামুল (Takamol) এর জন্য দ্রুত ব্যবস্থা নিন।`);
+            await sendWaText(staffPhone, `✅ *মেডিকেল ফিট (GAMCA)*\n\nশ্রদ্ধেয় *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর মেডিকেল রিপোর্ট 'FIT' এসেছে।\n\n📌 পরবর্তী ধাপ: অনুগ্রহ করে তাকামুল (Takamol) এর জন্য দ্রুত ব্যবস্থা গ্রহণ করুন। ধন্যবাদ।`);
         }
 
         const { data: pData } = await supabase.from('passport_list').select('mobile').eq('id', passport.id).maybeSingle();
@@ -88,7 +88,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
             if (cp.startsWith("01")) cp = "88" + cp;
             
             const displayPhone = staffPhone?.startsWith("88") ? staffPhone.substring(2) : staffPhone;
-            const smsText = `আপনি গামকা মেডিকেলে ফিট হয়েছেন। পরবর্তী ধাপ তাকামুল সার্টিফিকেটের জন্য ${passport.staff} এর সাথে যোগাযোগ করুন।${displayPhone ? ` কলঃ ${displayPhone}` : ""}`;
+            const smsText = `অভিনন্দন! আপনি গামকা মেডিকেলে ফিট হয়েছেন। পরবর্তী ধাপের জন্য আপনার এজেন্ট ${passport.staff}-এর সাথে যোগাযোগ করুন।${displayPhone ? ` কলঃ ${displayPhone}` : ""}`;
             
             const smsUrl = `https://bulksmsbd.net/api/smsapi?api_key=HQhy3vfn2LSgTHE8RSSw&type=unicode&number=${cp}&senderid=8809648904790&message=${encodeURIComponent(smsText)}`;
             fetch(smsUrl).catch(() => {});
@@ -130,7 +130,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
               const toBn = (num: number) => num.toString().replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
               const serialText = `${toBn(currentSerial)}নং`;
 
-              const msgMofa = `✅ *${serialText} তাকামুল সম্পন্ন হয়েছে!*\n\nনাম: ${passport.name}\nপাসপোর্ট নং: ${passport.passport_no}\nপেশা: *${profession}*\n\n📌 এই পেশায় তাকামুল কমপ্লিট। দয়া করে এই পেশায় মোফা করে তাসির ফিঙ্গার শিডিউল তুলে দিন।`;
+              const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
               
               const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
@@ -139,7 +139,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
 
               if (pdfUrl) {
                   const staffPhone = await getStaffPhone(passport.staff);
-                  if (staffPhone) await sendWaDocument(staffPhone, pdfUrl, "Takamol.pdf", `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* এর তাকামুল পাস হয়েছে।`);
+                  if (staffPhone) await sendWaDocument(staffPhone, pdfUrl, "Takamol.pdf", `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাকামুল সফলভাবে সম্পন্ন হয়েছে।`);
               }
           }
           toast.success("Takamol Status Updated!");
@@ -155,7 +155,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const pdfUrl = await uploadPdfToTickets(tasheerPdf, "Tasheer", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, "Tasheer.pdf", `🗓️ *তাসির ফিঙ্গার শিডিউল!*\n\nতারিখ: ${tasheerDate}\nসময়: ${tasheerTime}\nআপনার ক্লায়েন্টকে Jamuna Future Park এ উপস্থিত থাকতে বলুন।`);
+            await sendWaDocument(staffPhone, pdfUrl, "Tasheer.pdf", `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
         
         const scheduledTime = new Date(`${tasheerDate}T${tasheerTime}:00`);
@@ -176,7 +176,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const pdfUrl = await uploadPdfToTickets(visaPdf, "Visa", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, "Visa.pdf", `✅ *ভিসা ইস্যু সম্পন্ন!*\n\nতারিখ: ${visaDate}\nদ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট কমপ্লিট করতে বলুন।`);
+            await sendWaDocument(staffPhone, pdfUrl, "Visa.pdf", `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
         }
         await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate }).eq('id', passport.id);
         toast.success("Visa Issued!");
@@ -198,23 +198,23 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', passport.id);
 
         const targetPhone = "8801813382455";
-        const msgText = `কান্ডিটেট নামঃ ${passport.name} ও পাসপোর্ট নংঃ ${passport.passport_no}\nইনি BMET ট্রেনিং ও ফিঙ্গার কমপ্লিট করেছে। দয়া করে পাসপোর্টটির ম্যানপাওয়ার কমপ্লিট করবেন। ধন্যবাদ।`;
         
-        // 🚀 Update: মেসেজটিকে আলাদা না পাঠিয়ে ফাইলের ক্যাপশন হিসেবে পাঠানো হচ্ছে
-        let isMessageAttached = false;
+        // 🚀 Update: সুন্দর ও প্রফেশনাল মেসেজ
+        const mainMessage = `✅ *ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n\n📌 ক্লায়েন্টের BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সফলভাবে সম্পন্ন হয়েছে। অনুগ্রহ করে ম্যানপাওয়ার (Manpower) প্রক্রিয়ার কাজ শুরু করুন। ধন্যবাদ।`;
 
+        // 🚀 Update: ফাইল অনুযায়ী মেসেজ পাঠানোর লজিক 
+        // যদি Training & Fingerprint দুটি ফাইলই থাকে, তবে প্রথম ফাইল (Training) শুধুমাত্র ছোট ক্যাপশন সহ যাবে এবং দ্বিতীয় ফাইল (Fingerprint) এর সাথে মূল মেসেজ যাবে।
+        
         if (trainingUrl) {
-            const caption = !isMessageAttached ? msgText : "Training Card";
+            const caption = fingerUrl ? "📄 BMET Training Card" : mainMessage; // যদি Finger ফাইল থাকে, তবে শুধু নাম যাবে, নয়তো মূল মেসেজ।
             if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, caption);
             else await sendWaDocument(targetPhone, trainingUrl, "Training.pdf", caption);
-            isMessageAttached = true;
         }
 
         if (fingerUrl) {
-            const caption = !isMessageAttached ? msgText : "Fingerprint";
+            const caption = mainMessage; // Fingerprint ফাইল সবার শেষে যায়, তাই মূল মেসেজটি এটার সাথেই যাবে।
             if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, caption);
             else await sendWaDocument(targetPhone, fingerUrl, "Fingerprint.pdf", caption);
-            isMessageAttached = true;
         }
 
         toast.success("Training Uploaded & Sent!");
@@ -230,7 +230,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           const pdfUrl = await uploadPdfToTickets(manpowerPdf, "Manpower", passport.passport_no);
           const staffPhone = await getStaffPhone(passport.staff);
           if (staffPhone) {
-              await sendWaDocument(staffPhone, pdfUrl, "Manpower.pdf", `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\nতারিখ: ${manpowerDate}\nদ্রুত ফ্লাইট দেওয়ার জন্য রেডি করুন।`);
+              await sendWaDocument(staffPhone, pdfUrl, "Manpower.pdf", `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${manpowerDate}\n\n📌 ক্লায়েন্টের ম্যানপাওয়ার সম্পন্ন হয়েছে। ফ্লাইটের প্রস্তুতির জন্য দ্রুত পদক্ষেপ নিন। ধন্যবাদ।`);
           }
           await supabase.from('passport_list').update({ bmet_status: 'COMPLETE' }).eq('id', passport.id);
           toast.success("Manpower Completed!");
@@ -246,7 +246,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const pdfUrl = await uploadPdfToTickets(ticketPdf, "Ticket", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, "Ticket.pdf", `✈️ *টিকেট ইস্যু!*\n\nফ্লাইটের তারিখ: ${flightDate}\nপ্যাসেঞ্জারকে দ্রুত টিকেট বুঝিয়ে দিন।`);
+            await sendWaDocument(staffPhone, pdfUrl, "Ticket.pdf", `✈️ *টিকেট ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ফ্লাইটের তারিখ: ${flightDate}\n\n📌 অনুগ্রহ করে প্যাসেঞ্জারকে দ্রুত টিকেট বুঝিয়ে দিন এবং ফ্লাইটের প্রস্তুতি নিতে বলুন। শুভযাত্রা! 🌍`);
         }
         await supabase.from('passport_list').update({ ticket_status: 'ISSUE' }).eq('id', passport.id);
         toast.success("Ticket Issued!");
