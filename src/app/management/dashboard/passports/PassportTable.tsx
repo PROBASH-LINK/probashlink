@@ -1,5 +1,3 @@
-import { Lock } from "lucide-react";
-
 export default function PassportTable({
     passports,
     totalCount,
@@ -10,8 +8,6 @@ export default function PassportTable({
     isNewEntry,
     handleOpenCosting,
     handleViewScan,
-    handleApplyVisa,
-    handleLockedVisaClick,
     handleOpenEdit
 }: any) {
     return (
@@ -99,18 +95,6 @@ export default function PassportTable({
                                             )}
 
                                             <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full hover:bg-gray-200 transition shadow-sm" title="View Scan">👁️</button>
-                                            
-                                            {(item.status === 'Active' || item.status === 'Pending') && (
-                                                item.takamol_status === 'PASSED' ? (
-                                                    <button onClick={() => handleApplyVisa(item)} className="px-3 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 text-[10px] uppercase font-bold rounded-full hover:bg-indigo-100 transition shadow-sm border border-indigo-100">
-                                                        ✈️ Apply Visa
-                                                    </button>
-                                                ) : (
-                                                    <button onClick={handleLockedVisaClick} className="px-3 h-8 flex items-center justify-center bg-gray-100 text-gray-400 text-[10px] uppercase font-bold rounded-full cursor-not-allowed border border-gray-200 gap-1.5 shadow-sm" title="Takamol Pending">
-                                                        <Lock size={12}/> Locked
-                                                    </button>
-                                                )
-                                            )}
 
                                             {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
                                                 <button onClick={() => handleOpenEdit(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition shadow-sm" title="Edit">✏️</button>
@@ -191,24 +175,6 @@ export default function PassportTable({
                                     <button onClick={() => handleOpenEdit(item)} className="col-span-1 py-3 bg-blue-100 rounded-xl text-[11px] font-bold text-blue-700 active:scale-95 transition">Edit ✏️</button>
                                 ) : (
                                     <div className="col-span-1"></div>
-                                )}
-
-                                {(item.status === 'Active' || item.status === 'Pending') && (
-                                    item.takamol_status === 'PASSED' ? (
-                                        <button onClick={() => handleApplyVisa(item)} className="col-span-2 mt-1 py-3.5 bg-indigo-600 rounded-xl text-[12px] font-black tracking-wider text-white shadow-lg active:scale-95 transition border border-indigo-700 flex justify-center items-center gap-2">
-                                            ✈️ APPLY VISA NOW
-                                        </button>
-                                    ) : (
-                                        <button onClick={handleLockedVisaClick} className="col-span-2 mt-1 py-3.5 bg-gray-100 rounded-xl text-[12px] font-black tracking-wider text-gray-400 shadow-sm transition border border-gray-200 flex justify-center items-center gap-2 cursor-not-allowed">
-                                            <Lock size={16}/> VISA LOCKED (TAKAMOL PENDING)
-                                        </button>
-                                    )
-                                )}
-
-                                {item.status === 'Visa Requested' && (
-                                    <div className="col-span-2 mt-1 py-3 bg-orange-50 rounded-xl text-[11px] font-black text-orange-600 text-center border border-orange-100 flex justify-center items-center gap-2">
-                                        ⏳ SENT TO ADMIN FOR PROCESSING
-                                    </div>
                                 )}
                             </div>
                         </div>

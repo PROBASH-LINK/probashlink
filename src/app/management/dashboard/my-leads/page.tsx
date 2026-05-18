@@ -294,7 +294,8 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4 w-10">SL</th>
                             <th className="px-6 py-4">Date & Source</th>
                             <th className="px-6 py-4">Client Details</th>
-                            <th className="px-6 py-4">City</th>
+                            {/* 🚀 City কলামটি ডেস্কটপ টেবিল থেকে হাইড করা হলো */}
+                            {/* <th className="px-6 py-4">City</th> */}
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
@@ -318,7 +319,8 @@ export default function MyLeadsPage() {
                                         <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                     </div>
                                 </td>
-                                <td className="px-6 py-4 text-gray-600 font-medium">{item.city || "N/A"}</td>
+                                {/* 🚀 City এর ডাটা ফিল্ডটিও ডেস্কটপ টেবিল থেকে হাইড করা হলো */}
+                                {/* <td className="px-6 py-4 text-gray-600 font-medium">{item.city || "N/A"}</td> */}
                                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                                     <td className="px-6 py-4 font-bold text-gray-700 text-xs">
                                         <span className="bg-gray-100 px-2 py-1 rounded">{item.assigned_to}</span>

@@ -83,7 +83,7 @@ const Footer = () => {
             <h4 className="font-bold text-gray-900 mb-5 text-sm uppercase tracking-wide">Links</h4>
             <ul className="space-y-3 text-slate-500 text-xs font-medium">
               <li><Link href="/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply KSA</Link></li>
-              <li><Link href="/services/asia/malaysia/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Malaysia</Link></li>
+              <li><Link href="/services/malaysia/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Malaysia</Link></li>
               <li><Link href="/remote/apply" className="hover:text-blue-600 hover:translate-x-1 transition-all inline-block">Apply Now</Link></li>
             </ul>
           </div>

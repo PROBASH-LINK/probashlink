@@ -171,13 +171,14 @@ export default function MalaysiaApplyPage() {
         const currentLeadNumber = (dailyLeadCount || 0).toString().padStart(2, '0'); // যেমন: 01, 02, 03
 
         // ========================================================
-        // 🚀 ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
+        // 🚀 ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো (Update Message)
         // ========================================================
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
-            const staffMessage = `🇲🇾 *New Malaysia Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
+            // 🚀 নতুন মেসেজ ফরম্যাট
+            const staffMessage = `🇲🇾 *Malaysia New Lead Assigned!*\n🎯 আজকের লিড নংঃ ${currentLeadNumber}\n‼️সরাসরি সিমে কল করুন\n\n👤 ক্লায়েন্টের নামঃ ${name}\n📱 মোবাইল নম্বরঃ ${cleanMobile}\n📍 শহর / জেলাঃ ${city}`;
             
             fetch('/api/send-whatsapp', {
                 method: 'POST',
