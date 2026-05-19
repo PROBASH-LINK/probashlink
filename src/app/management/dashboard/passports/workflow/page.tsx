@@ -16,11 +16,12 @@ const workflowColumns = [
   { 
     key: "takamol_status", 
     label: "Takamol", 
-    // 🚀 Update: "PASSED FOR" রিমুভ করা হয়েছে
+    // 🚀 Update: "PACKAGING WORKER" অপশন যুক্ত করা হয়েছে
     options: [
       "LOAD-UNLOAD WORKER", 
       "WAREHOUSE WORKER", 
-      "TRANSPORT CAR WORKER"
+      "TRANSPORT CAR WORKER",
+      "PACKAGING WORKER"
     ] 
   }, 
   { key: "mofa_status", label: "Mofa", options: ["DONE"] },
@@ -42,8 +43,8 @@ const getStatusStyles = (status: string) => {
       return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <Clock size={14} className="animate-pulse" /> };
   }
   
-  // 🚀 Update: নতুন তাকামুল স্ট্যাটাসগুলো গ্রিন কালারের জন্য যুক্ত করা হয়েছে
-  if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(s)) {
+  // 🚀 Update: PACKAGING WORKER অপশনটি গ্রিন কালারের জন্য যুক্ত করা হয়েছে
+  if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(s)) {
       return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
   }
   if (["UNFIT", "FAILED", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
@@ -112,7 +113,6 @@ export default function PassportWorkflowPage() {
     if (searchTerm) {
       query = query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     } else {
-      // 🚀 Update: Pending Logic updated for new Takamol statuses
       const pendingConditions = [
         "medical_status.is.null", "medical_status.neq.FIT",
         "takamol_status.is.null", "takamol_status.not.ilike.%WORKER%", 
@@ -246,8 +246,8 @@ export default function PassportWorkflowPage() {
                   {passports.map((item) => {
                       const completedCount = workflowColumns.filter(c => {
                           const val = item[c.key]?.toUpperCase() || "";
-                          // 🚀 Update: নতুন তাকামুল স্ট্যাটাসগুলো কমপ্লিট কাউন্টের জন্য যুক্ত করা হয়েছে
-                          return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(val);
+                          // 🚀 Update: PACKAGING WORKER অপশনটি কমপ্লিট কাউন্টের জন্য যুক্ত করা হয়েছে
+                          return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
                       }).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;

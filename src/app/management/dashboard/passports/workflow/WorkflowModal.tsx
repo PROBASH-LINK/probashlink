@@ -37,6 +37,9 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
   const [manpowerPdf, setManpowerPdf] = useState<File | null>(null);
   const [visaDate, setVisaDate] = useState("");
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
+  
+  // 🚀 New State for MOFA Request Message
+  const [requestMofa, setRequestMofa] = useState(true);
 
   const columnData = workflowColumns.find(col => col.key === editingField);
   const currentOptions = columnData ? columnData.options : [];
@@ -46,6 +49,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
       setFlightDate(""); setTicketPdf(null); setTakamolPdf(null);
       setManpowerDate(""); setManpowerPdf(null); setTrainingFile(null); setFingerFile(null);
       setVisaDate(""); setVisaPdf(null); 
+      setRequestMofa(true); // 🚀 ডিফল্ট ভাবে চেক করা থাকবে
       
       if (editingField === 'tasheer_status' && currentStatus?.includes('|')) {
           const dtStr = currentStatus.split('|')[1];
@@ -104,7 +108,8 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
       setUploading(true);
       try {
           let pdfUrl = null;
-          const isTakamolPassed = ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(selectedStatus);
+          // 🚀 Update: PACKAGING WORKER অপশন যুক্ত করা হয়েছে
+          const isTakamolPassed = ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(selectedStatus);
 
           if (isTakamolPassed && takamolPdf) {
               pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.passport_no);
@@ -114,28 +119,32 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
 
           if (isTakamolPassed) {
               const profession = selectedStatus; 
-              const mofaPhone = "8801326767701"; 
-
-              const todayDate = new Date().toISOString().split("T")[0];
-              const savedDate = localStorage.getItem("takamol_serial_date");
-              let currentSerial = 1;
-
-              if (savedDate === todayDate) {
-                  currentSerial = parseInt(localStorage.getItem("takamol_serial_count") || "0") + 1;
-              }
-
-              localStorage.setItem("takamol_serial_date", todayDate);
-              localStorage.setItem("takamol_serial_count", currentSerial.toString());
-
-              const toBn = (num: number) => num.toString().replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
-              const serialText = `${toBn(currentSerial)}নং`;
-
-              const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
               
-              const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
+              // 🚀 Update: চেকমার্ক করা থাকলেই শুধু মোফা/ফিঙ্গার এর মেসেজ যাবে
+              if (requestMofa) {
+                  const mofaPhone = "8801326767701"; 
 
-              if (media?.passport_scan) await sendWaImage(mofaPhone, media.passport_scan, msgMofa);
-              else await sendWaText(mofaPhone, msgMofa);
+                  const todayDate = new Date().toISOString().split("T")[0];
+                  const savedDate = localStorage.getItem("takamol_serial_date");
+                  let currentSerial = 1;
+
+                  if (savedDate === todayDate) {
+                      currentSerial = parseInt(localStorage.getItem("takamol_serial_count") || "0") + 1;
+                  }
+
+                  localStorage.setItem("takamol_serial_date", todayDate);
+                  localStorage.setItem("takamol_serial_count", currentSerial.toString());
+
+                  const toBn = (num: number) => num.toString().replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[parseInt(d)]);
+                  const serialText = `${toBn(currentSerial)}নং`;
+
+                  const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
+                  
+                  const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
+
+                  if (media?.passport_scan) await sendWaImage(mofaPhone, media.passport_scan, msgMofa);
+                  else await sendWaText(mofaPhone, msgMofa);
+              }
 
               if (pdfUrl) {
                   const staffPhone = await getStaffPhone(passport.staff);
@@ -199,20 +208,16 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
 
         const targetPhone = "8801813382455";
         
-        // 🚀 Update: সুন্দর ও প্রফেশনাল মেসেজ
         const mainMessage = `✅ *ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n\n📌 ক্লায়েন্টের BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সফলভাবে সম্পন্ন হয়েছে। অনুগ্রহ করে ম্যানপাওয়ার (Manpower) প্রক্রিয়ার কাজ শুরু করুন। ধন্যবাদ।`;
 
-        // 🚀 Update: ফাইল অনুযায়ী মেসেজ পাঠানোর লজিক 
-        // যদি Training & Fingerprint দুটি ফাইলই থাকে, তবে প্রথম ফাইল (Training) শুধুমাত্র ছোট ক্যাপশন সহ যাবে এবং দ্বিতীয় ফাইল (Fingerprint) এর সাথে মূল মেসেজ যাবে।
-        
         if (trainingUrl) {
-            const caption = fingerUrl ? "📄 BMET Training Card" : mainMessage; // যদি Finger ফাইল থাকে, তবে শুধু নাম যাবে, নয়তো মূল মেসেজ।
+            const caption = fingerUrl ? "📄 BMET Training Card" : mainMessage; 
             if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, caption);
             else await sendWaDocument(targetPhone, trainingUrl, "Training.pdf", caption);
         }
 
         if (fingerUrl) {
-            const caption = mainMessage; // Fingerprint ফাইল সবার শেষে যায়, তাই মূল মেসেজটি এটার সাথেই যাবে।
+            const caption = mainMessage; 
             if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, caption);
             else await sendWaDocument(targetPhone, fingerUrl, "Fingerprint.pdf", caption);
         }
@@ -322,8 +327,21 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           {editingField === 'takamol_status' && (
             <div className="space-y-4">
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
-                {["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER"].includes(selectedStatus) && (
-                    <UploadField label="Upload Takamol PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
+                {["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(selectedStatus) && (
+                    <>
+                        <UploadField label="Upload Takamol PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
+                        
+                        {/* 🚀 New Checkbox for MOFA Request */}
+                        <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-blue-50 p-3.5 rounded-xl border border-blue-100 transition-all hover:bg-blue-100">
+                            <input 
+                                type="checkbox" 
+                                checked={requestMofa} 
+                                onChange={(e) => setRequestMofa(e.target.checked)} 
+                                className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                            />
+                            Request MOFA & Finger (মেসেজ পাঠান)
+                        </label>
+                    </>
                 )}
                 <ActionButton label="Save Takamol" onClick={handleSaveTakamol} loading={uploading} disabled={!selectedStatus} color="slate" />
             </div>
