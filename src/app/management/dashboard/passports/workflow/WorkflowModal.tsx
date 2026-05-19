@@ -108,7 +108,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
       setUploading(true);
       try {
           let pdfUrl = null;
-          // 🚀 Update: PACKAGING WORKER অপশন যুক্ত করা হয়েছে
           const isTakamolPassed = ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(selectedStatus);
 
           if (isTakamolPassed && takamolPdf) {
@@ -120,7 +119,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           if (isTakamolPassed) {
               const profession = selectedStatus; 
               
-              // 🚀 Update: চেকমার্ক করা থাকলেই শুধু মোফা/ফিঙ্গার এর মেসেজ যাবে
               if (requestMofa) {
                   const mofaPhone = "8801326767701"; 
 
@@ -166,6 +164,11 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         if (staffPhone) {
             await sendWaDocument(staffPhone, pdfUrl, "Tasheer.pdf", `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
+        
+        // 🚀 Update: 01715269711 নাম্বারে এক্সট্রা মেসেজ পাঠানোর লজিক 
+        const extraMofaPhone = "8801715269711";
+        const extraMofaMessage = `✅ *মোফা সম্পন্ন!*\n\n👤 যাত্রীর নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 মোফা তারিখ: ${tasheerDate}\n\n📌 এর মোফা সম্পূর্ণ হয়েছে। দয়া করে অফিস থেকে মোফা ও মেডিকেল স্লিপ সংগ্রহ করে দ্রুত ফিট কার্ডটি আপডেট করার জন্য বলা হল।`;
+        await sendWaText(extraMofaPhone, extraMofaMessage);
         
         const scheduledTime = new Date(`${tasheerDate}T${tasheerTime}:00`);
         const finalStatus = new Date() >= scheduledTime ? `DONE|${tasheerDate}T${tasheerTime}:00` : `SCHEDULED|${tasheerDate}T${tasheerTime}:00`;
@@ -331,7 +334,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
                     <>
                         <UploadField label="Upload Takamol PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
                         
-                        {/* 🚀 New Checkbox for MOFA Request */}
                         <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-blue-50 p-3.5 rounded-xl border border-blue-100 transition-all hover:bg-blue-100">
                             <input 
                                 type="checkbox" 
