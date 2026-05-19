@@ -121,14 +121,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
 
-            {/* 🎯 Workflow Status (Only for Admin & HR) */}
-            {(currentUser.role === "Admin" || currentUser.role === "HR") && (
-                <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
-                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Workflow Status</span>
-                    </div>
-                </Link>
-            )}
+            {/* 🎯 Workflow Status (Visible to all staff) */}
+            <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Workflow Status</span>
+                </div>
+            </Link>
 
             {/* 4. My Commissions */}
             <Link href="/management/dashboard/commissions" onClick={closeSidebar}>

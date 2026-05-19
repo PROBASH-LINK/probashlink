@@ -16,7 +16,6 @@ const workflowColumns = [
   { 
     key: "takamol_status", 
     label: "Takamol", 
-    // 🚀 Update: "PACKAGING WORKER" অপশন যুক্ত করা হয়েছে
     options: [
       "LOAD-UNLOAD WORKER", 
       "WAREHOUSE WORKER", 
@@ -43,7 +42,6 @@ const getStatusStyles = (status: string) => {
       return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <Clock size={14} className="animate-pulse" /> };
   }
   
-  // 🚀 Update: PACKAGING WORKER অপশনটি গ্রিন কালারের জন্য যুক্ত করা হয়েছে
   if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(s)) {
       return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
   }
@@ -246,13 +244,10 @@ export default function PassportWorkflowPage() {
                   {passports.map((item) => {
                       const completedCount = workflowColumns.filter(c => {
                           const val = item[c.key]?.toUpperCase() || "";
-                          // 🚀 Update: PACKAGING WORKER অপশনটি কমপ্লিট কাউন্টের জন্য যুক্ত করা হয়েছে
                           return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
                       }).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
-
-                      const isAssignedStaff = currentUser?.name === item.staff || currentUser?.username === item.staff;
 
                       return (
                       <div key={item.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-shadow duration-300 relative ${isFullyCompleted ? 'border-green-400' : 'border-gray-200'}`}>
@@ -283,7 +278,8 @@ export default function PassportWorkflowPage() {
                           {workflowColumns.map((col, i) => {
                             const styles = getStatusStyles(item[col.key]);
                             
-                            const hasPermission = canEdit || (isAssignedStaff && col.key === 'bmet_training_status');
+                            // 🚀 Update: শুধুমাত্র অ্যাডমিন অথবা Training & Finger কলামে সকল স্টাফ এক্সেস পাবে। বাকি সব লক থাকবে।
+                            const hasPermission = canEdit || col.key === 'bmet_training_status';
 
                             return (
                               <div key={i} className="flex flex-col gap-1.5 relative group">
@@ -294,7 +290,7 @@ export default function PassportWorkflowPage() {
                                 <button 
                                   onClick={() => hasPermission && setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] })}
                                   disabled={!hasPermission}
-                                  className={`w-full py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} ${hasPermission ? 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black' : 'cursor-default opacity-90'}`}
+                                  className={`w-full py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} ${hasPermission ? 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black' : 'cursor-not-allowed opacity-70 grayscale-[30%]'}`}
                                 >
                                   <span className="truncate pr-1">{formatDisplayStatus(item[col.key])}</span>
                                   {styles.icon}
