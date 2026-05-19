@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Briefcase, FileText, Save, X, Loader2, CheckCircle2 } from "lucide-react"; 
+import { Briefcase, FileText, Save, X, Loader2 } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link";
 
@@ -45,11 +45,6 @@ export default function VisaIssuedPage() {
   const [waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
   const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
 
-  // === 🚀 BMET Training States ===
-  const [bmetModal, setBmetModal] = useState({ isOpen: false, item: null as any });
-  const [bmetFile, setBmetFile] = useState<File | null>(null);
-  const [uploadingBmet, setUploadingBmet] = useState(false);
-
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -59,7 +54,7 @@ export default function VisaIssuedPage() {
     const to = from + ITEMS_PER_PAGE - 1;
 
     let query = supabase.from('passport_list')
-        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, bmet_training_status', { count: 'exact' })
+        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile', { count: 'exact' })
         .eq('country', selectedCountry)
         .in('status', ['Visa Issued', 'Delivered']); // 🚀 শুধু Issued ডাটা
 
@@ -85,6 +80,79 @@ export default function VisaIssuedPage() {
         });
     }
   },[fetchRequests]); 
+
+  // =======================================================
+  // 🚀 72-Hour Ikama Processing Queue (WhatsApp Auto Message)
+  // =======================================================
+  useEffect(() => {
+      const checkIkamaQueue = async () => {
+          const queueStr = localStorage.getItem('ikama_queue');
+          if (!queueStr) return;
+          
+          let queue = JSON.parse(queueStr);
+          const now = Date.now();
+          let updatedQueue = [...queue];
+          let hasChanges = false;
+
+          for (let i = 0; i < queue.length; i++) {
+              const item = queue[i];
+              // 🚀 72 hours = 72 * 60 * 60 * 1000 = 259200000 milliseconds
+              if (now - item.time >= 259200000) {
+                  try {
+                      let visaFile = null;
+                      let folderPath = '';
+                      
+                      // Check storage root
+                      const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: item.passport_no });
+                      visaFile = rootFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
+                      
+                      // Check 'passports' folder if not found in root
+                      if (!visaFile) {
+                          const { data: passFiles } = await supabase.storage.from('tickets').list('passports', { search: item.passport_no });
+                          visaFile = passFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
+                          if (visaFile) folderPath = 'passports/';
+                      }
+
+                      // 🚀 File found, send the WhatsApp message
+                      if (visaFile) {
+                          const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(folderPath + visaFile.name);
+                          const pdfUrl = urlData.publicUrl;
+                          
+                          const msg = `এই পাসপোর্ট টির ফ্লাইট সম্পূর্ণ হয়েছে। দয়া করে ইকামা এর জন্য সাবমিট করুন।\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}`;
+                          
+                          const formData = new URLSearchParams();
+                          formData.append('token', 'j4wmrhbthtv5m0w5');
+                          formData.append('to', '+8801979492515');
+                          formData.append('document', pdfUrl);
+                          formData.append('filename', `Visa_${item.passport_no}.pdf`);
+                          formData.append('caption', msg);
+
+                          await fetch('https://api.ultramsg.com/instance165313/messages/document', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                              body: formData
+                          });
+                      }
+                  } catch (err) {
+                      console.error("Ikama Auto Msg Error:", err);
+                  }
+                  
+                  // 🚀 Remove from queue to prevent infinite sending
+                  updatedQueue = updatedQueue.filter((q: any) => q.passport_no !== item.passport_no);
+                  hasChanges = true;
+              }
+          }
+
+          if (hasChanges) {
+              localStorage.setItem('ikama_queue', JSON.stringify(updatedQueue));
+          }
+      };
+
+      const intervalId = setInterval(checkIkamaQueue, 60000); // Check every 1 minute
+      checkIkamaQueue();
+      return () => clearInterval(intervalId);
+  }, []);
+  // =======================================================
 
   const executeWaMessage = async () => {
     const item = waModalConfig.item;
@@ -121,7 +189,7 @@ export default function VisaIssuedPage() {
     }
   };
 
-  const handleDelivered = async (id: number, name: string) => {
+  const handleDelivered = async (id: number, name: string, passport_no: string) => {
     const result = await Swal.fire({
         title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info',
         showCancelButton: true, confirmButtonColor: '#4b5563', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল'
@@ -129,37 +197,18 @@ export default function VisaIssuedPage() {
     
     if(result.isConfirmed){
         await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
+        
+        // 🚀 Add to 72 Hours Ikama Queue
+        const queue = JSON.parse(localStorage.getItem('ikama_queue') || '[]');
+        queue.push({ id, name, passport_no, time: Date.now() });
+        localStorage.setItem('ikama_queue', JSON.stringify(queue));
+
         Swal.fire({
             icon: 'success', title: 'ডেলিভারি সম্পন্ন!',
             text: `${name}-এর পাসপোর্টটি সফলভাবে ডেলিভারি হয়েছে এবং এটি অটোমেটিক Work Management পেজে স্থানান্তরিত হয়েছে।`
         });
         fetchRequests();
     }
-  };
-
-  // 🚀 BMET TRAINING UPLOAD LOGIC
-  const handleSaveBmet = async () => {
-    if (!bmetFile) return toast.error("Please upload the BMET Training Document.");
-
-    setUploadingBmet(true);
-    try {
-        const item = bmetModal.item;
-        const fileExt = bmetFile.name.split('.').pop();
-        const fileName = `BMET_${item.passport_no}_${Date.now()}.${fileExt}`;
-        
-        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, bmetFile);
-        if (uploadError) throw new Error("Failed to upload BMET file.");
-
-        const { error: dbError } = await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', item.id);
-        if (dbError) throw dbError;
-
-        toast.success("✅ BMET Training & Finger Uploaded Successfully!");
-        setBmetModal({ isOpen: false, item: null });
-        setBmetFile(null);
-        fetchRequests(); 
-
-    } catch (err: any) { toast.error(err.message || "Something went wrong!"); } 
-    finally { setUploadingBmet(false); }
   };
 
   const processedRequests = useMemo(() => {
@@ -298,18 +347,7 @@ export default function VisaIssuedPage() {
                                                 {item.status !== 'Delivered' && (
                                                     <>
                                                         <button onClick={() => setWaModalConfig({isOpen: true, item})} className={`px-3 py-1.5 rounded text-[10px] font-bold uppercase w-full border transition ${isExpiringSoon ? 'bg-red-600 text-white hover:bg-red-700' : showWarning ? 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100' : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'}`}>💬 Msg (Staff)</button>
-                                                        
-                                                        {item.bmet_training_status === 'DONE' ? (
-                                                            <span className="px-3 py-1.5 bg-purple-50 text-purple-600 border border-purple-200 rounded text-[10px] font-bold uppercase w-full shadow-sm text-center flex justify-center items-center gap-1">
-                                                                <CheckCircle2 size={12}/> BMET Uploaded
-                                                            </span>
-                                                        ) : (
-                                                            <button onClick={() => setBmetModal({ isOpen: true, item })} className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded text-[10px] font-bold uppercase w-full shadow-sm flex justify-center items-center gap-1">
-                                                                🎓 Upload BMET
-                                                            </button>
-                                                        )}
-
-                                                        <button onClick={() => handleDelivered(item.id, item.name)} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-900 text-white rounded text-[10px] font-bold uppercase w-full shadow-md">📦 Delivered</button>
+                                                        <button onClick={() => handleDelivered(item.id, item.name, item.passport_no)} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-900 text-white rounded text-[10px] font-bold uppercase w-full shadow-md">📦 Delivered</button>
                                                     </>
                                                 )}
                                                 
@@ -368,18 +406,7 @@ export default function VisaIssuedPage() {
                             {item.status !== 'Delivered' && (
                                 <div className="border-t border-dashed pt-4 flex flex-col gap-2">
                                     <button onClick={() => setWaModalConfig({isOpen: true, item})} className={`w-full py-3 border rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition ${isExpiringSoon ? 'bg-red-600 text-white hover:bg-red-700 shadow-md' : showWarning ? 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200' : 'bg-green-50 hover:bg-green-100 text-green-700 border-green-200'}`}>💬 Message Send (Staff)</button>
-                                    
-                                    {item.bmet_training_status === 'DONE' ? (
-                                        <span className="w-full py-3 bg-purple-50 text-purple-600 border border-purple-200 rounded-xl text-[11px] font-black uppercase tracking-wider flex justify-center items-center gap-1 shadow-sm">
-                                            <CheckCircle2 size={14}/> BMET Uploaded
-                                        </span>
-                                    ) : (
-                                        <button onClick={() => setBmetModal({ isOpen: true, item })} className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm flex justify-center items-center gap-1">
-                                            🎓 Upload BMET
-                                        </button>
-                                    )}
-
-                                    <button onClick={() => handleDelivered(item.id, item.name)} className="w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition shadow-lg">📦 Mark as Delivered</button>
+                                    <button onClick={() => handleDelivered(item.id, item.name, item.passport_no)} className="w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-[11px] font-black uppercase tracking-wider active:scale-95 transition shadow-lg">📦 Mark as Delivered</button>
                                 </div>
                             )}
                             
@@ -404,37 +431,6 @@ export default function VisaIssuedPage() {
             </>
         )}
       </div>
-
-      {/* ===================== BMET TRAINING MODAL ===================== */}
-      {bmetModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100">
-            <div className="bg-purple-600 p-6 text-white flex justify-between items-center">
-              <div>
-                <p className="text-[9px] text-purple-200 uppercase font-black tracking-widest mb-1">Pre-Departure</p>
-                <h3 className="font-black text-xl text-white">BMET Training & Finger</h3>
-              </div>
-              <button onClick={() => setBmetModal({isOpen: false, item: null})} className="bg-white/10 hover:bg-red-500 hover:text-white text-purple-100 w-8 h-8 rounded-full flex items-center justify-center transition"><X size={18}/></button>
-            </div>
-            <div className="p-6 bg-white space-y-5">
-                <div className="bg-purple-50 border border-purple-100 p-4 rounded-xl text-purple-800 text-xs font-bold leading-relaxed mb-4">
-                    Please upload the BMET Training & Fingerprint document to mark this step as complete.
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Document (Image/PDF)</label>
-                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${bmetFile ? 'border-purple-400 bg-purple-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                        <FileText size={28} className={`mb-2 ${bmetFile ? 'text-purple-500' : 'text-gray-400'}`} />
-                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{bmetFile ? <span className="text-purple-600">{bmetFile.name}</span> : "Tap to Upload File"}</span>
-                        <input type="file" accept="image/*,application/pdf" onChange={(e) => { if(e.target.files) setBmetFile(e.target.files[0]) }} className="hidden" />
-                    </label>
-                </div>
-                <button onClick={handleSaveBmet} disabled={uploadingBmet} className="w-full mt-4 bg-purple-600 text-white py-4 rounded-xl font-black hover:bg-purple-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                    {uploadingBmet ? <><Loader2 size={18} className="animate-spin"/> Uploading...</> : <><Save size={18}/> Submit Document</>}
-                </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* WhatsApp Message Template Modal */}
       {waModalConfig.isOpen && waModalConfig.item && (

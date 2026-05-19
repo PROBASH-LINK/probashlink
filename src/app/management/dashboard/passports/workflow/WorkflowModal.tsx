@@ -165,7 +165,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
             await sendWaDocument(staffPhone, pdfUrl, "Tasheer.pdf", `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
         
-        // 🚀 Update: 01715269711 নাম্বারে এক্সট্রা মেসেজ পাঠানোর লজিক 
         const extraMofaPhone = "8801715269711";
         const extraMofaMessage = `✅ *মোফা সম্পন্ন!*\n\n👤 যাত্রীর নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 মোফা তারিখ: ${tasheerDate}\n\n📌 এর মোফা সম্পূর্ণ হয়েছে। দয়া করে অফিস থেকে মোফা ও মেডিকেল স্লিপ সংগ্রহ করে দ্রুত ফিট কার্ডটি আপডেট করার জন্য বলা হল।`;
         await sendWaText(extraMofaPhone, extraMofaMessage);
@@ -190,8 +189,15 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         if (staffPhone) {
             await sendWaDocument(staffPhone, pdfUrl, "Visa.pdf", `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
         }
-        await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate }).eq('id', passport.id);
-        toast.success("Visa Issued!");
+        
+        // 🚀 Update: status কে 'Visa Issued' করে দেওয়া হলো যেন Visa Issued পেজে শো করে
+        await supabase.from('passport_list').update({ 
+            visa_status: 'DONE', 
+            visa_issued_date: visaDate,
+            status: 'Visa Issued' 
+        }).eq('id', passport.id);
+        
+        toast.success("Visa Issued & Moved to Visa Issued Page!");
         onSuccess(passport.id, 'visa_status', 'DONE');
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }

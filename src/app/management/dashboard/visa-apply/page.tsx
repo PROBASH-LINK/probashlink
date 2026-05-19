@@ -1,185 +1,321 @@
 // ফাইল পাথ: src/app/management/dashboard/visa-apply/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useDeferredValue } from "react";
+import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { logActivity } from "@/lib/activityLogger";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Lock, Calendar, FileText, Save, X, Loader2 } from "lucide-react"; 
+import { Search, Loader2, Plus, CheckCircle2, User, Building, Settings, MapPin, Filter, Download, Trash2 } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link";
 
-const ITEMS_PER_PAGE = 20;
+// 🚀 UltraMsg API ফাংশন
+const sendUltraMsg = async (phone: string, text: string) => {
+    try {
+        const formData = new URLSearchParams();
+        formData.append('token', 'j4wmrhbthtv5m0w5');
+        formData.append('to', '+88' + phone.replace(/\D/g, '').slice(-11));
+        formData.append('body', text);
 
-export default function VisaApplyPage() {
+        await fetch('https://api.ultramsg.com/instance165313/messages/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+    } catch(e) { console.error("UltraMsg Error:", e); }
+};
+
+export default function VisaApplyExcelPage() {
   const router = useRouter();
   const { selectedCountry } = useCountry(); 
 
-  const [requests, setRequests] = useState<any[]>([]);
+  const [passports, setPassports] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   
-  const [searchTerm, setSearchTerm] = useState("");
-  const deferredSearchTerm = useDeferredValue(searchTerm);
+  // 🚀 States
+  const [searchPp, setSearchPp] = useState("");
+  const deferredSearchPp = useDeferredValue(searchPp); 
   
-  const [selectedStaff, setSelectedStaff] = useState(""); 
-  const [staffList, setStaffList] = useState<string[]>([]);
-  const [page, setPage] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
+  const [isAdding, setIsAdding] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false); 
+  const [filterOffice, setFilterOffice] = useState("ALL"); 
+  const [filterStatus, setFilterStatus] = useState("SEND TO OFFICE"); 
 
-  // === Visa Upload States ===
-  const [visaModal, setVisaModal] = useState({ isOpen: false, item: null as any });
-  const [visaDate, setVisaDate] = useState("");
-  const [visaPdf, setVisaPdf] = useState<File | null>(null);
-  const [uploadingVisa, setUploadingVisa] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null); 
 
-  const fetchRequests = useCallback(async () => {
+  const fetchPassports = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
 
-    const from = page * ITEMS_PER_PAGE;
-    const to = from + ITEMS_PER_PAGE - 1;
-
-    let query = supabase.from('passport_list')
-        .select('id, unique_id, name, passport_no, staff, amount, due, status, category, takamol_status', { count: 'exact' })
+    const { data, error } = await supabase
+        .from('passport_list')
+        .select('id, name, passport_no, staff, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date')
         .eq('country', selectedCountry)
-        .in('status', ['Visa Requested', 'In-Processing']); // 🚀 শুধু Apply ডাটা
-
-    if (deferredSearchTerm) query = query.or(`name.ilike.%${deferredSearchTerm}%,passport_no.ilike.%${deferredSearchTerm}%`);
-    if (selectedStaff) query = query.eq('staff', selectedStaff);
-
-    const { data, count, error } = await query.order('id', { ascending: false }).range(from, to);
+        .eq('is_in_visa_excel', true);
 
     if (!error && data) {
-        setRequests(data);
-        setTotalCount(count || 0);
+        setPassports(data);
     }
     setLoading(false);
-  },[router, page, deferredSearchTerm, selectedStaff, selectedCountry]); 
+  },[router, selectedCountry]); 
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
     if (session) {
         setCurrentUser(JSON.parse(session));
-        fetchRequests();
-        supabase.from('staff_list').select('name').then(({data}) => {
-            if(data) setStaffList(data.map(s => s.name));
-        });
+        fetchPassports();
     }
-  },[fetchRequests]); 
+  },[fetchPassports]); 
 
-  const handleLockedVisaClick = () => {
-      Swal.fire({
-          icon: 'warning', title: 'Takamol Required! 🔒',
-          text: 'এই ক্যান্ডিডেটের ভিসা আবেদন করার জন্য আগে তাকামুল (Skill Test) সম্পন্ন করতে হবে। দয়া করে Workflow পেজ থেকে স্ট্যাটাস আপডেট করুন।',
-          confirmButtonColor: '#f59e0b', confirmButtonText: 'ঠিক আছে'
-      });
-  };
+  // =======================================================
+  // 🚀 Weekly Automated WhatsApp Cron (Sunday 10:00 AM)
+  // =======================================================
+  useEffect(() => {
+    const checkWeeklyAlerts = async () => {
+        const now = new Date();
+        if (now.getDay() === 0 && now.getHours() === 10) {
+            const todayStr = now.toISOString().split('T')[0];
+            const lastSent = localStorage.getItem('weekly_manpower_alert');
+            
+            if (lastSent !== todayStr && passports.length > 0) {
+                localStorage.setItem('weekly_manpower_alert', todayStr);
 
-  const handleAcceptProcess = async (id: number, name: string) => {
-    const result = await Swal.fire({
-        title: 'প্রসেসিং শুরু করুন?', text: `${name} এর ভিসা প্রসেসিং কি শুরু করতে চান?`, icon: 'question',
-        showCancelButton: true, confirmButtonColor: '#2563eb', cancelButtonColor: '#d33',
-        confirmButtonText: 'হ্যাঁ, শুরু করুন', cancelButtonText: 'না'
-    });
-    if (!result.isConfirmed) return;
+                const getDays = (dateStr: string) => {
+                    if (!dateStr) return "কিছু";
+                    const diff = Date.now() - new Date(dateStr).getTime();
+                    return Math.floor(diff / (1000 * 60 * 60 * 24));
+                };
 
-    const { error } = await supabase.from('passport_list').update({ status: 'In-Processing' }).eq('id', id);
-    if (!error) {
-        toast.success(`${name} is now In-Processing!`);
-        await logActivity('UPDATE', 'Visa Process', `${name} is now In-Processing in ${selectedCountry}`);
-        fetchRequests();
-    }
-  };
+                const alIslahList = passports.filter(p => p.processing_office === 'AL ISLAH INT' && p.visa_submission_status === 'ISSUE VISA' && !p.is_pp_received);
+                const rezaVaiList = passports.filter(p => p.processing_office === 'REZA VAI' && p.visa_submission_status === 'ISSUE VISA' && !p.is_pp_received);
 
-  const handleSaveVisa = async () => {
-    if (!visaDate) return toast.error("Please select a Visa issue date.");
-    if (!visaPdf) return toast.error("Please upload the Visa PDF.");
+                if (alIslahList.length > 0) {
+                    let msg = `⚠️ *ম্যানপাওয়ার আপডেট (AL ISLAH INT)*\n\nনিচের পাসপোর্টগুলোর ভিসা হওয়ার অনেক দিন পার হয়েছে। দয়া করে দ্রুত ম্যানপাওয়ারের ব্যবস্থা করুন:\n\n`;
+                    alIslahList.forEach(p => msg += `🛂 ${p.passport_no} (${getDays(p.visa_issued_date)} দিন)\n`);
+                    await sendUltraMsg("01813382455", msg);
+                }
 
-    setUploadingVisa(true);
-    try {
-        const item = visaModal.item;
-        const fileExt = visaPdf.name.split('.').pop();
-        const fileName = `Visa_${item.passport_no}_${Date.now()}.${fileExt}`;
-        
-        const { error: uploadError } = await supabase.storage.from('tickets').upload(fileName, visaPdf);
-        if (uploadError) throw new Error("Failed to upload Visa PDF.");
-
-        const { data: publicUrlData } = supabase.storage.from('tickets').getPublicUrl(fileName);
-        const pdfUrl = publicUrlData.publicUrl;
-
-        let staffPhone = "";
-        if (item.staff) {
-            const { data: staffData } = await supabase.from('staff_list').select('phone').or(`name.eq."${item.staff}",username.eq."${item.staff}"`).maybeSingle();
-            if (staffData && staffData.phone) {
-                staffPhone = staffData.phone.replace(/\D/g, "");
-                if (staffPhone.length === 11 && staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
+                if (rezaVaiList.length > 0) {
+                    let msg = `⚠️ *ম্যানপাওয়ার আপডেট (REZA VAI)*\n\nনিচের পাসপোর্টগুলোর ভিসা হওয়ার অনেক দিন পার হয়েছে। দয়া করে দ্রুত ম্যানপাওয়ারের ব্যবস্থা করুন:\n\n`;
+                    rezaVaiList.forEach(p => msg += `🛂 ${p.passport_no} (${getDays(p.visa_issued_date)} দিন)\n`);
+                    await sendUltraMsg("01630299458", msg);
+                }
             }
         }
+    };
 
-        if (staffPhone.length >= 13) {
-            const message = `✅ *ভিসা ইস্যু সম্পন্ন!*\n\nহ্যালো *${item.staff}*,\nআপনার ক্লায়েন্ট *${item.name}* (PP: *${item.passport_no}*)-এর ভিসা সফলভাবে ইস্যু করা হয়েছে।\n\n📅 *ভিসা ইস্যুর তারিখ:* ${visaDate}\n📄 *ভিসা কপি:* মেসেজের সাথে যুক্ত করা হয়েছে।\n\n📌 *বিশেষ নির্দেশনা:* দয়া করে আপনার ক্লায়েন্টকে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট কমপ্লিট করতে বলুন।\n\nধন্যবাদ,\n*AL ISLAH INT. (RL-1628)*`;
-            const instanceId = "instance165313";
-            const token = "j4wmrhbthtv5m0w5";
+    const interval = setInterval(checkWeeklyAlerts, 60000); 
+    checkWeeklyAlerts();
+    return () => clearInterval(interval);
+  }, [passports]);
 
-            await fetch(`https://api.ultramsg.com/${instanceId}/messages/document`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: token, to: "+" + staffPhone, document: pdfUrl, filename: `${item.name}_Visa.pdf`, caption: message })
-            });
-        }
+  const handleAddPassport = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!searchPp.trim()) return toast.error("পাসপোর্ট নাম্বার লিখুন!");
+      
+      setIsAdding(true);
+      const ppNo = searchPp.trim().toUpperCase();
 
-        const { error: dbError } = await supabase
-            .from('passport_list')
-            .update({ status: 'Visa Issued', visa_issued_date: visaDate, visa_status: 'DONE' }) 
-            .eq('id', item.id);
+      try {
+          const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_in_visa_excel').eq('passport_no', ppNo).eq('country', selectedCountry).maybeSingle();
 
-        if (dbError) throw dbError;
+          if (ppError) throw ppError;
+          if (!ppData) { toast.error("এই পাসপোর্টটি পাওয়া যায়নি!"); setIsAdding(false); return; }
+          if (ppData.is_in_visa_excel) { toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); setIsAdding(false); setSearchPp(""); return; }
 
-        toast.success("✅ Visa Issued & Sent via WhatsApp!");
-        setVisaModal({ isOpen: false, item: null });
-        setVisaPdf(null); setVisaDate("");
-        fetchRequests(); 
+          const { error: updateError } = await supabase.from('passport_list').update({ 
+              is_in_visa_excel: true, visa_submission_status: 'MOFA DONE', processing_office: 'AL ISLAH INT', is_pp_received: false 
+          }).eq('id', ppData.id);
 
-    } catch (err: any) { toast.error(err.message || "Something went wrong!"); } 
-    finally { setUploadingVisa(false); }
+          if (updateError) throw updateError;
+          toast.success(`${ppData.name} লিস্টে অ্যাড হয়েছে!`);
+          setSearchPp(""); fetchPassports(); 
+
+      } catch (error: any) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
   };
 
-  const SkeletonLoader = () => (
-      <div className="space-y-4">
-          {[1, 2, 3].map(i => (
-              <div key={i} className="animate-pulse bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex gap-4"><div className="flex-1 space-y-3"><div className="h-4 bg-gray-200 rounded w-1/4"></div><div className="h-3 bg-gray-200 rounded w-1/2"></div></div></div>
-          ))}
-      </div>
-  );
+  const handleInlineUpdate = async (id: number, field: string, value: any) => {
+      setPassports(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
+      const { error } = await supabase.from('passport_list').update({ [field]: value }).eq('id', id);
+      if (error) { toast.error("আপডেট ফেইল হয়েছে!"); fetchPassports(); } 
+      else { toast.success("Updated!", { duration: 1000, position: 'bottom-right' }); }
+  };
+
+  const handleReceivePP = async (item: any) => {
+      setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_pp_received: true } : p));
+      
+      const { error } = await supabase.from('passport_list').update({ is_pp_received: true }).eq('id', item.id);
+      
+      if (!error) {
+          toast.success("পাসপোর্ট রিসিভড এবং লিস্ট থেকে হাইড করা হয়েছে!");
+          const msg = `✅ *পাসপোর্ট রিসিভড!*\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n\nআপনার পাসপোর্টটি বুঝে পেয়েছি। দ্রুত প্রসেসিং ও ম্যানপাওয়ার করার জন্য আপনাকে ধন্যবাদ।`;
+          
+          const targetPhone = item.processing_office === 'REZA VAI' ? "01630299458" : "01985525215";
+          await sendUltraMsg(targetPhone, msg);
+          
+      } else {
+          toast.error("আপডেট ফেইল হয়েছে!");
+          fetchPassports(); 
+      }
+  };
+
+  // 🚀 Remove from Excel List (Without deleting from DB)
+  const handleRemoveFromExcel = async (item: any) => {
+      const confirm = await Swal.fire({
+          title: 'লিস্ট থেকে রিমুভ করবেন?',
+          text: `${item.name} কে এই পেজ থেকে মুছে ফেলতে চান? (মূল ডাটাবেসে পাসপোর্টটি ঠিক থাকবে)`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#ef4444',
+          cancelButtonColor: '#64748b',
+          confirmButtonText: 'হ্যাঁ, মুছুন',
+          cancelButtonText: 'বাতিল'
+      });
+
+      if (confirm.isConfirmed) {
+          // Optimistic UI update
+          setPassports(prev => prev.filter(p => p.id !== item.id));
+          
+          const { error } = await supabase.from('passport_list').update({ is_in_visa_excel: false }).eq('id', item.id);
+          
+          if (error) {
+              toast.error("রিমুভ করা যায়নি!");
+              fetchPassports(); 
+          } else {
+              toast.success("লিস্ট থেকে সফলভাবে মুছে ফেলা হয়েছে!");
+          }
+      }
+  };
+
+  // 🚀 PNG Download Logic
+  const handleDownloadPNG = async () => {
+    if (!reportRef.current) return;
+    setIsDownloading(true);
+    const toastId = toast.loading("Generating High Quality PNG...");
+
+    try {
+        const htmlToImage = await import('html-to-image');
+        
+        const dataUrl = await htmlToImage.toPng(reportRef.current, {
+            quality: 1,
+            backgroundColor: "#ffffff",
+            pixelRatio: 2 // High Resolution
+        });
+
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = `Visa_Processing_Report_${selectedCountry}_${Date.now()}.png`;
+        link.click();
+        
+        toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
+    } catch (error) {
+        console.error("Download Error:", error);
+        toast.error("ডাউনলোড ফেইল হয়েছে!", { id: toastId });
+    } finally {
+        setIsDownloading(false);
+    }
+  };
+
+  const filteredAndSortedPassports = useMemo(() => {
+      let result = passports.filter(p => {
+          if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
+          if (filterOffice !== 'ALL' && p.processing_office !== filterOffice) return false;
+          if (filterStatus === 'ALL') return true;
+          if (filterStatus === 'RECEIVE PP') return p.is_pp_received === true;
+          return p.visa_submission_status === filterStatus && p.is_pp_received === false; 
+      });
+
+      return result.sort((a, b) => {
+          const getWeight = (p: any) => {
+              if (p.visa_submission_status === 'ISSUE VISA') return 3;
+              if (p.is_pp_received) return 2;
+              return 1; 
+          };
+          const weightA = getWeight(a);
+          const weightB = getWeight(b);
+          if (weightA !== weightB) return weightA - weightB;
+          return a.id - b.id; 
+      });
+  }, [passports, deferredSearchPp, filterStatus, filterOffice]);
+
+  const getRowColor = (item: any) => {
+      if (item.visa_submission_status === 'ISSUE VISA') return 'bg-blue-50 border-blue-200';
+      if (item.is_pp_received) return 'bg-emerald-50 border-emerald-200';
+      return 'bg-white border-gray-200';
+  };
 
   return (
-    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-24 relative">
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-24 relative font-sans">
       <Toaster position="top-center" />
 
       {/* Header & Tabs */}
-      <div className="bg-white shadow-sm border-b sticky top-0 z-10 px-4 pt-4 mb-4">
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 pt-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col gap-4">
             <div className="flex justify-between items-end flex-wrap gap-4">
                 <div>
                     <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Admin Dashboard</p>
-                    <h1 className="text-xl font-extrabold text-gray-800">Visa Processing Center <span className="text-blue-600 text-lg">({selectedCountry})</span> ✈️</h1>
+                    <h1 className="text-xl font-extrabold text-gray-800">Visa Application Sheet <span className="text-blue-600 text-lg">({selectedCountry})</span> 📑</h1>
                 </div>
                 
-                <div className="w-full md:w-auto flex flex-col md:flex-row gap-3">
-                    <select value={selectedStaff} onChange={(e) => {setSelectedStaff(e.target.value); setPage(0);}} className="px-3 py-2 text-sm border rounded-lg outline-none bg-gray-50 font-medium text-gray-700 cursor-pointer">
-                        <option value="">All Staffs</option>
-                        {staffList.map(staff => <option key={staff} value={staff}>{staff}</option>)}
-                    </select>
-                    <input type="text" placeholder="নাম বা পাসপোর্ট খুঁজুন..." value={searchTerm} onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}} className="w-full md:w-64 px-3 py-2 text-sm border rounded-lg outline-none bg-gray-50" />
+                <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
+                    <div className="relative">
+                        <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500" size={16} />
+                        <select 
+                            value={filterOffice}
+                            onChange={(e) => setFilterOffice(e.target.value)}
+                            className="w-full md:w-36 pl-9 pr-3 py-2 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all"
+                        >
+                            <option value="ALL">ALL OFFICE</option>
+                            <option value="AL ISLAH INT">AL ISLAH INT</option>
+                            <option value="REZA VAI">REZA VAI</option>
+                        </select>
+                    </div>
+
+                    <div className="relative flex-1 md:flex-none">
+                        <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-500" size={16} />
+                        <select 
+                            value={filterStatus}
+                            onChange={(e) => setFilterStatus(e.target.value)}
+                            className="w-full md:w-44 pl-9 pr-3 py-2 text-sm font-black border border-blue-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-blue-50 text-blue-700 shadow-sm cursor-pointer transition-all"
+                        >
+                            <option value="SEND TO OFFICE">SEND TO OFFICE</option>
+                            <option value="MOFA DONE">MOFA DONE</option>
+                            <option value="ISSUE VISA">VISA ISSUED</option>
+                            <option value="RECEIVE PP">RECEIVE PP</option>
+                            <option value="ALL">ALL DATA</option>
+                        </select>
+                    </div>
+
+                    <button 
+                        onClick={handleDownloadPNG} 
+                        disabled={isDownloading || filteredAndSortedPassports.length === 0}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                    >
+                        {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 
+                        <span className="hidden sm:inline">Download</span> PNG
+                    </button>
+
+                    <form onSubmit={handleAddPassport} className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
+                        <div className="relative w-full md:w-48">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                            <input 
+                                required type="text" placeholder="Passport No..." value={searchPp} onChange={(e) => setSearchPp(e.target.value)} 
+                                className="w-full pl-9 pr-3 py-2 text-sm font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 uppercase placeholder:normal-case transition-all" 
+                            />
+                        </div>
+                        <button disabled={isAdding} type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-1 disabled:opacity-70 shrink-0">
+                            {isAdding ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>} Add
+                        </button>
+                    </form>
                 </div>
             </div>
             
             <div className="flex gap-4 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
                 <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-blue-600 text-blue-600">
-                    Visa Apply <span className="ml-1 bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-[10px]">{totalCount}</span>
+                    Visa Apply Sheet <span className="ml-1 bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-[10px]">{filteredAndSortedPassports.length}</span>
                 </div>
                 <Link href="/management/dashboard/visa-issued" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition">
                     Visa Issued
@@ -189,51 +325,78 @@ export default function VisaApplyPage() {
       </div>
 
       <div className="px-4 max-w-7xl mx-auto w-full">
-        {loading ? <SkeletonLoader /> : requests.length === 0 ? (
-            <div className="text-center mt-20 text-gray-400 font-bold flex flex-col items-center gap-2">
-                <span className="text-4xl opacity-50">📥</span>
-                {searchTerm || selectedStaff ? `কোনো ডাটা পাওয়া যায়নি (${selectedCountry})!` : `কোনো নতুন ভিসার রিকোয়েস্ট নেই (${selectedCountry})!`}
+        {loading ? (
+             <div className="flex justify-center mt-20"><Loader2 className="animate-spin text-blue-600" size={40}/></div>
+        ) : filteredAndSortedPassports.length === 0 ? (
+            <div className="text-center mt-20 text-gray-400 font-bold flex flex-col items-center gap-2 animate-in zoom-in duration-300">
+                <span className="text-4xl opacity-50">📑</span>
+                এই ফিল্টারে কোনো ডাটা নেই।
             </div>
         ) : (
             <>
-                <div className="hidden md:block overflow-x-auto bg-white rounded-xl shadow-sm border border-gray-200">
-                    <table className="w-full text-left border-collapse">
+                {/* 💻 DESKTOP VIEW */}
+                <div className="hidden md:block overflow-x-auto shadow-md rounded-lg border border-gray-300 animate-in fade-in duration-300">
+                    <table className="w-full border-collapse text-left text-sm whitespace-nowrap">
                         <thead>
-                            <tr className="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider border-b">
-                                <th className="p-4 w-12 font-bold text-center">SL</th>
-                                <th className="p-4 font-bold">Candidate Details</th>
-                                <th className="p-4 font-bold">Passport & Staff</th>
-                                <th className="p-4 font-bold">Status</th>
-                                <th className="p-4 font-bold text-center w-36">Actions</th>
+                            <tr className="bg-gray-200 text-gray-700 text-[11px] font-black uppercase tracking-wider border-b-2 border-gray-300">
+                                <th className="border border-gray-300 px-2 py-3 text-center w-10">SL</th>
+                                <th className="border border-gray-300 px-4 py-3 w-full min-w-[200px]">Candidate</th>
+                                <th className="border border-gray-300 px-3 py-3 w-28">Passport</th>
+                                <th className="border border-gray-300 px-4 py-3 min-w-[150px]">Staff</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[210px]">TAKAMOL</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[140px]">OFFICE</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[160px]">Status</th>
+                                <th className="border border-gray-300 px-3 py-3 text-center min-w-[150px]">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="text-sm">
-                            {requests.map((item, index) => (
-                                <tr key={item.id} className="border-b hover:bg-gray-50 transition">
-                                    <td className="p-4 text-center font-black text-gray-400">{(page * ITEMS_PER_PAGE) + index + 1}</td>
-                                    <td className="p-4">
-                                        <p className="font-bold uppercase text-gray-800">{item.name}</p>
-                                        <p className="text-[10px] font-mono text-gray-400">ID: #{item.unique_id}</p>
+                        <tbody>
+                            {filteredAndSortedPassports.map((item, index) => (
+                                <tr key={item.id} className={`${getRowColor(item)} hover:brightness-95 transition-colors border-b border-gray-200`}>
+                                    <td className="border border-gray-300 px-2 py-2 text-center font-bold text-gray-500">{index + 1}</td>
+                                    <td className="border border-gray-300 px-4 py-2 font-bold text-gray-800 uppercase whitespace-normal break-words">{item.name}</td>
+                                    <td className="border border-gray-300 px-3 py-2 font-mono font-bold text-blue-700">{item.passport_no}</td>
+                                    <td className="border border-gray-300 px-4 py-2 font-semibold text-gray-600 whitespace-normal break-words">{item.staff}</td>
+                                    
+                                    <td className="border border-gray-300 p-0">
+                                        <select value={item.takamol_status || ""} onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-xs font-bold text-gray-700 focus:ring-2 focus:ring-blue-500 transition">
+                                            <option value="">Select Takamol</option>
+                                            <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD WORKER</option>
+                                            <option value="WAREHOUSE WORKER">WAREHOUSE WORKER</option>
+                                            <option value="TRANSPORT CAR WORKER">TRANSPORT CAR WORKER</option>
+                                            <option value="PACKAGING WORKER">PACKAGING WORKER</option>
+                                        </select>
                                     </td>
-                                    <td className="p-4">
-                                        <p className="font-mono font-bold">{item.passport_no}</p>
-                                        <p className="text-xs text-gray-500 mt-1">Staff: <span className="font-semibold bg-gray-100 px-1 rounded">{item.staff}</span></p>
+
+                                    <td className="border border-gray-300 p-0">
+                                        <select value={item.processing_office || "AL ISLAH INT"} onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-xs font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500 transition">
+                                            <option value="AL ISLAH INT">AL ISLAH INT</option>
+                                            <option value="REZA VAI">REZA VAI</option>
+                                        </select>
                                     </td>
-                                    <td className="p-4">
-                                        <span className={`inline-block text-[10px] font-black px-2 py-1 rounded uppercase border ${item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 'bg-blue-100 text-blue-700 border-blue-200'}`}>{item.status}</span>
+
+                                    <td className="border border-gray-300 p-0">
+                                        <select value={item.visa_submission_status || "MOFA DONE"} onChange={(e) => handleInlineUpdate(item.id, 'visa_submission_status', e.target.value)} className={`w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-xs font-black tracking-wide focus:ring-2 focus:ring-blue-500 transition ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700' : 'text-gray-700'}`}>
+                                            <option value="MOFA DONE">MOFA DONE</option>
+                                            <option value="SEND TO OFFICE">SEND TO OFFICE</option>
+                                            <option value="ISSUE VISA">ISSUE VISA</option>
+                                        </select>
                                     </td>
-                                    <td className="p-4 text-center">
-                                        <div className="flex flex-col gap-2 items-center justify-center">
-                                            {item.status === 'Visa Requested' && (
-                                                item.takamol_status === 'PASSED' ? (
-                                                    <button onClick={() => handleAcceptProcess(item.id, item.name)} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-bold uppercase w-full shadow-sm">📥 Accept</button>
-                                                ) : (
-                                                    <button onClick={handleLockedVisaClick} className="px-3 py-1.5 bg-gray-100 text-gray-400 text-[10px] uppercase font-bold rounded cursor-not-allowed border border-gray-200 flex items-center justify-center gap-1 w-full" title="Takamol Pending"><Lock size={12}/> Locked</button>
-                                                )
+
+                                    {/* 🚀 ACTIONS Buttons with Delete */}
+                                    <td className="border border-gray-300 p-1.5 text-center">
+                                        <div className="flex items-center gap-1.5 h-full">
+                                            {item.is_pp_received ? (
+                                                <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-1.5 rounded text-[10px] font-black uppercase flex items-center justify-center gap-1 hover:bg-emerald-200 transition h-full">
+                                                    <CheckCircle2 size={12}/> RECEIVED
+                                                </button>
+                                            ) : (
+                                                <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-1.5 rounded text-[10px] font-black uppercase transition-transform active:scale-95 shadow-md h-full">
+                                                    RECEIVE PP
+                                                </button>
                                             )}
-                                            {item.status === 'In-Processing' && (
-                                                <button onClick={() => setVisaModal({isOpen: true, item})} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded text-[10px] font-bold uppercase w-full shadow-sm">✈️ Issue Visa</button>
-                                            )}
+                                            <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center" title="Remove from list">
+                                                <Trash2 size={16} />
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -242,85 +405,120 @@ export default function VisaApplyPage() {
                     </table>
                 </div>
 
-                <div className="grid grid-cols-1 md:hidden gap-4">
-                    {requests.map((item, index) => (
-                        <div key={`mob-${item.id}`} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
-                            <div className="flex justify-between items-start mb-3">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-bold text-xs bg-gray-200 text-gray-600 px-2.5 py-0.5 rounded-full">{(page * ITEMS_PER_PAGE) + index + 1}</span>
-                                    <span className="font-mono text-[10px] text-gray-400 font-bold bg-gray-50 px-2 py-0.5 rounded">#{item.unique_id}</span>
+                {/* 📱 MOBILE VIEW */}
+                <div className="md:hidden flex flex-col gap-4 mt-2 animate-in fade-in duration-300">
+                    {filteredAndSortedPassports.map((item, index) => (
+                        <div key={`mob-${item.id}`} className={`p-5 rounded-2xl shadow-sm border ${getRowColor(item)} relative transition-colors`}>
+                            <div className="flex justify-between items-start mb-4 border-b border-gray-200/60 pb-3">
+                                <div className="pr-4">
+                                    <span className="text-[10px] font-black bg-gray-800 text-white px-2 py-0.5 rounded mr-2 align-middle">#{index + 1}</span>
+                                    <span className="font-black text-gray-800 uppercase text-base">{item.name}</span>
                                 </div>
-                                <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase border ${item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 'bg-blue-100 text-blue-700 border-blue-200'}`}>{item.status}</span>
+                                <div className="text-right shrink-0">
+                                    <span className="font-mono font-bold text-blue-700 text-xs bg-blue-100/50 px-2 py-1 rounded border border-blue-200 block">{item.passport_no}</span>
+                                </div>
                             </div>
-                            <h3 className="font-black uppercase text-lg leading-tight mb-2 text-gray-800">{item.name}</h3>
-                            <div className="space-y-1 text-xs mb-4">
-                                <p className="flex justify-between"><span className="text-gray-400">Passport:</span> <span className="font-mono font-bold">{item.passport_no}</span></p>
-                                <p className="flex justify-between"><span className="text-gray-400">Staff Agent:</span> <span className="font-bold bg-gray-100 px-1 rounded">{item.staff}</span></p>
+                            <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-gray-600 bg-white/60 p-2 rounded-lg border border-gray-100">
+                                <User size={14} className="text-gray-400" /> Staff: <span className="text-gray-800">{item.staff}</span>
                             </div>
-                            <div className="border-t border-dashed pt-4 flex flex-col gap-2">
-                                {item.status === 'Visa Requested' && (
-                                    item.takamol_status === 'PASSED' ? (
-                                        <button onClick={() => handleAcceptProcess(item.id, item.name)} className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">📥 Accept & Process</button>
-                                    ) : (
-                                        <button onClick={handleLockedVisaClick} className="w-full py-3 bg-gray-100 rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm transition border border-gray-200 flex justify-center items-center gap-2 cursor-not-allowed text-gray-400"><Lock size={14}/> LOCKED (TAKAMOL PENDING)</button>
-                                    )
+
+                            <div className="space-y-3">
+                                <div className="flex flex-col">
+                                    <label className="text-[9px] uppercase font-black text-gray-400 mb-1 ml-1 tracking-widest flex items-center gap-1"><Settings size={10}/> Takamol Trade</label>
+                                    <select value={item.takamol_status || ""} onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} className="border border-gray-300 p-3 rounded-xl bg-white text-xs font-bold text-gray-700 w-full outline-none shadow-sm transition">
+                                        <option value="">+ Select Takamol</option>
+                                        <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD WORKER</option>
+                                        <option value="WAREHOUSE WORKER">WAREHOUSE WORKER</option>
+                                        <option value="TRANSPORT CAR WORKER">TRANSPORT CAR WORKER</option>
+                                        <option value="PACKAGING WORKER">PACKAGING WORKER</option>
+                                    </select>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="flex flex-col">
+                                        <label className="text-[9px] uppercase font-black text-gray-400 mb-1 ml-1 tracking-widest flex items-center gap-1"><Building size={10}/> Office</label>
+                                        <select value={item.processing_office || "AL ISLAH INT"} onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} className="border border-indigo-200 p-3 rounded-xl bg-white text-xs font-bold text-indigo-700 w-full outline-none shadow-sm transition">
+                                            <option value="AL ISLAH INT">AL ISLAH INT</option>
+                                            <option value="REZA VAI">REZA VAI</option>
+                                        </select>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <label className="text-[9px] uppercase font-black text-gray-400 mb-1 ml-1 tracking-widest flex items-center gap-1"><MapPin size={10}/> Status</label>
+                                        <select value={item.visa_submission_status || "MOFA DONE"} onChange={(e) => handleInlineUpdate(item.id, 'visa_submission_status', e.target.value)} className={`border p-3 rounded-xl bg-white text-xs font-black w-full outline-none shadow-sm transition ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700 border-blue-300' : 'text-gray-700 border-gray-300'}`}>
+                                            <option value="MOFA DONE">MOFA DONE</option>
+                                            <option value="SEND TO OFFICE">SEND TO OFFICE</option>
+                                            <option value="ISSUE VISA">ISSUE VISA</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {/* 🚀 ACTIONS with Delete Button */}
+                            <div className="mt-4 pt-4 border-t border-dashed border-gray-300 flex gap-2">
+                                {item.is_pp_received ? (
+                                    <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-200 transition">
+                                        <CheckCircle2 size={16}/> PASSPORT RECEIVED
+                                    </button>
+                                ) : (
+                                    <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
+                                        RECEIVE PASSPORT
+                                    </button>
                                 )}
-                                {item.status === 'In-Processing' && (
-                                    <button onClick={() => setVisaModal({isOpen: true, item})} className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg active:scale-95 transition">✈️ Mark as Visa Issued</button>
-                                )}
+                                <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-3.5 rounded-xl transition-colors flex items-center justify-center shadow-sm">
+                                    <Trash2 size={18} />
+                                </button>
                             </div>
                         </div>
                     ))}
-                </div>
-
-                <div className="flex justify-between items-center bg-gray-50 p-4 border-t mt-4 rounded-xl">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Page {page + 1}</span>
-                    <div className="flex gap-2">
-                        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-gray-50">Prev</button>
-                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-blue-700">Next</button>
-                    </div>
                 </div>
             </>
         )}
       </div>
 
-      {/* ===================== VISA ISSUE MODAL ===================== */}
-      {visaModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100">
-            <div className="bg-emerald-600 p-6 text-white flex justify-between items-center">
-              <div>
-                <p className="text-[9px] text-emerald-200 uppercase font-black tracking-widest mb-1">Visa Processing</p>
-                <h3 className="font-black text-xl text-white">Issue Visa</h3>
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
+      <div className="absolute left-[-9999px] top-0 pointer-events-none">
+          <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
+              <div className="text-center mb-8 border-b-4 border-blue-900 pb-6">
+                  <h1 className="text-5xl font-black text-blue-900 uppercase tracking-wider">AL ISLAH INT.</h1>
+                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
+                  <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-gray-100 inline-block px-6 py-2 rounded-xl border border-gray-200">
+                      Visa Processing Status: <span className="text-blue-700">{filterStatus}</span> ({selectedCountry})
+                  </h2>
               </div>
-              <button onClick={() => setVisaModal({isOpen: false, item: null})} className="bg-white/10 hover:bg-red-500 hover:text-white text-emerald-100 w-8 h-8 rounded-full flex items-center justify-center transition"><X size={18}/></button>
-            </div>
-            <div className="p-6 bg-white space-y-5">
-                <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-xl text-emerald-800 text-xs font-bold leading-relaxed mb-4">
-                    Visa PDF and issue details will be automatically sent to the assigned staff via WhatsApp.
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Visa Issue Date</label>
-                    <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Calendar size={16}/></span>
-                        <input type="date" required value={visaDate} onChange={(e) => setVisaDate(e.target.value)} className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:border-emerald-500 focus:bg-white outline-none transition font-bold text-gray-800 text-sm cursor-pointer"/>
-                    </div>
-                </div>
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Upload Visa (PDF)</label>
-                    <label className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all text-center ${visaPdf ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}>
-                        <FileText size={28} className={`mb-2 ${visaPdf ? 'text-emerald-500' : 'text-gray-400'}`} />
-                        <span className="text-[11px] font-black text-gray-700 truncate w-full px-2">{visaPdf ? <span className="text-emerald-600">{visaPdf.name}</span> : "Tap to Upload Visa PDF"}</span>
-                        <input type="file" accept="application/pdf" onChange={(e) => { if(e.target.files) setVisaPdf(e.target.files[0]) }} className="hidden" />
-                    </label>
-                </div>
-                <button onClick={handleSaveVisa} disabled={uploadingVisa} className="w-full mt-4 bg-emerald-600 text-white py-4 rounded-xl font-black hover:bg-emerald-700 transition shadow-lg active:scale-95 text-sm uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-70">
-                    {uploadingVisa ? <><Loader2 size={18} className="animate-spin"/> Processing...</> : <><Save size={18}/> Confirm & Issue Visa</>}
-                </button>
-            </div>
+              
+              <table className="w-full border-collapse border-2 border-gray-400">
+                  <thead>
+                      <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
+                          <th className="border border-gray-400 p-4 text-center font-black">SL</th>
+                          <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
+                          <th className="border border-gray-400 p-4 font-black">Passport No</th>
+                          <th className="border border-gray-400 p-4 font-black">Takamol Trade</th>
+                          <th className="border border-gray-400 p-4 font-black">Status</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      {filteredAndSortedPassports.map((item, index) => (
+                          <tr key={item.id} className={`text-base ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                              <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
+                              <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
+                              <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
+                              <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.takamol_status || "-"}</td>
+                              <td className={`border border-gray-300 p-4 font-black ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700' : 'text-gray-800'}`}>
+                                  {item.visa_submission_status || "MOFA DONE"}
+                              </td>
+                          </tr>
+                      ))}
+                  </tbody>
+              </table>
+
+              <div className="mt-10 flex justify-between items-center text-gray-500 font-bold border-t-2 border-gray-200 pt-6">
+                  <p className="text-lg">Total Records: <span className="text-black font-black">{filteredAndSortedPassports.length}</span></p>
+                  <div className="text-right">
+                      <p>Date: {new Date().toLocaleDateString('en-GB')}</p>
+                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report</p>
+                  </div>
+              </div>
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
