@@ -4,19 +4,49 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { 
-  Loader2, Search, Briefcase, X, Edit3, Trash2, 
+  Loader2, Search, Briefcase, X, Trash2, 
   MapPin, UserCheck, Wallet, ChevronDown, CheckCircle2,
-  IdCard
+  IdCard, PhoneCall
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
+import { useCountry } from "@/context/CountryContext"; 
 
-const STATUS_OPTIONS = ["In Room", "In Work", "Kafela Done"]; // Changed from KSA_STATUS to generic
-const MANAGER_OPTIONS = ["SHAWON", "SUBHAN", "RABBIR AHMED", "SANY"];
+// 🚀 ম্যানেজারদের আসল WhatsApp নাম্বার আপডেট করা হয়েছে
+const MANAGER_PHONES: Record<string, string> = {
+    "SHAWON": "+8801313384227",
+    "SUBHAN": "+966546326248",
+    "SANY": "+966545267691"
+};
+
+const STATUS_OPTIONS = ["In Room", "In Work", "Kafela Done"]; 
+const MANAGER_OPTIONS = ["SHAWON", "SUBHAN", "SANY"]; // 🚀 ৩ জন ম্যানেজারের লিস্ট
+
+// 🚀 UltraMsg API ফাংশন (Text + Document) - +88 রিমুভ করা হয়েছে, সরাসরি নাম্বার যাবে
+const sendUltraMsgText = async (phone: string, text: string) => {
+    try {
+        const formData = new URLSearchParams();
+        formData.append('token', 'j4wmrhbthtv5m0w5');
+        formData.append('to', phone);
+        formData.append('body', text);
+        await fetch('https://api.ultramsg.com/instance165313/messages/chat', { method: 'POST', body: formData });
+    } catch(e) {}
+};
+
+const sendUltraMsgDocument = async (phone: string, docUrl: string, filename: string, caption: string) => {
+    try {
+        const formData = new URLSearchParams();
+        formData.append('token', 'j4wmrhbthtv5m0w5');
+        formData.append('to', phone);
+        formData.append('document', docUrl);
+        formData.append('filename', filename);
+        formData.append('caption', caption);
+        await fetch('https://api.ultramsg.com/instance165313/messages/document', { method: 'POST', body: formData });
+    } catch(e) {}
+};
 
 export default function WorkManagementPage() {
-  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+  const { selectedCountry } = useCountry(); 
 
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -25,24 +55,21 @@ export default function WorkManagementPage() {
   const [costsData, setCostsData] = useState<any>({});
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Cost Form States
   const [jobCost, setJobCost] = useState<number | string>(""); 
   const [otherCost, setOtherCost] = useState<number | string>(""); 
 
-  // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
         const { data: passports, error } = await supabase.from('passport_list')
-            .select('id, name, passport_no, staff, category, amount, due, ksa_status, ksa_status_note, show_in_work_mgt, iqama_no')
+            .select('id, name, passport_no, staff, category, amount, due, ksa_status, ksa_status_note, show_in_work_mgt, iqama_no, passport_scan')
             .eq('status', 'Delivered')
-            .eq('show_in_work_mgt', true) // Soft hide logic
-            .eq('country', selectedCountry) // 🚀 Magic Filter!
+            .eq('show_in_work_mgt', true) 
+            .eq('country', selectedCountry) 
             .order('id', { ascending: false });
 
         if (error) throw error;
@@ -51,76 +78,138 @@ export default function WorkManagementPage() {
             setDeliveredPassports(passports);
             const passportIds = passports.map(p => p.id);
             if(passportIds.length > 0){
-                const { data: costs } = await supabase
-                    .from('passport_costs')
-                    .select('*')
-                    .in('passport_id', passportIds);
-
+                const { data: costs } = await supabase.from('passport_costs').select('*').in('passport_id', passportIds);
                 const costMap: any = {};
                 if (costs) costs.forEach(c => { costMap[c.passport_id] = c; });
                 setCostsData(costMap);
             }
-        } else {
-            setDeliveredPassports([]);
-            setCostsData({});
         }
-    } catch (error) {
-        console.error("Fetch Error:", error);
-    }
+    } catch (error) { console.error("Fetch Error:", error); }
     setLoading(false);
-  }, [selectedCountry]); // 🚀 ৪. Dependency-তে selectedCountry যুক্ত করা হলো
+  }, [selectedCountry]);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
-    if (!session) {
-      window.location.href = "/management/login";
-      return;
-    }
+    if (!session) return window.location.replace("/management/login");
     setCurrentUser(JSON.parse(session));
     fetchData();
-  }, [fetchData]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
+  }, [fetchData]);
 
-  // 🎯 Quick Inline Update (For Select & Iqama Input)
-  const handleQuickUpdate = async (id: number, field: string, value: string) => {
-      const { error } = await supabase.from('passport_list')
-          .update({ [field]: value })
-          .eq('id', id);
+  // =======================================================
+  // 🚀 Daily "In Room" > 3 Days Reminder (11:00 AM)
+  // =======================================================
+  useEffect(() => {
+    const checkInRoomAlerts = async () => {
+        const now = new Date();
+        if (now.getHours() === 11 && now.getMinutes() === 0) { 
+            const todayStr = now.toISOString().split('T')[0];
+            const lastSent = localStorage.getItem('inroom_daily_alert');
+            
+            if (lastSent !== todayStr && deliveredPassports.length > 0) {
+                localStorage.setItem('inroom_daily_alert', todayStr);
+                
+                const trackingStr = localStorage.getItem('inroom_tracking') || '{}';
+                const tracking = JSON.parse(trackingStr);
+                
+                for (let p of deliveredPassports) {
+                    if (p.ksa_status === 'In Room' && p.ksa_status_note) {
+                        const assignedTime = tracking[p.id];
+                        if (assignedTime) {
+                            const daysPassed = Math.floor((Date.now() - assignedTime) / (1000 * 60 * 60 * 24));
+                            
+                            if (daysPassed >= 3) {
+                                const mngPhone = MANAGER_PHONES[p.ksa_status_note];
+                                if (mngPhone) {
+                                    const pCost = costsData[p.id] || {};
+                                    const totalWorkCost = (pCost.job_arrangement_cost || 0) + (pCost.other_costs || 0);
+                                    
+                                    let costText = "";
+                                    if (totalWorkCost > 0) {
+                                        costText = `\n💰 *ওয়ার্ক কস্ট:* এই যাত্রীর পেছনে ইতিমধ্যে *${totalWorkCost.toLocaleString()} ৳* খরচ হয়েছে।\n`;
+                                    }
+
+                                    const msg = `⚠️ *কাজের আপডেট (জরুরী রিমাইন্ডার)*\n\n👤 যাত্রীর নাম: *${p.name}*\n🛂 পাসপোর্ট নং: *${p.passport_no}*\n💼 পেশা: *${p.category}*\n\n📌 এই যাত্রী *${daysPassed} দিন* ধরে রুমে বসে আছেন।${costText}\nদয়া করে দ্রুত উনাকে কাজে দেওয়ার ব্যবস্থা করুন।`;
+                                    
+                                    await sendUltraMsgText(mngPhone, msg);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    const interval = setInterval(checkInRoomAlerts, 60000); 
+    checkInRoomAlerts();
+    return () => clearInterval(interval);
+  }, [deliveredPassports, costsData]);
+
+
+  // 🎯 Quick Inline Update + Assignment WhatsApp Logic
+  const handleQuickUpdate = async (id: number, field: string, value: string, passportData?: any) => {
+      // Optimistic update
+      setDeliveredPassports(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
+      
+      const { error } = await supabase.from('passport_list').update({ [field]: value }).eq('id', id);
 
       if (!error) {
-          toast.success("Updated successfully!", { icon: '✅', style: { borderRadius: '10px', background: '#333', color: '#fff' } });
-          fetchData();
+          toast.success("Updated successfully!", { icon: '✅' });
+          
+          // 🚀 In Room Tracking Logic
+          const tracking = JSON.parse(localStorage.getItem('inroom_tracking') || '{}');
+          if (field === 'ksa_status') {
+              if (value === 'In Room') tracking[id] = Date.now();
+              else delete tracking[id]; // Removed if In Work or Kafela
+              localStorage.setItem('inroom_tracking', JSON.stringify(tracking));
+          }
+
+          // 🚀 Assignment WhatsApp Message Logic
+          if (field === 'ksa_status_note' && value && passportData) {
+              tracking[id] = Date.now(); // Start 3-day timer
+              localStorage.setItem('inroom_tracking', JSON.stringify(tracking));
+
+              const mngPhone = MANAGER_PHONES[value];
+              if (mngPhone) {
+                  const safeName = passportData.name ? passportData.name.replace(/[^a-zA-Z0-9]/g, '_') : 'Client';
+                  const msg = `🛬 *এয়ারপোর্ট রিসিভ রিকোয়েস্ট!*\n\n👤 যাত্রীর নাম: *${passportData.name}*\n🛂 পাসপোর্ট নং: *${passportData.passport_no}*\n💼 পেশা/ট্রেড: *${passportData.category}*\n\n📌 *${value}*, আপনাকে এই যাত্রীর দায়িত্ব দেওয়া হয়েছে। অনুগ্রহ করে উনাকে এয়ারপোর্ট থেকে রিসিভ করার প্রয়োজনীয় ব্যবস্থা গ্রহণ করুন।\n\n📄 *পাসপোর্ট কপি সংযুক্ত করা হলো।*`;
+
+                  toast.promise(
+                      passportData.passport_scan 
+                          ? sendUltraMsgDocument(mngPhone, passportData.passport_scan, `${safeName}_Passport.pdf`, msg)
+                          : sendUltraMsgText(mngPhone, msg),
+                      { loading: 'Sending WhatsApp...', success: 'Message sent to Manager!', error: 'Failed to send message.' }
+                  );
+              } else {
+                  toast.error(`WhatsApp number for ${value} not configured!`);
+              }
+          }
       } else {
           toast.error("Failed to update.");
+          fetchData(); // Revert
       }
   };
 
-  // 🎯 Soft Delete Logic
   const handleHideFromPage = async (id: number, name: string) => {
       const result = await Swal.fire({
-          title: 'রিমুভ করতে চান?',
-          html: `<span class="text-sm text-gray-600"><b>${name}</b>-কে শুধুমাত্র এই লিস্ট থেকে সরিয়ে দেওয়া হবে। মেইন ডাটাবেসে কোনো পরিবর্তন হবে না।</span>`,
+          title: 'লিস্ট থেকে সরাবেন?',
+          text: `${name}-কে শুধুমাত্র এই লিস্ট থেকে সরানো হবে।`,
           icon: 'warning',
           showCancelButton: true,
           confirmButtonColor: '#ef4444',
-          cancelButtonColor: '#64748b',
-          confirmButtonText: 'হ্যাঁ, সরিয়ে দাও',
           cancelButtonText: 'বাতিল',
-          customClass: { popup: 'rounded-2xl' }
+          confirmButtonText: 'হ্যাঁ, সরান'
       });
 
       if (result.isConfirmed) {
-          const { error } = await supabase.from('passport_list')
-              .update({ show_in_work_mgt: false }) 
-              .eq('id', id);
-
+          const { error } = await supabase.from('passport_list').update({ show_in_work_mgt: false }).eq('id', id);
           if (!error) {
-              toast.success("Candidate removed from Work Mgt.");
+              toast.success("Removed from Work Management.");
               fetchData();
           }
       }
   };
 
-  // 🎯 Cost Management Logic
   const handleOpenModal = (candidate: any) => {
       const computedPaid = Math.max(0, parseFloat(candidate.amount || 0) - parseFloat(candidate.due || 0));
       setSelectedCandidate({ ...candidate, computedPaid });
@@ -130,87 +219,50 @@ export default function WorkManagementPage() {
       setIsModalOpen(true);
   };
 
-  // 🚀 Save Costs logic
   const handleSaveCosts = async (e: React.FormEvent) => {
       e.preventDefault();
       setSubmitting(true);
 
       try {
-          const { data: latestCost } = await supabase
-              .from('passport_costs')
-              .select('*')
-              .eq('passport_id', selectedCandidate.id)
-              .maybeSingle();
-
+          const { data: latestCost } = await supabase.from('passport_costs').select('*').eq('passport_id', selectedCandidate.id).maybeSingle();
           const existingCost = latestCost || {};
 
           const newJobCost = parseFloat(jobCost.toString()) || 0;
           const newOtherCost = parseFloat(otherCost.toString()) || 0;
 
-          const totalCost = 
-              (existingCost.medical_cost || 0) + 
-              (existingCost.takamol_cost || 0) + 
-              (existingCost.mofa_police_bmet_cost || 0) + 
-              (existingCost.work_visa_cost || 0) + 
-              (existingCost.visa_processing_cost || 0) + 
-              (existingCost.ticket_cost || 0) + 
-              newJobCost + 
-              (existingCost.staff_commission || 0) + 
-              (existingCost.kafeel_refund || 0) + 
-              newOtherCost;
-
+          const totalCost = (existingCost.medical_cost || 0) + (existingCost.takamol_cost || 0) + (existingCost.mofa_police_bmet_cost || 0) + (existingCost.work_visa_cost || 0) + (existingCost.visa_processing_cost || 0) + (existingCost.ticket_cost || 0) + newJobCost + (existingCost.staff_commission || 0) + (existingCost.kafeel_refund || 0) + newOtherCost;
           const grossProfit = selectedCandidate.computedPaid - totalCost;
 
           const costPayload = { 
-              passport_id: selectedCandidate.id, 
-              ...existingCost, 
-              job_arrangement_cost: newJobCost, 
-              other_costs: newOtherCost, 
-              total_cost: totalCost, 
-              gross_profit: grossProfit, 
-              updated_by: currentUser?.name || "Admin",
-              country: selectedCountry // 🚀 5. কস্ট সেভ করার সময় দেশ যুক্ত করা হলো
+              passport_id: selectedCandidate.id, ...existingCost, job_arrangement_cost: newJobCost, other_costs: newOtherCost, total_cost: totalCost, gross_profit: grossProfit, updated_by: currentUser?.name || "Admin", country: selectedCountry 
           };
-          
           delete costPayload.id; 
 
-          if (existingCost.id) {
-              await supabase.from('passport_costs').update(costPayload).eq('id', existingCost.id);
-          } else {
-              await supabase.from('passport_costs').insert([costPayload]);
-          }
+          if (existingCost.id) await supabase.from('passport_costs').update(costPayload).eq('id', existingCost.id);
+          else await supabase.from('passport_costs').insert([costPayload]);
           
           toast.success("Costs Saved Successfully!");
           setIsModalOpen(false);
           fetchData();
-      } catch (err) { 
-          toast.error("Error saving costs."); 
-          console.error(err);
-      }
+      } catch (err) { toast.error("Error saving costs."); }
       setSubmitting(false);
   };
 
-  // Search Filter
   const filteredPassports = deliveredPassports.filter(p => 
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.passport_no.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.staff.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (p.iqama_no && p.iqama_no.toLowerCase().includes(searchTerm.toLowerCase()))
+      p.name.toLowerCase().includes(searchTerm.toLowerCase()) || p.passport_no.toLowerCase().includes(searchTerm.toLowerCase()) || p.staff.toLowerCase().includes(searchTerm.toLowerCase()) || (p.iqama_no && p.iqama_no.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const getStatusWeight = (status: string) => {
       if (status === "Kafela Done") return 3;
       if (status === "In Work") return 2;
-      return 1; // "In Room" (Default)
+      return 1; 
   };
 
   const sortedPassports = [...filteredPassports].sort((a, b) => {
       const weightA = getStatusWeight(a.ksa_status);
       const weightB = getStatusWeight(b.ksa_status);
-      if (weightA !== weightB) {
-          return weightA - weightB; // Ascending order
-      }
-      return b.id - a.id; // Keep newest first within the same status
+      if (weightA !== weightB) return weightA - weightB; 
+      return b.id - a.id; 
   });
 
   return (
@@ -244,13 +296,12 @@ export default function WorkManagementPage() {
         {loading ? (
              <div className="flex flex-col justify-center items-center py-32 gap-4">
                  <Loader2 className="animate-spin text-indigo-600" size={48}/>
-                 <p className="text-sm font-bold text-gray-400 uppercase tracking-widest animate-pulse">Loading Workspace...</p>
              </div>
         ) : sortedPassports.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
                 <div className="bg-gray-50 p-6 rounded-full mb-4"><Briefcase size={40} className="text-gray-300"/></div>
-                <h3 className="text-lg font-black text-gray-700">No active work data found</h3>
-                <p className="text-sm text-gray-400 font-medium mt-1 text-center">Deliver passports in {selectedCountry} to see them in this workspace.</p>
+                <h3 className="text-lg font-black text-gray-700">কোনো ডাটা নেই</h3>
+                <p className="text-sm text-gray-400 font-medium mt-1 text-center">Visa Issued পেজ থেকে পাসপোর্ট ডেলিভারি দিলে এখানে আসবে।</p>
             </div>
         ) : (
             <>
@@ -259,11 +310,11 @@ export default function WorkManagementPage() {
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead className="bg-slate-50 text-slate-500 font-black border-b border-gray-100 text-[10px] uppercase tracking-widest">
                             <tr>
-                                <th className="px-6 py-5">Candidate Profile</th>
-                                <th className="px-6 py-5">Staff & Trade</th>
-                                <th className="px-6 py-5">Status & Assignment</th>
-                                <th className="px-6 py-5">Work Costs</th>
-                                <th className="px-6 py-5 text-center">Actions</th>
+                                <th className="px-6 py-4">Candidate Profile</th>
+                                <th className="px-6 py-4">Iqama No</th>
+                                <th className="px-6 py-4">Work Status & Assignment</th>
+                                <th className="px-6 py-4">Work Costs</th>
+                                <th className="px-6 py-4 text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
@@ -271,97 +322,66 @@ export default function WorkManagementPage() {
                                 const costData = costsData[item.id] || {};
                                 const c1 = costData.job_arrangement_cost || 0;
                                 const c2 = costData.other_costs || 0;
-                                const status = item.ksa_status || "In Room"; // Keeping 'ksa_status' logic but generalizing UI
+                                const status = item.ksa_status || "In Room"; 
 
-                                const rowClass = status === "In Work" ? "bg-blue-50/40 hover:bg-blue-50/80" : 
-                                                 status === "Kafela Done" ? "bg-green-50/60 hover:bg-green-100 opacity-95" : 
-                                                 "bg-white hover:bg-indigo-50/30";
-                                                 
-                                const selectClass = status === "In Work" ? "bg-blue-100 text-blue-800 border-blue-200 focus:ring-blue-200" : 
-                                                    status === "Kafela Done" ? "bg-green-700 text-white border-green-800 focus:ring-green-700 font-bold shadow-md" : 
-                                                    "bg-indigo-50 text-indigo-800 border-indigo-100 focus:ring-indigo-200";
-                                                    
-                                const iconColor = status === "In Work" ? "text-blue-500" : 
-                                                  status === "Kafela Done" ? "text-green-200" : 
-                                                  "text-indigo-500";
+                                const rowClass = status === "In Work" ? "bg-blue-50/40" : status === "Kafela Done" ? "bg-green-50/60 opacity-90" : "bg-white";
+                                const selectClass = status === "In Work" ? "bg-blue-100 text-blue-800 border-blue-200" : status === "Kafela Done" ? "bg-green-600 text-white border-green-700" : "bg-yellow-50 text-yellow-800 border-yellow-200";
 
                                 return (
-                                    <tr key={item.id} className={`transition-colors duration-300 group ${rowClass}`}>
-                                        <td className="px-6 py-5">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-black text-lg border border-gray-200 shrink-0 shadow-sm" style={{ color: status === 'In Work' ? '#3b82f6' : status === 'Kafela Done' ? '#15803d' : '#4f46e5' }}>
-                                                    {item.name.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <p className="font-black text-gray-800 uppercase text-sm">{item.name}</p>
-                                                    <p className="text-[11px] text-gray-500 font-bold mt-0.5 tracking-wider">🛂 {item.passport_no}</p>
-                                                    
-                                                    <div className="mt-1.5 flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity focus-within:opacity-100">
-                                                        <IdCard size={12} className="text-gray-400"/>
-                                                        <input 
-                                                            type="text" 
-                                                            defaultValue={item.iqama_no || ""} 
-                                                            onBlur={(e) => handleQuickUpdate(item.id, 'iqama_no', e.target.value)}
-                                                            placeholder="Type Iqama No..."
-                                                            className="text-[10px] font-bold text-gray-700 bg-white/60 border border-gray-200 rounded px-1.5 py-0.5 w-28 outline-none focus:border-indigo-400 focus:bg-white shadow-sm placeholder:font-normal placeholder:text-gray-300"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
+                                    <tr key={item.id} className={`transition-colors duration-300 hover:brightness-95 ${rowClass}`}>
+                                        <td className="px-6 py-4">
+                                            <p className="font-black text-gray-800 uppercase text-sm">{item.name}</p>
+                                            <p className="text-[11px] text-gray-500 font-bold mt-0.5 tracking-wider">🛂 {item.passport_no}</p>
+                                            <p className="text-[10px] font-bold text-gray-400 mt-1 uppercase">{item.category}</p>
                                         </td>
-                                        <td className="px-6 py-5">
-                                            <p className="font-black text-gray-700 uppercase text-xs mb-1">{item.category}</p>
-                                            <span className="text-[10px] text-gray-600 font-bold bg-white/60 px-2 py-0.5 rounded-md border border-gray-200 shadow-sm">
-                                                Staff: {item.staff}
-                                            </span>
+                                        <td className="px-6 py-4">
+                                            <input 
+                                                type="text" 
+                                                defaultValue={item.iqama_no || ""} 
+                                                onBlur={(e) => handleQuickUpdate(item.id, 'iqama_no', e.target.value)}
+                                                placeholder="Type Iqama No..."
+                                                className="text-xs font-bold text-gray-800 bg-white border border-gray-200 rounded-lg px-3 py-2 w-36 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm"
+                                            />
                                         </td>
-                                        <td className="px-6 py-5">
-                                            <div className="flex flex-col gap-2.5 w-44">
-                                                <div className="relative">
-                                                    <MapPin size={12} className={`absolute left-2.5 top-1/2 -translate-y-1/2 ${iconColor}`}/>
-                                                    <select 
-                                                        value={status} 
-                                                        onChange={(e) => handleQuickUpdate(item.id, 'ksa_status', e.target.value)}
-                                                        className={`w-full appearance-none font-bold text-xs pl-7 pr-8 py-2 rounded-lg border outline-none focus:ring-2 cursor-pointer shadow-sm transition-colors ${selectClass}`}
-                                                    >
-                                                        {STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800 font-semibold">{opt}</option>)}
-                                                    </select>
-                                                    <ChevronDown size={14} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${iconColor}`}/>
-                                                </div>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-2 w-64">
+                                                <select 
+                                                    value={status} 
+                                                    onChange={(e) => handleQuickUpdate(item.id, 'ksa_status', e.target.value)}
+                                                    className={`w-1/2 appearance-none font-bold text-[11px] px-3 py-2.5 rounded-lg border outline-none cursor-pointer shadow-sm text-center ${selectClass}`}
+                                                >
+                                                    {STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800">{opt}</option>)}
+                                                </select>
                                                 
-                                                <div className="relative flex items-center bg-white/60 rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-                                                    <span className="bg-white px-2.5 py-2 text-[10px] font-black text-gray-500 uppercase border-r border-gray-200">By</span>
-                                                    <select 
-                                                        value={item.ksa_status_note || ""} 
-                                                        onChange={(e) => handleQuickUpdate(item.id, 'ksa_status_note', e.target.value)}
-                                                        className="w-full appearance-none bg-transparent text-gray-700 font-bold text-xs px-2 py-2 outline-none cursor-pointer"
-                                                    >
-                                                        <option value="" disabled>Select Manager</option>
-                                                        {MANAGER_OPTIONS.map(name => <option key={name} value={name}>{name}</option>)}
-                                                    </select>
-                                                    <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"/>
-                                                </div>
+                                                <select 
+                                                    value={item.ksa_status_note || ""} 
+                                                    onChange={(e) => handleQuickUpdate(item.id, 'ksa_status_note', e.target.value, item)}
+                                                    className="w-1/2 appearance-none bg-white text-gray-700 font-bold text-[11px] px-3 py-2.5 rounded-lg border border-gray-200 outline-none cursor-pointer shadow-sm text-center"
+                                                >
+                                                    <option value="" disabled>Assign To...</option>
+                                                    {MANAGER_OPTIONS.map(name => <option key={name} value={name}>{name}</option>)}
+                                                </select>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-5">
-                                            <div className="bg-white border border-gray-200 shadow-sm rounded-xl p-2 w-32">
-                                                <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider mb-1">
-                                                    <span className="text-gray-400">C1:</span>
-                                                    <span className="text-red-500">{c1.toLocaleString()} ৳</span>
+                                        <td className="px-6 py-4">
+                                            <div className="bg-white border border-gray-200 shadow-sm rounded-xl p-2.5 w-32">
+                                                <div className="flex justify-between items-center text-[10px] font-black uppercase mb-1.5">
+                                                    <span className="text-gray-400">JOB C.</span>
+                                                    <span className="text-red-600">{c1.toLocaleString()} ৳</span>
                                                 </div>
-                                                <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider border-t border-gray-100 pt-1">
-                                                    <span className="text-gray-400">C2:</span>
+                                                <div className="flex justify-between items-center text-[10px] font-black uppercase border-t border-dashed border-gray-200 pt-1.5">
+                                                    <span className="text-gray-400">OTHER</span>
                                                     <span className="text-orange-500">{c2.toLocaleString()} ৳</span>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-5 text-center">
-                                            <div className="flex items-center justify-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
-                                                <button onClick={() => handleOpenModal(item)} className="p-2.5 bg-white text-gray-600 rounded-xl border border-gray-200 shadow-sm hover:bg-gray-50 transition-all transform hover:scale-105" title="Manage Costs">
-                                                    <Wallet size={16}/>
+                                        <td className="px-6 py-4 text-center">
+                                            <div className="flex items-center justify-center gap-2">
+                                                <button onClick={() => handleOpenModal(item)} className="px-3 py-2 bg-indigo-50 text-indigo-600 rounded-lg border border-indigo-100 shadow-sm hover:bg-indigo-100 font-bold text-[10px] uppercase flex items-center gap-1 transition-all">
+                                                    <Wallet size={12}/> Costs
                                                 </button>
-                                                <button onClick={() => handleHideFromPage(item.id, item.name)} className="p-2.5 bg-white text-red-500 rounded-xl border border-red-100 shadow-sm hover:bg-red-50 hover:border-red-200 transition-all transform hover:scale-105" title="Remove from view">
-                                                    <Trash2 size={16}/>
+                                                <button onClick={() => handleHideFromPage(item.id, item.name)} className="p-2 bg-red-50 text-red-500 rounded-lg border border-red-100 shadow-sm hover:bg-red-100 transition-all" title="Remove">
+                                                    <Trash2 size={14}/>
                                                 </button>
                                             </div>
                                         </td>
@@ -378,97 +398,58 @@ export default function WorkManagementPage() {
                         const costData = costsData[item.id] || {};
                         const status = item.ksa_status || "In Room";
 
-                        const cardClass = status === "In Work" ? "bg-gradient-to-br from-white to-blue-50/60 border-blue-200 shadow-blue-100/50" : 
-                                          status === "Kafela Done" ? "bg-gradient-to-br from-white to-green-50/80 border-green-200 shadow-green-100/50 opacity-95" : 
-                                          "bg-white border-gray-100 shadow-sm";
-                                          
-                        const selectClass = status === "In Work" ? "bg-blue-100 text-blue-800 border-blue-200" : 
-                                            status === "Kafela Done" ? "bg-green-700 text-white border-green-800 font-bold shadow-md" : 
-                                            "bg-indigo-50 text-indigo-800 border-indigo-100";
-                                            
-                        const iconColor = status === "In Work" ? "text-blue-500" : 
-                                          status === "Kafela Done" ? "text-green-200" : 
-                                          "text-indigo-400";
+                        const cardClass = status === "In Work" ? "bg-blue-50/50 border-blue-200" : status === "Kafela Done" ? "bg-green-50/60 border-green-200" : "bg-white border-gray-100";
+                        const selectClass = status === "In Work" ? "bg-blue-100 text-blue-800 border-blue-200" : status === "Kafela Done" ? "bg-green-600 text-white border-green-700" : "bg-yellow-50 text-yellow-800 border-yellow-200";
 
                         return (
-                        <div key={item.id} className={`p-5 rounded-3xl border relative overflow-hidden transition-all duration-300 ${cardClass}`}>
-                            <div className="flex justify-between items-start mb-4 border-b border-gray-100/50 pb-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-black text-lg border border-gray-200 shrink-0 shadow-sm" style={{ color: status === 'In Work' ? '#3b82f6' : status === 'Kafela Done' ? '#15803d' : '#4f46e5' }}>
-                                        {item.name.charAt(0)}
-                                    </div>
-                                    <div>
-                                        <h3 className="font-black text-gray-800 uppercase text-base leading-tight">{item.name}</h3>
-                                        <p className="font-bold text-gray-400 text-xs mt-0.5 tracking-wider">🛂 {item.passport_no}</p>
-                                    </div>
+                        <div key={item.id} className={`p-5 rounded-[1.5rem] border shadow-sm relative overflow-hidden transition-all duration-300 ${cardClass}`}>
+                            <div className="flex justify-between items-start mb-4 border-b border-gray-200/60 pb-3">
+                                <div>
+                                    <h3 className="font-black text-gray-800 uppercase text-lg leading-tight">{item.name}</h3>
+                                    <p className="font-bold text-gray-500 text-[11px] mt-1 tracking-wider">🛂 {item.passport_no}</p>
                                 </div>
-                                <button onClick={() => handleHideFromPage(item.id, item.name)} className="p-2 text-gray-400 hover:text-red-500 bg-white shadow-sm border border-gray-100 rounded-full transition-colors">
-                                    <X size={16}/>
+                                <button onClick={() => handleHideFromPage(item.id, item.name)} className="p-2 text-gray-400 hover:text-red-500 bg-white shadow-sm border border-gray-100 rounded-full">
+                                    <X size={14}/>
                                 </button>
                             </div>
                             
-                            <div className="mb-4 flex items-center justify-between bg-white/80 p-2.5 rounded-xl border border-gray-200 shadow-sm">
-                                <div className="flex items-center gap-1.5 text-gray-500">
-                                    <IdCard size={14} />
-                                    <span className="text-[10px] font-black uppercase tracking-widest">Iqama</span>
-                                </div>
+                            <div className="mb-4">
+                                <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 block ml-1">Iqama Number</label>
                                 <input 
                                     type="text" 
                                     defaultValue={item.iqama_no || ""} 
                                     onBlur={(e) => handleQuickUpdate(item.id, 'iqama_no', e.target.value)}
-                                    placeholder="Type to save..."
-                                    className="text-xs font-bold text-gray-800 bg-transparent text-right w-36 outline-none focus:text-indigo-600 placeholder:font-normal placeholder:text-gray-300"
+                                    placeholder="Type Iqama No..."
+                                    className="text-xs font-bold text-gray-800 bg-white border border-gray-200 rounded-xl px-3 py-3 w-full outline-none focus:border-indigo-500 shadow-sm"
                                 />
-                            </div>
-
-                            <div className="flex items-center justify-between mb-4 bg-white/60 p-3 rounded-2xl border border-gray-100 shadow-sm">
-                                <div>
-                                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-0.5">Trade</p>
-                                    <p className="font-black text-gray-700 text-xs uppercase">{item.category}</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-0.5">Staff</p>
-                                    <p className="font-bold text-gray-700 text-xs">{item.staff}</p>
-                                </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3 mb-4">
                                 <div>
-                                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Status</p>
-                                    <div className="relative">
-                                        <select 
-                                            value={status} 
-                                            onChange={(e) => handleQuickUpdate(item.id, 'ksa_status', e.target.value)}
-                                            className={`w-full appearance-none font-bold text-xs pl-3 pr-8 py-2.5 rounded-xl border outline-none transition-colors shadow-sm ${selectClass}`}
-                                        >
-                                            {STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-white text-gray-800 font-semibold">{opt}</option>)}
-                                        </select>
-                                        <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${iconColor}`}/>
-                                    </div>
+                                    <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 block">Status</label>
+                                    <select 
+                                        value={status} 
+                                        onChange={(e) => handleQuickUpdate(item.id, 'ksa_status', e.target.value)}
+                                        className={`w-full appearance-none font-bold text-xs text-center py-3 rounded-xl border outline-none shadow-sm ${selectClass}`}
+                                    >
+                                        {STATUS_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                    </select>
                                 </div>
                                 <div>
-                                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Assigned By</p>
-                                    <div className="relative">
-                                        <select 
-                                            value={item.ksa_status_note || ""} 
-                                            onChange={(e) => handleQuickUpdate(item.id, 'ksa_status_note', e.target.value)}
-                                            className="w-full appearance-none bg-white text-gray-700 font-bold text-xs pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 outline-none shadow-sm"
-                                        >
-                                            <option value="" disabled>Select</option>
-                                            {MANAGER_OPTIONS.map(name => <option key={name} value={name}>{name}</option>)}
-                                        </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"/>
-                                    </div>
+                                    <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 block">Assigned Manager</label>
+                                    <select 
+                                        value={item.ksa_status_note || ""} 
+                                        onChange={(e) => handleQuickUpdate(item.id, 'ksa_status_note', e.target.value, item)}
+                                        className="w-full appearance-none bg-white text-gray-800 text-center font-bold text-xs py-3 rounded-xl border border-gray-200 outline-none shadow-sm"
+                                    >
+                                        <option value="" disabled>Assign To...</option>
+                                        {MANAGER_OPTIONS.map(name => <option key={name} value={name}>{name}</option>)}
+                                    </select>
                                 </div>
                             </div>
-                            
-                            <div className="flex justify-between items-center text-[11px] font-black uppercase border-t border-dashed border-gray-200 pt-4 mb-4">
-                                <span className="text-red-500 bg-white shadow-sm px-3 py-1.5 rounded-lg border border-red-100">C1: {(costData.job_arrangement_cost || 0).toLocaleString()} ৳</span>
-                                <span className="text-orange-500 bg-white shadow-sm px-3 py-1.5 rounded-lg border border-orange-100">C2: {(costData.other_costs || 0).toLocaleString()} ৳</span>
-                            </div>
 
-                            <button onClick={() => handleOpenModal(item)} className="w-full py-3.5 bg-slate-800 rounded-xl text-xs font-black tracking-widest text-white shadow-lg active:scale-95 transition flex justify-center items-center gap-2">
-                                <Wallet size={16}/> EDIT WORK COSTS
+                            <button onClick={() => handleOpenModal(item)} className="w-full py-3.5 bg-slate-800 hover:bg-black rounded-xl text-xs font-black tracking-widest text-white shadow-md active:scale-95 transition flex justify-center items-center gap-2">
+                                <Wallet size={14}/> SETUP WORK COSTS
                             </button>
                         </div>
                     )})}
