@@ -14,6 +14,16 @@ const ITEMS_PER_PAGE = 21;
 const workflowColumns = [
   { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
   { 
+    key: "takamol_ticket_status", 
+    label: "Takamol Ticket", 
+    options: [
+      "LOAD-UNLOAD WORKER", 
+      "WAREHOUSE WORKER", 
+      "TRANSPORT CAR WORKER",
+      "PACKAGING WORKER"
+    ] 
+  },
+  { 
     key: "takamol_status", 
     label: "Takamol", 
     options: [
@@ -23,7 +33,6 @@ const workflowColumns = [
       "PACKAGING WORKER"
     ] 
   }, 
-  { key: "mofa_status", label: "Mofa", options: ["DONE"] },
   { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
   { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
   { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
@@ -42,7 +51,7 @@ const getStatusStyles = (status: string) => {
       return { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800", icon: <Clock size={14} className="animate-pulse" /> };
   }
   
-  if (s.startsWith("PASSED") || s.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(s)) {
+  if (s.startsWith("PASSED") || s.startsWith("DONE") || s.startsWith("COMPLETED") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(s)) {
       return { bg: "bg-green-100", border: "border-green-300", text: "text-green-800", icon: <CheckCircle size={14} /> };
   }
   if (["UNFIT", "FAILED", "MISSED", "NO", "NOT UPDATE"].includes(s)) {
@@ -57,6 +66,7 @@ const getStatusStyles = (status: string) => {
 const formatDisplayStatus = (status: string) => {
     if (status?.startsWith("SCHEDULED|")) return "SCHEDULED";
     if (status?.startsWith("DONE|")) return "DONE"; 
+    if (status?.startsWith("COMPLETED|")) return "COMPLETED"; 
     return status || "PENDING";
 };
 
@@ -97,6 +107,83 @@ export default function PassportWorkflowPage() {
     }
   },[]);
 
+  // =======================================================
+  // 🚀 12-Hour Flight Ikama Processing Queue (WhatsApp Auto Message)
+  // =======================================================
+  useEffect(() => {
+      const checkFlightQueue = async () => {
+          const queueStr = localStorage.getItem('flight_ikama_queue');
+          if (!queueStr) return;
+
+          let queue = JSON.parse(queueStr);
+          const now = Date.now();
+          let updatedQueue = [...queue];
+          let hasChanges = false;
+
+          for (let i = 0; i < queue.length; i++) {
+              const item = queue[i];
+              // Flight date is YYYY-MM-DD. 12 hours = 43200000 ms
+              const flightTime = new Date(item.flight_date).getTime();
+              const triggerTime = flightTime + 43200000;
+
+              if (now >= triggerTime) {
+                  try {
+                      let visaFile = null;
+                      let folderPath = '';
+
+                      // Check storage root
+                      const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: item.passport_no });
+                      visaFile = rootFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
+
+                      // Check 'passports' folder if not found in root
+                      if (!visaFile) {
+                          const { data: passFiles } = await supabase.storage.from('tickets').list('passports', { search: item.passport_no });
+                          visaFile = passFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
+                          if (visaFile) folderPath = 'passports/';
+                      }
+
+                      // 🚀 File found, send the WhatsApp message
+                      if (visaFile) {
+                          const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(folderPath + visaFile.name);
+                          const pdfUrl = urlData.publicUrl;
+
+                          const msg = `✈️ *ফ্লাইট সম্পন্ন!*\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n\n📌 এই পাসপোর্টটির ফ্লাইট সফলভাবে সম্পন্ন হয়েছে। দয়া করে ইকামার জন্য সাবমিট করুন।`;
+
+                          const formData = new URLSearchParams();
+                          formData.append('token', 'j4wmrhbthtv5m0w5');
+                          formData.append('to', '+8801979492515');
+                          formData.append('document', pdfUrl);
+                          const safeName = item.name ? item.name.replace(/[^a-zA-Z0-9]/g, '_') : 'Client';
+                          formData.append('filename', `${safeName}_Visa.pdf`);
+                          formData.append('caption', msg);
+
+                          await fetch('https://api.ultramsg.com/instance165313/messages/document', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                              body: formData
+                          });
+                      }
+                  } catch (err) {
+                      console.error("Flight Ikama Auto Msg Error:", err);
+                  }
+
+                  // Remove from queue after processing
+                  updatedQueue = updatedQueue.filter((q: any) => q.passport_no !== item.passport_no);
+                  hasChanges = true;
+              }
+          }
+
+          if (hasChanges) {
+              localStorage.setItem('flight_ikama_queue', JSON.stringify(updatedQueue));
+          }
+      };
+
+      const intervalId = setInterval(checkFlightQueue, 60000); // Check every 1 minute
+      checkFlightQueue();
+      return () => clearInterval(intervalId);
+  }, []);
+  // =======================================================
+
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -105,7 +192,7 @@ export default function PassportWorkflowPage() {
 
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, category, medical_status, takamol_status, police_status, mofa_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' })
+      .select('id, name, passport_no, staff, category, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (searchTerm) {
@@ -113,8 +200,8 @@ export default function PassportWorkflowPage() {
     } else {
       const pendingConditions = [
         "medical_status.is.null", "medical_status.neq.FIT",
+        "takamol_ticket_status.is.null", "takamol_ticket_status.not.ilike.DONE%",
         "takamol_status.is.null", "takamol_status.not.ilike.%WORKER%", 
-        "mofa_status.is.null", "mofa_status.not.ilike.DONE%",
         "tasheer_status.is.null", "tasheer_status.not.ilike.DONE%",
         "police_status.is.null", "police_status.neq.YES",
         "fit_card_status.is.null", "fit_card_status.neq.UPDATED",
@@ -143,12 +230,13 @@ export default function PassportWorkflowPage() {
           let updatedItem = { ...item };
           let dbUpdates: any = {};
 
-          ['tasheer_status', 'mofa_status'].forEach(key => {
+          ['tasheer_status', 'takamol_ticket_status'].forEach(key => { 
               if (item[key] && item[key].startsWith("SCHEDULED|")) {
                   const scheduledTime = new Date(item[key].split("|")[1]);
                   if (now >= scheduledTime) {
-                      updatedItem[key] = "DONE";
-                      dbUpdates[key] = "DONE";
+                      const finalStat = key === 'takamol_ticket_status' ? "COMPLETED" : "DONE";
+                      updatedItem[key] = finalStat;
+                      dbUpdates[key] = finalStat;
                   }
               }
           });
@@ -174,11 +262,11 @@ export default function PassportWorkflowPage() {
   const handleUpdateOptimistic = (id: number, field: string, value: string) => {
       setPassports(prev => prev.map(p => {
           if (p.id === id) {
-              if(field === 'tasheer_status' && value.startsWith('SCHEDULED|')) {
-                  return { ...p, tasheer_status: value, mofa_status: value };
+              if(field === 'tasheer_status' && (value.startsWith('SCHEDULED|') || value.startsWith('DONE|'))) {
+                  return { ...p, tasheer_status: value };
               }
-              if(field === 'tasheer_status' && value.startsWith('DONE|')) {
-                  return { ...p, tasheer_status: value, mofa_status: value };
+              if(field === 'takamol_ticket_status' && (value.startsWith('SCHEDULED|') || value.startsWith('DONE|') || value.startsWith('COMPLETED|') || value === 'COMPLETED')) {
+                  return { ...p, takamol_ticket_status: value };
               }
               return { ...p, [field]: value };
           }
@@ -244,7 +332,7 @@ export default function PassportWorkflowPage() {
                   {passports.map((item) => {
                       const completedCount = workflowColumns.filter(c => {
                           const val = item[c.key]?.toUpperCase() || "";
-                          return val.startsWith("PASSED") || val.startsWith("DONE") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
+                          return val.startsWith("PASSED") || val.startsWith("DONE") || val.startsWith("COMPLETED") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
                       }).length;
                       const progressPercentage = (completedCount / workflowColumns.length) * 100;
                       const isFullyCompleted = progressPercentage === 100;
@@ -274,11 +362,10 @@ export default function PassportWorkflowPage() {
                             <div className={`h-full transition-all duration-500 ${isFullyCompleted ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${progressPercentage}%` }}></div>
                         </div>
 
+                        {/* 🚀 Update: col-span-2 removed. Now Medical and Takamol Ticket sit side-by-side in grid-cols-2 */}
                         <div className="p-5 grid grid-cols-2 gap-3">
                           {workflowColumns.map((col, i) => {
                             const styles = getStatusStyles(item[col.key]);
-                            
-                            // 🚀 Update: শুধুমাত্র অ্যাডমিন অথবা Training & Finger কলামে সকল স্টাফ এক্সেস পাবে। বাকি সব লক থাকবে।
                             const hasPermission = canEdit || col.key === 'bmet_training_status';
 
                             return (

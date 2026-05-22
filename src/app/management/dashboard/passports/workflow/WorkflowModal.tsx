@@ -30,6 +30,13 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
   const [tasheerDate, setTasheerDate] = useState("");
   const [tasheerTime, setTasheerTime] = useState("");
   const [tasheerPdf, setTasheerPdf] = useState<File | null>(null);
+  
+  // Takamol Ticket States
+  const [takamolTicketDate, setTakamolTicketDate] = useState("");
+  const [takamolTicketTime, setTakamolTicketTime] = useState("");
+  const [takamolTicketCenter, setTakamolTicketCenter] = useState("");
+  const [takamolTicketPdf, setTakamolTicketPdf] = useState<File | null>(null);
+
   const [takamolPdf, setTakamolPdf] = useState<File | null>(null);
   const [trainingFile, setTrainingFile] = useState<File | null>(null);
   const [fingerFile, setFingerFile] = useState<File | null>(null);
@@ -38,24 +45,33 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
   const [visaDate, setVisaDate] = useState("");
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
   
-  // 🚀 New State for MOFA Request Message
   const [requestMofa, setRequestMofa] = useState(true);
 
   const columnData = workflowColumns.find(col => col.key === editingField);
   const currentOptions = columnData ? columnData.options : [];
+
+  const getSafeFileName = (baseName: string) => {
+      const safeName = passport?.name ? passport.name.replace(/[^a-zA-Z0-9]/g, '_') : 'Client';
+      return `${safeName}_${baseName}.pdf`;
+  };
 
   useEffect(() => {
     if (isOpen) {
       setFlightDate(""); setTicketPdf(null); setTakamolPdf(null);
       setManpowerDate(""); setManpowerPdf(null); setTrainingFile(null); setFingerFile(null);
       setVisaDate(""); setVisaPdf(null); 
-      setRequestMofa(true); // 🚀 ডিফল্ট ভাবে চেক করা থাকবে
+      setRequestMofa(true); 
+      setTakamolTicketDate(""); setTakamolTicketTime(""); setTakamolTicketCenter(""); setTakamolTicketPdf(null);
       
-      if (editingField === 'tasheer_status' && currentStatus?.includes('|')) {
+      if ((editingField === 'tasheer_status' || editingField === 'takamol_ticket_status') && currentStatus?.includes('|')) {
           const dtStr = currentStatus.split('|')[1];
           if (dtStr) {
               const [d, t] = dtStr.split('T');
-              setTasheerDate(d); setTasheerTime(t ? t.substring(0, 5) : "");
+              if (editingField === 'tasheer_status') {
+                  setTasheerDate(d); setTasheerTime(t ? t.substring(0, 5) : "");
+              } else {
+                  setTakamolTicketDate(d); setTakamolTicketTime(t ? t.substring(0, 5) : "");
+              }
           }
       } else {
           setTasheerDate(""); setTasheerTime("");
@@ -80,13 +96,10 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
     setUploading(true);
     try {
         await supabase.from('passport_list').update({ medical_status: 'FIT' }).eq('id', passport.id);
-        const staffPhone = await getStaffPhone(passport.staff);
         
-        if (staffPhone) {
-            await sendWaText(staffPhone, `✅ *মেডিকেল ফিট (GAMCA)*\n\nশ্রদ্ধেয় *${passport.staff}*,\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর মেডিকেল রিপোর্ট 'FIT' এসেছে।\n\n📌 পরবর্তী ধাপ: অনুগ্রহ করে তাকামুল (Takamol) এর জন্য দ্রুত ব্যবস্থা গ্রহণ করুন। ধন্যবাদ।`);
-        }
-
+        const staffPhone = await getStaffPhone(passport.staff);
         const { data: pData } = await supabase.from('passport_list').select('mobile').eq('id', passport.id).maybeSingle();
+        
         if (pData?.mobile) {
             let cp = pData.mobile.replace(/\D/g, "");
             if (cp.startsWith("01")) cp = "88" + cp;
@@ -97,10 +110,33 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
             const smsUrl = `https://bulksmsbd.net/api/smsapi?api_key=HQhy3vfn2LSgTHE8RSSw&type=unicode&number=${cp}&senderid=8809648904790&message=${encodeURIComponent(smsText)}`;
             fetch(smsUrl).catch(() => {});
         }
-        toast.success("Medical FIT & SMS Sent!");
+        toast.success("Medical FIT & SMS Sent to client!");
         onSuccess(passport.id, 'medical_status', 'FIT');
         onClose();
     } catch (err) { toast.error("Error occurred"); } finally { setUploading(false); }
+  };
+
+  const handleSaveTakamolTicket = async () => {
+    if (!selectedStatus) return toast.error("Please select a Takamol Profession.");
+    if (!takamolTicketDate || !takamolTicketTime || !takamolTicketCenter || !takamolTicketPdf) return toast.error("Missing fields!");
+    setUploading(true);
+    try {
+        const pdfUrl = await uploadPdfToTickets(takamolTicketPdf, "TakamolTicket", passport.passport_no);
+        const staffPhone = await getStaffPhone(passport.staff);
+        
+        if (staffPhone) {
+            const msg = `🎟️ *তাকামুল টেস্ট শিডিউল*\n\nআপনার ক্লায়েন্ট: *${passport.name}*\nপাসপোর্ট নং: *${passport.passport_no}*\nতাকামুল পেশা: *${selectedStatus}*\n\n*${takamolTicketDate}* তারিখ *${takamolTicketTime}* টায় *${takamolTicketCenter}* সেন্টারে তাকামুল টিকেট তোলা হয়েছে।\n\n📌 দয়া করে আপনার ক্লায়েন্টকে ১ দিন আগে উপস্থিত থাকার জন্য বিশেষভাবে বলা হল।`;
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Takamol_Ticket"), msg);
+        }
+        
+        const scheduledTime = new Date(`${takamolTicketDate}T${takamolTicketTime}:00`);
+        const finalStatus = new Date() >= scheduledTime ? `DONE|${takamolTicketDate}T${takamolTicketTime}:00` : `SCHEDULED|${takamolTicketDate}T${takamolTicketTime}:00`;
+
+        await supabase.from('passport_list').update({ takamol_ticket_status: finalStatus }).eq('id', passport.id);
+        toast.success("Takamol Ticket Uploaded & Sent!");
+        onSuccess(passport.id, 'takamol_ticket_status', finalStatus);
+        onClose();
+    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
   const handleSaveTakamol = async () => {
@@ -146,7 +182,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
 
               if (pdfUrl) {
                   const staffPhone = await getStaffPhone(passport.staff);
-                  if (staffPhone) await sendWaDocument(staffPhone, pdfUrl, "Takamol.pdf", `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাকামুল সফলভাবে সম্পন্ন হয়েছে।`);
+                  if (staffPhone) await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Takamol"), `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাকামুল সফলভাবে সম্পন্ন হয়েছে।`);
               }
           }
           toast.success("Takamol Status Updated!");
@@ -162,7 +198,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const pdfUrl = await uploadPdfToTickets(tasheerPdf, "Tasheer", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, "Tasheer.pdf", `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Tasheer"), `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
         
         const extraMofaPhone = "8801715269711";
@@ -175,7 +211,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         await supabase.from('passport_list').update({ tasheer_status: finalStatus, mofa_status: finalStatus }).eq('id', passport.id);
         toast.success("Tasheer Scheduled!");
         onSuccess(passport.id, 'tasheer_status', finalStatus);
-        onSuccess(passport.id, 'mofa_status', finalStatus);
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
@@ -187,10 +222,8 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const pdfUrl = await uploadPdfToTickets(visaPdf, "Visa", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, "Visa.pdf", `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
         }
-        
-        // 🚀 Update: status কে 'Visa Issued' করে দেওয়া হলো যেন Visa Issued পেজে শো করে
         await supabase.from('passport_list').update({ 
             visa_status: 'DONE', 
             visa_issued_date: visaDate,
@@ -222,13 +255,13 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         if (trainingUrl) {
             const caption = fingerUrl ? "📄 BMET Training Card" : mainMessage; 
             if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, caption);
-            else await sendWaDocument(targetPhone, trainingUrl, "Training.pdf", caption);
+            else await sendWaDocument(targetPhone, trainingUrl, getSafeFileName("Training"), caption);
         }
 
         if (fingerUrl) {
             const caption = mainMessage; 
             if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, caption);
-            else await sendWaDocument(targetPhone, fingerUrl, "Fingerprint.pdf", caption);
+            else await sendWaDocument(targetPhone, fingerUrl, getSafeFileName("Fingerprint"), caption);
         }
 
         toast.success("Training Uploaded & Sent!");
@@ -244,7 +277,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           const pdfUrl = await uploadPdfToTickets(manpowerPdf, "Manpower", passport.passport_no);
           const staffPhone = await getStaffPhone(passport.staff);
           if (staffPhone) {
-              await sendWaDocument(staffPhone, pdfUrl, "Manpower.pdf", `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${manpowerDate}\n\n📌 ক্লায়েন্টের ম্যানপাওয়ার সম্পন্ন হয়েছে। ফ্লাইটের প্রস্তুতির জন্য দ্রুত পদক্ষেপ নিন। ধন্যবাদ।`);
+              await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Manpower"), `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${manpowerDate}\n\n📌 ক্লায়েন্টের ম্যানপাওয়ার সম্পন্ন হয়েছে। ফ্লাইটের প্রস্তুতির জন্য দ্রুত পদক্ষেপ নিন। ধন্যবাদ।`);
           }
           await supabase.from('passport_list').update({ bmet_status: 'COMPLETE' }).eq('id', passport.id);
           toast.success("Manpower Completed!");
@@ -260,27 +293,30 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
         const pdfUrl = await uploadPdfToTickets(ticketPdf, "Ticket", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, "Ticket.pdf", `✈️ *টিকেট ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ফ্লাইটের তারিখ: ${flightDate}\n\n📌 অনুগ্রহ করে প্যাসেঞ্জারকে দ্রুত টিকেট বুঝিয়ে দিন এবং ফ্লাইটের প্রস্তুতি নিতে বলুন। শুভযাত্রা! 🌍`);
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Ticket"), `✈️ *টিকেট ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ফ্লাইটের তারিখ: ${flightDate}\n\n📌 অনুগ্রহ করে প্যাসেঞ্জারকে দ্রুত টিকেট বুঝিয়ে দিন এবং ফ্লাইটের প্রস্তুতি নিতে বলুন। শুভযাত্রা! 🌍`);
         }
         await supabase.from('passport_list').update({ ticket_status: 'ISSUE' }).eq('id', passport.id);
-        toast.success("Ticket Issued!");
+        
+        // 🚀 NEW: Add to Flight Ikama Queue for auto message after 12 hours
+        const queue = JSON.parse(localStorage.getItem('flight_ikama_queue') || '[]');
+        queue.push({ id: passport.id, name: passport.name, passport_no: passport.passport_no, flight_date: flightDate });
+        localStorage.setItem('flight_ikama_queue', JSON.stringify(queue));
+
+        toast.success("Ticket Issued & Added to Flight Queue!");
         onSuccess(passport.id, 'ticket_status', 'ISSUE');
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // ==========================================
-  // RENDER MODAL
-  // ==========================================
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100">
-        <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
+      <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden scale-in-95 border border-gray-100 flex flex-col max-h-[90vh]">
+        <div className="bg-slate-900 p-6 text-white flex justify-between items-center shrink-0">
           <div><p className="text-[9px] text-gray-400 uppercase tracking-widest mb-1">Updating Stage</p><h3 className="font-black text-xl">{columnData?.label || "Update"}</h3></div>
           <button onClick={onClose} className="hover:text-red-500 w-8 h-8 flex items-center justify-center transition"><X size={18}/></button>
         </div>
         
-        <div className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div className="p-6 space-y-4 overflow-y-auto flex-1">
           
           {editingField === 'ticket_status' && (
             <div className="space-y-4">
@@ -297,6 +333,38 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
                 <DateField label="Visa Issue Date" value={visaDate} setValue={setVisaDate} />
                 <UploadField label="Upload Visa (PDF)" file={visaPdf} setFile={setVisaPdf} iconColor="text-emerald-500" />
                 <ActionButton label="Confirm & Issue Visa" onClick={handleSaveVisa} loading={uploading} color="emerald" />
+            </div>
+          )}
+
+          {editingField === 'takamol_ticket_status' && (
+            <div className="space-y-4">
+                <NoticeBox color="indigo" text="Takamol PDF test ticket and details will be sent to the staff." />
+                
+                <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
+                
+                <div className="grid grid-cols-2 gap-4 mt-2">
+                    <DateField label="Exam Date" value={takamolTicketDate} setValue={setTakamolTicketDate} />
+                    <TimeField label="Exam Time" value={takamolTicketTime} setValue={setTakamolTicketTime} />
+                </div>
+
+                <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Center Name</label>
+                    <select
+                        value={takamolTicketCenter}
+                        onChange={(e) => setTakamolTicketCenter(e.target.value)}
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer"
+                    >
+                        <option value="">Select Center...</option>
+                        <option value="Noakhali Technical Training Centre">Noakhali Technical Training Centre.</option>
+                        <option value="Bogura Technical Training Centre">Bogura Technical Training Centre.</option>
+                        <option value="Narsingdi Technical Training Center">Narsingdi Technical Training Center.</option>
+                        <option value="Bangladesh German TTC. Mirpur -2">Bangladesh German TTC. Mirpur -2,</option>
+                        <option value="Bangladesh Korea TTC Chattogram">Bangladesh Korea TTC Chattogram.</option>
+                    </select>
+                </div>
+
+                <UploadField label="Upload Test Ticket (PDF)" file={takamolTicketPdf} setFile={setTakamolTicketPdf} iconColor="text-indigo-500" />
+                <ActionButton label="Submit & Send Ticket" onClick={handleSaveTakamolTicket} loading={uploading} color="indigo" />
             </div>
           )}
 
@@ -338,7 +406,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
                 {["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(selectedStatus) && (
                     <>
-                        <UploadField label="Upload Takamol PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
+                        <UploadField label="Upload Takamol Result PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
                         
                         <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-blue-50 p-3.5 rounded-xl border border-blue-100 transition-all hover:bg-blue-100">
                             <input 
@@ -351,7 +419,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
                         </label>
                     </>
                 )}
-                <ActionButton label="Save Takamol" onClick={handleSaveTakamol} loading={uploading} disabled={!selectedStatus} color="slate" />
+                <ActionButton label="Save Takamol Result" onClick={handleSaveTakamol} loading={uploading} disabled={!selectedStatus} color="slate" />
             </div>
           )}
 
@@ -363,7 +431,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
           )}
 
           {/* Regular Fallback */}
-          {!['ticket_status','visa_status','tasheer_status','bmet_training_status','bmet_status','takamol_status','medical_status'].includes(editingField) && (
+          {!['ticket_status','visa_status','tasheer_status','bmet_training_status','bmet_status','takamol_status','medical_status','takamol_ticket_status'].includes(editingField) && (
             <div className="space-y-4">
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
                 <ActionButton label="Save Status" onClick={() => updateDB(selectedStatus)} loading={uploading} disabled={!selectedStatus} color="slate" />
@@ -376,7 +444,6 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
   );
 }
 
-// Reusable Action Button
 function ActionButton({ label, onClick, loading, color, disabled = false }: any) {
     const colorClasses: any = {
         blue: "bg-blue-600 hover:bg-blue-700", emerald: "bg-emerald-600 hover:bg-emerald-700",
