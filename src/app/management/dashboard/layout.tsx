@@ -197,11 +197,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 Visa Center
                             </div>
                         </Link>
-                        <Link href="/management/dashboard/work-management" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/work-management') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
-                                Work Management
-                            </div>
-                        </Link>
                         <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/money-return') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
                                 Money Return

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Briefcase, FileText, Save, X, Loader2 } from "lucide-react"; 
+import { Briefcase, FileText, Save, X, Loader2, CheckCircle2 } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link";
 
@@ -54,9 +54,9 @@ export default function VisaIssuedPage() {
     const to = from + ITEMS_PER_PAGE - 1;
 
     let query = supabase.from('passport_list')
-        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile', { count: 'exact' })
+        .select('id, unique_id, name, passport_no, staff, amount, due, status, visa_issued_date, category, mobile, bmet_training_status', { count: 'exact' })
         .eq('country', selectedCountry)
-        .in('status', ['Visa Issued', 'Delivered']); // 🚀 শুধু Issued ডাটা
+        .in('status', ['Visa Issued', 'Delivered']); 
 
     if (deferredSearchTerm) query = query.or(`name.ilike.%${deferredSearchTerm}%,passport_no.ilike.%${deferredSearchTerm}%`);
     if (selectedStaff) query = query.eq('staff', selectedStaff);
@@ -80,79 +80,6 @@ export default function VisaIssuedPage() {
         });
     }
   },[fetchRequests]); 
-
-  // =======================================================
-  // 🚀 72-Hour Ikama Processing Queue (WhatsApp Auto Message)
-  // =======================================================
-  useEffect(() => {
-      const checkIkamaQueue = async () => {
-          const queueStr = localStorage.getItem('ikama_queue');
-          if (!queueStr) return;
-          
-          let queue = JSON.parse(queueStr);
-          const now = Date.now();
-          let updatedQueue = [...queue];
-          let hasChanges = false;
-
-          for (let i = 0; i < queue.length; i++) {
-              const item = queue[i];
-              // 🚀 72 hours = 72 * 60 * 60 * 1000 = 259200000 milliseconds
-              if (now - item.time >= 259200000) {
-                  try {
-                      let visaFile = null;
-                      let folderPath = '';
-                      
-                      // Check storage root
-                      const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: item.passport_no });
-                      visaFile = rootFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
-                      
-                      // Check 'passports' folder if not found in root
-                      if (!visaFile) {
-                          const { data: passFiles } = await supabase.storage.from('tickets').list('passports', { search: item.passport_no });
-                          visaFile = passFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
-                          if (visaFile) folderPath = 'passports/';
-                      }
-
-                      // 🚀 File found, send the WhatsApp message
-                      if (visaFile) {
-                          const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(folderPath + visaFile.name);
-                          const pdfUrl = urlData.publicUrl;
-                          
-                          const msg = `এই পাসপোর্ট টির ফ্লাইট সম্পূর্ণ হয়েছে। দয়া করে ইকামা এর জন্য সাবমিট করুন।\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}`;
-                          
-                          const formData = new URLSearchParams();
-                          formData.append('token', 'j4wmrhbthtv5m0w5');
-                          formData.append('to', '+8801979492515');
-                          formData.append('document', pdfUrl);
-                          formData.append('filename', `Visa_${item.passport_no}.pdf`);
-                          formData.append('caption', msg);
-
-                          await fetch('https://api.ultramsg.com/instance165313/messages/document', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                              body: formData
-                          });
-                      }
-                  } catch (err) {
-                      console.error("Ikama Auto Msg Error:", err);
-                  }
-                  
-                  // 🚀 Remove from queue to prevent infinite sending
-                  updatedQueue = updatedQueue.filter((q: any) => q.passport_no !== item.passport_no);
-                  hasChanges = true;
-              }
-          }
-
-          if (hasChanges) {
-              localStorage.setItem('ikama_queue', JSON.stringify(updatedQueue));
-          }
-      };
-
-      const intervalId = setInterval(checkIkamaQueue, 60000); // Check every 1 minute
-      checkIkamaQueue();
-      return () => clearInterval(intervalId);
-  }, []);
-  // =======================================================
 
   const executeWaMessage = async () => {
     const item = waModalConfig.item;
@@ -189,7 +116,7 @@ export default function VisaIssuedPage() {
     }
   };
 
-  const handleDelivered = async (id: number, name: string, passport_no: string) => {
+  const handleDelivered = async (id: number, name: string) => {
     const result = await Swal.fire({
         title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info',
         showCancelButton: true, confirmButtonColor: '#4b5563', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল'
@@ -197,15 +124,10 @@ export default function VisaIssuedPage() {
     
     if(result.isConfirmed){
         await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
-        
-        // 🚀 Add to 72 Hours Ikama Queue
-        const queue = JSON.parse(localStorage.getItem('ikama_queue') || '[]');
-        queue.push({ id, name, passport_no, time: Date.now() });
-        localStorage.setItem('ikama_queue', JSON.stringify(queue));
 
         Swal.fire({
             icon: 'success', title: 'ডেলিভারি সম্পন্ন!',
-            text: `${name}-এর পাসপোর্টটি সফলভাবে ডেলিভারি হয়েছে এবং এটি অটোমেটিক Work Management পেজে স্থানান্তরিত হয়েছে।`
+            text: `${name}-এর পাসপোর্টটি সফলভাবে ডেলিভারি হয়েছে এবং প্রসেসিং ক্লোজ করা হয়েছে।`
         });
         fetchRequests();
     }
@@ -352,8 +274,8 @@ export default function VisaIssuedPage() {
                                                 )}
                                                 
                                                 {item.status === 'Delivered' && (
-                                                    <span className="text-[9px] font-black text-indigo-500 bg-indigo-50 px-2 py-1.5 rounded uppercase tracking-widest flex items-center justify-center gap-1.5 border border-indigo-100 w-full text-center shadow-sm">
-                                                        <Briefcase size={12}/> In Work Mgt.
+                                                    <span className="text-[9px] font-black text-green-600 bg-green-50 px-2 py-1.5 rounded uppercase tracking-widest flex items-center justify-center gap-1.5 border border-green-200 w-full text-center shadow-sm">
+                                                        <CheckCircle2 size={12}/> DELIVERED
                                                     </span>
                                                 )}
                                             </div>
@@ -412,8 +334,8 @@ export default function VisaIssuedPage() {
                             
                             {item.status === 'Delivered' && (
                                 <div className="border-t border-dashed pt-4 flex flex-col gap-2">
-                                    <div className="w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl text-[11px] font-black uppercase tracking-wider text-center border border-indigo-100 flex items-center justify-center gap-2">
-                                        <Briefcase size={14}/> MOVED TO WORK MANAGEMENT
+                                    <div className="w-full py-3 bg-green-50 text-green-600 rounded-xl text-[11px] font-black uppercase tracking-wider text-center border border-green-200 flex items-center justify-center gap-2">
+                                        <CheckCircle2 size={14}/> SUCCESSFULLY DELIVERED
                                     </div>
                                 </div>
                             )}
