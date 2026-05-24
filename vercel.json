@@ -1,12 +1,8 @@
 {
-  "crons":[
+  "crons": [
     {
       "path": "/api/cron/whatsapp-warning",
       "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/recycle-leads",
-      "schedule": "*/5 4 * * *"
     },
     {
       "path": "/api/cron/weekly-report",
@@ -15,6 +11,14 @@
     {
       "path": "/api/cron/hq-reminder",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/send-10am-report",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/send-5pm-report",
+      "schedule": "0 11 * * *"
     }
   ]
 }

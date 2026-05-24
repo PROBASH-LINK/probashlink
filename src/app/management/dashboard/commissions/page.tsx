@@ -1,12 +1,13 @@
-// ফাইল পাথ: src/app/management/dashboard/commissions/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { User, DollarSign, Lock, Unlock, TrendingUp, PlusCircle, CheckSquare, Calendar, Briefcase, X } from "lucide-react"; 
+import { User, DollarSign, Lock, TrendingUp, PlusCircle, CheckSquare, X, Download } from "lucide-react"; 
 import { logActivity } from "@/lib/activityLogger";
 import { toast } from "sonner"; 
 import { useCountry } from "@/context/CountryContext"; 
+import MyEarnings from "./MyEarnings"; 
+import { toPng } from 'html-to-image';
 
 export default function StaffCommissionPage() {
   const { selectedCountry } = useCountry(); 
@@ -81,7 +82,8 @@ export default function StaffCommissionPage() {
             
         const { data: allTrxs } = await supabase.from('staff_transactions')
             .select('*')
-            .eq('country', selectedCountry);
+            .eq('country', selectedCountry)
+            .order('date', {ascending: false}); // ensure latest is first
 
         if (allStaff && allComms && allTrxs) {
             const summary = allStaff.map(s => {
@@ -89,7 +91,6 @@ export default function StaffCommissionPage() {
                 const myTrxs = allTrxs.filter((t:any) => t.staff_name === s.name);
                 
                 const locked = myComms.filter((c:any) => c.status === 'LOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
-                const unlocked = myComms.filter((c:any) => c.status === 'UNLOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
                 
                 const rawAdvances = myTrxs.filter((t:any) => t.type === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
                 const adjustments = myTrxs.filter((t:any) => t.type === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
@@ -169,9 +170,6 @@ export default function StaffCommissionPage() {
 
     await logActivity('FINANCE', transactionType, `Processed ${transactionType} of ${trxAmount}৳ for ${targetStaff} in ${selectedCountry}`);
     
-    // ==========================================
-    // 🚀 WHATSAPP NOTIFICATION LOGIC
-    // ==========================================
     try {
         const { data: staffData } = await supabase
             .from('staff_list') 
@@ -196,23 +194,20 @@ export default function StaffCommissionPage() {
             let advanceDue = staffSummaryData ? staffSummaryData.advances : 0;
             let amountVal = parseFloat(trxAmount);
 
-            // ট্রানজেকশনের ধরন অনুযায়ী অ্যাডভান্স ডিউ আপডেট
             if (trxType === 'ADVANCE') {
                 advanceDue += amountVal;
             } else if (trxType === 'ADJUSTMENT') {
                 advanceDue -= amountVal;
             }
 
-            // 🚀 লকড পটেনশিয়াল বাদ দেওয়া হয়েছে
             const messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n📉 বর্তমান অ্যাডভান্স ডিউ: ${advanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
-            // সরাসরি Ultramsg API কল
             const params = new URLSearchParams();
-            params.append('token', 'u5vg1nipbiuzwz34'); 
+            params.append('token', 'j4wmrhbthtv5m0w5'); 
             params.append('to', "+" + cleanPhone);
             params.append('body', messageBody);
 
-            await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, {
+            await fetch(`https://api.ultramsg.com/instance165313/messages/chat`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: params.toString()
@@ -221,7 +216,6 @@ export default function StaffCommissionPage() {
     } catch (error) {
         console.error("WhatsApp notification error:", error);
     }
-    // ==========================================
 
     setIsModalOpen(false);
     setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
@@ -229,27 +223,79 @@ export default function StaffCommissionPage() {
     toast.success("Transaction History Updated Successfully!");
   };
 
-  const getMyStats = () => {
-      if (currentUser?.role === 'Admin' && selectedStaffForAdmin) {
-          const s = staffSummary.find(staff => staff.name === selectedStaffForAdmin);
-          return s ? { locked: s.locked, advances: s.advances } : { locked: 0, advances: 0 };
-      }
-      const locked = commissions.filter(c => c.status === 'LOCKED').reduce((sum, c) => sum + parseFloat(c.amount), 0);
-      
-      const rawAdvances = transactions.filter(t => t.type === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-      const adjustments = transactions.filter(t => t.type === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-      
-      // শুধু অ্যাডভান্স ডিউ
-      const advances = rawAdvances - adjustments;
-
-      return { locked, advances };
+  // 🚀 Generate PNG Logic (Updated with html-to-image)
+  const downloadReportPNG = async () => {
+    const element = document.getElementById('advance-report-png');
+    if (!element) return;
+    
+    try {
+        toast.loading("Generating PNG Image...");
+        
+        // html-to-image ব্যবহার করা হচ্ছে
+        const dataUrl = await toPng(element, { 
+            quality: 1,
+            pixelRatio: 2, // ছবির রেজুলেশন দ্বিগুণ করবে
+            backgroundColor: "#ffffff" 
+        });
+        
+        const link = document.createElement('a');
+        link.download = `Advance_Report_${selectedCountry}_${new Date().toISOString().split('T')[0]}.png`;
+        link.href = dataUrl;
+        link.click();
+        
+        toast.dismiss();
+        toast.success("Image Downloaded Successfully!");
+    } catch (error) {
+        console.error("Error generating PNG:", error);
+        toast.dismiss();
+        toast.error("Failed to generate PNG");
+    }
   };
-
-  const myStats = getMyStats();
 
   return (
     <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans">
       
+      {/* 🚀 Hidden Print Area for PNG Generation */}
+      <div className="absolute top-[-10000px] left-[-10000px]">
+          <div id="advance-report-png" className="bg-white p-8 w-[800px] flex flex-col gap-4 font-sans border shadow-sm">
+              <div className="text-center border-b border-gray-200 pb-4">
+                  <h2 className="text-2xl font-black text-gray-800 uppercase tracking-widest">Advance Due Report</h2>
+                  <p className="text-gray-500 font-bold mt-1">Country: {selectedCountry}</p>
+                  <p className="text-xs text-gray-400 mt-1">Generated Date: {new Date().toLocaleDateString('en-GB')}</p>
+              </div>
+              
+              <table className="w-full text-left border-collapse border border-gray-200 mt-2">
+                  <thead>
+                      <tr className="bg-gray-100 text-gray-600 text-[11px] uppercase tracking-widest">
+                          <th className="p-3 border border-gray-200 font-black">Staff Name</th>
+                          <th className="p-3 border border-gray-200 font-black text-right w-[150px]">Advance Due</th>
+                          <th className="p-3 border border-gray-200 font-black w-[350px]">📝 বিস্তারিত (Details)</th>
+                      </tr>
+                  </thead>
+                  <tbody className="text-sm">
+                      {staffSummary.filter(s => s.advances > 0).length === 0 ? (
+                          <tr><td colSpan={3} className="text-center p-6 text-gray-400 font-bold uppercase tracking-widest text-xs">No active advances found.</td></tr>
+                      ) : (
+                          staffSummary.filter(s => s.advances > 0).map((s, i) => {
+                              const latestNote = transactions.find(t => t.staff_name === s.name && (t.type === 'ADVANCE' || t.type === 'ADJUSTMENT'))?.note || "N/A";
+                              return (
+                                  <tr key={i} className="text-gray-800">
+                                      <td className="p-3 border border-gray-200 font-bold uppercase">{s.name}</td>
+                                      <td className="p-3 border border-gray-200 text-right font-black text-red-600">{s.advances.toLocaleString()} ৳</td>
+                                      <td className="p-3 border border-gray-200 text-[11px] text-gray-600 leading-snug whitespace-normal break-words">{latestNote}</td>
+                                  </tr>
+                              );
+                          })
+                      )}
+                  </tbody>
+              </table>
+              
+              <div className="text-center mt-6">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">AL ISLAH INTERNATIONAL (RL-1628)</p>
+              </div>
+          </div>
+      </div>
+
       {/* Header */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-10 px-4 py-4 md:px-6 md:py-5">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -285,9 +331,16 @@ export default function StaffCommissionPage() {
             <div className="space-y-6">
                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                     <h2 className="text-lg font-black uppercase text-gray-700">Staff & HR Performance</h2>
-                    <button onClick={() => {setTargetStaff(""); setTrxType("ADVANCE"); setIsModalOpen(true)}} className="w-full md:w-auto bg-blue-600 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-lg flex justify-center items-center gap-2 hover:bg-blue-700 transition active:scale-95">
-                        <PlusCircle size={16}/> Give Advance / Commission
-                    </button>
+                    
+                    {/* 🚀 Updated Button Group */}
+                    <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2">
+                        <button onClick={downloadReportPNG} className="w-full sm:w-auto bg-slate-800 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-lg flex justify-center items-center gap-2 hover:bg-slate-900 transition active:scale-95">
+                            <Download size={16}/> Download PNG
+                        </button>
+                        <button onClick={() => {setTargetStaff(""); setTrxType("ADVANCE"); setIsModalOpen(true)}} className="w-full sm:w-auto bg-blue-600 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-lg flex justify-center items-center gap-2 hover:bg-blue-700 transition active:scale-95">
+                            <PlusCircle size={16}/> Give Advance / Commission
+                        </button>
+                    </div>
                  </div>
 
                  {/* Desktop Table View for Admin */}
@@ -363,165 +416,16 @@ export default function StaffCommissionPage() {
 
         {/* ================= MY VIEW ================= */}
         {viewMode === 'MY_VIEW' && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-                
-                {currentUser?.role === 'Admin' && selectedStaffForAdmin && (
-                    <button onClick={() => {setSelectedStaffForAdmin(null); setViewMode("ADMIN_VIEW")}} className="mb-2 text-sm font-bold text-gray-500 hover:text-black flex items-center gap-2">
-                        ← Back to Team Overview
-                    </button>
-                )}
-
-                {/* 🚀 Mobile Responsive Stats Grid (Updated to only 2 Cards) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
-                    <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-gray-100 shadow-sm relative overflow-hidden group hover:border-gray-300 transition-colors">
-                        <div className="absolute right-0 top-0 p-6 opacity-[0.03] group-hover:scale-110 transition-transform"><Lock size={80}/></div>
-                        <p className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest">Locked Potential</p>
-                        <h3 className="text-4xl md:text-5xl font-black text-gray-800 mt-2 tracking-tight">{myStats.locked.toLocaleString()} <span className="text-xl md:text-2xl text-gray-400">৳</span></h3>
-                    </div>
-                    <div className="bg-red-50 p-6 md:p-8 rounded-[2rem] border border-red-100 shadow-sm relative overflow-hidden group hover:border-red-200 transition-colors">
-                        <div className="absolute right-0 top-0 p-6 opacity-[0.05] text-red-600 group-hover:scale-110 transition-transform"><DollarSign size={80}/></div>
-                        <p className="text-[10px] md:text-xs font-black text-red-500 uppercase tracking-widest">Advance Due</p>
-                        <h3 className="text-4xl md:text-5xl font-black text-red-600 mt-2 tracking-tight">{myStats.advances.toLocaleString()} <span className="text-xl md:text-2xl text-red-400">৳</span></h3>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* ---------------- COMMISSION LIST ---------------- */}
-                    <div className="lg:col-span-2 space-y-4 order-2 lg:order-1">
-                         <div className="flex items-center justify-between">
-                            <h3 className="font-black text-gray-700 uppercase">Commission History</h3>
-                            <span className="text-xs font-bold bg-white px-2 py-1 rounded border text-gray-500">{commissions.length}</span>
-                        </div>
-                        
-                        {/* Desktop Table View for Commissions */}
-                        <div className="hidden md:block bg-white rounded-[2rem] border border-gray-100 overflow-hidden shadow-sm">
-                            <div className="max-h-[500px] overflow-y-auto custom-scrollbar">
-                                <table className="w-full text-left whitespace-nowrap">
-                                    <thead className="text-[9px] font-black uppercase text-gray-400 bg-gray-50 sticky top-0 z-10 border-b border-gray-100">
-                                        <tr>
-                                            <th className="px-6 py-5">Client</th>
-                                            <th className="px-6 py-5">Trade Category</th>
-                                            <th className="px-6 py-5 text-right">Amount</th>
-                                            <th className="px-6 py-5 text-center">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-50 text-sm">
-                                        {commissions.length === 0 ? (
-                                            <tr><td colSpan={4} className="text-center text-gray-400 text-xs py-10 font-bold uppercase tracking-widest">No commissions found for {selectedCountry}.</td></tr>
-                                        ) : (
-                                            commissions.map((c, i) => (
-                                                <tr key={i} className="hover:bg-gray-50/50 transition">
-                                                    <td className="px-6 py-5">
-                                                        <p className="font-black text-gray-800 uppercase">{c.passport_list?.name}</p>
-                                                        <p className="text-[10px] text-blue-600 font-mono font-bold mt-1 tracking-wider">{c.passport_list?.passport_no}</p>
-                                                    </td>
-                                                    <td className="px-6 py-5">
-                                                        <span className="text-[9px] font-black uppercase tracking-widest text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100 inline-block">{c.passport_list?.category || "N/A"}</span>
-                                                    </td>
-                                                    <td className="px-6 py-5 font-black text-gray-900 text-right text-base">{c.amount.toLocaleString()} ৳</td>
-                                                    <td className="px-6 py-5 text-center">
-                                                        {c.is_paid_to_staff ? (
-                                                            <span className="text-[9px] font-black text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200">PAID OUT</span>
-                                                        ) : c.status === 'LOCKED' ? (
-                                                            <span className="text-[9px] font-black text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 border border-gray-200"><Lock size={12}/> LOCKED</span>
-                                                        ) : (
-                                                            <span className="text-[9px] font-black text-green-700 bg-green-50 px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 border border-green-200"><Unlock size={12}/> UNLOCKED</span>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        {/* Mobile Card View for Commissions */}
-                        <div className="md:hidden space-y-3">
-                            {commissions.length === 0 ? (
-                                <div className="text-center text-gray-400 text-xs py-10 bg-white rounded-2xl border font-bold tracking-widest uppercase">No commissions found.</div>
-                            ) : (
-                                commissions.map((c, i) => (
-                                    <div key={i} className="bg-white p-5 rounded-[1.5rem] border border-gray-100 shadow-sm relative">
-                                        <div className="flex justify-between items-start mb-3 border-b border-gray-50 pb-3">
-                                            <div>
-                                                <h4 className="font-black text-gray-800 uppercase text-base">{c.passport_list?.name}</h4>
-                                                <p className="text-[10px] text-blue-600 font-mono font-bold mt-1 tracking-wider">{c.passport_list?.passport_no}</p>
-                                            </div>
-                                            <span className="font-black text-xl text-gray-800">{c.amount.toLocaleString()} ৳</span>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2 mb-4">
-                                            <span className="text-[9px] font-black text-blue-700 bg-blue-50 border border-blue-100 px-2 py-1 rounded-md uppercase flex items-center gap-1"><Briefcase size={10}/> {c.passport_list?.category || "N/A"}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status</span>
-                                            {c.is_paid_to_staff ? (
-                                                <span className="text-[9px] font-black text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200">PAID OUT</span>
-                                            ) : c.status === 'LOCKED' ? (
-                                                <span className="flex items-center gap-1 text-[9px] font-black text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200"><Lock size={12}/> LOCKED</span>
-                                            ) : (
-                                                <span className="flex items-center gap-1 text-[9px] font-black text-green-700 bg-green-50 px-2.5 py-1 rounded-md border border-green-200"><Unlock size={12}/> UNLOCKED</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </div>
-
-                    {/* ---------------- TRANSACTION HISTORY ---------------- */}
-                    <div className="space-y-4 order-1 lg:order-2">
-                        <h3 className="font-black text-gray-700 uppercase">Advance & Payments</h3>
-                        
-                        {/* Desktop Table View for Transactions */}
-                        <div className="hidden md:block bg-white rounded-[2rem] border border-gray-100 overflow-hidden shadow-sm">
-                            <div className="max-h-[500px] overflow-y-auto custom-scrollbar">
-                                <table className="w-full text-left whitespace-nowrap">
-                                    <thead className="text-[9px] font-black uppercase text-gray-400 bg-gray-50 sticky top-0 z-10 border-b border-gray-100">
-                                        <tr>
-                                            <th className="px-5 py-5">Date</th>
-                                            <th className="px-5 py-5">Details</th>
-                                            <th className="px-5 py-5 text-right">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-50 text-sm">
-                                        {transactions.length === 0 ? (
-                                            <tr><td colSpan={3} className="text-center text-gray-400 text-xs py-10 font-bold uppercase tracking-widest">No transactions yet.</td></tr>
-                                        ) : (
-                                            transactions.map((t, i) => (
-                                                <tr key={i} className="hover:bg-gray-50/50 transition">
-                                                    <td className="px-5 py-4 text-[10px] font-bold text-gray-500 whitespace-nowrap flex items-center gap-1.5"><Calendar size={12}/> {t.date}</td>
-                                                    <td className="px-5 py-4">
-                                                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border inline-block mb-1.5 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-600 border-red-100' : t.type === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-700 border-green-100'}`}>{t.type}</span>
-                                                        <p className="text-[10px] text-gray-500 font-bold max-w-[200px] whitespace-normal break-words" title={t.note || "No details"}>{t.note || "No details"}</p>
-                                                    </td>
-                                                    <td className="px-5 py-4 text-right font-black text-gray-800 text-base">{t.amount.toLocaleString()} ৳</td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        {/* Mobile Card View for Transactions */}
-                        <div className="md:hidden space-y-3">
-                             {transactions.length === 0 ? <div className="text-center text-gray-400 text-xs py-10 bg-white rounded-[1.5rem] border border-gray-100 shadow-sm font-bold uppercase tracking-widest">No transactions yet.</div> : (
-                                 transactions.map((t, i) => (
-                                     <div key={i} className="flex justify-between items-start p-5 bg-white rounded-[1.5rem] border border-gray-100 shadow-sm relative">
-                                         <div className="pr-3 flex-1">
-                                             <p className={`text-[8px] font-black tracking-widest uppercase inline-block px-2 py-1 rounded-md border mb-2 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-600 border-red-100' : t.type === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-700 border-green-100'}`}>{t.type}</p>
-                                             <p className="text-[10px] font-bold text-gray-400 flex items-center gap-1.5"><Calendar size={12}/> {t.date}</p>
-                                             <p className="text-[11px] font-bold text-gray-600 mt-2 leading-snug break-words">"{t.note || "No details"}"</p>
-                                         </div>
-                                         <span className="font-black text-gray-800 text-lg whitespace-nowrap mt-1">{t.amount.toLocaleString()} ৳</span>
-                                     </div>
-                                 ))
-                             )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <MyEarnings 
+                currentUser={currentUser}
+                selectedStaffForAdmin={selectedStaffForAdmin}
+                commissions={commissions}
+                transactions={transactions}
+                staffSummary={staffSummary}
+                selectedCountry={selectedCountry}
+                setViewMode={setViewMode}
+                setSelectedStaffForAdmin={setSelectedStaffForAdmin}
+            />
         )}
       </div>
 

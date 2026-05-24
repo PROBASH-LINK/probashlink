@@ -1,34 +1,25 @@
-// ফাইল পাথ: src/app/management/dashboard/my-leads/page.tsx (বা আপনার যে ফোল্ডার নাম আছে)
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import toast, { Toaster } from "react-hot-toast"; 
-import { Send, MessageSquare } from "lucide-react"; 
-import CampaignModal from "./CampaignModal"; 
-import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
+import { useCountry } from "@/context/CountryContext"; 
 
 export default function MyLeadsPage() {
   const router = useRouter();
-  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+  const { selectedCountry } = useCountry();
 
-  const[leads, setLeads] = useState<any[]>([]);
+  const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const[currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState(""); 
   
   const [page, setPage] = useState(0); 
-  const[totalCount, setTotalCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const[escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
+  const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
-
-  // Marketing Campaign States
-  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
-  const [campaignType, setCampaignType] = useState<"SMS" | "WHATSAPP">("SMS");
 
   const limit = currentUser?.role === "Admin" ? 500 : 20;
 
@@ -42,7 +33,6 @@ export default function MyLeadsPage() {
     setCurrentUser(user);
 
     if (user.role === "Admin" || user.role === "HR") {
-        // 🚀 Missed Leads (Local storage থেকে নেওয়া, যদি এটাতেও দেশ ফিল্টার করতে চান, তবে লজিক আপডেট করতে হবে)
         const missedLeads = JSON.parse(localStorage.getItem("escalatedLeads") || "[]");
         setEscalatedLeads(missedLeads);
 
@@ -62,11 +52,10 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 ৩. Data Fetching-এ country filter যুক্ত করা হলো
     let query = supabase
       .from('leads')
       .select('id, created_at, name, mobile, city, assigned_to, status, source', { count: 'estimated' })
-      .eq('country', selectedCountry); // 🚀 Magic Filter!
+      .eq('country', selectedCountry); 
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
       query = query.eq('assigned_to', sessionUser.username);
@@ -85,14 +74,14 @@ export default function MyLeadsPage() {
         setTotalCount(count || 0);
     }
     setLoading(false);
-  },[page, searchTerm, selectedCountry]); // 🚀 ৪. Dependency-তে selectedCountry যুক্ত করা হলো
+  },[page, searchTerm, selectedCountry]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchLeads();
     }, 400);
     return () => clearTimeout(timer);
-  },[fetchLeads, selectedCountry]); // 🚀 দেশ চেঞ্জ হলে অটো রিফ্রেশ হবে
+  },[fetchLeads, selectedCountry]);
 
   const handleStatusChange = async (id: number, newStatus: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
@@ -110,7 +99,7 @@ export default function MyLeadsPage() {
         source: 'manual_assigned',
         assigned_to: staffUsername,
         status: 'New',
-        country: selectedCountry // 🚀 ম্যানুয়ালি অ্যাসাইন করার সময় দেশ সেভ হবে
+        country: selectedCountry 
     });
 
     if (!error) {
@@ -121,49 +110,31 @@ export default function MyLeadsPage() {
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); 
 
+        // 🚀 লিড অ্যাসাইন হওয়ার সাথে সাথে স্টাফকে WhatsApp এ নোটিফিকেশন পাঠানোর লজিক (হুবহু আপনার দেওয়া ফরম্যাট অনুযায়ী)
         try {
             const staffData = staffList.find(s => s.username === staffUsername);
             if (staffData?.phone) {
-                let phone = staffData.phone.startsWith("01") ? "88" + staffData.phone : staffData.phone;
-                const message = `🚀 New Lead Assigned (${selectedCountry})!\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n👤 নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n📍 জেলা: ${lead.city || "N/A"}\n‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফ যে দেওয়া হতে পারে।`;
+                let phone = staffData.phone.replace(/\D/g, '');
+                if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
 
-                await fetch('/api/send-whatsapp', {
+                // 🎯 হুবহু আপনার মেসেজ ফরম্যাট
+                const message = `🚀 New Lead Assigned!\n\n🎯 আজকের লিড নং: 01\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${lead.phone_number}\n📍 শহর / জেলা: ${lead.city || "N/A"} \n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
+
+                const params = new URLSearchParams();
+                params.append('token', 'u5vg1nipbiuzwz34'); // আপনার দেওয়া টোকেন
+                params.append('to', "+" + phone);
+                params.append('body', message);
+
+                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { // আপনার দেওয়া ইনস্ট্যান্স আইডি
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone: phone, message: message, target: 'staff' }) 
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
                 });
             }
         } catch (err) {
             console.error("WhatsApp notification error:", err);
         }
     }
-  };
-
-  const downloadPDF = async () => {
-    const doc = new jsPDF('p', 'mm', 'a4');
-    doc.setFillColor(33, 50, 94); 
-    doc.rect(0, 0, 210, 25, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.text(`AL ISLAH INT. - My Leads Report (${selectedCountry})`, 105, 15, { align: "center" });
-    
-    const tableRows = leads.map((lead, index) =>[
-      index + 1,
-      new Date(lead.created_at).toLocaleDateString(),
-      lead.name.toUpperCase(),
-      lead.mobile,
-      lead.source || "Unknown",
-      lead.assigned_to,
-      lead.status
-    ]);
-
-    autoTable(doc, {
-      head: [["SL", "Date", "Name", "Mobile", "Source", "User", "Status"]],
-      body: tableRows,
-      startY: 30,
-      theme: 'grid',
-      headStyles: { fillColor:[37, 99, 235] },
-    });
-    doc.save(`Leads_Report_${selectedCountry}.pdf`); // 🚀 ফাইলের নামে দেশ অ্যাড করা হলো
   };
 
   const cleanPhone = (phone: any) => {
@@ -194,15 +165,6 @@ export default function MyLeadsPage() {
       }
   };
 
-  const openCampaignModal = (type: "SMS" | "WHATSAPP") => {
-      if (totalCount === 0) {
-          toast.error(`পাঠানোর মতো কোনো লিড নেই (${selectedCountry})!`);
-          return;
-      }
-      setCampaignType(type);
-      setIsCampaignModalOpen(true);
-  };
-
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans relative">
       <Toaster position="top-center" />
@@ -212,7 +174,6 @@ export default function MyLeadsPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
-                {/* 🚀 ৫. হেডারে সিলেক্টেড দেশ শো করা হলো */}
                 <h1 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
                     My Leads <span className="text-blue-600">({selectedCountry})</span>
                     <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs">{totalCount}</span>
@@ -226,30 +187,17 @@ export default function MyLeadsPage() {
                     placeholder="Search client name or mobile..." 
                     className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
-                
-                <div className="flex flex-wrap gap-2">
-                    {currentUser?.role === "Admin" && (
-                        <>
-                            <button onClick={() => openCampaignModal("SMS")} className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition flex items-center gap-1.5">
-                                <MessageSquare size={16} /> Bulk SMS
-                            </button>
-                            <button onClick={() => openCampaignModal("WHATSAPP")} className="bg-[#25D366] hover:bg-[#128C7E] text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition flex items-center gap-1.5">
-                                <Send size={16} /> Bulk WA
-                            </button>
-                        </>
-                    )}
-                    <button onClick={downloadPDF} className="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition">📄 PDF</button>
-                    <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg transition">🔄 Refresh</button>
-                </div>
+                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition">
+                    🔄 Refresh Leads
+                </button>
             </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4">
-        
         {/* Admin Section: Missed Leads */}
         {(currentUser?.role === "Admin" || currentUser?.role === "HR") && escalatedLeads.length > 0 && (
-            <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm animate-in fade-in slide-in-from-top-4">
+            <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
                     <span className="text-2xl">⚠️</span>
                     <h2 className="text-lg font-black text-red-700 uppercase tracking-wide">Missed Leads (Action Required)</h2>
@@ -259,15 +207,13 @@ export default function MyLeadsPage() {
                         <div key={index} className="bg-white border border-red-100 p-4 rounded-xl shadow-sm hover:shadow-md transition">
                             <h3 className="font-extrabold text-gray-800 uppercase">{lead.full_name}</h3>
                             <p className="text-sm font-mono font-bold text-red-600 mt-1">{lead.phone_number}</p>
-                            <p className="text-[10px] text-gray-400 font-bold uppercase mt-1 mb-3">Missed by System</p>
-                            
                             <select 
                                 onChange={(e) => assignMissedLead(lead, e.target.value)}
-                                className="w-full border border-gray-200 bg-gray-50 p-2 rounded-lg text-xs font-bold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                className="w-full border border-gray-200 bg-gray-50 p-2 mt-4 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500"
                             >
                                 <option value="">+ Assign To Staff...</option>
                                 {staffList.map((s) => (
-                                    <option key={s.username} value={s.username}>{s.name} ({s.username})</option>
+                                    <option key={s.username} value={s.username}>{s.name}</option>
                                 ))}
                             </select>
                         </div>
@@ -286,7 +232,6 @@ export default function MyLeadsPage() {
             </div>
         ) : (
           <>
-            {/* DESKTOP TABLE VIEW */}
             <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
@@ -294,13 +239,9 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4 w-10">SL</th>
                             <th className="px-6 py-4">Date & Source</th>
                             <th className="px-6 py-4">Client Details</th>
-                            {/* 🚀 City কলামটি ডেস্কটপ টেবিল থেকে হাইড করা হলো */}
-                            {/* <th className="px-6 py-4">City</th> */}
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
-                            {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
-                                <th className="px-6 py-4 text-center">Action</th>
-                            )}
+                            {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4 text-center">Action</th>}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -319,8 +260,6 @@ export default function MyLeadsPage() {
                                         <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                     </div>
                                 </td>
-                                {/* 🚀 City এর ডাটা ফিল্ডটিও ডেস্কটপ টেবিল থেকে হাইড করা হলো */}
-                                {/* <td className="px-6 py-4 text-gray-600 font-medium">{item.city || "N/A"}</td> */}
                                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                                     <td className="px-6 py-4 font-bold text-gray-700 text-xs">
                                         <span className="bg-gray-100 px-2 py-1 rounded">{item.assigned_to}</span>
@@ -342,8 +281,8 @@ export default function MyLeadsPage() {
                                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-2">
-                                            <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 border border-blue-100 rounded-full hover:bg-blue-100 hover:scale-105 transition shadow-sm" title="Call Client">📞</a>
-                                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 hover:scale-105 transition shadow-sm" title="Message on WhatsApp">💬</a>
+                                            <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 border border-blue-100 rounded-full hover:bg-blue-100 transition shadow-sm" title="Call Client">📞</a>
+                                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 transition shadow-sm" title="Message on WhatsApp">💬</a>
                                         </div>
                                     </td>
                                 )}
@@ -360,7 +299,6 @@ export default function MyLeadsPage() {
                 </div>
             </div>
 
-            {/* Mobile View */}
             <div className="md:hidden space-y-4">
                 {leads.map((item) => (
                     <div key={item.id} className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 relative">
@@ -410,20 +348,6 @@ export default function MyLeadsPage() {
           </>
         )}
       </div>
-
-      {/* 🎯 Campaign Modal Component */}
-      {isCampaignModalOpen && currentUser?.role === "Admin" && (
-          <CampaignModal 
-              isOpen={isCampaignModalOpen}
-              onClose={() => setIsCampaignModalOpen(false)}
-              type={campaignType}
-              currentLeads={leads}        // 🎯 Current Page Leads
-              totalCount={totalCount}     // 🎯 All Leads Count
-              staffList={staffList}
-              selectedCountry={selectedCountry} // 🚀 ৬. মডালে দেশ পাস করা হলো
-          />
-      )}
-
     </div>
   );
 }
