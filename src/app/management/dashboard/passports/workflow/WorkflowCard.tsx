@@ -36,7 +36,12 @@ export const formatDisplayStatus = (status: string) => {
     return status || "PENDING";
 };
 
-export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModalConfig, handleDelivered, handleQuickStatusUpdate, onOpenCostModal }: any) {
+export default function WorkflowCard({ item, canEdit, currentUser, setModalConfig, setWaModalConfig, handleDelivered, handleQuickStatusUpdate, onOpenCostModal }: any) {
+    
+    // 🚀 Determine if current user is Mjalam securely
+    const user = currentUser || JSON.parse(typeof window !== 'undefined' ? localStorage.getItem("currentUser") || "{}" : "{}");
+    const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
+    
     const completedCount = workflowColumns.filter(c => {
         const val = item[c.key]?.toUpperCase() || "";
         return val.startsWith("PASSED") || val.startsWith("DONE") || val.startsWith("COMPLETED") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
@@ -95,7 +100,6 @@ export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModal
                         {item.visa_issued_date && item.visa_status === 'DONE' && item.status !== 'Delivered' && (
                             <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest mb-2">📅 Passed: {daysPassed} Days</p>
                         )}
-                        {/* 🚀 New COST Button */}
                         <button 
                             onClick={() => onOpenCostModal(item)}
                             className="text-[10px] font-black text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 py-1 px-2 rounded mb-1.5 transition active:scale-95 shadow-sm uppercase tracking-widest"
@@ -122,7 +126,11 @@ export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModal
                         else if (showWarning) styles = { bg: "bg-orange-500", border: "border-orange-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
                     }
 
-                    const hasPermission = canEdit || col.key === 'bmet_training_status';
+                    // 🚀 Security Logic: If user is Mjalam, he can ONLY edit "fit_card_status"
+                    let hasPermission = canEdit || col.key === 'bmet_training_status';
+                    if (isMjalam) {
+                        hasPermission = col.key === 'fit_card_status'; 
+                    }
 
                     return (
                         <div key={i} className="flex flex-col gap-1.5 relative group">

@@ -50,24 +50,34 @@ export function useWorkflowPageLogic() {
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
+    
+    // 🚀 Check if user is Mjalam
+    const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
+    
     if (user.role === "Admin" || user.role === "HR" || user.username === "Mehedi" || user.name === "Mehedi") setCanEdit(true);
-    if (user.role === "Admin" || user.role === "HR") supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
+    
+    // 🚀 Allow Mjalam to see the staff list dropdown for filtering
+    if (user.role === "Admin" || user.role === "HR" || isMjalam) {
+        supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
+    }
   },[]);
 
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
+
     const fetchLimit = (issuedFilter === "ALL_PASSPORT" && assignedFilter === "ALL" && ksaStatusFilter === "ALL_STATUS" && !deferredSearchTerm) ? ITEMS_PER_PAGE : 500;
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 Update: Added in_work_date in the select query
     let query = supabase
       .from('passport_list')
       .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
-    if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
+    // 🚀 Mjalam bypasses staff restriction and sees all data
+    if (user.role !== "Admin" && user.role !== "HR" && !isMjalam) query = query.eq('staff', user.name);
     else if (selectedStaff) query = query.eq('staff', selectedStaff);
 
     const { data, count, error } = await query.order('id', { ascending: false }).range(from, to);
@@ -119,7 +129,6 @@ export function useWorkflowPageLogic() {
       
       const updateData: any = { ksa_status: val };
       
-      // 🚀 Update: Tracking both In Room and In Work date correctly
       if (val === 'In Room') {
           updateData.in_room_date = new Date().toISOString();
       } else if (val === 'In Work') {
@@ -136,7 +145,6 @@ export function useWorkflowPageLogic() {
       }
   };
 
-  // 🚀 Setup and Open Cost Modal
   const handleOpenCostModal = async (item: any) => {
       toast.loading("Fetching cost data...", { id: 'costLoad' });
       const { data } = await supabase.from('passport_costs').select('*').eq('passport_id', item.id).maybeSingle();
@@ -148,7 +156,6 @@ export function useWorkflowPageLogic() {
       setCostModalConfig({ isOpen: true, item });
   };
 
-  // 🚀 Save Costs & Send Auto Message to Assigned Person
   const handleSaveCosting = async (e: React.FormEvent) => {
       e.preventDefault();
       setSavingCost(true);
@@ -173,7 +180,6 @@ export function useWorkflowPageLogic() {
           
           toast.success("Cost Saved Successfully!");
 
-          // 🚀 Auto Message to Assigned Manager
           if (workCostTotal > 0 && item.ksa_status_note) {
               const mngPhone = MANAGER_PHONES[item.ksa_status_note];
               if (mngPhone) {
