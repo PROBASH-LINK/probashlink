@@ -28,25 +28,28 @@ export default function MyEarnings({
     // Tab State
     const [activeTab, setActiveTab] = useState<"COMMISSIONS" | "TRANSACTIONS">("COMMISSIONS");
 
-    // Admin view filter fix (Show specific staff data when admin selects someone)
+    // 🚀 Robust Filtering (Space & Case Insensitive)
+    const cleanAdminStaff = selectedStaffForAdmin ? selectedStaffForAdmin.trim().toLowerCase() : '';
+
     const displayedCommissions = (currentUser?.role === 'Admin' && selectedStaffForAdmin) 
-        ? commissions.filter(c => c.staff_name === selectedStaffForAdmin)
+        ? commissions.filter(c => (c.staff_name || '').trim().toLowerCase() === cleanAdminStaff)
         : commissions;
 
     const displayedTransactions = (currentUser?.role === 'Admin' && selectedStaffForAdmin)
-        ? transactions.filter(t => t.staff_name === selectedStaffForAdmin)
+        ? transactions.filter(t => (t.staff_name || '').trim().toLowerCase() === cleanAdminStaff)
         : transactions;
 
     // Calculate Stats
     const getMyStats = () => {
         if (currentUser?.role === 'Admin' && selectedStaffForAdmin) {
-            const s = staffSummary.find(staff => staff.name === selectedStaffForAdmin);
+            const s = staffSummary.find(staff => (staff.name || '').trim().toLowerCase() === cleanAdminStaff);
             return s ? { locked: s.locked, advances: s.advances } : { locked: 0, advances: 0 };
         }
-        const locked = displayedCommissions.filter(c => c.status === 'LOCKED').reduce((sum, c) => sum + parseFloat(c.amount), 0);
         
-        const rawAdvances = displayedTransactions.filter(t => t.type === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-        const adjustments = displayedTransactions.filter(t => t.type === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+        const locked = displayedCommissions.filter(c => (c.status || '').trim().toUpperCase() === 'LOCKED').reduce((sum, c) => sum + parseFloat(c.amount || 0), 0);
+        
+        const rawAdvances = displayedTransactions.filter(t => (t.type || '').trim().toUpperCase() === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+        const adjustments = displayedTransactions.filter(t => (t.type || '').trim().toUpperCase() === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
         
         const advances = rawAdvances - adjustments;
         return { locked, advances };
@@ -120,7 +123,9 @@ export default function MyEarnings({
                                         {displayedCommissions.length === 0 ? (
                                             <tr><td colSpan={4} className="text-center text-gray-400 text-xs py-10 font-bold uppercase tracking-widest">No commissions found.</td></tr>
                                         ) : (
-                                            displayedCommissions.map((c, i) => (
+                                            displayedCommissions.map((c, i) => {
+                                                const cStatus = (c.status || '').trim().toUpperCase();
+                                                return (
                                                 <tr key={i} className="hover:bg-gray-50/50 transition">
                                                     <td className="px-6 py-5">
                                                         <p className="font-black text-gray-800 uppercase">{c.passport_list?.name}</p>
@@ -133,14 +138,14 @@ export default function MyEarnings({
                                                     <td className="px-6 py-5 text-center">
                                                         {c.is_paid_to_staff ? (
                                                             <span className="text-[9px] font-black text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200">PAID OUT</span>
-                                                        ) : c.status === 'LOCKED' ? (
+                                                        ) : cStatus === 'LOCKED' ? (
                                                             <span className="text-[9px] font-black text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 border border-gray-200"><Lock size={12}/> LOCKED</span>
                                                         ) : (
                                                             <span className="text-[9px] font-black text-green-700 bg-green-50 px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 border border-green-200"><Unlock size={12}/> UNLOCKED</span>
                                                         )}
                                                     </td>
                                                 </tr>
-                                            ))
+                                            )})
                                         )}
                                     </tbody>
                                 </table>
@@ -152,7 +157,9 @@ export default function MyEarnings({
                             {displayedCommissions.length === 0 ? (
                                 <div className="text-center text-gray-400 text-xs py-10 bg-white rounded-2xl border font-bold tracking-widest uppercase">No commissions found.</div>
                             ) : (
-                                displayedCommissions.map((c, i) => (
+                                displayedCommissions.map((c, i) => {
+                                    const cStatus = (c.status || '').trim().toUpperCase();
+                                    return (
                                     <div key={i} className="bg-white p-5 rounded-[1.5rem] border border-gray-100 shadow-sm relative">
                                         <div className="flex justify-between items-start mb-3 border-b border-gray-50 pb-3">
                                             <div>
@@ -168,14 +175,14 @@ export default function MyEarnings({
                                             <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status</span>
                                             {c.is_paid_to_staff ? (
                                                 <span className="text-[9px] font-black text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200">PAID OUT</span>
-                                            ) : c.status === 'LOCKED' ? (
+                                            ) : cStatus === 'LOCKED' ? (
                                                 <span className="flex items-center gap-1 text-[9px] font-black text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200"><Lock size={12}/> LOCKED</span>
                                             ) : (
                                                 <span className="flex items-center gap-1 text-[9px] font-black text-green-700 bg-green-50 px-2.5 py-1 rounded-md border border-green-200"><Unlock size={12}/> UNLOCKED</span>
                                             )}
                                         </div>
                                     </div>
-                                ))
+                                )})
                             )}
                         </div>
                     </div>
@@ -203,16 +210,18 @@ export default function MyEarnings({
                                         {displayedTransactions.length === 0 ? (
                                             <tr><td colSpan={3} className="text-center text-gray-400 text-xs py-10 font-bold uppercase tracking-widest">No transactions yet.</td></tr>
                                         ) : (
-                                            displayedTransactions.map((t, i) => (
+                                            displayedTransactions.map((t, i) => {
+                                                const tType = (t.type || '').trim().toUpperCase();
+                                                return (
                                                 <tr key={i} className="hover:bg-gray-50/50 transition">
                                                     <td className="px-5 py-4 text-[10px] font-bold text-gray-500 whitespace-nowrap flex items-center gap-1.5"><Calendar size={12}/> {t.date}</td>
                                                     <td className="px-5 py-4">
-                                                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border inline-block mb-1.5 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-600 border-red-100' : t.type === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-700 border-green-100'}`}>{t.type}</span>
+                                                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border inline-block mb-1.5 ${tType === 'ADVANCE' ? 'bg-red-50 text-red-600 border-red-100' : tType === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-700 border-green-100'}`}>{tType}</span>
                                                         <p className="text-[10px] text-gray-500 font-bold max-w-[300px] whitespace-normal break-words" title={t.note || "No details"}>{t.note || "No details"}</p>
                                                     </td>
                                                     <td className="px-5 py-4 text-right font-black text-gray-800 text-base">{t.amount.toLocaleString()} ৳</td>
                                                 </tr>
-                                            ))
+                                            )})
                                         )}
                                     </tbody>
                                 </table>
@@ -222,16 +231,18 @@ export default function MyEarnings({
                         {/* Mobile Card View */}
                         <div className="md:hidden space-y-3">
                              {displayedTransactions.length === 0 ? <div className="text-center text-gray-400 text-xs py-10 bg-white rounded-[1.5rem] border border-gray-100 shadow-sm font-bold uppercase tracking-widest">No transactions yet.</div> : (
-                                 displayedTransactions.map((t, i) => (
+                                 displayedTransactions.map((t, i) => {
+                                     const tType = (t.type || '').trim().toUpperCase();
+                                     return (
                                      <div key={i} className="flex justify-between items-start p-5 bg-white rounded-[1.5rem] border border-gray-100 shadow-sm relative">
                                          <div className="pr-3 flex-1">
-                                             <p className={`text-[8px] font-black tracking-widest uppercase inline-block px-2 py-1 rounded-md border mb-2 ${t.type === 'ADVANCE' ? 'bg-red-50 text-red-600 border-red-100' : t.type === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-700 border-green-100'}`}>{t.type}</p>
+                                             <p className={`text-[8px] font-black tracking-widest uppercase inline-block px-2 py-1 rounded-md border mb-2 ${tType === 'ADVANCE' ? 'bg-red-50 text-red-600 border-red-100' : tType === 'ADJUSTMENT' ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-green-50 text-green-700 border-green-100'}`}>{tType}</p>
                                              <p className="text-[10px] font-bold text-gray-400 flex items-center gap-1.5"><Calendar size={12}/> {t.date}</p>
                                              <p className="text-[11px] font-bold text-gray-600 mt-2 leading-snug break-words">"{t.note || "No details"}"</p>
                                          </div>
                                          <span className="font-black text-gray-800 text-lg whitespace-nowrap mt-1">{t.amount.toLocaleString()} ৳</span>
                                      </div>
-                                 ))
+                                 )})
                              )}
                         </div>
                     </div>

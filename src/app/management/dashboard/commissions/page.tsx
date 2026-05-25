@@ -58,7 +58,8 @@ export default function StaffCommissionPage() {
         .order('id', {ascending: false});
         
     if (user.role !== 'Admin') {
-        commQuery = commQuery.ilike('staff_name', user.name);
+        // 🚀 Robust query match for user staff
+        commQuery = commQuery.ilike('staff_name', `%${(user.name || '').trim()}%`);
     }
     const { data: commData } = await commQuery;
     setCommissions(commData || []);
@@ -68,7 +69,8 @@ export default function StaffCommissionPage() {
         .eq('country', selectedCountry) 
         .order('date', {ascending: false});
     if (user.role !== 'Admin') {
-        trxQuery = trxQuery.ilike('staff_name', user.name);
+        // 🚀 Robust query match for user staff
+        trxQuery = trxQuery.ilike('staff_name', `%${(user.name || '').trim()}%`);
     }
     const { data: trxData } = await trxQuery;
     setTransactions(trxData || []);
@@ -83,17 +85,20 @@ export default function StaffCommissionPage() {
         const { data: allTrxs } = await supabase.from('staff_transactions')
             .select('*')
             .eq('country', selectedCountry)
-            .order('date', {ascending: false}); // ensure latest is first
+            .order('date', {ascending: false});
 
         if (allStaff && allComms && allTrxs) {
             const summary = allStaff.map(s => {
-                const myComms = allComms.filter((c:any) => c.staff_name === s.name);
-                const myTrxs = allTrxs.filter((t:any) => t.staff_name === s.name);
+                // 🚀 Clean staff name for accurate array matching
+                const cleanName = (s.name || '').trim().toLowerCase();
                 
-                const locked = myComms.filter((c:any) => c.status === 'LOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount), 0);
+                const myComms = allComms.filter((c:any) => (c.staff_name || '').trim().toLowerCase() === cleanName);
+                const myTrxs = allTrxs.filter((t:any) => (t.staff_name || '').trim().toLowerCase() === cleanName);
                 
-                const rawAdvances = myTrxs.filter((t:any) => t.type === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
-                const adjustments = myTrxs.filter((t:any) => t.type === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount), 0);
+                const locked = myComms.filter((c:any) => (c.status || '').trim().toUpperCase() === 'LOCKED').reduce((sum:number, c:any) => sum + parseFloat(c.amount || 0), 0);
+                
+                const rawAdvances = myTrxs.filter((t:any) => (t.type || '').trim().toUpperCase() === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount || 0), 0);
+                const adjustments = myTrxs.filter((t:any) => (t.type || '').trim().toUpperCase() === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount || 0), 0);
                 
                 const advances = rawAdvances - adjustments;
 
@@ -137,70 +142,121 @@ export default function StaffCommissionPage() {
   const handleTransaction = async () => {
     if (!trxAmount || !targetStaff) return;
     
-    let finalNote = trxNote;
-    let transactionType = trxType; 
+    const totalAmount = parseFloat(trxAmount);
+    
+    // বর্তমান স্টাফের কত অ্যাডভান্স ডিউ আছে তা বের করা
+    const staffSummaryData = staffSummary.find(s => s.name === targetStaff);
+    let advanceDue = staffSummaryData ? staffSummaryData.advances : 0;
 
-    if (trxType === 'COMMISSION') {
-        if (selectedCommIds.length === 0) {
-            alert("Please select at least one passport.");
-            return;
+    try {
+        if (trxType === 'COMMISSION') {
+            if (selectedCommIds.length === 0) {
+                toast.error("Please select at least one passport.");
+                return;
+            }
+            
+            const selectedPassports = payableCommissions.filter(c => selectedCommIds.includes(c.id));
+            const details = selectedPassports
+                .map(p => `${p.passport_list?.name} (${p.passport_list?.passport_no})`)
+                .join(", ");
+            
+            let baseNote = trxNote ? ` - ${trxNote}` : "";
+            
+            let adjustAmount = 0;
+            let cashAmount = 0;
+
+            if (advanceDue > 0) {
+                adjustAmount = Math.min(advanceDue, totalAmount);
+                cashAmount = totalAmount - adjustAmount;
+
+                if (adjustAmount > 0) {
+                    await supabase.from('staff_transactions').insert([{
+                        staff_name: targetStaff,
+                        type: 'ADJUSTMENT',
+                        amount: adjustAmount,
+                        note: `Auto-adjusted from Commission for ${selectedCommIds.length} Files: ${details}${baseNote}`.trim(),
+                        country: selectedCountry
+                    }]);
+                }
+
+                if (cashAmount > 0) {
+                    await supabase.from('staff_transactions').insert([{
+                        staff_name: targetStaff,
+                        type: 'COMMISSION',
+                        amount: cashAmount,
+                        note: `Cash Paid for remaining Commission of ${selectedCommIds.length} Files: ${details}${baseNote}`.trim(),
+                        country: selectedCountry
+                    }]);
+                }
+            } else {
+                cashAmount = totalAmount;
+                await supabase.from('staff_transactions').insert([{
+                    staff_name: targetStaff,
+                    type: 'COMMISSION',
+                    amount: cashAmount,
+                    note: `Commission Paid for ${selectedCommIds.length} Files: ${details}${baseNote}`.trim(),
+                    country: selectedCountry
+                }]);
+            }
+            
+            await supabase.from('staff_commissions')
+                .update({ is_paid_to_staff: true })
+                .in('id', selectedCommIds);
+                
+            await logActivity('FINANCE', 'COMMISSION_PAYOUT', `Processed Commission of ${totalAmount}৳ for ${targetStaff} (Adjusted: ${adjustAmount}৳, Cash: ${cashAmount}৳)`);
+            
+        } else {
+            let finalNote = trxNote;
+            if (trxType === 'ADJUSTMENT') {
+                finalNote = `Adjustment (Deducted from Advance): ${trxNote}`.trim();
+            }
+            
+            await supabase.from('staff_transactions').insert([{
+                staff_name: targetStaff,
+                type: trxType,
+                amount: totalAmount,
+                note: finalNote,
+                country: selectedCountry
+            }]);
+
+            await logActivity('FINANCE', trxType, `Processed ${trxType} of ${totalAmount}৳ for ${targetStaff}`);
         }
         
-        const selectedPassports = payableCommissions.filter(c => selectedCommIds.includes(c.id));
-        const details = selectedPassports
-            .map(p => `${p.passport_list?.name} (${p.passport_list?.passport_no})`)
-            .join(", ");
-        
-        finalNote = `Commission Paid for ${selectedCommIds.length} Files: ${details}. ${trxNote}`.trim();
-        
-        await supabase.from('staff_commissions')
-            .update({ is_paid_to_staff: true })
-            .in('id', selectedCommIds);
-    } else if (trxType === 'ADJUSTMENT') {
-        finalNote = `Adjustment (Deducted from Advance): ${trxNote}`.trim();
-    }
-    
-    await supabase.from('staff_transactions').insert([{
-        staff_name: targetStaff,
-        type: transactionType,
-        amount: parseFloat(trxAmount),
-        note: finalNote,
-        country: selectedCountry
-    }]);
+        let newAdvanceDue = advanceDue;
+        if (trxType === 'ADVANCE') {
+            newAdvanceDue += totalAmount;
+        } else if (trxType === 'ADJUSTMENT') {
+            newAdvanceDue -= totalAmount;
+        } else if (trxType === 'COMMISSION') {
+            let adjust = Math.min(advanceDue, totalAmount);
+            newAdvanceDue -= adjust;
+        }
 
-    await logActivity('FINANCE', transactionType, `Processed ${transactionType} of ${trxAmount}৳ for ${targetStaff} in ${selectedCountry}`);
-    
-    try {
         const { data: staffData } = await supabase
             .from('staff_list') 
             .select('phone') 
             .eq('name', targetStaff) 
             .maybeSingle();
 
-        let staffPhone = staffData?.phone;
+        if (staffData?.phone) {
+            let cleanPhone = staffData.phone.replace(/\D/g, ''); 
+            if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
 
-        if (staffPhone) {
-            let cleanPhone = staffPhone.replace(/\D/g, ''); 
-            if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) {
-                cleanPhone = '88' + cleanPhone;
+            let messageBody = "";
+            if (trxType === 'COMMISSION') {
+                let adjAmt = Math.min(advanceDue, totalAmount);
+                let cshAmt = totalAmount - adjAmt;
+                
+                messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে কমিশন পেমেন্ট আপডেট করা হয়েছে।\n\n💰 মোট কমিশন: ${totalAmount.toLocaleString()} ৳\n`;
+                
+                if (adjAmt > 0) messageBody += `📉 পূর্বের অ্যাডভান্স থেকে সমন্বয়: ${adjAmt.toLocaleString()} ৳\n`;
+                if (cshAmt > 0) messageBody += `💵 ক্যাশ পেমেন্ট: ${cshAmt.toLocaleString()} ৳\n`;
+                
+                messageBody += `\n🚨 বর্তমান অ্যাডভান্স ডিউ: ${newAdvanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: কমিশন পেমেন্ট সম্পন্ন হয়েছে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+            } else {
+                let typeBangla = trxType === 'ADVANCE' ? "অ্যাডভান্স (Advance)" : "অ্যাডজাস্টমেন্ট (Adjustment)";
+                messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${totalAmount.toLocaleString()} ৳\n📉 বর্তমান অ্যাডভান্স ডিউ: ${newAdvanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: ${trxNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
             }
-
-            let typeBangla = "";
-            if (transactionType === 'ADVANCE') typeBangla = "অ্যাডভান্স (Advance)";
-            else if (transactionType === 'COMMISSION') typeBangla = "কমিশন পেমেন্ট (Commission Payout)";
-            else if (transactionType === 'ADJUSTMENT') typeBangla = "অ্যাডজাস্টমেন্ট (Adjustment)";
-
-            const staffSummaryData = staffSummary.find(s => s.name === targetStaff);
-            let advanceDue = staffSummaryData ? staffSummaryData.advances : 0;
-            let amountVal = parseFloat(trxAmount);
-
-            if (trxType === 'ADVANCE') {
-                advanceDue += amountVal;
-            } else if (trxType === 'ADJUSTMENT') {
-                advanceDue -= amountVal;
-            }
-
-            const messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${amountVal.toLocaleString()} ৳\n📉 বর্তমান অ্যাডভান্স ডিউ: ${advanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: ${finalNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
             const params = new URLSearchParams();
             params.append('token', 'j4wmrhbthtv5m0w5'); 
@@ -211,42 +267,33 @@ export default function StaffCommissionPage() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: params.toString()
-            });
+            }).catch(() => {});
         }
-    } catch (error) {
-        console.error("WhatsApp notification error:", error);
-    }
 
-    setIsModalOpen(false);
-    setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
-    fetchData(currentUser);
-    toast.success("Transaction History Updated Successfully!");
+        setIsModalOpen(false);
+        setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
+        fetchData(currentUser);
+        toast.success("Transaction Completed Successfully!");
+    } catch (error) {
+        toast.error("Failed to process transaction");
+        console.error(error);
+    }
   };
 
-  // 🚀 Generate PNG Logic (Updated with html-to-image)
   const downloadReportPNG = async () => {
     const element = document.getElementById('advance-report-png');
     if (!element) return;
     
     try {
         toast.loading("Generating PNG Image...");
-        
-        // html-to-image ব্যবহার করা হচ্ছে
-        const dataUrl = await toPng(element, { 
-            quality: 1,
-            pixelRatio: 2, // ছবির রেজুলেশন দ্বিগুণ করবে
-            backgroundColor: "#ffffff" 
-        });
-        
+        const dataUrl = await toPng(element, { quality: 1, pixelRatio: 2, backgroundColor: "#ffffff" });
         const link = document.createElement('a');
         link.download = `Advance_Report_${selectedCountry}_${new Date().toISOString().split('T')[0]}.png`;
         link.href = dataUrl;
         link.click();
-        
         toast.dismiss();
         toast.success("Image Downloaded Successfully!");
     } catch (error) {
-        console.error("Error generating PNG:", error);
         toast.dismiss();
         toast.error("Failed to generate PNG");
     }
@@ -255,7 +302,7 @@ export default function StaffCommissionPage() {
   return (
     <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans">
       
-      {/* 🚀 Hidden Print Area for PNG Generation */}
+      {/* Hidden Print Area for PNG Generation */}
       <div className="absolute top-[-10000px] left-[-10000px]">
           <div id="advance-report-png" className="bg-white p-8 w-[800px] flex flex-col gap-4 font-sans border shadow-sm">
               <div className="text-center border-b border-gray-200 pb-4">
@@ -263,7 +310,6 @@ export default function StaffCommissionPage() {
                   <p className="text-gray-500 font-bold mt-1">Country: {selectedCountry}</p>
                   <p className="text-xs text-gray-400 mt-1">Generated Date: {new Date().toLocaleDateString('en-GB')}</p>
               </div>
-              
               <table className="w-full text-left border-collapse border border-gray-200 mt-2">
                   <thead>
                       <tr className="bg-gray-100 text-gray-600 text-[11px] uppercase tracking-widest">
@@ -277,7 +323,11 @@ export default function StaffCommissionPage() {
                           <tr><td colSpan={3} className="text-center p-6 text-gray-400 font-bold uppercase tracking-widest text-xs">No active advances found.</td></tr>
                       ) : (
                           staffSummary.filter(s => s.advances > 0).map((s, i) => {
-                              const latestNote = transactions.find(t => t.staff_name === s.name && (t.type === 'ADVANCE' || t.type === 'ADJUSTMENT'))?.note || "N/A";
+                              const latestNote = transactions.find(t => {
+                                  const tType = (t.type || '').trim().toUpperCase();
+                                  const tName = (t.staff_name || '').trim().toLowerCase();
+                                  return tName === s.name.trim().toLowerCase() && (tType === 'ADVANCE' || tType === 'ADJUSTMENT');
+                              })?.note || "N/A";
                               return (
                                   <tr key={i} className="text-gray-800">
                                       <td className="p-3 border border-gray-200 font-bold uppercase">{s.name}</td>
@@ -289,14 +339,12 @@ export default function StaffCommissionPage() {
                       )}
                   </tbody>
               </table>
-              
               <div className="text-center mt-6">
                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">AL ISLAH INTERNATIONAL (RL-1628)</p>
               </div>
           </div>
       </div>
 
-      {/* Header */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-10 px-4 py-4 md:px-6 md:py-5">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
@@ -305,7 +353,6 @@ export default function StaffCommissionPage() {
             </p>
             <h1 className="text-2xl font-black text-black tracking-tight">Commission Dashboard <span className="text-blue-600 text-lg">({selectedCountry})</span></h1>
           </div>
-          
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
               {currentUser?.role !== 'Admin' && (
                   <div className="bg-blue-50 px-3 py-2 rounded-lg border border-blue-100 flex items-center gap-2 w-full md:w-auto">
@@ -313,7 +360,6 @@ export default function StaffCommissionPage() {
                       <span className="text-xs font-bold text-blue-700">Account: {currentUser?.name}</span>
                   </div>
               )}
-              
               {currentUser?.role === 'Admin' && (
                 <div className="flex bg-gray-100 p-1 rounded-lg w-full md:w-auto">
                     <button onClick={() => {setViewMode("ADMIN_VIEW"); setSelectedStaffForAdmin(null);}} className={`flex-1 md:flex-none px-4 py-2 text-xs font-bold rounded-md transition ${viewMode === 'ADMIN_VIEW' ? 'bg-black text-white' : 'text-gray-500'}`}>Admin Overview</button>
@@ -326,13 +372,10 @@ export default function StaffCommissionPage() {
 
       <div className="max-w-[1400px] mx-auto w-full px-4 mt-6">
         
-        {/* ================= ADMIN VIEW ================= */}
         {viewMode === 'ADMIN_VIEW' && !selectedStaffForAdmin && (
             <div className="space-y-6">
                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                     <h2 className="text-lg font-black uppercase text-gray-700">Staff & HR Performance</h2>
-                    
-                    {/* 🚀 Updated Button Group */}
                     <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2">
                         <button onClick={downloadReportPNG} className="w-full sm:w-auto bg-slate-800 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-lg flex justify-center items-center gap-2 hover:bg-slate-900 transition active:scale-95">
                             <Download size={16}/> Download PNG
@@ -343,7 +386,6 @@ export default function StaffCommissionPage() {
                     </div>
                  </div>
 
-                 {/* Desktop Table View for Admin */}
                  <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                      <table className="w-full text-left whitespace-nowrap">
                          <thead className="bg-gray-50 text-gray-500 font-bold border-b text-[10px] uppercase">
@@ -381,11 +423,9 @@ export default function StaffCommissionPage() {
                      </table>
                  </div>
 
-                 {/* Mobile Card View for Admin */}
                  <div className="md:hidden grid grid-cols-1 gap-4">
                     {staffSummary.map((staff, i) => (
                         <div key={i} className="bg-white p-5 rounded-3xl shadow-sm border border-gray-200 active:scale-95 transition-transform cursor-pointer relative overflow-hidden" onClick={() => {setSelectedStaffForAdmin(staff.name); setViewMode("MY_VIEW")}}>
-                            
                             <div className="flex justify-between items-start mb-4">
                                 <div>
                                     <h3 className="font-black text-xl text-gray-800 uppercase">{staff.name}</h3>
@@ -395,7 +435,6 @@ export default function StaffCommissionPage() {
                                     {staff.advances > 0 ? 'Has Advance' : 'Clear'}
                                 </div>
                             </div>
-                            
                             <div className="flex gap-3">
                                 <div className="flex-1 bg-gray-50 border border-gray-100 p-4 rounded-2xl flex flex-col justify-center items-center">
                                     <Lock size={20} className="text-gray-400 mb-1"/>
@@ -414,7 +453,6 @@ export default function StaffCommissionPage() {
             </div>
         )}
 
-        {/* ================= MY VIEW ================= */}
         {viewMode === 'MY_VIEW' && (
             <MyEarnings 
                 currentUser={currentUser}
@@ -429,7 +467,7 @@ export default function StaffCommissionPage() {
         )}
       </div>
 
-      {/* ================= TRANSACTION MODAL ================= */}
+      {/* Transaction Modal */}
       {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm animate-in fade-in duration-200">
               <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl p-6 md:p-8 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto custom-scrollbar">
@@ -515,7 +553,30 @@ export default function StaffCommissionPage() {
                             className={`w-full border-2 p-3.5 rounded-xl font-black text-xl outline-none focus:border-blue-500 transition ${trxType === 'COMMISSION' ? 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed shadow-inner' : 'bg-gray-50 border-gray-200 focus:bg-white text-gray-800 shadow-sm'}`} 
                             placeholder="0.00 ৳"
                           />
+                          
+                          {/* 🚀 অটো অ্যাডজাস্টমেন্ট নোটিফিকেশন */}
+                          {trxType === 'COMMISSION' && targetStaff && parseFloat(trxAmount || "0") > 0 && (
+                              (() => {
+                                  const staffInfo = staffSummary.find(s => s.name === targetStaff);
+                                  const adv = staffInfo ? staffInfo.advances : 0;
+                                  const tot = parseFloat(trxAmount || "0");
+                                  const adjust = Math.min(adv, tot);
+                                  const cash = tot - adjust;
+                                  
+                                  if (adv > 0) {
+                                      return (
+                                          <div className="mt-3 text-[11px] font-bold text-red-600 bg-red-50 p-3 rounded-xl border border-red-100 flex flex-col gap-1 shadow-sm">
+                                              <span>⚠️ Staff has Advance: {adv.toLocaleString()} ৳</span>
+                                              <span className="text-gray-600">📉 Auto Adjusting: {adjust.toLocaleString()} ৳</span>
+                                              {cash > 0 && <span className="text-green-700">💵 Net Cash Payout: {cash.toLocaleString()} ৳</span>}
+                                          </div>
+                                      );
+                                  }
+                                  return null;
+                              })()
+                          )}
                       </div>
+                      
                       <div>
                           <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 block">Note / Reason</label>
                           <input type="text" value={trxNote} onChange={(e) => setTrxNote(e.target.value)} className="w-full border-2 border-gray-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition shadow-sm" placeholder="Write specific details here..."/>

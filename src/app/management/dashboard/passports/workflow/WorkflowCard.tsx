@@ -1,4 +1,4 @@
-import { CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle } from "lucide-react";
+import { CheckCircle, Clock, AlertCircle, RefreshCw, CheckCircle2, MessageCircle } from "lucide-react";
 
 export const workflowColumns = [
     { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
@@ -36,7 +36,7 @@ export const formatDisplayStatus = (status: string) => {
     return status || "PENDING";
 };
 
-export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModalConfig, handleDelivered }: any) {
+export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModalConfig, handleDelivered, handleQuickStatusUpdate, onOpenCostModal }: any) {
     const completedCount = workflowColumns.filter(c => {
         const val = item[c.key]?.toUpperCase() || "";
         return val.startsWith("PASSED") || val.startsWith("DONE") || val.startsWith("COMPLETED") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
@@ -65,15 +65,44 @@ export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModal
                 <div className="flex justify-between items-end mt-1">
                     <div>
                         <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
-                        <p className="text-[10px] font-bold text-gray-500 uppercase mt-1 border-t border-gray-100 pt-1">
-                            Staff: <span className="text-gray-700">{item.staff}</span>
-                            {item.ksa_status_note && <span className="ml-2 pl-2 border-l border-gray-300">Assign: <span className="text-indigo-600">{item.ksa_status_note}</span></span>}
+                        <p className="text-[10px] font-bold text-gray-500 uppercase mt-1 border-t border-gray-100 pt-1 flex items-center flex-wrap gap-x-2 gap-y-1">
+                            <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
+                            {item.ksa_status_note && <span className="border-l border-gray-300 pl-2">Assign: <span className="text-indigo-600">{item.ksa_status_note}</span></span>}
                         </p>
+                        {item.ksa_status_note && (
+                            <div className="mt-2 flex items-center gap-1.5">
+                                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status:</span>
+                                <select 
+                                    value={item.ksa_status || "In Room"}
+                                    onChange={(e) => handleQuickStatusUpdate(item.id, e.target.value)}
+                                    className={`text-[9px] font-black uppercase border rounded px-1.5 py-0.5 outline-none cursor-pointer shadow-sm ${
+                                        item.ksa_status === 'In Work' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                                        item.ksa_status === 'Kafela Done' ? 'bg-green-100 text-green-700 border-green-200' :
+                                        item.ksa_status === 'Settlement' ? 'bg-purple-100 text-purple-700 border-purple-200' :
+                                        'bg-gray-200 text-gray-600 border-gray-300'
+                                    }`}
+                                >
+                                    <option value="In Room">In Room</option>
+                                    <option value="In Work">In Work</option>
+                                    <option value="Kafela Done">Kafela Done</option>
+                                    <option value="Settlement">Settlement</option>
+                                </select>
+                            </div>
+                        )}
                     </div>
+                    
                     <div className="text-right border-l border-gray-200 pl-3 flex flex-col justify-center">
                         {item.visa_issued_date && item.visa_status === 'DONE' && item.status !== 'Delivered' && (
-                            <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest mb-1.5">📅 Passed: {daysPassed} Days</p>
+                            <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest mb-2">📅 Passed: {daysPassed} Days</p>
                         )}
+                        {/* 🚀 New COST Button */}
+                        <button 
+                            onClick={() => onOpenCostModal(item)}
+                            className="text-[10px] font-black text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 py-1 px-2 rounded mb-1.5 transition active:scale-95 shadow-sm uppercase tracking-widest"
+                        >
+                            💰 Cost
+                        </button>
+
                         <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">💰 Paid: {paidAmount} ৳</p>
                         <p className={`text-[10px] font-black uppercase tracking-widest mt-0.5 ${item.due > 0 ? 'text-red-500' : 'text-gray-400'}`}>Due: {item.due} ৳</p>
                     </div>
@@ -119,12 +148,12 @@ export default function WorkflowCard({ item, canEdit, setModalConfig, setWaModal
                         <MessageCircle size={14}/> Send Alert
                     </button>
                     {item.status !== 'Delivered' ? (
-                        <button onClick={() => handleDelivered(item.id, item.name, item.passport_no)} className="flex-1 bg-gray-800 hover:bg-black text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md flex justify-center items-center gap-1.5 active:scale-95">
+                        <button onClick={() => handleDelivered(item.id, item.name)} className="flex-1 bg-gray-800 hover:bg-black text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md flex justify-center items-center gap-1.5 active:scale-95">
                             <CheckCircle2 size={14}/> Delivered
                         </button>
                     ) : (
                         <div className="flex-1 bg-emerald-50 text-emerald-600 border border-emerald-200 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex justify-center items-center gap-1.5 shadow-sm">
-                            📦 Completed
+                            📦 {item.category || "Complete"} (Delivered)
                         </div>
                     )}
                 </div>

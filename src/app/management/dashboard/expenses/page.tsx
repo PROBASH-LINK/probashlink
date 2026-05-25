@@ -4,9 +4,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
-import { Loader2, DollarSign, TrendingDown, TrendingUp, Plus, X, Calendar, FileText, Briefcase, CheckCircle2, Wallet } from "lucide-react";
+import { Loader2, DollarSign, TrendingDown, TrendingUp, Plus, X, FileText, Briefcase, Wallet } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
-import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
+import { useCountry } from "@/context/CountryContext"; 
 
 // 🎯 Expense Categories Updated
 const EXPENSE_CATEGORIES =[
@@ -15,7 +15,7 @@ const EXPENSE_CATEGORIES =[
 ];
 
 export default function ProfitAndLossDashboard() {
-  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+  const { selectedCountry } = useCountry(); 
   
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -30,13 +30,16 @@ export default function ProfitAndLossDashboard() {
   const[isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // 🚀 New Tab State
+  const [activeTab, setActiveTab] = useState<'PROFIT' | 'EXPENSE'>('PROFIT');
+
   // 🎯 Form States for Office Expense
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
   const [amount, setAmount] = useState("");
   const[note, setNote] = useState("");
 
-  // 🎯 Filter State (বর্তমান মাসের ডিফল্ট)
+  // 🎯 Filter State
   const currentMonthValue = new Date().toISOString().slice(0, 7); 
   const[selectedMonth, setSelectedMonth] = useState(currentMonthValue);
 
@@ -47,16 +50,13 @@ export default function ProfitAndLossDashboard() {
       return;
     }
     const user = JSON.parse(session);
-    // শুধু Admin এবং Shahin এই পেজ দেখতে পারবে
     if (user.role !== "Admin" && user.username !== "Shahin") {
         window.location.href = "/management/dashboard";
         return;
     }
     setCurrentUser(user);
-    // 🚀 ইনিশিয়াল লোড
   },[]);
 
-  // 🚀 ৩. Fetch Data Function (with Country Filter)
   const fetchDashboardData = useCallback(async (monthStr: string, countryFilter: string) => {
     setLoading(true);
     try {
@@ -64,28 +64,24 @@ export default function ProfitAndLossDashboard() {
         const nextMonth = new Date(new Date(startDate).setMonth(new Date(startDate).getMonth() + 1));
         const endDate = nextMonth.toISOString();
 
-        // ==========================================
-        // 💰 ১. Monthly Cash Collection (From Money Receipts)
-        // ==========================================
+        // 💰 ১. Monthly Cash Collection
         const { data: cashData } = await supabase
             .from('money_receipts')
             .select('amount')
             .gte('date', `${monthStr}-01`)
             .lte('date', `${monthStr}-31`)
-            .eq('country', countryFilter); // 🚀 Filter 1
+            .eq('country', countryFilter); 
             
         const calcCash = cashData ? cashData.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0) : 0;
         setTotalCashCollection(calcCash);
 
-        // ==========================================
-        // 📈 ২. Gross File Profit (Paid Amount - Total Cost)
-        // ==========================================
+        // 📈 ২. Gross File Profit
         const { data: costsData } = await supabase
             .from('passport_costs')
             .select('*')
             .gte('updated_at', startDate)
             .lt('updated_at', endDate)
-            .eq('country', countryFilter) // 🚀 Filter 2
+            .eq('country', countryFilter)
             .order('updated_at', { ascending: false });
 
         let grossProfitSum = 0;
@@ -94,7 +90,6 @@ export default function ProfitAndLossDashboard() {
         if (costsData && costsData.length > 0) {
             const passportIds = costsData.map(c => c.passport_id);
             
-            // 🚀 পাসপোর্ট টেবিল থেকে ক্যান্ডিডেটদের নাম, পাসপোর্ট নাম্বার, পেইড অ্যামাউন্ট এবং স্টাফ আনা
             const { data: passportsData } = await supabase
                 .from('passport_list')
                 .select('id, name, passport_no, amount, paid, status, staff') 
@@ -128,15 +123,13 @@ export default function ProfitAndLossDashboard() {
         setFileProfits(mergedProfits);
         setTotalGrossProfit(grossProfitSum);
 
-        // ==========================================
         // 💸 ৩. Office Expenses
-        // ==========================================
         const { data: expenseData } = await supabase
             .from('expenses')
             .select('*')
             .gte('date', `${monthStr}-01`)
             .lte('date', `${monthStr}-31`)
-            .eq('country', countryFilter) // 🚀 Filter 3
+            .eq('country', countryFilter)
             .order('date', { ascending: false });
 
         if (expenseData) {
@@ -154,14 +147,9 @@ export default function ProfitAndLossDashboard() {
     setLoading(false);
   }, []);
 
-  // 🚀 ৪. দেশ বা মাস পরিবর্তন হলে ডাটা রিফ্রেশ হবে
   useEffect(() => {
       fetchDashboardData(selectedMonth, selectedCountry);
   }, [selectedCountry, selectedMonth, fetchDashboardData]);
-
-  const handleMonthChange = (e: any) => {
-      setSelectedMonth(e.target.value);
-  };
 
   const handleAddExpense = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -173,7 +161,7 @@ export default function ProfitAndLossDashboard() {
           amount: parseFloat(amount),
           note,
           added_by: currentUser?.name || "Admin",
-          country: selectedCountry // 🚀 ৫. সেভ করার সময় দেশ সেভ হবে
+          country: selectedCountry 
       };
 
       const { error } = await supabase.from('expenses').insert([insertData]);
@@ -207,7 +195,7 @@ export default function ProfitAndLossDashboard() {
       return <div className="h-screen flex items-center justify-center bg-gray-50"><Loader2 className="animate-spin text-blue-600" size={50}/></div>;
   }
 
-  // 🎯 আসল নিট লাভ = (ফাইলের মোট লাভ) - (অফিস খরচ)
+  // 🎯 আসল নিট লাভ
   const netProfit = totalGrossProfit - totalExpense;
 
   return (
@@ -220,7 +208,6 @@ export default function ProfitAndLossDashboard() {
             <div>
                 <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Financial Overview</p>
                 <h1 className="text-2xl font-extrabold text-gray-800 flex items-center gap-2">
-                    {/* 🚀 ৬. হেডারে দেশ শো করানো হলো */}
                     <Briefcase className="text-blue-600"/> Master P&L Dashboard <span className="text-blue-600 text-lg">({selectedCountry})</span>
                 </h1>
             </div>
@@ -229,7 +216,7 @@ export default function ProfitAndLossDashboard() {
                 <input 
                     type="month" 
                     value={selectedMonth}
-                    onChange={handleMonthChange}
+                    onChange={(e) => setSelectedMonth(e.target.value)}
                     className="border border-gray-300 bg-gray-50 px-4 py-2 rounded-xl text-sm font-bold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
                 />
                 <button 
@@ -248,8 +235,6 @@ export default function ProfitAndLossDashboard() {
               📊 4 SMART STATS CARDS
               ========================================== */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              
-              {/* 🎯 Cash Collection Card (Money Receipts) */}
               <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
                   <div className="flex items-center gap-3 mb-2">
                       <div className="bg-indigo-100 text-indigo-600 p-2 rounded-xl"><Wallet size={18}/></div>
@@ -259,7 +244,6 @@ export default function ProfitAndLossDashboard() {
                   <p className="text-[9px] text-gray-400 font-bold uppercase mt-2">Total Receipts Cut this Month</p>
               </div>
 
-              {/* Total Gross Profit Card */}
               <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
                   <div className="flex items-center gap-3 mb-2">
                       <div className="bg-green-100 text-green-600 p-2 rounded-xl"><TrendingUp size={18}/></div>
@@ -271,7 +255,6 @@ export default function ProfitAndLossDashboard() {
                   <p className="text-[9px] text-gray-400 font-bold uppercase mt-2">From {fileProfits.length} Updated Files</p>
               </div>
 
-              {/* Total Expense Card */}
               <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
                   <div className="flex items-center gap-3 mb-2">
                       <div className="bg-red-100 text-red-600 p-2 rounded-xl"><TrendingDown size={18}/></div>
@@ -281,7 +264,6 @@ export default function ProfitAndLossDashboard() {
                   <p className="text-[9px] text-gray-400 font-bold uppercase mt-2">Fixed Monthly Overheads</p>
               </div>
 
-              {/* Net Profit Card */}
               <div className="bg-gradient-to-br from-slate-900 to-black rounded-3xl p-5 border border-slate-800 shadow-xl relative overflow-hidden group hover:shadow-2xl transition-all">
                   <div className="absolute -right-10 -top-10 w-32 h-32 bg-blue-600/20 rounded-full blur-2xl pointer-events-none"></div>
                   <div className="flex items-center gap-3 mb-2 relative z-10">
@@ -295,100 +277,114 @@ export default function ProfitAndLossDashboard() {
               </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+          {/* ==========================================
+              🚀 TAB NAVIGATION
+              ========================================== */}
+          <div className="flex gap-4 border-b border-gray-200 mb-6 overflow-x-auto whitespace-nowrap">
+              <button 
+                  onClick={() => setActiveTab('PROFIT')}
+                  className={`pb-3 px-4 text-sm font-black uppercase tracking-widest transition-all border-b-2 ${activeTab === 'PROFIT' ? 'border-green-600 text-green-700 bg-green-50/50 rounded-t-xl' : 'border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-100/50 rounded-t-xl'}`}
+              >
+                  <div className="flex items-center gap-2"><FileText size={16}/> File Profitability (WIP)</div>
+              </button>
+              <button 
+                  onClick={() => setActiveTab('EXPENSE')}
+                  className={`pb-3 px-4 text-sm font-black uppercase tracking-widest transition-all border-b-2 ${activeTab === 'EXPENSE' ? 'border-red-600 text-red-700 bg-red-50/50 rounded-t-xl' : 'border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-100/50 rounded-t-xl'}`}
+              >
+                  <div className="flex items-center gap-2"><TrendingDown size={16}/> Monthly Expenses</div>
+              </button>
+          </div>
+
+          <div className="mb-10 animate-in fade-in duration-300">
               {/* ==========================================
-                  💰 TABLE 1: GROSS PROFIT BREAKDOWN
+                  💰 TAB CONTENT 1: GROSS PROFIT BREAKDOWN
                   ========================================== */}
-              <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden w-full flex flex-col h-[500px]">
-                  <div className="p-5 border-b border-gray-50 flex justify-between items-center bg-green-50/30 shrink-0">
-                      <h2 className="text-xs font-black text-green-700 uppercase tracking-widest flex items-center gap-2"><FileText size={16}/> File Profitability (WIP)</h2>
-                  </div>
-                  <div className="overflow-y-auto flex-1 p-2">
-                      <table className="w-full text-left text-sm whitespace-nowrap">
-                          <thead className="bg-white text-gray-400 font-black border-b border-gray-100 text-[10px] uppercase tracking-widest sticky top-0 z-10">
-                              <tr>
-                                  <th className="px-4 py-3">Client Details</th>
-                                  <th className="px-4 py-3">Staff Status</th> 
-                                  <th className="px-4 py-3 text-right">Cash In vs Cost</th>
-                                  <th className="px-4 py-3 text-right">Running Profit</th>
-                              </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-50">
-                              {fileProfits.length === 0 ? (
-                                  <tr><td colSpan={4} className="p-10 text-center text-gray-400 font-black tracking-widest uppercase text-xs">No costing data recorded for this month.</td></tr>
-                              ) : fileProfits.map((item, index) => {
-                                  // 🎯 Status Badge Logic
-                                  const isDelivered = item.status === 'Delivered';
-                                  
-                                  return (
-                                  <tr key={index} className="hover:bg-green-50/30 transition duration-150">
-                                      <td className="px-4 py-3">
-                                          <p className="font-black text-gray-800 uppercase text-xs truncate max-w-[130px]">{item.name}</p>
-                                          <p className="text-[10px] font-bold text-gray-500 mt-0.5 font-mono">🛂 {item.passport_no}</p>
-                                      </td>
-
-                                      <td className="px-4 py-3">
-                                          <p className="font-black text-indigo-600 uppercase text-[10px] truncate max-w-[120px]">{item.staff}</p>
-                                          <span className={`mt-1 inline-block text-[8px] font-bold px-1.5 py-0.5 rounded uppercase border ${isDelivered ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'}`}>
-                                              {isDelivered ? '✅ Finished' : '⏳ Running'}
-                                          </span>
-                                      </td>
-
-                                      <td className="px-4 py-3 text-right">
-                                          <p className="text-xs font-bold text-blue-600">Paid: {item.paidAmount.toLocaleString()} ৳</p>
-                                          <p className="text-[10px] text-red-500 font-bold mt-0.5">Cost: -{parseFloat(item.total_cost).toLocaleString()} ৳</p>
-                                      </td>
-                                      <td className="px-4 py-3 text-right">
-                                          <span className={`text-sm font-black px-2 py-1 rounded-md border ${item.calculatedProfit >= 0 ? 'text-green-600 bg-green-50 border-green-100' : 'text-red-600 bg-red-50 border-red-100'}`}>
-                                              {item.calculatedProfit > 0 ? '+' : ''}{item.calculatedProfit.toLocaleString()} ৳
-                                          </span>
-                                      </td>
+              {activeTab === 'PROFIT' && (
+                  <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden w-full flex flex-col max-h-[600px]">
+                      <div className="overflow-y-auto flex-1 p-2">
+                          <table className="w-full text-left text-sm whitespace-nowrap">
+                              <thead className="bg-white text-gray-400 font-black border-b border-gray-100 text-[10px] uppercase tracking-widest sticky top-0 z-10">
+                                  <tr>
+                                      <th className="px-6 py-4">Client Details</th>
+                                      <th className="px-6 py-4">Staff Status</th> 
+                                      <th className="px-6 py-4 text-right">Cash In vs Cost</th>
+                                      <th className="px-6 py-4 text-right">Running Profit</th>
                                   </tr>
-                              )})}
-                          </tbody>
-                      </table>
+                              </thead>
+                              <tbody className="divide-y divide-gray-50">
+                                  {fileProfits.length === 0 ? (
+                                      <tr><td colSpan={4} className="p-10 text-center text-gray-400 font-black tracking-widest uppercase text-xs">No costing data recorded for this month.</td></tr>
+                                  ) : fileProfits.map((item, index) => {
+                                      // 🎯 Status Badge Logic
+                                      const isDelivered = item.status === 'Delivered';
+                                      
+                                      return (
+                                      <tr key={index} className="hover:bg-green-50/30 transition duration-150">
+                                          <td className="px-6 py-4">
+                                              <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[200px]">{item.name}</p>
+                                              <p className="text-xs font-bold text-gray-500 mt-0.5 font-mono">🛂 {item.passport_no}</p>
+                                          </td>
+
+                                          <td className="px-6 py-4">
+                                              <p className="font-black text-indigo-600 uppercase text-xs truncate max-w-[200px]">{item.staff}</p>
+                                              <span className={`mt-1.5 inline-block text-[9px] font-bold px-2 py-0.5 rounded uppercase border ${isDelivered ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'}`}>
+                                                  {isDelivered ? '✅ Finished' : '⏳ Running'}
+                                              </span>
+                                          </td>
+
+                                          <td className="px-6 py-4 text-right">
+                                              <p className="text-sm font-bold text-blue-600">Paid: {item.paidAmount.toLocaleString()} ৳</p>
+                                              <p className="text-xs text-red-500 font-bold mt-0.5">Cost: -{parseFloat(item.total_cost).toLocaleString()} ৳</p>
+                                          </td>
+                                          <td className="px-6 py-4 text-right">
+                                              <span className={`text-base font-black px-3 py-1.5 rounded-lg border ${item.calculatedProfit >= 0 ? 'text-green-600 bg-green-50 border-green-100' : 'text-red-600 bg-red-50 border-red-100'}`}>
+                                                  {item.calculatedProfit > 0 ? '+' : ''}{item.calculatedProfit.toLocaleString()} ৳
+                                              </span>
+                                          </td>
+                                      </tr>
+                                  )})}
+                              </tbody>
+                          </table>
+                      </div>
                   </div>
-              </div>
+              )}
 
               {/* ==========================================
-                  💸 TABLE 2: OFFICE EXPENSES
+                  💸 TAB CONTENT 2: OFFICE EXPENSES
                   ========================================== */}
-              <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden w-full flex flex-col h-[500px]">
-                  <div className="p-5 border-b border-gray-50 flex justify-between items-center bg-red-50/30 shrink-0">
-                      <h2 className="text-xs font-black text-red-700 uppercase tracking-widest flex items-center gap-2"><TrendingDown size={16}/> Monthly Expenses</h2>
-                  </div>
-                  <div className="overflow-y-auto flex-1 p-2">
-                      <table className="w-full text-left text-sm whitespace-nowrap">
-                          <thead className="bg-white text-gray-400 font-black border-b border-gray-100 text-[10px] uppercase tracking-widest sticky top-0 z-10">
-                              <tr>
-                                  <th className="px-4 py-3">Date & Cat.</th>
-                                  <th className="px-4 py-3 text-right">Amount</th>
-                                  <th className="px-4 py-3 text-center">X</th>
-                              </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-50">
-                              {expenses.length === 0 ? (
-                                  <tr><td colSpan={3} className="p-10 text-center text-gray-400 font-black tracking-widest uppercase text-xs">No expenses recorded in this month.</td></tr>
-                              ) : expenses.map((item) => (
-                                  <tr key={item.id} className="hover:bg-red-50/30 transition duration-150">
-                                      <td className="px-4 py-3">
-                                          <p className="font-black text-gray-800 uppercase text-[10px]">{item.category}</p>
-                                          <p className="text-[9px] text-gray-400 font-bold mt-0.5">{item.date}</p>
-                                      </td>
-                                      <td className="px-4 py-3 text-right">
-                                          <span className="text-sm font-black text-red-600">-{item.amount.toLocaleString()} ৳</span>
-                                      </td>
-                                      <td className="px-4 py-3 text-center">
-                                          <button onClick={() => handleDeleteExpense(item.id, item.amount, item.category)} className="text-gray-400 hover:text-red-500 transition-colors">
-                                              <X size={16}/>
-                                          </button>
-                                      </td>
+              {activeTab === 'EXPENSE' && (
+                  <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden w-full flex flex-col max-h-[600px]">
+                      <div className="overflow-y-auto flex-1 p-2">
+                          <table className="w-full text-left text-sm whitespace-nowrap">
+                              <thead className="bg-white text-gray-400 font-black border-b border-gray-100 text-[10px] uppercase tracking-widest sticky top-0 z-10">
+                                  <tr>
+                                      <th className="px-4 py-3">Date & Cat.</th>
+                                      <th className="px-4 py-3">Description</th>
+                                      <th className="px-4 py-3 text-right">Amount</th>
                                   </tr>
-                              ))}
-                          </tbody>
-                      </table>
+                              </thead>
+                              <tbody className="divide-y divide-gray-50">
+                                  {expenses.length === 0 ? (
+                                      <tr><td colSpan={3} className="p-10 text-center text-gray-400 font-black tracking-widest uppercase text-xs">No expenses recorded in this month.</td></tr>
+                                  ) : expenses.map((item) => (
+                                      <tr key={item.id} className="hover:bg-red-50/30 transition duration-150">
+                                          <td className="px-4 py-3">
+                                              <p className="font-black text-gray-800 uppercase text-[10px]">{item.category}</p>
+                                              <p className="text-[9px] text-gray-400 font-bold mt-0.5">{item.date}</p>
+                                          </td>
+                                          <td className="px-4 py-3">
+                                              <p className="text-xs font-semibold text-gray-600 truncate max-w-[250px]" title={item.note}>{item.note || "-"}</p>
+                                          </td>
+                                          <td className="px-4 py-3 text-right">
+                                              <span className="text-sm font-black text-red-600">-{item.amount.toLocaleString()} ৳</span>
+                                          </td>
+                                      </tr>
+                                  ))}
+                              </tbody>
+                          </table>
+                      </div>
                   </div>
-              </div>
+              )}
           </div>
       </div>
 

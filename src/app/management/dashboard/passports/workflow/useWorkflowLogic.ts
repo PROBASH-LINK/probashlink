@@ -1,12 +1,14 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/workflow/useWorkflowLogic.ts
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
-    "SUBHAN": { name: "SUBHAN", phone: "966546326248", label: "Others Work: SUBHAN" },
-    "SANY": { name: "SANY", phone: "966545267691", label: "Food Delivery Work: SANY" },
-    "SAWON": { name: "SAWON", phone: "966578245124", label: "Food Delivery Work: SAWON" }
+    "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
+    "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
+    "SAWON": { name: "SAWON", phone: "+8801313384227", label: "Food Delivery Work: SAWON" },
+    "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
 };
 
 const toBnNum = (num: number | string) => {
@@ -84,10 +86,100 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
 
   const updateDB = async (status: string) => {
     setUploading(true);
-    const { error } = await supabase.from('passport_list').update({ [editingField]: status }).eq('id', passport.id);
-    if (!error) { toast.success("Status Updated!"); onSuccess(passport.id, editingField, status); onClose(); }
-    else { toast.error("System Error!"); }
-    setUploading(false);
+    try {
+        // 🚀 Update: 500 BDT Credit/Adjustment strictly for 'Mjalam' (Only Once per passport)
+        if (editingField === 'fit_card_status' && status === 'UPDATED') {
+            
+            // ১. ডাটাবেস থেকে Mjalam এর সঠিক নামটি খুঁজে বের করা (স্পেস বা বানানের কারণে যাতে হিসাব ভুল না হয়)
+            let exactStaffName = 'Mjalam';
+            const { data: staffList } = await supabase.from('staff_list').select('name');
+            if (staffList) {
+                // নাম থেকে স্পেস মুছে ফেলে শুধু mjalam অংশটুকু ম্যাচ করবে
+                const mj = staffList.find(s => (s.name || '').toLowerCase().replace(/\s/g, '').includes('mjalam'));
+                if (mj) exactStaffName = mj.name;
+            }
+
+            const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
+            
+            // ২. চেক করব এই পাসপোর্টের ফিট কার্ড আপডেটের জন্য আগে থেকেই ডাটাবেসে এন্ট্রি আছে কিনা
+            const { data: existingTx } = await supabase
+                .from('staff_transactions')
+                .select('id')
+                .eq('note', noteText)
+                .maybeSingle();
+
+            // যদি আগে ইনসার্ট না হয়ে থাকে, তবেই ৫০০ টাকা মাইনাস (অ্যাডজাস্ট) করব
+            if (!existingTx) {
+                await supabase.from('staff_transactions').insert({
+                    staff_name: exactStaffName, // 🚀 আসল নামে সেভ হবে
+                    type: 'ADJUSTMENT', 
+                    amount: 500,
+                    note: noteText,
+                    country: selectedCountry
+                });
+                
+                // ৩. ব্যালেন্স/অ্যাডভান্স হিসাব করার জন্য ওই নির্দিষ্ট নামের ট্রানজেকশন ফেচ করা
+                const { data: txData } = await supabase
+                    .from('staff_transactions')
+                    .select('type, amount')
+                    .eq('staff_name', exactStaffName) // 🚀 আসল নামে ফেচ হবে
+                    .eq('country', selectedCountry); 
+
+                let totalAdvance = 0;
+                let totalAdjustment = 0;
+
+                if (txData) {
+                    txData.forEach(tx => {
+                        const tType = (tx.type || '').trim().toUpperCase(); 
+                        const amt = parseFloat(tx.amount || 0);
+
+                        if (tType === 'ADVANCE') {
+                            totalAdvance += amt;
+                        } else if (tType === 'ADJUSTMENT') {
+                            totalAdjustment += amt; 
+                        }
+                    });
+                }
+
+                // Advance Due = ADVANCE - ADJUSTMENT
+                const advanceDue = totalAdvance - totalAdjustment;
+
+                // ৪. স্টাফের নাম্বারে ডায়নামিক মেসেজ পাঠানো
+                const staffPhone = await getStaffPhone(exactStaffName); 
+                if (staffPhone) {
+                    let msg = "";
+
+                    if (advanceDue > 0) {
+                        // অ্যাডভান্স বাকি আছে (Advance Due > 0)
+                        msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n📉 যা আপনার অ্যাডভান্স (Advance Due) থেকে মাইনাস/অ্যাডজাস্ট করা হয়েছে।\n\n🚨 আপনার বর্তমান অ্যাডভান্স ডিউ: *${toBnNum(advanceDue.toLocaleString())} ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
+                    
+                    } else if (advanceDue === 0) {
+                        // ব্যালেন্স জিরো হয়ে গেলে (সব অ্যাডভান্স শোধ)
+                        msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n✅ আপনার সম্পূর্ণ অ্যাডভান্স পরিশোধিত হয়েছে। বর্তমান অ্যাডভান্স ডিউ: *০ ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
+                    
+                    } else {
+                        // অ্যাডভান্স না থাকলে এবং ব্যালেন্সে টাকা জমা হলে
+                        const positiveBalance = Math.abs(advanceDue);
+                        msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n💰 আপনার অ্যাকাউন্টে জমা হয়েছে। (আপনার কোনো অ্যাডভান্স ডিউ নেই)।\n\n🟢 আপনার বর্তমান জমা ব্যালেন্স: *${toBnNum(positiveBalance.toLocaleString())} ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
+                    }
+
+                    await sendWaText(staffPhone, msg);
+                }
+            }
+        }
+
+        // পাসপোর্ট লিস্ট টেবিলে ফাইনাল স্ট্যাটাস আপডেট
+        const { error } = await supabase.from('passport_list').update({ [editingField]: status }).eq('id', passport.id);
+        if (error) throw error;
+
+        toast.success("Status Updated!"); 
+        onSuccess(passport.id, editingField, status); 
+        onClose();
+    } catch (err: any) {
+        toast.error("System Error!");
+    } finally {
+        setUploading(false);
+    }
   };
 
   const handleSaveMedical = async () => {
@@ -294,7 +386,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         const assignedData = ASSIGNED_PERSONS[assignedPersonKey];
 
         const assignedMsg = `🛬 *এয়ারপোর্ট রিসিভ রিকোয়েস্ট!*\n\n👤 যাত্রীর নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ফ্লাইট তারিখ: ${flightDate}\n\n📌 *${assignedData.name}*, আপনাকে এই যাত্রীর কাজ ও কাফেলার দায়িত্ব দেওয়া হয়েছে। অনুগ্রহ করে উনাকে এয়ারপোর্ট থেকে রিসিভ করে ভালভাবে কাজ ও কাফেলা করার ব্যবস্থা গ্রহণ করুন।`;
-        await sendWaDocument(assignedData.phone, pdfUrl, getSafeFileName("Ticket"), assignedMsg);
+        
+        let assignedPhoneWithCode = assignedData.phone;
+        if (!assignedPhoneWithCode.startsWith("+")) {
+            assignedPhoneWithCode = "+" + assignedPhoneWithCode;
+        }
+
+        await sendWaDocument(assignedPhoneWithCode, pdfUrl, getSafeFileName("Ticket"), assignedMsg);
 
         if (staffPhone) {
             const staffMsg = `✈️ *টিকেট ইস্যু সম্পন্ন! (টিকেট কপি সহ)*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ফ্লাইটের তারিখ: ${flightDate}\n📞 এয়ারপোর্ট থেকে রিসিভ কারির নাম্বারঃ ${assignedData.name} (${assignedData.phone})\n\n📌 অনুগ্রহ করে প্যাসেঞ্জারকে দ্রুত টিকেট বুঝিয়ে দিন এবং ফ্লাইটের প্রস্তুতি নিতে বলুন। শুভযাত্রা! 🌍`;

@@ -317,9 +317,6 @@ export default function VisaApplyExcelPage() {
                 <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-blue-600 text-blue-600">
                     Visa Apply Sheet <span className="ml-1 bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-[10px]">{filteredAndSortedPassports.length}</span>
                 </div>
-                <Link href="/management/dashboard/visa-issued" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition">
-                    Visa Issued
-                </Link>
             </div>
         </div>
       </div>

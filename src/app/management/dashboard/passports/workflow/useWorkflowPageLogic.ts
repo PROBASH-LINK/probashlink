@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo, useDeferredValue } from "react";
+// ফাইল পাথ: src/app/management/dashboard/passports/workflow/useWorkflowPageLogic.ts
+import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
@@ -6,9 +7,11 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
-const toBnNum = (num: number | string) => {
-    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-    return num.toString().replace(/\d/g, (d) => bnDigits[parseInt(d)]);
+// 🚀 ম্যানেজারদের হোয়াটসঅ্যাপ নাম্বার
+const MANAGER_PHONES: Record<string, string> = {
+    "SHAWON": "+8801313384227",
+    "SUBHAN": "+966546326248",
+    "SANY": "+966545267691"
 };
 
 export function useWorkflowPageLogic() {
@@ -26,14 +29,23 @@ export function useWorkflowPageLogic() {
   
   const [issuedFilter, setIssuedFilter] = useState("ALL_PASSPORT");
   const [assignedFilter, setAssignedFilter] = useState("ALL"); 
+  const [ksaStatusFilter, setKsaStatusFilter] = useState("ALL_STATUS"); 
   
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [canEdit, setCanEdit] = useState(false);
 
   const [modalConfig, setModalConfig] = useState({ isOpen: false, passport: null as any, editingField: "", currentStatus: "" });
-  const [waModalConfig, setWaModalConfig] = useState<{isOpen: boolean, item: any}>({isOpen: false, item: null});
-  const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
+  
+  const [isDownloading, setIsDownloading] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
+
+  // 🚀 New: Costing Modal States
+  const [costModalConfig, setCostModalConfig] = useState({ isOpen: false, item: null as any });
+  const [costingData, setCostingData] = useState<any>({});
+  const [jobCost, setJobCost] = useState<number | string>(""); 
+  const [otherCost, setOtherCost] = useState<number | string>(""); 
+  const [savingCost, setSavingCost] = useState(false);
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -42,101 +54,17 @@ export function useWorkflowPageLogic() {
     if (user.role === "Admin" || user.role === "HR") supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
   },[]);
 
-  // 12-Hour Flight Queue Logic
-  useEffect(() => {
-      const checkFlightQueue = async () => {
-          const queueStr = localStorage.getItem('flight_ikama_queue');
-          if (!queueStr) return;
-          let queue = JSON.parse(queueStr);
-          const now = Date.now();
-          let updatedQueue = [...queue];
-          let hasChanges = false;
-
-          for (let i = 0; i < queue.length; i++) {
-              const item = queue[i];
-              const flightTime = new Date(item.flight_date).getTime();
-              if (now >= flightTime + 43200000) { 
-                  try {
-                      let visaFile = null; let folderPath = '';
-                      const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: item.passport_no });
-                      visaFile = rootFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
-                      if (!visaFile) {
-                          const { data: passFiles } = await supabase.storage.from('tickets').list('passports', { search: item.passport_no });
-                          visaFile = passFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
-                          if (visaFile) folderPath = 'passports/';
-                      }
-                      if (visaFile) {
-                          const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(folderPath + visaFile.name);
-                          const msg = `✈️ *ফ্লাইট সম্পন্ন!*\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n\n📌 এই পাসপোর্টটির ফ্লাইট সফলভাবে সম্পন্ন হয়েছে। দয়া করে ইকামার জন্য সাবমিট করুন।`;
-                          const formData = new URLSearchParams();
-                          formData.append('token', 'j4wmrhbthtv5m0w5'); formData.append('to', '+8801979492515');
-                          formData.append('document', urlData.publicUrl); formData.append('filename', `Visa_${item.passport_no}.pdf`);
-                          formData.append('caption', msg);
-                          await fetch('https://api.ultramsg.com/instance165313/messages/document', { method: 'POST', body: formData });
-                      }
-                  } catch (err) {}
-                  updatedQueue = updatedQueue.filter((q: any) => q.passport_no !== item.passport_no);
-                  hasChanges = true;
-              }
-          }
-          if (hasChanges) localStorage.setItem('flight_ikama_queue', JSON.stringify(updatedQueue));
-      };
-      const intervalId = setInterval(checkFlightQueue, 60000); 
-      checkFlightQueue();
-      return () => clearInterval(intervalId);
-  }, []);
-
-  // 72-Hour Ikama Queue Logic
-  useEffect(() => {
-      const checkIkamaQueue = async () => {
-          const queueStr = localStorage.getItem('ikama_queue');
-          if (!queueStr) return;
-          let queue = JSON.parse(queueStr);
-          const now = Date.now();
-          let updatedQueue = [...queue];
-          let hasChanges = false;
-
-          for (let i = 0; i < queue.length; i++) {
-              const item = queue[i];
-              if (now - item.time >= 259200000) { 
-                  try {
-                      let visaFile = null; let folderPath = '';
-                      const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: item.passport_no });
-                      visaFile = rootFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
-                      if (!visaFile) {
-                          const { data: passFiles } = await supabase.storage.from('tickets').list('passports', { search: item.passport_no });
-                          visaFile = passFiles?.find(f => f.name.toLowerCase().includes('visa') && f.name.includes(item.passport_no));
-                          if (visaFile) folderPath = 'passports/';
-                      }
-                      if (visaFile) {
-                          const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(folderPath + visaFile.name);
-                          const msg = `এই পাসপোর্ট টির ফ্লাইট সম্পূর্ণ হয়েছে। দয়া করে ইকামা এর জন্য সাবমিট করুন।\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}`;
-                          const formData = new URLSearchParams();
-                          formData.append('token', 'j4wmrhbthtv5m0w5'); formData.append('to', '+8801979492515');
-                          formData.append('document', urlData.publicUrl); formData.append('filename', `Visa_${item.passport_no}.pdf`);
-                          formData.append('caption', msg);
-                          await fetch('https://api.ultramsg.com/instance165313/messages/document', { method: 'POST', body: formData });
-                      }
-                  } catch (err) {}
-                  updatedQueue = updatedQueue.filter((q: any) => q.passport_no !== item.passport_no);
-                  hasChanges = true;
-              }
-          }
-          if (hasChanges) localStorage.setItem('ikama_queue', JSON.stringify(updatedQueue));
-      };
-      const intervalId = setInterval(checkIkamaQueue, 60000); 
-      checkIkamaQueue();
-      return () => clearInterval(intervalId);
-  }, []);
-
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    const fetchLimit = (issuedFilter === "ALL_PASSPORT" && assignedFilter === "ALL" && !deferredSearchTerm) ? ITEMS_PER_PAGE : 500;
+    const fetchLimit = (issuedFilter === "ALL_PASSPORT" && assignedFilter === "ALL" && ksaStatusFilter === "ALL_STATUS" && !deferredSearchTerm) ? ITEMS_PER_PAGE : 500;
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    let query = supabase.from('passport_list').select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note', { count: 'estimated' }).eq('country', selectedCountry); 
+    let query = supabase
+      .from('passport_list')
+      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date', { count: 'estimated' })
+      .eq('country', selectedCountry); 
 
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
     else if (selectedStaff) query = query.eq('staff', selectedStaff);
@@ -162,62 +90,17 @@ export function useWorkflowPageLogic() {
       });
 
       setPassports(processedData);
-      setTotalCount((issuedFilter === "ALL_PASSPORT" && assignedFilter === "ALL" && !deferredSearchTerm) ? (count || 0) : processedData.length);
+      if (issuedFilter === "ALL_PASSPORT" && assignedFilter === "ALL" && ksaStatusFilter === "ALL_STATUS" && !deferredSearchTerm) {
+          setTotalCount(count || 0);
+      }
     }
     setLoading(false);
-  }, [page, selectedCountry, selectedStaff, issuedFilter, assignedFilter, deferredSearchTerm]); 
+  }, [page, selectedCountry, selectedStaff, issuedFilter, assignedFilter, ksaStatusFilter, deferredSearchTerm]); 
 
   useEffect(() => {
-    fetchWorkflows();
+    const timer = setTimeout(() => fetchWorkflows(), 400);
+    return () => clearTimeout(timer);
   }, [fetchWorkflows]); 
-
-  const executeWaMessage = async () => {
-    const item = waModalConfig.item;
-    const toastId = toast.loading('মেসেজ পাঠানো হচ্ছে...');
-    setWaModalConfig({ isOpen: false, item: null });
-
-    try {
-        const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.staff).single();
-        let staffPhone = staffData?.phone || "";
-        if (staffPhone.startsWith("01")) staffPhone = "88" + staffPhone;
-
-        if (staffPhone) {
-            let message = "";
-            const paidAmount = (item.amount || 0) - (item.due || 0);
-            let daysPassed = 0;
-            if (item.visa_issued_date) {
-                daysPassed = Math.floor(Math.abs(Date.now() - new Date(item.visa_issued_date).getTime()) / (1000 * 60 * 60 * 24));
-            }
-
-            if (waTemplate === 'payment_warning') message = `⚠️ জরুরী নোটিশ:\nHello ${item.staff}, আপনার ক্যান্ডিডেট ${item.name} (PP: ${item.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ${toBnNum(daysPassed)} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
-            else if (waTemplate === 'visa_expiry_warning') message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${toBnNum(daysPassed)} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে।\n\n- *AL ISLAH INT. RL-1628*`;
-            else if (waTemplate === 'visa_ready') message = `Hello ${item.staff}, আপনার ক্যান্ডিডেট *${item.name}* (PP: ${item.passport_no})-এর *${item.category}* ভিসা (${selectedCountry}) স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
-
-            await fetch('/api/send-whatsapp', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone: staffPhone, message: message, target: 'staff' })
-            });
-            toast.success('সফলভাবে স্টাফকে মেসেজ পাঠানো হয়েছে!', { id: toastId });
-        } else { toast.error('স্টাফের ফোন নাম্বার পাওয়া যায়নি!', { id: toastId }); }
-    } catch (err) { toast.error('মেসেজ পাঠাতে সমস্যা হয়েছে!', { id: toastId }); }
-  };
-
-  const handleDelivered = async (id: number, name: string, passport_no: string) => {
-    const result = await Swal.fire({
-        title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info',
-        showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল'
-    });
-    
-    if(result.isConfirmed){
-        await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
-        const queue = JSON.parse(localStorage.getItem('ikama_queue') || '[]');
-        queue.push({ id, name, passport_no, time: Date.now() });
-        localStorage.setItem('ikama_queue', JSON.stringify(queue));
-
-        toast.success("ডেলিভারি সম্পন্ন!");
-        setPassports(prev => prev.map(p => p.id === id ? { ...p, status: 'Delivered' } : p));
-    }
-  };
 
   const handleUpdateOptimistic = (id: number, field: string, value: string) => {
       setPassports(prev => prev.map(p => {
@@ -230,20 +113,118 @@ export function useWorkflowPageLogic() {
       }));
   };
 
+  const handleQuickStatusUpdate = async (id: number, val: string) => {
+      setPassports(prev => prev.map(p => p.id === id ? { ...p, ksa_status: val } : p));
+      const updateData: any = { ksa_status: val };
+      if (val === 'In Room') updateData.in_room_date = new Date().toISOString();
+
+      const { error } = await supabase.from('passport_list').update(updateData).eq('id', id);
+      if (error) {
+          toast.error("Failed to update status!");
+          fetchWorkflows(); 
+      } else {
+          if (val === 'Kafela Done' || val === 'Settlement') toast.success(`${val} সিলেক্ট করায় লিস্ট থেকে হাইড হয়ে গেছে!`);
+          else toast.success("Status Updated!");
+      }
+  };
+
+  // 🚀 Setup and Open Cost Modal
+  const handleOpenCostModal = async (item: any) => {
+      toast.loading("Fetching cost data...", { id: 'costLoad' });
+      const { data } = await supabase.from('passport_costs').select('*').eq('passport_id', item.id).maybeSingle();
+      toast.dismiss('costLoad');
+      
+      setCostingData(data || {});
+      setJobCost(data?.job_arrangement_cost || "");
+      setOtherCost(data?.other_costs || "");
+      setCostModalConfig({ isOpen: true, item });
+  };
+
+  // 🚀 Save Costs & Send Auto Message to Assigned Person
+  const handleSaveCosting = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setSavingCost(true);
+      const item = costModalConfig.item;
+
+      try {
+          const newJobCost = parseFloat(jobCost.toString()) || 0;
+          const newOtherCost = parseFloat(otherCost.toString()) || 0;
+          const workCostTotal = newJobCost + newOtherCost; 
+
+          const paidAmount = (item.amount || 0) - (item.due || 0);
+          const totalCost = (costingData.medical_cost || 0) + (costingData.takamol_cost || 0) + (costingData.mofa_police_bmet_cost || 0) + (costingData.work_visa_cost || 0) + (costingData.visa_processing_cost || 0) + (costingData.ticket_cost || 0) + newJobCost + (costingData.staff_commission || 0) + (costingData.kafeel_refund || 0) + newOtherCost;
+          const grossProfit = paidAmount - totalCost;
+
+          const costPayload = { 
+              passport_id: item.id, ...costingData, job_arrangement_cost: newJobCost, other_costs: newOtherCost, total_cost: totalCost, gross_profit: grossProfit, updated_by: currentUser?.name || "Admin", country: selectedCountry 
+          };
+          delete costPayload.id; 
+
+          if (costingData.id) await supabase.from('passport_costs').update(costPayload).eq('id', costingData.id);
+          else await supabase.from('passport_costs').insert([costPayload]);
+          
+          toast.success("Cost Saved Successfully!");
+
+          // 🚀 Auto Message to Assigned Manager
+          if (workCostTotal > 0 && item.ksa_status_note) {
+              const mngPhone = MANAGER_PHONES[item.ksa_status_note];
+              if (mngPhone) {
+                  const msg = `💰 *পেমেন্ট আপডেট (ওয়ার্ক কস্ট)*\n\n👤 যাত্রীর নাম: *${item.name}*\n🛂 পাসপোর্ট নং: *${item.passport_no}*\n💵 পেমেন্ট: *${workCostTotal.toLocaleString()} ৳*\n\n📌 এই যাত্রীর কাজ ও অন্যান্য খরচ বাবদ উক্ত টাকা পেমেন্ট করা হয়েছে। দয়া করে উনাকে ভালোভাবে এবং একটি ভালো কোম্পানিতে কাজে দেওয়ার জন্য বিশেষভাবে অনুরোধ করা হলো।\n\nধন্যবাদ!`;
+                  
+                  const formData = new URLSearchParams();
+                  formData.append('token', 'j4wmrhbthtv5m0w5');
+                  formData.append('to', mngPhone);
+                  formData.append('body', msg);
+                  fetch('https://api.ultramsg.com/instance165313/messages/chat', { method: 'POST', body: formData }).catch(()=>{});
+              }
+          }
+
+          setCostModalConfig({ isOpen: false, item: null });
+      } catch (err) { toast.error("Error saving costs."); }
+      setSavingCost(false);
+  };
+
+  const handleDelivered = async (id: number, name: string) => {
+    const result = await Swal.fire({ title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info', showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল' });
+    if(result.isConfirmed){
+        await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
+        toast.success("ডেলিভারি সম্পন্ন!");
+        setPassports(prev => prev.map(p => p.id === id ? { ...p, status: 'Delivered' } : p));
+    }
+  };
+
+  const handleDownloadPNG = async () => {
+    if (!reportRef.current) return;
+    setIsDownloading(true);
+    const toastId = toast.loading("Generating High Quality PNG...");
+    try {
+        const htmlToImage = await import('html-to-image');
+        const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+        const link = document.createElement("a");
+        link.href = dataUrl; link.download = `Workflow_Report_${selectedCountry}_${Date.now()}.png`; link.click();
+        toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
+    } catch (error) { toast.error("ডাউনলোড ফেইল হয়েছে!", { id: toastId }); } 
+    finally { setIsDownloading(false); }
+  };
+
   const displayPassports = useMemo(() => {
       let filtered = passports;
-      
+      const now = Date.now();
+
       if (deferredSearchTerm) {
           const lowerSearch = deferredSearchTerm.toLowerCase();
           filtered = filtered.filter(p => p.name.toLowerCase().includes(lowerSearch) || p.passport_no.toLowerCase().includes(lowerSearch));
       }
 
-      if (assignedFilter !== 'ALL') {
-          filtered = filtered.filter(item => item.ksa_status_note === assignedFilter);
+      if (assignedFilter !== 'ALL') filtered = filtered.filter(item => item.ksa_status_note === assignedFilter);
+
+      if (ksaStatusFilter !== 'ALL_STATUS') {
+          filtered = filtered.filter(item => (item.ksa_status || 'In Room') === ksaStatusFilter);
+      } else {
+          filtered = filtered.filter(item => item.ksa_status !== 'Kafela Done' && item.ksa_status !== 'Settlement');
       }
 
       if (issuedFilter !== 'ALL_PASSPORT') {
-          const now = Date.now();
           filtered = filtered.filter(item => {
               const isVisaDone = item.visa_status === 'DONE';
               if (issuedFilter === 'ALL_VISAS') return isVisaDone && item.status !== 'Delivered';
@@ -261,11 +242,17 @@ export function useWorkflowPageLogic() {
       }
 
       return filtered;
-  }, [passports, issuedFilter, assignedFilter, deferredSearchTerm]);
+  }, [passports, issuedFilter, assignedFilter, ksaStatusFilter, deferredSearchTerm]);
+
+  useEffect(() => {
+      if (issuedFilter !== "ALL_PASSPORT" || assignedFilter !== "ALL" || ksaStatusFilter !== "ALL_STATUS" || deferredSearchTerm) {
+          setTotalCount(displayPassports.length);
+      }
+  }, [displayPassports, issuedFilter, assignedFilter, ksaStatusFilter, deferredSearchTerm]);
 
   return {
-    states: { currentUser, loading, searchTerm, deferredSearchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, page, totalCount, canEdit, modalConfig, waModalConfig, waTemplate, displayPassports, selectedCountry },
-    setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setPage, setModalConfig, setWaModalConfig, setWaTemplate },
-    handlers: { executeWaMessage, handleDelivered, handleUpdateOptimistic }
+    states: { currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost },
+    setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost },
+    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting }
   };
 }
