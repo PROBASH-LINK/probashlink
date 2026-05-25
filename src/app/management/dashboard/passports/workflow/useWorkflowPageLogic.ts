@@ -61,9 +61,10 @@ export function useWorkflowPageLogic() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
+    // 🚀 Update: Added in_work_date in the select query
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date', { count: 'estimated' })
+      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
@@ -115,8 +116,15 @@ export function useWorkflowPageLogic() {
 
   const handleQuickStatusUpdate = async (id: number, val: string) => {
       setPassports(prev => prev.map(p => p.id === id ? { ...p, ksa_status: val } : p));
+      
       const updateData: any = { ksa_status: val };
-      if (val === 'In Room') updateData.in_room_date = new Date().toISOString();
+      
+      // 🚀 Update: Tracking both In Room and In Work date correctly
+      if (val === 'In Room') {
+          updateData.in_room_date = new Date().toISOString();
+      } else if (val === 'In Work') {
+          updateData.in_work_date = new Date().toISOString();
+      }
 
       const { error } = await supabase.from('passport_list').update(updateData).eq('id', id);
       if (error) {

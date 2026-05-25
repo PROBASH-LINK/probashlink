@@ -38,7 +38,7 @@ export async function GET(request: Request) {
             .gte('updated_at', sevenDaysAgoISO);
 
         // Cost এর সাথে Staff মেলানোর জন্য Passport Map তৈরি
-        const costPassportIds = recentCosts?.map(c => c.passport_id) ||[];
+        const costPassportIds = recentCosts?.map(c => c.passport_id) || [];
         let passportStaffMap: Record<number, string> = {};
         if (costPassportIds.length > 0) {
             const { data: cpData } = await supabase.from('passport_list').select('id, staff').in('id', costPassportIds);
@@ -87,7 +87,7 @@ export async function GET(request: Request) {
         // ==========================================
         // 📲 5. Build and Send WhatsApp Messages (Drip Feed)
         // ==========================================
-        const messagesToSend: any[] =[];
+        const messagesToSend: any[] = [];
 
         Object.keys(staffMetrics).forEach(staffName => {
             const metrics = staffMetrics[staffName];
@@ -98,7 +98,7 @@ export async function GET(request: Request) {
                 if (metrics.passports === 0) {
                     motivationMsg = `"এই সপ্তাহে আপনার কোনো পাসপোর্ট এন্ট্রি হয়নি! দয়া করে কাজে আরও মনোযোগ দিন। আগামী সপ্তাহে যেন একটি ভালো টার্গেট অ্যাচিভ করতে পারেন, সেই লক্ষ্যে এখন থেকেই কাজ শুরু করুন। আমরা আপনার পাশে আছি!"`;
                 } else {
-                    motivationMsg = `"অসাধারণ কাজ করেছেন! তবে সাফল্য এখানেই থেমে থাকলে চলবে না। আপনি আরও মনোযোগ দিয়ে কাজ করুন। আগামী সপ্তাহে যেন এই সপ্তাহের চেয়েও বেশি পাসপোর্ট এন্ট্রি করতে পারেন, সেই টার্গেট নিয়ে বেশি বেশি কাজ করুন। বেস্ট অফ লাক!"`;
+                    motivationMsg = `"অসাধারণ কাজ করেছেন! তবে সাফল্য এখানেই থেমে থাকলে চলবেলগ্ন না। আপনি আরও মনোযোগ দিয়ে কাজ করুন। আগামী সপ্তাহে যেন এই সপ্তাহের চেয়েও বেশি পাসপোর্ট এন্ট্রি করতে পারেন, সেই টার্গেট নিয়ে বেশি বেশি কাজ করুন। বেস্ট অফ লাক!"`;
                 }
 
                 const msg = `🌟 *সাপ্তাহিক পারফরম্যান্স রিপোর্ট* 🌟\n\n👤 *স্টাফ:* ${staffName}\n📅 *সময়কাল:* গত ৭ দিন\n\n📊 *আপনার এই সপ্তাহের কাজের হিসাব:*\n🛂 *নতুন পাসপোর্ট এন্ট্রি:* ${metrics.passports} টি\n🏥 *মোট মেডিকেল:* ${metrics.medicals} টি\n✈️ *মোট ফ্লাইট/ভিসা ইস্যু:* ${metrics.flights} টি\n💰 *মোট কমিশন ইনকাম:* ${metrics.commission.toLocaleString()} ৳\n\n💡 *ম্যানেজমেন্ট মেসেজ:*\n${motivationMsg}\n\n🏢 *AL ISLAH INT. RL-1628*`;
@@ -107,28 +107,35 @@ export async function GET(request: Request) {
             }
         });
 
+        // 🚀 আপনার দেওয়া নতুন UltraMsg API
         const instanceId = 'instance165608';
         const token = 'u5vg1nipbiuzwz34'; 
         
         if (instanceId && token && messagesToSend.length > 0) {
             // 🎯 WhatsApp ব্লক ঠেকাতে প্রতি মেসেজে ৪০০ মিলি-সেকেন্ড গ্যাপ
-            messagesToSend.forEach((msgData, idx) => {
-                setTimeout(() => {
-                    const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
-                    const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-                    
-                    const params = new URLSearchParams();
-                    params.append('token', token);
-                    params.append('to', formattedPhone);
-                    params.append('body', msgData.message);
+            // Next.js (Serverless) এ setTimeout কাজ না-ও করতে পারে, তাই for...of এবং await ব্যবহার করা হয়েছে
+            for (const msgData of messagesToSend) {
+                const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
+                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
+                
+                const params = new URLSearchParams();
+                params.append('token', token);
+                params.append('to', formattedPhone);
+                params.append('body', msgData.message);
 
-                    fetch(apiUrl, {
+                try {
+                    await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                         body: params.toString()
-                    }).catch(err => console.error("Cron WA Error:", err));
-                }, idx * 400); // 400ms delay per message
-            });
+                    });
+                } catch (err) {
+                    console.error("Cron WA Error:", err);
+                }
+
+                // 400ms delay per message
+                await new Promise(resolve => setTimeout(resolve, 400));
+            }
         }
 
         return NextResponse.json({ 

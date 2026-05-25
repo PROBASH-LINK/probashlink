@@ -3,9 +3,15 @@ import { supabase } from '@/lib/supabase';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 
-// 5 PM Cron API
-export async function GET() {
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
     try {
+        const authHeader = request.headers.get('authorization');
+        if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+            return new NextResponse('Unauthorized', { status: 401 });
+        }
+
         const yesterday = new Date();
         yesterday.setHours(yesterday.getHours() - 24);
 
@@ -35,6 +41,7 @@ export async function GET() {
 
             let cleanPhone = staffData.phone.replace(/\D/g, '');
             if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
+            const targetPhone = "+" + cleanPhone;
 
             const doc = new jsPDF('p', 'mm', 'a4');
             doc.setFontSize(14);
@@ -43,11 +50,7 @@ export async function GET() {
             doc.text(`Generated: ${new Date().toLocaleString()}`, 105, 22, { align: "center" });
 
             const tableRows = staffLeads.map((lead: any, index: number) => [
-                index + 1,
-                lead.name,
-                lead.mobile,
-                lead.country || "N/A",
-                "" 
+                index + 1, lead.name, lead.mobile, lead.country || "N/A", "" 
             ]);
 
             (doc as any).autoTable({
@@ -59,26 +62,37 @@ export async function GET() {
                 columnStyles: { 4: { cellWidth: 70 } } 
             });
 
-            const pdfBase64 = doc.output('datauristring');
+            // 🚀 Base64 হিসেবে জেনারেট করা
+            const pdfBase64 = doc.output('datauristring'); 
             const messageBody = `বিগত ২৪ ঘণ্টার নতুন লিডগুলো দেওয়া হলো। PDF প্রিন্ট করে পুনরায় কথা বলে কমেন্ট বক্সে আপডেট লিখে জেনারেল ম্যানেজার এর সিংনেচার নিবেন।`;
 
-            const params = new URLSearchParams();
-            params.append('token', 'u5vg1nipbiuzwz34');
-            params.append('to', "+" + cleanPhone);
-            params.append('document', pdfBase64);
-            params.append('filename', `5PM_New_Leads_${staffUsername}.pdf`);
-            params.append('caption', messageBody);
+            // 🚀 URLSearchParams এর বদলে JSON ব্যবহার করা হলো
+            const payload = {
+                token: 'u5vg1nipbiuzwz34',
+                to: targetPhone,
+                document: pdfBase64,
+                filename: `5PM_New_Leads_${staffUsername}.pdf`,
+                caption: messageBody
+            };
 
-            await fetch(`https://api.ultramsg.com/instance165608/messages/document`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: params.toString()
-            });
-            sentCount++;
+            try {
+                const res = await fetch(`https://api.ultramsg.com/instance165608/messages/document`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }, // JSON হেডার
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                console.log(`5PM API Response for ${staffUsername}:`, data); // Vercel এ লগ চেক করার জন্য
+                sentCount++;
+            } catch (err) {
+                console.error(`Failed to send 5PM report to ${staffUsername}:`, err);
+            }
         }
 
-        return NextResponse.json({ success: true, message: `Sent 5 PM reports to ${sentCount} staffs.` });
+        return NextResponse.json({ success: true, message: `Sent 5 PM PDF reports to ${sentCount} staffs.` });
     } catch (error) {
+        console.error("5 PM Cron Error:", error);
         return NextResponse.json({ success: false, error: "Internal Error" }, { status: 500 });
     }
 }

@@ -1,7 +1,6 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowReport.tsx
 import React from 'react';
 
-export default function WorkflowReport({ displayPassports, issuedFilter, selectedCountry, reportRef }: any) {
+export default function WorkflowReport({ displayPassports, issuedFilter, assignedFilter, selectedCountry, reportRef }: any) {
   return (
     <div className="absolute left-[-9999px] top-0 pointer-events-none">
         <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
@@ -26,15 +25,20 @@ export default function WorkflowReport({ displayPassports, issuedFilter, selecte
                                 <th className="border border-gray-400 p-4 font-black text-emerald-600">Paid Amount</th>
                                 {issuedFilter === 'EXPIRE' && <th className="border border-gray-400 p-4 font-black text-red-700">Days Left</th>}
                             </>
+                        ) : issuedFilter === 'ALL_VISAS' ? (
+                            <>
+                                <th className="border border-gray-400 p-4 font-black">Staff Name</th>
+                                <th className="border border-gray-400 p-4 font-black text-purple-700">Manpower</th>
+                                <th className="border border-gray-400 p-4 font-black text-orange-700">Passed Days</th>
+                            </>
                         ) : (
                             <>
                                 <th className="border border-gray-400 p-4 font-black">Staff Name</th>
                                 <th className="border border-gray-400 p-4 font-black">Assigned To</th>
                                 <th className="border border-gray-400 p-4 font-black">Status</th>
+                                <th className="border border-gray-400 p-4 font-black">STAY IN</th>
                             </>
                         )}
-                        {/* 🚀 Changed 'Visa Status' to 'STAY IN' */}
-                        <th className="border border-gray-400 p-4 font-black">STAY IN</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -81,18 +85,25 @@ export default function WorkflowReport({ displayPassports, issuedFilter, selecte
                                     <td className="border border-gray-300 p-4 font-black text-emerald-600">{paidAmount.toLocaleString()} ৳</td>
                                     {issuedFilter === 'EXPIRE' && <td className="border border-gray-300 p-4 font-black text-red-600">{daysLeft > 0 ? `${daysLeft} days` : 'Expired'}</td>}
                                 </>
+                            ) : issuedFilter === 'ALL_VISAS' ? (
+                                <>
+                                    <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
+                                    <td className="border border-gray-300 p-4 font-black text-purple-700">{item.bmet_status === 'COMPLETE' ? 'COMPLETE' : 'PENDING'}</td>
+                                    <td className="border border-gray-300 p-4 font-black text-orange-600">{daysPassed} Days</td>
+                                </>
                             ) : (
                                 <>
                                     <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
                                     <td className="border border-gray-300 p-4 font-black text-indigo-800">{item.ksa_status_note || "-"}</td>
-                                    <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.ksa_status || "In Room"}</td>
+                                    {/* 🚀 Dynamic Status matching your rule */}
+                                    <td className="border border-gray-300 p-4 font-bold text-blue-700">
+                                        {assignedFilter !== 'ALL' ? stayInText : (item.ksa_status || "In Room")}
+                                    </td>
+                                    <td className="border border-gray-300 p-4 font-black text-blue-700">
+                                        {stayInText}
+                                    </td>
                                 </>
                             )}
-                            
-                            {/* 🚀 Render Dynamic STAY IN Text */}
-                            <td className="border border-gray-300 p-4 font-black text-blue-700">
-                                {stayInText}
-                            </td>
                         </tr>
                     )})}
                 </tbody>

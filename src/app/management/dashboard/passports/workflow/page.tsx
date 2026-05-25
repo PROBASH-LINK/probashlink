@@ -305,8 +305,7 @@ export default function PassportWorkflowPage() {
           </div>
       )}
 
-      {/* 🚀 Render PNG Template */}
-      <WorkflowReport displayPassports={displayPassports} issuedFilter={issuedFilter} selectedCountry={selectedCountry} reportRef={reportRef} />
+      <WorkflowReport displayPassports={displayPassports} issuedFilter={issuedFilter} assignedFilter={assignedFilter} selectedCountry={selectedCountry} reportRef={reportRef} />
     </div>
   );
 }
