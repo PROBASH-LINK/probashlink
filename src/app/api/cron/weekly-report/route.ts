@@ -85,7 +85,24 @@ export async function GET(request: Request) {
         });
 
         // ==========================================
-        // 📲 5. Build and Send WhatsApp Messages (Drip Feed)
+        // 🏆 5. Generate Top 3 Leaderboard
+        // ==========================================
+        // স্টাফদের পাসপোর্ট এন্ট্রির ভিত্তিতে বড় থেকে ছোট সাজানো হচ্ছে
+        const sortedStaffs = Object.keys(staffMetrics)
+            .map(name => ({ name, ...staffMetrics[name] }))
+            .filter(staff => staff.passports > 0) // যাদের অন্তত ১টা এন্ট্রি আছে তাদেরকেই লিস্টে রাখবো
+            .sort((a, b) => b.passports - a.passports); // Descending order
+
+        let leaderboardMsg = "";
+        if (sortedStaffs.length > 0) {
+            leaderboardMsg += `\n\n🏆 *এই সপ্তাহের সেরা পারফর্মার (Top 3):*\n`;
+            if (sortedStaffs[0]) leaderboardMsg += `🥇 ১ম স্থান: ${sortedStaffs[0].name} - ${sortedStaffs[0].passports} টি পাসপোর্ট\n`;
+            if (sortedStaffs[1]) leaderboardMsg += `🥈 ২য় স্থান: ${sortedStaffs[1].name} - ${sortedStaffs[1].passports} টি পাসপোর্ট\n`;
+            if (sortedStaffs[2]) leaderboardMsg += `🥉 ৩য় স্থান: ${sortedStaffs[2].name} - ${sortedStaffs[2].passports} টি পাসপোর্ট\n`;
+        }
+
+        // ==========================================
+        // 📲 6. Build and Send WhatsApp Messages (Drip Feed)
         // ==========================================
         const messagesToSend: any[] = [];
 
@@ -98,22 +115,21 @@ export async function GET(request: Request) {
                 if (metrics.passports === 0) {
                     motivationMsg = `"এই সপ্তাহে আপনার কোনো পাসপোর্ট এন্ট্রি হয়নি! দয়া করে কাজে আরও মনোযোগ দিন। আগামী সপ্তাহে যেন একটি ভালো টার্গেট অ্যাচিভ করতে পারেন, সেই লক্ষ্যে এখন থেকেই কাজ শুরু করুন। আমরা আপনার পাশে আছি!"`;
                 } else {
-                    motivationMsg = `"অসাধারণ কাজ করেছেন! তবে সাফল্য এখানেই থেমে থাকলে চলবেলগ্ন না। আপনি আরও মনোযোগ দিয়ে কাজ করুন। আগামী সপ্তাহে যেন এই সপ্তাহের চেয়েও বেশি পাসপোর্ট এন্ট্রি করতে পারেন, সেই টার্গেট নিয়ে বেশি বেশি কাজ করুন। বেস্ট অফ লাক!"`;
+                    motivationMsg = `"অসাধারণ কাজ করেছেন! তবে সাফল্য এখানেই থেমে থাকলে চলবে না। আপনি আরও মনোযোগ দিয়ে কাজ করুন। আগামী সপ্তাহে যেন এই সপ্তাহের চেয়েও বেশি পাসপোর্ট এন্ট্রি করতে পারেন, সেই টার্গেট নিয়ে বেশি বেশি কাজ করুন। বেস্ট অফ লাক!"`;
                 }
 
-                const msg = `🌟 *সাপ্তাহিক পারফরম্যান্স রিপোর্ট* 🌟\n\n👤 *স্টাফ:* ${staffName}\n📅 *সময়কাল:* গত ৭ দিন\n\n📊 *আপনার এই সপ্তাহের কাজের হিসাব:*\n🛂 *নতুন পাসপোর্ট এন্ট্রি:* ${metrics.passports} টি\n🏥 *মোট মেডিকেল:* ${metrics.medicals} টি\n✈️ *মোট ফ্লাইট/ভিসা ইস্যু:* ${metrics.flights} টি\n💰 *মোট কমিশন ইনকাম:* ${metrics.commission.toLocaleString()} ৳\n\n💡 *ম্যানেজমেন্ট মেসেজ:*\n${motivationMsg}\n\n🏢 *AL ISLAH INT. RL-1628*`;
+                const msg = `🌟 *সাপ্তাহিক পারফরম্যান্স রিপোর্ট* 🌟\n\n👤 *স্টাফ:* ${staffName}\n📅 *সময়কাল:* গত ৭ দিন\n\n📊 *আপনার এই সপ্তাহের কাজের হিসাব:*\n🛂 *নতুন পাসপোর্ট এন্ট্রি:* ${metrics.passports} টি\n🏥 *মোট মেডিকেল:* ${metrics.medicals} টি\n✈️ *মোট ফ্লাইট/ভিসা ইস্যু:* ${metrics.flights} টি\n💰 *মোট কমিশন ইনকাম:* ${metrics.commission.toLocaleString()} ৳${leaderboardMsg}\n\n💡 *ম্যানেজমেন্ট মেসেজ:*\n${motivationMsg}\n\n🏢 *AL ISLAH INT. RL-1628*`;
                 
                 messagesToSend.push({ phone: metrics.phone, message: msg });
             }
         });
 
-        // 🚀 আপনার দেওয়া নতুন UltraMsg API
-        const instanceId = 'instance165608';
-        const token = 'u5vg1nipbiuzwz34'; 
+        // 🚀 স্ক্রিনশটের ছবিতে দেওয়া UltraMsg API Credentials
+        const instanceId = 'instance165313';
+        const token = 'j4wmrhbthtv5m0w5'; 
         
         if (instanceId && token && messagesToSend.length > 0) {
             // 🎯 WhatsApp ব্লক ঠেকাতে প্রতি মেসেজে ৪০০ মিলি-সেকেন্ড গ্যাপ
-            // Next.js (Serverless) এ setTimeout কাজ না-ও করতে পারে, তাই for...of এবং await ব্যবহার করা হয়েছে
             for (const msgData of messagesToSend) {
                 const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
                 const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
@@ -140,7 +156,7 @@ export async function GET(request: Request) {
 
         return NextResponse.json({ 
             success: true, 
-            message: `Weekly reports dispatched successfully to ${messagesToSend.length} staffs.` 
+            message: `Weekly reports with Leaderboard dispatched successfully to ${messagesToSend.length} staffs.` 
         });
 
     } catch (error: any) {

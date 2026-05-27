@@ -100,31 +100,12 @@ export async function GET() {
             }
 
             // -----------------------------------------------------
-            // 2. DAILY 10 AM ALERTS (Payment, Expiry & In Room)
+            // 2. DAILY ALERTS (In Room)
             // -----------------------------------------------------
-            // Check if 10 AM logic already ran today
+            // Check if alert logic already ran today
             const { data: cronLog } = await supabase.from('cron_logs').select('*').eq('log_date', today).maybeSingle();
             
             if (!cronLog) {
-                // A. Payment Due and Expiry Warning (🚀 Goes to Main Staff)
-                if (p.visa_status === 'DONE' && p.status !== 'Delivered' && p.visa_issued_date) {
-                    const paidAmount = (p.amount || 0) - (p.due || 0);
-                    const daysPassed = Math.floor(Math.abs(Date.now() - new Date(p.visa_issued_date).getTime()) / (1000 * 60 * 60 * 24));
-                    
-                    let staffPhone = staffPhoneMap[p.staff];
-                    if (staffPhone) {
-                        if (staffPhone.startsWith("01")) staffPhone = "+88" + staffPhone;
-
-                        if (daysPassed >= 75) {
-                            const msg = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${p.staff}, আপনার ক্যান্ডিডেট *${p.name}* (PP: ${p.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${daysPassed} দিন* পার হয়ে গেছে।\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।`;
-                            await sendUltraMsgText(staffPhone, msg);
-                        } else if (daysPassed >= 3 && paidAmount < 50000) {
-                            const msg = `⚠️ জরুরী নোটিশ:\nHello ${p.staff}, আপনার ক্যান্ডিডেট ${p.name} (PP: ${p.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${daysPassed} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${paidAmount} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন।`;
-                            await sendUltraMsgText(staffPhone, msg);
-                        }
-                    }
-                }
-
                 // B. In Room Reminder (> 3 Days) (🚀 Goes to Assigned Manager)
                 if (p.ksa_status === 'In Room' && p.ksa_status_note && p.in_room_date) {
                     const daysInRoom = Math.floor((Date.now() - new Date(p.in_room_date).getTime()) / (1000 * 60 * 60 * 24));

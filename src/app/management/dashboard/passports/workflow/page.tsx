@@ -3,7 +3,8 @@
 
 import dynamic from "next/dynamic";
 import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle, Download, Wallet, X } from "lucide-react";
-import { Toaster } from "react-hot-toast";
+import toast, { Toaster } from "react-hot-toast"; // 🚀 Added toast
+import { supabase } from "@/lib/supabase"; // 🚀 Added supabase for quick inline update
 import { useWorkflowPageLogic } from "./useWorkflowPageLogic";
 import WorkflowReport from "./WorkflowReport";
 
@@ -146,11 +147,36 @@ export default function PassportWorkflowPage() {
                             <div className="flex justify-between items-end mt-1">
                                 <div>
                                     <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
+                                    
+                                    {/* 🚀 Updated Assign Field (Now Editable with Dropdown) */}
                                     <p className="text-[10px] font-bold text-gray-500 uppercase mt-1 border-t border-gray-100 pt-1 flex items-center flex-wrap gap-x-2 gap-y-1">
                                         <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
-                                        {item.ksa_status_note && <span className="border-l border-gray-300 pl-2">Assign: <span className="text-indigo-600">{item.ksa_status_note}</span></span>}
+                                        <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
+                                            Assign: 
+                                            <select 
+                                                value={item.ksa_status_note || ""}
+                                                onChange={async (e) => {
+                                                    const val = e.target.value;
+                                                    handleUpdateOptimistic({ ...item, ksa_status_note: val });
+                                                    const { error } = await supabase.from('passport_list').update({ ksa_status_note: val }).eq('id', item.id);
+                                                    if (error) {
+                                                        toast.error("Failed to assign!");
+                                                    } else {
+                                                        toast.success("Assigned successfully!", { position: 'bottom-right', duration: 1500 });
+                                                    }
+                                                }}
+                                                className="text-indigo-600 bg-transparent outline-none cursor-pointer font-bold focus:ring-1 focus:ring-indigo-300 rounded px-1"
+                                            >
+                                                <option value="">+ Assign</option>
+                                                <option value="SUBHAN">SUBHAN</option>
+                                                <option value="SANY">SANY</option>
+                                                <option value="SAWON">SAWON</option>
+                                                <option value="MEHEDI">MEHEDI</option>
+                                            </select>
+                                        </span>
                                     </p>
                                     
+                                    {/* Status only visible when Assigned */}
                                     {item.ksa_status_note && (
                                         <div className="mt-2 flex items-center gap-1.5">
                                             <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status:</span>

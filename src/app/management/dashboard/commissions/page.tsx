@@ -58,7 +58,6 @@ export default function StaffCommissionPage() {
         .order('id', {ascending: false});
         
     if (user.role !== 'Admin') {
-        // 🚀 Robust query match for user staff
         commQuery = commQuery.ilike('staff_name', `%${(user.name || '').trim()}%`);
     }
     const { data: commData } = await commQuery;
@@ -69,7 +68,6 @@ export default function StaffCommissionPage() {
         .eq('country', selectedCountry) 
         .order('date', {ascending: false});
     if (user.role !== 'Admin') {
-        // 🚀 Robust query match for user staff
         trxQuery = trxQuery.ilike('staff_name', `%${(user.name || '').trim()}%`);
     }
     const { data: trxData } = await trxQuery;
@@ -89,7 +87,6 @@ export default function StaffCommissionPage() {
 
         if (allStaff && allComms && allTrxs) {
             const summary = allStaff.map(s => {
-                // 🚀 Clean staff name for accurate array matching
                 const cleanName = (s.name || '').trim().toLowerCase();
                 
                 const myComms = allComms.filter((c:any) => (c.staff_name || '').trim().toLowerCase() === cleanName);
@@ -100,6 +97,7 @@ export default function StaffCommissionPage() {
                 const rawAdvances = myTrxs.filter((t:any) => (t.type || '').trim().toUpperCase() === 'ADVANCE').reduce((sum:number, t:any) => sum + parseFloat(t.amount || 0), 0);
                 const adjustments = myTrxs.filter((t:any) => (t.type || '').trim().toUpperCase() === 'ADJUSTMENT').reduce((sum:number, t:any) => sum + parseFloat(t.amount || 0), 0);
                 
+                // 🚀 ডাটাবেজ থেকে রিয়েল-টাইম অ্যাডভান্স ক্যালকুলেশন
                 const advances = rawAdvances - adjustments;
 
                 return { name: s.name, locked, advances };
@@ -142,13 +140,29 @@ export default function StaffCommissionPage() {
   const handleTransaction = async () => {
     if (!trxAmount || !targetStaff) return;
     
-    const totalAmount = parseFloat(trxAmount);
+    // 🚀 Math.round ব্যবহার করা হয়েছে যাতে দশমিকের কোনো সমস্যা না হয়
+    const totalAmount = Math.round(parseFloat(trxAmount));
+    
+    if (isNaN(totalAmount) || totalAmount <= 0) {
+        toast.error("Please enter a valid amount.");
+        return;
+    }
     
     // বর্তমান স্টাফের কত অ্যাডভান্স ডিউ আছে তা বের করা
     const staffSummaryData = staffSummary.find(s => s.name === targetStaff);
     let advanceDue = staffSummaryData ? staffSummaryData.advances : 0;
 
+    // 🚀 অ্যাডজাস্টমেন্ট ভ্যালিডেশন
+    if (trxType === 'ADJUSTMENT' && totalAmount > advanceDue) {
+        toast.error(`Adjustment failed! You cannot adjust more than the current Advance Due (${advanceDue.toLocaleString()} ৳).`);
+        return;
+    }
+
     try {
+        let adjustAmount = 0;
+        let cashAmount = 0;
+        let newAdvanceDue = advanceDue;
+
         if (trxType === 'COMMISSION') {
             if (selectedCommIds.length === 0) {
                 toast.error("Please select at least one passport.");
@@ -162,76 +176,83 @@ export default function StaffCommissionPage() {
             
             let baseNote = trxNote ? ` - ${trxNote}` : "";
             
-            let adjustAmount = 0;
-            let cashAmount = 0;
+            // 🚀 ডাটাবেজে একসাথে সেভ করার জন্য Array তৈরি করা
+            const trxInserts = [];
 
             if (advanceDue > 0) {
                 adjustAmount = Math.min(advanceDue, totalAmount);
                 cashAmount = totalAmount - adjustAmount;
+                newAdvanceDue = advanceDue - adjustAmount;
 
                 if (adjustAmount > 0) {
-                    await supabase.from('staff_transactions').insert([{
+                    trxInserts.push({
                         staff_name: targetStaff,
                         type: 'ADJUSTMENT',
                         amount: adjustAmount,
                         note: `Auto-adjusted from Commission for ${selectedCommIds.length} Files: ${details}${baseNote}`.trim(),
                         country: selectedCountry
-                    }]);
+                    });
                 }
 
                 if (cashAmount > 0) {
-                    await supabase.from('staff_transactions').insert([{
+                    trxInserts.push({
                         staff_name: targetStaff,
                         type: 'COMMISSION',
                         amount: cashAmount,
                         note: `Cash Paid for remaining Commission of ${selectedCommIds.length} Files: ${details}${baseNote}`.trim(),
                         country: selectedCountry
-                    }]);
+                    });
                 }
             } else {
                 cashAmount = totalAmount;
-                await supabase.from('staff_transactions').insert([{
+                trxInserts.push({
                     staff_name: targetStaff,
                     type: 'COMMISSION',
                     amount: cashAmount,
                     note: `Commission Paid for ${selectedCommIds.length} Files: ${details}${baseNote}`.trim(),
                     country: selectedCountry
-                }]);
+                });
             }
             
-            await supabase.from('staff_commissions')
+            // 🚀 ১. একসাথে ডাটাবেজে ট্রানজেকশন সেভ করা (Batch Insert)
+            if (trxInserts.length > 0) {
+                const { error: trxError } = await supabase.from('staff_transactions').insert(trxInserts);
+                if (trxError) throw new Error("Transaction DB Error: " + trxError.message);
+            }
+            
+            // 🚀 ২. কমিশন স্ট্যাটাস পেইড করা
+            const { error: commError } = await supabase.from('staff_commissions')
                 .update({ is_paid_to_staff: true })
                 .in('id', selectedCommIds);
+            
+            if (commError) throw new Error("Commission DB Error: " + commError.message);
                 
-            await logActivity('FINANCE', 'COMMISSION_PAYOUT', `Processed Commission of ${totalAmount}৳ for ${targetStaff} (Adjusted: ${adjustAmount}৳, Cash: ${cashAmount}৳)`);
+            await logActivity('FINANCE', 'COMMISSION_PAYOUT', `Processed Commission of ${totalAmount}৳ for ${targetStaff}`);
             
         } else {
             let finalNote = trxNote;
             if (trxType === 'ADJUSTMENT') {
                 finalNote = `Adjustment (Deducted from Advance): ${trxNote}`.trim();
+                newAdvanceDue = advanceDue - totalAmount;
+            } else if (trxType === 'ADVANCE') {
+                newAdvanceDue = advanceDue + totalAmount;
             }
             
-            await supabase.from('staff_transactions').insert([{
+            // 🚀 সরাসরি ডাটাবেজে ইনসার্ট (Error Check সহ)
+            const { error: trxError } = await supabase.from('staff_transactions').insert([{
                 staff_name: targetStaff,
                 type: trxType,
                 amount: totalAmount,
                 note: finalNote,
                 country: selectedCountry
             }]);
+            
+            if (trxError) throw new Error("Transaction DB Error: " + trxError.message);
 
             await logActivity('FINANCE', trxType, `Processed ${trxType} of ${totalAmount}৳ for ${targetStaff}`);
         }
         
-        let newAdvanceDue = advanceDue;
-        if (trxType === 'ADVANCE') {
-            newAdvanceDue += totalAmount;
-        } else if (trxType === 'ADJUSTMENT') {
-            newAdvanceDue -= totalAmount;
-        } else if (trxType === 'COMMISSION') {
-            let adjust = Math.min(advanceDue, totalAmount);
-            newAdvanceDue -= adjust;
-        }
-
+        // 🚀 ডাটাবেজে সফলভাবে সেভ হলে তবেই হোয়াটসঅ্যাপ মেসেজ যাবে
         const { data: staffData } = await supabase
             .from('staff_list') 
             .select('phone') 
@@ -244,18 +265,15 @@ export default function StaffCommissionPage() {
 
             let messageBody = "";
             if (trxType === 'COMMISSION') {
-                let adjAmt = Math.min(advanceDue, totalAmount);
-                let cshAmt = totalAmount - adjAmt;
+                messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\n👤 স্টাফ: *${targetStaff}*\n\nআপনার স্টাফ অ্যাকাউন্টে কমিশন পেমেন্ট আপডেট করা হয়েছে।\n\n💰 মোট বিল/কমিশন: *${totalAmount.toLocaleString()} ৳*\n`;
                 
-                messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে কমিশন পেমেন্ট আপডেট করা হয়েছে।\n\n💰 মোট কমিশন: ${totalAmount.toLocaleString()} ৳\n`;
+                if (adjustAmount > 0) messageBody += `📉 পূর্বের অ্যাডভান্স থেকে সমন্বয়: *${adjustAmount.toLocaleString()} ৳*\n`;
+                if (cashAmount > 0) messageBody += `💵 ক্যাশ প্রদান করা হয়েছে: *${cashAmount.toLocaleString()} ৳*\n`;
                 
-                if (adjAmt > 0) messageBody += `📉 পূর্বের অ্যাডভান্স থেকে সমন্বয়: ${adjAmt.toLocaleString()} ৳\n`;
-                if (cshAmt > 0) messageBody += `💵 ক্যাশ পেমেন্ট: ${cshAmt.toLocaleString()} ৳\n`;
-                
-                messageBody += `\n🚨 বর্তমান অ্যাডভান্স ডিউ: ${newAdvanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: কমিশন পেমেন্ট সম্পন্ন হয়েছে।\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+                messageBody += `\n🚨 বর্তমান অ্যাডভান্স ডিউ: *${newAdvanceDue.toLocaleString()} ৳*\n📝 বিস্তারিত: কমিশন পেমেন্ট সম্পন্ন হয়েছে।\n\n🏢 AL ISLAH INT. RL-1628`;
             } else {
-                let typeBangla = trxType === 'ADVANCE' ? "অ্যাডভান্স (Advance)" : "অ্যাডজাস্টমেন্ট (Adjustment)";
-                messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\nপ্রিয় ${targetStaff},\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: ${typeBangla}\n💵 টাকার পরিমাণ: ${totalAmount.toLocaleString()} ৳\n📉 বর্তমান অ্যাডভান্স ডিউ: ${newAdvanceDue.toLocaleString()} ৳\n📝 বিস্তারিত: ${trxNote || "N/A"}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+                let typeBangla = trxType === 'ADVANCE' ? "অ্যাডভান্স গ্রহণ (Advance)" : "অ্যাডজাস্টমেন্ট (Adjustment)";
+                messageBody = `💳 *অ্যাকাউন্ট আপডেট (${selectedCountry})*\n\n👤 স্টাফ: *${targetStaff}*\n\nআপনার স্টাফ অ্যাকাউন্টে একটি নতুন ট্রানজেকশন আপডেট করা হয়েছে।\n\n📌 ধরন: *${typeBangla}*\n💵 টাকার পরিমাণ: *${totalAmount.toLocaleString()} ৳*\n\n🚨 বর্তমান অ্যাডভান্স ডিউ: *${newAdvanceDue.toLocaleString()} ৳*\n📝 বিস্তারিত: ${trxNote || "N/A"}\n\n🏢 AL ISLAH INT. RL-1628`;
             }
 
             const params = new URLSearchParams();
@@ -272,11 +290,13 @@ export default function StaffCommissionPage() {
 
         setIsModalOpen(false);
         setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
-        fetchData(currentUser);
+        fetchData(currentUser); // 🚀 সফল হওয়ার পর লেটেস্ট ডাটা রিলোড করবে
         toast.success("Transaction Completed Successfully!");
-    } catch (error) {
-        toast.error("Failed to process transaction");
-        console.error(error);
+        
+    } catch (error: any) {
+        // 🚀 যদি ডাটাবেজে কোনো সমস্যা হয় তাহলে মেসেজ যাবে না এবং Error দেখাবে
+        toast.error(error.message || "Failed to process transaction");
+        console.error("System Error:", error);
     }
   };
 

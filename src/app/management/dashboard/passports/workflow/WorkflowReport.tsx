@@ -1,3 +1,5 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowReport.tsx
+
 import React from 'react';
 
 export default function WorkflowReport({ displayPassports, issuedFilter, assignedFilter, selectedCountry, reportRef }: any) {
@@ -50,19 +52,25 @@ export default function WorkflowReport({ displayPassports, issuedFilter, assigne
                         }
                         const daysLeft = 90 - daysPassed;
 
-                        // 🚀 Calculate STAY IN days based on status
+                        // 🚀 Calculate STAY IN days based on exact status
                         let stayInText = "-";
                         const nowMs = Date.now();
                         const ksaStatus = item.ksa_status || "In Room";
 
-                        if (ksaStatus === 'In Room' && item.in_room_date) {
-                            const roomDays = Math.floor(Math.abs(nowMs - new Date(item.in_room_date).getTime()) / (1000 * 60 * 60 * 24));
-                            stayInText = `${roomDays} Days (In Room)`;
-                        } else if (ksaStatus === 'In Work' && item.in_work_date) {
-                            const workDays = Math.floor(Math.abs(nowMs - new Date(item.in_work_date).getTime()) / (1000 * 60 * 60 * 24));
-                            stayInText = `${workDays} Days (In Work)`;
-                        } else {
-                            stayInText = ksaStatus;
+                        if (ksaStatus === 'In Room') {
+                            if (item.in_room_date) {
+                                const roomDays = Math.floor(Math.abs(nowMs - new Date(item.in_room_date).getTime()) / (1000 * 60 * 60 * 24));
+                                stayInText = `${roomDays} Days`;
+                            } else {
+                                stayInText = `0 Days`;
+                            }
+                        } else if (ksaStatus === 'In Work') {
+                            if (item.in_work_date) {
+                                const workDays = Math.floor(Math.abs(nowMs - new Date(item.in_work_date).getTime()) / (1000 * 60 * 60 * 24));
+                                stayInText = `${workDays} Days`;
+                            } else {
+                                stayInText = `0 Days`;
+                            }
                         }
 
                         return (
@@ -95,11 +103,12 @@ export default function WorkflowReport({ displayPassports, issuedFilter, assigne
                                 <>
                                     <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
                                     <td className="border border-gray-300 p-4 font-black text-indigo-800">{item.ksa_status_note || "-"}</td>
-                                    {/* 🚀 Dynamic Status matching your rule */}
-                                    <td className="border border-gray-300 p-4 font-bold text-blue-700">
-                                        {assignedFilter !== 'ALL' ? stayInText : (item.ksa_status || "In Room")}
+                                    
+                                    {/* 🚀 Dynamic Status and STAY IN Text */}
+                                    <td className="border border-gray-300 p-4 font-bold text-gray-800">
+                                        {ksaStatus}
                                     </td>
-                                    <td className="border border-gray-300 p-4 font-black text-blue-700">
+                                    <td className={`border border-gray-300 p-4 font-black ${ksaStatus === 'In Work' ? 'text-green-700' : 'text-blue-700'}`}>
                                         {stayInText}
                                     </td>
                                 </>
