@@ -3,8 +3,8 @@
 
 import dynamic from "next/dynamic";
 import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle, Download, Wallet, X } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast"; // 🚀 Added toast
-import { supabase } from "@/lib/supabase"; // 🚀 Added supabase for quick inline update
+import toast, { Toaster } from "react-hot-toast"; 
+import { supabase } from "@/lib/supabase"; 
 import { useWorkflowPageLogic } from "./useWorkflowPageLogic";
 import WorkflowReport from "./WorkflowReport";
 
@@ -148,8 +148,12 @@ export default function PassportWorkflowPage() {
                                 <div>
                                     <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
                                     
-                                    {/* 🚀 Updated Assign Field (Now Editable with Dropdown) */}
-                                    <p className="text-[10px] font-bold text-gray-500 uppercase mt-1 border-t border-gray-100 pt-1 flex items-center flex-wrap gap-x-2 gap-y-1">
+                                    {/* 🚀 Trade Added Here */}
+                                    <p className="text-[10px] font-black text-purple-700 uppercase tracking-widest mt-1 bg-purple-100/50 inline-block px-2 py-0.5 rounded border border-purple-200">
+                                        💼 {item.category || "N/A"}
+                                    </p>
+                                    
+                                    <p className="text-[10px] font-bold text-gray-500 uppercase mt-1.5 border-t border-gray-100 pt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1">
                                         <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
                                         <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
                                             Assign: 
@@ -176,7 +180,6 @@ export default function PassportWorkflowPage() {
                                         </span>
                                     </p>
                                     
-                                    {/* Status only visible when Assigned */}
                                     {item.ksa_status_note && (
                                         <div className="mt-2 flex items-center gap-1.5">
                                             <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status:</span>
@@ -226,7 +229,7 @@ export default function PassportWorkflowPage() {
                                 else if (showWarning) styles = { bg: "bg-orange-500", border: "border-orange-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
                             }
 
-                            // 🚀 Update: Fit Card Permission for Admin & Mjalam Only
+                            // 🚀 Fit Card Permission Logic
                             let hasPermission = false;
                             if (col.key === 'fit_card_status') {
                                 hasPermission = currentUser?.role === 'Admin' || currentUser?.username === 'Mjalam' || currentUser?.name === 'Mjalam';

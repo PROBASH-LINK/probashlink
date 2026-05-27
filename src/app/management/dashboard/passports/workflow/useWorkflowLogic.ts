@@ -87,42 +87,35 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const updateDB = async (status: string) => {
     setUploading(true);
     try {
-        // 🚀 Update: 500 BDT Credit/Adjustment strictly for 'Mjalam' (Only Once per passport)
         if (editingField === 'fit_card_status' && status === 'UPDATED') {
-            
-            // ১. ডাটাবেস থেকে Mjalam এর সঠিক নামটি খুঁজে বের করা (স্পেস বা বানানের কারণে যাতে হিসাব ভুল না হয়)
             let exactStaffName = 'Mjalam';
             const { data: staffList } = await supabase.from('staff_list').select('name');
             if (staffList) {
-                // নাম থেকে স্পেস মুছে ফেলে শুধু mjalam অংশটুকু ম্যাচ করবে
                 const mj = staffList.find(s => (s.name || '').toLowerCase().replace(/\s/g, '').includes('mjalam'));
                 if (mj) exactStaffName = mj.name;
             }
 
             const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
             
-            // ২. চেক করব এই পাসপোর্টের ফিট কার্ড আপডেটের জন্য আগে থেকেই ডাটাবেসে এন্ট্রি আছে কিনা
             const { data: existingTx } = await supabase
                 .from('staff_transactions')
                 .select('id')
                 .eq('note', noteText)
                 .maybeSingle();
 
-            // যদি আগে ইনসার্ট না হয়ে থাকে, তবেই ৫০০ টাকা মাইনাস (অ্যাডজাস্ট) করব
             if (!existingTx) {
                 await supabase.from('staff_transactions').insert({
-                    staff_name: exactStaffName, // 🚀 আসল নামে সেভ হবে
+                    staff_name: exactStaffName, 
                     type: 'ADJUSTMENT', 
                     amount: 500,
                     note: noteText,
                     country: selectedCountry
                 });
                 
-                // ৩. ব্যালেন্স/অ্যাডভান্স হিসাব করার জন্য ওই নির্দিষ্ট নামের ট্রানজেকশন ফেচ করা
                 const { data: txData } = await supabase
                     .from('staff_transactions')
                     .select('type, amount')
-                    .eq('staff_name', exactStaffName) // 🚀 আসল নামে ফেচ হবে
+                    .eq('staff_name', exactStaffName) 
                     .eq('country', selectedCountry); 
 
                 let totalAdvance = 0;
@@ -141,24 +134,17 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                     });
                 }
 
-                // Advance Due = ADVANCE - ADJUSTMENT
                 const advanceDue = totalAdvance - totalAdjustment;
 
-                // ৪. স্টাফের নাম্বারে ডায়নামিক মেসেজ পাঠানো
                 const staffPhone = await getStaffPhone(exactStaffName); 
                 if (staffPhone) {
                     let msg = "";
 
                     if (advanceDue > 0) {
-                        // অ্যাডভান্স বাকি আছে (Advance Due > 0)
                         msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n📉 যা আপনার অ্যাডভান্স (Advance Due) থেকে মাইনাস/অ্যাডজাস্ট করা হয়েছে।\n\n🚨 আপনার বর্তমান অ্যাডভান্স ডিউ: *${toBnNum(advanceDue.toLocaleString())} ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
-                    
                     } else if (advanceDue === 0) {
-                        // ব্যালেন্স জিরো হয়ে গেলে (সব অ্যাডভান্স শোধ)
                         msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n✅ আপনার সম্পূর্ণ অ্যাডভান্স পরিশোধিত হয়েছে। বর্তমান অ্যাডভান্স ডিউ: *০ ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
-                    
                     } else {
-                        // অ্যাডভান্স না থাকলে এবং ব্যালেন্সে টাকা জমা হলে
                         const positiveBalance = Math.abs(advanceDue);
                         msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n💰 আপনার অ্যাকাউন্টে জমা হয়েছে। (আপনার কোনো অ্যাডভান্স ডিউ নেই)।\n\n🟢 আপনার বর্তমান জমা ব্যালেন্স: *${toBnNum(positiveBalance.toLocaleString())} ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
                     }
@@ -168,7 +154,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             }
         }
 
-        // পাসপোর্ট লিস্ট টেবিলে ফাইনাল স্ট্যাটাস আপডেট
         const { error } = await supabase.from('passport_list').update({ [editingField]: status }).eq('id', passport.id);
         if (error) throw error;
 
@@ -286,17 +271,21 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
+  // 🚀 Updated: Visa Save Logic with PDF Upload
   const handleSaveVisa = async () => {
-    if (!visaDate || !visaPdf) return toast.error("Missing fields");
+    if (!visaDate || !visaPdf) return toast.error("Missing Date or PDF");
     setUploading(true);
     try {
+        // 🚀 ফাইল স্টোরেজে সেভ করা (ক্রন জবের জন্য)
         const pdfUrl = await uploadPdfToTickets(visaPdf, "Visa", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
+        
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
         }
+        
         await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate, status: 'Visa Issued' }).eq('id', passport.id);
-        toast.success("Visa Issued!");
+        toast.success("Visa PDF Uploaded & Issued Successfully!");
         onSuccess(passport.id, 'visa_status', 'DONE');
         onSuccess(passport.id, 'status', 'Visa Issued');
         onClose();
@@ -312,7 +301,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             if (waTemplate === 'payment_warning') {
                 message = `⚠️ জরুরী নোটিশ:\nHello ${passport.staff}, আপনার ক্যান্ডিডেট ${passport.name} (PP: ${passport.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ${bnDaysPassed} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
             } else if (waTemplate === 'visa_expiry_warning') {
-                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${bnDaysPassed} দিন* পার হয়ে গেছে。\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন।\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে।\n\n- *AL ISLAH INT. RL-1628*`;
+                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${bnDaysPassed} দিন* পার হয়ে গেছে。\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন。\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে。\n\n- *AL ISLAH INT. RL-1628*`;
             } else if (waTemplate === 'visa_ready') {
                 message = `Hello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর *${passport.category}* ভিসা (${selectedCountry}) স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
             }
@@ -401,6 +390,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         
         await supabase.from('passport_list').update({ ticket_status: 'ISSUE', flight_date: flightDate, ksa_status_note: assignedData.name }).eq('id', passport.id);
         
+        // 🚀 Add to Ikama Queue (For Cron job)
         const queue = JSON.parse(localStorage.getItem('flight_ikama_queue') || '[]');
         queue.push({ id: passport.id, name: passport.name, passport_no: passport.passport_no, flight_date: flightDate });
         localStorage.setItem('flight_ikama_queue', JSON.stringify(queue));

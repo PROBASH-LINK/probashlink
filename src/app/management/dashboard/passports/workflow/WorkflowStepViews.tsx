@@ -1,3 +1,5 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowStepViews.tsx
+
 import { Loader2, Save, AlertCircle } from "lucide-react";
 import { UploadField, DateField, TimeField, StatusButtons, NoticeBox } from "./WorkflowForms";
 import { ASSIGNED_PERSONS } from "./useWorkflowLogic";
@@ -56,13 +58,13 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
-          {/* 🚀 Updated: Visa Section cleaned up */}
+          {/* 🚀 Updated: Visa Section with Upload Option */}
           {editingField === 'visa_status' && (
             <div className="space-y-4">
-                <NoticeBox color="emerald" text={currentStatus === 'DONE' ? "Re-upload Visa PDF to update." : "Visa PDF will be sent to the assigned staff via WhatsApp."} />
+                <NoticeBox color="emerald" text={currentStatus === 'DONE' ? "Re-upload Visa PDF to update." : "Visa PDF will be saved and sent to the assigned staff via WhatsApp."} />
                 <DateField label="Visa Issue Date" value={visaDate} setValue={setVisaDate} />
                 <UploadField label="Upload Visa (PDF)" file={visaPdf} setFile={setVisaPdf} iconColor="text-emerald-500" />
-                <ActionButton label={currentStatus === 'DONE' ? "Update Visa PDF" : "Confirm & Issue Visa"} onClick={handleSaveVisa} loading={uploading} color="emerald" />
+                <ActionButton label={currentStatus === 'DONE' ? "Update Visa PDF" : "Confirm & Issue Visa"} onClick={handleSaveVisa} loading={uploading} disabled={!visaPdf || !visaDate} color="emerald" />
             </div>
           )}
 
