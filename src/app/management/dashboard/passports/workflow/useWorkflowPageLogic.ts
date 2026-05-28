@@ -76,7 +76,6 @@ export function useWorkflowPageLogic() {
       .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
-    // 🚀 Mjalam bypasses staff restriction and sees all data
     if (user.role !== "Admin" && user.role !== "HR" && !isMjalam) query = query.eq('staff', user.name);
     else if (selectedStaff) query = query.eq('staff', selectedStaff);
 
@@ -124,24 +123,36 @@ export function useWorkflowPageLogic() {
       }));
   };
 
+  // 🚀 Updated: Exact date is saved perfectly
   const handleQuickStatusUpdate = async (id: number, val: string) => {
-      setPassports(prev => prev.map(p => p.id === id ? { ...p, ksa_status: val } : p));
+      const nowIso = new Date().toISOString(); // আজকের তারিখ ও সময়
       
+      // তাৎক্ষণিক UI তে আপডেট করা (Instant State Update)
+      setPassports(prev => prev.map(p => {
+          if (p.id === id) {
+              return {
+                  ...p,
+                  ksa_status: val,
+                  ...(val === 'In Room' ? { in_room_date: nowIso } : {}),
+                  ...(val === 'In Work' ? { in_work_date: nowIso } : {})
+              };
+          }
+          return p;
+      }));
+      
+      // ডাটাবেসে সেভ করা
       const updateData: any = { ksa_status: val };
-      
-      if (val === 'In Room') {
-          updateData.in_room_date = new Date().toISOString();
-      } else if (val === 'In Work') {
-          updateData.in_work_date = new Date().toISOString();
-      }
+      if (val === 'In Room') updateData.in_room_date = nowIso;
+      if (val === 'In Work') updateData.in_work_date = nowIso;
 
       const { error } = await supabase.from('passport_list').update(updateData).eq('id', id);
+      
       if (error) {
           toast.error("Failed to update status!");
           fetchWorkflows(); 
       } else {
           if (val === 'Kafela Done' || val === 'Settlement') toast.success(`${val} সিলেক্ট করায় লিস্ট থেকে হাইড হয়ে গেছে!`);
-          else toast.success("Status Updated!");
+          else toast.success("Status & Date Updated Successfully!");
       }
   };
 

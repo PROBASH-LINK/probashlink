@@ -1,115 +1,115 @@
+// ফাইল পাথ: src/app/api/cron/automations/route.ts
+
 import { NextResponse } from 'next/server';
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = 'force-dynamic';
 
-// 🚀 ম্যানেজারদের হোয়াটসঅ্যাপ নাম্বার
 const MANAGER_PHONES: Record<string, string> = {
     "SHAWON": "+8801313384227",
     "SUBHAN": "+966546326248",
-    "SANY": "+966545267691"
+    "SANY": "+966545267691",
+    "MEHEDI": "+966531195711"
 };
 
-// JSON ফরম্যাটে টেক্সট পাঠানো
+const INSTANCE_ID = 'instance165313';
+const TOKEN = 'j4wmrhbthtv5m0w5';
+
 const sendUltraMsgText = async (phone: string, text: string) => {
     try {
-        const payload = { token: 'j4wmrhbthtv5m0w5', to: phone, body: text };
-        const res = await fetch('https://api.ultramsg.com/instance165313/messages/chat', { 
-            method: 'POST', 
-            headers: { 'Content-Type': 'application/json' }, 
-            body: JSON.stringify(payload) 
+        const payload = { token: TOKEN, to: phone, body: text };
+        const res = await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/chat`, { 
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) 
         });
-        console.log("Text Sent:", await res.json());
-    } catch(e) {
-        console.error("WhatsApp Send Error:", e);
-    }
+        return await res.json();
+    } catch(e: any) { return { error: e.message }; }
 };
 
-// JSON ফরম্যাটে ডকুমেন্ট (URL) পাঠানো
 const sendUltraMsgDocument = async (phone: string, docUrl: string, filename: string, caption: string) => {
     try {
-        const payload = {
-            token: 'j4wmrhbthtv5m0w5',
-            to: phone,
-            document: docUrl,
-            filename: filename,
-            caption: caption
-        };
-        const res = await fetch('https://api.ultramsg.com/instance165313/messages/document', { 
-            method: 'POST', 
-            headers: { 'Content-Type': 'application/json' }, 
-            body: JSON.stringify(payload) 
+        const payload = { token: TOKEN, to: phone, document: docUrl, filename: filename, caption: caption };
+        const res = await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/document`, { 
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) 
         });
-        console.log("Visa Document Sent:", await res.json());
-    } catch(e) {
-        console.error("WhatsApp Document Send Error:", e);
-    }
+        return await res.json();
+    } catch(e: any) { return { error: e.message }; }
 };
 
 export async function GET() {
+    const debugLogs: any[] = []; 
+
     try {
         const now = Date.now();
         const today = new Date().toISOString().split('T')[0];
+        debugLogs.push(`System Time Now (ms): ${now}`);
 
-        // Fetch Data from DB
-        const { data: passports } = await supabase
+        // -----------------------------------------------------
+        // 1. FLIGHT 12 HOURS LOGIC (Sent to 01979492515)
+        // -----------------------------------------------------
+        const { data: flightPassports, error: flightErr } = await supabase
             .from('passport_list')
-            .select('id, name, passport_no, staff, amount, due, status, visa_status, visa_issued_date, ksa_status, ksa_status_note, category, flight_date, in_room_date')
-            .eq('is_in_visa_excel', true);
+            .select('id, name, passport_no, flight_date')
+            .not('flight_date', 'is', null);
 
-        const { data: staffData } = await supabase.from('staff_list').select('name, phone');
-        const staffPhoneMap: any = {};
-        if (staffData) staffData.forEach(s => staffPhoneMap[s.name] = s.phone);
-
-        if (!passports) return NextResponse.json({ message: "No data found" });
-
-        for (const p of passports) {
-            
-            // -----------------------------------------------------
-            // 1. FLIGHT 12 HOURS LOGIC (Sent to 01979492515)
-            // -----------------------------------------------------
-            if (p.flight_date) {
+        if (!flightErr && flightPassports) {
+            for (const p of flightPassports) {
                 const flightTime = new Date(p.flight_date).getTime();
+                const diffMs = now - flightTime;
                 
-                // If 12 hours (43200000 ms) passed and status is not Delivered
-                if (now >= flightTime + 43200000 && p.status !== 'Delivered') {
+                if (diffMs >= 43200000) { // 12 hours passed
+                    let finalPath = '';
+                    const { data: folderFiles } = await supabase.storage.from('tickets').list(p.passport_no);
+                    const folderVisa = folderFiles?.find(f => f.name.toLowerCase().includes('visa'));
                     
-                    // Search for Visa File in Storage (Ticket Folder)
-                    let visaFile = null; let folderPath = '';
-                    const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: p.passport_no });
-                    visaFile = rootFiles?.find((f:any) => f.name.toLowerCase().includes('visa') && f.name.includes(p.passport_no));
-                    
-                    if (!visaFile) {
-                        const { data: passFiles } = await supabase.storage.from('tickets').list('passports', { search: p.passport_no });
-                        visaFile = passFiles?.find((f:any) => f.name.toLowerCase().includes('visa') && f.name.includes(p.passport_no));
-                        if (visaFile) folderPath = 'passports/';
+                    if (folderVisa) {
+                        finalPath = `${p.passport_no}/${folderVisa.name}`;
+                    } else {
+                        const { data: rootFiles } = await supabase.storage.from('tickets').list('', { search: 'Visa' });
+                        const safeName = p.name ? p.name.replace(/[^a-zA-Z0-9]/g, '_') : '';
+                        const rootVisa = rootFiles?.find(f => f.name.includes(p.passport_no) || (safeName && f.name.includes(safeName)));
+                        
+                        if (rootVisa) {
+                            finalPath = rootVisa.name;
+                        } else {
+                            const { data: passFiles } = await supabase.storage.from('tickets').list(`passports/${p.passport_no}`);
+                            const passVisa = passFiles?.find(f => f.name.toLowerCase().includes('visa'));
+                            if (passVisa) finalPath = `passports/${p.passport_no}/${passVisa.name}`;
+                        }
                     }
 
-                    if (visaFile) {
-                        // Get Public URL
-                        const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(folderPath + visaFile.name);
-                        const msg = `✈️ *ফ্লাইট সম্পন্ন!*\n\n👤 নাম: ${p.name}\n🛂 পাসপোর্ট নং: ${p.passport_no}\n\n📌 এই পাসপোর্টটির ফ্লাইট সফলভাবে সম্পন্ন হয়েছে। দয়া করে ইকামার জন্য সাবমিট করুন।`;
-                        
-                        // Send message to 01979492515
-                        await sendUltraMsgDocument('+8801979492515', urlData.publicUrl, `Visa_${p.passport_no}.pdf`, msg);
-                        
-                        // Prevent sending again by clearing flight_date in DB
-                        await supabase.from('passport_list').update({ flight_date: null }).eq('id', p.id);
+                    const targetPhone = '+8801979492515';
+                    if (finalPath) {
+                        const { data: urlData } = supabase.storage.from('tickets').getPublicUrl(finalPath);
+                        const msg = `✈️ ফ্লাইট সম্পন্ন হয়েছে!\n\n👤 নাম: ${p.name}\n🛂 পাসপোর্ট নং: ${p.passport_no}\n\n📌 দয়া করে ইকামার জন্য সাবমিট করুন।`;
+                        await sendUltraMsgDocument(targetPhone, urlData.publicUrl, `Visa_${p.passport_no}.pdf`, msg);
+                    } else {
+                        const msg = `✈️ ফ্লাইট সম্পন্ন হয়েছে!\n\n👤 নাম: ${p.name}\n🛂 পাসপোর্ট নং: ${p.passport_no}\n\n📌 দয়া করে ইকামার জন্য সাবমিট করুন। (ভিসা কপি স্টোরেজে পাওয়া যায়নি)`;
+                        await sendUltraMsgText(targetPhone, msg);
                     }
+
+                    await supabase.from('passport_list').update({ flight_date: null }).eq('id', p.id);
                 }
             }
+        }
 
-            // -----------------------------------------------------
-            // 2. DAILY ALERTS (In Room)
-            // -----------------------------------------------------
-            // Check if alert logic already ran today
-            const { data: cronLog } = await supabase.from('cron_logs').select('*').eq('log_date', today).maybeSingle();
+        // -----------------------------------------------------
+        // 2. DAILY ALERTS (In Room & In Work Reminders)
+        // -----------------------------------------------------
+        const { data: cronLog } = await supabase.from('cron_logs').select('*').eq('log_date', today).maybeSingle();
+        
+        if (!cronLog) {
             
-            if (!cronLog) {
-                // B. In Room Reminder (> 3 Days) (🚀 Goes to Assigned Manager)
-                if (p.ksa_status === 'In Room' && p.ksa_status_note && p.in_room_date) {
-                    const daysInRoom = Math.floor((Date.now() - new Date(p.in_room_date).getTime()) / (1000 * 60 * 60 * 24));
-                    if (daysInRoom >= 3) {
+            // 🏨 A. In Room Reminder (>= 3 Days) -> is_in_visa_excel রিমুভ করা হয়েছে
+            const { data: roomPassports } = await supabase
+                .from('passport_list')
+                .select('name, passport_no, ksa_status_note, category, in_room_date')
+                .eq('ksa_status', 'In Room')
+                .not('in_room_date', 'is', null);
+
+            if (roomPassports) {
+                for (const p of roomPassports) {
+                    const daysInRoom = Math.floor((now - new Date(p.in_room_date).getTime()) / (1000 * 60 * 60 * 24));
+                    if (daysInRoom >= 3 && p.ksa_status_note) {
                         const mngPhone = MANAGER_PHONES[p.ksa_status_note];
                         if (mngPhone) {
                             const msg = `⚠️ *কাজের আপডেট (জরুরী রিমাইন্ডার)*\n\n👤 যাত্রীর নাম: *${p.name}*\n🛂 পাসপোর্ট নং: *${p.passport_no}*\n💼 পেশা/ট্রেড: *${p.category || 'N/A'}*\n\n📌 এই যাত্রী *${daysInRoom} দিন* ধরে রুমে বসে আছেন।\nদয়া করে দ্রুত উনাকে কাজে দেওয়ার ব্যবস্থা করুন।`;
@@ -118,17 +118,34 @@ export async function GET() {
                     }
                 }
             }
-        }
-        
-        // Save execution log so daily alerts don't run twice a day
-        const { data: cronCheck } = await supabase.from('cron_logs').select('*').eq('log_date', today).maybeSingle();
-        if (!cronCheck) {
+
+            // 👷‍♂️ B. In Work Reminder (>= 45 Days)
+            const { data: workPassports } = await supabase
+                .from('passport_list')
+                .select('name, passport_no, ksa_status_note, category, in_work_date')
+                .eq('ksa_status', 'In Work')
+                .not('in_work_date', 'is', null);
+
+            if (workPassports) {
+                for (const p of workPassports) {
+                    const daysInWork = Math.floor((now - new Date(p.in_work_date).getTime()) / (1000 * 60 * 60 * 24));
+                    if (daysInWork >= 45 && p.ksa_status_note) {
+                        const mngPhone = MANAGER_PHONES[p.ksa_status_note];
+                        if (mngPhone) {
+                            const msg = `⚠️ *কাফেলা এলার্ট (৪৫ দিন পার)*\n\n👤 যাত্রীর নাম: *${p.name}*\n🛂 পাসপোর্ট নং: *${p.passport_no}*\n💼 পেশা/ট্রেড: *${p.category || 'N/A'}*\n\n📌 এই যাত্রীর কাজে যাওয়া *${daysInWork} দিন* পার হয়েছে।\nদয়া করে দ্রুত কাফেলা (Kafela) করার ব্যবস্থা করুন।`;
+                            await sendUltraMsgText(mngPhone, msg);
+                        }
+                    }
+                }
+            }
+
+            // Save execution log
             await supabase.from('cron_logs').insert([{ log_date: today }]);
         }
 
-        return NextResponse.json({ success: true, message: "Hourly Automations executed successfully!" });
+        return NextResponse.json({ success: true, message: "Automations Processed", logs: debugLogs });
 
     } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message });
+        return NextResponse.json({ success: false, error: error.message, logs: debugLogs });
     }
 }
