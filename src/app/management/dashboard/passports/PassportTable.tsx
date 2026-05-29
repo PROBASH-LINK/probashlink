@@ -5,11 +5,20 @@ export default function PassportTable({
     setPage,
     ITEMS_PER_PAGE,
     currentUser,
-    isNewEntry,
+    isNewEntry, // এটি আগের প্রপস হিসেবে থাকলেও আমরা নতুন ডেট লজিক ব্যবহার করব
     handleOpenCosting,
     handleViewScan,
     handleOpenEdit
 }: any) {
+
+    // 🚀 ১ জুন বা তার পরের এন্ট্রিগুলো চেক করার নতুন লজিক
+    const checkIsNew = (dateString: string) => {
+        if (!dateString) return false;
+        const entryDate = new Date(dateString);
+        const targetDate = new Date('2026-06-01'); // ১ জুন ২০২৬
+        return entryDate >= targetDate;
+    };
+
     return (
         <>
             {/* Desktop View Table */}
@@ -37,7 +46,8 @@ export default function PassportTable({
                                         <div className="flex flex-col">
                                             <span className="font-bold text-blue-600 font-mono text-sm flex items-center">
                                                 #{item.unique_id}
-                                                {isNewEntry(item.unique_id) && <span className="text-red-500 text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
+                                                {/* 🚀 Updated NEW Logic */}
+                                                {checkIsNew(item.date) && <span className="text-red-500 text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
                                             </span>
                                             <span className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">{item.category}</span>
                                         </div>
@@ -127,7 +137,8 @@ export default function PassportTable({
                             <div className="flex justify-between items-start mb-2">
                                 <span className="text-blue-600 font-mono font-bold text-[11px] bg-blue-50 px-2.5 py-1 rounded-md flex items-center">
                                     #{item.unique_id}
-                                    {isNewEntry(item.unique_id) && <span className="text-red-500 text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
+                                    {/* 🚀 Updated NEW Logic */}
+                                    {checkIsNew(item.date) && <span className="text-red-500 text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
                                 </span>
                                 <div className="flex items-center gap-2">
                                     {(currentUser?.role === 'Admin' || currentUser?.name === 'Shahin HR') && (
