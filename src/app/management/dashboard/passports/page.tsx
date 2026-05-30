@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -6,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import PassportFormModal from "@/components/PassportFormModal"; 
 import { useCountry } from "@/context/CountryContext"; 
-import PassportTable from "./PassportTable"; // 🚀 নতুন ইম্পোর্ট
+import PassportTable from "./PassportTable"; 
 
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
@@ -55,7 +56,12 @@ export default function PassportListPage() {
   };
 
   const fetchStats = useCallback(async (user: any) => {
-    let query = supabase.from('passport_list').select('date, status, takamol_status').eq('country', selectedCountry);
+    let query = supabase
+        .from('passport_list')
+        .select('date, status, takamol_status')
+        .eq('country', selectedCountry)
+        .or('age.neq.9999,age.is.null'); // 🚀 Hides Old Workflows from Stats safely
+
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
     
     const { data } = await query;
@@ -115,8 +121,10 @@ export default function PassportListPage() {
     const from = page * ITEMS_PER_PAGE;
     const to = from + ITEMS_PER_PAGE - 1;
 
-    let query = supabase.from('passport_list').select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' })
-      .eq('country', selectedCountry); 
+    let query = supabase.from('passport_list')
+        .select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' })
+        .eq('country', selectedCountry)
+        .or('age.neq.9999,age.is.null'); // 🚀 Hides Old Workflows from Main Table safely
 
     if (searchTerm) query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {

@@ -7,11 +7,11 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
-// 🚀 ম্যানেজারদের হোয়াটসঅ্যাপ নাম্বার
 const MANAGER_PHONES: Record<string, string> = {
     "SHAWON": "+8801313384227",
     "SUBHAN": "+966546326248",
-    "SANY": "+966545267691"
+    "SANY": "+966545267691",
+    "MEHEDI": "+966531195711"
 };
 
 export function useWorkflowPageLogic() {
@@ -40,23 +40,25 @@ export function useWorkflowPageLogic() {
   const [isDownloading, setIsDownloading] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
-  // 🚀 New: Costing Modal States
   const [costModalConfig, setCostModalConfig] = useState({ isOpen: false, item: null as any });
   const [costingData, setCostingData] = useState<any>({});
   const [jobCost, setJobCost] = useState<number | string>(""); 
   const [otherCost, setOtherCost] = useState<number | string>(""); 
   const [savingCost, setSavingCost] = useState(false);
 
+  const [isOldPassModalOpen, setIsOldPassModalOpen] = useState(false);
+  // 🚀 Added ksa_status_note for Old Passport
+  const [newOldPass, setNewOldPass] = useState({ name: "", passport_no: "", staff: "", category: "", ksa_status_note: "" });
+  const [addingOldPass, setAddingOldPass] = useState(false);
+
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
     
-    // 🚀 Check if user is Mjalam
     const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
     
     if (user.role === "Admin" || user.role === "HR" || user.username === "Mehedi" || user.name === "Mehedi") setCanEdit(true);
     
-    // 🚀 Allow Mjalam to see the staff list dropdown for filtering
     if (user.role === "Admin" || user.role === "HR" || isMjalam) {
         supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
     }
@@ -73,7 +75,7 @@ export function useWorkflowPageLogic() {
 
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date', { count: 'estimated' })
+      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date, iqama_no', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (user.role !== "Admin" && user.role !== "HR" && !isMjalam) query = query.eq('staff', user.name);
@@ -123,27 +125,28 @@ export function useWorkflowPageLogic() {
       }));
   };
 
-  // 🚀 Updated: Exact date is saved perfectly
   const handleQuickStatusUpdate = async (id: number, val: string) => {
-      const nowIso = new Date().toISOString(); // আজকের তারিখ ও সময়
+      const nowIso = new Date().toISOString(); 
+      const currentPassport = passports.find(p => p.id === id);
       
-      // তাৎক্ষণিক UI তে আপডেট করা (Instant State Update)
+      const shouldUpdateRoomDate = val === 'In Room' && !currentPassport?.in_room_date;
+      const shouldUpdateWorkDate = val === 'In Work' && !currentPassport?.in_work_date;
+
       setPassports(prev => prev.map(p => {
           if (p.id === id) {
               return {
                   ...p,
                   ksa_status: val,
-                  ...(val === 'In Room' ? { in_room_date: nowIso } : {}),
-                  ...(val === 'In Work' ? { in_work_date: nowIso } : {})
+                  ...(shouldUpdateRoomDate ? { in_room_date: nowIso } : {}),
+                  ...(shouldUpdateWorkDate ? { in_work_date: nowIso } : {})
               };
           }
           return p;
       }));
       
-      // ডাটাবেসে সেভ করা
       const updateData: any = { ksa_status: val };
-      if (val === 'In Room') updateData.in_room_date = nowIso;
-      if (val === 'In Work') updateData.in_work_date = nowIso;
+      if (shouldUpdateRoomDate) updateData.in_room_date = nowIso;
+      if (shouldUpdateWorkDate) updateData.in_work_date = nowIso;
 
       const { error } = await supabase.from('passport_list').update(updateData).eq('id', id);
       
@@ -152,7 +155,30 @@ export function useWorkflowPageLogic() {
           fetchWorkflows(); 
       } else {
           if (val === 'Kafela Done' || val === 'Settlement') toast.success(`${val} সিলেক্ট করায় লিস্ট থেকে হাইড হয়ে গেছে!`);
-          else toast.success("Status & Date Updated Successfully!");
+          else toast.success("Status Updated Successfully!");
+      }
+  };
+
+  const handleUpdateIqama = async (id: number, iqamaNumber: string, ksaStatusNote: string, name: string, passportNo: string) => {
+      setPassports(prev => prev.map(p => p.id === id ? { ...p, iqama_no: iqamaNumber } : p));
+      const { error } = await supabase.from('passport_list').update({ iqama_no: iqamaNumber }).eq('id', id);
+      
+      if (error) {
+          toast.error("Failed to save Iqama!");
+          fetchWorkflows(); 
+      } else {
+          toast.success("Iqama Number Saved!");
+          if (ksaStatusNote) {
+              const mngPhone = MANAGER_PHONES[ksaStatusNote];
+              if (mngPhone) {
+                  const msg = `✅ *ইকামা নাম্বার আপডেট!*\n\n👤 যাত্রীর নাম: *${name}*\n🛂 পাসপোর্ট নং: *${passportNo}*\n💳 ইকামা নাম্বার: *${iqamaNumber}*\n\n📌 এই যাত্রীর ইকামা নাম্বার বের হয়েছে। দ্রুত কাজে ও কাফেলার ব্যবস্থা করুন।`;
+                  const formData = new URLSearchParams();
+                  formData.append('token', 'j4wmrhbthtv5m0w5');
+                  formData.append('to', mngPhone);
+                  formData.append('body', msg);
+                  fetch('https://api.ultramsg.com/instance165313/messages/chat', { method: 'POST', body: formData }).catch(() => {});
+              }
+          }
       }
   };
 
@@ -232,6 +258,36 @@ export function useWorkflowPageLogic() {
     finally { setIsDownloading(false); }
   };
 
+  const handleAddOldPassport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddingOldPass(true);
+    try {
+        const payload = {
+            name: newOldPass.name,
+            passport_no: newOldPass.passport_no.toUpperCase(),
+            staff: newOldPass.staff,
+            category: newOldPass.category,
+            ksa_status_note: newOldPass.ksa_status_note || null, // 🚀 Saves the assigned person directly
+            country: selectedCountry,
+            status: 'Delivered', 
+            visa_status: 'DONE',
+            visa_issued_date: new Date().toISOString(),
+            age: 9999, 
+            date: new Date().toISOString()
+        };
+        const { error } = await supabase.from('passport_list').insert([payload]);
+        if (error) throw error;
+        toast.success("পুরাতন পাসপোর্ট সফলভাবে অ্যাড হয়েছে!");
+        setIsOldPassModalOpen(false);
+        setNewOldPass({ name: "", passport_no: "", staff: "", category: "", ksa_status_note: "" });
+        fetchWorkflows();
+    } catch (err: any) {
+        toast.error("ফেইল হয়েছে: " + err.message);
+    } finally {
+        setAddingOldPass(false);
+    }
+  };
+
   const displayPassports = useMemo(() => {
       let filtered = passports;
       const now = Date.now();
@@ -276,8 +332,8 @@ export function useWorkflowPageLogic() {
   }, [displayPassports, issuedFilter, assignedFilter, ksaStatusFilter, deferredSearchTerm]);
 
   return {
-    states: { currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost },
-    setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost },
-    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting }
+    states: { currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost, isOldPassModalOpen, newOldPass, addingOldPass },
+    setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost, setIsOldPassModalOpen, setNewOldPass },
+    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting, handleAddOldPassport, handleUpdateIqama }
   };
 }

@@ -1,11 +1,21 @@
 // ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowReport.tsx
-
 import React from 'react';
+
+// 🚀 Perfect Calendar Day Difference Logic
+const getCalendarDays = (dateStr: string) => {
+    if (!dateStr) return 0;
+    const start = new Date(dateStr);
+    const today = new Date();
+    const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const days = Math.floor((todayUtc - startUtc) / 86400000);
+    return days > 0 ? days : 0;
+};
 
 export default function WorkflowReport({ displayPassports, issuedFilter, assignedFilter, selectedCountry, reportRef }: any) {
   return (
     <div className="absolute left-[-9999px] top-0 pointer-events-none">
-        <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
+        <div ref={reportRef} className="w-[1200px] bg-white p-12 font-sans" style={{ width: '1200px', backgroundColor: '#ffffff' }}>
             <div className="text-center mb-8 border-b-4 border-blue-900 pb-6">
                 <h1 className="text-5xl font-black text-blue-900 uppercase tracking-wider">AL ISLAH INT.</h1>
                 <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
@@ -37,6 +47,8 @@ export default function WorkflowReport({ displayPassports, issuedFilter, assigne
                             <>
                                 <th className="border border-gray-400 p-4 font-black">Staff Name</th>
                                 <th className="border border-gray-400 p-4 font-black">Assigned To</th>
+                                {/* 🚀 New Iqama Header */}
+                                <th className="border border-gray-400 p-4 font-black text-center">Iqama</th>
                                 <th className="border border-gray-400 p-4 font-black">Status</th>
                                 <th className="border border-gray-400 p-4 font-black">STAY IN</th>
                             </>
@@ -52,25 +64,13 @@ export default function WorkflowReport({ displayPassports, issuedFilter, assigne
                         }
                         const daysLeft = 90 - daysPassed;
 
-                        // 🚀 Calculate STAY IN days based on exact status
                         let stayInText = "-";
-                        const nowMs = Date.now();
                         const ksaStatus = item.ksa_status || "In Room";
 
                         if (ksaStatus === 'In Room') {
-                            if (item.in_room_date) {
-                                const roomDays = Math.floor(Math.abs(nowMs - new Date(item.in_room_date).getTime()) / (1000 * 60 * 60 * 24));
-                                stayInText = `${roomDays} Days`;
-                            } else {
-                                stayInText = `0 Days`;
-                            }
+                            stayInText = item.in_room_date ? `${getCalendarDays(item.in_room_date)} Days` : `0 Days`;
                         } else if (ksaStatus === 'In Work') {
-                            if (item.in_work_date) {
-                                const workDays = Math.floor(Math.abs(nowMs - new Date(item.in_work_date).getTime()) / (1000 * 60 * 60 * 24));
-                                stayInText = `${workDays} Days`;
-                            } else {
-                                stayInText = `0 Days`;
-                            }
+                            stayInText = item.in_work_date ? `${getCalendarDays(item.in_work_date)} Days` : `0 Days`;
                         }
 
                         return (
@@ -104,7 +104,15 @@ export default function WorkflowReport({ displayPassports, issuedFilter, assigne
                                     <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
                                     <td className="border border-gray-300 p-4 font-black text-indigo-800">{item.ksa_status_note || "-"}</td>
                                     
-                                    {/* 🚀 Dynamic Status and STAY IN Text */}
+                                    {/* 🚀 New Iqama Column Logic */}
+                                    <td className="border border-gray-300 p-4 font-bold text-center">
+                                        {item.iqama_no ? (
+                                            <span className="text-emerald-700">{item.iqama_no}</span>
+                                        ) : (
+                                            <span className="text-orange-600">⚠️ Iqama Pending</span>
+                                        )}
+                                    </td>
+
                                     <td className="border border-gray-300 p-4 font-bold text-gray-800">
                                         {ksaStatus}
                                     </td>

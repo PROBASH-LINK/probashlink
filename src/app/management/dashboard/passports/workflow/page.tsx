@@ -2,7 +2,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle, Download, Wallet, X } from "lucide-react";
+import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle, Download, Wallet, X, Plus } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast"; 
 import { supabase } from "@/lib/supabase"; 
 import { useWorkflowPageLogic } from "./useWorkflowPageLogic";
@@ -47,15 +47,31 @@ const formatDisplayStatus = (status: string) => {
     return status || "PENDING";
 };
 
+const renderStayInDays = (item: any) => {
+    if (item.ksa_status === 'In Room' && item.in_room_date) {
+        const start = new Date(item.in_room_date);
+        const today = new Date();
+        const days = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000);
+        return <span className="text-[9px] font-black text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">{days > 0 ? days : 0} Days</span>;
+    }
+    if (item.ksa_status === 'In Work' && item.in_work_date) {
+        const start = new Date(item.in_work_date);
+        const today = new Date();
+        const days = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000);
+        return <span className="text-[9px] font-black text-green-600 bg-green-50 px-1.5 py-0.5 rounded border border-green-200">{days > 0 ? days : 0} Days</span>;
+    }
+    return null;
+};
+
 export default function PassportWorkflowPage() {
   const { states, setters, handlers } = useWorkflowPageLogic();
   const { 
       currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, 
       page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef,
-      costModalConfig, jobCost, otherCost, savingCost 
+      costModalConfig, jobCost, otherCost, savingCost, isOldPassModalOpen, newOldPass, addingOldPass 
   } = states;
-  const { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost } = setters;
-  const { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting } = handlers;
+  const { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost, setIsOldPassModalOpen, setNewOldPass } = setters;
+  const { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting, handleAddOldPassport, handleUpdateIqama } = handlers;
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans text-black tracking-wide">
@@ -103,6 +119,10 @@ export default function PassportWorkflowPage() {
               <button onClick={handleDownloadPNG} disabled={isDownloading || displayPassports.length === 0} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0">
                   {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} Download PNG
               </button>
+              
+              <button onClick={() => setIsOldPassModalOpen(true)} className="bg-slate-800 hover:bg-black text-white px-4 py-3 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 shrink-0">
+                  <Plus size={16}/> Add Old Passport
+              </button>
           </div>
         </div>
       </div>
@@ -145,41 +165,55 @@ export default function PassportWorkflowPage() {
                         <div className="p-5 border-b border-gray-200 bg-gray-50">
                             <h3 className="font-black text-black text-lg uppercase tracking-tight">{item.name}</h3>
                             <div className="flex justify-between items-end mt-1">
-                                <div>
-                                    <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
+                                <div className="w-full">
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
+                                        
+                                        {/* 🚀 Iqama Badge (Only if Assigned) */}
+                                        {item.ksa_status_note && (
+                                            item.iqama_no ? (
+                                                <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">✅ {item.iqama_no}</span>
+                                            ) : (
+                                                <span className="text-[9px] font-black bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded border border-orange-200 flex items-center gap-1">⚠️ Iqama Pending</span>
+                                            )
+                                        )}
+                                    </div>
                                     
-                                    {/* 🚀 Trade Added Here */}
                                     <p className="text-[10px] font-black text-purple-700 uppercase tracking-widest mt-1 bg-purple-100/50 inline-block px-2 py-0.5 rounded border border-purple-200">
                                         💼 {item.category || "N/A"}
                                     </p>
                                     
                                     <p className="text-[10px] font-bold text-gray-500 uppercase mt-1.5 border-t border-gray-100 pt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1">
                                         <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
-                                        <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
-                                            Assign: 
-                                            <select 
-                                                value={item.ksa_status_note || ""}
-                                                onChange={async (e) => {
-                                                    const val = e.target.value;
-                                                    handleUpdateOptimistic({ ...item, ksa_status_note: val });
-                                                    const { error } = await supabase.from('passport_list').update({ ksa_status_note: val }).eq('id', item.id);
-                                                    if (error) {
-                                                        toast.error("Failed to assign!");
-                                                    } else {
-                                                        toast.success("Assigned successfully!", { position: 'bottom-right', duration: 1500 });
-                                                    }
-                                                }}
-                                                className="text-indigo-600 bg-transparent outline-none cursor-pointer font-bold focus:ring-1 focus:ring-indigo-300 rounded px-1"
-                                            >
-                                                <option value="">+ Assign</option>
-                                                <option value="SUBHAN">SUBHAN</option>
-                                                <option value="SANY">SANY</option>
-                                                <option value="SAWON">SAWON</option>
-                                                <option value="MEHEDI">MEHEDI</option>
-                                            </select>
-                                        </span>
+                                        {/* 🚀 Assign Dropdown (Only if Already Assigned from Ticket or Add Old Modal) */}
+                                        {item.ksa_status_note && (
+                                            <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
+                                                Assign: 
+                                                <select 
+                                                    value={item.ksa_status_note || ""}
+                                                    onChange={async (e) => {
+                                                        const val = e.target.value;
+                                                        handleUpdateOptimistic(item.id, 'ksa_status_note', val);
+                                                        const { error } = await supabase.from('passport_list').update({ ksa_status_note: val }).eq('id', item.id);
+                                                        if (error) {
+                                                            toast.error("Failed to assign!");
+                                                        } else {
+                                                            toast.success("Assigned successfully!", { position: 'bottom-right', duration: 1500 });
+                                                        }
+                                                    }}
+                                                    className="text-indigo-600 bg-transparent outline-none cursor-pointer font-bold focus:ring-1 focus:ring-indigo-300 rounded px-1"
+                                                >
+                                                    <option value="">+ Assign</option>
+                                                    <option value="SUBHAN">SUBHAN</option>
+                                                    <option value="SANY">SANY</option>
+                                                    <option value="SAWON">SAWON</option>
+                                                    <option value="MEHEDI">MEHEDI</option>
+                                                </select>
+                                            </span>
+                                        )}
                                     </p>
                                     
+                                    {/* Status Section */}
                                     {item.ksa_status_note && (
                                         <div className="mt-2 flex items-center gap-1.5">
                                             <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status:</span>
@@ -198,6 +232,52 @@ export default function PassportWorkflowPage() {
                                                 <option value="Kafela Done">Kafela Done</option>
                                                 <option value="Settlement">Settlement</option>
                                             </select>
+
+                                            {renderStayInDays(item)}
+                                        </div>
+                                    )}
+
+                                    {/* 🚀 IQAMA NUMBER INPUT SECTION (Only if Assigned) */}
+                                    {item.ksa_status_note && (
+                                        <div className="mt-2 pt-2 border-t border-gray-100">
+                                            {!item.iqama_no ? (
+                                                <div className="flex items-center gap-2">
+                                                    <input 
+                                                        type="text" 
+                                                        id={`iqama-${item.id}`}
+                                                        placeholder="Enter Iqama No..." 
+                                                        className="w-full max-w-[150px] border border-gray-300 bg-white text-gray-800 text-[10px] font-bold px-2 py-1 rounded outline-none focus:border-blue-500 shadow-sm"
+                                                    />
+                                                    <button 
+                                                        onClick={() => {
+                                                            const val = (document.getElementById(`iqama-${item.id}`) as HTMLInputElement)?.value;
+                                                            if(val) handleUpdateIqama(item.id, val, item.ksa_status_note, item.name, item.passport_no);
+                                                            else toast.error("Please enter Iqama Number!");
+                                                        }}
+                                                        className="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-[10px] font-black transition shadow-sm"
+                                                    >
+                                                        Save Iqama
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">💳 Iqama No:</span>
+                                                    <span className="text-[11px] font-black text-emerald-700 tracking-wider">
+                                                        {item.iqama_no}
+                                                    </span>
+                                                    <button 
+                                                        onClick={() => {
+                                                            const newVal = prompt("Edit Iqama Number:", item.iqama_no);
+                                                            if(newVal && newVal !== item.iqama_no) {
+                                                                handleUpdateIqama(item.id, newVal, item.ksa_status_note, item.name, item.passport_no);
+                                                            }
+                                                        }}
+                                                        className="text-[9px] text-blue-500 hover:text-blue-700 underline ml-2"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -205,13 +285,18 @@ export default function PassportWorkflowPage() {
                                     {item.visa_issued_date && item.visa_status === 'DONE' && item.status !== 'Delivered' && (
                                         <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest mb-1.5">📅 Passed: {daysPassed} Days</p>
                                     )}
-                                    <button 
-                                        onClick={() => handleOpenCostModal(item)}
-                                        className="text-[10px] font-black text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 py-1 px-2 rounded mb-1.5 transition active:scale-95 shadow-sm uppercase tracking-widest flex items-center gap-1"
-                                    >
-                                        <Wallet size={12}/> Cost
-                                    </button>
-                                    <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">💰 Paid: {paidAmount} ৳</p>
+                                    {/* 🚀 Cost & Paid Amount (Only if Assigned) */}
+                                    {item.ksa_status_note && (
+                                        <>
+                                            <button 
+                                                onClick={() => handleOpenCostModal(item)}
+                                                className="text-[10px] font-black text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 py-1 px-2 rounded mb-1.5 transition active:scale-95 shadow-sm uppercase tracking-widest flex items-center gap-1"
+                                            >
+                                                <Wallet size={12}/> Cost
+                                            </button>
+                                            <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">💰 Paid: {paidAmount} ৳</p>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -229,7 +314,6 @@ export default function PassportWorkflowPage() {
                                 else if (showWarning) styles = { bg: "bg-orange-500", border: "border-orange-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
                             }
 
-                            // 🚀 Fit Card Permission Logic
                             let hasPermission = false;
                             if (col.key === 'fit_card_status') {
                                 hasPermission = currentUser?.role === 'Admin' || currentUser?.username === 'Mjalam' || currentUser?.name === 'Mjalam';
@@ -329,6 +413,59 @@ export default function PassportWorkflowPage() {
                       <button disabled={savingCost} type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-indigo-200 active:scale-95 transition-all">
                           {savingCost ? <Loader2 className="animate-spin" size={18}/> : <><CheckCircle2 size={18}/> SAVE COSTS</>}
                       </button>
+                  </form>
+              </div>
+          </div>
+      )}
+
+      {/* 🚀 OLD PASSPORT MODAL */}
+      {isOldPassModalOpen && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+              <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+                  <div className="bg-slate-800 p-6 flex justify-between items-center text-white">
+                      <div>
+                          <h3 className="font-black text-sm uppercase tracking-widest flex items-center gap-2">
+                              ➕ Add Old Passport
+                          </h3>
+                      </div>
+                      <button onClick={() => setIsOldPassModalOpen(false)} className="hover:text-red-400 transition"><X size={18}/></button>
+                  </div>
+                  <form onSubmit={handleAddOldPassport} className="p-7 space-y-4">
+                      <div>
+                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Candidate Name</label>
+                          <input required type="text" value={newOldPass.name} onChange={e => setNewOldPass({...newOldPass, name: e.target.value})} className="w-full border-2 border-gray-200 p-3 rounded-xl outline-none focus:border-slate-500 font-bold" />
+                      </div>
+                      <div>
+                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Passport No</label>
+                          <input required type="text" value={newOldPass.passport_no} onChange={e => setNewOldPass({...newOldPass, passport_no: e.target.value})} className="w-full border-2 border-gray-200 p-3 rounded-xl outline-none focus:border-slate-500 font-bold uppercase" />
+                      </div>
+                      <div>
+                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Staff Name</label>
+                          <select required value={newOldPass.staff} onChange={e => setNewOldPass({...newOldPass, staff: e.target.value})} className="w-full border-2 border-gray-200 p-3 rounded-xl outline-none focus:border-slate-500 font-bold">
+                              <option value="">Select Staff...</option>
+                              {staffList.map((s: string) => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                      </div>
+                      <div>
+                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Trade / Category</label>
+                          <input type="text" value={newOldPass.category} onChange={e => setNewOldPass({...newOldPass, category: e.target.value})} className="w-full border-2 border-gray-200 p-3 rounded-xl outline-none focus:border-slate-500 font-bold" placeholder="e.g. CLEANER" />
+                      </div>
+                      {/* 🚀 New Assign To (Optional) Field in Old Passport Modal */}
+                      <div>
+                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Assign To (Optional)</label>
+                          <select value={newOldPass.ksa_status_note} onChange={e => setNewOldPass({...newOldPass, ksa_status_note: e.target.value})} className="w-full border-2 border-gray-200 p-3 rounded-xl outline-none focus:border-slate-500 font-bold text-indigo-700">
+                              <option value="">None</option>
+                              <option value="SUBHAN">SUBHAN</option>
+                              <option value="SANY">SANY</option>
+                              <option value="SAWON">SAWON</option>
+                              <option value="MEHEDI">MEHEDI</option>
+                          </select>
+                      </div>
+                      <div className="pt-2">
+                          <button disabled={addingOldPass} type="submit" className="w-full bg-slate-800 hover:bg-black text-white py-3.5 rounded-xl font-black uppercase tracking-widest text-xs flex justify-center items-center gap-2 transition disabled:opacity-50">
+                              {addingOldPass ? <Loader2 size={16} className="animate-spin" /> : "Save Old Passport"}
+                          </button>
+                      </div>
                   </form>
               </div>
           </div>
