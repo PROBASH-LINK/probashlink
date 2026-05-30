@@ -4,10 +4,12 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 
+// 🚀 SAWON এর নতুন নাম্বার আপডেট
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
-    "SAWON": { name: "SAWON", phone: "+8801313384227", label: "Food Delivery Work: SAWON" },
+    "SAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
+    "SHAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
     "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
 };
 
@@ -271,12 +273,10 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // 🚀 Updated: Visa Save Logic with PDF Upload
   const handleSaveVisa = async () => {
     if (!visaDate || !visaPdf) return toast.error("Missing Date or PDF");
     setUploading(true);
     try {
-        // 🚀 ফাইল স্টোরেজে সেভ করা (ক্রন জবের জন্য)
         const pdfUrl = await uploadPdfToTickets(visaPdf, "Visa", passport.passport_no);
         const staffPhone = await getStaffPhone(passport.staff);
         
@@ -390,7 +390,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         
         await supabase.from('passport_list').update({ ticket_status: 'ISSUE', flight_date: flightDate, ksa_status_note: assignedData.name }).eq('id', passport.id);
         
-        // 🚀 Add to Ikama Queue (For Cron job)
         const queue = JSON.parse(localStorage.getItem('flight_ikama_queue') || '[]');
         queue.push({ id: passport.id, name: passport.name, passport_no: passport.passport_no, flight_date: flightDate });
         localStorage.setItem('flight_ikama_queue', JSON.stringify(queue));

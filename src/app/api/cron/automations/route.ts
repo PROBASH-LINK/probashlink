@@ -5,8 +5,10 @@ import { supabase } from "@/lib/supabase";
 
 export const dynamic = 'force-dynamic';
 
+// 🚀 SAWON এর নতুন নাম্বার আপডেট করা হয়েছে
 const MANAGER_PHONES: Record<string, string> = {
-    "SHAWON": "+8801313384227",
+    "SHAWON": "+966578245124",
+    "SAWON": "+966578245124",
     "SUBHAN": "+966546326248",
     "SANY": "+966545267691",
     "MEHEDI": "+966531195711"
@@ -44,7 +46,7 @@ export async function GET() {
         debugLogs.push(`System Time Now (ms): ${now}`);
 
         // -----------------------------------------------------
-        // 1. FLIGHT 12 HOURS LOGIC (Sent to 01979492515)
+        // 1. FLIGHT 12 HOURS LOGIC
         // -----------------------------------------------------
         const { data: flightPassports, error: flightErr } = await supabase
             .from('passport_list')
@@ -56,7 +58,7 @@ export async function GET() {
                 const flightTime = new Date(p.flight_date).getTime();
                 const diffMs = now - flightTime;
                 
-                if (diffMs >= 43200000) { // 12 hours passed
+                if (diffMs >= 43200000) { 
                     let finalPath = '';
                     const { data: folderFiles } = await supabase.storage.from('tickets').list(p.passport_no);
                     const folderVisa = folderFiles?.find(f => f.name.toLowerCase().includes('visa'));
@@ -99,7 +101,7 @@ export async function GET() {
         
         if (!cronLog) {
             
-            // 🏨 A. In Room Reminder (>= 3 Days) -> is_in_visa_excel রিমুভ করা হয়েছে
+            // 🏨 A. In Room Reminder (>= 3 Days)
             const { data: roomPassports } = await supabase
                 .from('passport_list')
                 .select('name, passport_no, ksa_status_note, category, in_room_date')

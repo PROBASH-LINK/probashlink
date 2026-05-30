@@ -7,8 +7,10 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
+// 🚀 SAWON/SHAWON এর নতুন নাম্বার আপডেট
 const MANAGER_PHONES: Record<string, string> = {
     "SHAWON": "+966578245124",
+    "SAWON": "+966578245124",
     "SUBHAN": "+966546326248",
     "SANY": "+966545267691",
     "MEHEDI": "+966531195711"
@@ -47,7 +49,6 @@ export function useWorkflowPageLogic() {
   const [savingCost, setSavingCost] = useState(false);
 
   const [isOldPassModalOpen, setIsOldPassModalOpen] = useState(false);
-  // 🚀 Added ksa_status_note for Old Passport
   const [newOldPass, setNewOldPass] = useState({ name: "", passport_no: "", staff: "", category: "", ksa_status_note: "" });
   const [addingOldPass, setAddingOldPass] = useState(false);
 
@@ -267,7 +268,7 @@ export function useWorkflowPageLogic() {
             passport_no: newOldPass.passport_no.toUpperCase(),
             staff: newOldPass.staff,
             category: newOldPass.category,
-            ksa_status_note: newOldPass.ksa_status_note || null, // 🚀 Saves the assigned person directly
+            ksa_status_note: newOldPass.ksa_status_note || null, 
             country: selectedCountry,
             status: 'Delivered', 
             visa_status: 'DONE',
