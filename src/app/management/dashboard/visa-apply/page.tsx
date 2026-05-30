@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/visa-apply/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
@@ -5,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Search, Loader2, Plus, CheckCircle2, User, Building, Settings, MapPin, Filter, Download, Trash2 } from "lucide-react"; 
+import { Search, Loader2, Plus, CheckCircle2, User, Building, Settings, MapPin, Filter, Download, Trash2, CalendarHeart } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 
 // 🚀 UltraMsg API ফাংশন
@@ -50,7 +51,7 @@ export default function VisaApplyExcelPage() {
 
     const { data, error } = await supabase
         .from('passport_list')
-        .select('id, name, passport_no, staff, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date')
+        .select('id, name, passport_no, staff, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date')
         .eq('country', selectedCountry)
         .eq('is_in_visa_excel', true);
 
@@ -160,7 +161,6 @@ export default function VisaApplyExcelPage() {
       }
   };
 
-  // 🚀 Remove from Excel List (Without deleting from DB)
   const handleRemoveFromExcel = async (item: any) => {
       const confirm = await Swal.fire({
           title: 'লিস্ট থেকে রিমুভ করবেন?',
@@ -243,6 +243,25 @@ export default function VisaApplyExcelPage() {
       if (item.visa_submission_status === 'ISSUE VISA') return 'bg-blue-50 border-blue-200';
       if (item.is_pp_received) return 'bg-emerald-50 border-emerald-200';
       return 'bg-white border-gray-200';
+  };
+
+  // 🚀 Medical Validity Calculation Function
+  const renderMedicalValidity = (medicalDate: string) => {
+      if (!medicalDate) return <span className="text-[10px] text-gray-400 font-bold">N/A</span>;
+      
+      const medDate = new Date(medicalDate);
+      const expiryDate = new Date(medDate.getTime() + 88 * 24 * 60 * 60 * 1000);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); 
+      
+      const diffTime = expiryDate.getTime() - today.getTime();
+      const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (daysLeft > 10) return <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded border border-emerald-200">{daysLeft} Days Left</span>;
+      if (daysLeft > 0 && daysLeft <= 10) return <span className="text-[10px] font-black text-orange-600 bg-orange-50 px-2 py-1 rounded border border-orange-200">{daysLeft} Days Left</span>;
+      if (daysLeft === 0) return <span className="text-[10px] font-black text-red-600 bg-red-50 px-2 py-1 rounded border border-red-200">Expires Today</span>;
+      
+      return <span className="text-[10px] font-black text-white bg-red-500 px-2 py-1 rounded shadow-sm">Expired</span>;
   };
 
   return (
@@ -335,13 +354,15 @@ export default function VisaApplyExcelPage() {
                         <thead>
                             <tr className="bg-gray-200 text-gray-700 text-[11px] font-black uppercase tracking-wider border-b-2 border-gray-300">
                                 <th className="border border-gray-300 px-2 py-3 text-center w-10">SL</th>
-                                <th className="border border-gray-300 px-4 py-3 w-full min-w-[200px]">Candidate</th>
-                                <th className="border border-gray-300 px-3 py-3 w-28">Passport</th>
-                                <th className="border border-gray-300 px-4 py-3 min-w-[150px]">Staff</th>
-                                <th className="border border-gray-300 px-3 py-3 min-w-[210px]">TAKAMOL</th>
-                                <th className="border border-gray-300 px-3 py-3 min-w-[140px]">OFFICE</th>
-                                <th className="border border-gray-300 px-3 py-3 min-w-[160px]">Status</th>
-                                <th className="border border-gray-300 px-3 py-3 text-center min-w-[150px]">Actions</th>
+                                <th className="border border-gray-300 px-4 py-3 w-full min-w-[150px]">Candidate</th>
+                                <th className="border border-gray-300 px-3 py-3 w-24">Passport</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[120px]">Staff</th>
+                                <th className="border border-gray-300 px-2 py-3 w-32 text-center text-emerald-700">Medical Date</th>
+                                <th className="border border-gray-300 px-2 py-3 w-28 text-center text-red-600">Validity</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[180px]">TAKAMOL</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[130px]">OFFICE</th>
+                                <th className="border border-gray-300 px-3 py-3 min-w-[140px]">Status</th>
+                                <th className="border border-gray-300 px-3 py-3 text-center min-w-[140px]">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -350,10 +371,23 @@ export default function VisaApplyExcelPage() {
                                     <td className="border border-gray-300 px-2 py-2 text-center font-bold text-gray-500">{index + 1}</td>
                                     <td className="border border-gray-300 px-4 py-2 font-bold text-gray-800 uppercase whitespace-normal break-words">{item.name}</td>
                                     <td className="border border-gray-300 px-3 py-2 font-mono font-bold text-blue-700">{item.passport_no}</td>
-                                    <td className="border border-gray-300 px-4 py-2 font-semibold text-gray-600 whitespace-normal break-words">{item.staff}</td>
+                                    <td className="border border-gray-300 px-3 py-2 font-semibold text-gray-600 whitespace-normal break-words">{item.staff}</td>
                                     
                                     <td className="border border-gray-300 p-0">
-                                        <select value={item.takamol_status || ""} onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-xs font-bold text-gray-700 focus:ring-2 focus:ring-blue-500 transition">
+                                        <input 
+                                            type="date" 
+                                            value={item.medical_date ? item.medical_date.split('T')[0] : ""} 
+                                            onChange={(e) => handleInlineUpdate(item.id, 'medical_date', e.target.value)} 
+                                            className="w-full h-full px-2 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-bold text-gray-700 focus:ring-2 focus:ring-emerald-500 transition text-center"
+                                        />
+                                    </td>
+
+                                    <td className="border border-gray-300 px-2 py-2 text-center font-bold">
+                                        {renderMedicalValidity(item.medical_date)}
+                                    </td>
+
+                                    <td className="border border-gray-300 p-0">
+                                        <select value={item.takamol_status || ""} onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-bold text-gray-700 focus:ring-2 focus:ring-blue-500 transition">
                                             <option value="">Select Takamol</option>
                                             <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD WORKER</option>
                                             <option value="WAREHOUSE WORKER">WAREHOUSE WORKER</option>
@@ -363,34 +397,33 @@ export default function VisaApplyExcelPage() {
                                     </td>
 
                                     <td className="border border-gray-300 p-0">
-                                        <select value={item.processing_office || "AL ISLAH INT"} onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-xs font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500 transition">
+                                        <select value={item.processing_office || "AL ISLAH INT"} onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500 transition">
                                             <option value="AL ISLAH INT">AL ISLAH INT</option>
                                             <option value="REZA VAI">REZA VAI</option>
                                         </select>
                                     </td>
 
                                     <td className="border border-gray-300 p-0">
-                                        <select value={item.visa_submission_status || "MOFA DONE"} onChange={(e) => handleInlineUpdate(item.id, 'visa_submission_status', e.target.value)} className={`w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-xs font-black tracking-wide focus:ring-2 focus:ring-blue-500 transition ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700' : 'text-gray-700'}`}>
+                                        <select value={item.visa_submission_status || "MOFA DONE"} onChange={(e) => handleInlineUpdate(item.id, 'visa_submission_status', e.target.value)} className={`w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black tracking-wide focus:ring-2 focus:ring-blue-500 transition ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700' : 'text-gray-700'}`}>
                                             <option value="MOFA DONE">MOFA DONE</option>
                                             <option value="SEND TO OFFICE">SEND TO OFFICE</option>
                                             <option value="ISSUE VISA">ISSUE VISA</option>
                                         </select>
                                     </td>
 
-                                    {/* 🚀 ACTIONS Buttons with Delete */}
                                     <td className="border border-gray-300 p-1.5 text-center">
                                         <div className="flex items-center gap-1.5 h-full">
                                             {item.is_pp_received ? (
-                                                <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-1.5 rounded text-[10px] font-black uppercase flex items-center justify-center gap-1 hover:bg-emerald-200 transition h-full">
+                                                <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-1.5 rounded text-[9px] font-black uppercase flex items-center justify-center gap-1 hover:bg-emerald-200 transition h-full">
                                                     <CheckCircle2 size={12}/> RECEIVED
                                                 </button>
                                             ) : (
-                                                <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-1.5 rounded text-[10px] font-black uppercase transition-transform active:scale-95 shadow-md h-full">
+                                                <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-md h-full">
                                                     RECEIVE PP
                                                 </button>
                                             )}
                                             <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center" title="Remove from list">
-                                                <Trash2 size={16} />
+                                                <Trash2 size={14} />
                                             </button>
                                         </div>
                                     </td>
@@ -415,6 +448,26 @@ export default function VisaApplyExcelPage() {
                             </div>
                             <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-gray-600 bg-white/60 p-2 rounded-lg border border-gray-100">
                                 <User size={14} className="text-gray-400" /> Staff: <span className="text-gray-800">{item.staff}</span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 mb-4 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
+                                <div className="flex flex-col">
+                                    <label className="text-[9px] uppercase font-black text-emerald-600 mb-1 ml-1 tracking-widest flex items-center gap-1">
+                                        <CalendarHeart size={10}/> Medical Date
+                                    </label>
+                                    <input 
+                                        type="date" 
+                                        value={item.medical_date ? item.medical_date.split('T')[0] : ""} 
+                                        onChange={(e) => handleInlineUpdate(item.id, 'medical_date', e.target.value)} 
+                                        className="border border-emerald-200 p-2.5 rounded-lg bg-white text-xs font-bold text-gray-700 w-full outline-none shadow-sm transition"
+                                    />
+                                </div>
+                                <div className="flex flex-col justify-center">
+                                    <label className="text-[9px] uppercase font-black text-red-500 mb-1 ml-1 tracking-widest">Validity</label>
+                                    <div className="p-2.5 bg-white border border-red-100 rounded-lg text-center shadow-sm">
+                                        {renderMedicalValidity(item.medical_date)}
+                                    </div>
+                                </div>
                             </div>
 
                             <div className="space-y-3">
@@ -447,7 +500,6 @@ export default function VisaApplyExcelPage() {
                                 </div>
                             </div>
                             
-                            {/* 🚀 ACTIONS with Delete Button */}
                             <div className="mt-4 pt-4 border-t border-dashed border-gray-300 flex gap-2">
                                 {item.is_pp_received ? (
                                     <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-200 transition">
@@ -471,7 +523,7 @@ export default function VisaApplyExcelPage() {
 
       {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
       <div className="absolute left-[-9999px] top-0 pointer-events-none">
-          <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
+          <div ref={reportRef} className="w-[1200px] bg-white p-12 font-sans" style={{ width: '1200px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-blue-900 pb-6">
                   <h1 className="text-5xl font-black text-blue-900 uppercase tracking-wider">AL ISLAH INT.</h1>
                   <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
@@ -483,11 +535,13 @@ export default function VisaApplyExcelPage() {
               <table className="w-full border-collapse border-2 border-gray-400">
                   <thead>
                       <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
-                          <th className="border border-gray-400 p-4 text-center font-black">SL</th>
+                          <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                           <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
-                          <th className="border border-gray-400 p-4 font-black">Passport No</th>
-                          <th className="border border-gray-400 p-4 font-black">Takamol Trade</th>
-                          <th className="border border-gray-400 p-4 font-black">Status</th>
+                          <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
+                          {/* 🚀 Updated Column Widths */}
+                          <th className="border border-gray-400 p-4 font-black w-[250px]">Takamol Trade</th>
+                          <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Validity</th>
+                          <th className="border border-gray-400 p-4 font-black w-[180px]">Status</th>
                       </tr>
                   </thead>
                   <tbody>
@@ -497,6 +551,22 @@ export default function VisaApplyExcelPage() {
                               <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                               <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
                               <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.takamol_status || "-"}</td>
+                              
+                              {/* 🚀 New Validity Cell */}
+                              <td className="border border-gray-300 p-4 text-center font-bold">
+                                  {item.medical_date ? (() => {
+                                      const medDate = new Date(item.medical_date);
+                                      const expiryDate = new Date(medDate.getTime() + 88 * 24 * 60 * 60 * 1000);
+                                      const today = new Date();
+                                      today.setHours(0, 0, 0, 0); 
+                                      const diffTime = expiryDate.getTime() - today.getTime();
+                                      const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                                      if (daysLeft > 0) return <span className="text-emerald-700">{daysLeft} Days Left</span>;
+                                      if (daysLeft === 0) return <span className="text-red-600">Expires Today</span>;
+                                      return <span className="text-red-600">Expired</span>;
+                                  })() : "N/A"}
+                              </td>
+
                               <td className={`border border-gray-300 p-4 font-black ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700' : 'text-gray-800'}`}>
                                   {item.visa_submission_status || "MOFA DONE"}
                               </td>
