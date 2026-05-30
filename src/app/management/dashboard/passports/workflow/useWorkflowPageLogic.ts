@@ -8,7 +8,7 @@ import { useCountry } from "@/context/CountryContext";
 const ITEMS_PER_PAGE = 21;
 
 const MANAGER_PHONES: Record<string, string> = {
-    "SHAWON": "+8801313384227",
+    "SHAWON": "+966578245124",
     "SUBHAN": "+966546326248",
     "SANY": "+966545267691",
     "MEHEDI": "+966531195711"
