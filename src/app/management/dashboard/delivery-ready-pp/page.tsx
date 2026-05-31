@@ -1,0 +1,342 @@
+// ফাইল পাথ: src/app/management/dashboard/delivery-ready-pp/page.tsx
+"use client";
+
+import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import toast, { Toaster } from "react-hot-toast";
+import Swal from "sweetalert2";
+import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download } from "lucide-react"; 
+import { useCountry } from "@/context/CountryContext"; 
+import Link from "next/link"; 
+
+export default function DeliveryReadyPage() {
+  const router = useRouter();
+  const { selectedCountry } = useCountry(); 
+
+  const [passports, setPassports] = useState<any[]>([]);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  
+  const [searchPp, setSearchPp] = useState("");
+  const deferredSearchPp = useDeferredValue(searchPp); 
+  const [isAdding, setIsAdding] = useState(false);
+  
+  const [isDownloading, setIsDownloading] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
+
+  const fetchPassports = useCallback(async () => {
+    setLoading(true);
+    const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
+
+    const { data, error } = await supabase
+        .from('passport_list')
+        .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note')
+        .eq('country', selectedCountry)
+        .eq('is_pp_received', true)
+        .neq('status', 'Delivered');
+
+    if (!error && data) {
+        setPassports(data);
+    }
+    setLoading(false);
+  },[router, selectedCountry]); 
+
+  useEffect(() => {
+    const session = localStorage.getItem("currentUser");
+    if (session) {
+        setCurrentUser(JSON.parse(session));
+        fetchPassports();
+    }
+  },[fetchPassports]); 
+
+  const handleAddPassport = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!searchPp.trim()) return toast.error("পাসপোর্ট নাম্বার লিখুন!");
+      
+      setIsAdding(true);
+      const ppNo = searchPp.trim().toUpperCase();
+
+      try {
+          const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_pp_received, status').eq('passport_no', ppNo).eq('country', selectedCountry).maybeSingle();
+
+          if (ppError) throw ppError;
+          if (!ppData) { toast.error("এই পাসপোর্টটি পাওয়া যায়নি!"); setIsAdding(false); return; }
+          if (ppData.is_pp_received && ppData.status !== 'Delivered') { toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); setIsAdding(false); setSearchPp(""); return; }
+
+          const { error: updateError } = await supabase.from('passport_list').update({ 
+              is_pp_received: true 
+          }).eq('id', ppData.id);
+
+          if (updateError) throw updateError;
+          toast.success(`${ppData.name} Delivery Ready লিস্টে অ্যাড হয়েছে!`);
+          setSearchPp(""); fetchPassports(); 
+
+      } catch (error: any) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
+  };
+
+  const handleDelivered = async (item: any) => {
+      const { value: selectedAssignee, isConfirmed } = await Swal.fire({
+          title: 'পাসপোর্ট ডেলিভারি?',
+          html: `
+              <p class="text-sm text-gray-600 mb-4"><b>${item.name}</b> এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?</p>
+              <div class="text-left mt-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                  <label class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Assign Person (Airport Receive)</label>
+                  <select id="assign-select" class="w-full border-2 border-gray-300 bg-white p-3 rounded-xl outline-none focus:border-emerald-500 font-bold text-indigo-700 mt-2 shadow-sm cursor-pointer transition">
+                      <option value="">-- None (No Assign) --</option>
+                      <option value="SUBHAN" ${item.ksa_status_note === 'SUBHAN' ? 'selected' : ''}>SUBHAN</option>
+                      <option value="SANY" ${item.ksa_status_note === 'SANY' ? 'selected' : ''}>SANY</option>
+                      <option value="SAWON" ${item.ksa_status_note === 'SAWON' ? 'selected' : ''}>SAWON</option>
+                      <option value="MEHEDI" ${item.ksa_status_note === 'MEHEDI' ? 'selected' : ''}>MEHEDI</option>
+                  </select>
+              </div>
+          `,
+          icon: 'info',
+          showCancelButton: true,
+          confirmButtonColor: '#10b981',
+          cancelButtonColor: '#d33',
+          confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন',
+          cancelButtonText: 'বাতিল',
+          preConfirm: () => {
+              return (document.getElementById('assign-select') as HTMLSelectElement).value;
+          }
+      });
+
+      if (isConfirmed) {
+          // Optimistically hide the row
+          setPassports(prev => prev.filter(p => p.id !== item.id));
+          
+          const updatePayload: any = { status: 'Delivered' };
+          
+          if (selectedAssignee !== undefined) {
+              updatePayload.ksa_status_note = selectedAssignee || null;
+          }
+
+          const { error } = await supabase.from('passport_list').update(updatePayload).eq('id', item.id);
+          
+          if (error) {
+              toast.error("আপডেট ফেইল হয়েছে!");
+              fetchPassports(); 
+          } else {
+              toast.success("সফলভাবে ডেলিভারি ও অ্যাসাইন সম্পন্ন হয়েছে!");
+          }
+      }
+  };
+
+  const handleDownloadPNG = async () => {
+    if (!reportRef.current) return;
+    setIsDownloading(true);
+    const toastId = toast.loading("Generating High Quality PNG...");
+
+    try {
+        const htmlToImage = await import('html-to-image');
+        
+        const dataUrl = await htmlToImage.toPng(reportRef.current, {
+            quality: 1,
+            backgroundColor: "#ffffff",
+            pixelRatio: 2 // High Resolution
+        });
+
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = `Delivery_Ready_Report_${selectedCountry}_${Date.now()}.png`;
+        link.click();
+        
+        toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
+    } catch (error) {
+        console.error("Download Error:", error);
+        toast.error("ডাউনলোড ফেইল হয়েছে!", { id: toastId });
+    } finally {
+        setIsDownloading(false);
+    }
+  };
+
+  const filteredPassports = useMemo(() => {
+      return passports.filter(p => {
+          if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
+          return true;
+      });
+  }, [passports, deferredSearchPp]);
+
+  return (
+    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-24 font-sans relative">
+      <Toaster position="top-center" />
+
+      {/* Header & Tabs */}
+      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 pt-4 mb-4">
+        <div className="max-w-7xl mx-auto flex flex-col gap-4">
+            <div className="flex justify-between items-end flex-wrap gap-4">
+                <div>
+                    <p className="text-emerald-500 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1"><Truck size={12}/> Admin Dashboard</p>
+                    <h1 className="text-xl font-extrabold text-gray-800">Delivery Ready Passports <span className="text-emerald-600 text-lg">({selectedCountry})</span> 📦</h1>
+                </div>
+                
+                <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
+                    <button 
+                        onClick={handleDownloadPNG} 
+                        disabled={isDownloading || filteredPassports.length === 0}
+                        className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                    >
+                        {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 
+                        <span className="hidden sm:inline">Download</span> PNG
+                    </button>
+
+                    <form onSubmit={handleAddPassport} className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
+                        <div className="relative w-full md:w-64">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                            <input 
+                                required type="text" placeholder="Add by Passport No..." value={searchPp} onChange={(e) => setSearchPp(e.target.value)} 
+                                className="w-full pl-9 pr-3 py-2 text-sm font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 bg-gray-50 uppercase placeholder:normal-case transition-all" 
+                            />
+                        </div>
+                        <button disabled={isAdding} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-1 disabled:opacity-70 shrink-0">
+                            {isAdding ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>} Add
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
+                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                    Visa Apply Sheet
+                </Link>
+                <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-emerald-600 text-emerald-600 cursor-pointer">
+                    Delivery Ready PP <span className="ml-1 bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px]">{filteredPassports.length}</span>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <div className="px-4 max-w-7xl mx-auto w-full">
+        {loading ? (
+             <div className="flex justify-center mt-20"><Loader2 className="animate-spin text-emerald-600" size={40}/></div>
+        ) : filteredPassports.length === 0 ? (
+            <div className="text-center mt-20 text-gray-400 font-bold flex flex-col items-center gap-2 animate-in zoom-in duration-300">
+                <span className="text-4xl opacity-50">📦</span>
+                ডেলিভারির জন্য কোনো পাসপোর্ট রেডি নেই।
+            </div>
+        ) : (
+            <>
+                {/* 💻 DESKTOP VIEW */}
+                <div className="hidden md:block overflow-x-auto shadow-md rounded-lg border border-gray-300 animate-in fade-in duration-300">
+                    <table className="w-full border-collapse text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr className="bg-gray-200 text-gray-700 text-[11px] font-black uppercase tracking-wider border-b-2 border-gray-300">
+                                <th className="border border-gray-300 px-4 py-3 text-center w-12">SL</th>
+                                <th className="border border-gray-300 px-6 py-3 min-w-[200px]">Candidate Details</th>
+                                <th className="border border-gray-300 px-6 py-3 min-w-[150px]">Staff / Agent</th>
+                                <th className="border border-gray-300 px-6 py-3 min-w-[150px]">Processing Office</th>
+                                <th className="border border-gray-300 px-6 py-3 text-center min-w-[150px]">Status</th>
+                                <th className="border border-gray-300 px-6 py-3 text-center min-w-[150px]">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredPassports.map((item, index) => (
+                                <tr key={item.id} className="bg-white hover:bg-emerald-50/30 transition-colors border-b border-gray-200">
+                                    <td className="border border-gray-300 px-4 py-4 text-center font-bold text-gray-500">{index + 1}</td>
+                                    <td className="border border-gray-300 px-6 py-4">
+                                        <p className="font-black text-gray-800 uppercase">{item.name}</p>
+                                        <p className="font-mono font-bold text-emerald-700 mt-1">🛂 {item.passport_no}</p>
+                                    </td>
+                                    <td className="border border-gray-300 px-6 py-4 font-bold text-gray-600">{item.staff}</td>
+                                    <td className="border border-gray-300 px-6 py-4 font-black text-indigo-700">{item.processing_office || "-"}</td>
+                                    <td className="border border-gray-300 px-6 py-4 text-center">
+                                        <span className="text-[10px] font-black uppercase tracking-wider bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-md border border-yellow-200">
+                                            Ready for Delivery
+                                        </span>
+                                    </td>
+                                    <td className="border border-gray-300 p-2 text-center">
+                                        <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5">
+                                            <CheckCircle2 size={16}/> Mark Delivered
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* 📱 MOBILE VIEW */}
+                <div className="md:hidden flex flex-col gap-4 mt-2 animate-in fade-in duration-300">
+                    {filteredPassports.map((item, index) => (
+                        <div key={`mob-${item.id}`} className="p-5 rounded-2xl shadow-sm border bg-white border-gray-200 relative transition-colors">
+                            <div className="flex justify-between items-start mb-4 border-b border-gray-100 pb-3">
+                                <div>
+                                    <span className="text-[10px] font-black bg-slate-800 text-white px-2 py-0.5 rounded mr-2 align-middle">#{index + 1}</span>
+                                    <span className="font-black text-gray-800 uppercase text-base">{item.name}</span>
+                                </div>
+                                <span className="font-mono font-bold text-emerald-700 text-xs bg-emerald-50 px-2 py-1 rounded border border-emerald-200 block">{item.passport_no}</span>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
+                                <div>
+                                    <p className="text-gray-400 text-[9px] uppercase font-bold mb-0.5"><User size={10} className="inline mr-1"/> Staff</p>
+                                    <p className="font-bold text-gray-700">{item.staff}</p>
+                                </div>
+                                <div>
+                                    <p className="text-gray-400 text-[9px] uppercase font-bold mb-0.5"><Building size={10} className="inline mr-1"/> Office</p>
+                                    <p className="font-black text-indigo-700">{item.processing_office || "-"}</p>
+                                </div>
+                            </div>
+                            
+                            <div className="pt-4 border-t border-dashed border-gray-200">
+                                <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
+                                    <CheckCircle2 size={18}/> Mark as Delivered
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </>
+        )}
+      </div>
+
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
+      <div className="absolute left-[-9999px] top-0 pointer-events-none">
+          <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
+              <div className="text-center mb-8 border-b-4 border-emerald-700 pb-6">
+                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">AL ISLAH INT.</h1>
+                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
+                  <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-emerald-50 inline-block px-6 py-2 rounded-xl border border-emerald-200">
+                      Delivery Ready Passports ({selectedCountry})
+                  </h2>
+              </div>
+              
+              <table className="w-full border-collapse border-2 border-gray-400">
+                  <thead>
+                      <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
+                          <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
+                          <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
+                          <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
+                          <th className="border border-gray-400 p-4 font-black w-[220px]">Staff / Agent</th>
+                          {/* 🚀 Updated Column Header */}
+                          <th className="border border-gray-400 p-4 font-black w-[220px]">Status</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      {filteredPassports.map((item, index) => (
+                          <tr key={item.id} className={`text-base ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                              <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
+                              <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
+                              <td className="border border-gray-300 p-4 font-mono font-bold text-emerald-700">{item.passport_no}</td>
+                              <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
+                              {/* 🚀 Updated Column Content */}
+                              <td className="border border-gray-300 p-4 font-black text-emerald-600 uppercase">READY TO DELIVERY</td>
+                          </tr>
+                      ))}
+                  </tbody>
+              </table>
+
+              <div className="mt-10 flex justify-between items-center text-gray-500 font-bold border-t-2 border-gray-200 pt-6">
+                  <p className="text-lg">Total Records: <span className="text-black font-black">{filteredPassports.length}</span></p>
+                  <div className="text-right">
+                      <p>Date: {new Date().toLocaleDateString('en-GB')}</p>
+                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report</p>
+                  </div>
+              </div>
+          </div>
+      </div>
+    </div>
+  );
+}

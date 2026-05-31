@@ -8,6 +8,7 @@ import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { Search, Loader2, Plus, CheckCircle2, User, Building, Settings, MapPin, Filter, Download, Trash2, CalendarHeart } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
+import Link from "next/link"; 
 
 // 🚀 UltraMsg API ফাংশন
 const sendUltraMsg = async (phone: string, text: string) => {
@@ -33,7 +34,6 @@ export default function VisaApplyExcelPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   
-  // 🚀 States
   const [searchPp, setSearchPp] = useState("");
   const deferredSearchPp = useDeferredValue(searchPp); 
   
@@ -51,7 +51,8 @@ export default function VisaApplyExcelPage() {
 
     const { data, error } = await supabase
         .from('passport_list')
-        .select('id, name, passport_no, staff, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date')
+        // 🚀 Added is_important in select query
+        .select('id, name, passport_no, staff, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important')
         .eq('country', selectedCountry)
         .eq('is_in_visa_excel', true);
 
@@ -69,9 +70,6 @@ export default function VisaApplyExcelPage() {
     }
   },[fetchPassports]); 
 
-  // =======================================================
-  // 🚀 Weekly Automated WhatsApp Cron (Sunday 10:00 AM)
-  // =======================================================
   useEffect(() => {
     const checkWeeklyAlerts = async () => {
         const now = new Date();
@@ -161,6 +159,21 @@ export default function VisaApplyExcelPage() {
       }
   };
 
+  // 🚀 Important Toggle Logic
+  const handleImportantToggle = async (item: any) => {
+      const newValue = !item.is_important;
+      setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_important: newValue } : p));
+      
+      const { error } = await supabase.from('passport_list').update({ is_important: newValue }).eq('id', item.id);
+      
+      if (!error) {
+          toast.success(newValue ? "Important হিসেবে মার্ক করা হয়েছে 🌟" : "Important রিমুভ করা হয়েছে");
+      } else {
+          toast.error("আপডেট ফেইল হয়েছে!");
+          fetchPassports(); 
+      }
+  };
+
   const handleRemoveFromExcel = async (item: any) => {
       const confirm = await Swal.fire({
           title: 'লিস্ট থেকে রিমুভ করবেন?',
@@ -174,11 +187,8 @@ export default function VisaApplyExcelPage() {
       });
 
       if (confirm.isConfirmed) {
-          // Optimistic UI update
           setPassports(prev => prev.filter(p => p.id !== item.id));
-          
           const { error } = await supabase.from('passport_list').update({ is_in_visa_excel: false }).eq('id', item.id);
-          
           if (error) {
               toast.error("রিমুভ করা যায়নি!");
               fetchPassports(); 
@@ -188,7 +198,6 @@ export default function VisaApplyExcelPage() {
       }
   };
 
-  // 🚀 PNG Download Logic
   const handleDownloadPNG = async () => {
     if (!reportRef.current) return;
     setIsDownloading(true);
@@ -196,11 +205,8 @@ export default function VisaApplyExcelPage() {
 
     try {
         const htmlToImage = await import('html-to-image');
-        
         const dataUrl = await htmlToImage.toPng(reportRef.current, {
-            quality: 1,
-            backgroundColor: "#ffffff",
-            pixelRatio: 2 // High Resolution
+            quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 
         });
 
         const link = document.createElement("a");
@@ -221,8 +227,12 @@ export default function VisaApplyExcelPage() {
       let result = passports.filter(p => {
           if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
           if (filterOffice !== 'ALL' && p.processing_office !== filterOffice) return false;
+          
           if (filterStatus === 'ALL') return true;
           if (filterStatus === 'RECEIVE PP') return p.is_pp_received === true;
+          // 🚀 Added Important Filter
+          if (filterStatus === 'IMPORTANT') return p.is_important === true; 
+
           return p.visa_submission_status === filterStatus && p.is_pp_received === false; 
       });
 
@@ -242,10 +252,10 @@ export default function VisaApplyExcelPage() {
   const getRowColor = (item: any) => {
       if (item.visa_submission_status === 'ISSUE VISA') return 'bg-blue-50 border-blue-200';
       if (item.is_pp_received) return 'bg-emerald-50 border-emerald-200';
+      if (item.is_important) return 'bg-orange-50 border-orange-200'; // Special color for important
       return 'bg-white border-gray-200';
   };
 
-  // 🚀 Medical Validity Calculation Function
   const renderMedicalValidity = (medicalDate: string) => {
       if (!medicalDate) return <span className="text-[10px] text-gray-400 font-bold">N/A</span>;
       
@@ -302,6 +312,8 @@ export default function VisaApplyExcelPage() {
                             <option value="MOFA DONE">MOFA DONE</option>
                             <option value="ISSUE VISA">VISA ISSUED</option>
                             <option value="RECEIVE PP">RECEIVE PP</option>
+                            {/* 🚀 New Important Filter */}
+                            <option value="IMPORTANT">⭐ IMPORTANT</option>
                             <option value="ALL">ALL DATA</option>
                         </select>
                     </div>
@@ -330,10 +342,13 @@ export default function VisaApplyExcelPage() {
                 </div>
             </div>
             
-            <div className="flex gap-4 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
-                <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-blue-600 text-blue-600">
+            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
+                <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-blue-600 text-blue-600 cursor-pointer">
                     Visa Apply Sheet <span className="ml-1 bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-[10px]">{filteredAndSortedPassports.length}</span>
                 </div>
+                <Link href="/management/dashboard/delivery-ready-pp" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                    Delivery Ready PP
+                </Link>
             </div>
         </div>
       </div>
@@ -411,15 +426,22 @@ export default function VisaApplyExcelPage() {
                                         </select>
                                     </td>
 
+                                    {/* 🚀 ACTIONS Buttons with Important Toggle */}
                                     <td className="border border-gray-300 p-1.5 text-center">
                                         <div className="flex items-center gap-1.5 h-full">
-                                            {item.is_pp_received ? (
-                                                <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-1.5 rounded text-[9px] font-black uppercase flex items-center justify-center gap-1 hover:bg-emerald-200 transition h-full">
-                                                    <CheckCircle2 size={12}/> RECEIVED
-                                                </button>
+                                            {item.visa_submission_status === 'ISSUE VISA' ? (
+                                                item.is_pp_received ? (
+                                                    <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-1.5 rounded text-[9px] font-black uppercase flex items-center justify-center gap-1 hover:bg-emerald-200 transition h-full">
+                                                        <CheckCircle2 size={12}/> RECEIVED
+                                                    </button>
+                                                ) : (
+                                                    <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-md h-full">
+                                                        RECEIVE PP
+                                                    </button>
+                                                )
                                             ) : (
-                                                <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-md h-full">
-                                                    RECEIVE PP
+                                                <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 ${item.is_important ? 'bg-orange-100 text-orange-700 border-orange-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
+                                                    {item.is_important ? '🌟 IMPORTANT' : '⭐ MARK IMPORTANT'}
                                                 </button>
                                             )}
                                             <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center" title="Remove from list">
@@ -500,16 +522,24 @@ export default function VisaApplyExcelPage() {
                                 </div>
                             </div>
                             
+                            {/* 🚀 ACTIONS Mobile */}
                             <div className="mt-4 pt-4 border-t border-dashed border-gray-300 flex gap-2">
-                                {item.is_pp_received ? (
-                                    <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-200 transition">
-                                        <CheckCircle2 size={16}/> PASSPORT RECEIVED
-                                    </button>
+                                {item.visa_submission_status === 'ISSUE VISA' ? (
+                                    item.is_pp_received ? (
+                                        <button onClick={() => handleInlineUpdate(item.id, 'is_pp_received', false)} className="flex-1 bg-emerald-100 text-emerald-700 border border-emerald-300 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-200 transition">
+                                            <CheckCircle2 size={16}/> PASSPORT RECEIVED
+                                        </button>
+                                    ) : (
+                                        <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
+                                            RECEIVE PASSPORT
+                                        </button>
+                                    )
                                 ) : (
-                                    <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
-                                        RECEIVE PASSPORT
+                                    <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition border ${item.is_important ? 'bg-orange-100 text-orange-700 border-orange-300' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>
+                                        {item.is_important ? '🌟 IMPORTANT' : '⭐ MARK IMPORTANT'}
                                     </button>
                                 )}
+
                                 <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-3.5 rounded-xl transition-colors flex items-center justify-center shadow-sm">
                                     <Trash2 size={18} />
                                 </button>
@@ -521,7 +551,6 @@ export default function VisaApplyExcelPage() {
         )}
       </div>
 
-      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
       <div className="absolute left-[-9999px] top-0 pointer-events-none">
           <div ref={reportRef} className="w-[1200px] bg-white p-12 font-sans" style={{ width: '1200px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-blue-900 pb-6">
@@ -538,7 +567,6 @@ export default function VisaApplyExcelPage() {
                           <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                           <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
                           <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
-                          {/* 🚀 Updated Column Widths */}
                           <th className="border border-gray-400 p-4 font-black w-[250px]">Takamol Trade</th>
                           <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Validity</th>
                           <th className="border border-gray-400 p-4 font-black w-[180px]">Status</th>
@@ -552,7 +580,6 @@ export default function VisaApplyExcelPage() {
                               <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
                               <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.takamol_status || "-"}</td>
                               
-                              {/* 🚀 New Validity Cell */}
                               <td className="border border-gray-300 p-4 text-center font-bold">
                                   {item.medical_date ? (() => {
                                       const medDate = new Date(item.medical_date);
