@@ -95,7 +95,7 @@ export async function GET() {
         }
 
         // -----------------------------------------------------
-        // 2. DAILY ALERTS (In Room & In Work Reminders)
+        // 2. DAILY ALERTS (In Room, In Work & Manpower)
         // -----------------------------------------------------
         const { data: cronLog } = await supabase.from('cron_logs').select('*').eq('log_date', today).maybeSingle();
         
@@ -139,6 +139,42 @@ export async function GET() {
                         }
                     }
                 }
+            }
+
+            // 👨‍🔧 C. Manpower Update Alert (Every 3 Days / 72 Hours)
+            const { data: manpowerPassports } = await supabase
+                .from('passport_list')
+                .select('passport_no, processing_office, visa_issued_date')
+                .eq('is_in_visa_excel', true)
+                .eq('is_pp_received', false)
+                .eq('visa_submission_status', 'ISSUE VISA')
+                .not('visa_issued_date', 'is', null);
+
+            if (manpowerPassports) {
+                const alIslahList: any[] = [];
+                const rezaVaiList: any[] = [];
+
+                manpowerPassports.forEach(p => {
+                    const daysPassed = Math.floor((now - new Date(p.visa_issued_date).getTime()) / (1000 * 60 * 60 * 24));
+                    if (daysPassed > 0 && daysPassed % 3 === 0) { // 🚀 72 hours (3 days) logic
+                        if (p.processing_office === 'AL ISLAH INT') alIslahList.push({ ...p, days: daysPassed });
+                        if (p.processing_office === 'REZA VAI') rezaVaiList.push({ ...p, days: daysPassed });
+                    }
+                });
+
+                const sendManpowerMsg = async (officeName: string, list: any[], phone: string) => {
+                    if (list.length > 0) {
+                        let msg = `⚠️ *ম্যানপাওয়ার আপডেট (${officeName})*\n\nনিচের পাসপোর্টগুলোর ভিসা হওয়ার অনেক দিন পার হয়েছে। দয়া করে দ্রুত ম্যানপাওয়ারের ব্যবস্থা করুন:\n\n`;
+                        list.forEach(p => {
+                            msg += `🛂 ${p.passport_no} (${p.days} দিন)\n`;
+                        });
+                        await sendUltraMsgText(phone, msg);
+                    }
+                };
+
+                // 🚀 নির্দিষ্ট অফিসের নাম্বারে মেসেজ পাঠানো
+                if (alIslahList.length > 0) await sendManpowerMsg('AL ISLAH INT', alIslahList, '+8801813382455');
+                if (rezaVaiList.length > 0) await sendManpowerMsg('REZA VAI', rezaVaiList, '+8801630299458');
             }
 
             // Save execution log

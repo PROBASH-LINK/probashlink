@@ -4,17 +4,17 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
-import html2canvas from "html2canvas";
-import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
+import { useCountry } from "@/context/CountryContext"; 
+import toast, { Toaster } from "react-hot-toast"; 
+import { Loader2, Download } from "lucide-react"; // 🚀 Loader & Download icon
 
 export default function DailySettlementPage() {
-  const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
+  const { selectedCountry } = useCountry(); 
   
-  // === 100% Accurate Bangladesh Time Helper ===
   const getBDDateString = () => {
       const date = new Date();
       const formatter = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Dhaka', // একদম ফিক্সড বাংলাদেশ টাইমজোন
+          timeZone: 'Asia/Dhaka', 
           year: 'numeric',
           month: '2-digit',
           day: '2-digit'
@@ -23,7 +23,7 @@ export default function DailySettlementPage() {
       const day = parts.find(p => p.type === 'day')?.value;
       const month = parts.find(p => p.type === 'month')?.value;
       const year = parts.find(p => p.type === 'year')?.value;
-      return `${year}-${month}-${day}`; // YYYY-MM-DD
+      return `${year}-${month}-${day}`; 
   };
 
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -31,7 +31,6 @@ export default function DailySettlementPage() {
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   
-  // Tabs & History State
   const [activeTab, setActiveTab] = useState<'Today' | 'History'>('Today');
   const [historyLogs, setHistoryLogs] = useState<any[]>([]);
   
@@ -42,10 +41,10 @@ export default function DailySettlementPage() {
       cash: "", dbbl: "", islami: "", brac: "", sonali: "", nagad: "", note: ""
   });
 
-  // আজকের তারিখ (BD Time অনুযায়ী)
+  const [sigBase64, setSigBase64] = useState({ manager: '', seal: '', admin: '' });
+
   const todayDate = getBDDateString();
   
-  // তারিখকে সুন্দর ফরমেটে (06 March 2026, Friday) দেখানোর ফাংশন
   const getDisplayDate = (dateString: string) => {
       const dateObj = new Date(`${dateString}T12:00:00Z`);
       return `${dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${dateObj.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}`;
@@ -55,7 +54,6 @@ export default function DailySettlementPage() {
 
   const fetchDataForDate = useCallback(async (targetDate: string, countryFilter: string) => {
     setLoading(true);
-    // 🚀 ৩. শুধু ওই দেশের রিসিট আনবে
     const { data: dayReceipts } = await supabase.from('money_receipts')
         .select('*')
         .eq('date', targetDate)
@@ -63,7 +61,6 @@ export default function DailySettlementPage() {
         .order('id', { ascending: false });
     setReceipts(dayReceipts || []);
 
-    // 🚀 শুধু ওই দেশের লেজার আনবে
     const { data: existing } = await supabase.from('daily_settlements')
         .select('*')
         .eq('settlement_date', targetDate)
@@ -76,7 +73,6 @@ export default function DailySettlementPage() {
 
   const fetchHistory = useCallback(async (countryFilter: string) => {
       setLoading(true);
-      // 🚀 ৪. শুধু ওই দেশের হিস্ট্রি আনবে
       const { data } = await supabase.from('daily_settlements')
           .select('*')
           .eq('country', countryFilter)
@@ -90,13 +86,40 @@ export default function DailySettlementPage() {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
     
-    // 🚀 ৫. দেশ চেঞ্জ হলে অটোমেটিকভাবে নতুন ডাটা রিলোড হবে
     if (activeTab === 'Today') {
         fetchDataForDate(viewingDate || todayDate, selectedCountry);
     } else {
         fetchHistory(selectedCountry);
     }
-  }, [selectedCountry]); // Country Dependency
+  }, [selectedCountry]); 
+
+  useEffect(() => {
+    const fetchBase64 = async (url: string) => {
+        if (!url) return '';
+        try {
+            const res = await fetch(url);
+            const blob = await res.blob();
+            return new Promise<string>((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result as string);
+                reader.readAsDataURL(blob);
+            });
+        } catch (e) {
+            console.error("CORS fetch failed", e);
+            return url; 
+        }
+    };
+
+    if (settlementData) {
+        Promise.all([
+            fetchBase64(settlementData.manager_signature),
+            fetchBase64(settlementData.admin_seal),
+            fetchBase64(settlementData.admin_signature)
+        ]).then(([manager, seal, admin]) => {
+            setSigBase64({ manager, seal, admin });
+        });
+    }
+  }, [settlementData]);
 
   const sysTotals = {
       total: receipts.reduce((sum, r) => sum + Number(r.amount), 0),
@@ -108,7 +131,6 @@ export default function DailySettlementPage() {
       nagad: receipts.filter(r => r.method === 'Nagad/Bkash').reduce((sum, r) => sum + Number(r.amount), 0),
   };
 
-  // === Auto Grand Total for Input Form ===
   const inputGrandTotal = (Number(inputs.cash) || 0) + (Number(inputs.dbbl) || 0) + (Number(inputs.islami) || 0) + (Number(inputs.brac) || 0) + (Number(inputs.sonali) || 0) + (Number(inputs.nagad) || 0);
 
   const handleSettlementSubmit = async (e: any) => {
@@ -120,7 +142,6 @@ export default function DailySettlementPage() {
         ? receipts.map(r => r.voucher_no.replace('MR-', '')).join(', ') 
         : 'N/A';
 
-    // 🚀 ৬. সেভ করার সময় দেশ সেভ হবে
     const { error } = await supabase.from('daily_settlements').insert([{
         settlement_date: todayDate,
         voucher_range: vRange,
@@ -134,16 +155,16 @@ export default function DailySettlementPage() {
         note: inputs.note,
         manager_name: currentUser.name,
         manager_signature: currentUser.signature_url || null, 
-        country: selectedCountry, // 🚀 Magic
+        country: selectedCountry, 
         status: 'Pending'
     }]);
 
     if (!error) {
         await logActivity('ADD', 'Daily Settlement', `Submitted Ledger for ${displayDate} (${selectedCountry})`);
         fetchDataForDate(todayDate, selectedCountry);
+        toast.success("Ledger submitted successfully!");
     } else {
-        console.log("Supabase Error:", error);
-        alert("Error saving settlement: " + error.message);
+        toast.error("Error saving settlement: " + error.message);
     }
     setIsProcessing(false);
   };
@@ -158,9 +179,11 @@ export default function DailySettlementPage() {
               admin_seal: currentUser.seal_url || null 
           }).eq('id', settlementData.id);
           await logActivity('UPDATE', 'Daily Settlement', `Approved Ledger for ${getDisplayDate(viewingDate)} (${selectedCountry})`);
+          toast.success("Ledger Approved & Stamped!");
       } else {
           await supabase.from('daily_settlements').delete().eq('id', settlementData.id);
           await logActivity('DELETE', 'Daily Settlement', `Rejected Ledger for ${getDisplayDate(viewingDate)} (${selectedCountry})`);
+          toast.error("Ledger Rejected & Unlocked!");
       }
       fetchDataForDate(viewingDate, selectedCountry);
       setIsProcessing(false);
@@ -168,45 +191,59 @@ export default function DailySettlementPage() {
 
   const handleDownloadPNG = async () => {
     setIsProcessing(true);
+    const toastId = toast.loading("Generating PNG...");
+    
     try {
         window.scrollTo(0, 0); 
         await new Promise((resolve) => setTimeout(resolve, 500)); 
 
         const element = document.getElementById("print-ledger-area");
         if(element) {
-            const canvas = await html2canvas(element, { 
-                scale: 2, 
-                useCORS: true, 
-                allowTaint: true, 
+            const htmlToImage = await import('html-to-image');
+            const dataUrl = await htmlToImage.toPng(element, { 
+                quality: 1, 
                 backgroundColor: "#ffffff",
-                scrollY: -window.scrollY
+                pixelRatio: 2 
             });
-            const dataURL = canvas.toDataURL("image/png");
+
             const link = document.createElement("a");
-            link.href = dataURL;
-            // 🚀 ডাউনলোডের নামে দেশের নাম অ্যাড করা হলো
+            link.href = dataUrl;
             link.download = `Settlement_${selectedCountry}_${viewingDate}.png`;
-            document.body.appendChild(link);
             link.click();
-            document.body.removeChild(link);
+            toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
         }
     } catch (err) {
         console.error("PNG Error:", err);
-        alert("Failed to download image. The browser might be blocking cross-origin images.");
+        toast.error("Failed to download image.", { id: toastId });
     }
     setIsProcessing(false);
+  };
+
+  // 🚀 History থেকে সরাসরি Download করার লজিক
+  const handleHistoryDownload = async (targetDate: string) => {
+      setIsProcessing(true);
+      const toastId = toast.loading("Preparing ledger for download...");
+      
+      setActiveTab('Today'); 
+      await fetchDataForDate(targetDate, selectedCountry);
+      
+      // ডাটাবেস থেকে ইমেজ Base64 এ কনভার্ট হয়ে UI তে রেন্ডার হওয়ার জন্য একটু সময় দেওয়া হলো
+      setTimeout(() => {
+          toast.dismiss(toastId);
+          handleDownloadPNG().finally(() => setIsProcessing(false));
+      }, 1200); 
   };
 
   if (loading) return <div className="p-10 text-center text-slate-400 font-bold animate-pulse">Loading Data...</div>;
 
   return (
-    <div className="w-full pb-20 font-sans text-slate-800">
+    <div className="w-full pb-20 font-sans text-slate-800 relative">
+      <Toaster position="top-center" />
       
       {/* ==================== SCREEN HEADER & TABS ==================== */}
       <div className="print:hidden">
           <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <div>
-                  {/* 🚀 ৭. হেডারে দেশের নাম শো করানো হলো */}
                   <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
                       <span className="text-3xl">🧾</span> Ledger & Settlement <span className="text-teal-600 text-lg">({selectedCountry})</span>
                   </h1>
@@ -215,7 +252,6 @@ export default function DailySettlementPage() {
                   </p>
               </div>
               
-              {/* Tab Buttons */}
               <div className="flex bg-slate-100 p-1 rounded-xl">
                   <button 
                       onClick={() => { setActiveTab('Today'); fetchDataForDate(todayDate, selectedCountry); }} 
@@ -264,11 +300,14 @@ export default function DailySettlementPage() {
                                       </span>
                                   </td>
                                   <td className="px-6 py-4 text-center">
+                                      {/* 🚀 Updated Button to Download PNG directly */}
                                       <button 
-                                          onClick={() => { setActiveTab('Today'); fetchDataForDate(log.settlement_date, selectedCountry); }} 
-                                          className="bg-slate-100 text-slate-600 hover:bg-slate-800 hover:text-white px-4 py-1.5 rounded-lg text-xs font-bold transition"
+                                          disabled={isProcessing}
+                                          onClick={() => handleHistoryDownload(log.settlement_date)} 
+                                          className="bg-teal-50 text-teal-700 hover:bg-teal-600 hover:text-white border border-teal-200 px-4 py-2 rounded-lg text-[11px] font-black transition flex items-center justify-center gap-1.5 mx-auto disabled:opacity-50"
                                       >
-                                          View Ledger
+                                          {isProcessing && viewingDate === log.settlement_date ? <Loader2 size={14} className="animate-spin"/> : <Download size={14}/>} 
+                                          Download PNG
                                       </button>
                                   </td>
                               </tr>
@@ -285,19 +324,19 @@ export default function DailySettlementPage() {
           
           <div className="mb-6 flex justify-between items-center print:hidden">
               {viewingDate !== todayDate && (
-                  <button onClick={() => fetchDataForDate(todayDate, selectedCountry)} className="text-slate-500 font-bold text-sm flex items-center gap-1 hover:text-teal-600 transition">
-                      ⬅ Back to Today
+                  <button onClick={() => { setActiveTab('History'); fetchHistory(selectedCountry); }} className="text-slate-500 font-bold text-sm flex items-center gap-1 hover:text-teal-600 transition">
+                      ⬅ Back to History
                   </button>
               )}
               {settlementData && (
-                  <button disabled={isProcessing} onClick={handleDownloadPNG} className="bg-teal-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg hover:bg-teal-700 transition flex items-center gap-2 ml-auto">
-                      {isProcessing ? "Downloading..." : "📥 Download PNG"}
+                  <button disabled={isProcessing || !sigBase64.manager} onClick={handleDownloadPNG} className="bg-teal-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg hover:bg-teal-700 transition flex items-center gap-2 ml-auto disabled:opacity-50">
+                      {isProcessing ? "Processing..." : "📥 Download PNG"}
                   </button>
               )}
           </div>
 
           {!settlementData ? (
-              /* ==================== SHAHIN'S INPUT FORM ==================== */
+              /* ==================== INPUT FORM ==================== */
               <div className="grid lg:grid-cols-2 gap-8 print:hidden">
                   <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                       <h3 className="font-black text-slate-700 uppercase tracking-widest text-sm mb-4">System Calculated Totals</h3>
@@ -367,7 +406,6 @@ export default function DailySettlementPage() {
                       <div className="relative z-10">
                           <div className="text-center border-b-2 border-black pb-4 mb-6">
                               <h1 className="text-2xl md:text-4xl font-black uppercase tracking-widest text-slate-900">Al Islah International</h1>
-                              {/* 🚀 ৮. প্রিন্ট লেজারেও দেশের নাম শো করবে */}
                               <p className="text-sm font-bold mt-1 tracking-widest text-slate-600">DAILY SETTLEMENT LEDGER ({selectedCountry.toUpperCase()})</p>
                           </div>
 
@@ -434,8 +472,8 @@ export default function DailySettlementPage() {
 
                           <div className="flex justify-between items-end pt-10">
                               <div className="text-center w-48 relative">
-                                  {settlementData.manager_signature && (
-                                      <img src={settlementData.manager_signature} crossOrigin="anonymous" alt="Manager Sign" className="absolute bottom-10 left-1/2 transform -translate-x-1/2 h-16 object-contain" />
+                                  {sigBase64.manager && (
+                                      <img src={sigBase64.manager} alt="Manager Sign" className="absolute bottom-10 left-1/2 transform -translate-x-1/2 h-16 object-contain" />
                                   )}
                                   <div className="border-t-2 border-slate-800 pt-2 font-black text-xs uppercase text-slate-800">Prepared By</div>
                                   <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase">{settlementData.manager_name}</div>
@@ -444,11 +482,11 @@ export default function DailySettlementPage() {
                               <div className="text-center w-48 relative">
                                   {settlementData.status === 'Approved' ? (
                                       <>
-                                          {settlementData.admin_seal && (
-                                              <img src={settlementData.admin_seal} crossOrigin="anonymous" alt="Office Seal" className="absolute bottom-8 -left-10 h-24 object-contain opacity-40 z-0" />
+                                          {sigBase64.seal && (
+                                              <img src={sigBase64.seal} alt="Office Seal" className="absolute bottom-8 -left-10 h-24 object-contain opacity-40 z-0" />
                                           )}
-                                          {settlementData.admin_signature && (
-                                              <img src={settlementData.admin_signature} crossOrigin="anonymous" alt="Admin Sign" className="absolute bottom-10 left-1/2 transform -translate-x-1/2 h-16 object-contain z-10" />
+                                          {sigBase64.admin && (
+                                              <img src={sigBase64.admin} alt="Admin Sign" className="absolute bottom-10 left-1/2 transform -translate-x-1/2 h-16 object-contain z-10" />
                                           )}
                                           <div className="border-t-2 border-slate-800 pt-2 font-black text-xs uppercase text-slate-800 relative z-20">Verified By</div>
                                           <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase">{settlementData.verified_by}</div>

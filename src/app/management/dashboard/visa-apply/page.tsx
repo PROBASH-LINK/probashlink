@@ -51,7 +51,6 @@ export default function VisaApplyExcelPage() {
 
     const { data, error } = await supabase
         .from('passport_list')
-        // 🚀 Added is_important in select query
         .select('id, name, passport_no, staff, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important')
         .eq('country', selectedCountry)
         .eq('is_in_visa_excel', true);
@@ -70,44 +69,7 @@ export default function VisaApplyExcelPage() {
     }
   },[fetchPassports]); 
 
-  useEffect(() => {
-    const checkWeeklyAlerts = async () => {
-        const now = new Date();
-        if (now.getDay() === 0 && now.getHours() === 10) {
-            const todayStr = now.toISOString().split('T')[0];
-            const lastSent = localStorage.getItem('weekly_manpower_alert');
-            
-            if (lastSent !== todayStr && passports.length > 0) {
-                localStorage.setItem('weekly_manpower_alert', todayStr);
-
-                const getDays = (dateStr: string) => {
-                    if (!dateStr) return "কিছু";
-                    const diff = Date.now() - new Date(dateStr).getTime();
-                    return Math.floor(diff / (1000 * 60 * 60 * 24));
-                };
-
-                const alIslahList = passports.filter(p => p.processing_office === 'AL ISLAH INT' && p.visa_submission_status === 'ISSUE VISA' && !p.is_pp_received);
-                const rezaVaiList = passports.filter(p => p.processing_office === 'REZA VAI' && p.visa_submission_status === 'ISSUE VISA' && !p.is_pp_received);
-
-                if (alIslahList.length > 0) {
-                    let msg = `⚠️ *ম্যানপাওয়ার আপডেট (AL ISLAH INT)*\n\nনিচের পাসপোর্টগুলোর ভিসা হওয়ার অনেক দিন পার হয়েছে। দয়া করে দ্রুত ম্যানপাওয়ারের ব্যবস্থা করুন:\n\n`;
-                    alIslahList.forEach(p => msg += `🛂 ${p.passport_no} (${getDays(p.visa_issued_date)} দিন)\n`);
-                    await sendUltraMsg("01813382455", msg);
-                }
-
-                if (rezaVaiList.length > 0) {
-                    let msg = `⚠️ *ম্যানপাওয়ার আপডেট (REZA VAI)*\n\nনিচের পাসপোর্টগুলোর ভিসা হওয়ার অনেক দিন পার হয়েছে। দয়া করে দ্রুত ম্যানপাওয়ারের ব্যবস্থা করুন:\n\n`;
-                    rezaVaiList.forEach(p => msg += `🛂 ${p.passport_no} (${getDays(p.visa_issued_date)} দিন)\n`);
-                    await sendUltraMsg("01630299458", msg);
-                }
-            }
-        }
-    };
-
-    const interval = setInterval(checkWeeklyAlerts, 60000); 
-    checkWeeklyAlerts();
-    return () => clearInterval(interval);
-  }, [passports]);
+  // 🚀 Frontend Cron Job removed from here (Moved to Server-side Cron)
 
   const handleAddPassport = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -159,7 +121,6 @@ export default function VisaApplyExcelPage() {
       }
   };
 
-  // 🚀 Important Toggle Logic
   const handleImportantToggle = async (item: any) => {
       const newValue = !item.is_important;
       setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_important: newValue } : p));
@@ -230,7 +191,6 @@ export default function VisaApplyExcelPage() {
           
           if (filterStatus === 'ALL') return true;
           if (filterStatus === 'RECEIVE PP') return p.is_pp_received === true;
-          // 🚀 Added Important Filter
           if (filterStatus === 'IMPORTANT') return p.is_important === true; 
 
           return p.visa_submission_status === filterStatus && p.is_pp_received === false; 
@@ -252,7 +212,7 @@ export default function VisaApplyExcelPage() {
   const getRowColor = (item: any) => {
       if (item.visa_submission_status === 'ISSUE VISA') return 'bg-blue-50 border-blue-200';
       if (item.is_pp_received) return 'bg-emerald-50 border-emerald-200';
-      if (item.is_important) return 'bg-orange-50 border-orange-200'; // Special color for important
+      if (item.is_important) return 'bg-orange-50 border-orange-200'; 
       return 'bg-white border-gray-200';
   };
 
@@ -312,7 +272,6 @@ export default function VisaApplyExcelPage() {
                             <option value="MOFA DONE">MOFA DONE</option>
                             <option value="ISSUE VISA">VISA ISSUED</option>
                             <option value="RECEIVE PP">RECEIVE PP</option>
-                            {/* 🚀 New Important Filter */}
                             <option value="IMPORTANT">⭐ IMPORTANT</option>
                             <option value="ALL">ALL DATA</option>
                         </select>
@@ -551,6 +510,7 @@ export default function VisaApplyExcelPage() {
         )}
       </div>
 
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
       <div className="absolute left-[-9999px] top-0 pointer-events-none">
           <div ref={reportRef} className="w-[1200px] bg-white p-12 font-sans" style={{ width: '1200px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-blue-900 pb-6">
