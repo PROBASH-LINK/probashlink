@@ -4,7 +4,6 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 
-// 🚀 SAWON এর নতুন নাম্বার আপডেট
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
@@ -21,6 +20,9 @@ const toBnNum = (num: number | string) => {
 export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus, selectedCountry, onSuccess, onClose }: any) {
   const [selectedStatus, setSelectedStatus] = useState("");
   const [uploading, setUploading] = useState(false);
+
+  // 🚀 New: Medical Date State
+  const [medicalDate, setMedicalDate] = useState("");
 
   const [flightDate, setFlightDate] = useState("");
   const [ticketPdf, setTicketPdf] = useState<File | null>(null);
@@ -67,6 +69,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setVisaDate(""); setVisaPdf(null); 
       setRequestMofa(true); 
       setTakamolTicketDate(""); setTakamolTicketTime(""); setTakamolTicketCenter(""); setTakamolTicketPdf(null);
+      
+      // 🚀 Load existing medical date if available
+      if (editingField === 'medical_status' && passport?.medical_date) {
+          setMedicalDate(passport.medical_date.split('T')[0]);
+      } else {
+          setMedicalDate("");
+      }
       
       if ((editingField === 'tasheer_status' || editingField === 'takamol_ticket_status') && currentStatus?.includes('|')) {
           const dtStr = currentStatus.split('|')[1];
@@ -169,11 +178,22 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     }
   };
 
+  // 🚀 Updated: Handle Medical Save with medical_date
   const handleSaveMedical = async () => {
     if (selectedStatus !== "FIT") return toast.error("Please select FIT.");
+    if (!medicalDate) return toast.error("Please select the Medical Date."); // 🚀 Validation for Date
+    
     setUploading(true);
     try {
-        await supabase.from('passport_list').update({ medical_status: 'FIT' }).eq('id', passport.id);
+        const updatePayload: any = { medical_status: 'FIT' };
+        
+        // 🚀 Add medical_date to payload if selected
+        if (medicalDate) {
+            updatePayload.medical_date = new Date(medicalDate).toISOString();
+        }
+
+        await supabase.from('passport_list').update(updatePayload).eq('id', passport.id);
+        
         const staffPhone = await getStaffPhone(passport.staff);
         const { data: pData } = await supabase.from('passport_list').select('mobile').eq('id', passport.id).maybeSingle();
         
@@ -185,6 +205,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             const smsUrl = `https://bulksmsbd.net/api/smsapi?api_key=HQhy3vfn2LSgTHE8RSSw&type=unicode&number=${cp}&senderid=8809648904790&message=${encodeURIComponent(smsText)}`;
             fetch(smsUrl).catch(() => {});
         }
+        
         toast.success("Medical FIT & SMS Sent to client!");
         onSuccess(passport.id, 'medical_status', 'FIT');
         onClose();
@@ -404,12 +425,14 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       states: {
           selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey,
           tasheerDate, tasheerTime, tasheerPdf, takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf,
-          takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, waTemplate
+          takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, waTemplate,
+          medicalDate // 🚀 Medical Date exported to views
       },
       setters: {
           setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey,
           setTasheerDate, setTasheerTime, setTasheerPdf, setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf,
-          setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setWaTemplate
+          setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setWaTemplate,
+          setMedicalDate // 🚀 Medical Date setter exported
       },
       handlers: {
           updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,

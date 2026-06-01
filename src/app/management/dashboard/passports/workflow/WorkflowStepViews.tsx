@@ -21,13 +21,13 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
     const {
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
         takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf, takamolPdf, trainingFile,
-        fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa
+        fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate // 🚀 Added medicalDate
     } = states;
 
     const {
         setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey, setTasheerDate, setTasheerTime, setTasheerPdf,
         setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf, setTakamolPdf, setTrainingFile,
-        setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa
+        setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate // 🚀 Added setMedicalDate
     } = setters;
 
     const {
@@ -58,7 +58,6 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
-          {/* 🚀 Updated: Visa Section with Upload Option */}
           {editingField === 'visa_status' && (
             <div className="space-y-4">
                 <NoticeBox color="emerald" text={currentStatus === 'DONE' ? "Re-upload Visa PDF to update." : "Visa PDF will be saved and sent to the assigned staff via WhatsApp."} />
@@ -144,10 +143,22 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
+          {/* 🚀 Updated: Medical Status with Date Input */}
           {editingField === 'medical_status' && (
             <div className="space-y-4">
                 <StatusButtons isMedical={true} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
-                <ActionButton label="Save Medical" onClick={handleSaveMedical} loading={uploading} disabled={!selectedStatus} color="slate" />
+                {selectedStatus === 'FIT' && (
+                    <div className="animate-in fade-in zoom-in duration-200">
+                        <DateField label="Medical Issue Date" value={medicalDate} setValue={setMedicalDate} />
+                    </div>
+                )}
+                <ActionButton 
+                    label="Save Medical" 
+                    onClick={handleSaveMedical} 
+                    loading={uploading} 
+                    disabled={!selectedStatus || (selectedStatus === 'FIT' && !medicalDate)} 
+                    color="slate" 
+                />
             </div>
           )}
 

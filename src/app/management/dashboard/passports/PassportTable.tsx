@@ -1,3 +1,5 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/PassportTable.tsx
+
 export default function PassportTable({
     passports,
     totalCount,
@@ -10,10 +12,19 @@ export default function PassportTable({
     handleOpenEdit
 }: any) {
 
-    // 🚀 NEW লজিক আপডেট: ID ১২৩১ বা তার বেশি হলেই NEW দেখাবে
-    const checkIsNew = (uniqueId: string | number) => {
-        if (!uniqueId) return false;
-        return parseInt(uniqueId.toString()) >= 1231;
+    // 🚀 ফিক্সড লজিক: ১ জুন বা তার পরের এন্ট্রি এবং ID 1231 থেকে শুরু
+    const checkIsNew = (uniqueId: any, dateString: any) => {
+        if (!uniqueId || !dateString) return false;
+        
+        const numOnly = String(uniqueId).replace(/\D/g, ''); 
+        if (!numOnly) return false;
+        
+        const numId = parseInt(numOnly, 10);
+        const entryDate = new Date(dateString);
+        const targetDate = new Date('2026-06-01'); // ১ জুন ২০২৬
+        
+        // 🚀 শর্ত: তারিখ ১ জুন বা তার পর হতে হবে, এবং ID 1231 বা তার বেশি হতে হবে
+        return entryDate >= targetDate && numId >= 1231;
     };
 
     return (
@@ -43,8 +54,8 @@ export default function PassportTable({
                                         <div className="flex flex-col">
                                             <span className="font-bold text-blue-600 font-mono text-sm flex items-center">
                                                 #{item.unique_id}
-                                                {/* 🚀 Updated NEW Logic */}
-                                                {checkIsNew(item.unique_id) && <span className="text-red-500 text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
+                                                {/* 🚀 Updated NEW Logic with Date */}
+                                                {checkIsNew(item.unique_id, item.date) && <span className="text-red-500 text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
                                             </span>
                                             <span className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">{item.category}</span>
                                         </div>
@@ -134,8 +145,8 @@ export default function PassportTable({
                             <div className="flex justify-between items-start mb-2">
                                 <span className="text-blue-600 font-mono font-bold text-[11px] bg-blue-50 px-2.5 py-1 rounded-md flex items-center">
                                     #{item.unique_id}
-                                    {/* 🚀 Updated NEW Logic */}
-                                    {checkIsNew(item.unique_id) && <span className="text-red-500 text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
+                                    {/* 🚀 Updated NEW Logic with Date */}
+                                    {checkIsNew(item.unique_id, item.date) && <span className="text-red-500 text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
                                 </span>
                                 <div className="flex items-center gap-2">
                                     {(currentUser?.role === 'Admin' || currentUser?.name === 'Shahin HR') && (
