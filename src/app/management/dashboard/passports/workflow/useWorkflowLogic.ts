@@ -7,7 +7,6 @@ import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaT
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
-    "SAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
     "SHAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
     "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
 };

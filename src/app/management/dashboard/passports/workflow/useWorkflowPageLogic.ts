@@ -7,9 +7,8 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
-// 🚀 SAWON/SHAWON এর নতুন নাম্বার আপডেট
+// 🚀 SAWON এর বাংলাদেশি নাম্বারটি বাদ দিয়ে শুধুমাত্র নতুন সৌদি নাম্বারটি রাখা হলো
 const MANAGER_PHONES: Record<string, string> = {
-    "SHAWON": "+966578245124",
     "SAWON": "+966578245124",
     "SUBHAN": "+966546326248",
     "SANY": "+966545267691",
