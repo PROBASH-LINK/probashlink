@@ -31,6 +31,14 @@
     {
       "path": "/api/cron/gm-lead-summary",
       "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/manpower-update",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/daily-alerts",
+      "schedule": "0 4 * * *"
     }
   ]
 }
