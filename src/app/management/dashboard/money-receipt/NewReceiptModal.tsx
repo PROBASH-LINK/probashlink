@@ -6,7 +6,6 @@ import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react"; 
 
-// 🚀 FIXED: Changed oklch to standard HEX color
 const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 
 interface NewReceiptModalProps {
@@ -26,7 +25,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
     const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
     const [loading, setLoading] = useState(false);
 
-    // Payment Slip Upload State
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
     const [formData, setFormData] = useState({ 
@@ -39,14 +37,13 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         note: "" 
     });
 
-    const isNewEntry = selectedPassportInfo && selectedPassportInfo.date 
-        ? new Date(selectedPassportInfo.date) >= new Date("2026-06-01") 
-        : false;
-
     const basePrice = selectedPassportInfo ? parseFloat(selectedPassportInfo.amount || "0") : 0;
     const totalPaid = selectedPassportInfo ? parseFloat(selectedPassportInfo.paid || "0") : 0;
     const finalDue = Math.max(0, basePrice - totalPaid);
     const currentNetAmount = (parseFloat(formData.grossAmount || "0") - parseFloat(formData.chargeAmount || "0"));
+
+    // 🚀 NEW LOGIC: Only show Payment Purpose if the Package Amount is MORE THAN 431,500 ৳
+    const isEligibleForPaymentPurpose = basePrice > 431500;
 
     useEffect(() => {
         if (!selectedPassportInfo || formData.paymentPurpose === "Visa Payment") {
@@ -269,28 +266,18 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                             )}
                         </div>
 
-                        {selectedPassportInfo && (
+                        {/* 🚀 ONLY show Payment Purpose if Package Amount > 431,500 ৳ */}
+                        {selectedPassportInfo && isEligibleForPaymentPurpose && (
                             <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 animate-in fade-in">
                                 <label className="text-xs font-black text-blue-600 uppercase mb-2 block flex justify-between">
                                     Payment Purpose <span className="text-red-500">*</span>
                                 </label>
                                 <select value={formData.paymentPurpose} onChange={(e) => setFormData({...formData, paymentPurpose: e.target.value})} className="w-full bg-white border border-blue-200 p-3.5 rounded-xl text-sm font-black text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                                     <option value="Visa Payment">Visa Payment</option>
-                                    
-                                    {isNewEntry && (
-                                        <>
-                                            <option value="Medical Fee">Medical Fee</option>
-                                            <option value="Takamol Fee">Takamol Fee</option>
-                                            <option value="Tasheer, Police Clearance & BMET Fee">Tasheer, Police Clearance & BMET Fee</option>
-                                        </>
-                                    )}
+                                    <option value="Medical Fee">Medical Fee</option>
+                                    <option value="Takamol Fee">Takamol Fee</option>
+                                    <option value="Tasheer, Police Clearance & BMET Fee">Tasheer, Police Clearance & BMET Fee</option>
                                 </select>
-
-                                {!isNewEntry && (
-                                    <p className="text-[10px] text-blue-600 font-bold mt-2">
-                                        * Old files (Before June 1, 2026) only support 'Visa Payment'.
-                                    </p>
-                                )}
 
                                 {formData.paymentPurpose !== "Visa Payment" && (
                                     <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl flex gap-2 items-start">
