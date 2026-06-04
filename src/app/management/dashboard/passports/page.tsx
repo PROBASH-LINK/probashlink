@@ -107,7 +107,7 @@ export default function PassportListPage() {
         const[catRes, staffRes, allPassRes] = await Promise.all([
             supabase.from('work_categories').select('*').eq('country', selectedCountry), 
             supabase.from('staff_list').select('name'),
-            supabase.from('passport_list').select('id, name, passport_no, staff').eq('country', selectedCountry).order('id', { ascending: false }) 
+            supabase.from('passport_list').select('id, unique_id, name, passport_no, staff').eq('country', selectedCountry).order('id', { ascending: false }) 
         ]);
         setCategoriesList(catRes.data ||[]);
         setStaffList(staffRes.data ||[]);

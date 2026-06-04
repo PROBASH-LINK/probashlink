@@ -8,7 +8,7 @@ import { Loader2, UploadCloud, AlertCircle, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function PassportFormModal({ 
-    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry // 🚀 Added selectedCountry Prop
+    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry 
 }: any) {
   
   const [loading, setLoading] = useState(false);
@@ -18,18 +18,16 @@ export default function PassportFormModal({
 
   const[formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
-    amount: 0, // 🚀 Default changed to 0
+    amount: 0, 
     date: new Date().toISOString().split('T')[0], status: "Active", age: ""
   });
 
-  // 🎯 Checkbox States for Regular Package (Discounts / Subtractions)
   const [options, setOptions] = useState({
       isMedicalDone: false,
       isTakamolDone: false,
       isOtherDone: false
   });
 
-  // 🎯 Checkbox States for Free Visa Package (Add-ons / Additions)
   const[freeVisaOptions, setFreeVisaOptions] = useState({
       includeTicket: false,
       includeMedical: false,
@@ -37,38 +35,31 @@ export default function PassportFormModal({
       includeOther: false
   });
 
-  // 🎯 Calculate Dynamic Amount based on Category and Checkboxes
   useEffect(() => {
-      // 🚀 ১. প্রথমে সিলেক্টেড ক্যাটাগরি অনুযায়ী ডাটাবেসের রেট (Rate) বের করা
       const selectedCategoryData = categoriesList.find((c: any) => c.trade === formData.category);
       let baseRate = 0;
       
       if (selectedCategoryData && selectedCategoryData.rate) {
-          // কমা (,) থাকলে মুছে সংখ্যায় রূপান্তর
           baseRate = parseFloat(String(selectedCategoryData.rate).replace(/,/g, ''));
       }
 
       let finalAmount = baseRate;
       const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
 
-      // 🚀 ২. শুধুমাত্র সৌদি আরবের জন্যই (Free Visa বা Package Adjustments) লজিক কাজ করবে
       if (selectedCountry === "Saudi Arabia") {
           if (isFreeVisa) {
-              // FREE VISA LOGIC
               finalAmount = 250000; 
               if (freeVisaOptions.includeTicket) finalAmount += 50000;
               if (freeVisaOptions.includeMedical) finalAmount += 20000;
               if (freeVisaOptions.includeTakamol) finalAmount += 20000;
               if (freeVisaOptions.includeOther) finalAmount += 10000;
           } else {
-              // REGULAR PACKAGE LOGIC
-              finalAmount = baseRate || 450000; // যদি ডাটাবেসে রেট না থাকে তবে 4.5L
+              finalAmount = baseRate || 450000; 
               if (options.isMedicalDone) finalAmount -= 10000;
               if (options.isTakamolDone) finalAmount -= 7000;
               if (options.isOtherDone) finalAmount -= 1500;
           }
       } else {
-          // 🚀 ৩. মালয়েশিয়া বা অন্য দেশের জন্য ডাটাবেসের ফিক্সড রেট বসবে
           finalAmount = baseRate;
       }
       
@@ -119,7 +110,6 @@ export default function PassportFormModal({
 
     const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
 
-    // 🎯 Mandatory Proof Check for REGULAR package discounts (Only for Saudi Arabia)
     if (selectedCountry === "Saudi Arabia" && !isFreeVisa && (options.isMedicalDone || options.isTakamolDone || options.isOtherDone) && !proofFile && !editData) {
         toast.error("Please upload Proof Document since you selected pre-done options!");
         return;
@@ -136,9 +126,8 @@ export default function PassportFormModal({
         due: formData.amount,
         status: editData ? editData.status : "Active", 
         passport_scan: uploadedFile, person_photo: personPhoto,
-        country: selectedCountry, // 🚀 দেশ সেভ হবে
+        country: selectedCountry, 
         
-        // 🚀 Checkbox Data
         is_medical_done: options.isMedicalDone,
         is_takamol_done: options.isTakamolDone,
         is_other_done: options.isOtherDone
@@ -148,8 +137,25 @@ export default function PassportFormModal({
       await supabase.from('passport_list').update(dbData).eq('id', editData.id);
       await logActivity('UPDATE', 'Passport List', `Updated passport details of ${dbData.name}`);
     } else {
-      const { data: lastEntry } = await supabase.from('passport_list').select('unique_id').order('unique_id', { ascending: false }).limit(1).single();
-      const nextId = lastEntry ? parseInt(lastEntry.unique_id) + 1 : 1001;
+      
+      // 🚀 FIXED ID GENERATION LOGIC (Starts from 1231 securely)
+      let nextId = 1231;
+      const { data: lastEntry } = await supabase
+          .from('passport_list')
+          .select('unique_id')
+          .order('id', { ascending: false }) // Fetch the literally last inserted row
+          .limit(1)
+          .maybeSingle();
+      
+      if (lastEntry && lastEntry.unique_id) {
+          const numOnly = String(lastEntry.unique_id).replace(/\D/g, ''); // Extract only digits
+          if (numOnly) {
+              const lastIdNum = parseInt(numOnly, 10);
+              if (lastIdNum >= 1230) {
+                  nextId = lastIdNum + 1;
+              }
+          }
+      }
       
       const { data: newPassport } = await supabase.from('passport_list').insert([{ ...dbData, unique_id: nextId.toString() }]).select().single();
       
@@ -161,7 +167,7 @@ export default function PassportFormModal({
               staff_name: dbData.staff,
               amount: commAmount,
               status: 'LOCKED',
-              country: selectedCountry // 🚀 কমিশনেও দেশ সেভ হবে
+              country: selectedCountry 
           }]);
 
           try {
@@ -240,9 +246,6 @@ export default function PassportFormModal({
                         </select>
                     </div>
 
-                    {/* ===================================================
-                        🎯 DYNAMIC PACKAGE LOGIC (ONLY FOR SAUDI ARABIA)
-                        =================================================== */}
                     {!editData && selectedCountry === "Saudi Arabia" && (
                         isFreeVisaSelected ? (
                             <div className="bg-indigo-50 border border-indigo-200 p-5 rounded-2xl shadow-sm mt-2">
