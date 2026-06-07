@@ -60,9 +60,14 @@ export default function PassportListPage() {
         .from('passport_list')
         .select('date, status, takamol_status')
         .eq('country', selectedCountry)
-        .or('age.neq.9999,age.is.null'); // 🚀 Hides Old Workflows from Stats safely
+        .or('age.neq.9999,age.is.null'); 
 
-    if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
+    // 🚀 FIXED: Fetch stats using both Name and Username to combine old data
+    if (user.role !== "Admin" && user.role !== "HR") {
+        const n = user.name || '';
+        const u = user.username || '';
+        query = query.or(`staff.ilike.%${n}%,staff.ilike.%${u}%`);
+    }
     
     const { data } = await query;
     if (data) {
@@ -106,7 +111,7 @@ export default function PassportListPage() {
 
         const[catRes, staffRes, allPassRes] = await Promise.all([
             supabase.from('work_categories').select('*').eq('country', selectedCountry), 
-            supabase.from('staff_list').select('name'),
+            supabase.from('staff_list').select('name, username'), // 🚀 username যুক্ত করা হয়েছে
             supabase.from('passport_list').select('id, unique_id, name, passport_no, staff').eq('country', selectedCountry).order('id', { ascending: false }) 
         ]);
         setCategoriesList(catRes.data ||[]);
@@ -124,19 +129,28 @@ export default function PassportListPage() {
     let query = supabase.from('passport_list')
         .select('id, unique_id, name, passport_no, mobile, category, staff, due, status, amount, paid, date, age, referred_by, is_free_medical, takamol_status', { count: 'estimated' })
         .eq('country', selectedCountry)
-        .or('age.neq.9999,age.is.null'); // 🚀 Hides Old Workflows from Main Table safely
+        .or('age.neq.9999,age.is.null'); 
 
-    if (searchTerm) query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
+    if (searchTerm) {
+        query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
+    }
+
+    // 🚀 FIXED: User data fetch logic based on both name and username
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
-        query = query.eq('staff', sessionUser.name);
+        const n = sessionUser.name || '';
+        const u = sessionUser.username || '';
+        query = query.or(`staff.ilike.%${n}%,staff.ilike.%${u}%`);
     } else if (selectedStaff) {
-        query = query.eq('staff', selectedStaff);
+        // Admin filtering by a specific staff
+        const staffDataObj = staffList.find((s:any) => s.name === selectedStaff);
+        const u = staffDataObj?.username || selectedStaff;
+        query = query.or(`staff.ilike.%${selectedStaff}%,staff.ilike.%${u}%`);
     }
 
     const { data, count } = await query.order('id', { ascending: false }).range(from, to);
     setPassports(data ||[]);
     setTotalCount(count || 0);
-  },[page, searchTerm, selectedStaff, selectedCountry]);
+  },[page, searchTerm, selectedStaff, selectedCountry, staffList]);
 
   useEffect(() => {
     const timer = setTimeout(() => fetchData(), 400);
@@ -259,7 +273,7 @@ export default function PassportListPage() {
                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                     <select value={selectedStaff} onChange={(e) => { setSelectedStaff(e.target.value); setPage(0); }} className="w-full md:w-48 border bg-gray-50 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm">
                         <option value="">All Staffs</option>
-                        {staffList.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+                        {staffList.map((s:any) => <option key={s.name} value={s.name}>{s.name}</option>)}
                     </select>
                 )}
                 <input type="text" value={searchTerm} onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}} placeholder="Search ID, Name..." className="w-full md:w-56 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm" />

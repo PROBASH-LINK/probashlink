@@ -7,7 +7,6 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
-// 🚀 SAWON এর বাংলাদেশি নাম্বারটি বাদ দিয়ে শুধুমাত্র নতুন সৌদি নাম্বারটি রাখা হলো
 const MANAGER_PHONES: Record<string, string> = {
     "SAWON": "+966578245124",
     "SUBHAN": "+966546326248",
@@ -46,10 +45,6 @@ export function useWorkflowPageLogic() {
   const [jobCost, setJobCost] = useState<number | string>(""); 
   const [otherCost, setOtherCost] = useState<number | string>(""); 
   const [savingCost, setSavingCost] = useState(false);
-
-  const [isOldPassModalOpen, setIsOldPassModalOpen] = useState(false);
-  const [newOldPass, setNewOldPass] = useState({ name: "", passport_no: "", staff: "", category: "", ksa_status_note: "" });
-  const [addingOldPass, setAddingOldPass] = useState(false);
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -155,7 +150,7 @@ export function useWorkflowPageLogic() {
           fetchWorkflows(); 
       } else {
           if (val === 'Kafela Done' || val === 'Settlement') toast.success(`${val} সিলেক্ট করায় লিস্ট থেকে হাইড হয়ে গেছে!`);
-          else toast.success("Status Updated Successfully!");
+          else toast.success("Status & Date Updated Successfully!");
       }
   };
 
@@ -258,36 +253,6 @@ export function useWorkflowPageLogic() {
     finally { setIsDownloading(false); }
   };
 
-  const handleAddOldPassport = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAddingOldPass(true);
-    try {
-        const payload = {
-            name: newOldPass.name,
-            passport_no: newOldPass.passport_no.toUpperCase(),
-            staff: newOldPass.staff,
-            category: newOldPass.category,
-            ksa_status_note: newOldPass.ksa_status_note || null, 
-            country: selectedCountry,
-            status: 'Delivered', 
-            visa_status: 'DONE',
-            visa_issued_date: new Date().toISOString(),
-            age: 9999, 
-            date: new Date().toISOString()
-        };
-        const { error } = await supabase.from('passport_list').insert([payload]);
-        if (error) throw error;
-        toast.success("পুরাতন পাসপোর্ট সফলভাবে অ্যাড হয়েছে!");
-        setIsOldPassModalOpen(false);
-        setNewOldPass({ name: "", passport_no: "", staff: "", category: "", ksa_status_note: "" });
-        fetchWorkflows();
-    } catch (err: any) {
-        toast.error("ফেইল হয়েছে: " + err.message);
-    } finally {
-        setAddingOldPass(false);
-    }
-  };
-
   const displayPassports = useMemo(() => {
       let filtered = passports;
       const now = Date.now();
@@ -332,8 +297,8 @@ export function useWorkflowPageLogic() {
   }, [displayPassports, issuedFilter, assignedFilter, ksaStatusFilter, deferredSearchTerm]);
 
   return {
-    states: { currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost, isOldPassModalOpen, newOldPass, addingOldPass },
-    setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost, setIsOldPassModalOpen, setNewOldPass },
-    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting, handleAddOldPassport, handleUpdateIqama }
+    states: { currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost },
+    setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost },
+    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting, handleUpdateIqama }
   };
 }

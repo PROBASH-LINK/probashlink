@@ -4,8 +4,10 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
-import { Loader2, UploadCloud, AlertCircle, CheckCircle2 } from "lucide-react"; 
+import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react"; 
 import toast from "react-hot-toast";
+
+const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 
 export default function PassportFormModal({ 
     isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry 
@@ -36,7 +38,8 @@ export default function PassportFormModal({
   });
 
   useEffect(() => {
-      const selectedCategoryData = categoriesList.find((c: any) => c.trade === formData.category);
+      // 🚀 FIXED: Added (categoriesList || []) fallback to prevent undefined 'find' error
+      const selectedCategoryData = (categoriesList || []).find((c: any) => c.trade === formData.category);
       let baseRate = 0;
       
       if (selectedCategoryData && selectedCategoryData.rate) {
@@ -89,7 +92,8 @@ export default function PassportFormModal({
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    const updatedValue = (name === 'name' || name === 'passportNo') ? value.toUpperCase() : value;
+    setFormData({ ...formData, [name]: updatedValue });
   };
 
   const handleFileChange = (e: any, type: 'passport' | 'photo' | 'proof') => {
@@ -119,8 +123,12 @@ export default function PassportFormModal({
     
     const finalStaff = (currentUser?.role === "Admin" || currentUser?.role === "HR") ? formData.staff : currentUser?.name;
     const dbData = {
-        name: formData.name, passport_no: formData.passportNo, mobile: formData.mobile,
-        category: formData.category, staff: finalStaff, age: formData.age,
+        name: formData.name.toUpperCase().trim(), 
+        passport_no: formData.passportNo.toUpperCase().trim(), 
+        mobile: formData.mobile,
+        category: formData.category, 
+        staff: finalStaff, 
+        age: formData.age,
         date: formData.date || new Date().toISOString().split('T')[0],
         amount: formData.amount, 
         due: formData.amount,
@@ -138,17 +146,16 @@ export default function PassportFormModal({
       await logActivity('UPDATE', 'Passport List', `Updated passport details of ${dbData.name}`);
     } else {
       
-      // 🚀 FIXED ID GENERATION LOGIC (Starts from 1231 securely)
       let nextId = 1231;
       const { data: lastEntry } = await supabase
           .from('passport_list')
           .select('unique_id')
-          .order('id', { ascending: false }) // Fetch the literally last inserted row
+          .order('id', { ascending: false }) 
           .limit(1)
           .maybeSingle();
       
       if (lastEntry && lastEntry.unique_id) {
-          const numOnly = String(lastEntry.unique_id).replace(/\D/g, ''); // Extract only digits
+          const numOnly = String(lastEntry.unique_id).replace(/\D/g, ''); 
           if (numOnly) {
               const lastIdNum = parseInt(numOnly, 10);
               if (lastIdNum >= 1230) {
@@ -229,7 +236,8 @@ export default function PassportFormModal({
                             <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Category <span className="text-red-500">*</span></label>
                             <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 uppercase cursor-pointer">
                                 <option value="">Select Job</option>
-                                {categoriesList.map((c:any, i:number) => <option key={i} value={c.trade}>{c.trade}</option>)}
+                                {/* 🚀 FIXED: Added ? fallback */}
+                                {categoriesList?.map((c:any, i:number) => <option key={i} value={c.trade}>{c.trade}</option>)}
                             </select>
                         </div>
                         <div>
@@ -242,7 +250,8 @@ export default function PassportFormModal({
                         <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Staff Reference <span className="text-red-500">*</span></label>
                         <select required name="staff" value={formData.staff} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 cursor-pointer">
                             <option value="">Select Staff</option>
-                            {staffList.map((s:any, i:number) => <option key={i} value={s.name}>{s.name}</option>)}
+                            {/* 🚀 FIXED: Added ? fallback */}
+                            {staffList?.map((s:any, i:number) => <option key={i} value={s.name}>{s.name}</option>)}
                         </select>
                     </div>
 
