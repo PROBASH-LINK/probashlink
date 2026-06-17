@@ -86,6 +86,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         setSelectedPassportInfo(passport);
         setClientSearchTerm(`${passport.name} (ID: ${passport.unique_id || 'N/A'})`);
         setShowDropdown(false);
+        // Defaulting to Visa Payment whenever a new passport is selected
         setFormData(prev => ({ ...prev, paymentPurpose: "Visa Payment", grossAmount: "", chargeAmount: "", note: "" }));
     };
 

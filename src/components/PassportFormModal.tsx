@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
-import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react"; 
+import { Loader2 } from "lucide-react"; 
 import toast from "react-hot-toast";
 
 const PRIMARY_COLOR_CLASS = "bg-[#059669]";
@@ -14,31 +14,17 @@ export default function PassportFormModal({
 }: any) {
   
   const [loading, setLoading] = useState(false);
-  const[uploadedFile, setUploadedFile] = useState<string | null>(null);
-  const[personPhoto, setPersonPhoto] = useState<string | null>(null);
-  const [proofFile, setProofFile] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
+  const [personPhoto, setPersonPhoto] = useState<string | null>(null);
 
-  const[formData, setFormData] = useState({
+  const [formData, setFormData] = useState({
     name: "", passportNo: "", mobile: "", category: "", staff: "", 
     amount: 0, 
     date: new Date().toISOString().split('T')[0], status: "Active", age: ""
   });
 
-  const [options, setOptions] = useState({
-      isMedicalDone: false,
-      isTakamolDone: false,
-      isOtherDone: false
-  });
-
-  const[freeVisaOptions, setFreeVisaOptions] = useState({
-      includeTicket: false,
-      includeMedical: false,
-      includeTakamol: false,
-      includeOther: false
-  });
-
+  // 🚀 FIXED: Dynamic Rate Logic (Categories থেকে রেট নিবে এবং আগেরগুলোর রেট সেভ রাখবে)
   useEffect(() => {
-      // 🚀 FIXED: Added (categoriesList || []) fallback to prevent undefined 'find' error
       const selectedCategoryData = (categoriesList || []).find((c: any) => c.trade === formData.category);
       let baseRate = 0;
       
@@ -46,28 +32,14 @@ export default function PassportFormModal({
           baseRate = parseFloat(String(selectedCategoryData.rate).replace(/,/g, ''));
       }
 
-      let finalAmount = baseRate;
-      const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
-
-      if (selectedCountry === "Saudi Arabia") {
-          if (isFreeVisa) {
-              finalAmount = 250000; 
-              if (freeVisaOptions.includeTicket) finalAmount += 50000;
-              if (freeVisaOptions.includeMedical) finalAmount += 20000;
-              if (freeVisaOptions.includeTakamol) finalAmount += 20000;
-              if (freeVisaOptions.includeOther) finalAmount += 10000;
-          } else {
-              finalAmount = baseRate || 450000; 
-              if (options.isMedicalDone) finalAmount -= 10000;
-              if (options.isTakamolDone) finalAmount -= 7000;
-              if (options.isOtherDone) finalAmount -= 1500;
-          }
+      // যদি এডিট মোড হয় এবং ক্যাটাগরি আগেরটাই থাকে, তবে আগের সেভ করা এমাউন্টই থাকবে (চেঞ্জ হবে না)
+      if (editData && editData.category === formData.category) {
+          setFormData(prev => prev.amount !== editData.amount ? { ...prev, amount: editData.amount } : prev);
       } else {
-          finalAmount = baseRate;
+          // নতুন এন্ট্রি বা ক্যাটাগরি পরিবর্তন করলে Work Categories এর রেট অটোমেটিক বসবে
+          setFormData(prev => prev.amount !== baseRate ? { ...prev, amount: baseRate } : prev);
       }
-      
-      setFormData(prev => prev.amount !== finalAmount ? { ...prev, amount: finalAmount } : prev);
-  }, [options, freeVisaOptions, formData.category, categoriesList, selectedCountry]);
+  }, [formData.category, categoriesList, editData]);
 
   useEffect(() => {
     if (editData) {
@@ -82,28 +54,25 @@ export default function PassportFormModal({
             name: "", passportNo: "", mobile: "", category: "", staff: "", 
             amount: 0, date: new Date().toISOString().split('T')[0], status: "Active", age: ""
         });
-        setOptions({ isMedicalDone: false, isTakamolDone: false, isOtherDone: false });
-        setFreeVisaOptions({ includeTicket: false, includeMedical: false, includeTakamol: false, includeOther: false });
         setUploadedFile(null);
         setPersonPhoto(null);
-        setProofFile(null);
     }
-  },[editData, isOpen]);
+  }, [editData, isOpen]);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
+    // 🚀 Name & Passport No always uppercase
     const updatedValue = (name === 'name' || name === 'passportNo') ? value.toUpperCase() : value;
     setFormData({ ...formData, [name]: updatedValue });
   };
 
-  const handleFileChange = (e: any, type: 'passport' | 'photo' | 'proof') => {
+  const handleFileChange = (e: any, type: 'passport' | 'photo') => {
     const file = e.target.files[0];
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
         if (type === 'passport') setUploadedFile(reader.result as string);
         else if (type === 'photo') setPersonPhoto(reader.result as string);
-        else setProofFile(reader.result as string);
       };
       reader.readAsDataURL(file);
     }
@@ -111,14 +80,6 @@ export default function PassportFormModal({
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();
-
-    const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
-
-    if (selectedCountry === "Saudi Arabia" && !isFreeVisa && (options.isMedicalDone || options.isTakamolDone || options.isOtherDone) && !proofFile && !editData) {
-        toast.error("Please upload Proof Document since you selected pre-done options!");
-        return;
-    }
-
     setLoading(true);
     
     const finalStaff = (currentUser?.role === "Admin" || currentUser?.role === "HR") ? formData.staff : currentUser?.name;
@@ -131,17 +92,17 @@ export default function PassportFormModal({
         age: formData.age,
         date: formData.date || new Date().toISOString().split('T')[0],
         amount: formData.amount, 
-        due: formData.amount,
+        due: formData.amount, // Initially due is same as amount
         status: editData ? editData.status : "Active", 
         passport_scan: uploadedFile, person_photo: personPhoto,
-        country: selectedCountry, 
-        
-        is_medical_done: options.isMedicalDone,
-        is_takamol_done: options.isTakamolDone,
-        is_other_done: options.isOtherDone
+        country: selectedCountry
     };
 
     if (editData) {
+      // 🚀 এডিট করার সময় Due ঠিক রাখতে আগের পেইড এমাউন্ট মাইনাস করা হচ্ছে
+      const previousPaid = parseFloat(editData.amount || 0) - parseFloat(editData.due || 0);
+      dbData.due = Math.max(0, formData.amount - previousPaid);
+      
       await supabase.from('passport_list').update(dbData).eq('id', editData.id);
       await logActivity('UPDATE', 'Passport List', `Updated passport details of ${dbData.name}`);
     } else {
@@ -167,6 +128,7 @@ export default function PassportFormModal({
       const { data: newPassport } = await supabase.from('passport_list').insert([{ ...dbData, unique_id: nextId.toString() }]).select().single();
       
       if(newPassport && dbData.staff) {
+          const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
           const commAmount = isFreeVisa ? 10000 : 30000;
           
           await supabase.from('staff_commissions').insert([{
@@ -205,8 +167,6 @@ export default function PassportFormModal({
 
   if (!isOpen) return null;
 
-  const isFreeVisaSelected = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
         <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden my-auto mt-10 mb-10">
@@ -236,7 +196,6 @@ export default function PassportFormModal({
                             <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Category <span className="text-red-500">*</span></label>
                             <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 uppercase cursor-pointer">
                                 <option value="">Select Job</option>
-                                {/* 🚀 FIXED: Added ? fallback */}
                                 {categoriesList?.map((c:any, i:number) => <option key={i} value={c.trade}>{c.trade}</option>)}
                             </select>
                         </div>
@@ -250,143 +209,14 @@ export default function PassportFormModal({
                         <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Staff Reference <span className="text-red-500">*</span></label>
                         <select required name="staff" value={formData.staff} onChange={handleInputChange} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 cursor-pointer">
                             <option value="">Select Staff</option>
-                            {/* 🚀 FIXED: Added ? fallback */}
                             {staffList?.map((s:any, i:number) => <option key={i} value={s.name}>{s.name}</option>)}
                         </select>
                     </div>
 
-                    {!editData && selectedCountry === "Saudi Arabia" && (
-                        isFreeVisaSelected ? (
-                            <div className="bg-indigo-50 border border-indigo-200 p-5 rounded-2xl shadow-sm mt-2">
-                                <div className="flex items-center gap-2 mb-4 border-b border-indigo-100 pb-3">
-                                    <CheckCircle2 size={20} className="text-indigo-600"/>
-                                    <div>
-                                        <h3 className="text-xs font-black text-indigo-800 uppercase tracking-widest">Free Visa Package</h3>
-                                        <p className="text-[10px] font-bold text-indigo-500">Base Price: 2,50,000 ৳ (Visa & Processing)</p>
-                                    </div>
-                                </div>
-                                
-                                <div className="space-y-3">
-                                    <label className="flex items-center gap-3 cursor-pointer p-3 bg-white border border-indigo-100 rounded-xl hover:border-indigo-300 transition shadow-sm">
-                                        <input type="checkbox" checked={freeVisaOptions.includeTicket} onChange={(e) => setFreeVisaOptions({...freeVisaOptions, includeTicket: e.target.checked})} className="w-5 h-5 accent-indigo-600 cursor-pointer"/>
-                                        <div>
-                                            <p className="text-sm font-bold text-gray-800">Include Air Ticket</p>
-                                            <p className="text-[10px] text-indigo-600 font-bold uppercase">+ 50,000 ৳ (Add)</p>
-                                        </div>
-                                    </label>
-                                    
-                                    <label className="flex items-center gap-3 cursor-pointer p-3 bg-white border border-indigo-100 rounded-xl hover:border-indigo-300 transition shadow-sm">
-                                        <input type="checkbox" checked={freeVisaOptions.includeMedical} onChange={(e) => setFreeVisaOptions({...freeVisaOptions, includeMedical: e.target.checked})} className="w-5 h-5 accent-indigo-600 cursor-pointer"/>
-                                        <div>
-                                            <p className="text-sm font-bold text-gray-800">Include Medical</p>
-                                            <p className="text-[10px] text-indigo-600 font-bold uppercase">+ 20,000 ৳ (Add)</p>
-                                        </div>
-                                    </label>
-
-                                    <label className="flex items-center gap-3 cursor-pointer p-3 bg-white border border-indigo-100 rounded-xl hover:border-indigo-300 transition shadow-sm">
-                                        <input type="checkbox" checked={freeVisaOptions.includeTakamol} onChange={(e) => setFreeVisaOptions({...freeVisaOptions, includeTakamol: e.target.checked})} className="w-5 h-5 accent-indigo-600 cursor-pointer"/>
-                                        <div>
-                                            <p className="text-sm font-bold text-gray-800">Include Takamol</p>
-                                            <p className="text-[10px] text-indigo-600 font-bold uppercase">+ 20,000 ৳ (Add)</p>
-                                        </div>
-                                    </label>
-
-                                    <label className="flex items-center gap-3 cursor-pointer p-3 bg-white border border-indigo-100 rounded-xl hover:border-indigo-300 transition shadow-sm">
-                                        <input type="checkbox" checked={freeVisaOptions.includeOther} onChange={(e) => setFreeVisaOptions({...freeVisaOptions, includeOther: e.target.checked})} className="w-5 h-5 accent-indigo-600 cursor-pointer"/>
-                                        <div>
-                                            <p className="text-sm font-bold text-gray-800 leading-tight">Tasheer, Police Clear & BMET</p>
-                                            <p className="text-[10px] text-indigo-600 font-bold uppercase mt-0.5">+ 10,000 ৳ (Add)</p>
-                                        </div>
-                                    </label>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="bg-orange-50 border border-orange-200 p-5 rounded-2xl shadow-sm mt-2">
-                                <div className="flex items-center gap-2 mb-4 border-b border-orange-100 pb-3">
-                                    <AlertCircle size={20} className="text-orange-600"/>
-                                    <div>
-                                        <h3 className="text-xs font-black text-orange-800 uppercase tracking-widest">Package Adjustments</h3>
-                                        <p className="text-[10px] font-bold text-orange-600">Apply discounts if already done</p>
-                                    </div>
-                                </div>
-                                
-                                <div className="space-y-3">
-                                    <div className="bg-white border border-orange-100 rounded-xl overflow-hidden hover:border-orange-300 transition shadow-sm">
-                                        <label className="flex items-center gap-3 cursor-pointer p-3">
-                                            <input type="checkbox" checked={options.isMedicalDone} onChange={(e) => setOptions({...options, isMedicalDone: e.target.checked})} className="w-5 h-5 accent-orange-600 cursor-pointer"/>
-                                            <div>
-                                                <p className="text-sm font-bold text-gray-800">Already Medical Done</p>
-                                                <p className="text-[10px] text-gray-500 font-bold uppercase">- 10,000 ৳ (Minus)</p>
-                                            </div>
-                                        </label>
-                                        
-                                        {options.isMedicalDone && (
-                                            <div className="p-3 border-t border-dashed border-orange-100 bg-red-50/50">
-                                                <div className="border-2 border-dashed border-red-300 bg-white rounded-xl p-3 text-center relative overflow-hidden transition-all">
-                                                    <label className="cursor-pointer flex flex-col items-center gap-1.5">
-                                                        <UploadCloud size={20} className={proofFile ? "text-green-500" : "text-red-400"}/>
-                                                        <span className="text-[10px] font-black text-gray-700">Upload Medical Slip <span className="text-red-600">*</span></span>
-                                                        <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileChange(e, 'proof')} className="hidden" />
-                                                    </label>
-                                                    {proofFile && <div className="absolute top-2 right-2 bg-green-500 text-white text-[8px] px-2 py-0.5 rounded font-bold shadow-sm">Attached ✅</div>}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="bg-white border border-orange-100 rounded-xl overflow-hidden hover:border-orange-300 transition shadow-sm">
-                                        <label className="flex items-center gap-3 cursor-pointer p-3">
-                                            <input type="checkbox" checked={options.isTakamolDone} onChange={(e) => setOptions({...options, isTakamolDone: e.target.checked})} className="w-5 h-5 accent-orange-600 cursor-pointer"/>
-                                            <div>
-                                                <p className="text-sm font-bold text-gray-800">Already Takamol Done</p>
-                                                <p className="text-[10px] text-gray-500 font-bold uppercase">- 7,000 ৳ (Minus)</p>
-                                            </div>
-                                        </label>
-
-                                        {options.isTakamolDone && (
-                                            <div className="p-3 border-t border-dashed border-orange-100 bg-red-50/50">
-                                                <div className="border-2 border-dashed border-red-300 bg-white rounded-xl p-3 text-center relative overflow-hidden transition-all">
-                                                    <label className="cursor-pointer flex flex-col items-center gap-1.5">
-                                                        <UploadCloud size={20} className={proofFile ? "text-green-500" : "text-red-400"}/>
-                                                        <span className="text-[10px] font-black text-gray-700">Upload Takamol Result <span className="text-red-600">*</span></span>
-                                                        <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileChange(e, 'proof')} className="hidden" />
-                                                    </label>
-                                                    {proofFile && <div className="absolute top-2 right-2 bg-green-500 text-white text-[8px] px-2 py-0.5 rounded font-bold shadow-sm">Attached ✅</div>}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="bg-white border border-orange-100 rounded-xl overflow-hidden hover:border-orange-300 transition shadow-sm">
-                                        <label className="flex items-center gap-3 cursor-pointer p-3">
-                                            <input type="checkbox" checked={options.isOtherDone} onChange={(e) => setOptions({...options, isOtherDone: e.target.checked})} className="w-5 h-5 accent-orange-600 cursor-pointer"/>
-                                            <div>
-                                                <p className="text-sm font-bold text-gray-800 leading-tight">Tasheer, Police Clear & BMET Done</p>
-                                                <p className="text-[10px] text-gray-500 font-bold uppercase mt-0.5">- 1,500 ৳ (Minus)</p>
-                                            </div>
-                                        </label>
-
-                                        {options.isOtherDone && (
-                                            <div className="p-3 border-t border-dashed border-orange-100 bg-red-50/50">
-                                                <div className="border-2 border-dashed border-red-300 bg-white rounded-xl p-3 text-center relative overflow-hidden transition-all">
-                                                    <label className="cursor-pointer flex flex-col items-center gap-1.5">
-                                                        <UploadCloud size={20} className={proofFile ? "text-green-500" : "text-red-400"}/>
-                                                        <span className="text-[10px] font-black text-gray-700">Upload Proof Document <span className="text-red-600">*</span></span>
-                                                        <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileChange(e, 'proof')} className="hidden" />
-                                                    </label>
-                                                    {proofFile && <div className="absolute top-2 right-2 bg-green-500 text-white text-[8px] px-2 py-0.5 rounded font-bold shadow-sm">Attached ✅</div>}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        )
-                    )}
-
+                    {/* 🚀 Dynamic Final Amount Block */}
                     <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl mt-4 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 blur-3xl -z-10 rounded-full"></div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest text-center mb-1">Final Package Due</p>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest text-center mb-1">Final Package Amount</p>
                         <h2 className="text-4xl font-black text-white text-center tracking-tight">
                             {formData.amount.toLocaleString()} <span className="text-lg text-gray-400 font-normal">৳</span>
                         </h2>
