@@ -26,11 +26,11 @@
     },
     {
       "path": "/api/cron/daily-red-alert",
-      "schedule": "45 11 * * *"
+      "schedule": "30 11 * * *"
     },
     {
       "path": "/api/cron/gm-lead-summary",
-      "schedule": "30 11 * * *"
+      "schedule": "45 11 * * *"
     },
     {
       "path": "/api/cron/manpower-update",
