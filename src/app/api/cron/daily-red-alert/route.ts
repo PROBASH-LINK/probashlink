@@ -27,8 +27,8 @@ export async function GET() {
         });
 
         // 🚀 Updated API Credentials
-        const instanceId = 'instance165313';
-        const token = 'j4wmrhbthtv5m0w5'; 
+        const instanceId = 'instance165608';
+        const token = 'u5vg1nipbiuzwz34'; 
         let sentCount = 0;
 
         for (const staffUsername of Object.keys(groupedLeads)) {

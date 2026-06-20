@@ -75,7 +75,7 @@ export async function GET(request: Request) {
       const diffTime = Math.abs(new Date().getTime() - new Date(item.visa_issued_date).getTime());
       const daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-      // 🚀 NEW LOGIC: ৯০ দিন পার হলে কোনো মেসেজ যাবে না (সরাসরি স্কিপ করবে)
+      // ৯০ দিন পার হলে কোনো মেসেজ যাবে না (সরাসরি স্কিপ করবে)
       if (daysPassed > 90) {
           debugLogs.push(`Skipping PP: ${item.passport_no} | Days Passed: ${daysPassed} (> 90 days)`);
           continue;
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       debugLogs.push(`Checking PP: ${item.passport_no} | Days Passed: ${daysPassed} | Paid: ${paidAmount} | Phone: ${apiStaffPhone || "NOT FOUND"}`);
 
       // ========================================================
-      // 🚨 ১. ভিসা মেয়াদের এলার্ট (৭৫ থেকে ৯০ দিন)
+      // 🚨 ১. ভিসা মেয়াদের এলার্ট (৭৫ দিন বা তার বেশি হলে যাবে)
       // ========================================================
       if (daysPassed >= 75) {
           if (apiStaffPhone) {
@@ -110,9 +110,10 @@ export async function GET(request: Request) {
       }
       
       // ========================================================
-      // ⚠️ ২. পেমেন্ট ওয়ার্নিং (৩ দিন পার এবং ৫০ হাজারের কম)
+      // ⚠️ ২. পেমেন্ট ওয়ার্নিং (ভিসা ইস্যুর পর থেকেই এবং ৫০ হাজারের কম)
       // ========================================================
-      if (daysPassed >= 3 && paidAmount < 50000) {
+      // 🚀 FIXED: daysPassed >= 0 করে দেওয়া হয়েছে যাতে ভিসা ইস্যুর সাথে সাথেই মেসেজ যায়
+      if (daysPassed >= 0 && paidAmount < 50000) {
           if (apiStaffPhone) {
               const staffMessage = `⚠️ Due Visas (Payment < 50k)\n\n⚠️ জরুরী নোটিশ:\nHello ${staffName}, আপনার ক্যান্ডিডেট ${item.name} (${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n• AL ISLAH INT. RL-1628`;
               
