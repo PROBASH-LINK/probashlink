@@ -37,6 +37,7 @@ export async function GET(request: Request) {
   const debugLogs: any[] = [];
 
   try {
+    // 🚀 সিকিউরিটি অন আছে, যাতে শুধু ক্রন জব রান করতে পারে
     const authHeader = request.headers.get('authorization');
     if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
       return new NextResponse('Unauthorized', { status: 401 });
@@ -52,7 +53,6 @@ export async function GET(request: Request) {
         });
     }
 
-    // 🚀 FIXED LOGIC: Fetch if visa_status is DONE OR visa_submission_status is ISSUE VISA
     const { data: passports, error } = await supabase
       .from('passport_list')
       .select('name, passport_no, staff, amount, due, status, visa_status, visa_submission_status, visa_issued_date')
@@ -73,7 +73,6 @@ export async function GET(request: Request) {
       const paidAmount = (item.amount || 0) - (item.due || 0);
       let daysPassed = 0;
 
-      // 🚀 ডেট থাকলে হিসাব করবে, না থাকলে 0 দিন ধরে নেবে
       if (item.visa_issued_date) {
           const diffTime = Math.abs(new Date().getTime() - new Date(item.visa_issued_date).getTime());
           daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
@@ -117,7 +116,14 @@ export async function GET(request: Request) {
       // ========================================================
       if (daysPassed >= 0 && paidAmount < 50000) {
           if (apiStaffPhone) {
-              const staffMessage = `⚠️ Due Visas (Payment < 50k)\n\n⚠️ জরুরী নোটিশ:\nHello ${staffName}, আপনার ক্যান্ডিডেট ${item.name} (${item.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n• AL ISLAH INT. RL-1628`;
+              // 🚀 Smart Days Logic: ০ দিন হলে একরকম, বেশি হলে আরেকরকম
+              let daysText = `ভিসা স্ট্যাম্পিং হওয়ার ${bnDays} দিন পার হয়ে গেছে।`;
+              if (daysPassed === 0 || !item.visa_issued_date) {
+                  daysText = `ভিসা ইতিমধ্যে স্ট্যাম্পিং হয়েছে।`;
+              }
+
+              // 🚀 Text Update: (Payment < 50k) removed
+              const staffMessage = `⚠️ Due Visas\n\n⚠️ জরুরী নোটিশ:\nHello ${staffName}, আপনার ক্যান্ডিডেট ${item.name} (${item.passport_no})-এর ${daysText} পেমেন্ট হয়েছে মাত্র ${bnPaid} ৳।\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n• AL ISLAH INT. RL-1628`;
               
               await sendUltraMsg(apiStaffPhone, staffMessage);
               sentCount++;
