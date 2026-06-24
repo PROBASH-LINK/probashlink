@@ -9,6 +9,7 @@ import Swal from "sweetalert2";
 import { Search, Loader2, Plus, CheckCircle2, User, Building, Settings, MapPin, Filter, Download, Trash2, CalendarHeart } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
+import VisaReportPrint from "./VisaReportPrint"; // 🚀 নতুন ইম্পোর্ট
 
 const sendUltraMsg = async (phone: string, text: string) => {
     try {
@@ -94,10 +95,52 @@ export default function VisaApplyExcelPage() {
   };
 
   const handleInlineUpdate = async (id: number, field: string, value: any) => {
+      if (field === 'visa_submission_status' && value === 'ISSUE VISA') {
+          const { value: selectedDate, isConfirmed } = await Swal.fire({
+              title: 'ভিসা ইস্যুর তারিখ নির্বাচন করুন',
+              html: `
+                <p class="text-sm text-gray-500 mb-4">এই তারিখ থেকেই পেমেন্ট ডিউ এবং মেয়াদের হিসাব শুরু হবে।</p>
+                <input type="date" id="visa-date" class="w-full p-3 border-2 border-blue-500 rounded-lg outline-none font-bold text-gray-800" value="${new Date().toISOString().split('T')[0]}" />
+              `,
+              icon: 'calendar',
+              showCancelButton: true,
+              confirmButtonColor: '#2563eb',
+              cancelButtonColor: '#d33',
+              confirmButtonText: 'ভিসা সেভ করুন',
+              cancelButtonText: 'বাতিল',
+              preConfirm: () => {
+                  return (document.getElementById('visa-date') as HTMLInputElement).value;
+              }
+          });
+
+          if (isConfirmed && selectedDate) {
+              setPassports(prev => prev.map(p => p.id === id ? { ...p, visa_submission_status: value, visa_status: 'DONE', visa_issued_date: new Date(selectedDate).toISOString() } : p));
+              
+              const { error } = await supabase.from('passport_list').update({ 
+                  visa_submission_status: value, 
+                  visa_status: 'DONE', 
+                  visa_issued_date: new Date(selectedDate).toISOString() 
+              }).eq('id', id);
+
+              if (error) {
+                  toast.error("আপডেট ফেইল হয়েছে!");
+                  fetchPassports();
+              } else {
+                  toast.success("ভিসা স্ট্যাটাস ও তারিখ সফলভাবে সেভ হয়েছে!");
+              }
+          }
+          return; 
+      }
+
       setPassports(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
       const { error } = await supabase.from('passport_list').update({ [field]: value }).eq('id', id);
-      if (error) { toast.error("আপডেট ফেইল হয়েছে!"); fetchPassports(); } 
-      else { toast.success("Updated!", { duration: 1000, position: 'bottom-right' }); }
+      
+      if (error) { 
+          toast.error("আপডেট ফেইল হয়েছে!"); 
+          fetchPassports(); 
+      } else { 
+          toast.success("Updated!", { duration: 1000, position: 'bottom-right' }); 
+      }
   };
 
   const handleReceivePP = async (item: any) => {
@@ -112,6 +155,20 @@ export default function VisaApplyExcelPage() {
           const targetPhone = item.processing_office === 'REZA VAI' ? "01630299458" : "01985525215";
           await sendUltraMsg(targetPhone, msg);
           
+      } else {
+          toast.error("আপডেট ফেইল হয়েছে!");
+          fetchPassports(); 
+      }
+  };
+
+  const handleImportantToggle = async (item: any) => {
+      const newValue = !item.is_important;
+      setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_important: newValue } : p));
+      
+      const { error } = await supabase.from('passport_list').update({ is_important: newValue }).eq('id', item.id);
+      
+      if (!error) {
+          toast.success(newValue ? "Important হিসেবে মার্ক করা হয়েছে 🌟" : "Important রিমুভ করা হয়েছে");
       } else {
           toast.error("আপডেট ফেইল হয়েছে!");
           fetchPassports(); 
@@ -167,6 +224,19 @@ export default function VisaApplyExcelPage() {
     }
   };
 
+  // 🚀 Helper Function to calculate Days Left for sorting
+  const getDaysLeft = (medicalDate: string) => {
+      if (!medicalDate) return 9999; // Date না থাকলে সবার নিচে যাবে
+      
+      const medDate = new Date(medicalDate);
+      const expiryDate = new Date(medDate.getTime() + 88 * 24 * 60 * 60 * 1000);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); 
+      
+      const diffTime = expiryDate.getTime() - today.getTime();
+      return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  };
+
   const filteredAndSortedPassports = useMemo(() => {
       let result = passports.filter(p => {
           if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
@@ -175,41 +245,34 @@ export default function VisaApplyExcelPage() {
           if (p.is_pp_received === true) return false; 
           
           if (filterStatus === 'ALL') return true;
+          if (filterStatus === 'IMPORTANT') return p.is_important === true; 
 
           return p.visa_submission_status === filterStatus; 
       });
 
+      // 🚀 SORTING LOGIC UPDATED: Sort by Validity (Days Left) Ascending
       return result.sort((a, b) => {
-          const getWeight = (p: any) => {
-              if (p.visa_submission_status === 'ISSUE VISA') return 3;
-              if (p.is_pp_received) return 2;
-              return 1; 
-          };
-          const weightA = getWeight(a);
-          const weightB = getWeight(b);
-          if (weightA !== weightB) return weightA - weightB;
-          return a.id - b.id; 
+          const daysA = getDaysLeft(a.medical_date);
+          const daysB = getDaysLeft(b.medical_date);
+          
+          if (daysA !== daysB) {
+              return daysA - daysB; // কম দিন বাকি থাকা গুলো উপরে দেখাবে
+          }
+          return a.id - b.id; // দিন সমান হলে ID অনুযায়ী সাজাবে
       });
   }, [passports, deferredSearchPp, filterStatus, filterOffice]);
 
   const getRowColor = (item: any) => {
       if (item.visa_submission_status === 'ISSUE VISA') return 'bg-blue-50 border-blue-200';
       if (item.is_pp_received) return 'bg-emerald-50 border-emerald-200';
+      if (item.is_important) return 'bg-orange-50 border-orange-200'; 
       return 'bg-white border-gray-200';
   };
 
   const renderMedicalValidity = (medicalDate: string) => {
-      if (!medicalDate) return <span className="text-[10px] text-gray-400 font-bold">N/A</span>;
-      
-      const medDate = new Date(medicalDate);
-      const expiryDate = new Date(medDate.getTime() + 88 * 24 * 60 * 60 * 1000);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0); 
-      
-      const diffTime = expiryDate.getTime() - today.getTime();
-      const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const daysLeft = getDaysLeft(medicalDate);
+      if (daysLeft === 9999) return <span className="text-[10px] text-gray-400 font-bold">N/A</span>;
 
-      // 🚀 Updated Logic: Red color if less than 15 days
       if (daysLeft >= 15) return <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded border border-emerald-200">{daysLeft} Days Left</span>;
       if (daysLeft > 0 && daysLeft < 15) return <span className="text-[10px] font-black text-red-600 bg-red-50 px-2 py-1 rounded border border-red-200">{daysLeft} Days Left</span>;
       if (daysLeft === 0) return <span className="text-[10px] font-black text-red-600 bg-red-50 px-2 py-1 rounded border border-red-200">Expires Today</span>;
@@ -378,15 +441,15 @@ export default function VisaApplyExcelPage() {
 
                                     <td className="border border-gray-300 p-1.5 text-center">
                                         <div className="flex items-center gap-1.5 h-full">
-                                            {item.visa_submission_status === 'ISSUE VISA' && (
+                                            {item.visa_submission_status === 'ISSUE VISA' ? (
                                                 <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-md h-full">
                                                     RECEIVE PP
                                                 </button>
+                                            ) : (
+                                                <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center" title="Remove from list">
+                                                    <Trash2 size={14} />
+                                                </button>
                                             )}
-                                            
-                                            <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center" title="Remove from list">
-                                                <Trash2 size={14} />
-                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -482,76 +545,14 @@ export default function VisaApplyExcelPage() {
         )}
       </div>
 
-      <div className="absolute left-[-9999px] top-0 pointer-events-none">
-          <div ref={reportRef} className="w-[1200px] bg-white p-12 font-sans" style={{ width: '1200px', backgroundColor: '#ffffff' }}>
-              <div className="text-center mb-8 border-b-4 border-blue-900 pb-6">
-                  <h1 className="text-5xl font-black text-blue-900 uppercase tracking-wider">AL ISLAH INT.</h1>
-                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
-                  <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-gray-100 inline-block px-6 py-2 rounded-xl border border-gray-200">
-                      Visa Processing Status: <span className="text-blue-700">{filterStatus}</span> ({selectedCountry})
-                  </h2>
-              </div>
-              
-              <table className="w-full border-collapse border-2 border-gray-400">
-                  <thead>
-                      <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
-                          <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
-                          <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
-                          <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
-                          <th className="border border-gray-400 p-4 font-black w-[250px]">Takamol Trade</th>
-                          
-                          {filterStatus !== 'ISSUE VISA' && (
-                              <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Validity</th>
-                          )}
-                          
-                          <th className="border border-gray-400 p-4 font-black w-[180px]">Status</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      {filteredAndSortedPassports.map((item, index) => (
-                          <tr key={item.id} className={`text-base ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
-                              <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
-                              <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
-                              <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
-                              <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.takamol_status || "-"}</td>
-                              
-                              {filterStatus !== 'ISSUE VISA' && (
-                                  <td className="border border-gray-300 p-4 text-center font-bold">
-                                      {item.medical_date ? (() => {
-                                          const medDate = new Date(item.medical_date);
-                                          const expiryDate = new Date(medDate.getTime() + 88 * 24 * 60 * 60 * 1000);
-                                          const today = new Date();
-                                          today.setHours(0, 0, 0, 0); 
-                                          const diffTime = expiryDate.getTime() - today.getTime();
-                                          const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                                          
-                                          // 🚀 Updated Logic: Red color if less than 15 days in PNG
-                                          if (daysLeft >= 15) return <span className="text-emerald-700">{daysLeft} Days Left</span>;
-                                          if (daysLeft > 0 && daysLeft < 15) return <span className="text-red-600">{daysLeft} Days Left</span>;
-                                          if (daysLeft === 0) return <span className="text-red-600">Expires Today</span>;
-                                          
-                                          return <span className="text-red-600">Expired</span>;
-                                      })() : "N/A"}
-                                  </td>
-                              )}
-
-                              <td className={`border border-gray-300 p-4 font-black ${item.visa_submission_status === 'ISSUE VISA' ? 'text-blue-700' : 'text-gray-800'}`}>
-                                  {item.visa_submission_status || "MOFA DONE"}
-                              </td>
-                          </tr>
-                      ))}
-                  </tbody>
-              </table>
-
-              <div className="mt-10 flex justify-between items-center text-gray-500 font-bold border-t-2 border-gray-200 pt-6">
-                  <p className="text-lg">Total Records: <span className="text-black font-black">{filteredAndSortedPassports.length}</span></p>
-                  <div className="text-right">
-                      <p>Date: {new Date().toLocaleDateString('en-GB')}</p>
-                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report</p>
-                  </div>
-              </div>
-          </div>
-      </div>
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
+      <VisaReportPrint 
+          reportRef={reportRef} 
+          filteredAndSortedPassports={filteredAndSortedPassports} 
+          filterStatus={filterStatus} 
+          selectedCountry={selectedCountry} 
+          renderMedicalValidity={renderMedicalValidity} 
+      />
     </div>
   );
 }
