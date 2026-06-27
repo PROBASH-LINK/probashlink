@@ -32,7 +32,8 @@ export default function DeliveryReadyPage() {
 
     const { data, error } = await supabase
         .from('passport_list')
-        .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note')
+        // 🚀 Added amount, due, and visa_issued_date for warnings
+        .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note, amount, due, visa_issued_date')
         .eq('country', selectedCountry)
         .eq('is_pp_received', true)
         .neq('status', 'Delivered');
@@ -104,7 +105,6 @@ export default function DeliveryReadyPage() {
       });
 
       if (isConfirmed) {
-          // Optimistically hide the row
           setPassports(prev => prev.filter(p => p.id !== item.id));
           
           const updatePayload: any = { status: 'Delivered' };
@@ -135,7 +135,7 @@ export default function DeliveryReadyPage() {
         const dataUrl = await htmlToImage.toPng(reportRef.current, {
             quality: 1,
             backgroundColor: "#ffffff",
-            pixelRatio: 2 // High Resolution
+            pixelRatio: 2 
         });
 
         const link = document.createElement("a");
@@ -197,6 +197,7 @@ export default function DeliveryReadyPage() {
                 </div>
             </div>
             
+            {/* Tabs Section */}
             <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
                 <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Visa Apply Sheet
@@ -221,18 +222,31 @@ export default function DeliveryReadyPage() {
                 {/* 💻 DESKTOP VIEW */}
                 <div className="hidden md:block overflow-x-auto shadow-md rounded-lg border border-gray-300 animate-in fade-in duration-300">
                     <table className="w-full border-collapse text-left text-sm whitespace-nowrap">
-                        <thead>
-                            <tr className="bg-gray-200 text-gray-700 text-[11px] font-black uppercase tracking-wider border-b-2 border-gray-300">
+                        <thead className="bg-gray-200 text-gray-700 text-[11px] font-black uppercase tracking-wider border-b-2 border-gray-300">
+                            <tr>
                                 <th className="border border-gray-300 px-4 py-3 text-center w-12">SL</th>
                                 <th className="border border-gray-300 px-6 py-3 min-w-[200px]">Candidate Details</th>
                                 <th className="border border-gray-300 px-6 py-3 min-w-[150px]">Staff / Agent</th>
                                 <th className="border border-gray-300 px-6 py-3 min-w-[150px]">Processing Office</th>
-                                <th className="border border-gray-300 px-6 py-3 text-center min-w-[150px]">Status</th>
+                                {/* 🚀 Added Days Passed & Payment Status */}
+                                <th className="border border-gray-300 px-4 py-3 text-center w-32">Days Passed</th>
+                                <th className="border border-gray-300 px-6 py-3 text-center min-w-[160px]">Payment Status</th>
                                 <th className="border border-gray-300 px-6 py-3 text-center min-w-[150px]">Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredPassports.map((item, index) => (
+                            {filteredPassports.map((item, index) => {
+                                const paidAmount = (item.amount || 0) - (item.due || 0);
+                                let daysPassed = 0;
+                                if (item.visa_issued_date) {
+                                    const diffTime = Math.abs(new Date().getTime() - new Date(item.visa_issued_date).getTime());
+                                    daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                                }
+                                
+                                const isPaymentDue = daysPassed >= 0 && paidAmount < 50000;
+                                const isExpiring = daysPassed >= 75;
+
+                                return (
                                 <tr key={item.id} className="bg-white hover:bg-emerald-50/30 transition-colors border-b border-gray-200">
                                     <td className="border border-gray-300 px-4 py-4 text-center font-bold text-gray-500">{index + 1}</td>
                                     <td className="border border-gray-300 px-6 py-4">
@@ -241,26 +255,52 @@ export default function DeliveryReadyPage() {
                                     </td>
                                     <td className="border border-gray-300 px-6 py-4 font-bold text-gray-600">{item.staff}</td>
                                     <td className="border border-gray-300 px-6 py-4 font-black text-indigo-700">{item.processing_office || "-"}</td>
-                                    <td className="border border-gray-300 px-6 py-4 text-center">
-                                        <span className="text-[10px] font-black uppercase tracking-wider bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-md border border-yellow-200">
-                                            Ready for Delivery
+                                    
+                                    {/* 🚀 New Days Passed Column */}
+                                    <td className="border border-gray-300 px-4 py-4 text-center">
+                                        <span className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${isExpiring ? 'bg-red-100 text-red-700 border border-red-200 animate-pulse' : 'bg-blue-50 text-blue-700'}`}>
+                                            {item.visa_issued_date ? `${daysPassed} Days` : 'N/A'}
                                         </span>
                                     </td>
+
+                                    {/* 🚀 New Payment Status Column */}
+                                    <td className="border border-gray-300 px-6 py-4 text-center">
+                                        <div className="flex flex-col items-center justify-center gap-1.5 w-full">
+                                            <span className="text-[10px] font-black text-emerald-600 uppercase">Paid: {paidAmount.toLocaleString()} ৳</span>
+                                            {isPaymentDue ? (
+                                                <span className="text-[9px] font-black text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200 animate-pulse flex items-center gap-1">⚠️ Payment Due</span>
+                                            ) : (
+                                                <span className="text-[9px] font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">✅ Clear</span>
+                                            )}
+                                        </div>
+                                    </td>
+
                                     <td className="border border-gray-300 p-2 text-center">
                                         <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5">
                                             <CheckCircle2 size={16}/> Mark Delivered
                                         </button>
                                     </td>
                                 </tr>
-                            ))}
+                            )})}
                         </tbody>
                     </table>
                 </div>
 
                 {/* 📱 MOBILE VIEW */}
                 <div className="md:hidden flex flex-col gap-4 mt-2 animate-in fade-in duration-300">
-                    {filteredPassports.map((item, index) => (
-                        <div key={`mob-${item.id}`} className="p-5 rounded-2xl shadow-sm border bg-white border-gray-200 relative transition-colors">
+                    {filteredPassports.map((item, index) => {
+                        const paidAmount = (item.amount || 0) - (item.due || 0);
+                        let daysPassed = 0;
+                        if (item.visa_issued_date) {
+                            const diffTime = Math.abs(new Date().getTime() - new Date(item.visa_issued_date).getTime());
+                            daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                        }
+                        
+                        const isPaymentDue = daysPassed >= 0 && paidAmount < 50000;
+                        const isExpiring = daysPassed >= 75;
+
+                        return (
+                        <div key={`mob-${item.id}`} className={`p-5 rounded-2xl shadow-sm border ${isExpiring ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'} relative transition-colors`}>
                             <div className="flex justify-between items-start mb-4 border-b border-gray-100 pb-3">
                                 <div>
                                     <span className="text-[10px] font-black bg-slate-800 text-white px-2 py-0.5 rounded mr-2 align-middle">#{index + 1}</span>
@@ -279,6 +319,17 @@ export default function DeliveryReadyPage() {
                                     <p className="font-black text-indigo-700">{item.processing_office || "-"}</p>
                                 </div>
                             </div>
+
+                            {/* 🚀 Mobile Status Tags */}
+                            <div className="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4">
+                                <span className={`text-[10px] font-black ${isExpiring ? 'text-red-600' : 'text-blue-700'}`}>
+                                    {item.visa_issued_date ? `${daysPassed} Days Passed` : 'N/A'}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-black text-emerald-600">Paid: {paidAmount.toLocaleString()} ৳</span>
+                                    {isPaymentDue && <span className="text-[14px]" title="Payment Due">⚠️</span>}
+                                </div>
+                            </div>
                             
                             <div className="pt-4 border-t border-dashed border-gray-200">
                                 <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
@@ -286,7 +337,7 @@ export default function DeliveryReadyPage() {
                                 </button>
                             </div>
                         </div>
-                    ))}
+                    )})}
                 </div>
             </>
         )}
@@ -310,7 +361,6 @@ export default function DeliveryReadyPage() {
                           <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
                           <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
                           <th className="border border-gray-400 p-4 font-black w-[220px]">Staff / Agent</th>
-                          {/* 🚀 Updated Column Header */}
                           <th className="border border-gray-400 p-4 font-black w-[220px]">Status</th>
                       </tr>
                   </thead>
@@ -321,7 +371,6 @@ export default function DeliveryReadyPage() {
                               <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                               <td className="border border-gray-300 p-4 font-mono font-bold text-emerald-700">{item.passport_no}</td>
                               <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
-                              {/* 🚀 Updated Column Content */}
                               <td className="border border-gray-300 p-4 font-black text-emerald-600 uppercase">READY TO DELIVERY</td>
                           </tr>
                       ))}
