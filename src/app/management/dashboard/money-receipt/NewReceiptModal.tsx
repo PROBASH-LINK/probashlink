@@ -42,7 +42,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
     const finalDue = Math.max(0, basePrice - totalPaid);
     const currentNetAmount = (parseFloat(formData.grossAmount || "0") - parseFloat(formData.chargeAmount || "0"));
 
-    // 🚀 NEW LOGIC: Only show Payment Purpose if the Package Amount is MORE THAN 431,500 ৳
     const isEligibleForPaymentPurpose = basePrice > 431500;
 
     useEffect(() => {
@@ -86,7 +85,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         setSelectedPassportInfo(passport);
         setClientSearchTerm(`${passport.name} (ID: ${passport.unique_id || 'N/A'})`);
         setShowDropdown(false);
-        // Defaulting to Visa Payment whenever a new passport is selected
         setFormData(prev => ({ ...prev, paymentPurpose: "Visa Payment", grossAmount: "", chargeAmount: "", note: "" }));
     };
 
@@ -166,12 +164,14 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         
             if (rError) throw rError;
 
+            // 🚀 নতুন পেমেন্ট হিসাব করা হচ্ছে
             const newPaidTotal = parseFloat(selectedPassportInfo.paid || "0") + netAmount;
             const newDueTotal = parseFloat(selectedPassportInfo.amount || "0") - newPaidTotal;
             await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
             
             await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} in ${selectedCountry} (Amount: ${netAmount} ৳)`);
             
+            // 🚀 WhatsApp Message Logic
             if (selectedPassportInfo.staff) {
                 try {
                     const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', selectedPassportInfo.staff).maybeSingle();
@@ -180,7 +180,9 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                         if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
                         
                         const chargeDisplay = chargeAmount > 0 ? `\n🏦 Bank Charge: ${chargeAmount.toLocaleString()} ৳` : '';
-                        const messageBody = `💳 *Payment Confirmation*\n\nPayment for candidate *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no}) has been successfully credited to our account.\n\n🧾 Voucher No: ${voucherNo}${chargeDisplay}\n💵 Amount: ${netAmount.toLocaleString()} ৳\n📌 Purpose: ${formData.paymentPurpose}\n📍 Country: ${selectedCountry}\n\nThank You.\nAL ISLAH INTERNATIONAL (RL-1628)`;
+                        
+                        // 🚀 Updated Message Format (Showing Total Paid instead of Purpose)
+                        const messageBody = `💳 *Payment Confirmation*\n\nPayment for candidate *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no}) has been successfully credited to our account.\n\n🧾 Voucher No: ${voucherNo}${chargeDisplay}\n💵 Amount: ${netAmount.toLocaleString()} ৳\n📌 Total Paid: ${newPaidTotal.toLocaleString()} ৳\n📍 Country: ${selectedCountry}\n\nThank You.\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
                         await fetch('/api/send-whatsapp', {
                             method: 'POST',
@@ -267,7 +269,6 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                             )}
                         </div>
 
-                        {/* 🚀 ONLY show Payment Purpose if Package Amount > 431,500 ৳ */}
                         {selectedPassportInfo && isEligibleForPaymentPurpose && (
                             <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 animate-in fade-in">
                                 <label className="text-xs font-black text-blue-600 uppercase mb-2 block flex justify-between">
