@@ -1,7 +1,7 @@
 "use client";
 
 const Testimonials = () => {
-  // 🎯 আপডেট করা ৬টি ফেসবুক রিলস/ভিডিওর URL
+  // 🎯 আপডেট করা ৯টি ফেসবুক রিলস/ভিডিওর URL
   const videos =[
     { 
       // ১ নাম্বার
@@ -14,7 +14,7 @@ const Testimonials = () => {
       title: ""
     },
     { 
-      // ৩ নাম্বার (আপডেট করা হয়েছে)
+      // ৩ নাম্বার
       url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/955881917426876",
       title: ""
     },
@@ -24,13 +24,28 @@ const Testimonials = () => {
       title: ""
     },
     { 
-      // ৫ নাম্বার (আপডেট করা হয়েছে)
+      // ৫ নাম্বার
       url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/26576357748724130",
       title: ""
     },
     { 
       // ৬ নাম্বার
       url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/1714102453360366",
+      title: ""
+    },
+    { 
+      // ৭ নাম্বার (নতুন)
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/1343057544422407",
+      title: ""
+    },
+    { 
+      // ৮ নাম্বার (নতুন)
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/2415540232264753",
+      title: ""
+    },
+    { 
+      // ৯ নাম্বার (নতুন)
+      url: "https://www.facebook.com/plugins/video.php?href=https://www.facebook.com/reel/1932749730755838",
       title: ""
     }
   ];
@@ -58,7 +73,7 @@ const Testimonials = () => {
           </p>
         </div>
 
-        {/* 🎯 Video Grid (6 Videos, 3 Per Row, 1:1 Aspect Ratio) */}
+        {/* 🎯 Video Grid (9 Videos, 3 Per Row, 1:1 Aspect Ratio) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {videos.map((video, index) => (
             <div 
