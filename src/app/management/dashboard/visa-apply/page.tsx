@@ -1,6 +1,6 @@
-// ফাইল পাথ: src/app/management/dashboard/visa-apply/page.tsx
 "use client";
 
+import { useState } from "react"; 
 import { useVisaApplyLogic } from "./useVisaApplyLogic";
 import VisaApplyTable from "./VisaApplyTable";
 import IssuedVisaTable from "./IssuedVisaTable";
@@ -17,6 +17,21 @@ export default function VisaApplyExcelPage() {
   const { setSearchPp, setFilterOffice, setFilterStatus, setActiveTab } = setters;
   const { handleAddPassport, handleDownloadPNG } = handlers;
 
+  // 🚀 TAKAMOL এর জন্য ফিল্টার স্টেট
+  const [takamolFilter, setTakamolFilter] = useState("ALL");
+
+  // 🚀 ফিল্টার লজিক: মেইন ডাটা থেকে নির্দিষ্ট TAKAMOL ট্রেড অনুযায়ী ফিল্টার করা হচ্ছে
+  const finalApplyPassports = filteredApplyPassports.filter((p: any) => {
+      if (takamolFilter === "ALL") return true;
+
+      // 🚀 ট্রেড ফিল্টার করার লজিক
+      if (p.takamol_status && typeof p.takamol_status === 'string') {
+          return p.takamol_status.toUpperCase().includes(takamolFilter);
+      }
+      
+      return false;
+  });
+
   const renderMedicalValidity = (medicalDate: string) => {
       if (!medicalDate) return <span className="text-[10px] text-gray-400 font-bold">N/A</span>;
       const medDate = new Date(medicalDate);
@@ -32,6 +47,11 @@ export default function VisaApplyExcelPage() {
       return <span className="text-[10px] font-black text-white bg-red-500 px-2 py-1 rounded shadow-sm">Expired</span>;
   };
 
+  // 🚀 PNG রিপোর্টের হেডিংয়ের জন্য ফিল্টার স্ট্যাটাস
+  const displayFilterStatus = activeTab === 'APPLY' 
+    ? `${filterStatus}${takamolFilter !== "ALL" ? ` | TAKAMOL: ${takamolFilter}` : ""}` 
+    : 'ISSUE VISA';
+
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-24 relative font-sans">
       <Toaster position="top-center" />
@@ -46,6 +66,7 @@ export default function VisaApplyExcelPage() {
                 </div>
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
+                    {/* Office Filter */}
                     <div className="relative">
                         <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500" size={16} />
                         <select value={filterOffice} onChange={(e) => setFilterOffice(e.target.value)} className="w-full md:w-36 pl-9 pr-3 py-2 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all">
@@ -55,6 +76,7 @@ export default function VisaApplyExcelPage() {
                         </select>
                     </div>
 
+                    {/* Status Filter */}
                     {activeTab === 'APPLY' && (
                         <div className="relative flex-1 md:flex-none">
                             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-500" size={16} />
@@ -67,7 +89,22 @@ export default function VisaApplyExcelPage() {
                         </div>
                     )}
 
-                    <button onClick={handleDownloadPNG} disabled={isDownloading || (activeTab === 'APPLY' ? filteredApplyPassports.length === 0 : issuedPassports.length === 0)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0">
+                    {/* 🚀 TAKAMOL Trade Filter Dropdown */}
+                    {activeTab === 'APPLY' && (
+                        <div className="relative flex-1 md:flex-none">
+                            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-teal-500" size={16} />
+                            <select value={takamolFilter} onChange={(e) => setTakamolFilter(e.target.value)} className="w-full md:w-52 pl-9 pr-3 py-2 text-sm font-black border border-teal-200 rounded-lg outline-none focus:ring-2 focus:ring-teal-500 bg-teal-50 text-teal-700 shadow-sm cursor-pointer transition-all">
+                                <option value="ALL">ALL TAKAMOL</option>
+                                <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD WORKER</option>
+                                <option value="WAREHOUSE WORKER">WAREHOUSE WORKER</option>
+                                <option value="TRANSPORT CAR WORKER">TRANSPORT CAR WORKER</option>
+                                <option value="PACKAGING WORKER">PACKAGING WORKER</option>
+                            </select>
+                        </div>
+                    )}
+
+                    {/* Download Button */}
+                    <button onClick={handleDownloadPNG} disabled={isDownloading || (activeTab === 'APPLY' ? finalApplyPassports.length === 0 : issuedPassports.length === 0)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0">
                         {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} <span className="hidden sm:inline">Download</span> PNG
                     </button>
 
@@ -83,9 +120,9 @@ export default function VisaApplyExcelPage() {
                 </div>
             </div>
             
-            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
+            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap mt-4">
                 <div onClick={() => setActiveTab('APPLY')} className={`pb-3 px-2 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors ${activeTab === 'APPLY' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-700'}`}>
-                    Visa Apply Sheet <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'APPLY' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>{filteredApplyPassports.length}</span>
+                    Visa Apply Sheet <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'APPLY' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>{finalApplyPassports.length}</span>
                 </div>
                 <div onClick={() => setActiveTab('ISSUED')} className={`pb-3 px-2 text-sm font-bold uppercase tracking-wider cursor-pointer transition-colors ${activeTab === 'ISSUED' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-700'}`}>
                     Issued Visas <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'ISSUED' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>{issuedPassports.length}</span>
@@ -102,13 +139,13 @@ export default function VisaApplyExcelPage() {
              <div className="flex justify-center mt-20"><Loader2 className="animate-spin text-blue-600" size={40}/></div>
         ) : (
             <>
-                {activeTab === 'APPLY' && <VisaApplyTable data={filteredApplyPassports} handlers={handlers} renderMedicalValidity={renderMedicalValidity} />}
+                {activeTab === 'APPLY' && <VisaApplyTable data={finalApplyPassports} handlers={handlers} renderMedicalValidity={renderMedicalValidity} />}
                 {activeTab === 'ISSUED' && <IssuedVisaTable data={issuedPassports} handlers={handlers} />}
             </>
         )}
       </div>
 
-      <VisaReportPrint reportRef={reportRef} filteredAndSortedPassports={activeTab === 'APPLY' ? filteredApplyPassports : issuedPassports} filterStatus={activeTab === 'APPLY' ? filterStatus : 'ISSUE VISA'} selectedCountry={selectedCountry} renderMedicalValidity={renderMedicalValidity} />
+      <VisaReportPrint reportRef={reportRef} filteredAndSortedPassports={activeTab === 'APPLY' ? finalApplyPassports : issuedPassports} filterStatus={displayFilterStatus} selectedCountry={selectedCountry} renderMedicalValidity={renderMedicalValidity} />
     </div>
   );
 }
