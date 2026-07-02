@@ -4,17 +4,32 @@ import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
 export default function IqamaTable({ data = [], handlers }: any) {
-    // 🚀 Updated: Pull handleSaveIqamaWithWA from handlers
     const { handleSaveIqamaWithWA } = handlers;
     
     const [iqamaInputs, setIqamaInputs] = useState<{ [key: number]: string }>({});
     const [loadingId, setLoadingId] = useState<number | null>(null);
 
+    // 🚀 UPDATED: Beautiful Color Coded Flight Days Logic
     const calculateFlightDays = (flightDate: string) => {
-        if (!flightDate) return <span className="text-gray-400">N/A</span>;
-        const diffTime = new Date().getTime() - new Date(flightDate).getTime();
+        if (!flightDate) return <span className="text-gray-400 font-bold text-[10px] bg-gray-100 px-2 py-1 rounded">N/A</span>;
+        
+        const flight = new Date(flightDate);
+        flight.setHours(0, 0, 0, 0);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        const diffTime = today.getTime() - flight.getTime();
         const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        return <span className="text-orange-600 font-black">{days} Days</span>;
+
+        if (days >= 75) {
+            return <span className="text-[11px] font-black text-white bg-red-600 border border-red-700 px-2 py-1 rounded shadow-sm animate-pulse">{days} Days (Alert!)</span>;
+        } else if (days >= 45) {
+            return <span className="text-[11px] font-black text-red-700 bg-red-100 border border-red-300 px-2 py-1 rounded shadow-sm">{days} Days Passed</span>;
+        } else if (days >= 20) {
+            return <span className="text-[11px] font-black text-orange-700 bg-orange-100 border border-orange-300 px-2 py-1 rounded shadow-sm">{days} Days Passed</span>;
+        } else {
+            return <span className="text-[11px] font-black text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-1 rounded shadow-sm">{days} Days Passed</span>;
+        }
     };
 
     const handleSaveIqama = async (item: any) => {
@@ -22,7 +37,6 @@ export default function IqamaTable({ data = [], handlers }: any) {
         if (!iqamaNo) return alert("দয়া করে ইকামা নাম্বার লিখুন!");
 
         setLoadingId(item.id);
-        // 🚀 Call the new WhatsApp integrated function
         await handleSaveIqamaWithWA(item, iqamaNo);
         setLoadingId(null);
     };
@@ -38,7 +52,7 @@ export default function IqamaTable({ data = [], handlers }: any) {
                         <th className="border border-red-100 px-4 py-4 w-full min-w-[150px]">Candidate Name</th>
                         <th className="border border-red-100 px-4 py-4 w-32 text-center">Passport No</th>
                         <th className="border border-red-100 px-4 py-4 min-w-[150px]">Assign Person</th>
-                        <th className="border border-red-100 px-4 py-4 text-center w-28">Flight Days</th>
+                        <th className="border border-red-100 px-4 py-4 text-center w-36">Flight Days</th>
                         <th className="border border-red-100 px-4 py-4 text-center w-64">Enter Iqama Number</th>
                     </tr>
                 </thead>
@@ -49,9 +63,12 @@ export default function IqamaTable({ data = [], handlers }: any) {
                             <td className="border border-gray-200 px-4 py-3 font-bold text-gray-900 uppercase">{item.name}</td>
                             <td className="border border-gray-200 px-4 py-3 text-center font-mono font-bold text-blue-700">{item.passport_no}</td>
                             <td className="border border-gray-200 px-4 py-3 font-bold text-indigo-700 uppercase">{item.ksa_status_note || "None"}</td>
-                            <td className="border border-gray-200 px-4 py-3 text-center bg-orange-50/50">
+                            
+                            {/* 🚀 Render the new Days Tag */}
+                            <td className="border border-gray-200 px-4 py-3 text-center">
                                 {calculateFlightDays(item.flight_date)}
                             </td>
+                            
                             <td className="border border-gray-200 p-2 text-center">
                                 <div className="flex items-center gap-2 max-w-[250px] mx-auto">
                                     <input 

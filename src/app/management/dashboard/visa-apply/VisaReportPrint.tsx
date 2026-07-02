@@ -9,11 +9,27 @@ export default function VisaReportPrint({
     activeTab = 'APPLY' 
 }: any) {
 
+  // 🚀 UPDATED: Same beautiful text coloring for PNG Export
   const calculateFlightDays = (flightDate: string) => {
-      if (!flightDate) return "N/A";
-      const diffTime = new Date().getTime() - new Date(flightDate).getTime();
+      if (!flightDate) return <span className="text-gray-400">N/A</span>;
+      
+      const flight = new Date(flightDate);
+      flight.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const diffTime = today.getTime() - flight.getTime();
       const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      return `${days} Days`;
+
+      if (days >= 75) {
+          return <span className="text-red-600 font-black">{days} Days (Alert!)</span>;
+      } else if (days >= 45) {
+          return <span className="text-red-500 font-black">{days} Days Passed</span>;
+      } else if (days >= 20) {
+          return <span className="text-orange-500 font-black">{days} Days Passed</span>;
+      } else {
+          return <span className="text-emerald-600 font-black">{days} Days Passed</span>;
+      }
   };
 
   return (
@@ -37,27 +53,19 @@ export default function VisaReportPrint({
                         <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
                             <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                             <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
-                            <th className="border border-gray-400 p-4 font-black w-[200px]">Passport No</th>
-                            <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Flight Days</th>
-                            <th className="border border-gray-400 p-4 font-black text-center w-[250px]">Iqama Number</th>
+                            <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
+                            <th className="border border-gray-400 p-4 font-black w-[200px]">Assign Person</th>
+                            <th className="border border-gray-400 p-4 font-black text-center w-[200px]">Flight Days</th>
+                            <th className="border border-gray-400 p-4 font-black text-center w-[220px]">Iqama Number</th>
                         </tr>
                     ) : (
                         <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
                             <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                             <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
                             <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
-                            
-                            {/* 🚀 Updated: Show Staff for ISSUED, Trade for APPLY */}
                             <th className="border border-gray-400 p-4 font-black w-[250px]">{activeTab === 'ISSUED' ? 'Staff' : 'Takamol Trade'}</th>
-                            
-                            {/* 🚀 Updated: Conditional Header for Validity vs Visa Issue Date */}
-                            {activeTab === 'APPLY' && (
-                                <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Validity</th>
-                            )}
-                            {activeTab === 'ISSUED' && (
-                                <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Visa Issue Date</th>
-                            )}
-                            
+                            {activeTab === 'APPLY' && <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Validity</th>}
+                            {activeTab === 'ISSUED' && <th className="border border-gray-400 p-4 font-black text-center w-[180px]">Visa Issue Date</th>}
                             <th className="border border-gray-400 p-4 font-black w-[180px]">Status</th>
                         </tr>
                     )}
@@ -71,7 +79,8 @@ export default function VisaReportPrint({
                                 <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
                                 <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                                 <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
-                                <td className="border border-gray-300 p-4 text-center font-black text-orange-600">{calculateFlightDays(item.flight_date)}</td>
+                                <td className="border border-gray-300 p-4 font-bold text-gray-700 uppercase">{item.ksa_status_note || "None"}</td>
+                                <td className="border border-gray-300 p-4 text-center">{calculateFlightDays(item.flight_date)}</td>
                                 <td className="border border-gray-300 p-4 text-center font-bold text-gray-300 border-dashed border-2"></td>
                             </tr>
                         ) : (
@@ -83,14 +92,12 @@ export default function VisaReportPrint({
                                 </td>
                                 <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
                                 
-                                {/* 🚀 Updated: Show Staff for ISSUED, Trade for APPLY */}
                                 {activeTab === 'ISSUED' ? (
                                     <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff || "-"}</td>
                                 ) : (
                                     <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.takamol_status || "-"}</td>
                                 )}
                                 
-                                {/* 🚀 Updated: Conditional Row Data for Validity vs Visa Issue Date */}
                                 {activeTab === 'APPLY' && (
                                     <td className="border border-gray-300 p-4 text-center font-bold">
                                         {renderMedicalValidity(item.medical_date)}
