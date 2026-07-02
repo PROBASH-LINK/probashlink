@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/visa-apply/VisaApplyTable.tsx
 "use client";
 
 import { Trash2 } from "lucide-react";
@@ -27,7 +26,8 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                 </thead>
                 <tbody>
                     {data.map((item: any, index: number) => (
-                        <tr key={item.id} className={`${item.is_important ? 'bg-orange-50 border-orange-200' : 'bg-white border-gray-200'} hover:brightness-95 transition-colors border-b`}>
+                        // 🚀 Updated: row background changes to light red if on HOLD
+                        <tr key={item.id} className={`${item.is_important ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'} hover:brightness-95 transition-colors border-b`}>
                             <td className="border border-gray-300 px-2 py-2 text-center font-bold text-gray-500">{index + 1}</td>
                             <td className="border border-gray-300 px-4 py-2 font-bold text-gray-800 uppercase">{item.name}</td>
                             <td className="border border-gray-300 px-3 py-2 font-mono font-bold text-blue-700">{item.passport_no}</td>
@@ -63,8 +63,9 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                             </td>
                             <td className="border border-gray-300 p-1.5 text-center">
                                 <div className="flex items-center gap-1.5 h-full">
-                                    <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 ${item.is_important ? 'bg-orange-100 text-orange-700 border-orange-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
-                                        {item.is_important ? '🌟 IMPORTANT' : '⭐ MARK IMPORTANT'}
+                                    {/* 🚀 Updated: HOLD button logic and styles */}
+                                    <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
+                                        {item.is_important ? '🛑 ON HOLD' : '✋ HOLD'}
                                     </button>
                                     <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center">
                                         <Trash2 size={14} />

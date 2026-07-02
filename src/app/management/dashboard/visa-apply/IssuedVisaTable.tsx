@@ -1,8 +1,34 @@
-// ফাইল পাথ: src/app/management/dashboard/visa-apply/IssuedVisaTable.tsx
-import { CheckCircle2, Trash2 } from "lucide-react";
+"use client";
+
+import { CheckCircle2, Trash2, Send } from "lucide-react";
+import Swal from "sweetalert2"; // 🚀 Added SweetAlert for popup
 
 export default function IssuedVisaTable({ data, handlers }: any) {
-    const { handleReceivePP, handleRemoveFromExcel } = handlers;
+    const { handleReceivePP, handleRemoveFromExcel, handleInlineUpdate } = handlers;
+
+    // 🚀 UPDATED: Mark Delivered Logic with Flight Date selection
+    const handleMarkDelivered = async (item: any) => {
+        const { value: selectedDate, isConfirmed } = await Swal.fire({
+            title: 'ফ্লাইটের তারিখ নিশ্চিত করুন',
+            html: `
+              <p class="text-sm text-gray-500 mb-4"><b>${item.name}</b> এর ফ্লাইটের সঠিক তারিখটি নির্বাচন করুন।</p>
+              <input type="date" id="flight-date" class="w-full p-3 border-2 border-emerald-500 rounded-lg outline-none font-bold text-gray-800" value="${new Date().toISOString().split('T')[0]}" />
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#059669', // Emerald 600
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Delivered মার্ক করুন',
+            cancelButtonText: 'বাতিল',
+            preConfirm: () => (document.getElementById('flight-date') as HTMLInputElement).value
+        });
+
+        if (isConfirmed && selectedDate) {
+            // Flight Date এবং Delivered Status ডাটাবেজে সেভ করা হচ্ছে
+            await handleInlineUpdate(item.id, 'flight_date', selectedDate);
+            await handleInlineUpdate(item.id, 'is_delivered', true);
+        }
+    };
 
     if(data.length === 0) return <div className="text-center py-20 text-gray-400 font-bold">No Issued Visas found.</div>;
 
@@ -17,7 +43,7 @@ export default function IssuedVisaTable({ data, handlers }: any) {
                         <th className="border border-blue-200 px-4 py-4 text-center w-36">Visa Issue Date</th>
                         <th className="border border-blue-200 px-4 py-4 text-center w-32">Days Passed</th>
                         <th className="border border-blue-200 px-4 py-4 text-center w-40">Payment Status</th>
-                        <th className="border border-blue-200 px-4 py-4 text-center w-40">Actions</th>
+                        <th className="border border-blue-200 px-4 py-4 text-center w-52">Actions</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
@@ -67,9 +93,17 @@ export default function IssuedVisaTable({ data, handlers }: any) {
 
                                 <td className="border border-blue-100 p-2 text-center">
                                     <div className="flex items-center gap-1.5 h-full">
-                                        <button onClick={() => handleReceivePP(item)} className="flex-1 bg-gray-800 hover:bg-black text-white py-2 rounded-lg text-[10px] font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5">
-                                            <CheckCircle2 size={14}/> Receive PP
+                                        {/* Receive PP Button */}
+                                        <button onClick={() => handleReceivePP(item)} className="bg-gray-800 hover:bg-black text-white p-2.5 rounded-lg transition-transform active:scale-95 shadow-md flex justify-center items-center" title="Receive PP">
+                                            <CheckCircle2 size={16}/>
                                         </button>
+                                        
+                                        {/* 🚀 NEW: Mark Delivered Button with Popup */}
+                                        <button onClick={() => handleMarkDelivered(item)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-[10px] font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5">
+                                            <Send size={14}/> Delivered
+                                        </button>
+                                        
+                                        {/* Delete Button */}
                                         <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-2 rounded-lg transition-colors flex items-center justify-center">
                                             <Trash2 size={16} />
                                         </button>

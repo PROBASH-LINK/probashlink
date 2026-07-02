@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/visa-apply/useVisaApplyLogic.ts
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -20,6 +19,22 @@ export const sendUltraMsg = async (phone: string, text: string) => {
     } catch(e) { console.error("UltraMsg Error:", e); }
 };
 
+export const sendUltraMsgImage = async (phone: string, imageUrl: string, caption: string) => {
+    try {
+        const formData = new URLSearchParams();
+        formData.append('token', 'j4wmrhbthtv5m0w5');
+        formData.append('to', '+88' + phone.replace(/\D/g, '').slice(-11));
+        formData.append('image', imageUrl);
+        formData.append('caption', caption);
+
+        await fetch('https://api.ultramsg.com/instance165313/messages/image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+    } catch(e) { console.error("UltraMsg Image Error:", e); }
+};
+
 export function useVisaApplyLogic(selectedCountry: string) {
     const router = useRouter();
     const [passports, setPassports] = useState<any[]>([]);
@@ -30,12 +45,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
     const deferredSearchPp = useDeferredValue(searchPp); 
     const [isAdding, setIsAdding] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false); 
+    const [isSendingWA, setIsSendingWA] = useState(false); 
     
     const [filterOffice, setFilterOffice] = useState("ALL"); 
     const [filterStatus, setFilterStatus] = useState("SEND TO OFFICE"); 
     
-    // 🚀 New Tab State
-    const [activeTab, setActiveTab] = useState<'APPLY' | 'ISSUED'>('APPLY');
+    const [activeTab, setActiveTab] = useState<'APPLY' | 'ISSUED' | 'IQAMA'>('APPLY');
 
     const reportRef = useRef<HTMLDivElement>(null);
 
@@ -46,7 +61,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
         const { data, error } = await supabase
             .from('passport_list')
-            .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important')
+            .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, flight_date, iqama_no, ksa_status_note')
             .eq('country', selectedCountry)
             .eq('is_in_visa_excel', true);
 
@@ -86,6 +101,58 @@ export function useVisaApplyLogic(selectedCountry: string) {
         } catch (error: any) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
     };
 
+    const handleAddIqamaPassport = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!searchPp.trim()) return toast.error("পাসপোর্ট নাম্বার লিখুন!");
+        setIsAdding(true);
+        const ppNo = searchPp.trim().toUpperCase();
+
+        try {
+            const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_delivered, iqama_no').eq('passport_no', ppNo).eq('country', selectedCountry).maybeSingle();
+            if (ppError) throw ppError;
+            if (!ppData) { toast.error("এই পাসপোর্টটি ডাটাবেজে পাওয়া যায়নি!"); setIsAdding(false); return; }
+            if (ppData.is_delivered && (!ppData.iqama_no || ppData.iqama_no.trim() === '')) { 
+                toast.error("এটি ইতিমধ্যেই ইকামা লিস্টে আছে!"); 
+                setIsAdding(false); 
+                setSearchPp(""); 
+                return; 
+            }
+
+            const { value: selectedDate, isConfirmed } = await Swal.fire({
+                title: 'ফ্লাইটের তারিখ নির্বাচন করুন',
+                html: `
+                  <p class="text-sm text-gray-500 mb-4">আগের পাসপোর্টের ফ্লাইটের তারিখটি দিন।</p>
+                  <input type="date" id="old-flight-date" class="w-full p-3 border-2 border-red-500 rounded-lg outline-none font-bold text-gray-800" value="${new Date().toISOString().split('T')[0]}" />
+                `,
+                icon: 'calendar',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'ইকামা লিস্টে অ্যাড করুন',
+                cancelButtonText: 'বাতিল',
+                preConfirm: () => (document.getElementById('old-flight-date') as HTMLInputElement).value
+            });
+
+            if (isConfirmed) {
+                const { error: updateError } = await supabase.from('passport_list').update({ 
+                    is_in_visa_excel: true, 
+                    is_delivered: true, 
+                    flight_date: selectedDate || new Date().toISOString().split('T')[0],
+                    iqama_no: null
+                }).eq('id', ppData.id);
+
+                if (updateError) throw updateError;
+                toast.success(`${ppData.name} কে ইকামা লিস্টে অ্যাড করা হয়েছে!`);
+                setSearchPp(""); 
+                fetchPassports(); 
+            }
+        } catch (error: any) { 
+            toast.error("সার্ভার এরর!"); 
+        } finally { 
+            setIsAdding(false); 
+        }
+    };
+
     const handleInlineUpdate = async (id: number, field: string, value: any) => {
         if (field === 'visa_submission_status' && value === 'ISSUE VISA') {
             const { value: selectedDate, isConfirmed } = await Swal.fire({
@@ -122,6 +189,41 @@ export function useVisaApplyLogic(selectedCountry: string) {
         else { toast.success("Updated!", { duration: 1000, position: 'bottom-right' }); }
     };
 
+    const handleSaveIqamaWithWA = async (item: any, iqamaNo: string) => {
+        const { error } = await supabase.from('passport_list').update({ iqama_no: iqamaNo }).eq('id', item.id);
+        
+        if (error) { 
+            toast.error("ইকামা সেভ করতে সমস্যা হয়েছে!"); 
+            fetchPassports(); 
+            return; 
+        }
+
+        setPassports(prev => prev.map(p => p.id === item.id ? { ...p, iqama_no: iqamaNo } : p));
+        toast.success("ইকামা সফলভাবে সেভ হয়েছে!");
+
+        if (item.ksa_status_note) {
+            const assigneePhones: { [key: string]: string } = {
+                "SUBHAN": "01700000000",
+                "SANY": "01700000000",
+                "SAWON": "01700000000",
+                "MEHEDI": "01700000000"
+            };
+
+            let targetPhone = assigneePhones[item.ksa_status_note];
+
+            if (!targetPhone || targetPhone === "01700000000") {
+                const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.ksa_status_note).maybeSingle();
+                if (staffData && staffData.phone) targetPhone = staffData.phone;
+            }
+
+            if (targetPhone && targetPhone !== "01700000000") {
+                const msg = `✅ *ইকামা নাম্বার আপডেট!*\n\n👤 যাত্রীর নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n💳 ইকামা নাম্বার: ${iqamaNo}\n\n📌 এই যাত্রীর ইকামা নাম্বার বের হয়েছে। দ্রুত কাজে ও কাফেলার ব্যবস্থা করুন।`;
+                
+                await sendUltraMsg(targetPhone, msg);
+            }
+        }
+    };
+
     const handleReceivePP = async (item: any) => {
         setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_pp_received: true } : p));
         const { error } = await supabase.from('passport_list').update({ is_pp_received: true }).eq('id', item.id);
@@ -138,7 +240,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         const newValue = !item.is_important;
         setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_important: newValue } : p));
         const { error } = await supabase.from('passport_list').update({ is_important: newValue }).eq('id', item.id);
-        if (!error) toast.success(newValue ? "Important হিসেবে মার্ক করা হয়েছে 🌟" : "Important রিমুভ করা হয়েছে");
+        if (!error) toast.success(newValue ? "HOLD হিসেবে মার্ক করা হয়েছে 🛑" : "HOLD রিমুভ করা হয়েছে");
         else { toast.error("আপডেট ফেইল হয়েছে!"); fetchPassports(); }
     };
 
@@ -167,16 +269,89 @@ export function useVisaApplyLogic(selectedCountry: string) {
             const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
             const link = document.createElement("a");
             link.href = dataUrl;
-            link.download = `Visa_Report_${selectedCountry}_${Date.now()}.png`;
+            link.download = `Report_${selectedCountry}_${Date.now()}.png`;
             link.click();
             toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
         } catch (error) { toast.error("ডাউনলোড ফেইল হয়েছে!", { id: toastId }); } 
         finally { setIsDownloading(false); }
     };
 
-    // 🚀 Filters exactly for Apply Sheet
+    const handleSendIqamaReminder = async () => {
+        if (!reportRef.current) return;
+        setIsSendingWA(true);
+        const toastId = toast.loading("Uploading and Sending WhatsApp Reminder...");
+
+        try {
+            const htmlToImage = await import('html-to-image');
+            const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+            
+            const response = await fetch(dataUrl);
+            const blob = await response.blob();
+            
+            const fileName = `iqama_reminder_${Date.now()}.png`;
+            const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
+            
+            if (uploadError) throw new Error("Image Upload Failed");
+
+            const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+            const imageUrl = publicUrlData.publicUrl;
+
+            const caption = `🔔 *Pending Iqama Reminder*\n\n🙏 দয়া করে উপরের লিস্টের ইকামা গুলো দেওয়ার জন্য বিশেষ ভাবে অনুরোধ করা হচ্ছে।\n\n⚡ ইকামা গুলো দ্রুত দেওয়ার ব্যবস্থা করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
+            
+            await sendUltraMsgImage("01979492515", imageUrl, caption);
+
+            toast.success("WhatsApp Reminder Sent Successfully!", { id: toastId });
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to send WhatsApp Reminder!", { id: toastId });
+        } finally {
+            setIsSendingWA(false);
+        }
+    };
+
+    // 🚀 NEW: Send Manpower Reminder from Issued Tab
+    const handleSendManpowerReminder = async () => {
+        if (!reportRef.current) return;
+        
+        if (filterOffice === 'ALL') {
+            return toast.error("মেসেজ পাঠানোর জন্য দয়া করে নির্দিষ্ট Office সিলেক্ট করুন (AL ISLAH INT অথবা REZA VAI)!", { duration: 4000 });
+        }
+
+        setIsSendingWA(true);
+        const toastId = toast.loading("Uploading and Sending Manpower Reminder...");
+
+        try {
+            const htmlToImage = await import('html-to-image');
+            const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+            
+            const response = await fetch(dataUrl);
+            const blob = await response.blob();
+            
+            const fileName = `manpower_reminder_${Date.now()}.png`;
+            const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
+            
+            if (uploadError) throw new Error("Image Upload Failed");
+
+            const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+            const imageUrl = publicUrlData.publicUrl;
+
+            const caption = `🔔 *Manpower Processing Reminder*\n\n✅ এই পাসপোর্টগুলোর ভিসা ইতিমধ্যেই স্ট্যাম্পিং সম্পূর্ণ হয়েছে।\n\n🙏 দয়া করে এগুলোর ম্যানপাওয়ার দ্রুত করে দেওয়ার জন্য বিশেষভাবে অনুরোধ করা হলো।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
+            
+            const targetPhone = filterOffice === 'REZA VAI' ? "01630299458" : "01813382455";
+            
+            await sendUltraMsgImage(targetPhone, imageUrl, caption);
+
+            toast.success("WhatsApp Reminder Sent Successfully!", { id: toastId });
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to send WhatsApp Reminder!", { id: toastId });
+        } finally {
+            setIsSendingWA(false);
+        }
+    };
+
     const filteredApplyPassports = useMemo(() => {
-        let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false);
+        let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
         if (filterStatus === 'IMPORTANT') return result.filter(p => p.is_important === true);
@@ -184,22 +359,34 @@ export function useVisaApplyLogic(selectedCountry: string) {
         return result.sort((a, b) => a.id - b.id);
     }, [passports, deferredSearchPp, filterStatus, filterOffice]);
 
-    // 🚀 Filters exactly for Issued Visas (New Tab)
     const issuedPassports = useMemo(() => {
-        let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false);
+        let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
         
         return result.sort((a, b) => {
             const dateA = a.visa_issued_date ? new Date(a.visa_issued_date).getTime() : 0;
             const dateB = b.visa_issued_date ? new Date(b.visa_issued_date).getTime() : 0;
-            return dateB - dateA; // Recently issued at top
+            return dateB - dateA; 
+        });
+    }, [passports, deferredSearchPp, filterOffice]);
+
+    const iqamaPassports = useMemo(() => {
+        let result = passports.filter(p => p.is_delivered === true && (!p.iqama_no || p.iqama_no.trim() === ''));
+        if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
+        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
+        
+        return result.sort((a, b) => {
+            const dateA = a.flight_date ? new Date(a.flight_date).getTime() : 0;
+            const dateB = b.flight_date ? new Date(b.flight_date).getTime() : 0;
+            return dateA - dateB; 
         });
     }, [passports, deferredSearchPp, filterOffice]);
 
     return {
-        states: { passports, currentUser, loading, searchPp, deferredSearchPp, isAdding, isDownloading, filterOffice, filterStatus, reportRef, activeTab, filteredApplyPassports, issuedPassports },
+        states: { passports, currentUser, loading, searchPp, deferredSearchPp, isAdding, isDownloading, isSendingWA, filterOffice, filterStatus, reportRef, activeTab, filteredApplyPassports, issuedPassports, iqamaPassports },
         setters: { setSearchPp, setIsAdding, setFilterOffice, setFilterStatus, setActiveTab },
-        handlers: { handleAddPassport, handleInlineUpdate, handleReceivePP, handleImportantToggle, handleRemoveFromExcel, handleDownloadPNG }
+        // 🚀 Added handleSendManpowerReminder
+        handlers: { handleAddPassport, handleAddIqamaPassport, handleInlineUpdate, handleSaveIqamaWithWA, handleReceivePP, handleImportantToggle, handleRemoveFromExcel, handleDownloadPNG, handleSendIqamaReminder, handleSendManpowerReminder }
     };
 }

@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/delivery-ready-pp/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
@@ -6,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download } from "lucide-react"; 
+import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download, BellRing } from "lucide-react"; // 🚀 Added BellRing
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
 
@@ -23,6 +22,8 @@ export default function DeliveryReadyPage() {
   const [isAdding, setIsAdding] = useState(false);
   
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isSendingWA, setIsSendingWA] = useState(false); // 🚀 WhatsApp Sending State
+  
   const reportRef = useRef<HTMLDivElement>(null);
 
   const fetchPassports = useCallback(async () => {
@@ -32,7 +33,6 @@ export default function DeliveryReadyPage() {
 
     const { data, error } = await supabase
         .from('passport_list')
-        // 🚀 Added amount, due, and visa_issued_date for warnings
         .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note, amount, due, visa_issued_date')
         .eq('country', selectedCountry)
         .eq('is_pp_received', true)
@@ -152,6 +152,74 @@ export default function DeliveryReadyPage() {
     }
   };
 
+  // 🚀 NEW: Send Delivery Ready Reminder to Staff/Agents
+  const handleSendDeliveryReminder = async () => {
+    if (!reportRef.current || filteredPassports.length === 0) return;
+    setIsSendingWA(true);
+    const toastId = toast.loading("Sending WhatsApp Reminders to Agents...");
+
+    try {
+        // ১. ছবি তৈরি করা
+        const htmlToImage = await import('html-to-image');
+        const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+        const response = await fetch(dataUrl);
+        const blob = await response.blob();
+        
+        // ২. ডাটাবেজে স্টোরেজে আপলোড করা
+        const fileName = `delivery_ready_${Date.now()}.png`;
+        const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
+        
+        if (uploadError) throw new Error("Image Upload Failed");
+
+        const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+        const imageUrl = publicUrlData.publicUrl;
+
+        // ৩. মেসেজ ক্যাপশন
+        const caption = `🔔 *Delivery Ready Reminder*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ইতিমধ্যেই সম্পন্ন হয়েছে এবং ডেলিভারি দেওয়ার জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
+
+        // ৪. লিস্টে থাকা ইউনিক স্টাফদের নাম বের করা
+        const uniqueStaffNames = Array.from(new Set(filteredPassports.map(p => p.staff).filter(Boolean)));
+        
+        if(uniqueStaffNames.length > 0) {
+            // ৫. ডাটাবেজ থেকে তাদের ফোন নাম্বার নিয়ে আসা
+            const { data: staffData } = await supabase.from('staff_list').select('name, phone').in('name', uniqueStaffNames);
+            
+            let sentCount = 0;
+            if(staffData && staffData.length > 0) {
+                for (const staff of staffData) {
+                    if(staff.phone) {
+                        // UltraMsg দিয়ে মেসেজ পাঠানো
+                        const formData = new URLSearchParams();
+                        formData.append('token', 'j4wmrhbthtv5m0w5');
+                        formData.append('to', '+88' + staff.phone.replace(/\D/g, '').slice(-11));
+                        formData.append('image', imageUrl);
+                        formData.append('caption', caption);
+
+                        await fetch('https://api.ultramsg.com/instance165313/messages/image', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: formData
+                        });
+                        sentCount++;
+                    }
+                }
+            }
+            if(sentCount > 0) {
+                toast.success(`সফলভাবে ${sentCount} জন স্টাফ/এজেন্ট কে মেসেজ পাঠানো হয়েছে!`, { id: toastId });
+            } else {
+                toast.error("স্টাফদের কোনো ফোন নাম্বার পাওয়া যায়নি!", { id: toastId });
+            }
+        } else {
+            toast.error("লিস্টে কোনো স্টাফ অ্যাসাইন করা নেই!", { id: toastId });
+        }
+    } catch (error) {
+        console.error(error);
+        toast.error("WhatsApp মেসেজ পাঠাতে সমস্যা হয়েছে!", { id: toastId });
+    } finally {
+        setIsSendingWA(false);
+    }
+  };
+
   const filteredPassports = useMemo(() => {
       return passports.filter(p => {
           if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
@@ -173,6 +241,17 @@ export default function DeliveryReadyPage() {
                 </div>
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
+                    
+                    {/* 🚀 New WhatsApp Reminder Button */}
+                    <button 
+                        onClick={handleSendDeliveryReminder} 
+                        disabled={isSendingWA || filteredPassports.length === 0}
+                        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                    >
+                        {isSendingWA ? <Loader2 size={16} className="animate-spin"/> : <BellRing size={16}/>} 
+                        <span className="hidden sm:inline">Send WA</span> Reminder
+                    </button>
+
                     <button 
                         onClick={handleDownloadPNG} 
                         disabled={isDownloading || filteredPassports.length === 0}
@@ -198,13 +277,19 @@ export default function DeliveryReadyPage() {
             </div>
             
             {/* Tabs Section */}
-            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
+            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap mt-4">
                 <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Visa Apply Sheet
+                </Link>
+                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                    Issued Visas
                 </Link>
                 <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-emerald-600 text-emerald-600 cursor-pointer">
                     Delivery Ready PP <span className="ml-1 bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px]">{filteredPassports.length}</span>
                 </div>
+                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                    Iqama Pending
+                </Link>
             </div>
         </div>
       </div>
@@ -228,7 +313,6 @@ export default function DeliveryReadyPage() {
                                 <th className="border border-gray-300 px-6 py-3 min-w-[200px]">Candidate Details</th>
                                 <th className="border border-gray-300 px-6 py-3 min-w-[150px]">Staff / Agent</th>
                                 <th className="border border-gray-300 px-6 py-3 min-w-[150px]">Processing Office</th>
-                                {/* 🚀 Added Days Passed & Payment Status */}
                                 <th className="border border-gray-300 px-4 py-3 text-center w-32">Days Passed</th>
                                 <th className="border border-gray-300 px-6 py-3 text-center min-w-[160px]">Payment Status</th>
                                 <th className="border border-gray-300 px-6 py-3 text-center min-w-[150px]">Action</th>
@@ -256,14 +340,12 @@ export default function DeliveryReadyPage() {
                                     <td className="border border-gray-300 px-6 py-4 font-bold text-gray-600">{item.staff}</td>
                                     <td className="border border-gray-300 px-6 py-4 font-black text-indigo-700">{item.processing_office || "-"}</td>
                                     
-                                    {/* 🚀 New Days Passed Column */}
                                     <td className="border border-gray-300 px-4 py-4 text-center">
                                         <span className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${isExpiring ? 'bg-red-100 text-red-700 border border-red-200 animate-pulse' : 'bg-blue-50 text-blue-700'}`}>
                                             {item.visa_issued_date ? `${daysPassed} Days` : 'N/A'}
                                         </span>
                                     </td>
 
-                                    {/* 🚀 New Payment Status Column */}
                                     <td className="border border-gray-300 px-6 py-4 text-center">
                                         <div className="flex flex-col items-center justify-center gap-1.5 w-full">
                                             <span className="text-[10px] font-black text-emerald-600 uppercase">Paid: {paidAmount.toLocaleString()} ৳</span>
@@ -320,7 +402,6 @@ export default function DeliveryReadyPage() {
                                 </div>
                             </div>
 
-                            {/* 🚀 Mobile Status Tags */}
                             <div className="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4">
                                 <span className={`text-[10px] font-black ${isExpiring ? 'text-red-600' : 'text-blue-700'}`}>
                                     {item.visa_issued_date ? `${daysPassed} Days Passed` : 'N/A'}
