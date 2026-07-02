@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/money-receipt/NewReceiptModal.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -145,6 +144,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
             const voucherNo = await generateVoucherNo();
         
+            // 🚀 শুধুমাত্র Pending স্ট্যাটাসে ডাটাবেজে সেভ হচ্ছে (পাসপোর্ট আপডেট হবে না)
             const { error: rError } = await supabase.from('money_receipts').insert([{
                 voucher_no: voucherNo,
                 date: formData.date,
@@ -159,74 +159,28 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                 transaction_id: formData.transactionId.trim(),
                 note: formData.note,
                 attachment_url: uploadedUrl, 
-                country: selectedCountry 
+                country: selectedCountry,
+                status: 'Pending' // 🚀 নতুন কলাম
             }]);
         
             if (rError) throw rError;
-
-            // 🚀 নতুন পেমেন্ট হিসাব করা হচ্ছে
-            const newPaidTotal = parseFloat(selectedPassportInfo.paid || "0") + netAmount;
-            const newDueTotal = parseFloat(selectedPassportInfo.amount || "0") - newPaidTotal;
-            await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', selectedPassportInfo.id);
             
-            await logActivity('ADD', 'Money Receipt', `Created Receipt ${voucherNo} for ${selectedPassportInfo.name} in ${selectedCountry} (Amount: ${netAmount} ৳)`);
+            await logActivity('ADD', 'Money Receipt', `Created Pending Receipt ${voucherNo} for ${selectedPassportInfo.name}. Waiting for Admin Approval.`);
             
-            // 🚀 WhatsApp Message Logic
-            if (selectedPassportInfo.staff) {
-                try {
-                    const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', selectedPassportInfo.staff).maybeSingle();
-                    if (staffData?.phone) {
-                        let cleanPhone = staffData.phone.replace(/\D/g, ''); 
-                        if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
-                        
-                        const chargeDisplay = chargeAmount > 0 ? `\n🏦 Bank Charge: ${chargeAmount.toLocaleString()} ৳` : '';
-                        
-                        // 🚀 Updated Message Format (Showing Total Paid instead of Purpose)
-                        const messageBody = `💳 *Payment Confirmation*\n\nPayment for candidate *${selectedPassportInfo.name}* (PP: ${selectedPassportInfo.passport_no}) has been successfully credited to our account.\n\n🧾 Voucher No: ${voucherNo}${chargeDisplay}\n💵 Amount: ${netAmount.toLocaleString()} ৳\n📌 Total Paid: ${newPaidTotal.toLocaleString()} ৳\n📍 Country: ${selectedCountry}\n\nThank You.\nAL ISLAH INTERNATIONAL (RL-1628)`;
+            // 🚀 Admin WhatsApp Message Logic
+            try {
+                // এডমিনের নাম্বার দিন (উদাঃ 8801XXXXXXXXX)
+                const adminPhone = "8801XXXXXXXXX"; 
+                const messageBody = `🔔 *New Payment Alert*\n\nAccount Manager created a new Money Receipt which is pending your approval.\n\n👤 Candidate: ${selectedPassportInfo.name} (PP: ${selectedPassportInfo.passport_no})\n🧾 Voucher: ${voucherNo}\n💵 Net Amount: ${netAmount.toLocaleString()} ৳\n📍 Country: ${selectedCountry}\n\n✅ Please verify and APPROVE from the dashboard.`;
 
-                        await fetch('/api/send-whatsapp', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ phone: cleanPhone, message: messageBody })
-                        });
-                    }
-                } catch (error) { console.error("WhatsApp notification error:", error); }
-            }
+                await fetch('/api/send-whatsapp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: adminPhone, message: messageBody })
+                });
+            } catch (error) { console.error("Admin WhatsApp notification error:", error); }
 
-            if (selectedPassportInfo.referred_by && !selectedPassportInfo.referral_discount_applied && newPaidTotal >= 100000) {
-                const { data: referrer } = await supabase.from('passport_list').select('id, name, amount, due, wallet_balance').eq('id', selectedPassportInfo.referred_by).single();
-                const { count: refCount } = await supabase.from('passport_list').select('id', { count: 'exact', head: true }).eq('referred_by', selectedPassportInfo.referred_by).eq('referral_discount_applied', true);
-                
-                let discountAmount = 10000;
-                if (refCount !== null && refCount >= 4) discountAmount = 15000;
-    
-                if (referrer) {
-                    const currentDue = parseFloat(referrer.due || "0");
-                    const currentAmount = parseFloat(referrer.amount || "0");
-                    const currentWallet = parseFloat(referrer.wallet_balance || "0");
-                    let appliedDiscount = discountAmount, addedToWallet = 0;
-    
-                    if (discountAmount > currentDue) {
-                        addedToWallet = discountAmount - currentDue;
-                        appliedDiscount = currentDue; 
-                    }
-    
-                    await supabase.from('passport_list').update({ amount: currentAmount - appliedDiscount, due: currentDue - appliedDiscount, wallet_balance: currentWallet + addedToWallet }).eq('id', referrer.id);
-                    await supabase.from('passport_list').update({ referral_discount_applied: true }).eq('id', selectedPassportInfo.id);
-                    await logActivity('UPDATE', 'Referral Reward', `Applied ${appliedDiscount}৳ discount & added ${addedToWallet}৳ to Wallet for ${referrer.name}`);
-                    alert(`🎉 CONGRATULATIONS! Referral Milestone Reached!\n\n1,00,000 ৳ deposited by ${selectedPassportInfo.name}.\n\n✅ Discount Applied: ${appliedDiscount} ৳\n💳 Added to Wallet: ${addedToWallet} ৳\n(Referrer: ${referrer.name})`);
-                }
-            }
-            
-            if (newDueTotal <= 0) {
-                const { data: commInfo } = await supabase.from('staff_commissions').select('*').eq('passport_id', selectedPassportInfo.id).eq('status', 'LOCKED').maybeSingle();
-                if (commInfo) {
-                    await supabase.from('staff_commissions').update({ status: 'UNLOCKED' }).eq('id', commInfo.id);
-                    await logActivity('UPDATE', 'Staff Commission', `Unlocked ${commInfo.amount}৳ commission for ${commInfo.staff_name} (PP: ${selectedPassportInfo.passport_no})`);
-                    alert(`🎉 STAFF REWARD UNLOCKED!\nCommission of ${commInfo.amount}৳ is now available for ${commInfo.staff_name}.`);
-                }
-            }
-
+            alert("Payment recorded successfully! It is now Pending for Admin Approval.");
             onSuccess();
             onClose();
         } catch (err: any) {
@@ -373,7 +327,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                         </div>
                         
                         <button disabled={currentNetAmount > finalDue || loading} type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} disabled:bg-slate-400 text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2`}>
-                            {loading ? <Loader2 className="animate-spin" size={18}/> : <><ShieldCheck size={18}/> Confirm & Save Payment</>}
+                            {loading ? <Loader2 className="animate-spin" size={18}/> : <><ShieldCheck size={18}/> Request Admin Approval</>}
                         </button>
                     </form>
                 </div>

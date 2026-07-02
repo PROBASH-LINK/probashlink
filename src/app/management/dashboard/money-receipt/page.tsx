@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/money-receipt/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -8,10 +7,9 @@ import PrintReceipt from "./PrintReceipt";
 import NewReceiptModal from "./NewReceiptModal"; 
 import { logActivity } from "@/lib/activityLogger";
 import { useCountry } from "@/context/CountryContext"; 
-import { Eye, Printer, Trash2 } from "lucide-react"; 
+import { Eye, Printer, Trash2, CheckCircle, XCircle } from "lucide-react"; 
 
 const ITEMS_PER_PAGE = 20; 
-// 🚀 FIXED: Changed oklch to standard HEX color
 const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 const TEXT_COLOR_MAIN = "text-[#059669]"; 
 
@@ -114,6 +112,97 @@ export default function MoneyReceiptPage() {
     return found?.staff || "";
   };
 
+  // 🚀 এডমিন এপ্রুভ লজিক
+  const handleApproveReceipt = async (receipt: any) => {
+      if(!window.confirm(`Are you sure you want to Approve payment for ${receipt.voucher_no}?`)) return;
+      
+      try {
+          // 1. Update Receipt Status
+          await supabase.from('money_receipts').update({ status: 'Approved' }).eq('id', receipt.id);
+
+          // 2. Fetch Latest Passport Data
+          const { data: currentPassport } = await supabase.from('passport_list').select('*').eq('id', receipt.passport_id).single();
+          if(!currentPassport) return alert("Passport info not found.");
+
+          // 3. Calculate New Paid & Due
+          const newPaidTotal = parseFloat(currentPassport.paid || "0") + receipt.amount;
+          const newDueTotal = parseFloat(currentPassport.amount || "0") - newPaidTotal;
+          await supabase.from('passport_list').update({ paid: newPaidTotal, due: newDueTotal }).eq('id', receipt.passport_id);
+          
+          await logActivity('UPDATE', 'Money Receipt', `Admin Approved Receipt ${receipt.voucher_no} (Amount: ${receipt.amount} ৳)`);
+
+          // 4. Send Staff WhatsApp Message
+          if (currentPassport.staff) {
+            try {
+                const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', currentPassport.staff).maybeSingle();
+                if (staffData?.phone) {
+                    let cleanPhone = staffData.phone.replace(/\D/g, ''); 
+                    if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
+                    const chargeDisplay = receipt.charge_amount > 0 ? `\n🏦 Bank Charge: ${receipt.charge_amount.toLocaleString()} ৳` : '';
+                    const messageBody = `💳 *Payment Confirmation*\n\nPayment for candidate *${currentPassport.name}* (PP: ${currentPassport.passport_no}) has been successfully credited and Approved by Admin.\n\n🧾 Voucher No: ${receipt.voucher_no}${chargeDisplay}\n💵 Amount: ${receipt.amount.toLocaleString()} ৳\n📌 Total Paid: ${newPaidTotal.toLocaleString()} ৳\n📍 Country: ${receipt.country}\n\nThank You.\nAL ISLAH INTERNATIONAL (RL-1628)`;
+
+                    await fetch('/api/send-whatsapp', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ phone: cleanPhone, message: messageBody })
+                    });
+                }
+            } catch (error) { console.error("Staff WhatsApp error:", error); }
+          }
+
+          // 5. Referral System Logic
+          if (currentPassport.referred_by && !currentPassport.referral_discount_applied && newPaidTotal >= 100000) {
+            const { data: referrer } = await supabase.from('passport_list').select('id, name, amount, due, wallet_balance').eq('id', currentPassport.referred_by).single();
+            const { count: refCount } = await supabase.from('passport_list').select('id', { count: 'exact', head: true }).eq('referred_by', currentPassport.referred_by).eq('referral_discount_applied', true);
+            
+            let discountAmount = 10000;
+            if (refCount !== null && refCount >= 4) discountAmount = 15000;
+
+            if (referrer) {
+                const currentDue = parseFloat(referrer.due || "0");
+                const currentAmount = parseFloat(referrer.amount || "0");
+                const currentWallet = parseFloat(referrer.wallet_balance || "0");
+                let appliedDiscount = discountAmount, addedToWallet = 0;
+
+                if (discountAmount > currentDue) {
+                    addedToWallet = discountAmount - currentDue;
+                    appliedDiscount = currentDue; 
+                }
+
+                await supabase.from('passport_list').update({ amount: currentAmount - appliedDiscount, due: currentDue - appliedDiscount, wallet_balance: currentWallet + addedToWallet }).eq('id', referrer.id);
+                await supabase.from('passport_list').update({ referral_discount_applied: true }).eq('id', currentPassport.id);
+                await logActivity('UPDATE', 'Referral Reward', `Applied ${appliedDiscount}৳ discount & added ${addedToWallet}৳ to Wallet for ${referrer.name}`);
+                alert(`🎉 Referral Milestone Reached!\n\n1,00,000 ৳ deposited by ${currentPassport.name}.\nDiscount Applied for Referrer: ${referrer.name}`);
+            }
+          }
+
+          // 6. Commission Logic
+          if (newDueTotal <= 0) {
+            const { data: commInfo } = await supabase.from('staff_commissions').select('*').eq('passport_id', currentPassport.id).eq('status', 'LOCKED').maybeSingle();
+            if (commInfo) {
+                await supabase.from('staff_commissions').update({ status: 'UNLOCKED' }).eq('id', commInfo.id);
+                await logActivity('UPDATE', 'Staff Commission', `Unlocked ${commInfo.amount}৳ commission for ${commInfo.staff_name}`);
+                alert(`🎉 STAFF REWARD UNLOCKED!\nCommission is now available for ${commInfo.staff_name}.`);
+            }
+          }
+
+          fetchReceiptData();
+          fetchPassportSearchList();
+          alert("Successfully Approved!");
+      } catch(err) {
+          console.error(err);
+          alert("Error Approving Receipt");
+      }
+  };
+
+  // 🚀 এডমিন রিজেক্ট লজিক
+  const handleRejectReceipt = async (receipt: any) => {
+      if(!window.confirm(`Are you sure you want to REJECT this pending payment?`)) return;
+      await supabase.from('money_receipts').update({ status: 'Rejected' }).eq('id', receipt.id);
+      await logActivity('UPDATE', 'Money Receipt', `Admin Rejected Pending Receipt ${receipt.voucher_no}`);
+      fetchReceiptData();
+  };
+
   const handleDeleteReceipt = async (receipt: any) => {
     if(receipt.date === todayDate && isLedgerClosed) {
          alert("আজকের লেজার ক্লোজ করা হয়েছে! ডিলিট করতে হলে এডমিনকে লেজার Reject করতে হবে।");
@@ -121,11 +210,14 @@ export default function MoneyReceiptPage() {
     }
     if(!window.confirm(`Are you sure you want to delete Voucher ${receipt.voucher_no}?`)) return;
 
-    const { data: currentPassport } = await supabase.from('passport_list').select('amount, paid').eq('id', receipt.passport_id).single();
-    if(currentPassport) {
-        const adjustedPaid = Math.max(0, (currentPassport.paid || 0) - receipt.amount);
-        const adjustedDue = (currentPassport.amount || 0) - adjustedPaid;
-        await supabase.from('passport_list').update({ paid: adjustedPaid, due: adjustedDue }).eq('id', receipt.passport_id);
+    // 🚀 Status Approved থাকলেই শুধুমাত্র পাসপোর্টের টাকা মাইনাস হবে।
+    if(receipt.status === 'Approved') {
+        const { data: currentPassport } = await supabase.from('passport_list').select('amount, paid').eq('id', receipt.passport_id).single();
+        if(currentPassport) {
+            const adjustedPaid = Math.max(0, (currentPassport.paid || 0) - receipt.amount);
+            const adjustedDue = (currentPassport.amount || 0) - adjustedPaid;
+            await supabase.from('passport_list').update({ paid: adjustedPaid, due: adjustedDue }).eq('id', receipt.passport_id);
+        }
     }
 
     const { error } = await supabase.from('money_receipts').delete().eq('id', receipt.id);
@@ -205,12 +297,24 @@ export default function MoneyReceiptPage() {
                                 return (
                                 <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
                                     <td className="px-6 py-4">
-                                        <p className={`font-mono font-bold ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</p>
-                                        {staffName && <p className="text-[10px] text-slate-400 uppercase font-bold mt-1 tracking-wider">{staffName}</p>}
+                                        <div className="flex flex-col gap-1">
+                                            <p className={`font-mono font-bold ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</p>
+                                            {/* Status Badge */}
+                                            {(!item.status || item.status === 'Approved') ? (
+                                                <span className="w-fit text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-black border border-green-200">✅ APPROVED</span>
+                                            ) : item.status === 'Pending' ? (
+                                                <span className="w-fit text-[9px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded font-black border border-orange-200 animate-pulse">⏳ PENDING</span>
+                                            ) : (
+                                                <span className="w-fit text-[9px] bg-red-100 text-red-700 px-2 py-0.5 rounded font-black border border-red-200">❌ REJECTED</span>
+                                            )}
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <p className="font-bold text-slate-800 text-sm uppercase">{item.passport_name}</p>
-                                        <p className="text-[11px] text-slate-500 font-mono">{item.passport_no}</p>
+                                        <div className="flex gap-2 items-center mt-1">
+                                            <p className="text-[11px] text-slate-500 font-mono">{item.passport_no}</p>
+                                            {staffName && <p className="text-[9px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">{staffName}</p>}
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <p className="text-xs font-bold text-slate-600">{item.date}</p>
@@ -228,6 +332,19 @@ export default function MoneyReceiptPage() {
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center items-center gap-2">
+                                            
+                                            {/* Admin Approval Actions for Pending Receipts */}
+                                            {userRole === 'Admin' && item.status === 'Pending' && (
+                                                <>
+                                                    <button onClick={() => handleApproveReceipt(item)} className="p-2 text-green-500 hover:text-green-700 hover:bg-green-50 rounded-lg transition-all" title="Approve Payment">
+                                                        <CheckCircle size={18}/>
+                                                    </button>
+                                                    <button onClick={() => handleRejectReceipt(item)} className="p-2 text-orange-500 hover:text-orange-700 hover:bg-orange-50 rounded-lg transition-all" title="Reject Payment">
+                                                        <XCircle size={18}/>
+                                                    </button>
+                                                </>
+                                            )}
+
                                             <button onClick={() => setPrintReceipt(item)} className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all" title="Print Receipt">
                                                 <Printer size={16}/>
                                             </button>
@@ -254,17 +371,39 @@ export default function MoneyReceiptPage() {
                             <div key={item.id} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
                                 <div className="flex justify-between items-start mb-2 border-b pb-2">
                                     <div>
-                                        <p className={`font-mono font-black ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</p>
-                                        <p className="text-xs text-slate-500 font-bold mt-0.5">{item.date}</p>
+                                        <div className="flex gap-2 items-center">
+                                            <p className={`font-mono font-black ${TEXT_COLOR_MAIN} text-sm`}>{item.voucher_no}</p>
+                                            {(!item.status || item.status === 'Approved') ? (
+                                                <span className="text-[8px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-black">✅ APPROVED</span>
+                                            ) : item.status === 'Pending' ? (
+                                                <span className="text-[8px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-black">⏳ PENDING</span>
+                                            ) : (
+                                                <span className="text-[8px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-black">❌ REJECTED</span>
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-slate-500 font-bold mt-1">{item.date}</p>
                                     </div>
                                     <span className="text-lg font-black text-slate-900">{item.amount.toLocaleString()} ৳</span>
                                 </div>
                                 <div>
                                     <p className="font-bold text-slate-800 text-sm uppercase">{item.passport_name}</p>
-                                    <p className="text-xs text-slate-500 font-mono mt-0.5">{item.passport_no}</p>
+                                    <div className="flex gap-2 items-center mt-0.5">
+                                        <p className="text-xs text-slate-500 font-mono">{item.passport_no}</p>
+                                        {staffName && <p className="text-[9px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold uppercase">{staffName}</p>}
+                                    </div>
                                 </div>
                                 <div className="flex justify-between items-center mt-3 pt-3 border-t">
                                     <div className="flex gap-2">
+                                        {userRole === 'Admin' && item.status === 'Pending' && (
+                                            <>
+                                                <button onClick={() => handleApproveReceipt(item)} className="px-2 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-bold transition-all">
+                                                    <CheckCircle size={14}/>
+                                                </button>
+                                                <button onClick={() => handleRejectReceipt(item)} className="px-2 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-lg text-xs font-bold transition-all">
+                                                    <XCircle size={14}/>
+                                                </button>
+                                            </>
+                                        )}
                                         <button onClick={() => setPrintReceipt(item)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
                                             <Printer size={14}/> Print
                                         </button>
@@ -272,7 +411,7 @@ export default function MoneyReceiptPage() {
                                     <div className="flex items-center gap-2">
                                         {item.attachment_url && (
                                             <a href={item.attachment_url} target="_blank" rel="noopener noreferrer" className="text-[10px] font-black text-blue-600 uppercase flex items-center gap-1 hover:underline">
-                                                <Eye size={12}/> View Slip
+                                                <Eye size={12}/> Slip
                                             </a>
                                         )}
                                         <span className="text-[10px] font-black text-slate-400 uppercase bg-slate-100 px-2 py-0.5 rounded">{item.method}</span>
