@@ -16,8 +16,9 @@ export default function VisaApplyExcelPage() {
   const { states, setters, handlers } = useVisaApplyLogic(selectedCountry);
   const { loading, searchPp, isAdding, isDownloading, filterOffice, filterStatus, reportRef, activeTab, filteredApplyPassports, issuedPassports, iqamaPassports, isSendingWA } = states;
   const { setSearchPp, setFilterOffice, setFilterStatus, setActiveTab } = setters;
-  // 🚀 Pulled handleSendManpowerReminder from handlers
-  const { handleAddPassport, handleAddIqamaPassport, handleDownloadPNG, handleSendIqamaReminder, handleSendManpowerReminder } = handlers;
+  
+  // 🚀 Added handleSendApplyReminder
+  const { handleAddPassport, handleAddIqamaPassport, handleDownloadPNG, handleSendIqamaReminder, handleSendManpowerReminder, handleSendApplyReminder } = handlers;
 
   const [takamolFilter, setTakamolFilter] = useState("ALL");
 
@@ -94,7 +95,17 @@ export default function VisaApplyExcelPage() {
                         </>
                     )}
 
-                    {/* 🚀 New WhatsApp Reminder Button for Issued Tab */}
+                    {/* 🚀 NEW: WhatsApp Reminder Button for APPLY Tab */}
+                    {activeTab === 'APPLY' && (
+                        <button 
+                            onClick={() => handleSendApplyReminder(finalApplyPassports)} 
+                            disabled={isSendingWA || finalApplyPassports.length === 0} 
+                            className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                        >
+                            {isSendingWA ? <Loader2 size={16} className="animate-spin"/> : <BellRing size={16}/>} <span className="hidden sm:inline">Send WA</span> Reminder
+                        </button>
+                    )}
+
                     {activeTab === 'ISSUED' && (
                         <button onClick={handleSendManpowerReminder} disabled={isSendingWA || issuedPassports.length === 0} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0">
                             {isSendingWA ? <Loader2 size={16} className="animate-spin"/> : <BellRing size={16}/>} <span className="hidden sm:inline">Send WA</span> Reminder
