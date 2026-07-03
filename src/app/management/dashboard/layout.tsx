@@ -18,7 +18,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname(); 
   const { selectedCountry, setSelectedCountry } = useCountry(); 
 
-  // === সেশন ভ্যালিডেশন ===
   const validateSession = async () => {
     const storedUser = JSON.parse(localStorage.getItem("currentUser") || "null");
     
@@ -60,7 +59,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push("/login");
   };
 
-  // 🚀 দেশ পরিবর্তন কনফার্মেশন লজিক
   const handleCountrySwitch = (targetCountry: string) => {
     if (selectedCountry === targetCountry) return;
 
@@ -105,7 +103,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         <nav className="p-4 space-y-1.5 flex-1 mt-2">
-            {/* 1. Dashboard */}
             <Link href="/management/dashboard" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex items-center gap-3 cursor-pointer transition-all duration-200 group ${isActive('/management/dashboard') ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}`}>
                     <span className="text-xl group-hover:scale-110 transition-transform">📊</span> 
@@ -113,28 +110,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
             
-            {/* 2. My Passports */}
             <Link href="/management/dashboard/passports" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActive('/management/dashboard/passports') ? 'bg-teal-50 text-teal-700 shadow-sm border border-teal-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">🛂</span> My Passports</span>
                 </div>
             </Link>
 
-            {/* 🎯 Workflow Status */}
             <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Workflow Status</span>
                 </div>
             </Link>
-
-            {/* 4. My Commissions */}
-            <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
-                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">💰</span> My Commissions</span>
-                </div>
-            </Link>
             
-            {/* 5. My Leads */}
+            {/* 🚀 Regular Staff My Commissions */}
+            {(currentUser.role !== "Admin" && currentUser.username !== "Shahin") && (
+                <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">💰</span> My Commissions</span>
+                    </div>
+                </Link>
+            )}
+
             <Link href="/management/dashboard/my-leads" onClick={closeSidebar}>
                 <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/my-leads') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
@@ -145,8 +141,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
-                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/commissions')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none ${isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/commissions') ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">💰</span> Accounts</span>
                         <span className="text-xs transition-transform group-open/finance:rotate-180 text-gray-400">▼</span>
                     </summary>
@@ -154,6 +150,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <Link href="/management/dashboard/money-receipt" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/money-receipt') ? 'border-green-500 text-green-700 bg-green-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-green-600 hover:border-green-300'}`}>
                                 Money Receipts
+                            </div>
+                        </Link>
+                        {/* 🚀 Admin Staff Commissions */}
+                        <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActiveGroup('/management/dashboard/commissions') ? 'border-purple-500 text-purple-700 bg-purple-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-300'}`}>
+                                Staff Commissions
                             </div>
                         </Link>
                     </div>
@@ -183,19 +185,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </details>
             )}
 
-            {/* === System Settings (Only for Admin) === */}
+            {/* === System Settings === */}
             {currentUser.role === "Admin" && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
                 
-                {/* 🚀 Restored: Staff List */}
                 <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/staff-list') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">👥</span> Staff List</span>
                     </div>
                 </Link>
 
-                {/* Work Categories */}
                 <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">⚙️</span> Work Categories</span>
@@ -215,48 +215,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm transition-opacity"></div>}
 
       <div className="flex-1 flex flex-col min-h-screen w-full transition-all duration-300 bg-gray-50/50">
-        
-        {/* 🚀 Header */}
         <header className="bg-white/80 backdrop-blur-md shadow-sm h-20 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30 border-b border-gray-100 gap-2">
-            
             <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 cursor-pointer text-gray-600 transition shrink-0">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </div>
-
             <div className="hidden lg:block shrink-0">
                 <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">{new Date().toDateString()}</p>
                 <h2 className="text-gray-800 font-bold text-lg uppercase leading-none mt-1">
                     Welcome back, {currentUser.name?.split(' ')[0]}!
                 </h2>
             </div>
-            
-            {/* 🌟 COUNTRY TOGGLE BUTTON */}
             <div className="flex bg-gray-100 p-1.5 rounded-[1rem] shadow-inner border border-gray-200 mx-auto lg:mx-0 shrink-0">
-                <button 
-                    onClick={() => handleCountrySwitch("Saudi Arabia")} 
-                    className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${
-                        selectedCountry === "Saudi Arabia" ? "bg-white text-emerald-600 shadow-md" : "text-gray-400 hover:text-gray-600"
-                    }`}
-                >
+                <button onClick={() => handleCountrySwitch("Saudi Arabia")} className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${selectedCountry === "Saudi Arabia" ? "bg-white text-emerald-600 shadow-md" : "text-gray-400 hover:text-gray-600"}`}>
                     <span className="text-sm lg:text-base">🇸🇦</span> <span className="hidden sm:inline">Saudi Arabia</span><span className="sm:hidden">KSA</span>
                 </button>
-                <button 
-                    onClick={() => handleCountrySwitch("Malaysia")} 
-                    className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${
-                        selectedCountry === "Malaysia" ? "bg-white text-blue-600 shadow-md" : "text-gray-400 hover:text-gray-600"
-                    }`}
-                >
+                <button onClick={() => handleCountrySwitch("Malaysia")} className={`flex items-center gap-1.5 px-3 lg:px-5 py-2 rounded-xl text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all duration-300 ${selectedCountry === "Malaysia" ? "bg-white text-blue-600 shadow-md" : "text-gray-400 hover:text-gray-600"}`}>
                     <span className="text-sm lg:text-base">🇲🇾</span> <span className="hidden sm:inline">Malaysia</span><span className="sm:hidden">MY</span>
                 </button>
             </div>
-            
-            {/* Profile Dropdown */}
             <div className="flex items-center shrink-0">
                 <div className="relative">
-                    <button 
-                        onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                        className="flex items-center gap-3 pl-4 sm:border-l border-gray-200 focus:outline-none group"
-                    >
+                    <button onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)} className="flex items-center gap-3 pl-4 sm:border-l border-gray-200 focus:outline-none group">
                         <div className="text-right hidden sm:block group-hover:opacity-80 transition">
                             <p className="text-sm font-bold text-gray-800 leading-none">{currentUser.name}</p>
                             <p className="text-[10px] text-blue-600 font-bold mt-1 uppercase tracking-wide bg-blue-50 px-2 py-0.5 rounded-full inline-block">
@@ -283,19 +262,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                     <p className="font-bold text-gray-800 truncate">{currentUser.username}</p>
                                 </div>
                                 <div className="py-2">
-                                    <Link 
-                                        href="/management/dashboard/profile" 
-                                        onClick={() => setIsProfileMenuOpen(false)}
-                                        className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition font-medium"
-                                    >
+                                    <Link href="/management/dashboard/profile" onClick={() => setIsProfileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition font-medium">
                                         <span>👤</span> My Profile
                                     </Link>
                                 </div>
                                 <div className="p-2 border-t border-gray-100 bg-gray-50">
-                                    <button 
-                                        onClick={handleLogout}
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-white bg-red-500 hover:bg-red-600 rounded-lg transition font-bold shadow-sm"
-                                    >
+                                    <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-white bg-red-500 hover:bg-red-600 rounded-lg transition font-bold shadow-sm">
                                         Sign Out
                                     </button>
                                 </div>

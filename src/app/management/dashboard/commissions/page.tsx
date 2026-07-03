@@ -1,9 +1,8 @@
-// ফাইল পাথ: src/app/management/dashboard/staff-commission/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { User, DollarSign, Lock, TrendingUp, PlusCircle, CheckSquare, X, Download, ArrowDownRight, ArrowUpRight } from "lucide-react"; 
+import { User, DollarSign, TrendingUp, PlusCircle, CheckSquare, X, Download, BellRing, Loader2 } from "lucide-react"; 
 import { logActivity } from "@/lib/activityLogger";
 import { toast } from "sonner"; 
 import { useCountry } from "@/context/CountryContext"; 
@@ -31,6 +30,7 @@ export default function StaffCommissionPage() {
 
   const [payableCommissions, setPayableCommissions] = useState<any[]>([]);
   const [selectedCommIds, setSelectedCommIds] = useState<number[]>([]);
+  const [isSendingWA, setIsSendingWA] = useState(false); // 🚀 Added for WA Loading State
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -78,16 +78,12 @@ export default function StaffCommissionPage() {
     if (user.role === 'Admin') {
         const { data: allStaff } = await supabase.from('staff_list').select('name, username');
         
-        const { data: allComms } = await supabase.from('staff_commissions')
-            .select('*, passport_list!inner(country)')
-            .eq('passport_list.country', selectedCountry);
-            
         const { data: allTrxs } = await supabase.from('staff_transactions')
             .select('*')
             .eq('country', selectedCountry)
             .order('date', {ascending: false});
 
-        if (allStaff && allComms && allTrxs) {
+        if (allStaff && allTrxs) {
             const summary = allStaff.map(s => {
                 const cleanName = (s.name || '').trim().toLowerCase();
                 const cleanUser = (s.username || '').trim().toLowerCase();
@@ -102,7 +98,6 @@ export default function StaffCommissionPage() {
                 
                 const advances = rawAdvances - adjustments;
 
-                // 🚀 Return clean simple data
                 return { name: s.name, username: s.username, totalAdvance: rawAdvances, totalAdjusted: adjustments, advances };
             });
             setStaffSummary(summary);
@@ -313,6 +308,71 @@ export default function StaffCommissionPage() {
     }
   };
 
+  // 🚀 NEW: Send WA Reminder to Staff with Due
+  const handleSendDueReminders = async () => {
+      const staffsWithDue = staffSummary.filter(s => s.advances > 0);
+      
+      if (staffsWithDue.length === 0) {
+          toast.error("No staff has any Advance Due to send reminder.");
+          return;
+      }
+
+      const confirm = await Swal.fire({
+          title: "Send Due Reminders?",
+          text: `Are you sure you want to send WhatsApp reminders to ${staffsWithDue.length} staff members?`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#f97316", // Orange
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, Send Alert!"
+      });
+
+      if (!confirm.isConfirmed) return;
+
+      setIsSendingWA(true);
+      toast.loading("Sending Reminders to staff...", { id: "wa-reminders" });
+
+      try {
+          const names = staffsWithDue.map(s => s.name);
+          const { data: staffPhones } = await supabase.from('staff_list').select('name, phone').in('name', names);
+
+          let sentCount = 0;
+
+          if (staffPhones && staffPhones.length > 0) {
+              for (const staff of staffsWithDue) {
+                  const dbStaff = staffPhones.find(s => s.name === staff.name);
+                  
+                  if (dbStaff && dbStaff.phone) {
+                      let cleanPhone = dbStaff.phone.replace(/\D/g, ''); 
+                      if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
+
+                      const messageBody = `🔔 *অ্যাডভান্স ডিউ রিমাইন্ডার*\n\nপ্রিয় *${staff.name}*,\nঅফিসে আপনার বর্তমান অ্যাডভান্স ডিউ রয়েছে: *${staff.advances.toLocaleString()} ৳*\n\n🙏 দয়া করে দ্রুত আপনার বকেয়া অ্যাডভান্স সমন্বয় করার ব্যবস্থা গ্রহণ করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
+
+                      const params = new URLSearchParams();
+                      params.append('token', 'j4wmrhbthtv5m0w5'); 
+                      params.append('to', "+" + cleanPhone);
+                      params.append('body', messageBody);
+
+                      await fetch(`https://api.ultramsg.com/instance165313/messages/chat`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                          body: params.toString()
+                      });
+
+                      sentCount++;
+                  }
+              }
+          }
+
+          toast.success(`সফলভাবে ${sentCount} জনকে রিমাইন্ডার পাঠানো হয়েছে!`, { id: "wa-reminders" });
+
+      } catch (error) {
+          toast.error("Failed to send WhatsApp Reminders!", { id: "wa-reminders" });
+      } finally {
+          setIsSendingWA(false);
+      }
+  };
+
   return (
     <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans">
       
@@ -365,7 +425,7 @@ export default function StaffCommissionPage() {
             <p className="text-purple-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
                 <TrendingUp size={12}/> Finance & Advance
             </p>
-            <h1 className="text-2xl font-black text-black tracking-tight">Advance Ledger <span className="text-blue-600 text-lg">({selectedCountry})</span></h1>
+            <h1 className="text-2xl font-black text-black tracking-tight">Staff Commissions <span className="text-blue-600 text-lg">({selectedCountry})</span></h1>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
               {currentUser?.role !== 'Admin' && (
@@ -391,6 +451,12 @@ export default function StaffCommissionPage() {
                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                     <h2 className="text-lg font-black uppercase text-gray-700">Advance Balances</h2>
                     <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2">
+                        
+                        {/* 🚀 NEW: WA Reminder Button */}
+                        <button onClick={handleSendDueReminders} disabled={isSendingWA} className="w-full sm:w-auto bg-orange-500 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-lg flex justify-center items-center gap-2 hover:bg-orange-600 disabled:opacity-50 transition active:scale-95">
+                            {isSendingWA ? <Loader2 size={16} className="animate-spin"/> : <BellRing size={16}/>} WA Reminder
+                        </button>
+                        
                         <button onClick={downloadReportPNG} className="w-full sm:w-auto bg-slate-800 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-lg flex justify-center items-center gap-2 hover:bg-slate-900 transition active:scale-95">
                             <Download size={16}/> Download PNG
                         </button>
@@ -482,7 +548,6 @@ export default function StaffCommissionPage() {
         )}
       </div>
 
-      {/* Transaction Modal (Kept exactly same so backend logic works) */}
       {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm animate-in fade-in duration-200">
               <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl p-6 md:p-8 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto custom-scrollbar">
