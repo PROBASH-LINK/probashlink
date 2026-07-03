@@ -4,12 +4,13 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, User } from "lucide-react";
 
 export default function IqamaTable({ data = [], handlers }: any) {
-    const { handleSaveIqamaWithWA } = handlers;
+    // 🚀 Extracted handleInlineUpdate to manually update flight date
+    const { handleSaveIqamaWithWA, handleInlineUpdate } = handlers;
     
     const [iqamaInputs, setIqamaInputs] = useState<{ [key: number]: string }>({});
     const [loadingId, setLoadingId] = useState<number | null>(null);
 
-    // 🚀 Beautiful Color Coded Flight Days Logic
+    // 🚀 Accurate Color Coded Flight Days Logic
     const calculateFlightDays = (flightDate: string) => {
         if (!flightDate) return <span className="text-gray-400 font-bold text-[10px] bg-gray-100 px-2 py-1 rounded">N/A</span>;
         
@@ -19,7 +20,8 @@ export default function IqamaTable({ data = [], handlers }: any) {
         today.setHours(0, 0, 0, 0);
         
         const diffTime = today.getTime() - flight.getTime();
-        const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        // Math.round is used to avoid Daylight Saving Time (DST) calculation errors
+        const days = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
         if (days >= 75) {
             return <span className="text-[11px] font-black text-white bg-red-600 border border-red-700 px-2 py-1 rounded shadow-sm animate-pulse">{days} Days (Alert!)</span>;
@@ -66,8 +68,18 @@ export default function IqamaTable({ data = [], handlers }: any) {
                                 <td className="border border-gray-200 px-4 py-3 text-center font-mono font-bold text-blue-700">{item.passport_no}</td>
                                 <td className="border border-gray-200 px-4 py-3 font-bold text-indigo-700 uppercase">{item.ksa_status_note || "None"}</td>
                                 
+                                {/* 🚀 Render Days Tag & Manual Date Input */}
                                 <td className="border border-gray-200 px-4 py-3 text-center">
-                                    {calculateFlightDays(item.flight_date)}
+                                    <div className="flex flex-col items-center gap-1.5">
+                                        {calculateFlightDays(item.flight_date)}
+                                        <input 
+                                            type="date" 
+                                            title="Change Flight Date to adjust days"
+                                            value={item.flight_date ? item.flight_date.split('T')[0] : ""} 
+                                            onChange={(e) => handleInlineUpdate(item.id, 'flight_date', e.target.value)}
+                                            className="w-full max-w-[115px] px-1.5 py-1 border border-gray-300 rounded text-[9px] font-bold text-gray-600 outline-none focus:border-red-400 focus:ring-1 focus:ring-red-400 cursor-pointer bg-white hover:bg-gray-50 transition" 
+                                        />
+                                    </div>
                                 </td>
                                 
                                 <td className="border border-gray-200 p-2 text-center">
@@ -115,9 +127,17 @@ export default function IqamaTable({ data = [], handlers }: any) {
                                 <p className="text-gray-400 text-[9px] uppercase font-bold mb-0.5 flex items-center gap-1"><User size={10}/> Assign Person</p>
                                 <p className="font-black text-indigo-700 uppercase">{item.ksa_status_note || "None"}</p>
                             </div>
-                            <div className="text-right">
-                                <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Flight Days</p>
+                            
+                            {/* 🚀 Render Days Tag & Manual Date Input for Mobile */}
+                            <div className="text-right flex flex-col items-end gap-1.5">
+                                <p className="text-gray-400 text-[9px] uppercase font-bold mb-0.5">Flight Days</p>
                                 <div>{calculateFlightDays(item.flight_date)}</div>
+                                <input 
+                                    type="date" 
+                                    value={item.flight_date ? item.flight_date.split('T')[0] : ""} 
+                                    onChange={(e) => handleInlineUpdate(item.id, 'flight_date', e.target.value)}
+                                    className="px-1.5 py-1 border border-gray-300 rounded text-[9px] font-bold text-gray-600 outline-none focus:border-red-400 focus:ring-1 focus:ring-red-400 cursor-pointer bg-white w-[110px] mt-1" 
+                                />
                             </div>
                         </div>
                         
