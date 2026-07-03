@@ -188,6 +188,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
                 
+                {/* 🚀 Restored: Staff List */}
+                <Link href="/management/dashboard/staff-list" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/staff-list') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">👥</span> Staff List</span>
+                    </div>
+                </Link>
+
                 {/* Work Categories */}
                 <Link href="/management/dashboard/work-categories" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/work-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
