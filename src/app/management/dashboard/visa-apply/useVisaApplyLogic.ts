@@ -276,8 +276,14 @@ export function useVisaApplyLogic(selectedCountry: string) {
         finally { setIsDownloading(false); }
     };
 
+    // 🚀 UPDATED: Send Iqama Reminder based on Office filter
     const handleSendIqamaReminder = async () => {
         if (!reportRef.current) return;
+        
+        if (filterOffice === 'ALL') {
+            return toast.error("মেসেজ পাঠানোর জন্য দয়া করে নির্দিষ্ট Office সিলেক্ট করুন (AL ISLAH INT অথবা REZA VAI)!", { duration: 4000 });
+        }
+
         setIsSendingWA(true);
         const toastId = toast.loading("Uploading and Sending WhatsApp Reminder...");
 
@@ -298,7 +304,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
             const caption = `🔔 *Pending Iqama Reminder*\n\n🙏 দয়া করে উপরের লিস্টের ইকামা গুলো দেওয়ার জন্য বিশেষ ভাবে অনুরোধ করা হচ্ছে।\n\n⚡ ইকামা গুলো দ্রুত দেওয়ার ব্যবস্থা করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
             
-            await sendUltraMsgImage("01979492515", imageUrl, caption);
+            const targetPhone = filterOffice === 'REZA VAI' ? "01630299458" : "01979492515";
+            
+            await sendUltraMsgImage(targetPhone, imageUrl, caption);
 
             toast.success("WhatsApp Reminder Sent Successfully!", { id: toastId });
         } catch (error) {
@@ -349,11 +357,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
-    // 🚀 NEW: Apply Sheet Visa Stamping Reminder
     const handleSendApplyReminder = async (filteredData: any[]) => {
         if (!reportRef.current) return;
 
-        // Validation Check
         if (filterOffice !== 'AL ISLAH INT' || filterStatus !== 'SEND TO OFFICE') {
             return toast.error("মেসেজ পাঠানোর জন্য দয়া করে Office: 'AL ISLAH INT' এবং Status: 'SEND TO OFFICE' সিলেক্ট করুন!", { duration: 5000 });
         }
@@ -376,14 +382,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
             const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
             const imageUrl = publicUrlData.publicUrl;
 
-            // 🚀 Count Passports by Takamol Trade
             const counts: Record<string, number> = {};
             filteredData.forEach(p => {
                 const status = p.takamol_status?.trim().toUpperCase();
                 if (status) counts[status] = (counts[status] || 0) + 1;
             });
 
-            // Convert English Numbers to Bengali Numbers
             const toBnNum = (num: number | string) => {
                 const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
                 return num.toString().replace(/\d/g, (d) => bnDigits[parseInt(d)]);
@@ -402,7 +406,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
             const caption = `🔔 *Visa Stamping Reminder*\n\n✅ এগুলো পাসপোর্ট ভিসা স্ট্যাম্পিং করার জন্য রেডি আছে।\n\n📌 *ট্রেড অনুযায়ী হিসাব:*\n${countText}\n🙏 দয়া করে ভিসা স্ট্যাম্পিং এর জন্য প্রয়োজনীয় ব্যবস্থা গ্রহণ করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
 
-            // Send to both numbers
             await sendUltraMsgImage("01979492515", imageUrl, caption);
             await sendUltraMsgImage("01326767701", imageUrl, caption);
 
@@ -451,7 +454,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
     return {
         states: { passports, currentUser, loading, searchPp, deferredSearchPp, isAdding, isDownloading, isSendingWA, filterOffice, filterStatus, reportRef, activeTab, filteredApplyPassports, issuedPassports, iqamaPassports },
         setters: { setSearchPp, setIsAdding, setFilterOffice, setFilterStatus, setActiveTab },
-        // 🚀 Exported handleSendApplyReminder
         handlers: { handleAddPassport, handleAddIqamaPassport, handleInlineUpdate, handleSaveIqamaWithWA, handleReceivePP, handleImportantToggle, handleRemoveFromExcel, handleDownloadPNG, handleSendIqamaReminder, handleSendManpowerReminder, handleSendApplyReminder }
     };
 }

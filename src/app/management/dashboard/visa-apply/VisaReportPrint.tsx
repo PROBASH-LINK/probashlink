@@ -9,7 +9,7 @@ export default function VisaReportPrint({
     activeTab = 'APPLY' 
 }: any) {
 
-  // 🚀 UPDATED: Same beautiful text coloring for PNG Export
+  // 🚀 Beautiful text coloring for PNG Export
   const calculateFlightDays = (flightDate: string) => {
       if (!flightDate) return <span className="text-gray-400">N/A</span>;
       
@@ -19,7 +19,7 @@ export default function VisaReportPrint({
       today.setHours(0, 0, 0, 0);
       
       const diffTime = today.getTime() - flight.getTime();
-      const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      const days = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
       if (days >= 75) {
           return <span className="text-red-600 font-black">{days} Days (Alert!)</span>;
@@ -50,13 +50,13 @@ export default function VisaReportPrint({
             <table className="w-full border-collapse border-2 border-gray-400">
                 <thead>
                     {activeTab === 'IQAMA' ? (
+                        /* 🚀 Removed Assign Person Column */
                         <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
                             <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                             <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
-                            <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
-                            <th className="border border-gray-400 p-4 font-black w-[200px]">Assign Person</th>
+                            <th className="border border-gray-400 p-4 font-black w-[200px]">Passport No</th>
                             <th className="border border-gray-400 p-4 font-black text-center w-[200px]">Flight Days</th>
-                            <th className="border border-gray-400 p-4 font-black text-center w-[220px]">Iqama Number</th>
+                            <th className="border border-gray-400 p-4 font-black text-center w-[280px]">Iqama Number</th>
                         </tr>
                     ) : (
                         <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
@@ -75,11 +75,11 @@ export default function VisaReportPrint({
                         const rowBg = item.is_important ? 'bg-red-50' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50');
 
                         return activeTab === 'IQAMA' ? (
+                            /* 🚀 Removed Assign Person Row Data */
                             <tr key={item.id} className={`text-base ${rowBg}`}>
                                 <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
                                 <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                                 <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
-                                <td className="border border-gray-300 p-4 font-bold text-gray-700 uppercase">{item.ksa_status_note || "None"}</td>
                                 <td className="border border-gray-300 p-4 text-center">{calculateFlightDays(item.flight_date)}</td>
                                 <td className="border border-gray-300 p-4 text-center font-bold text-gray-300 border-dashed border-2"></td>
                             </tr>
