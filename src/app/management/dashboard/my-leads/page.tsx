@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
 import { useCountry } from "@/context/CountryContext"; 
+import { Loader2, Send } from "lucide-react"; 
 
 export default function MyLeadsPage() {
   const router = useRouter();
@@ -20,6 +21,10 @@ export default function MyLeadsPage() {
 
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
+
+  // 🚀 Bulk Messaging States
+  const [isSendingBulk, setIsSendingBulk] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
 
   const limit = currentUser?.role === "Admin" ? 500 : 20;
 
@@ -52,9 +57,10 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
+    // 🚀 Added is_wa_invited column in select query
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, assigned_to, status, source', { count: 'estimated' })
+      .select('id, created_at, name, mobile, city, assigned_to, status, source, is_wa_invited', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
@@ -110,22 +116,20 @@ export default function MyLeadsPage() {
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); 
 
-        // 🚀 লিড অ্যাসাইন হওয়ার সাথে সাথে স্টাফকে WhatsApp এ নোটিফিকেশন পাঠানোর লজিক (হুবহু আপনার দেওয়া ফরম্যাট অনুযায়ী)
         try {
             const staffData = staffList.find(s => s.username === staffUsername);
             if (staffData?.phone) {
                 let phone = staffData.phone.replace(/\D/g, '');
                 if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
 
-                // 🎯 হুবহু আপনার মেসেজ ফরম্যাট
                 const message = `🚀 New Lead Assigned!\n\n🎯 আজকের লিড নং: 01\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${lead.phone_number}\n📍 শহর / জেলা: ${lead.city || "N/A"} \n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
 
                 const params = new URLSearchParams();
-                params.append('token', 'u5vg1nipbiuzwz34'); // আপনার দেওয়া টোকেন
+                params.append('token', 'u5vg1nipbiuzwz34'); 
                 params.append('to', "+" + phone);
                 params.append('body', message);
 
-                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { // আপনার দেওয়া ইনস্ট্যান্স আইডি
+                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: params.toString()
@@ -142,6 +146,59 @@ export default function MyLeadsPage() {
     const digitsOnly = String(phone).replace(/\D/g, "");
     if (digitsOnly.startsWith("88")) return "+" + digitsOnly;
     return "+88" + digitsOnly;
+  };
+
+  // 🚀 UPDATED: 10 Seconds Delayed Bulk Messaging Logic with Duplicate Prevention
+  const handleBulkSendInvite = async () => {
+      // 🚀 ফিল্টার: যাদের নাম্বার আছে এবং যাদেরকে আগে ইনভাইট করা হয়নি (!l.is_wa_invited)
+      const validLeads = leads.filter(l => l.mobile && l.mobile.trim() !== "" && !l.is_wa_invited);
+      
+      if (validLeads.length === 0) {
+          return toast.error("এই পেজে নতুন কোনো নাম্বার নেই! (সবাইকে আগেই ইনভাইট মেসেজ পাঠানো হয়েছে)");
+      }
+
+      const confirm = window.confirm(`আপনি কি নতুন ${validLeads.length} জনকে WhatsApp গ্রুপ ইনভাইট পাঠাতে চান?\n\n(যাদের আগে পাঠানো হয়েছে সিস্টেম তাদের অটোমেটিক বাদ দিয়েছে। প্রতি জনকে পাঠানোর মাঝে ১০ সেকেন্ড সময় নেওয়া হবে)`);
+      if (!confirm) return;
+
+      setIsSendingBulk(true);
+      setBulkProgress({ current: 0, total: validLeads.length });
+
+      const inviteMessage = `🇸🇦 সৌদি আরবের ওয়ার্ক পারমিট ভিসা সংক্রান্ত সর্বশেষ নিয়ম, আপডেট ও গুরুত্বপূর্ণ তথ্য সবার আগে পেতে আমাদের অফিসিয়াল WhatsApp গ্রুপে এখনই যুক্ত হন। 📢\n\n✅ ভিসা প্রসেসিং আপডেট\n✅ নতুন জব সার্কুলার\n✅ প্রয়োজনীয় নির্দেশনা ও নোটিশ\n✅ গুরুত্বপূর্ণ অফিসিয়াল তথ্য\n\n🔗 এখনই গ্রুপে জয়েন করুন:\nhttps://chat.whatsapp.com/CwdXzj3JL1E6JSyju2tYQc?mode=gi_t\n\n🤝 আপনার পরিচিতদের সাথেও শেয়ার করুন, যাতে তারাও সঠিক ও নির্ভরযোগ্য তথ্য সময়মতো পেতে পারেন।`;
+
+      for (let i = 0; i < validLeads.length; i++) {
+          const lead = validLeads[i];
+          const formattedPhone = cleanPhone(lead.mobile);
+
+          try {
+              const params = new URLSearchParams();
+              params.append('token', 'u5vg1nipbiuzwz34'); 
+              params.append('to', formattedPhone);
+              params.append('body', inviteMessage);
+
+              await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                  body: params.toString()
+              });
+
+              // 🚀 মেসেজ পাঠানো সফল হলে ডাটাবেজ এবং লোকাল স্টেট আপডেট করে দেওয়া হলো
+              await supabase.from('leads').update({ is_wa_invited: true }).eq('id', lead.id);
+              setLeads(prev => prev.map(p => p.id === lead.id ? { ...p, is_wa_invited: true } : p));
+
+              setBulkProgress({ current: i + 1, total: validLeads.length });
+
+              // ⏱️ 10 সেকেন্ড (10,000 ms) অপেক্ষা করবে
+              if (i < validLeads.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 10000));
+              }
+
+          } catch (error) {
+              console.error(`Failed to send message to ${formattedPhone}`, error);
+          }
+      }
+
+      setIsSendingBulk(false);
+      toast.success("সবাইকে সফলভাবে ইনভাইট পাঠানো হয়েছে! 🎉", { duration: 5000 });
   };
 
   const getStatusColor = (status: string) => {
@@ -187,12 +244,36 @@ export default function MyLeadsPage() {
                     placeholder="Search client name or mobile..." 
                     className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
-                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition">
-                    🔄 Refresh Leads
+                
+                {/* 🚀 New Bulk WA Invite Button */}
+                <button 
+                    onClick={handleBulkSendInvite} 
+                    disabled={isSendingBulk || leads.length === 0}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                    {isSendingBulk ? <Loader2 size={16} className="animate-spin"/> : <Send size={16}/>} 
+                    {isSendingBulk ? `Sending... (${bulkProgress.current}/${bulkProgress.total})` : "Send WA Invite (Bulk)"}
+                </button>
+
+                <button onClick={fetchLeads} disabled={isSendingBulk} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition">
+                    🔄 Refresh
                 </button>
             </div>
         </div>
       </div>
+
+      {/* 🚀 Live Progress Warning during Bulk Sending */}
+      {isSendingBulk && (
+          <div className="max-w-7xl mx-auto px-4 mb-4">
+              <div className="bg-orange-50 border border-orange-200 p-4 rounded-xl flex items-center gap-3">
+                  <Loader2 className="animate-spin text-orange-600" size={24} />
+                  <div>
+                      <p className="font-bold text-orange-800">অটোমেটিক মেসেজ পাঠানো হচ্ছে...</p>
+                      <p className="text-xs text-orange-600">দয়া করে ব্রাউজার ট্যাবটি বন্ধ করবেন না। (প্রতি ১০ সেকেন্ডে ১ জনকে পাঠানো হচ্ছে)</p>
+                  </div>
+              </div>
+          </div>
+      )}
 
       <div className="max-w-7xl mx-auto w-full px-4">
         {/* Admin Section: Missed Leads */}
@@ -255,9 +336,13 @@ export default function MyLeadsPage() {
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <div className="flex flex-col">
+                                    <div className="flex flex-col items-start gap-0.5">
                                         <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
-                                        <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
+                                        <div className="flex items-center gap-2 mt-0.5">
+                                            <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
+                                            {/* 🚀 New: Invited Badge */}
+                                            {item.is_wa_invited && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">✅ Invited</span>}
+                                        </div>
                                     </div>
                                 </td>
                                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
@@ -320,7 +405,11 @@ export default function MyLeadsPage() {
                             <div className="flex flex-col items-start gap-1 mb-2">
                                 {getSourceBadge(item.source)}
                             </div>
-                            <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight">{item.name}</h3>
+                            <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight flex items-center gap-2">
+                                {item.name}
+                                {/* 🚀 New: Invited Badge for Mobile */}
+                                {item.is_wa_invited && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">✅ Invited</span>}
+                            </h3>
                             <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
                             <p className="text-gray-400 text-[10px] font-medium mt-1">
                                 📅 {new Date(item.created_at).toLocaleString()}
