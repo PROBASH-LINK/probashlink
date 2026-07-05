@@ -88,6 +88,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 
+  // 🚀 Mjalam কে নিখুঁতভাবে চেনার লজিক
+  const isMjalam = 
+      currentUser?.username?.toLowerCase() === 'mjalam' || 
+      currentUser?.name?.toLowerCase().includes('mjalam') || 
+      currentUser?.name?.toLowerCase().includes('jahangir');
+
   return (
     <div className="min-h-screen bg-gray-50 font-sans flex text-sm overflow-hidden">
       
@@ -136,6 +142,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <span className="flex items-center gap-3"><span className="text-xl">📢</span> My Leads</span>
                 </div>
             </Link>
+
+            {/* 🚀 New Rider Tasks Menu (Visible to Admin and Mjalam) */}
+            {(currentUser?.role === "Admin" || currentUser?.username === "Shahin" || isMjalam) && (
+                <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/rider-tasks') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🛵</span> Rider Settlement</span>
+                    </div>
+                </Link>
+            )}
 
             {/* === Finance / Accounts === */}
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (

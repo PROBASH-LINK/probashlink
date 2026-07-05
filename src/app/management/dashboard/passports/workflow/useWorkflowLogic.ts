@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/useWorkflowLogic.ts
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -20,7 +19,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [selectedStatus, setSelectedStatus] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  // 🚀 New: Medical Date State
   const [medicalDate, setMedicalDate] = useState("");
 
   const [flightDate, setFlightDate] = useState("");
@@ -69,7 +67,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setRequestMofa(true); 
       setTakamolTicketDate(""); setTakamolTicketTime(""); setTakamolTicketCenter(""); setTakamolTicketPdf(null);
       
-      // 🚀 Load existing medical date if available
       if (editingField === 'medical_status' && passport?.medical_date) {
           setMedicalDate(passport.medical_date.split('T')[0]);
       } else {
@@ -97,73 +94,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const updateDB = async (status: string) => {
     setUploading(true);
     try {
-        if (editingField === 'fit_card_status' && status === 'UPDATED') {
-            let exactStaffName = 'Mjalam';
-            const { data: staffList } = await supabase.from('staff_list').select('name');
-            if (staffList) {
-                const mj = staffList.find(s => (s.name || '').toLowerCase().replace(/\s/g, '').includes('mjalam'));
-                if (mj) exactStaffName = mj.name;
-            }
-
-            const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
-            
-            const { data: existingTx } = await supabase
-                .from('staff_transactions')
-                .select('id')
-                .eq('note', noteText)
-                .maybeSingle();
-
-            if (!existingTx) {
-                await supabase.from('staff_transactions').insert({
-                    staff_name: exactStaffName, 
-                    type: 'ADJUSTMENT', 
-                    amount: 500,
-                    note: noteText,
-                    country: selectedCountry
-                });
-                
-                const { data: txData } = await supabase
-                    .from('staff_transactions')
-                    .select('type, amount')
-                    .eq('staff_name', exactStaffName) 
-                    .eq('country', selectedCountry); 
-
-                let totalAdvance = 0;
-                let totalAdjustment = 0;
-
-                if (txData) {
-                    txData.forEach(tx => {
-                        const tType = (tx.type || '').trim().toUpperCase(); 
-                        const amt = parseFloat(tx.amount || 0);
-
-                        if (tType === 'ADVANCE') {
-                            totalAdvance += amt;
-                        } else if (tType === 'ADJUSTMENT') {
-                            totalAdjustment += amt; 
-                        }
-                    });
-                }
-
-                const advanceDue = totalAdvance - totalAdjustment;
-
-                const staffPhone = await getStaffPhone(exactStaffName); 
-                if (staffPhone) {
-                    let msg = "";
-
-                    if (advanceDue > 0) {
-                        msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n📉 যা আপনার অ্যাডভান্স (Advance Due) থেকে মাইনাস/অ্যাডজাস্ট করা হয়েছে।\n\n🚨 আপনার বর্তমান অ্যাডভান্স ডিউ: *${toBnNum(advanceDue.toLocaleString())} ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
-                    } else if (advanceDue === 0) {
-                        msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n✅ আপনার সম্পূর্ণ অ্যাডভান্স পরিশোধিত হয়েছে। বর্তমান অ্যাডভান্স ডিউ: *০ ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
-                    } else {
-                        const positiveBalance = Math.abs(advanceDue);
-                        msg = `💳 *অ্যাকাউন্ট আপডেট!*\n\nক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ফিট কার্ড আপডেট সম্পন্ন হয়েছে।\n\n📌 পারিশ্রমিক: *৫০০ ৳*\n💰 আপনার অ্যাকাউন্টে জমা হয়েছে। (আপনার কোনো অ্যাডভান্স ডিউ নেই)।\n\n🟢 আপনার বর্তমান জমা ব্যালেন্স: *${toBnNum(positiveBalance.toLocaleString())} ৳*\n\nধন্যবাদ,\nAL ISLAH INT. (RL-1628)`;
-                    }
-
-                    await sendWaText(staffPhone, msg);
-                }
-            }
-        }
-
         const { error } = await supabase.from('passport_list').update({ [editingField]: status }).eq('id', passport.id);
         if (error) throw error;
 
@@ -177,19 +107,14 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     }
   };
 
-  // 🚀 Updated: Handle Medical Save with medical_date
   const handleSaveMedical = async () => {
     if (selectedStatus !== "FIT") return toast.error("Please select FIT.");
-    if (!medicalDate) return toast.error("Please select the Medical Date."); // 🚀 Validation for Date
+    if (!medicalDate) return toast.error("Please select the Medical Date."); 
     
     setUploading(true);
     try {
         const updatePayload: any = { medical_status: 'FIT' };
-        
-        // 🚀 Add medical_date to payload if selected
-        if (medicalDate) {
-            updatePayload.medical_date = new Date(medicalDate).toISOString();
-        }
+        if (medicalDate) updatePayload.medical_date = new Date(medicalDate).toISOString();
 
         await supabase.from('passport_list').update(updatePayload).eq('id', passport.id);
         
@@ -280,9 +205,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         if (staffPhone) {
             await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Tasheer"), `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
-        const extraMofaPhone = "8801715269711";
-        const extraMofaMessage = `✅ *মোফা সম্পন্ন!*\n\n👤 যাত্রীর নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 মোফা তারিখ: ${tasheerDate}\n\n📌 এর মোফা সম্পূর্ণ হয়েছে। দয়া করে অফিস থেকে মোফা ও মেডিকেল স্লিপ সংগ্রহ করে দ্রুত ফিট কার্ডটি আপডেট করার জন্য বলা হল।`;
-        await sendWaText(extraMofaPhone, extraMofaMessage);
+        
+        // 🚀 UPDATED: Removed extraMofaPhone messaging logic from here!
         
         const scheduledTime = new Date(`${tasheerDate}T${tasheerTime}:00`);
         const finalStatus = new Date() >= scheduledTime ? `DONE|${tasheerDate}T${tasheerTime}:00` : `SCHEDULED|${tasheerDate}T${tasheerTime}:00`;
@@ -425,13 +349,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey,
           tasheerDate, tasheerTime, tasheerPdf, takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf,
           takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, waTemplate,
-          medicalDate // 🚀 Medical Date exported to views
+          medicalDate 
       },
       setters: {
           setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey,
           setTasheerDate, setTasheerTime, setTasheerPdf, setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf,
           setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setWaTemplate,
-          setMedicalDate // 🚀 Medical Date setter exported
+          setMedicalDate 
       },
       handlers: {
           updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,
