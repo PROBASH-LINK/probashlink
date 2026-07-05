@@ -22,7 +22,6 @@ export default function MyLeadsPage() {
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // 🚀 SMS Bulk Messaging States
   const [isSendingBulk, setIsSendingBulk] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
   const [showSmsModal, setShowSmsModal] = useState(false);
@@ -59,10 +58,10 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 Added sms_count column in select query
+    // 🚀 Updated: Using select('*') to prevent Schema Cache crashing
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, assigned_to, status, source, is_sms_sent, sms_count', { count: 'estimated' })
+      .select('*', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
@@ -77,8 +76,12 @@ export default function MyLeadsPage() {
       .order('created_at', { ascending: false })
       .range(from, to);
 
-    if (!error) {
-        setLeads(data ||[]);
+    // 🚀 Added Error Handling to display exact error on screen
+    if (error) {
+        console.error("Supabase Error:", error);
+        toast.error("Database Error: " + error.message, { duration: 5000 });
+    } else {
+        setLeads(data || []);
         setTotalCount(count || 0);
     }
     setLoading(false);
@@ -117,6 +120,29 @@ export default function MyLeadsPage() {
         
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); 
+
+        try {
+            const staffData = staffList.find(s => s.username === staffUsername);
+            if (staffData?.phone) {
+                let phone = staffData.phone.replace(/\D/g, '');
+                if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
+
+                const message = `🚀 New Lead Assigned!\n\n🎯 আজকের লিড নং: 01\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${lead.phone_number}\n📍 শহর / জেলা: ${lead.city || "N/A"} \n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
+
+                const params = new URLSearchParams();
+                params.append('token', 'u5vg1nipbiuzwz34'); 
+                params.append('to', "+" + phone);
+                params.append('body', message);
+
+                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+            }
+        } catch (err) {
+            console.error("WhatsApp notification error:", err);
+        }
     }
   };
 
@@ -145,13 +171,11 @@ export default function MyLeadsPage() {
       return "01964716016"; // Default Office Number
   };
 
-  // 🚀 Updated SMS Logic implementation
   const handleSendBulkSms = async () => {
       if (!smsText.trim()) {
           return toast.error("অনুগ্রহ করে একটি মেসেজ লিখুন!");
       }
 
-      // 🚀 Filter leads that have mobile numbers (removed is_sms_sent restriction)
       const validLeads = leads.filter(l => l.mobile && l.mobile.trim() !== "");
       
       if (validLeads.length === 0) {
@@ -171,7 +195,6 @@ export default function MyLeadsPage() {
           const phone = cleanPhoneForSms(lead.mobile);
           const staffPhone = getStaffPhone(lead.assigned_to);
 
-          // 🚀 Formatted Message
           const finalMessage = `হ্যালো ${lead.name},\n\n${smsText}\n\nকলঃ ${staffPhone}`;
           const encodedMessage = encodeURIComponent(finalMessage);
 
@@ -182,14 +205,14 @@ export default function MyLeadsPage() {
 
               const newSmsCount = (lead.sms_count || 0) + 1;
 
-              // Update DB to mark as sent and increment count
               await supabase.from('leads').update({ is_sms_sent: true, sms_count: newSmsCount }).eq('id', lead.id);
               setLeads(prev => prev.map(p => p.id === lead.id ? { ...p, is_sms_sent: true, sms_count: newSmsCount } : p));
 
               setBulkProgress({ current: i + 1, total: validLeads.length });
 
-              // ⏱️ Delay between API hits
-              await new Promise(resolve => setTimeout(resolve, 100));
+              if (i < validLeads.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 100)); // Delay between SMS
+              }
 
           } catch (error) {
               console.error(`Failed to send SMS to ${phone}`, error);
@@ -381,9 +404,7 @@ export default function MyLeadsPage() {
                                         <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
-                                            {/* 🚀 Updated Badge with SMS Count */}
-                                            {item.sms_count > 0 && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">📨 SMS: {item.sms_count}</span>}
-                                            {item.is_sms_sent && !item.sms_count && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">📨 SMS: 1</span>}
+                                            {item.sms_count > 0 && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">📨 SMS: {item.sms_count}</span>}
                                         </div>
                                     </div>
                                 </td>
@@ -449,9 +470,7 @@ export default function MyLeadsPage() {
                             </div>
                             <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight flex items-center gap-2">
                                 {item.name}
-                                {/* 🚀 Updated Badge with SMS Count for Mobile */}
                                 {item.sms_count > 0 && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">📨 SMS: {item.sms_count}</span>}
-                                {item.is_sms_sent && !item.sms_count && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">📨 SMS: 1</span>}
                             </h3>
                             <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
                             <p className="text-gray-400 text-[10px] font-medium mt-1">
