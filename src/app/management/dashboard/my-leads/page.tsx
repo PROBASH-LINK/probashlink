@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
 import { useCountry } from "@/context/CountryContext"; 
-import { Loader2, Send } from "lucide-react"; 
+import { Loader2, MessageSquare, Send, X } from "lucide-react"; 
 
 export default function MyLeadsPage() {
   const router = useRouter();
@@ -22,9 +22,11 @@ export default function MyLeadsPage() {
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // 🚀 Bulk Messaging States
+  // 🚀 SMS Bulk Messaging States
   const [isSendingBulk, setIsSendingBulk] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
+  const [showSmsModal, setShowSmsModal] = useState(false);
+  const [smsText, setSmsText] = useState("");
 
   const limit = currentUser?.role === "Admin" ? 500 : 20;
 
@@ -57,10 +59,10 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 Added is_wa_invited column in select query
+    // 🚀 Added sms_count column in select query
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, assigned_to, status, source, is_wa_invited', { count: 'estimated' })
+      .select('id, created_at, name, mobile, city, assigned_to, status, source, is_sms_sent, sms_count', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
@@ -115,29 +117,6 @@ export default function MyLeadsPage() {
         
         toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
         fetchLeads(); 
-
-        try {
-            const staffData = staffList.find(s => s.username === staffUsername);
-            if (staffData?.phone) {
-                let phone = staffData.phone.replace(/\D/g, '');
-                if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
-
-                const message = `🚀 New Lead Assigned!\n\n🎯 আজকের লিড নং: 01\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${lead.phone_number}\n📍 শহর / জেলা: ${lead.city || "N/A"} \n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
-
-                const params = new URLSearchParams();
-                params.append('token', 'u5vg1nipbiuzwz34'); 
-                params.append('to', "+" + phone);
-                params.append('body', message);
-
-                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: params.toString()
-                });
-            }
-        } catch (err) {
-            console.error("WhatsApp notification error:", err);
-        }
     }
   };
 
@@ -148,57 +127,78 @@ export default function MyLeadsPage() {
     return "+88" + digitsOnly;
   };
 
-  // 🚀 UPDATED: 10 Seconds Delayed Bulk Messaging Logic with Duplicate Prevention
-  const handleBulkSendInvite = async () => {
-      // 🚀 ফিল্টার: যাদের নাম্বার আছে এবং যাদেরকে আগে ইনভাইট করা হয়নি (!l.is_wa_invited)
-      const validLeads = leads.filter(l => l.mobile && l.mobile.trim() !== "" && !l.is_wa_invited);
-      
-      if (validLeads.length === 0) {
-          return toast.error("এই পেজে নতুন কোনো নাম্বার নেই! (সবাইকে আগেই ইনভাইট মেসেজ পাঠানো হয়েছে)");
+  const cleanPhoneForSms = (phone: any) => {
+      if (!phone) return "";
+      const digitsOnly = String(phone).replace(/\D/g, "");
+      if (digitsOnly.startsWith("88")) return digitsOnly;
+      if (digitsOnly.startsWith("01")) return "88" + digitsOnly;
+      return digitsOnly;
+  };
+
+  const getStaffPhone = (username: string) => {
+      const staff = staffList.find(s => s.username === username);
+      if (staff && staff.phone) {
+          let p = staff.phone.replace(/\D/g, "");
+          if (p.startsWith("88")) return p.substring(2);
+          return p;
+      }
+      return "01964716016"; // Default Office Number
+  };
+
+  // 🚀 Updated SMS Logic implementation
+  const handleSendBulkSms = async () => {
+      if (!smsText.trim()) {
+          return toast.error("অনুগ্রহ করে একটি মেসেজ লিখুন!");
       }
 
-      const confirm = window.confirm(`আপনি কি নতুন ${validLeads.length} জনকে WhatsApp গ্রুপ ইনভাইট পাঠাতে চান?\n\n(যাদের আগে পাঠানো হয়েছে সিস্টেম তাদের অটোমেটিক বাদ দিয়েছে। প্রতি জনকে পাঠানোর মাঝে ১০ সেকেন্ড সময় নেওয়া হবে)`);
-      if (!confirm) return;
+      // 🚀 Filter leads that have mobile numbers (removed is_sms_sent restriction)
+      const validLeads = leads.filter(l => l.mobile && l.mobile.trim() !== "");
+      
+      if (validLeads.length === 0) {
+          setShowSmsModal(false);
+          return toast.error("এই পেজে মেসেজ পাঠানোর মতো কোনো নাম্বার নেই!");
+      }
 
+      setShowSmsModal(false);
       setIsSendingBulk(true);
       setBulkProgress({ current: 0, total: validLeads.length });
 
-      const inviteMessage = `🇸🇦 সৌদি আরবের ওয়ার্ক পারমিট ভিসা সংক্রান্ত সর্বশেষ নিয়ম, আপডেট ও গুরুত্বপূর্ণ তথ্য সবার আগে পেতে আমাদের অফিসিয়াল WhatsApp গ্রুপে এখনই যুক্ত হন। 📢\n\n✅ ভিসা প্রসেসিং আপডেট\n✅ নতুন জব সার্কুলার\n✅ প্রয়োজনীয় নির্দেশনা ও নোটিশ\n✅ গুরুত্বপূর্ণ অফিসিয়াল তথ্য\n\n🔗 এখনই গ্রুপে জয়েন করুন:\nhttps://chat.whatsapp.com/CwdXzj3JL1E6JSyju2tYQc?mode=gi_t\n\n🤝 আপনার পরিচিতদের সাথেও শেয়ার করুন, যাতে তারাও সঠিক ও নির্ভরযোগ্য তথ্য সময়মতো পেতে পারেন।`;
+      const API_KEY = "HQhy3vfn2LSgTHE8RSSw";
+      const SENDER_ID = "8809648904790";
 
       for (let i = 0; i < validLeads.length; i++) {
           const lead = validLeads[i];
-          const formattedPhone = cleanPhone(lead.mobile);
+          const phone = cleanPhoneForSms(lead.mobile);
+          const staffPhone = getStaffPhone(lead.assigned_to);
+
+          // 🚀 Formatted Message
+          const finalMessage = `হ্যালো ${lead.name},\n\n${smsText}\n\nকলঃ ${staffPhone}`;
+          const encodedMessage = encodeURIComponent(finalMessage);
+
+          const url = `https://bulksmsbd.net/api/smsapi?api_key=${API_KEY}&type=unicode&number=${phone}&senderid=${SENDER_ID}&message=${encodedMessage}`;
 
           try {
-              const params = new URLSearchParams();
-              params.append('token', 'u5vg1nipbiuzwz34'); 
-              params.append('to', formattedPhone);
-              params.append('body', inviteMessage);
+              await fetch(url, { mode: 'no-cors' }); 
 
-              await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                  body: params.toString()
-              });
+              const newSmsCount = (lead.sms_count || 0) + 1;
 
-              // 🚀 মেসেজ পাঠানো সফল হলে ডাটাবেজ এবং লোকাল স্টেট আপডেট করে দেওয়া হলো
-              await supabase.from('leads').update({ is_wa_invited: true }).eq('id', lead.id);
-              setLeads(prev => prev.map(p => p.id === lead.id ? { ...p, is_wa_invited: true } : p));
+              // Update DB to mark as sent and increment count
+              await supabase.from('leads').update({ is_sms_sent: true, sms_count: newSmsCount }).eq('id', lead.id);
+              setLeads(prev => prev.map(p => p.id === lead.id ? { ...p, is_sms_sent: true, sms_count: newSmsCount } : p));
 
               setBulkProgress({ current: i + 1, total: validLeads.length });
 
-              // ⏱️ 10 সেকেন্ড (10,000 ms) অপেক্ষা করবে
-              if (i < validLeads.length - 1) {
-                  await new Promise(resolve => setTimeout(resolve, 10000));
-              }
+              // ⏱️ Delay between API hits
+              await new Promise(resolve => setTimeout(resolve, 100));
 
           } catch (error) {
-              console.error(`Failed to send message to ${formattedPhone}`, error);
+              console.error(`Failed to send SMS to ${phone}`, error);
           }
       }
 
       setIsSendingBulk(false);
-      toast.success("সবাইকে সফলভাবে ইনভাইট পাঠানো হয়েছে! 🎉", { duration: 5000 });
+      setSmsText("");
+      toast.success("সবাইকে সফলভাবে SMS পাঠানো হয়েছে! 🎉", { duration: 5000 });
   };
 
   const getStatusColor = (status: string) => {
@@ -242,17 +242,21 @@ export default function MyLeadsPage() {
                     type="text" 
                     onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
                     placeholder="Search client name or mobile..." 
-                    className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
+                    className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:blue-500 shadow-sm transition-all" 
                 />
                 
-                {/* 🚀 New Bulk WA Invite Button */}
+                {/* 🚀 SMS Bulk Button */}
                 <button 
-                    onClick={handleBulkSendInvite} 
+                    onClick={() => {
+                        const valid = leads.filter(l => l.mobile);
+                        if (valid.length === 0) return toast.error("এই পেজে কোনো নাম্বার নেই!");
+                        setShowSmsModal(true);
+                    }} 
                     disabled={isSendingBulk || leads.length === 0}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                    {isSendingBulk ? <Loader2 size={16} className="animate-spin"/> : <Send size={16}/>} 
-                    {isSendingBulk ? `Sending... (${bulkProgress.current}/${bulkProgress.total})` : "Send WA Invite (Bulk)"}
+                    {isSendingBulk ? <Loader2 size={16} className="animate-spin"/> : <MessageSquare size={16}/>} 
+                    {isSendingBulk ? `Sending... (${bulkProgress.current}/${bulkProgress.total})` : "Send SMS (Bulk)"}
                 </button>
 
                 <button onClick={fetchLeads} disabled={isSendingBulk} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition">
@@ -268,8 +272,45 @@ export default function MyLeadsPage() {
               <div className="bg-orange-50 border border-orange-200 p-4 rounded-xl flex items-center gap-3">
                   <Loader2 className="animate-spin text-orange-600" size={24} />
                   <div>
-                      <p className="font-bold text-orange-800">অটোমেটিক মেসেজ পাঠানো হচ্ছে...</p>
-                      <p className="text-xs text-orange-600">দয়া করে ব্রাউজার ট্যাবটি বন্ধ করবেন না। (প্রতি ১০ সেকেন্ডে ১ জনকে পাঠানো হচ্ছে)</p>
+                      <p className="font-bold text-orange-800">অটোমেটিক SMS পাঠানো হচ্ছে...</p>
+                      <p className="text-xs text-orange-600">দয়া করে ব্রাউজার ট্যাবটি বন্ধ করবেন না।</p>
+                  </div>
+              </div>
+          </div>
+      )}
+
+      {/* 🚀 SMS Writing Modal */}
+      {showSmsModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+              <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-xl p-6 md:p-8 animate-in zoom-in-95 duration-200">
+                  <div className="flex justify-between items-center mb-4 border-b pb-4">
+                      <h2 className="text-xl font-black text-gray-800">Write SMS</h2>
+                      <button onClick={() => setShowSmsModal(false)} className="text-gray-400 hover:text-red-500"><X size={20}/></button>
+                  </div>
+                  
+                  <textarea
+                      value={smsText}
+                      onChange={(e) => setSmsText(e.target.value)}
+                      placeholder="এখানে আপনার মেসেজটি লিখুন..."
+                      className="w-full h-32 p-4 border-2 border-gray-200 rounded-xl outline-none focus:border-blue-500 text-sm font-bold text-gray-700"
+                  ></textarea>
+
+                  <div className="bg-blue-50 p-4 rounded-xl mt-4 border border-blue-100">
+                      <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mb-1">Live Preview</p>
+                      <p className="text-sm text-gray-800 whitespace-pre-wrap font-medium">
+                          <span className="font-bold text-blue-700">হ্যালো [ক্লাইন্টের নাম],</span>
+                          <br/><br/>
+                          {smsText || "আপনার মেসেজ..."}
+                          <br/><br/>
+                          <span className="font-bold text-blue-700">কলঃ [স্টাফ নাম্বার]</span>
+                      </p>
+                  </div>
+
+                  <div className="flex gap-3 mt-6">
+                      <button onClick={() => setShowSmsModal(false)} className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-black uppercase transition">Cancel</button>
+                      <button onClick={handleSendBulkSms} disabled={!smsText.trim()} className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl text-sm font-black uppercase transition flex items-center justify-center gap-2 shadow-md">
+                          <Send size={16} /> Send to {leads.filter(l => l.mobile).length} Leads
+                      </button>
                   </div>
               </div>
           </div>
@@ -340,8 +381,9 @@ export default function MyLeadsPage() {
                                         <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
-                                            {/* 🚀 New: Invited Badge */}
-                                            {item.is_wa_invited && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">✅ Invited</span>}
+                                            {/* 🚀 Updated Badge with SMS Count */}
+                                            {item.sms_count > 0 && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">📨 SMS: {item.sms_count}</span>}
+                                            {item.is_sms_sent && !item.sms_count && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">📨 SMS: 1</span>}
                                         </div>
                                     </div>
                                 </td>
@@ -407,8 +449,9 @@ export default function MyLeadsPage() {
                             </div>
                             <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight flex items-center gap-2">
                                 {item.name}
-                                {/* 🚀 New: Invited Badge for Mobile */}
-                                {item.is_wa_invited && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">✅ Invited</span>}
+                                {/* 🚀 Updated Badge with SMS Count for Mobile */}
+                                {item.sms_count > 0 && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">📨 SMS: {item.sms_count}</span>}
+                                {item.is_sms_sent && !item.sms_count && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">📨 SMS: 1</span>}
                             </h3>
                             <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
                             <p className="text-gray-400 text-[10px] font-medium mt-1">
