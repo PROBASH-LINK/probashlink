@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { Loader2, Activity, User, ShieldAlert, UserCheck, Search, ChevronLeft, ChevronRight, Filter, Clock } from "lucide-react";
+import { Loader2, Activity, User, ShieldAlert, UserCheck, Search, ChevronLeft, ChevronRight, Filter, Clock, RefreshCw } from "lucide-react";
 
 const ITEMS_PER_PAGE = 50;
 

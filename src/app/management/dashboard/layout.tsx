@@ -88,10 +88,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 
+  // 🚀 Mjalam কে নিখুঁতভাবে চেনার লজিক
   const isMjalam = 
-      currentUser?.username?.toLowerCase() === 'mjalam' || 
-      currentUser?.name?.toLowerCase().includes('mjalam') || 
-      currentUser?.name?.toLowerCase().includes('jahangir');
+      (currentUser?.username || '').toLowerCase() === 'mjalam' || 
+      (currentUser?.name || '').toLowerCase().includes('mjalam') || 
+      (currentUser?.name || '').toLowerCase().includes('jahangir');
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans flex text-sm overflow-hidden">
@@ -127,6 +128,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
             
+            {/* 🚀 Regular Staff My Commissions */}
             {(currentUser.role !== "Admin" && currentUser.username !== "Shahin") && (
                 <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -141,7 +143,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
 
-            {(currentUser?.role === "Admin" || currentUser?.username === "Shahin" || isMjalam) && (
+            {/* 🚀 FIXED: Rider Tasks Menu (Visible ONLY to Mjalam outside Finance) */}
+            {(isMjalam && currentUser?.role !== "Admin" && currentUser?.username !== "Shahin") && (
                 <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/rider-tasks') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">🛵</span> Rider Settlement</span>
@@ -149,6 +152,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
             )}
 
+            {/* === Finance / Accounts === */}
             {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
@@ -164,12 +168,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             </div>
                         </Link>
 
+                        {/* 🚀 Admin/Shahin Rider Settlement */}
                         <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActiveGroup('/management/dashboard/rider-tasks') ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'}`}>
                                 Rider Settlement
                             </div>
                         </Link>
 
+                        {/* 🚀 Admin Staff Commissions */}
                         <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActiveGroup('/management/dashboard/commissions') ? 'border-purple-500 text-purple-700 bg-purple-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-300'}`}>
                                 Staff Commissions
@@ -180,6 +186,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </>
             )}
 
+            {/* === Visa & Work Center === */}
             {(currentUser.role === "Admin" || currentUser.role === "HR") && (
                 <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -218,7 +225,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
                 </Link>
                 
-                {/* 🚀 Restored Activity Reports Menu */}
                 <Link href="/management/dashboard/reports" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">📊</span> Activity Reports</span>

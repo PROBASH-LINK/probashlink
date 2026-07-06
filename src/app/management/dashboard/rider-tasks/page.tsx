@@ -40,7 +40,11 @@ export default function RiderTasksPage() {
     const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
     if (!session?.username) return;
 
-    const isMjalam = session.username?.toLowerCase() === 'mjalam' || session.name?.toLowerCase().includes('mjalam') || session.name?.toLowerCase().includes('jahangir');
+    // 🚀 FIXED: Secured the logic so it never crashes
+    const isMjalam = 
+        (session.username || '').toLowerCase() === 'mjalam' || 
+        (session.name || '').toLowerCase().includes('mjalam') || 
+        (session.name || '').toLowerCase().includes('jahangir');
 
     let query = supabase.from('rider_tasks').select('*').eq('country', selectedCountry).order('created_at', { ascending: false });
 
@@ -57,7 +61,6 @@ export default function RiderTasksPage() {
     setLoading(false);
   }, [selectedCountry]);
 
-  // 🚀 Updated: Strict filtering to absolutely ensure NO 'UPDATED' passports show up
   const fetchPendingFitCards = useCallback(async () => {
       const { data } = await supabase.from('passport_list')
           .select('id, name, passport_no, tasheer_status, fit_card_status')
@@ -67,7 +70,7 @@ export default function RiderTasksPage() {
           const filtered = data.filter(p => 
               p.tasheer_status && 
               p.tasheer_status.startsWith('DONE') && 
-              p.fit_card_status !== 'UPDATED' // 🔒 Hard JavaScript lock
+              p.fit_card_status !== 'UPDATED'
           );
           setPendingFitCards(filtered);
       }
@@ -131,12 +134,13 @@ export default function RiderTasksPage() {
           const { data: existingTask } = await supabase
               .from('rider_tasks')
               .select('id')
-              .eq('description', noteText)
+              .eq('task_type', 'Fit Card Update')
+              .ilike('description', `%${passport.passport_no}%`)
               .maybeSingle();
 
           if (existingTask) {
               await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
-              toast.error("This Fit Card reward has already been claimed!");
+              toast.error("এই পাসপোর্টের বিল আগেই তোলা হয়েছে!");
               fetchPendingFitCards(); 
               return;
           }
@@ -161,7 +165,6 @@ export default function RiderTasksPage() {
       finally { setSubmittingIds(prev => prev.filter(id => id !== passport.id)); }
   };
 
-  // 🚀 SECURE Admin Manual Add Fit Card Logic
   const handleAddManualFitCard = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!manualFitCardPp.trim()) return toast.error("পাসপোর্ট নাম্বার লিখুন!");
@@ -170,7 +173,6 @@ export default function RiderTasksPage() {
       const ppNo = manualFitCardPp.trim().toUpperCase();
 
       try {
-          // 🔒 Protection 1: Check if this passport was already claimed in Rider Tasks
           const { data: existingTask } = await supabase
               .from('rider_tasks')
               .select('id')
@@ -198,7 +200,6 @@ export default function RiderTasksPage() {
               return;
           }
 
-          // 🔒 Protection 2: Check if already UPDATED in Workflow
           if (ppData.fit_card_status === 'UPDATED') {
               toast.error("এই পাসপোর্টের ফিট কার্ড Workflow পেজে আগেই আপডেট করা হয়েছে!");
               setIsAddingFitCard(false);
@@ -374,7 +375,6 @@ export default function RiderTasksPage() {
 
   return (
     <>
-      {/* 🌟 1. ENTIRE APP WRAPPER (HIDDEN DURING PDF PRINT) */}
       <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative print:hidden">
         <Toaster position="top-center" />
 
@@ -406,7 +406,6 @@ export default function RiderTasksPage() {
 
         <div className="max-w-6xl mx-auto w-full px-4 space-y-8">
           
-          {/* 🚀 1. Pending Fit Cards Section */}
           {activeTab === 'Pending' && (filteredFitCards.length > 0 || isAdmin) && (
               <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-purple-200">
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
