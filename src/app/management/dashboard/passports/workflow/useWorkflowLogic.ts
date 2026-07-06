@@ -3,8 +3,9 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 
+// 🚀 UPDATED: Changed SUBHAN to RONI and updated the phone number
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
-    "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
+    "RONI": { name: "RONI", phone: "+966576416118", label: "Others Work: RONI" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
     "SHAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
     "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
@@ -205,8 +206,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         if (staffPhone) {
             await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Tasheer"), `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
-        
-        // 🚀 UPDATED: Removed extraMofaPhone messaging logic from here!
         
         const scheduledTime = new Date(`${tasheerDate}T${tasheerTime}:00`);
         const finalStatus = new Date() >= scheduledTime ? `DONE|${tasheerDate}T${tasheerTime}:00` : `SCHEDULED|${tasheerDate}T${tasheerTime}:00`;

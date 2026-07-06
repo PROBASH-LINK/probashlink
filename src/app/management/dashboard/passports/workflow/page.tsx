@@ -94,9 +94,10 @@ export default function PassportWorkflowPage() {
                   <option value="COMPLETE">✅ Complete (Delivered)</option>
               </select>
 
+              {/* 🚀 UPDATED: Changed SUBHAN to RONI here too */}
               <select value={assignedFilter} onChange={(e) => {setAssignedFilter(e.target.value); setPage(0);}} className="w-full sm:w-auto px-4 py-3 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black shadow-sm font-bold text-gray-700 cursor-pointer">
                   <option value="ALL">👤 All Assigned</option>
-                  <option value="SUBHAN">SUBHAN</option>
+                  <option value="RONI">RONI</option>
                   <option value="SANY">SANY</option>
                   <option value="SAWON">SAWON</option>
                   <option value="MEHEDI">MEHEDI</option>
@@ -181,6 +182,7 @@ export default function PassportWorkflowPage() {
                                         <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
                                         <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
                                             Assign: 
+                                            {/* 🚀 UPDATED: Changed SUBHAN to RONI here too */}
                                             <select 
                                                 value={item.ksa_status_note || ""}
                                                 onChange={async (e) => {
@@ -196,7 +198,7 @@ export default function PassportWorkflowPage() {
                                                 className="text-indigo-600 bg-transparent outline-none cursor-pointer font-bold focus:ring-1 focus:ring-indigo-300 rounded px-1"
                                             >
                                                 <option value="">+ Assign</option>
-                                                <option value="SUBHAN">SUBHAN</option>
+                                                <option value="RONI">RONI</option>
                                                 <option value="SANY">SANY</option>
                                                 <option value="SAWON">SAWON</option>
                                                 <option value="MEHEDI">MEHEDI</option>
@@ -259,7 +261,6 @@ export default function PassportWorkflowPage() {
                                 else if (showWarning) styles = { bg: "bg-orange-500", border: "border-orange-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
                             }
 
-                            // 🚀 UPDATED: Only Admin gets fit card edit permission here. (Mjalam handles it in Rider Tasks)
                             let hasPermission = false;
                             if (col.key === 'fit_card_status') {
                                 hasPermission = currentUser?.role === 'Admin';

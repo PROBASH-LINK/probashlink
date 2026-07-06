@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
-import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download, BellRing } from "lucide-react"; // 🚀 Added BellRing
+import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download, BellRing } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
 
@@ -22,7 +22,7 @@ export default function DeliveryReadyPage() {
   const [isAdding, setIsAdding] = useState(false);
   
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isSendingWA, setIsSendingWA] = useState(false); // 🚀 WhatsApp Sending State
+  const [isSendingWA, setIsSendingWA] = useState(false); 
   
   const reportRef = useRef<HTMLDivElement>(null);
 
@@ -86,7 +86,8 @@ export default function DeliveryReadyPage() {
                   <label class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Assign Person (Airport Receive)</label>
                   <select id="assign-select" class="w-full border-2 border-gray-300 bg-white p-3 rounded-xl outline-none focus:border-emerald-500 font-bold text-indigo-700 mt-2 shadow-sm cursor-pointer transition">
                       <option value="">-- None (No Assign) --</option>
-                      <option value="SUBHAN" ${item.ksa_status_note === 'SUBHAN' ? 'selected' : ''}>SUBHAN</option>
+                      {/* 🚀 UPDATED: Changed SUBHAN to RONI */}
+                      <option value="RONI" ${item.ksa_status_note === 'RONI' ? 'selected' : ''}>RONI</option>
                       <option value="SANY" ${item.ksa_status_note === 'SANY' ? 'selected' : ''}>SANY</option>
                       <option value="SAWON" ${item.ksa_status_note === 'SAWON' ? 'selected' : ''}>SAWON</option>
                       <option value="MEHEDI" ${item.ksa_status_note === 'MEHEDI' ? 'selected' : ''}>MEHEDI</option>
@@ -152,20 +153,17 @@ export default function DeliveryReadyPage() {
     }
   };
 
-  // 🚀 NEW: Send Delivery Ready Reminder to Staff/Agents
   const handleSendDeliveryReminder = async () => {
     if (!reportRef.current || filteredPassports.length === 0) return;
     setIsSendingWA(true);
     const toastId = toast.loading("Sending WhatsApp Reminders to Agents...");
 
     try {
-        // ১. ছবি তৈরি করা
         const htmlToImage = await import('html-to-image');
         const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
         const response = await fetch(dataUrl);
         const blob = await response.blob();
         
-        // ২. ডাটাবেজে স্টোরেজে আপলোড করা
         const fileName = `delivery_ready_${Date.now()}.png`;
         const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
         
@@ -174,21 +172,17 @@ export default function DeliveryReadyPage() {
         const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
         const imageUrl = publicUrlData.publicUrl;
 
-        // ৩. মেসেজ ক্যাপশন
         const caption = `🔔 *Delivery Ready Reminder*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ইতিমধ্যেই সম্পন্ন হয়েছে এবং ডেলিভারি দেওয়ার জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
 
-        // ৪. লিস্টে থাকা ইউনিক স্টাফদের নাম বের করা
         const uniqueStaffNames = Array.from(new Set(filteredPassports.map(p => p.staff).filter(Boolean)));
         
         if(uniqueStaffNames.length > 0) {
-            // ৫. ডাটাবেজ থেকে তাদের ফোন নাম্বার নিয়ে আসা
             const { data: staffData } = await supabase.from('staff_list').select('name, phone').in('name', uniqueStaffNames);
             
             let sentCount = 0;
             if(staffData && staffData.length > 0) {
                 for (const staff of staffData) {
                     if(staff.phone) {
-                        // UltraMsg দিয়ে মেসেজ পাঠানো
                         const formData = new URLSearchParams();
                         formData.append('token', 'j4wmrhbthtv5m0w5');
                         formData.append('to', '+88' + staff.phone.replace(/\D/g, '').slice(-11));
@@ -242,7 +236,6 @@ export default function DeliveryReadyPage() {
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
                     
-                    {/* 🚀 New WhatsApp Reminder Button */}
                     <button 
                         onClick={handleSendDeliveryReminder} 
                         disabled={isSendingWA || filteredPassports.length === 0}

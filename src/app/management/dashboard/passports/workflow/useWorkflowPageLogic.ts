@@ -6,9 +6,10 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
+// 🚀 UPDATED: Changed SUBHAN to RONI to sync with the rest of the application
 const MANAGER_PHONES: Record<string, string> = {
     "SAWON": "+966578245124",
-    "SUBHAN": "+966546326248",
+    "RONI": "+966576416118",
     "SANY": "+966545267691",
     "MEHEDI": "+966531195711"
 };
@@ -49,10 +50,11 @@ export function useWorkflowPageLogic() {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
     
+    const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
+    
     if (user.role === "Admin" || user.role === "HR" || user.username === "Mehedi" || user.name === "Mehedi") setCanEdit(true);
     
-    // 🚀 UPDATED: Only Admin and HR can see the staff list dropdown
-    if (user.role === "Admin" || user.role === "HR") {
+    if (user.role === "Admin" || user.role === "HR" || isMjalam) {
         supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
     }
   },[]);
@@ -70,7 +72,6 @@ export function useWorkflowPageLogic() {
       .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date, iqama_no', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
-    // 🚀 UPDATED: Mjalam will now fall under this regular staff logic and see only his own data
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
     else if (selectedStaff) query = query.eq('staff', selectedStaff);
 
