@@ -192,9 +192,12 @@ export default function RiderTasksPage() {
   // 🚀 Native Window Print functionality for generating A4 PDF
   const handleDownloadPDF = () => {
       window.print();
-      toast.success("Please select 'Save as PDF' from the destination dropdown.", { duration: 4000 });
+      setTimeout(() => {
+          toast.success("Please select 'Save as PDF' from the destination dropdown.", { duration: 4000 });
+      }, 500);
   };
 
+  // 🚀 WA Reminder logic (sends PNG image)
   const handleSendFitCardReminder = async () => {
       if (!fitCardReportRef.current || filteredFitCards.length === 0) return;
       
@@ -264,228 +267,228 @@ export default function RiderTasksPage() {
   if (loading && tasks.length === 0) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-blue-600" size={40}/></div>;
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative">
-      <Toaster position="top-center" />
+    <>
+      {/* 🌟 1. ENTIRE APP WRAPPER (HIDDEN DURING PDF PRINT) */}
+      <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative print:hidden">
+        <Toaster position="top-center" />
 
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-6 print:hidden">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="w-full md:w-auto">
-                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1 flex items-center gap-1"><Bike size={12}/> Tasks Management</p>
-                <h1 className="text-2xl font-black text-gray-800 flex items-center gap-2">
-                    Rider Settlement <span className="text-blue-600 text-lg">({selectedCountry})</span>
-                </h1>
-            </div>
-            
-            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
-                <div className="relative w-full sm:w-56">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                    <input 
-                        type="text" placeholder="Search tasks..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} 
-                        className="w-full pl-9 pr-3 py-2.5 text-sm font-bold border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 transition-all" 
-                    />
-                </div>
+        {/* Header */}
+        <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-6">
+          <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+              <div className="w-full md:w-auto">
+                  <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1 flex items-center gap-1"><Bike size={12}/> Tasks Management</p>
+                  <h1 className="text-2xl font-black text-gray-800 flex items-center gap-2">
+                      Rider Settlement <span className="text-blue-600 text-lg">({selectedCountry})</span>
+                  </h1>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
+                  <div className="relative w-full sm:w-56">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                      <input 
+                          type="text" placeholder="Search tasks..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} 
+                          className="w-full pl-9 pr-3 py-2.5 text-sm font-bold border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 transition-all" 
+                      />
+                  </div>
 
-                {/* 🚀 Changed to Download PDF */}
-                <button 
-                    onClick={handleDownloadPDF} 
-                    disabled={filteredTasks.length === 0} 
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 w-full sm:w-auto"
-                >
-                    <FileText size={16}/> <span className="hidden lg:inline">Download</span> PDF
-                </button>
+                  <div className="flex bg-gray-100 p-1.5 rounded-xl w-full sm:w-auto">
+                      <button onClick={() => setActiveTab('Pending')} className={`flex-1 sm:flex-none px-5 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === 'Pending' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>⏳ Pending</button>
+                      <button onClick={() => setActiveTab('Settled')} className={`flex-1 sm:flex-none px-5 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === 'Settled' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>✅ Settled</button>
+                  </div>
+              </div>
+          </div>
+        </div>
 
-                <div className="flex bg-gray-100 p-1.5 rounded-xl w-full sm:w-auto">
-                    <button onClick={() => setActiveTab('Pending')} className={`flex-1 sm:flex-none px-5 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === 'Pending' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>⏳ Pending</button>
-                    <button onClick={() => setActiveTab('Settled')} className={`flex-1 sm:flex-none px-5 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === 'Settled' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>✅ Settled</button>
-                </div>
-            </div>
+        <div className="max-w-6xl mx-auto w-full px-4 space-y-8">
+          
+          {activeTab === 'Pending' && filteredFitCards.length > 0 && (
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-purple-200">
+                  <h2 className="text-lg font-black text-gray-800 mb-2 flex items-center gap-2"><ClipboardCheck className="text-purple-600"/> Pending Fit Card Updates</h2>
+                  
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-gray-100">
+                      <div className="w-full md:w-auto">
+                          <p className="text-xs font-bold text-gray-500 mb-3">These passports have completed Tasheer. Please update their Fit Cards (500 ৳ reward).</p>
+                          
+                          <div className="flex flex-col sm:flex-row gap-2 w-full">
+                              <button 
+                                  onClick={handleSendFitCardReminder} 
+                                  disabled={isSendingFitCardWA}
+                                  className="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                              >
+                                  {isSendingFitCardWA ? <Loader2 size={14} className="animate-spin"/> : <BellRing size={14}/>} WA Reminder
+                              </button>
+                              
+                              {/* 🚀 Changed to Download PDF and moved here */}
+                              <button 
+                                  onClick={handleDownloadPDF} 
+                                  disabled={filteredFitCards.length === 0} 
+                                  className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                              >
+                                  <FileText size={14}/> Download PDF
+                              </button>
+                          </div>
+                      </div>
+                      
+                      <div className="w-full md:w-auto bg-purple-50 border border-purple-200 px-5 py-3 rounded-xl text-center md:text-right shrink-0">
+                          <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-0.5">Total Pending Value</p>
+                          <p className="text-xl font-black text-purple-800 leading-none">{pendingFitCardValue.toLocaleString()} ৳ <span className="text-[11px] font-bold text-purple-500">({filteredFitCards.length} x 500)</span></p>
+                      </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {filteredFitCards.map(p => (
+                          <div key={p.id} className="bg-purple-50/50 border border-purple-100 p-4 rounded-xl flex justify-between items-center transition hover:shadow-md hover:border-purple-300 group">
+                              <div>
+                                  <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[150px]">{p.name}</p>
+                                  <p className="font-mono text-[10px] font-bold text-purple-600 mt-0.5">🛂 {p.passport_no}</p>
+                              </div>
+                              <button 
+                                  onClick={() => handleUpdateFitCard(p)}
+                                  disabled={isSubmitting}
+                                  className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-widest shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                              >
+                                  Claim 500 ৳
+                              </button>
+                          </div>
+                      ))}
+                  </div>
+              </div>
+          )}
+
+          {!isAdmin && activeTab === 'Pending' && (
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-gray-200">
+                  <h2 className="text-lg font-black text-gray-800 mb-2 flex items-center gap-2"><Bike className="text-blue-600"/> Add Office Visit</h2>
+                  <p className="text-xs font-bold text-gray-500 mb-6">Select the office you visited today to add it to your daily tasks (500 ৳ per visit).</p>
+                  
+                  <form onSubmit={handleSubmitVisit} className="flex flex-col md:flex-row gap-4">
+                      <select 
+                          required
+                          value={visitLocation} 
+                          onChange={(e) => setVisitLocation(e.target.value)}
+                          className="flex-1 border-2 border-gray-200 p-4 rounded-2xl outline-none focus:border-blue-500 bg-gray-50 font-bold text-gray-700"
+                      >
+                          <option value="">-- Select Visited Office --</option>
+                          <option value="AL ISLAH INT & REZA VAI (BOTH)">AL ISLAH INT & REZA VAI (BOTH)</option>
+                          <option value="AL ISLAH INT">AL ISLAH INT</option>
+                          <option value="REZA VAI">REZA VAI</option>
+                      </select>
+                      <button 
+                          type="submit" 
+                          disabled={isSubmitting || !visitLocation}
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest transition shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                          {isSubmitting ? <Loader2 size={18} className="animate-spin"/> : <CheckCircle2 size={18}/>} Add Visit
+                      </button>
+                  </form>
+              </div>
+          )}
+
+          {isAdmin ? (
+              Object.keys(staffGroups).length === 0 ? (
+                  <div className="text-center py-20 text-gray-400 font-bold uppercase tracking-widest text-sm bg-white rounded-3xl border border-dashed">No tasks found.</div>
+              ) : (
+                  Object.entries(staffGroups).map(([staffName, staffTasks]) => {
+                      const currentTabTasks = staffTasks.filter(t => t.status === activeTab);
+                      if (currentTabTasks.length === 0) return null;
+
+                      const totalPendingAmount = currentTabTasks.filter(t => selectedTaskIds.includes(t.id)).reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+
+                      return (
+                          <div key={staffName} className="bg-white rounded-[2rem] shadow-sm border border-gray-200 overflow-hidden mb-8">
+                              <div className="bg-slate-900 p-5 flex justify-between items-center text-white">
+                                  <div>
+                                      <h3 className="font-black text-xl uppercase tracking-wider">{staffName}</h3>
+                                      <p className="text-[10px] text-gray-400 font-bold tracking-widest">{currentTabTasks.length} Tasks in {activeTab}</p>
+                                  </div>
+                                  {activeTab === 'Pending' && (
+                                      <button onClick={() => selectAllTasks(staffTasks)} className="text-xs bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition">
+                                          {selectedTaskIds.length > 0 && selectedTaskIds.length === currentTabTasks.length ? <CheckSquare size={16}/> : <Square size={16}/>} 
+                                          Select All
+                                      </button>
+                                  )}
+                              </div>
+
+                              <div className="divide-y divide-gray-100">
+                                  {currentTabTasks.map((t: any) => (
+                                      <div key={t.id} onClick={() => activeTab === 'Pending' && toggleTaskSelection(t.id)} className={`p-5 flex justify-between items-center transition cursor-pointer ${activeTab === 'Pending' ? 'hover:bg-blue-50/50' : ''} ${selectedTaskIds.includes(t.id) ? 'bg-blue-50' : 'bg-white'}`}>
+                                          <div className="flex items-center gap-4">
+                                              {activeTab === 'Pending' && (
+                                                  <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors shrink-0 ${selectedTaskIds.includes(t.id) ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
+                                                      {selectedTaskIds.includes(t.id) && <CheckSquare size={14} className="text-white"/>}
+                                                  </div>
+                                              )}
+                                              <div>
+                                                  <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border inline-block mb-1 ${t.task_type === 'Fit Card Update' ? 'bg-purple-100 text-purple-700 border-purple-200' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>
+                                                      {t.task_type}
+                                                  </span>
+                                                  <p className="font-bold text-gray-800 text-sm leading-snug">{t.description}</p>
+                                                  <p className="text-[9px] text-gray-400 font-bold mt-1">{new Date(t.created_at).toLocaleString()}</p>
+                                              </div>
+                                          </div>
+                                          <span className="font-black text-lg text-gray-900 shrink-0 ml-4">{t.amount} ৳</span>
+                                      </div>
+                                  ))}
+                              </div>
+
+                              {activeTab === 'Pending' && selectedTaskIds.length > 0 && (
+                                  <div className="bg-orange-50 p-5 flex flex-col sm:flex-row justify-between items-center gap-4 border-t border-orange-100">
+                                      <div className="text-center sm:text-left">
+                                          <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Total Payable</p>
+                                          <p className="text-2xl font-black text-orange-700">{totalPendingAmount} ৳</p>
+                                      </div>
+                                      <button 
+                                          onClick={() => handleSettleTasks(staffName)} 
+                                          disabled={isSettling}
+                                          className="w-full sm:w-auto bg-slate-900 hover:bg-black text-white px-8 py-3.5 rounded-xl font-black uppercase tracking-widest transition flex items-center justify-center gap-2 shadow-lg"
+                                      >
+                                          {isSettling ? <Loader2 size={18} className="animate-spin"/> : <CreditCard size={18}/>} Settle & Send Receipt
+                                      </button>
+                                  </div>
+                              )}
+                          </div>
+                      );
+                  })
+              )
+          ) : (
+              <div className="bg-white rounded-[2rem] shadow-sm border border-gray-200 overflow-hidden">
+                  {displayTasks.length === 0 ? (
+                      <div className="text-center py-16 text-gray-400 font-bold uppercase tracking-widest text-xs">No tasks found.</div>
+                  ) : (
+                      <div className="divide-y divide-gray-100">
+                          {displayTasks.map(t => (
+                              <div key={t.id} className="p-5 flex justify-between items-center hover:bg-gray-50 transition">
+                                  <div>
+                                      <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border inline-block mb-1.5 ${t.status === 'Pending' ? 'bg-orange-100 text-orange-700 border-orange-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200'}`}>
+                                          {t.status}
+                                      </span>
+                                      <p className="font-bold text-gray-800 text-sm leading-snug">{t.description}</p>
+                                      <div className="flex gap-2 mt-2">
+                                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${t.task_type === 'Fit Card Update' ? 'bg-purple-50 text-purple-600' : 'bg-gray-100 text-gray-500'}`}>
+                                              {t.task_type}
+                                          </span>
+                                          <span className="text-[10px] font-bold text-gray-400">{new Date(t.created_at).toLocaleDateString()}</span>
+                                      </div>
+                                  </div>
+                                  <div className="text-right shrink-0 ml-4">
+                                      <span className="font-black text-lg text-gray-900">{t.amount} ৳</span>
+                                      {t.payment_method && <p className="text-[9px] font-bold text-gray-400 mt-1 uppercase tracking-wider">Via: {t.payment_method.replace('_', ' ')}</p>}
+                                  </div>
+                              </div>
+                          ))}
+                      </div>
+                  )}
+              </div>
+          )}
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto w-full px-4 space-y-8 print:hidden">
-        
-        {activeTab === 'Pending' && filteredFitCards.length > 0 && (
-            <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-purple-200">
-                <h2 className="text-lg font-black text-gray-800 mb-2 flex items-center gap-2"><ClipboardCheck className="text-purple-600"/> Pending Fit Card Updates</h2>
-                
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-gray-100">
-                    <div className="w-full md:w-auto">
-                        <p className="text-xs font-bold text-gray-500 mb-3">These passports have completed Tasheer. Please update their Fit Cards (500 ৳ reward).</p>
-                        
-                        <div className="flex flex-col sm:flex-row gap-2 w-full">
-                            <button 
-                                onClick={handleSendFitCardReminder} 
-                                disabled={isSendingFitCardWA}
-                                className="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
-                            >
-                                {isSendingFitCardWA ? <Loader2 size={14} className="animate-spin"/> : <BellRing size={14}/>} WA Reminder
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div className="w-full md:w-auto bg-purple-50 border border-purple-200 px-5 py-3 rounded-xl text-center md:text-right shrink-0">
-                        <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-0.5">Total Pending Value</p>
-                        <p className="text-xl font-black text-purple-800 leading-none">{pendingFitCardValue.toLocaleString()} ৳ <span className="text-[11px] font-bold text-purple-500">({filteredFitCards.length} x 500)</span></p>
-                    </div>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredFitCards.map(p => (
-                        <div key={p.id} className="bg-purple-50/50 border border-purple-100 p-4 rounded-xl flex justify-between items-center transition hover:shadow-md hover:border-purple-300 group">
-                            <div>
-                                <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[150px]">{p.name}</p>
-                                <p className="font-mono text-[10px] font-bold text-purple-600 mt-0.5">🛂 {p.passport_no}</p>
-                            </div>
-                            <button 
-                                onClick={() => handleUpdateFitCard(p)}
-                                disabled={isSubmitting}
-                                className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-widest shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
-                            >
-                                Claim 500 ৳
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        )}
-
-        {!isAdmin && activeTab === 'Pending' && (
-            <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-gray-200">
-                <h2 className="text-lg font-black text-gray-800 mb-2 flex items-center gap-2"><Bike className="text-blue-600"/> Add Office Visit</h2>
-                <p className="text-xs font-bold text-gray-500 mb-6">Select the office you visited today to add it to your daily tasks (500 ৳ per visit).</p>
-                
-                <form onSubmit={handleSubmitVisit} className="flex flex-col md:flex-row gap-4">
-                    <select 
-                        required
-                        value={visitLocation} 
-                        onChange={(e) => setVisitLocation(e.target.value)}
-                        className="flex-1 border-2 border-gray-200 p-4 rounded-2xl outline-none focus:border-blue-500 bg-gray-50 font-bold text-gray-700"
-                    >
-                        <option value="">-- Select Visited Office --</option>
-                        <option value="AL ISLAH INT & REZA VAI (BOTH)">AL ISLAH INT & REZA VAI (BOTH)</option>
-                        <option value="AL ISLAH INT">AL ISLAH INT</option>
-                        <option value="REZA VAI">REZA VAI</option>
-                    </select>
-                    <button 
-                        type="submit" 
-                        disabled={isSubmitting || !visitLocation}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest transition shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
-                    >
-                        {isSubmitting ? <Loader2 size={18} className="animate-spin"/> : <CheckCircle2 size={18}/>} Add Visit
-                    </button>
-                </form>
-            </div>
-        )}
-
-        {isAdmin ? (
-            Object.keys(staffGroups).length === 0 ? (
-                <div className="text-center py-20 text-gray-400 font-bold uppercase tracking-widest text-sm bg-white rounded-3xl border border-dashed">No tasks found.</div>
-            ) : (
-                Object.entries(staffGroups).map(([staffName, staffTasks]) => {
-                    const currentTabTasks = staffTasks.filter(t => t.status === activeTab);
-                    if (currentTabTasks.length === 0) return null;
-
-                    const totalPendingAmount = currentTabTasks.filter(t => selectedTaskIds.includes(t.id)).reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
-
-                    return (
-                        <div key={staffName} className="bg-white rounded-[2rem] shadow-sm border border-gray-200 overflow-hidden mb-8">
-                            <div className="bg-slate-900 p-5 flex justify-between items-center text-white">
-                                <div>
-                                    <h3 className="font-black text-xl uppercase tracking-wider">{staffName}</h3>
-                                    <p className="text-[10px] text-gray-400 font-bold tracking-widest">{currentTabTasks.length} Tasks in {activeTab}</p>
-                                </div>
-                                {activeTab === 'Pending' && (
-                                    <button onClick={() => selectAllTasks(staffTasks)} className="text-xs bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition">
-                                        {selectedTaskIds.length > 0 && selectedTaskIds.length === currentTabTasks.length ? <CheckSquare size={16}/> : <Square size={16}/>} 
-                                        Select All
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="divide-y divide-gray-100">
-                                {currentTabTasks.map((t: any) => (
-                                    <div key={t.id} onClick={() => activeTab === 'Pending' && toggleTaskSelection(t.id)} className={`p-5 flex justify-between items-center transition cursor-pointer ${activeTab === 'Pending' ? 'hover:bg-blue-50/50' : ''} ${selectedTaskIds.includes(t.id) ? 'bg-blue-50' : 'bg-white'}`}>
-                                        <div className="flex items-center gap-4">
-                                            {activeTab === 'Pending' && (
-                                                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors shrink-0 ${selectedTaskIds.includes(t.id) ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
-                                                    {selectedTaskIds.includes(t.id) && <CheckSquare size={14} className="text-white"/>}
-                                                </div>
-                                            )}
-                                            <div>
-                                                <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border inline-block mb-1 ${t.task_type === 'Fit Card Update' ? 'bg-purple-100 text-purple-700 border-purple-200' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-                                                    {t.task_type}
-                                                </span>
-                                                <p className="font-bold text-gray-800 text-sm leading-snug">{t.description}</p>
-                                                <p className="text-[9px] text-gray-400 font-bold mt-1">{new Date(t.created_at).toLocaleString()}</p>
-                                            </div>
-                                        </div>
-                                        <span className="font-black text-lg text-gray-900 shrink-0 ml-4">{t.amount} ৳</span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {activeTab === 'Pending' && selectedTaskIds.length > 0 && (
-                                <div className="bg-orange-50 p-5 flex flex-col sm:flex-row justify-between items-center gap-4 border-t border-orange-100">
-                                    <div className="text-center sm:text-left">
-                                        <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Total Payable</p>
-                                        <p className="text-2xl font-black text-orange-700">{totalPendingAmount} ৳</p>
-                                    </div>
-                                    <button 
-                                        onClick={() => handleSettleTasks(staffName)} 
-                                        disabled={isSettling}
-                                        className="w-full sm:w-auto bg-slate-900 hover:bg-black text-white px-8 py-3.5 rounded-xl font-black uppercase tracking-widest transition flex items-center justify-center gap-2 shadow-lg"
-                                    >
-                                        {isSettling ? <Loader2 size={18} className="animate-spin"/> : <CreditCard size={18}/>} Settle & Send Receipt
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    );
-                })
-            )
-        ) : (
-            <div className="bg-white rounded-[2rem] shadow-sm border border-gray-200 overflow-hidden">
-                {displayTasks.length === 0 ? (
-                    <div className="text-center py-16 text-gray-400 font-bold uppercase tracking-widest text-xs">No tasks found.</div>
-                ) : (
-                    <div className="divide-y divide-gray-100">
-                        {displayTasks.map(t => (
-                            <div key={t.id} className="p-5 flex justify-between items-center hover:bg-gray-50 transition">
-                                <div>
-                                    <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border inline-block mb-1.5 ${t.status === 'Pending' ? 'bg-orange-100 text-orange-700 border-orange-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200'}`}>
-                                        {t.status}
-                                    </span>
-                                    <p className="font-bold text-gray-800 text-sm leading-snug">{t.description}</p>
-                                    <div className="flex gap-2 mt-2">
-                                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${t.task_type === 'Fit Card Update' ? 'bg-purple-50 text-purple-600' : 'bg-gray-100 text-gray-500'}`}>
-                                            {t.task_type}
-                                        </span>
-                                        <span className="text-[10px] font-bold text-gray-400">{new Date(t.created_at).toLocaleDateString()}</span>
-                                    </div>
-                                </div>
-                                <div className="text-right shrink-0 ml-4">
-                                    <span className="font-black text-lg text-gray-900">{t.amount} ৳</span>
-                                    {t.payment_method && <p className="text-[9px] font-bold text-gray-400 mt-1 uppercase tracking-wider">Via: {t.payment_method.replace('_', ' ')}</p>}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-        )}
-      </div>
-
-      {/* 🚀 Render the Extracted Printable Component */}
+      {/* 🌟 2. THE PRINTABLE COMPONENT (Only renders in print mode or when html-to-image calls it) */}
       <RiderReports 
           fitCardReportRef={fitCardReportRef} 
           filteredFitCards={filteredFitCards} 
           pendingFitCardValue={pendingFitCardValue} 
           selectedCountry={selectedCountry} 
-          displayTasks={displayTasks} 
-          activeTab={activeTab} 
       />
-
-    </div>
+    </>
   );
 }

@@ -6,87 +6,65 @@ export default function RiderReports({
     fitCardReportRef,
     filteredFitCards,
     pendingFitCardValue,
-    selectedCountry,
-    displayTasks,
-    activeTab
+    selectedCountry
 }: any) {
     
-    // 🚀 Chunking Data: প্রতি পেজে ঠিক ২০টি করে লিস্ট রাখার লজিক
-    const chunkSize = 20;
-    const taskChunks = [];
-    for (let i = 0; i < displayTasks.length; i += chunkSize) {
-        taskChunks.push(displayTasks.slice(i, i + chunkSize));
-    }
-
     return (
         <>
             {/* 🌟 ১. A4 PDF PRINTABLE AREA (For "Download PDF" button) */}
-            <div className="hidden print:block w-full bg-white text-black font-sans absolute top-0 left-0 z-[9999]">
-               {taskChunks.map((chunk, pageIndex) => (
-                   <div key={pageIndex} className="w-[210mm] h-[297mm] mx-auto p-10 box-border page-break-after-always relative">
+            <div className="hidden print:block w-full bg-white text-black font-sans absolute top-0 left-0 z-[9999] p-10 box-border">
+               {filteredFitCards.length === 0 ? (
+                   <div className="text-center mt-20 font-bold text-xl">No Pending Fit Cards Found.</div>
+               ) : (
+                   <div className="w-full max-w-[210mm] mx-auto bg-white">
                        
-                       {/* Header */}
-                       <div className="text-center mb-6 border-b-2 border-black pb-4">
+                       {/* Header (Repeats nicely if printed) */}
+                       <div className="text-center mb-6 border-b-2 border-black pb-4 shrink-0">
                            <h1 className="text-3xl font-black uppercase tracking-wider">AL ISLAH INT.</h1>
                            <p className="text-sm font-bold text-gray-600 tracking-widest uppercase">RL - 1628</p>
                            <h2 className="text-lg font-bold text-gray-800 mt-2 bg-gray-100 inline-block px-4 py-1 rounded-lg border border-gray-300">
-                              Rider Settlement Report ({selectedCountry})
+                              Pending Fit Card List ({selectedCountry})
                            </h2>
-                           <p className="mt-1 text-sm font-bold text-gray-500 uppercase tracking-widest">Status: {activeTab}</p>
                        </div>
 
-                       {/* Table (20 Items Per Page) */}
-                       <table className="w-full border-collapse border border-gray-400 text-xs">
-                           <thead className="bg-gray-200">
+                       {/* Single Continuous Table */}
+                       <table className="w-full border-collapse border border-gray-400 text-sm">
+                           <thead className="bg-gray-200" style={{ display: 'table-header-group' }}>
                                <tr>
-                                   <th className="border border-gray-400 p-3 text-center w-[40px]">SL</th>
-                                   <th className="border border-gray-400 p-3 w-[150px]">Staff Name</th>
-                                   <th className="border border-gray-400 p-3 w-[120px]">Task Type</th>
-                                   <th className="border border-gray-400 p-3">Description / Passport Details</th>
-                                   <th className="border border-gray-400 p-3 text-center w-[90px]">Date</th>
-                                   <th className="border border-gray-400 p-3 text-right w-[90px]">Amount</th>
+                                   {/* 🚀 Updated: Adjusted Widths for a much wider Candidate Name column */}
+                                   <th className="border border-gray-400 p-3 text-center w-[8%]">SL</th>
+                                   <th className="border border-gray-400 p-3 text-left w-[42%]">Candidate Name</th>
+                                   <th className="border border-gray-400 p-3 text-center w-[20%]">Passport No</th>
+                                   <th className="border border-gray-400 p-3 text-center w-[20%]">Mofa No</th>
+                                   <th className="border border-gray-400 p-3 text-center w-[10%]">Marked</th>
                                </tr>
                            </thead>
                            <tbody>
-                               {chunk.map((item: any, i: number) => {
-                                   const globalIndex = pageIndex * chunkSize + i + 1;
+                               {filteredFitCards.map((item: any, index: number) => {
                                    return (
-                                       <tr key={item.id}>
-                                           <td className="border border-gray-400 p-3 text-center font-bold text-gray-600">{globalIndex}</td>
-                                           <td className="border border-gray-400 p-3 font-black uppercase text-gray-800">{item.staff_name}</td>
-                                           <td className="border border-gray-400 p-3 font-bold text-gray-700">{item.task_type}</td>
-                                           <td className="border border-gray-400 p-3 text-gray-800 font-medium">{item.description}</td>
-                                           <td className="border border-gray-400 p-3 text-center font-bold text-gray-600">{new Date(item.created_at).toLocaleDateString('en-GB')}</td>
-                                           <td className="border border-gray-400 p-3 text-right font-black text-gray-900">{item.amount} ৳</td>
+                                       <tr key={item.id} className="break-inside-avoid">
+                                           <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-700">{index + 1}</td>
+                                           <td className="border border-gray-400 py-3 px-2 font-black uppercase text-gray-900">{item.name}</td>
+                                           <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-800">{item.passport_no}</td>
+                                           {/* 🚀 Empty Cells for handwriting */}
+                                           <td className="border border-gray-400 py-3 px-2 text-center"></td>
+                                           <td className="border border-gray-400 py-3 px-2 text-center"></td>
                                        </tr>
                                    );
                                })}
                            </tbody>
                        </table>
 
-                       {/* Total Amount (Shows only on the last page) */}
-                       {pageIndex === taskChunks.length - 1 && (
-                           <div className="mt-4 flex justify-end">
-                               <div className="bg-gray-100 border border-gray-400 px-6 py-3 flex gap-6 items-center rounded">
-                                   <span className="font-bold uppercase text-gray-700">Total Amount:</span>
-                                   <span className="text-xl font-black text-slate-900">
-                                       {displayTasks.reduce((sum: number, t: any) => sum + parseFloat(t.amount || 0), 0).toLocaleString()} ৳
-                                   </span>
-                               </div>
-                           </div>
-                       )}
-
-                       {/* Footer / Page Number */}
-                       <div className="absolute bottom-10 left-10 right-10 flex justify-between items-center text-[10px] font-bold text-gray-500 border-t border-gray-300 pt-3">
-                           <p>Total Records: {displayTasks.length}</p>
-                           <p>Report Date: {new Date().toLocaleDateString('en-GB')}</p>
-                           <p>Page {pageIndex + 1} of {taskChunks.length}</p>
+                       {/* Footer / Summary at the end of the table */}
+                       <div className="mt-8 flex justify-between items-center text-xs font-bold text-gray-500 border-t border-gray-300 pt-4">
+                           <p>Total Passports: {filteredFitCards.length}</p>
+                           <p>Print Date: {new Date().toLocaleDateString('en-GB')}</p>
                        </div>
                    </div>
-               ))}
+               )}
             </div>
 
-            {/* 🌟 ২. HIDDEN FIT CARD PNG EXPORT AREA (For WA Reminder) */}
+            {/* 🌟 ২. HIDDEN PNG EXPORT AREA (For WA Reminder Picture) */}
             <div className="absolute left-[-9999px] top-0 pointer-events-none print:hidden">
                 <div ref={fitCardReportRef} className="w-[1000px] bg-white p-12 font-sans" style={{ width: '1000px', backgroundColor: '#ffffff' }}>
                     <div className="text-center mb-8 border-b-4 border-purple-900 pb-6">
@@ -103,7 +81,7 @@ export default function RiderReports({
                                 <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                                 <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
                                 <th className="border border-gray-400 p-4 font-black w-[200px] text-center">Passport No</th>
-                                <th className="border border-gray-400 p-4 font-black text-center w-[150px]">Reward</th>
+                                <th className="border border-gray-400 p-4 font-black text-center w-[150px]">Marked</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -112,7 +90,7 @@ export default function RiderReports({
                                     <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
                                     <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                                     <td className="border border-gray-300 p-4 text-center font-mono font-bold text-blue-700">{item.passport_no}</td>
-                                    <td className="border border-gray-300 p-4 text-center font-black text-purple-700">500 ৳</td>
+                                    <td className="border border-gray-300 p-4 text-center font-black text-purple-700">নো আপডেট</td>
                                 </tr>
                             ))}
                             <tr className="bg-purple-50">
@@ -134,14 +112,15 @@ export default function RiderReports({
                 </div>
             </div>
 
-            {/* 🚀 CSS Magic to print only the PDF section nicely */}
+            {/* 🚀 CSS Magic to print perfectly continuous tables */}
             <style dangerouslySetInnerHTML={{__html: `
                 @media print {
-                    @page { size: A4 portrait; margin: 0; }
-                    body * { visibility: hidden; }
-                    .print\\:block, .print\\:block * { visibility: visible; }
-                    .print\\:block { position: absolute; left: 0; top: 0; width: 100%; }
-                    .page-break-after-always { page-break-after: always; break-after: page; }
+                    @page { size: A4 portrait; margin: 15mm; }
+                    body { background: white !important; -webkit-print-color-adjust: exact; }
+                    html, body, #__next, main, div { height: auto !important; min-height: 0 !important; overflow: visible !important; background-color: white !important; }
+                    .print\\:hidden { display: none !important; }
+                    .break-inside-avoid { page-break-inside: avoid; break-inside: avoid; }
+                    thead { display: table-header-group; }
                 }
             `}} />
         </>
