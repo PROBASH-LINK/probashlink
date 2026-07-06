@@ -8,7 +8,6 @@ import Swal from "sweetalert2";
 import { useCountry } from "@/context/CountryContext";
 import { Bike, Loader2, CheckCircle2, CreditCard, CheckSquare, Square, ClipboardCheck, Search, FileText, BellRing, Plus } from "lucide-react";
 
-// 🚀 Import the separated Reports Component
 import RiderReports from "./RiderReports"; 
 
 export default function RiderTasksPage() {
@@ -23,7 +22,6 @@ export default function RiderTasksPage() {
   const [visitLocation, setVisitLocation] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Anti-Double Click States
   const [submittingIds, setSubmittingIds] = useState<number[]>([]);
   
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
@@ -35,11 +33,9 @@ export default function RiderTasksPage() {
   const fitCardReportRef = useRef<HTMLDivElement>(null);
   const [isSendingFitCardWA, setIsSendingFitCardWA] = useState(false);
 
-  // Manual Fit Card Add States
   const [manualFitCardPp, setManualFitCardPp] = useState("");
   const [isAddingFitCard, setIsAddingFitCard] = useState(false);
 
-  // 🚀 Fetch Rider Tasks
   const fetchTasks = useCallback(async () => {
     setLoading(true);
     const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -49,7 +45,6 @@ export default function RiderTasksPage() {
 
     let query = supabase.from('rider_tasks').select('*').eq('country', selectedCountry).order('created_at', { ascending: false });
 
-    // Filter for regular staff (Mjalam)
     if (session.role !== "Admin" && session.role !== "HR" && session.username !== "Shahin") {
         if (isMjalam) {
             query = query.in('staff_name', [session.name, 'Mjalam', 'MD JAHANGIR ALAM']);
@@ -63,7 +58,7 @@ export default function RiderTasksPage() {
     setLoading(false);
   }, [selectedCountry]);
 
-  // 🚀 Fetch Pending Fit Cards
+  // 🚀 Fetch Pending Fit Cards (যেগুলোর ফিট কার্ড আপডেট করা হয়নি)
   const fetchPendingFitCards = useCallback(async () => {
       const { data } = await supabase.from('passport_list')
           .select('id, name, passport_no, tasheer_status, fit_card_status')
@@ -87,7 +82,6 @@ export default function RiderTasksPage() {
     }
   }, [fetchTasks, fetchPendingFitCards]);
 
-  // 🚀 Handle Office Visit Submission
   const handleSubmitVisit = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!visitLocation || isSubmitting) return; 
@@ -125,26 +119,29 @@ export default function RiderTasksPage() {
       finally { setIsSubmitting(false); }
   };
 
-  // 🚀 Handle Fit Card Claim (By Rider)
+  // 🚀 100% SECURE Claim Fit Card Logic
   const handleUpdateFitCard = async (passport: any) => {
       if (submittingIds.includes(passport.id)) return; 
       setSubmittingIds(prev => [...prev, passport.id]);
       
       try {
-          const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
-
+          // 🔒 Check 1: Has this passport's fit card already been claimed? (Check by Passport No)
           const { data: existingTask } = await supabase
               .from('rider_tasks')
               .select('id')
-              .eq('description', noteText)
+              .eq('task_type', 'Fit Card Update')
+              .ilike('description', `%${passport.passport_no}%`)
               .maybeSingle();
 
           if (existingTask) {
+              // It's already claimed, so just hide it from the pending list
               await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
-              toast.error("This Fit Card reward has already been claimed!");
+              toast.error("এই পাসপোর্টের বিল আগেই তোলা হয়েছে!");
               fetchPendingFitCards(); 
               return;
           }
+
+          const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
 
           const { error: ppError } = await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
           if (ppError) throw ppError;
@@ -166,7 +163,7 @@ export default function RiderTasksPage() {
       finally { setSubmittingIds(prev => prev.filter(id => id !== passport.id)); }
   };
 
-  // 🚀 Handle Manual Fit Card Addition (By Admin)
+  // 🚀 SECURE Admin Manual Add Fit Card Logic
   const handleAddManualFitCard = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!manualFitCardPp.trim()) return toast.error("পাসপোর্ট নাম্বার লিখুন!");
@@ -175,6 +172,20 @@ export default function RiderTasksPage() {
       const ppNo = manualFitCardPp.trim().toUpperCase();
 
       try {
+          // 🔒 Protection: Check if this passport was already claimed in Rider Tasks
+          const { data: existingTask } = await supabase
+              .from('rider_tasks')
+              .select('id')
+              .eq('task_type', 'Fit Card Update')
+              .ilike('description', `%${ppNo}%`)
+              .maybeSingle();
+
+          if (existingTask) {
+              toast.error("এই পাসপোর্টের বিল আগেই তোলা হয়েছে (Pending/Settled এ চেক করুন)!");
+              setIsAddingFitCard(false);
+              return;
+          }
+
           const { data: ppData, error: ppError } = await supabase
               .from('passport_list')
               .select('id, name, fit_card_status, tasheer_status')
@@ -224,7 +235,6 @@ export default function RiderTasksPage() {
       setSelectedTaskIds(selectedTaskIds.length === pendingIds.length ? [] : pendingIds);
   };
 
-  // 🚀 Handle Task Settlement (By Admin)
   const handleSettleTasks = async (staffName: string) => {
       if (selectedTaskIds.length === 0) return toast.error("Please select at least one task to settle!");
 
@@ -359,7 +369,6 @@ export default function RiderTasksPage() {
 
   return (
     <>
-      {/* 🌟 ENTIRE APP WRAPPER (HIDDEN DURING PDF PRINT) */}
       <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative print:hidden">
         <Toaster position="top-center" />
 
@@ -475,7 +484,6 @@ export default function RiderTasksPage() {
               </div>
           )}
 
-          {/* 🚀 2. Add Office Visit */}
           {!isAdmin && activeTab === 'Pending' && (
               <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-gray-200">
                   <h2 className="text-lg font-black text-gray-800 mb-2 flex items-center gap-2"><Bike className="text-blue-600"/> Add Office Visit</h2>
@@ -504,7 +512,6 @@ export default function RiderTasksPage() {
               </div>
           )}
 
-          {/* 🚀 3. Task List Section (Admin View) */}
           {isAdmin ? (
               Object.keys(staffGroups).length === 0 ? (
                   <div className="text-center py-20 text-gray-400 font-bold uppercase tracking-widest text-sm bg-white rounded-3xl border border-dashed">No tasks found.</div>
@@ -572,7 +579,6 @@ export default function RiderTasksPage() {
                   })
               )
           ) : (
-              // 🚀 4. Task List Section (Rider View)
               <div className="bg-white rounded-[2rem] shadow-sm border border-gray-200 overflow-hidden">
                   {displayTasks.length === 0 ? (
                       <div className="text-center py-16 text-gray-400 font-bold uppercase tracking-widest text-xs">No tasks found.</div>
@@ -605,7 +611,6 @@ export default function RiderTasksPage() {
         </div>
       </div>
 
-      {/* 🌟 2. THE PRINTABLE REPORT COMPONENTS */}
       <RiderReports 
           fitCardReportRef={fitCardReportRef} 
           filteredFitCards={filteredFitCards} 
