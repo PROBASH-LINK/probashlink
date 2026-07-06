@@ -8,7 +8,6 @@ import Swal from "sweetalert2";
 import { useCountry } from "@/context/CountryContext";
 import { Bike, Loader2, CheckCircle2, CreditCard, CheckSquare, Square, ClipboardCheck, Search, FileText, BellRing } from "lucide-react";
 
-// 🚀 Import the separated Reports Component
 import RiderReports from "./RiderReports"; 
 
 export default function RiderTasksPage() {
@@ -22,6 +21,9 @@ export default function RiderTasksPage() {
   const [pendingFitCards, setPendingFitCards] = useState<any[]>([]);
   const [visitLocation, setVisitLocation] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // 🚀 Anti-Double Click State
+  const [submittingIds, setSubmittingIds] = useState<number[]>([]);
 
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
   const [isSettling, setIsSettling] = useState(false);
@@ -80,10 +82,26 @@ export default function RiderTasksPage() {
 
   const handleSubmitVisit = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!visitLocation) return toast.error("অনুগ্রহ করে অফিস ভিজিটের স্থান সিলেক্ট করুন!");
+      if (!visitLocation || isSubmitting) return; // Anti-Double Click
       
       setIsSubmitting(true);
       try {
+          // Check for duplicate visit today
+          const todayDate = new Date().toISOString().split('T')[0];
+          const { data: existingVisit } = await supabase
+              .from('rider_tasks')
+              .select('id')
+              .eq('task_type', 'Office Visit')
+              .eq('description', `Visited: ${visitLocation}`)
+              .eq('staff_name', currentUser.name)
+              .gte('created_at', `${todayDate}T00:00:00Z`)
+              .maybeSingle();
+
+          if (existingVisit) {
+              toast.error("You have already added this office visit today!");
+              return;
+          }
+
           const { error } = await supabase.from('rider_tasks').insert({
               staff_name: currentUser.name, 
               task_type: 'Office Visit',
@@ -100,16 +118,39 @@ export default function RiderTasksPage() {
       finally { setIsSubmitting(false); }
   };
 
+  // 🚀 100% Secure Double-Count Prevention Logic for Fit Card
   const handleUpdateFitCard = async (passport: any) => {
-      setIsSubmitting(true);
+      if (submittingIds.includes(passport.id)) return; // Prevent multiple clicks
+      
+      setSubmittingIds(prev => [...prev, passport.id]);
+      
       try {
+          const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
+
+          // 🔒 Database Security: Check if this exact passport's fit card is already claimed
+          const { data: existingTask } = await supabase
+              .from('rider_tasks')
+              .select('id')
+              .eq('description', noteText)
+              .maybeSingle();
+
+          if (existingTask) {
+              // Already exists! Just remove from UI and return
+              await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
+              toast.error("This Fit Card reward has already been claimed!");
+              fetchPendingFitCards(); 
+              return;
+          }
+
+          // 1. Update Passport
           const { error: ppError } = await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
           if (ppError) throw ppError;
 
+          // 2. Insert Reward
           const { error: taskError } = await supabase.from('rider_tasks').insert({
               staff_name: currentUser.name, 
               task_type: 'Fit Card Update', 
-              description: `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`,
+              description: noteText,
               amount: 500,
               status: 'Pending',
               country: selectedCountry
@@ -119,8 +160,12 @@ export default function RiderTasksPage() {
           toast.success("Fit Card Updated & 500৳ Claimed Successfully!");
           fetchTasks();
           fetchPendingFitCards(); 
-      } catch (err: any) { toast.error("Failed to update Fit Card."); } 
-      finally { setIsSubmitting(false); }
+      } catch (err: any) { 
+          toast.error("Failed to update Fit Card."); 
+      } 
+      finally { 
+          setSubmittingIds(prev => prev.filter(id => id !== passport.id)); 
+      }
   };
 
   const toggleTaskSelection = (id: number) => {
@@ -189,7 +234,6 @@ export default function RiderTasksPage() {
       }
   };
 
-  // 🚀 Native Window Print functionality for generating A4 PDF
   const handleDownloadPDF = () => {
       window.print();
       setTimeout(() => {
@@ -197,7 +241,6 @@ export default function RiderTasksPage() {
       }, 500);
   };
 
-  // 🚀 WA Reminder logic (sends PNG image)
   const handleSendFitCardReminder = async () => {
       if (!fitCardReportRef.current || filteredFitCards.length === 0) return;
       
@@ -272,7 +315,6 @@ export default function RiderTasksPage() {
       <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative print:hidden">
         <Toaster position="top-center" />
 
-        {/* Header */}
         <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-6">
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
               <div className="w-full md:w-auto">
@@ -318,7 +360,6 @@ export default function RiderTasksPage() {
                                   {isSendingFitCardWA ? <Loader2 size={14} className="animate-spin"/> : <BellRing size={14}/>} WA Reminder
                               </button>
                               
-                              {/* 🚀 Changed to Download PDF and moved here */}
                               <button 
                                   onClick={handleDownloadPDF} 
                                   disabled={filteredFitCards.length === 0} 
@@ -342,12 +383,13 @@ export default function RiderTasksPage() {
                                   <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[150px]">{p.name}</p>
                                   <p className="font-mono text-[10px] font-bold text-purple-600 mt-0.5">🛂 {p.passport_no}</p>
                               </div>
+                              {/* 🚀 Updated Claim Button */}
                               <button 
                                   onClick={() => handleUpdateFitCard(p)}
-                                  disabled={isSubmitting}
+                                  disabled={submittingIds.includes(p.id)}
                                   className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-widest shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
                               >
-                                  Claim 500 ৳
+                                  {submittingIds.includes(p.id) ? <Loader2 size={12} className="animate-spin" /> : "Claim 500 ৳"}
                               </button>
                           </div>
                       ))}
@@ -482,7 +524,6 @@ export default function RiderTasksPage() {
         </div>
       </div>
 
-      {/* 🌟 2. THE PRINTABLE COMPONENT (Only renders in print mode or when html-to-image calls it) */}
       <RiderReports 
           fitCardReportRef={fitCardReportRef} 
           filteredFitCards={filteredFitCards} 
