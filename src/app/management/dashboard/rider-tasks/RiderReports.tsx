@@ -25,7 +25,7 @@ export default function RiderReports({
                ) : (
                    <div className="w-full max-w-[210mm] mx-auto bg-white">
                        
-                       {/* Header (Repeats nicely if printed) */}
+                       {/* Header */}
                        <div className="text-center mb-6 border-b-2 border-black pb-4 shrink-0">
                            <h1 className="text-3xl font-black uppercase tracking-wider">AL ISLAH INT.</h1>
                            <p className="text-sm font-bold text-gray-600 tracking-widest uppercase">RL - 1628</p>
@@ -39,9 +39,10 @@ export default function RiderReports({
                            <thead className="bg-gray-200" style={{ display: 'table-header-group' }}>
                                <tr>
                                    <th className="border border-gray-400 p-3 text-center w-[8%]">SL</th>
-                                   <th className="border border-gray-400 p-3 text-left w-[42%]">Candidate Name</th>
+                                   <th className="border border-gray-400 p-3 text-left w-[37%]">Candidate Name</th>
                                    <th className="border border-gray-400 p-3 text-center w-[20%]">Passport No</th>
-                                   <th className="border border-gray-400 p-3 text-center w-[20%]">Mofa No</th>
+                                   {/* 🚀 Updated: Changed Mofa No to Staff Name */}
+                                   <th className="border border-gray-400 p-3 text-center w-[25%]">Staff Name</th>
                                    <th className="border border-gray-400 p-3 text-center w-[10%]">Marked</th>
                                </tr>
                            </thead>
@@ -52,7 +53,8 @@ export default function RiderReports({
                                            <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-700">{index + 1}</td>
                                            <td className="border border-gray-400 py-3 px-2 font-black uppercase text-gray-900">{item.name}</td>
                                            <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-800">{item.passport_no}</td>
-                                           <td className="border border-gray-400 py-3 px-2 text-center"></td>
+                                           {/* 🚀 Render Staff Name instead of empty space */}
+                                           <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-800">{item.staff || "-"}</td>
                                            <td className="border border-gray-400 py-3 px-2 text-center"></td>
                                        </tr>
                                    );
@@ -60,7 +62,7 @@ export default function RiderReports({
                            </tbody>
                        </table>
 
-                       {/* Footer / Summary at the end of the table */}
+                       {/* Footer */}
                        <div className="mt-8 flex justify-between items-center text-xs font-bold text-gray-500 border-t border-gray-300 pt-4">
                            <p>Total Passports: {filteredFitCards.length}</p>
                            <p>Print Date: {new Date().toLocaleDateString('en-GB')}</p>
@@ -85,8 +87,10 @@ export default function RiderReports({
                             <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
                                 <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                                 <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
-                                <th className="border border-gray-400 p-4 font-black w-[200px] text-center">Passport No</th>
-                                <th className="border border-gray-400 p-4 font-black text-center w-[200px]">Marked</th>
+                                <th className="border border-gray-400 p-4 font-black w-[180px] text-center">Passport No</th>
+                                {/* 🚀 Added Staff Name Column for PNG */}
+                                <th className="border border-gray-400 p-4 font-black w-[180px] text-center">Staff Name</th>
+                                <th className="border border-gray-400 p-4 font-black text-center w-[150px]">Marked</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -95,13 +99,14 @@ export default function RiderReports({
                                     <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
                                     <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                                     <td className="border border-gray-300 p-4 text-center font-mono font-bold text-blue-700">{item.passport_no}</td>
-                                    {/* 🚀 Updated: 'নো আপডেট' changed to 'দ্রুত আপডেট করুণ' */}
+                                    {/* 🚀 Render Staff Name in PNG */}
+                                    <td className="border border-gray-300 p-4 text-center font-bold text-gray-700">{item.staff || "-"}</td>
                                     <td className="border border-gray-300 p-4 text-center font-black text-purple-700">দ্রুত আপডেট করুণ</td>
                                 </tr>
                             ))}
-                            {/* 🚀 Updated: Removed Total Value, added the requested note spanning all 4 columns */}
+                            {/* 🚀 Updated colSpan to 5 because we added Staff column */}
                             <tr className="bg-purple-50">
-                                <td colSpan={4} className="border border-gray-400 p-4 text-center font-black text-[17px] text-purple-900">
+                                <td colSpan={5} className="border border-gray-400 p-4 text-center font-black text-[17px] text-purple-900">
                                     ফিট কার্ড আপডেট করে ওয়েবসাইটে আপডেট করার জন্য অনুরধ করা হলো।
                                 </td>
                             </tr>
