@@ -9,6 +9,13 @@ export default function RiderReports({
     selectedCountry
 }: any) {
     
+    // 🚀 Chunking Data: প্রতি পেজে ঠিক ২০টি করে লিস্ট রাখার লজিক (For PDF)
+    const chunkSize = 20;
+    const passportChunks = [];
+    for (let i = 0; i < filteredFitCards.length; i += chunkSize) {
+        passportChunks.push(filteredFitCards.slice(i, i + chunkSize));
+    }
+
     return (
         <>
             {/* 🌟 ১. A4 PDF PRINTABLE AREA (For "Download PDF" button) */}
@@ -31,7 +38,6 @@ export default function RiderReports({
                        <table className="w-full border-collapse border border-gray-400 text-sm">
                            <thead className="bg-gray-200" style={{ display: 'table-header-group' }}>
                                <tr>
-                                   {/* 🚀 Updated: Adjusted Widths for a much wider Candidate Name column */}
                                    <th className="border border-gray-400 p-3 text-center w-[8%]">SL</th>
                                    <th className="border border-gray-400 p-3 text-left w-[42%]">Candidate Name</th>
                                    <th className="border border-gray-400 p-3 text-center w-[20%]">Passport No</th>
@@ -46,7 +52,6 @@ export default function RiderReports({
                                            <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-700">{index + 1}</td>
                                            <td className="border border-gray-400 py-3 px-2 font-black uppercase text-gray-900">{item.name}</td>
                                            <td className="border border-gray-400 py-3 px-2 text-center font-bold text-gray-800">{item.passport_no}</td>
-                                           {/* 🚀 Empty Cells for handwriting */}
                                            <td className="border border-gray-400 py-3 px-2 text-center"></td>
                                            <td className="border border-gray-400 py-3 px-2 text-center"></td>
                                        </tr>
@@ -81,7 +86,7 @@ export default function RiderReports({
                                 <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
                                 <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
                                 <th className="border border-gray-400 p-4 font-black w-[200px] text-center">Passport No</th>
-                                <th className="border border-gray-400 p-4 font-black text-center w-[150px]">Marked</th>
+                                <th className="border border-gray-400 p-4 font-black text-center w-[200px]">Marked</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -90,13 +95,14 @@ export default function RiderReports({
                                     <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
                                     <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
                                     <td className="border border-gray-300 p-4 text-center font-mono font-bold text-blue-700">{item.passport_no}</td>
-                                    <td className="border border-gray-300 p-4 text-center font-black text-purple-700">নো আপডেট</td>
+                                    {/* 🚀 Updated: 'নো আপডেট' changed to 'দ্রুত আপডেট করুণ' */}
+                                    <td className="border border-gray-300 p-4 text-center font-black text-purple-700">দ্রুত আপডেট করুণ</td>
                                 </tr>
                             ))}
+                            {/* 🚀 Updated: Removed Total Value, added the requested note spanning all 4 columns */}
                             <tr className="bg-purple-50">
-                                <td colSpan={3} className="border border-gray-400 p-4 text-right font-black uppercase text-purple-900">Total Pending Value</td>
-                                <td className="border border-gray-400 p-4 text-center font-black text-xl text-purple-900">
-                                    {pendingFitCardValue.toLocaleString()} ৳
+                                <td colSpan={4} className="border border-gray-400 p-4 text-center font-black text-[17px] text-purple-900">
+                                    ফিট কার্ড আপডেট করে ওয়েবসাইটে আপডেট করার জন্য অনুরধ করা হলো।
                                 </td>
                             </tr>
                         </tbody>
