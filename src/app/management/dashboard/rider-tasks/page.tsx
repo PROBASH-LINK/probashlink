@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { useCountry } from "@/context/CountryContext";
-import { Bike, Loader2, CheckCircle2, CreditCard, CheckSquare, Square, ClipboardCheck, Search, FileText, BellRing } from "lucide-react";
+import { Bike, Loader2, CheckCircle2, CreditCard, CheckSquare, Square, ClipboardCheck, Search, FileText, BellRing, Plus } from "lucide-react"; // 🚀 Added Plus icon
 
 import RiderReports from "./RiderReports"; 
 
@@ -22,18 +22,19 @@ export default function RiderTasksPage() {
   const [visitLocation, setVisitLocation] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // 🚀 Anti-Double Click State
   const [submittingIds, setSubmittingIds] = useState<number[]>([]);
-
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
   const [isSettling, setIsSettling] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"Pending" | "Settled">("Pending");
-
   const [searchTerm, setSearchTerm] = useState("");
   
   const fitCardReportRef = useRef<HTMLDivElement>(null);
   const [isSendingFitCardWA, setIsSendingFitCardWA] = useState(false);
+
+  // 🚀 Manual Fit Card States
+  const [manualFitCardPp, setManualFitCardPp] = useState("");
+  const [isAddingFitCard, setIsAddingFitCard] = useState(false);
 
   const fetchTasks = useCallback(async () => {
     setLoading(true);
@@ -82,11 +83,10 @@ export default function RiderTasksPage() {
 
   const handleSubmitVisit = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!visitLocation || isSubmitting) return; // Anti-Double Click
+      if (!visitLocation || isSubmitting) return; 
       
       setIsSubmitting(true);
       try {
-          // Check for duplicate visit today
           const todayDate = new Date().toISOString().split('T')[0];
           const { data: existingVisit } = await supabase
               .from('rider_tasks')
@@ -118,16 +118,13 @@ export default function RiderTasksPage() {
       finally { setIsSubmitting(false); }
   };
 
-  // 🚀 100% Secure Double-Count Prevention Logic for Fit Card
   const handleUpdateFitCard = async (passport: any) => {
-      if (submittingIds.includes(passport.id)) return; // Prevent multiple clicks
-      
+      if (submittingIds.includes(passport.id)) return; 
       setSubmittingIds(prev => [...prev, passport.id]);
       
       try {
           const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
 
-          // 🔒 Database Security: Check if this exact passport's fit card is already claimed
           const { data: existingTask } = await supabase
               .from('rider_tasks')
               .select('id')
@@ -135,18 +132,15 @@ export default function RiderTasksPage() {
               .maybeSingle();
 
           if (existingTask) {
-              // Already exists! Just remove from UI and return
               await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
               toast.error("This Fit Card reward has already been claimed!");
               fetchPendingFitCards(); 
               return;
           }
 
-          // 1. Update Passport
           const { error: ppError } = await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
           if (ppError) throw ppError;
 
-          // 2. Insert Reward
           const { error: taskError } = await supabase.from('rider_tasks').insert({
               staff_name: currentUser.name, 
               task_type: 'Fit Card Update', 
@@ -160,11 +154,56 @@ export default function RiderTasksPage() {
           toast.success("Fit Card Updated & 500৳ Claimed Successfully!");
           fetchTasks();
           fetchPendingFitCards(); 
-      } catch (err: any) { 
-          toast.error("Failed to update Fit Card."); 
-      } 
-      finally { 
-          setSubmittingIds(prev => prev.filter(id => id !== passport.id)); 
+      } catch (err: any) { toast.error("Failed to update Fit Card."); } 
+      finally { setSubmittingIds(prev => prev.filter(id => id !== passport.id)); }
+  };
+
+  // 🚀 NEW: Admin Manual Add Fit Card Logic
+  const handleAddManualFitCard = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!manualFitCardPp.trim()) return toast.error("পাসপোর্ট নাম্বার লিখুন!");
+
+      setIsAddingFitCard(true);
+      const ppNo = manualFitCardPp.trim().toUpperCase();
+
+      try {
+          const { data: ppData, error: ppError } = await supabase
+              .from('passport_list')
+              .select('id, name, fit_card_status, tasheer_status')
+              .eq('passport_no', ppNo)
+              .eq('country', selectedCountry)
+              .maybeSingle();
+
+          if (ppError) throw ppError;
+          if (!ppData) {
+              toast.error("এই পাসপোর্টটি ডাটাবেজে পাওয়া যায়নি!");
+              setIsAddingFitCard(false);
+              return;
+          }
+
+          let newTasheer = ppData.tasheer_status;
+          if (!newTasheer || !newTasheer.startsWith('DONE')) {
+              newTasheer = `DONE|${new Date().toISOString()}`;
+          }
+
+          const { error: updateError } = await supabase
+              .from('passport_list')
+              .update({
+                  tasheer_status: newTasheer,
+                  fit_card_status: 'NOT UPDATE' 
+              })
+              .eq('id', ppData.id);
+
+          if (updateError) throw updateError;
+
+          toast.success(`${ppData.name} কে Fit Card লিস্টে ম্যানুয়ালি অ্যাড করা হয়েছে!`);
+          setManualFitCardPp("");
+          fetchPendingFitCards();
+
+      } catch (error: any) {
+          toast.error("সার্ভার এরর!");
+      } finally {
+          setIsAddingFitCard(false);
       }
   };
 
@@ -311,7 +350,6 @@ export default function RiderTasksPage() {
 
   return (
     <>
-      {/* 🌟 1. ENTIRE APP WRAPPER (HIDDEN DURING PDF PRINT) */}
       <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative print:hidden">
         <Toaster position="top-center" />
 
@@ -343,57 +381,88 @@ export default function RiderTasksPage() {
 
         <div className="max-w-6xl mx-auto w-full px-4 space-y-8">
           
-          {activeTab === 'Pending' && filteredFitCards.length > 0 && (
+          {/* 🚀 Render the Pending Fit Cards logic only if there are cards OR user is Admin (for manual add form) */}
+          {activeTab === 'Pending' && (filteredFitCards.length > 0 || isAdmin) && (
               <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-purple-200">
-                  <h2 className="text-lg font-black text-gray-800 mb-2 flex items-center gap-2"><ClipboardCheck className="text-purple-600"/> Pending Fit Card Updates</h2>
-                  
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-gray-100">
-                      <div className="w-full md:w-auto">
-                          <p className="text-xs font-bold text-gray-500 mb-3">These passports have completed Tasheer. Please update their Fit Cards (500 ৳ reward).</p>
-                          
-                          <div className="flex flex-col sm:flex-row gap-2 w-full">
-                              <button 
-                                  onClick={handleSendFitCardReminder} 
-                                  disabled={isSendingFitCardWA}
-                                  className="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
-                              >
-                                  {isSendingFitCardWA ? <Loader2 size={14} className="animate-spin"/> : <BellRing size={14}/>} WA Reminder
-                              </button>
-                              
-                              <button 
-                                  onClick={handleDownloadPDF} 
-                                  disabled={filteredFitCards.length === 0} 
-                                  className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50"
-                              >
-                                  <FileText size={14}/> Download PDF
-                              </button>
-                          </div>
-                      </div>
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                      <h2 className="text-lg font-black text-gray-800 flex items-center gap-2"><ClipboardCheck className="text-purple-600"/> Pending Fit Card Updates</h2>
                       
-                      <div className="w-full md:w-auto bg-purple-50 border border-purple-200 px-5 py-3 rounded-xl text-center md:text-right shrink-0">
-                          <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-0.5">Total Pending Value</p>
-                          <p className="text-xl font-black text-purple-800 leading-none">{pendingFitCardValue.toLocaleString()} ৳ <span className="text-[11px] font-bold text-purple-500">({filteredFitCards.length} x 500)</span></p>
-                      </div>
+                      {/* 🚀 NEW: Admin Manual Add Form */}
+                      {isAdmin && (
+                          <form onSubmit={handleAddManualFitCard} className="flex gap-2 w-full md:w-auto bg-purple-50 p-2 rounded-xl border border-purple-100">
+                              <input
+                                  required
+                                  type="text"
+                                  placeholder="Add Manual PP..."
+                                  value={manualFitCardPp}
+                                  onChange={(e) => setManualFitCardPp(e.target.value)}
+                                  className="w-full md:w-48 px-3 py-2 text-xs font-bold border border-purple-200 rounded-lg outline-none focus:ring-2 focus:ring-purple-500 uppercase placeholder:normal-case"
+                              />
+                              <button
+                                  disabled={isAddingFitCard}
+                                  type="submit"
+                                  className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-md transition disabled:opacity-50 shrink-0 flex items-center gap-1.5"
+                              >
+                                  {isAddingFitCard ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Add PP
+                              </button>
+                          </form>
+                      )}
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {filteredFitCards.map(p => (
-                          <div key={p.id} className="bg-purple-50/50 border border-purple-100 p-4 rounded-xl flex justify-between items-center transition hover:shadow-md hover:border-purple-300 group">
-                              <div>
-                                  <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[150px]">{p.name}</p>
-                                  <p className="font-mono text-[10px] font-bold text-purple-600 mt-0.5">🛂 {p.passport_no}</p>
+                  {filteredFitCards.length > 0 ? (
+                      <>
+                          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-gray-100">
+                              <div className="w-full md:w-auto">
+                                  <p className="text-xs font-bold text-gray-500 mb-3">These passports have completed Tasheer. Please update their Fit Cards (500 ৳ reward).</p>
+                                  
+                                  <div className="flex flex-col sm:flex-row gap-2 w-full">
+                                      <button 
+                                          onClick={handleSendFitCardReminder} 
+                                          disabled={isSendingFitCardWA}
+                                          className="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                                      >
+                                          {isSendingFitCardWA ? <Loader2 size={14} className="animate-spin"/> : <BellRing size={14}/>} WA Reminder
+                                      </button>
+                                      
+                                      <button 
+                                          onClick={handleDownloadPDF} 
+                                          disabled={filteredFitCards.length === 0} 
+                                          className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                      >
+                                          <FileText size={14}/> Download PDF
+                                      </button>
+                                  </div>
                               </div>
-                              {/* 🚀 Updated Claim Button */}
-                              <button 
-                                  onClick={() => handleUpdateFitCard(p)}
-                                  disabled={submittingIds.includes(p.id)}
-                                  className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-widest shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
-                              >
-                                  {submittingIds.includes(p.id) ? <Loader2 size={12} className="animate-spin" /> : "Claim 500 ৳"}
-                              </button>
+                              
+                              <div className="w-full md:w-auto bg-purple-50 border border-purple-200 px-5 py-3 rounded-xl text-center md:text-right shrink-0">
+                                  <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-0.5">Total Pending Value</p>
+                                  <p className="text-xl font-black text-purple-800 leading-none">{pendingFitCardValue.toLocaleString()} ৳ <span className="text-[11px] font-bold text-purple-500">({filteredFitCards.length} x 500)</span></p>
+                              </div>
                           </div>
-                      ))}
-                  </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                              {filteredFitCards.map(p => (
+                                  <div key={p.id} className="bg-purple-50/50 border border-purple-100 p-4 rounded-xl flex justify-between items-center transition hover:shadow-md hover:border-purple-300 group">
+                                      <div>
+                                          <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[150px]">{p.name}</p>
+                                          <p className="font-mono text-[10px] font-bold text-purple-600 mt-0.5">🛂 {p.passport_no}</p>
+                                      </div>
+                                      <button 
+                                          onClick={() => handleUpdateFitCard(p)}
+                                          disabled={submittingIds.includes(p.id)}
+                                          className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-widest shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                                      >
+                                          {submittingIds.includes(p.id) ? <Loader2 size={12} className="animate-spin" /> : "Claim 500 ৳"}
+                                      </button>
+                                  </div>
+                              ))}
+                          </div>
+                      </>
+                  ) : (
+                      <div className="text-center py-10 bg-purple-50 rounded-xl border border-purple-100 mt-4">
+                          <p className="text-purple-600 font-bold uppercase tracking-widest text-sm">No Pending Fit Cards.</p>
+                      </div>
+                  )}
               </div>
           )}
 
@@ -530,6 +599,6 @@ export default function RiderTasksPage() {
           pendingFitCardValue={pendingFitCardValue} 
           selectedCountry={selectedCountry} 
       />
-    </>
+    </div>
   );
 }
