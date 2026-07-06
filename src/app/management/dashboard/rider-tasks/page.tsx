@@ -23,7 +23,6 @@ export default function RiderTasksPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [submittingIds, setSubmittingIds] = useState<number[]>([]);
-  
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
   const [isSettling, setIsSettling] = useState(false);
 
@@ -58,15 +57,18 @@ export default function RiderTasksPage() {
     setLoading(false);
   }, [selectedCountry]);
 
-  // 🚀 Fetch Pending Fit Cards (যেগুলোর ফিট কার্ড আপডেট করা হয়নি)
+  // 🚀 Updated: Strict filtering to absolutely ensure NO 'UPDATED' passports show up
   const fetchPendingFitCards = useCallback(async () => {
       const { data } = await supabase.from('passport_list')
           .select('id, name, passport_no, tasheer_status, fit_card_status')
-          .eq('country', selectedCountry)
-          .neq('fit_card_status', 'UPDATED');
+          .eq('country', selectedCountry);
 
       if (data) {
-          const filtered = data.filter(p => p.tasheer_status && p.tasheer_status.startsWith('DONE'));
+          const filtered = data.filter(p => 
+              p.tasheer_status && 
+              p.tasheer_status.startsWith('DONE') && 
+              p.fit_card_status !== 'UPDATED' // 🔒 Hard JavaScript lock
+          );
           setPendingFitCards(filtered);
       }
   }, [selectedCountry]);
@@ -119,29 +121,25 @@ export default function RiderTasksPage() {
       finally { setIsSubmitting(false); }
   };
 
-  // 🚀 100% SECURE Claim Fit Card Logic
   const handleUpdateFitCard = async (passport: any) => {
       if (submittingIds.includes(passport.id)) return; 
       setSubmittingIds(prev => [...prev, passport.id]);
       
       try {
-          // 🔒 Check 1: Has this passport's fit card already been claimed? (Check by Passport No)
+          const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
+
           const { data: existingTask } = await supabase
               .from('rider_tasks')
               .select('id')
-              .eq('task_type', 'Fit Card Update')
-              .ilike('description', `%${passport.passport_no}%`)
+              .eq('description', noteText)
               .maybeSingle();
 
           if (existingTask) {
-              // It's already claimed, so just hide it from the pending list
               await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
-              toast.error("এই পাসপোর্টের বিল আগেই তোলা হয়েছে!");
+              toast.error("This Fit Card reward has already been claimed!");
               fetchPendingFitCards(); 
               return;
           }
-
-          const noteText = `Fit Card Updated for ${passport.name} (PP: ${passport.passport_no})`;
 
           const { error: ppError } = await supabase.from('passport_list').update({ fit_card_status: 'UPDATED' }).eq('id', passport.id);
           if (ppError) throw ppError;
@@ -172,7 +170,7 @@ export default function RiderTasksPage() {
       const ppNo = manualFitCardPp.trim().toUpperCase();
 
       try {
-          // 🔒 Protection: Check if this passport was already claimed in Rider Tasks
+          // 🔒 Protection 1: Check if this passport was already claimed in Rider Tasks
           const { data: existingTask } = await supabase
               .from('rider_tasks')
               .select('id')
@@ -196,6 +194,13 @@ export default function RiderTasksPage() {
           if (ppError) throw ppError;
           if (!ppData) {
               toast.error("এই পাসপোর্টটি ডাটাবেজে পাওয়া যায়নি!");
+              setIsAddingFitCard(false);
+              return;
+          }
+
+          // 🔒 Protection 2: Check if already UPDATED in Workflow
+          if (ppData.fit_card_status === 'UPDATED') {
+              toast.error("এই পাসপোর্টের ফিট কার্ড Workflow পেজে আগেই আপডেট করা হয়েছে!");
               setIsAddingFitCard(false);
               return;
           }
@@ -369,6 +374,7 @@ export default function RiderTasksPage() {
 
   return (
     <>
+      {/* 🌟 1. ENTIRE APP WRAPPER (HIDDEN DURING PDF PRINT) */}
       <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans relative print:hidden">
         <Toaster position="top-center" />
 

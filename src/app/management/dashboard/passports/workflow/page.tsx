@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/page.tsx
 "use client";
 
 import dynamic from "next/dynamic";
@@ -308,6 +307,21 @@ export default function PassportWorkflowPage() {
                                 hasPermission = currentUser?.role === 'Admin' || currentUser?.username === 'Mjalam' || currentUser?.name === 'Mjalam';
                             } else {
                                 hasPermission = canEdit || col.key === 'bmet_training_status';
+                            }
+
+                            // 🚀 NEW: LOCK PROTECTION LOGIC 🚀
+                            // Check if the current value is a final/completed status
+                            const currentVal = (item[col.key] || "").toUpperCase();
+                            const isLocked = currentVal !== "" && 
+                                             currentVal !== "PENDING" && 
+                                             currentVal !== "NOT UPDATE" && 
+                                             currentVal !== "BOOKING" && 
+                                             currentVal !== "IN-PROGRESS" && 
+                                             currentVal !== "UNDER REVIEW";
+
+                            // If locked, override the permission to block clicking
+                            if (isLocked) {
+                                hasPermission = false; 
                             }
 
                             return (
