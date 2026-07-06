@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle, Download, Wallet, X } from "lucide-react";
+import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, Download, Wallet, X } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast"; 
 import { supabase } from "@/lib/supabase"; 
 import { useWorkflowPageLogic } from "./useWorkflowPageLogic";
@@ -70,7 +70,7 @@ export default function PassportWorkflowPage() {
       costModalConfig, jobCost, otherCost, savingCost
   } = states;
   const { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost } = setters;
-  const { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting, handleUpdateIqama } = handlers;
+  const { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting } = handlers;
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans text-black tracking-wide">
@@ -226,49 +226,6 @@ export default function PassportWorkflowPage() {
                                             {renderStayInDays(item)}
                                         </div>
                                     )}
-
-                                    {item.ksa_status_note && (
-                                        <div className="mt-2 pt-2 border-t border-gray-100">
-                                            {!item.iqama_no ? (
-                                                <div className="flex items-center gap-2">
-                                                    <input 
-                                                        type="text" 
-                                                        id={`iqama-${item.id}`}
-                                                        placeholder="Enter Iqama No..." 
-                                                        className="w-full max-w-[150px] border border-gray-300 bg-white text-gray-800 text-[10px] font-bold px-2 py-1 rounded outline-none focus:border-blue-500 shadow-sm"
-                                                    />
-                                                    <button 
-                                                        onClick={() => {
-                                                            const val = (document.getElementById(`iqama-${item.id}`) as HTMLInputElement)?.value;
-                                                            if(val) handleUpdateIqama(item.id, val, item.ksa_status_note, item.name, item.passport_no);
-                                                            else toast.error("Please enter Iqama Number!");
-                                                        }}
-                                                        className="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-[10px] font-black transition shadow-sm"
-                                                    >
-                                                        Save Iqama
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">💳 Iqama No:</span>
-                                                    <span className="text-[11px] font-black text-emerald-700 tracking-wider">
-                                                        {item.iqama_no}
-                                                    </span>
-                                                    <button 
-                                                        onClick={() => {
-                                                            const newVal = prompt("Edit Iqama Number:", item.iqama_no);
-                                                            if(newVal && newVal !== item.iqama_no) {
-                                                                handleUpdateIqama(item.id, newVal, item.ksa_status_note, item.name, item.passport_no);
-                                                            }
-                                                        }}
-                                                        className="text-[9px] text-blue-500 hover:text-blue-700 underline ml-2"
-                                                    >
-                                                        Edit
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
                                 </div>
                                 <div className="text-right border-l border-gray-200 pl-3 flex flex-col justify-center items-end">
                                     {item.visa_issued_date && item.visa_status === 'DONE' && item.status !== 'Delivered' && (
@@ -302,15 +259,14 @@ export default function PassportWorkflowPage() {
                                 else if (showWarning) styles = { bg: "bg-orange-500", border: "border-orange-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
                             }
 
+                            // 🚀 UPDATED: Only Admin gets fit card edit permission here. (Mjalam handles it in Rider Tasks)
                             let hasPermission = false;
                             if (col.key === 'fit_card_status') {
-                                hasPermission = currentUser?.role === 'Admin' || currentUser?.username === 'Mjalam' || currentUser?.name === 'Mjalam';
+                                hasPermission = currentUser?.role === 'Admin';
                             } else {
                                 hasPermission = canEdit || col.key === 'bmet_training_status';
                             }
 
-                            // 🚀 NEW: LOCK PROTECTION LOGIC 🚀
-                            // Check if the current value is a final/completed status
                             const currentVal = (item[col.key] || "").toUpperCase();
                             const isLocked = currentVal !== "" && 
                                              currentVal !== "PENDING" && 
@@ -319,7 +275,6 @@ export default function PassportWorkflowPage() {
                                              currentVal !== "IN-PROGRESS" && 
                                              currentVal !== "UNDER REVIEW";
 
-                            // If locked, override the permission to block clicking
                             if (isLocked) {
                                 hasPermission = false; 
                             }

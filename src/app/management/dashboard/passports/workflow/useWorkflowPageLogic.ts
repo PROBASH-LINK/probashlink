@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/useWorkflowPageLogic.ts
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -50,11 +49,10 @@ export function useWorkflowPageLogic() {
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(user);
     
-    const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
-    
     if (user.role === "Admin" || user.role === "HR" || user.username === "Mehedi" || user.name === "Mehedi") setCanEdit(true);
     
-    if (user.role === "Admin" || user.role === "HR" || isMjalam) {
+    // 🚀 UPDATED: Only Admin and HR can see the staff list dropdown
+    if (user.role === "Admin" || user.role === "HR") {
         supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
     }
   },[]);
@@ -62,7 +60,6 @@ export function useWorkflowPageLogic() {
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
     const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    const isMjalam = user?.name?.toLowerCase() === 'mjalam' || user?.username?.toLowerCase() === 'mjalam';
 
     const fetchLimit = (issuedFilter === "ALL_PASSPORT" && assignedFilter === "ALL" && ksaStatusFilter === "ALL_STATUS" && !deferredSearchTerm) ? ITEMS_PER_PAGE : 500;
     const from = page * fetchLimit;
@@ -73,7 +70,8 @@ export function useWorkflowPageLogic() {
       .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date, iqama_no', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
-    if (user.role !== "Admin" && user.role !== "HR" && !isMjalam) query = query.eq('staff', user.name);
+    // 🚀 UPDATED: Mjalam will now fall under this regular staff logic and see only his own data
+    if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
     else if (selectedStaff) query = query.eq('staff', selectedStaff);
 
     const { data, count, error } = await query.order('id', { ascending: false }).range(from, to);
@@ -151,29 +149,6 @@ export function useWorkflowPageLogic() {
       } else {
           if (val === 'Kafela Done' || val === 'Settlement') toast.success(`${val} সিলেক্ট করায় লিস্ট থেকে হাইড হয়ে গেছে!`);
           else toast.success("Status & Date Updated Successfully!");
-      }
-  };
-
-  const handleUpdateIqama = async (id: number, iqamaNumber: string, ksaStatusNote: string, name: string, passportNo: string) => {
-      setPassports(prev => prev.map(p => p.id === id ? { ...p, iqama_no: iqamaNumber } : p));
-      const { error } = await supabase.from('passport_list').update({ iqama_no: iqamaNumber }).eq('id', id);
-      
-      if (error) {
-          toast.error("Failed to save Iqama!");
-          fetchWorkflows(); 
-      } else {
-          toast.success("Iqama Number Saved!");
-          if (ksaStatusNote) {
-              const mngPhone = MANAGER_PHONES[ksaStatusNote];
-              if (mngPhone) {
-                  const msg = `✅ *ইকামা নাম্বার আপডেট!*\n\n👤 যাত্রীর নাম: *${name}*\n🛂 পাসপোর্ট নং: *${passportNo}*\n💳 ইকামা নাম্বার: *${iqamaNumber}*\n\n📌 এই যাত্রীর ইকামা নাম্বার বের হয়েছে। দ্রুত কাজে ও কাফেলার ব্যবস্থা করুন।`;
-                  const formData = new URLSearchParams();
-                  formData.append('token', 'j4wmrhbthtv5m0w5');
-                  formData.append('to', mngPhone);
-                  formData.append('body', msg);
-                  fetch('https://api.ultramsg.com/instance165313/messages/chat', { method: 'POST', body: formData }).catch(() => {});
-              }
-          }
       }
   };
 
@@ -299,6 +274,6 @@ export function useWorkflowPageLogic() {
   return {
     states: { currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter, assignedFilter, ksaStatusFilter, page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost },
     setters: { setSearchTerm, setSelectedStaff, setIssuedFilter, setAssignedFilter, setKsaStatusFilter, setPage, setModalConfig, setCostModalConfig, setJobCost, setOtherCost },
-    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting, handleUpdateIqama }
+    handlers: { handleDelivered, handleUpdateOptimistic, handleQuickStatusUpdate, handleDownloadPNG, handleOpenCostModal, handleSaveCosting }
   };
 }
