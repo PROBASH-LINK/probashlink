@@ -61,7 +61,6 @@ export default function RiderTasksPage() {
   }, [selectedCountry]);
 
   const fetchPendingFitCards = useCallback(async () => {
-      // 🚀 Added 'staff' to the select query
       const { data } = await supabase.from('passport_list')
           .select('id, name, passport_no, staff, tasheer_status, fit_card_status')
           .eq('country', selectedCountry);
@@ -181,12 +180,6 @@ export default function RiderTasksPage() {
           if (ppError) throw ppError;
           if (!ppData) {
               toast.error("এই পাসপোর্টটি ডাটাবেজে পাওয়া যায়নি!");
-              setIsAddingFitCard(false);
-              return;
-          }
-
-          if (ppData.fit_card_status === 'UPDATED') {
-              toast.error("এই পাসপোর্টের ফিট কার্ড Workflow পেজে আগেই আপডেট করা হয়েছে!");
               setIsAddingFitCard(false);
               return;
           }
@@ -453,7 +446,6 @@ export default function RiderTasksPage() {
                                   <div key={p.id} className="bg-purple-50/50 border border-purple-100 p-4 rounded-xl flex justify-between items-center transition hover:shadow-md hover:border-purple-300 group">
                                       <div>
                                           <p className="font-black text-gray-800 uppercase text-sm truncate max-w-[150px]">{p.name}</p>
-                                          {/* 🚀 Updated: Staff Name added here next to passport no */}
                                           <p className="font-mono text-[10px] font-bold text-purple-600 mt-0.5">🛂 {p.passport_no} <span className="text-gray-500 ml-1">| 👤 {p.staff || 'N/A'}</span></p>
                                       </div>
                                       <button 
