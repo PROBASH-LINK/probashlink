@@ -276,8 +276,15 @@ export function useVisaApplyLogic(selectedCountry: string) {
         finally { setIsDownloading(false); }
     };
 
+    // 🚀 NEW: Filter-based Target Phone & Strict, Emotional Message Logic for Iqama
     const handleSendIqamaReminder = async () => {
         if (!reportRef.current) return;
+        
+        // Ensure an office is selected before sending
+        if (filterOffice === 'ALL') {
+            return toast.error("মেসেজ পাঠানোর জন্য দয়া করে নির্দিষ্ট Office সিলেক্ট করুন (AL ISLAH INT অথবা REZA VAI)!", { duration: 5000 });
+        }
+
         setIsSendingWA(true);
         const toastId = toast.loading("Uploading and Sending WhatsApp Reminder...");
 
@@ -296,9 +303,13 @@ export function useVisaApplyLogic(selectedCountry: string) {
             const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
             const imageUrl = publicUrlData.publicUrl;
 
-            const caption = `🔔 *Pending Iqama Reminder*\n\n🙏 দয়া করে উপরের লিস্টের ইকামা গুলো দেওয়ার জন্য বিশেষ ভাবে অনুরোধ করা হচ্ছে।\n\n⚡ ইকামা গুলো দ্রুত দেওয়ার ব্যবস্থা করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
+            // 🚀 Determine Phone based on Office Filter
+            const targetPhone = filterOffice === 'REZA VAI' ? "01630299458" : "01979492515";
+
+            // 🚀 Strict and Emotional Warning Message
+            const caption = `🚨 *জরুরী নোটিশ: ইকামা পেন্ডিং!* 🚨\n\nউপরের লিস্টের ইকামাগুলো এখনো কেন দেওয়া হচ্ছে না?\n\nযাত্রীদের কাছ থেকে আমাদের ওপর প্রচণ্ড চাপ আসছে। প্রতিদিন অফিসে লোকজন এসে বসে থাকছে এবং চরম ঝামেলা ও চাপ সৃষ্টি করছে! পরিস্থিতি সামলানো আমাদের জন্য এখন সত্যি খুবই কষ্টকর হয়ে দাঁড়িয়েছে।\n\nআপনাদের কাছে বিশেষ অনুরোধ, দয়া করে বিষয়টির গুরুত্ব ও আমাদের বর্তমান পরিস্থিতি মূল্যায়ন করুন এবং দ্রুততম সময়ের মধ্যে এই ইকামাগুলো দেওয়ার ব্যবস্থা করুন।\n\n🏢 AL ISLAH INT. (RL-1628)`;
             
-            await sendUltraMsgImage("01979492515", imageUrl, caption);
+            await sendUltraMsgImage(targetPhone, imageUrl, caption);
 
             toast.success("WhatsApp Reminder Sent Successfully!", { id: toastId });
         } catch (error) {
@@ -410,7 +421,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
-    // 🚀 UPDATED: Staff Reminder Logic to use individual staff reports and concise message
     const handleSendApplyStaffReminder = async (filteredData: any[]) => {
         if (!reportRef.current || filteredData.length === 0) return;
 
@@ -442,12 +452,10 @@ export function useVisaApplyLogic(selectedCountry: string) {
                 for (const staff of staffData) {
                     if (staff.phone && staffGroups[staff.name]) {
                         
-                        // 🚀 Find the specific hidden report div for this staff
                         const safeStaffNameId = staff.name.replace(/[^a-zA-Z0-9]/g, '_');
                         const staffElement = document.getElementById(`staff-report-${safeStaffNameId}`);
 
                         if (staffElement) {
-                            // Capture only their specific passports
                             const dataUrl = await htmlToImage.toPng(staffElement, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
                             const response = await fetch(dataUrl);
                             const blob = await response.blob();
@@ -460,7 +468,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
                             const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
                             const imageUrl = publicUrlData.publicUrl;
 
-                            // 🚀 Short and concise message
                             const caption = `🔔 *Visa Stamping Alert*\n\nপ্রিয় *${staff.name}*,\nআপনার এই পাসপোর্টগুলো ভিসা স্ট্যাম্পিংয়ের জন্য রেডি আছে। আগামী মঙ্গলবার ভিসা দেওয়া হবে ইনশাআল্লাহ।\n\n⚠️ কোনো ভিসা হোল্ড করতে হলে জানাবেন। স্ট্যাম্পিং এর পরে পেমেন্ট তুলতে না পারলে সম্পূর্ণ দায়ভার আপনার। দয়া করে প্যাসেঞ্জারদের সাথে কনফার্ম করুন।\n\n🏢 AL ISLAH INT. (RL-1628)`;
 
                             const formData = new URLSearchParams();

@@ -86,11 +86,12 @@ export default function DeliveryReadyPage() {
                   <label class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Assign Person (Airport Receive)</label>
                   <select id="assign-select" class="w-full border-2 border-gray-300 bg-white p-3 rounded-xl outline-none focus:border-emerald-500 font-bold text-indigo-700 mt-2 shadow-sm cursor-pointer transition">
                       <option value="">-- None (No Assign) --</option>
-                      {/* 🚀 UPDATED: Changed SUBHAN to RONI */}
+                      {/* 🚀 UPDATED: Changed SUBHAN to RASHAD */}
                       <option value="RONI" ${item.ksa_status_note === 'RONI' ? 'selected' : ''}>RONI</option>
                       <option value="SANY" ${item.ksa_status_note === 'SANY' ? 'selected' : ''}>SANY</option>
                       <option value="SAWON" ${item.ksa_status_note === 'SAWON' ? 'selected' : ''}>SAWON</option>
                       <option value="MEHEDI" ${item.ksa_status_note === 'MEHEDI' ? 'selected' : ''}>MEHEDI</option>
+                      <option value="RASHAD" ${item.ksa_status_note === 'RASHAD' ? 'selected' : ''}>RASHAD</option>
                   </select>
               </div>
           `,

@@ -3,12 +3,13 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 
-// 🚀 UPDATED: Changed SUBHAN to RONI and updated the phone number
+// 🚀 UPDATED: Added RASHAD to the list
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "RONI": { name: "RONI", phone: "+966576416118", label: "Others Work: RONI" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
     "SHAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
-    "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
+    "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" },
+    "RASHAD": { name: "RASHAD", phone: "+966597350832", label: "Food Delivery & Other Work: RASHAD" }
 };
 
 const toBnNum = (num: number | string) => {
@@ -224,7 +225,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         const staffPhone = await getStaffPhone(passport.staff);
         
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্য সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
         }
         
         await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate, status: 'Visa Issued' }).eq('id', passport.id);
