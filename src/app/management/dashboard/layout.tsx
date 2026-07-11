@@ -26,6 +26,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         return;
     }
 
+    // 🚀 FIXED: Bypass Database check for Secret AI Admin
+    if (storedUser.username === "AI_Admin") {
+        setCurrentUser(storedUser);
+        return;
+    }
+
     const { data: dbUser, error } = await supabase
       .from('staff_list')
       .select('*')
@@ -127,7 +133,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
             
-            {(currentUser.role !== "Admin" && currentUser.username !== "Shahin") && (
+            {(currentUser.role !== "Admin" && currentUser.username !== "Shahin" && currentUser.username !== "AI_Admin") && (
                 <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/commissions') ? 'bg-purple-50 text-purple-700 shadow-sm border border-purple-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">💰</span> My Commissions</span>
@@ -141,7 +147,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
 
-            {(isMjalam && currentUser?.role !== "Admin" && currentUser?.username !== "Shahin") && (
+            {(isMjalam && currentUser?.role !== "Admin" && currentUser?.username !== "Shahin" && currentUser?.username !== "AI_Admin") && (
                 <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/rider-tasks') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">🛵</span> Rider Settlement</span>
@@ -149,7 +155,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
             )}
 
-            {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
+            {(currentUser.role === "Admin" || currentUser.username === "Shahin" || currentUser.username === "AI_Admin") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
                 <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/expenses') || isActiveGroup('/management/dashboard/commissions') || isActiveGroup('/management/dashboard/rider-tasks')}>
@@ -163,20 +169,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 Money Receipts
                             </div>
                         </Link>
-
-                        {/* 🚀 Restored: Profit & Expenses */}
                         <Link href="/management/dashboard/expenses" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/expenses') ? 'border-emerald-500 text-emerald-700 bg-emerald-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-emerald-600 hover:border-emerald-300'}`}>
                                 Profit & Expenses
                             </div>
                         </Link>
-
                         <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActiveGroup('/management/dashboard/rider-tasks') ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'}`}>
                                 Rider Settlement
                             </div>
                         </Link>
-
                         <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActiveGroup('/management/dashboard/commissions') ? 'border-purple-500 text-purple-700 bg-purple-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-300'}`}>
                                 Staff Commissions
@@ -187,7 +189,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </>
             )}
 
-            {(currentUser.role === "Admin" || currentUser.role === "HR") && (
+            {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "AI_Admin") && (
                 <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa & Work Center</span>
@@ -208,7 +210,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </details>
             )}
 
-            {currentUser.role === "Admin" && (
+            {(currentUser.role === "Admin" || currentUser.username === "AI_Admin") && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
                 
