@@ -34,7 +34,8 @@ export default function MyLeadsPage() {
   const [followupDate, setFollowupDate] = useState("");
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
-  const limit = currentUser?.role === "Admin" ? 500 : 20;
+  // 🟢 Update: Limit increased to 50 so all 24h leads stay on Page 1
+  const limit = currentUser?.role === "Admin" ? 500 : 50;
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -57,12 +58,12 @@ export default function MyLeadsPage() {
     }
   }, [router]);
 
-  // Fetch Leads alongside their Latest Call Logs
+  // Fetch Leads alongside their Latest Call Logs & Calculate Response Time
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     
-    const fetchLimit = sessionUser.role === "Admin" ? 500 : 20;
+    const fetchLimit = sessionUser.role === "Admin" ? 500 : 50;
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
@@ -91,7 +92,19 @@ export default function MyLeadsPage() {
 
         const enrichedData = data.map((lead: any) => {
             const latestLog = callLogs?.find((log: any) => log.lead_id === lead.id);
-            return { ...lead, latestLog: latestLog || null };
+            
+            // 🟢 Calculate Response Time in Minutes
+            let responseTimeMins = null;
+            if (latestLog) {
+                const leadTime = new Date(lead.created_at).getTime();
+                const callTime = new Date(latestLog.created_at).getTime();
+                responseTimeMins = Math.max(0, Math.floor((callTime - leadTime) / 60000));
+            }
+            
+            // 🟢 Check if lead is within last 24 hours
+            const isLast24h = (Date.now() - new Date(lead.created_at).getTime()) < (24 * 60 * 60 * 1000);
+
+            return { ...lead, latestLog: latestLog || null, responseTimeMins, isLast24h };
         });
 
         setLeads(enrichedData);
@@ -164,6 +177,22 @@ export default function MyLeadsPage() {
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   };
 
+  // 🟢 Format Response Time Helper
+  const formatResponseTime = (mins: number) => {
+    if (mins < 1) return "Instant (<1m)";
+    if (mins < 60) return `${mins} Min`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${h}h ${m}m`;
+  };
+
+  // 🟢 Get Color for Response Time
+  const getResponseColor = (mins: number) => {
+      if (mins <= 3) return "text-emerald-600 bg-emerald-50 px-1 rounded font-black";
+      if (mins <= 5) return "text-blue-600 bg-blue-50 px-1 rounded font-bold";
+      return "text-red-500 bg-red-50 px-1 rounded font-bold";
+  };
+
   const maskPhone = (phone: string) => {
       if (!phone || phone.length < 11) return phone;
       return phone.slice(0, 4) + "***" + phone.slice(-4);
@@ -203,7 +232,6 @@ export default function MyLeadsPage() {
       e.preventDefault();
       setIsSavingFeedback(true);
       try {
-          // 1. Save Call Log
           await supabase.from('lead_call_logs').insert({
               lead_id: activeCallLead.id,
               staff_username: currentUser.username,
@@ -214,7 +242,6 @@ export default function MyLeadsPage() {
               country: selectedCountry
           });
 
-          // 2. Update Lead Data
           let leadUpdate: any = {};
           if (followupDate) leadUpdate.next_followup_date = followupDate;
           
@@ -228,7 +255,6 @@ export default function MyLeadsPage() {
           setIsCallModalOpen(false);
           fetchLeads(); 
 
-          // Clear Magic Link from URL
           const url = new URL(window.location.href);
           if (url.searchParams.has('action')) {
               url.searchParams.delete('action');
@@ -279,7 +305,6 @@ export default function MyLeadsPage() {
                 
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
 
-                // 🟢 Update: Removed the 5-min warning line
                 const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n📍 শহর / জেলা: ${lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
@@ -366,7 +391,6 @@ export default function MyLeadsPage() {
                   </div>
 
                   <form onSubmit={handleSaveFeedback} className="p-6">
-                      {/* Timer Display */}
                       <div className="flex justify-center mb-6">
                           <div className={`flex flex-col items-center justify-center w-32 h-32 rounded-full border-4 transition-all duration-300 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
                               <Timer size={24} className="mb-1" />
@@ -501,7 +525,10 @@ export default function MyLeadsPage() {
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                         </div>
-                                        <span className="text-xs text-gray-400 font-semibold">{new Date(item.created_at).toLocaleDateString()} • {item.city || "No City"}</span>
+                                        <span className="text-xs text-gray-400 font-semibold">
+                                            {new Date(item.created_at).toLocaleDateString()} • {item.city || "No City"}
+                                            {item.isLast24h && <span className="bg-red-100 text-red-600 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ml-2 animate-pulse">24H</span>}
+                                        </span>
                                     </div>
                                 </td>
 
@@ -510,6 +537,9 @@ export default function MyLeadsPage() {
                                         <div className="flex flex-col gap-1 text-xs">
                                             <span className="font-bold text-slate-700">Response: {item.latestLog.call_status}</span>
                                             <span className="text-slate-500 font-medium">⏱️ Duration: {formatDurationStr(item.latestLog.duration_seconds)}</span>
+                                            <span className="text-slate-500 font-medium">
+                                                ⚡ Speed to Lead: <span className={getResponseColor(item.responseTimeMins)}>{formatResponseTime(item.responseTimeMins)}</span>
+                                            </span>
                                             
                                             {item.next_followup_date && (
                                                 <span className="text-orange-600 font-bold">
@@ -591,7 +621,10 @@ export default function MyLeadsPage() {
                                 {item.name}
                             </h3>
                             <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
-                            <p className="text-gray-400 text-[10px] font-medium mt-1">📅 {new Date(item.created_at).toLocaleDateString()}</p>
+                            <p className="text-gray-400 text-[10px] font-medium mt-1">
+                                📅 {new Date(item.created_at).toLocaleDateString()}
+                                {item.isLast24h && <span className="bg-red-100 text-red-600 px-1.5 py-0.5 rounded text-[8px] font-black uppercase ml-2 animate-pulse">24H</span>}
+                            </p>
                         </div>
                         
                         <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
@@ -605,17 +638,21 @@ export default function MyLeadsPage() {
                                 <p className="text-[10px] text-blue-400 font-black uppercase tracking-widest mb-2.5 flex items-center gap-1.5 border-b border-blue-100 pb-1">
                                     <PhoneCall size={12}/> Last Call Details
                                 </p>
-                                <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-xs font-medium">
+                                <div className="grid grid-cols-3 gap-y-3 gap-x-2 text-xs font-medium">
                                     <p>
                                         <span className="text-slate-400 block text-[9px] uppercase font-bold mb-0.5">Response</span> 
-                                        <span className="font-bold text-slate-800">{item.latestLog.call_status}</span>
+                                        <span className="font-bold text-slate-800 truncate block pr-2">{item.latestLog.call_status}</span>
                                     </p>
-                                    <p>
+                                    <p className="text-center border-x border-blue-100">
                                         <span className="text-slate-400 block text-[9px] uppercase font-bold mb-0.5">Duration</span> 
                                         <span className="font-bold text-slate-800">{formatDurationStr(item.latestLog.duration_seconds)}</span>
                                     </p>
+                                    <p className="text-right">
+                                        <span className="text-slate-400 block text-[9px] uppercase font-bold mb-0.5">Speed</span> 
+                                        <span className={getResponseColor(item.responseTimeMins)}>{formatResponseTime(item.responseTimeMins)}</span>
+                                    </p>
                                     {item.next_followup_date && (
-                                        <p className="col-span-2">
+                                        <p className="col-span-3 mt-1">
                                             <span className="text-slate-400 block text-[9px] uppercase font-bold mb-0.5">Follow-up Date</span> 
                                             <span className="font-black text-orange-600 bg-orange-50 px-2 py-0.5 rounded inline-block">📅 {new Date(item.next_followup_date).toLocaleDateString('en-GB')}</span>
                                         </p>
