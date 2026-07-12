@@ -2,11 +2,11 @@
 
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { Loader2, Clock, Zap, AlertCircle, Download, Timer, PhoneCall } from "lucide-react";
+import { Loader2, Clock, Zap, AlertCircle, Download, Timer, PhoneCall, Award } from "lucide-react";
 import { toPng } from "html-to-image";
 
 // =========================================================================
-// ১. Lead Response Analytics Component (Speed to Lead)
+// ১. Lead Response Analytics Component (Speed & Conversion Leaderboard)
 // =========================================================================
 function LeadResponseAnalytics() {
   const [responseStats, setResponseStats] = useState<any[]>([]);
@@ -29,9 +29,10 @@ function LeadResponseAnalytics() {
     else if (dateRange === "month") startDate.setDate(now.getDate() - 30);
 
     try {
+      // Leads with Status (ভিসা স্ট্যাটাস থেকে কনভার্সন রেট বের করার জন্য)
       const { data: leads } = await supabase
         .from('leads')
-        .select('id, created_at, assigned_to')
+        .select('id, created_at, assigned_to, status')
         .gte('created_at', startDate.toISOString());
 
       if (!leads || leads.length === 0) {
@@ -50,8 +51,22 @@ function LeadResponseAnalytics() {
       const staffData: any = {};
       leads.forEach(lead => {
         const staff = lead.assigned_to || "Unassigned";
-        if (!staffData[staff]) staffData[staff] = { username: staff, totalAssigned: 0, totalCalled: 0, totalResponseTimeMins: 0 };
+        if (!staffData[staff]) {
+          staffData[staff] = { 
+            username: staff, 
+            totalAssigned: 0, 
+            totalCalled: 0, 
+            totalResponseTimeMins: 0,
+            totalInterested: 0 // কনভার্ট হওয়া লিড (Interested / Hot / Will Visit)
+          };
+        }
+        
         staffData[staff].totalAssigned += 1;
+
+        // কাস্টমার যদি আগ্রহী (Interested) হয় তবে কনভার্সন কাউন্ট হবে
+        if (lead.status === "Interested") {
+          staffData[staff].totalInterested += 1;
+        }
 
         const firstCall = calls?.find(c => c.lead_id === lead.id);
         if (firstCall) {
@@ -65,12 +80,37 @@ function LeadResponseAnalytics() {
         }
       });
 
+      // মেমোরি ও কনভার্সন ক্যালকুলেশন
       const formattedData = Object.values(staffData).map((s: any) => {
         const avgMins = s.totalCalled > 0 ? Math.round(s.totalResponseTimeMins / s.totalCalled) : 0;
-        return { ...s, avgResponseTime: avgMins };
-      }).sort((a: any, b: any) => a.avgResponseTime - b.avgResponseTime);
+        const convRate = s.totalAssigned > 0 ? Math.round((s.totalInterested / s.totalAssigned) * 100) : 0;
+        
+        return { 
+          ...s, 
+          avgResponseTime: avgMins,
+          conversionRate: convRate
+        };
+      });
 
-      setResponseStats(formattedData);
+      // 🟢 🚀 MULTI-STAGE SORTING LOGIC (ধাপ ভিত্তিক র‍্যাংকিং ফিল্টার)
+      const sortedResult = formattedData.sort((a: any, b: any) => {
+        // ধাপ ১: কনভার্সন রেট (যার বেশি সে ওপরে থাকবে)
+        if (b.conversionRate !== a.conversionRate) {
+          return b.conversionRate - a.conversionRate;
+        }
+        
+        // ধাপ ২: গড় রেসপন্স টাইম (যে কম সময়ে দ্রুত কল করেছে সে ওপরে থাকবে)
+        const aTime = a.totalCalled > 0 ? a.avgResponseTime : 999999;
+        const bTime = b.totalCalled > 0 ? b.avgResponseTime : 999999;
+        if (aTime !== bTime) {
+          return aTime - bTime;
+        }
+
+        // ধাপ ৩: মোট কল করার সংখ্যা (যে বেশি করেছে সে ওপরে থাকবে)
+        return b.totalCalled - a.totalCalled;
+      });
+
+      setResponseStats(sortedResult);
     } catch (error) {
       console.error("Error fetching response data", error);
     }
@@ -85,7 +125,7 @@ function LeadResponseAnalytics() {
         cacheBust: true, backgroundColor: "#ffffff", pixelRatio: 2, style: { margin: "0" }
       });
       const link = document.createElement("a");
-      link.download = `Speed_To_Lead_Report_${new Date().toLocaleDateString('en-GB')}.png`;
+      link.download = `Speed_And_Conversion_Report_${new Date().toLocaleDateString('en-GB')}.png`;
       link.href = dataUrl;
       link.click();
     } catch (error) {
@@ -105,10 +145,18 @@ function LeadResponseAnalytics() {
   };
 
   const getResponseBadge = (mins: number, totalCalled: number) => {
-    if (totalCalled === 0) return <span className="text-slate-400 font-bold text-xs">No Calls Yet</span>;
+    if (totalCalled === 0) return <span className="text-slate-400 font-bold text-xs">No Calls</span>;
     if (mins <= 3) return <span className="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 w-fit mx-auto"><Zap size={12}/> Excellent</span>;
     if (mins <= 5) return <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 w-fit mx-auto">Good</span>;
     return <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 w-fit mx-auto"><AlertCircle size={12}/> Very Slow</span>;
+  };
+
+  // 🥇 মেডেল এবং ট্রফি ডিজাইন
+  const getRankBadge = (index: number) => {
+    if (index === 0) return <span className="text-lg" title="1st Place Champion">🏆 🥇</span>;
+    if (index === 1) return <span className="text-lg" title="2nd Place">🥈</span>;
+    if (index === 2) return <span className="text-lg" title="3rd Place">🥉</span>;
+    return <span className="text-xs font-bold text-slate-400">#{index + 1}</span>;
   };
 
   return (
@@ -116,9 +164,9 @@ function LeadResponseAnalytics() {
       <div className="flex flex-col md:flex-row justify-between items-center p-6 border-b border-slate-100 gap-4">
         <div>
             <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                <Clock size={20} className="text-purple-600"/> Lead Response Time (Speed to Lead)
+                <Award size={20} className="text-purple-600 animate-bounce"/> Staff Performance Leaderboard
             </h2>
-            <p className="text-xs text-slate-500 font-bold mt-1 uppercase tracking-widest">How fast staffs are calling new leads</p>
+            <p className="text-xs text-slate-500 font-bold mt-1 uppercase tracking-widest">Ranks by Conversion % (Best Performers on Top)</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
             <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="border-2 border-slate-100 bg-slate-50 text-sm font-bold p-2.5 rounded-xl outline-none focus:border-purple-500 transition w-full md:w-auto">
@@ -132,45 +180,68 @@ function LeadResponseAnalytics() {
             </button>
         </div>
       </div>
+
       <div className="overflow-x-auto rounded-b-2xl border-t border-transparent">
         <div ref={reportRef} className="p-6 bg-white min-w-[700px]">
           <div className="text-center mb-6 border-b-2 border-slate-100 pb-4">
-              <h2 className="text-2xl font-black text-slate-800 uppercase tracking-wide">Staff Speed to Lead Report</h2>
+              <h2 className="text-2xl font-black text-slate-800 uppercase tracking-wide">Staff Performance Leaderboard</h2>
               <p className="text-sm font-bold text-slate-500 mt-1">
-                  {dateRange === 'today' ? "Today's Report" : dateRange === 'week' ? "Last 7 Days Report" : "Last 30 Days Report"} | Date: {new Date().toLocaleDateString('en-GB')}
+                  Sorted by Conversion Rate & Speed | Date: {new Date().toLocaleDateString('en-GB')}
               </p>
           </div>
           {loading ? (
             <div className="flex justify-center py-10"><Loader2 className="animate-spin text-purple-600" /></div>
           ) : responseStats.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 font-bold">No response data found for this period.</div>
+            <div className="text-center py-10 text-slate-400 font-bold">No performance data found for this period.</div>
           ) : (
             <table className="w-full text-left text-sm whitespace-nowrap">
               <thead className="bg-slate-50 text-slate-500 font-black text-[10px] uppercase tracking-wider border-b border-slate-100">
                 <tr>
+                  <th className="px-4 py-3 text-center w-16">Rank</th>
                   <th className="px-4 py-3">Staff Member</th>
                   <th className="px-4 py-3 text-center">Assigned Leads</th>
                   <th className="px-4 py-3 text-center">Called Leads</th>
+                  <th className="px-4 py-3 text-center">Conversion Rate</th>
                   <th className="px-4 py-3 text-center">Avg. Response Time</th>
                   <th className="px-4 py-3 text-center">Rating</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {responseStats.map((staff, idx) => (
-                  <tr key={idx} className="hover:bg-purple-50/50 transition">
-                    <td className="px-4 py-4 font-bold text-slate-800">{staff.username}</td>
+                  <tr key={idx} className={`transition ${idx === 0 ? 'bg-amber-50/20 hover:bg-amber-50/40' : 'hover:bg-purple-50/50'}`}>
+                    <td className="px-4 py-4 text-center font-bold">{getRankBadge(idx)}</td>
+                    <td className="px-4 py-4 font-black text-slate-800">{staff.username}</td>
                     <td className="px-4 py-4 text-center font-bold text-slate-600">{staff.totalAssigned}</td>
-                    <td className="px-4 py-4 text-center"><span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-black text-xs">{staff.totalCalled}</span></td>
-                    <td className="px-4 py-4 text-center"><div className={`font-black text-sm ${staff.totalCalled === 0 ? 'text-slate-300' : 'text-purple-600'}`}>{formatMinsToReadable(staff.avgResponseTime)}</div></td>
+                    <td className="px-4 py-4 text-center">
+                      <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-black text-xs">{staff.totalCalled}</span>
+                    </td>
+                    {/* কনভার্সন রেট */}
+                    <td className="px-4 py-4 text-center">
+                      <span className={`px-3 py-1.5 rounded-full text-xs font-black tracking-wide border ${
+                        staff.conversionRate >= 15 
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-100' 
+                          : staff.conversionRate >= 5 
+                          ? 'bg-blue-50 text-blue-700 border-blue-100' 
+                          : 'bg-slate-50 text-slate-700 border-slate-100'
+                      }`}>
+                        {staff.conversionRate}%
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-center">
+                      <div className={`font-black text-sm ${staff.totalCalled === 0 ? 'text-slate-300' : 'text-purple-600'}`}>
+                          {formatMinsToReadable(staff.avgResponseTime)}
+                      </div>
+                    </td>
                     <td className="px-4 py-4 text-center">{getResponseBadge(staff.avgResponseTime, staff.totalCalled)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
+
           {!loading && responseStats.length > 0 && (
               <div className="mt-6 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest border-t border-slate-100 pt-4">
-                  Generated automatically by AI CRM System • Response Rules: &lt;= 3m (Excellent), &lt;= 5m (Good)
+                  Generated automatically by AI CRM System • Sort Order: Conversion % &gt; Response Speed &gt; Call Count
               </div>
           )}
         </div>
@@ -224,9 +295,9 @@ function DetailedCallReport() {
       leads.forEach(lead => {
         const firstCall = calls?.find(c => c.lead_id === lead.id);
         if (firstCall) {
-          const leadTime = new Date(lead.created_at).getTime();
-          const callTime = new Date(firstCall.created_at).getTime();
-          let diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60)); 
+          const @leadTime = new Date(lead.created_at).getTime();
+          const @callTime = new Date(firstCall.created_at).getTime();
+          let diffMins = Math.max(0, (@callTime - @leadTime) / (1000 * 60)); 
 
           combinedData.push({
             id: lead.id,
@@ -377,26 +448,18 @@ function DetailedCallReport() {
   );
 }
 
-
 // =========================================================================
-// ৩. Main Reports Page Layout (এই পেজেই দুটি কম্পোনেন্ট দেখানো হবে)
+// ৩. Main Reports Page Layout
 // =========================================================================
 export default function ReportsPage() {
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 pb-20">
-      
-      {/* Page Header */}
       <div className="mb-6">
         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest mb-1">Performance Monitoring</p>
         <h1 className="text-2xl font-black text-slate-800">Activity Reports</h1>
       </div>
-
-      {/* Render Component 1 */}
       <LeadResponseAnalytics />
-      
-      {/* Render Component 2 */}
       <DetailedCallReport />
-      
     </div>
   );
 }
