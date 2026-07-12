@@ -34,7 +34,7 @@ export default function MyLeadsPage() {
   const [followupDate, setFollowupDate] = useState("");
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
-  // 🟢 Update: Limit increased to 50 so all 24h leads stay on Page 1
+  // Limit increased to 50 so all 24h leads stay on Page 1
   const limit = currentUser?.role === "Admin" ? 500 : 50;
 
   useEffect(() => {
@@ -93,7 +93,7 @@ export default function MyLeadsPage() {
         const enrichedData = data.map((lead: any) => {
             const latestLog = callLogs?.find((log: any) => log.lead_id === lead.id);
             
-            // 🟢 Calculate Response Time in Minutes
+            // Calculate Response Time in Minutes
             let responseTimeMins = null;
             if (latestLog) {
                 const leadTime = new Date(lead.created_at).getTime();
@@ -101,7 +101,7 @@ export default function MyLeadsPage() {
                 responseTimeMins = Math.max(0, Math.floor((callTime - leadTime) / 60000));
             }
             
-            // 🟢 Check if lead is within last 24 hours
+            // Check if lead is within last 24 hours
             const isLast24h = (Date.now() - new Date(lead.created_at).getTime()) < (24 * 60 * 60 * 1000);
 
             return { ...lead, latestLog: latestLog || null, responseTimeMins, isLast24h };
@@ -177,7 +177,7 @@ export default function MyLeadsPage() {
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   };
 
-  // 🟢 Format Response Time Helper
+  // Format Response Time Helper
   const formatResponseTime = (mins: number) => {
     if (mins < 1) return "Instant (<1m)";
     if (mins < 60) return `${mins} Min`;
@@ -186,7 +186,7 @@ export default function MyLeadsPage() {
     return `${h}h ${m}m`;
   };
 
-  // 🟢 Get Color for Response Time
+  // Get Color for Response Time
   const getResponseColor = (mins: number) => {
       if (mins <= 3) return "text-emerald-600 bg-emerald-50 px-1 rounded font-black";
       if (mins <= 5) return "text-blue-600 bg-blue-50 px-1 rounded font-bold";
@@ -527,7 +527,6 @@ export default function MyLeadsPage() {
                                         </div>
                                         <span className="text-xs text-gray-400 font-semibold">
                                             {new Date(item.created_at).toLocaleDateString()} • {item.city || "No City"}
-                                            {item.isLast24h && <span className="bg-red-100 text-red-600 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ml-2 animate-pulse">24H</span>}
                                         </span>
                                     </div>
                                 </td>
@@ -623,7 +622,6 @@ export default function MyLeadsPage() {
                             <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
                             <p className="text-gray-400 text-[10px] font-medium mt-1">
                                 📅 {new Date(item.created_at).toLocaleDateString()}
-                                {item.isLast24h && <span className="bg-red-100 text-red-600 px-1.5 py-0.5 rounded text-[8px] font-black uppercase ml-2 animate-pulse">24H</span>}
                             </p>
                         </div>
                         
