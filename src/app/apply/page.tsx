@@ -110,8 +110,8 @@ export default function RegularApplyPage() {
         const assignedPhone = assignedStaff.phone || "01964716016"; // fallback
         const assignedName = assignedStaff.name;
 
-        // ৪. ডাটাবেসে নতুন লিড ইনসার্ট করা
-        const { error: leadError } = await supabase.from('leads').insert({
+        // ৪. ডাটাবেসে নতুন লিড ইনসার্ট করা এবং Magic Link এর জন্য ID বের করে আনা
+        const { data: newLead, error: leadError } = await supabase.from('leads').insert({
             name: name,
             mobile: cleanMobile,
             city: city,
@@ -120,7 +120,7 @@ export default function RegularApplyPage() {
             source: "paid_leads", // 🎯 Regular Paid Lead
             assigned_to: assignedUsername,
             status: "New"
-        });
+        }).select().single(); // 🟢 .select().single() যুক্ত করা হয়েছে নতুন লিডের ID পেতে
 
         if (leadError) throw leadError;
 
@@ -168,14 +168,23 @@ export default function RegularApplyPage() {
         const currentLeadNumber = (dailyLeadCount || 0).toString().padStart(2, '0'); // যেমন: 01, 02, 03
 
         // ========================================================
-        // 🚀 NEW: ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো
+        // 🚀 NEW: ব্যাকগ্রাউন্ডে স্টাফকে WhatsApp নোটিফিকেশন পাঠানো (With Magic Link)
         // ========================================================
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
 
-            const staffMessage = `🚀 *New Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${cleanMobile}\n📍 *শহর / জেলা:* ${city}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
-            
+            // 🟢 ক্লায়েন্টের নাম্বার হাইড (Masking) করা হচ্ছে (যেমন: 01755***123)
+const maskedMobile = cleanMobile.length === 11 
+    ? cleanMobile.slice(0, 5) + "***" + cleanMobile.slice(-3) 
+    : cleanMobile;
+
+// 🟢 Magic Link Generate
+const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=alislah_auth_1628`;
+
+// 🟢 Message এ Masked Number যুক্ত করা হয়েছে
+const staffMessage = `🚀 *New Lead Assigned!*\n\n*🎯 আজকের লিড নং: ${currentLeadNumber}*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n📍 *শহর / জেলা:* ${city}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে লিডটি অন্য স্টাফকে দেওয়া হতে পারে।*`;
+
             fetch('/api/send-whatsapp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
