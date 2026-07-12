@@ -176,6 +176,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
 
+            {/* 🟢 নতুন Follow-ups মেনু */}
+            <Link href="/management/dashboard/follow-ups" onClick={closeSidebar}>
+                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/follow-ups') ? 'bg-red-50 text-red-700 shadow-sm border border-red-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                    <span className="flex items-center gap-3"><span className="text-xl">⏳</span> Scheduled Follow-ups</span>
+                </div>
+            </Link>
+
             {(isMjalam && currentUser?.role !== "Admin" && currentUser?.username !== "Shahin" && currentUser?.username !== "AI_Admin") && (
                 <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/rider-tasks') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>

@@ -17,14 +17,6 @@
       "schedule": "0 11 * * *"
     },
     {
-      "path": "/api/cron/daily-red-alert",
-      "schedule": "30 11 * * *"
-    },
-    {
-      "path": "/api/cron/gm-lead-summary",
-      "schedule": "45 11 * * *"
-    },
-    {
       "path": "/api/cron/pending-approvals",
       "schedule": "30 12 * * *"
     },

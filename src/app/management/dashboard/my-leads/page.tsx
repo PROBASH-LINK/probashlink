@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
 import { useCountry } from "@/context/CountryContext"; 
-import { Loader2, X, PhoneCall, Timer, Save, PhoneForwarded } from "lucide-react"; 
+import { Loader2, X, PhoneCall, Timer, Save, PhoneForwarded, Filter } from "lucide-react"; 
 
 export default function MyLeadsPage() {
   const router = useRouter();
@@ -14,7 +14,10 @@ export default function MyLeadsPage() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  
+  // 🟢 Filters
   const [searchTerm, setSearchTerm] = useState(""); 
+  const [filterStatus, setFilterStatus] = useState("All"); // New Status Filter
   
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
@@ -80,6 +83,11 @@ export default function MyLeadsPage() {
         query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
     }
 
+    // 🟢 Status Filter Logic Applied
+    if (filterStatus !== "All") {
+        query = query.eq('status', filterStatus);
+    }
+
     const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, to);
 
     if (!error && data && data.length > 0) {
@@ -114,12 +122,12 @@ export default function MyLeadsPage() {
         setTotalCount(0);
     }
     setLoading(false);
-  },[page, searchTerm, selectedCountry]);
+  }, [page, searchTerm, selectedCountry, filterStatus]); // 🟢 Added filterStatus as dependency
 
   useEffect(() => {
     const timer = setTimeout(() => { fetchLeads(); }, 400);
     return () => clearTimeout(timer);
-  },[fetchLeads, selectedCountry]);
+  }, [fetchLeads, selectedCountry]);
 
   // 🚀 Magic Link Detector
   useEffect(() => {
@@ -177,7 +185,6 @@ export default function MyLeadsPage() {
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   };
 
-  // Format Response Time Helper
   const formatResponseTime = (mins: number) => {
     if (mins < 1) return "Instant (<1m)";
     if (mins < 60) return `${mins} Min`;
@@ -186,7 +193,6 @@ export default function MyLeadsPage() {
     return `${h}h ${m}m`;
   };
 
-  // Get Color for Response Time
   const getResponseColor = (mins: number) => {
       if (mins <= 3) return "text-emerald-600 bg-emerald-50 px-1 rounded font-black";
       if (mins <= 5) return "text-blue-600 bg-blue-50 px-1 rounded font-bold";
@@ -360,14 +366,33 @@ export default function MyLeadsPage() {
                 </h1>
             </div>
             
+            {/* 🟢 Search & Filter Bar */}
             <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
                 <input 
                     type="text" 
                     onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
                     placeholder="Search client name or mobile..." 
-                    className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:blue-500 shadow-sm transition-all" 
+                    className="w-full sm:w-56 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
-                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition">
+                
+                {/* 🟢 New Dropdown Filter */}
+                <div className="relative w-full sm:w-auto">
+                    <select 
+                        value={filterStatus} 
+                        onChange={(e) => {setFilterStatus(e.target.value); setPage(0);}}
+                        className="w-full sm:w-48 appearance-none border bg-gray-50 pl-10 pr-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all font-bold text-gray-600 cursor-pointer"
+                    >
+                        <option value="All">🌍 All Leads</option>
+                        <option value="New">🆕 New (Not Called)</option>
+                        <option value="Contacted">📞 Contacted</option>
+                        <option value="Interested">🔥 Interested (Hot)</option>
+                        <option value="Not Interested">🚫 Not Interested</option>
+                        <option value="Verified">✅ Verified</option>
+                    </select>
+                    <Filter size={16} className="absolute left-3.5 top-2.5 text-gray-400 pointer-events-none" />
+                </div>
+
+                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition whitespace-nowrap">
                     🔄 Refresh
                 </button>
             </div>
@@ -494,7 +519,7 @@ export default function MyLeadsPage() {
         ) : leads.length === 0 ? (
             <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50">
                 <span className="text-5xl">📭</span>
-                <p className="text-gray-500 font-bold text-lg uppercase">কোনো লিড পাওয়া যায়নি ({selectedCountry})!</p>
+                <p className="text-gray-500 font-bold text-lg uppercase">কোনো লিড পাওয়া যায়নি!</p>
             </div>
         ) : (
           <>
