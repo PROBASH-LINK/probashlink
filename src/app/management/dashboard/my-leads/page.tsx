@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
 import { useCountry } from "@/context/CountryContext"; 
-import { Loader2, MessageSquare, Send, X } from "lucide-react"; 
+import { Loader2, MessageSquare, Send, X, PhoneCall, Timer, Save, PhoneForwarded } from "lucide-react"; 
 
 export default function MyLeadsPage() {
   const router = useRouter();
@@ -22,10 +22,21 @@ export default function MyLeadsPage() {
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
+  // Bulk Messaging States
   const [isSendingBulk, setIsSendingBulk] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
   const [showSmsModal, setShowSmsModal] = useState(false);
   const [smsText, setSmsText] = useState("");
+
+  // 🚀 Smart Call Tracker States
+  const [isCallModalOpen, setIsCallModalOpen] = useState(false);
+  const [activeCallLead, setActiveCallLead] = useState<any>(null);
+  const [callTimer, setCallTimer] = useState(0);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [callStatus, setCallStatus] = useState("Talked Successfully");
+  const [callNote, setCallNote] = useState("");
+  const [followupDate, setFollowupDate] = useState("");
+  const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
   const limit = currentUser?.role === "Admin" ? 500 : 20;
 
@@ -58,10 +69,9 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 Updated: Using select('*') to prevent Schema Cache crashing
     let query = supabase
       .from('leads')
-      .select('*', { count: 'estimated' })
+      .select('id, created_at, name, mobile, city, assigned_to, status, source, is_sms_sent, sms_count, next_followup_date', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
@@ -72,78 +82,52 @@ export default function MyLeadsPage() {
         query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
     }
 
-    const { data, count, error } = await query
-      .order('created_at', { ascending: false })
-      .range(from, to);
+    const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, to);
 
-    // 🚀 Added Error Handling to display exact error on screen
-    if (error) {
-        console.error("Supabase Error:", error);
-        toast.error("Database Error: " + error.message, { duration: 5000 });
-    } else {
-        setLeads(data || []);
+    if (!error) {
+        setLeads(data ||[]);
         setTotalCount(count || 0);
     }
     setLoading(false);
   },[page, searchTerm, selectedCountry]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchLeads();
-    }, 400);
+    const timer = setTimeout(() => { fetchLeads(); }, 400);
     return () => clearTimeout(timer);
   },[fetchLeads, selectedCountry]);
 
-  const handleStatusChange = async (id: number, newStatus: string) => {
-    setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
-    await supabase.from('leads').update({ status: newStatus }).eq('id', id);
-    toast.success("স্ট্যাটাস আপডেট হয়েছে!");
+  // 🚀 Magic Link Detector
+  useEffect(() => {
+      if (leads.length > 0 && typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('action') === 'call') {
+              const leadId = params.get('id');
+              const targetLead = leads.find(l => l.id.toString() === leadId);
+              if (targetLead) {
+                  openCallModal(targetLead);
+              }
+          }
+      }
+  }, [leads]);
+
+  // 🚀 Call Timer Engine
+  useEffect(() => {
+      let interval: NodeJS.Timeout;
+      if (isTimerRunning) {
+          interval = setInterval(() => { setCallTimer((prev) => prev + 1); }, 1000);
+      }
+      return () => clearInterval(interval);
+  }, [isTimerRunning]);
+
+  const formatTime = (seconds: number) => {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
   };
 
-  const assignMissedLead = async (lead: any, staffUsername: string) => {
-    if(!staffUsername) return;
-    
-    const { error } = await supabase.from('leads').insert({
-        name: lead.full_name,
-        mobile: lead.phone_number,
-        city: lead.city || "Not Provided",
-        source: 'manual_assigned',
-        assigned_to: staffUsername,
-        status: 'New',
-        country: selectedCountry 
-    });
-
-    if (!error) {
-        const updatedEscalated = escalatedLeads.filter(l => l.phone_number !== lead.phone_number);
-        setEscalatedLeads(updatedEscalated);
-        localStorage.setItem("escalatedLeads", JSON.stringify(updatedEscalated));
-        
-        toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
-        fetchLeads(); 
-
-        try {
-            const staffData = staffList.find(s => s.username === staffUsername);
-            if (staffData?.phone) {
-                let phone = staffData.phone.replace(/\D/g, '');
-                if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
-
-                const message = `🚀 New Lead Assigned!\n\n🎯 আজকের লিড নং: 01\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন। WHATSAPP না থাকলে সিমে সরাসরি কল করুন\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${lead.phone_number}\n📍 শহর / জেলা: ${lead.city || "N/A"} \n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে নাম্বারটি অন্য স্টাফকে দেওয়া হতে পারে।`;
-
-                const params = new URLSearchParams();
-                params.append('token', 'u5vg1nipbiuzwz34'); 
-                params.append('to', "+" + phone);
-                params.append('body', message);
-
-                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: params.toString()
-                });
-            }
-        } catch (err) {
-            console.error("WhatsApp notification error:", err);
-        }
-    }
+  const maskPhone = (phone: string) => {
+      if (!phone || phone.length < 11) return phone;
+      return phone.slice(0, 4) + "***" + phone.slice(-4);
   };
 
   const cleanPhone = (phone: any) => {
@@ -168,16 +152,133 @@ export default function MyLeadsPage() {
           if (p.startsWith("88")) return p.substring(2);
           return p;
       }
-      return "01964716016"; // Default Office Number
+      return "01964716016"; 
+  };
+
+  // 🚀 Smart Call Modal Controls
+  const openCallModal = (lead: any) => {
+      setActiveCallLead(lead);
+      setCallTimer(0);
+      setIsTimerRunning(false);
+      setCallStatus("Talked Successfully");
+      setCallNote("");
+      setFollowupDate("");
+      setIsCallModalOpen(true);
+  };
+
+  const handleStartCall = () => {
+      setIsTimerRunning(true);
+      window.location.href = `tel:${cleanPhone(activeCallLead.mobile)}`;
+  };
+
+  const handleStopCall = () => {
+      setIsTimerRunning(false);
+  };
+
+  const handleSaveFeedback = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setIsSavingFeedback(true);
+      try {
+          // 1. Save Call Log
+          await supabase.from('lead_call_logs').insert({
+              lead_id: activeCallLead.id,
+              staff_username: currentUser.username,
+              duration_seconds: callTimer,
+              call_status: callStatus,
+              note: callNote,
+              next_followup_date: followupDate || null,
+              country: selectedCountry
+          });
+
+          // 2. Update Lead Data
+          let leadUpdate: any = {};
+          if (followupDate) leadUpdate.next_followup_date = followupDate;
+          
+          if (callStatus === "Interested" || callStatus === "Will Visit Office") leadUpdate.status = "Interested";
+          else if (callStatus === "Not Interested") leadUpdate.status = "Not Interested";
+          else leadUpdate.status = "Contacted";
+
+          await supabase.from('leads').update(leadUpdate).eq('id', activeCallLead.id);
+
+          toast.success("Feedback Saved Successfully!");
+          setIsCallModalOpen(false);
+          fetchLeads();
+
+          // Clear Magic Link from URL
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('action')) {
+              url.searchParams.delete('action');
+              url.searchParams.delete('id');
+              window.history.replaceState({}, document.title, url.toString());
+          }
+      } catch (err) {
+          toast.error("Failed to save feedback.");
+      } finally {
+          setIsSavingFeedback(false);
+      }
+  };
+
+  const handleStatusChange = async (id: number, newStatus: string) => {
+    setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
+    await supabase.from('leads').update({ status: newStatus }).eq('id', id);
+    toast.success("স্ট্যাটাস আপডেট হয়েছে!");
+  };
+
+  const assignMissedLead = async (lead: any, staffUsername: string) => {
+    if(!staffUsername) return;
+    
+    const { data: newLead, error } = await supabase.from('leads').insert({
+        name: lead.full_name,
+        mobile: lead.phone_number,
+        city: lead.city || "Not Provided",
+        source: 'manual_assigned',
+        assigned_to: staffUsername,
+        status: 'New',
+        country: selectedCountry 
+    }).select().single();
+
+    if (!error && newLead) {
+        const updatedEscalated = escalatedLeads.filter(l => l.phone_number !== lead.phone_number);
+        setEscalatedLeads(updatedEscalated);
+        localStorage.setItem("escalatedLeads", JSON.stringify(updatedEscalated));
+        
+        toast.success(`সফলভাবে ${staffUsername} কে অ্যাসাইন করা হয়েছে!`);
+        fetchLeads(); 
+
+        try {
+            const staffData = staffList.find(s => s.username === staffUsername);
+            if (staffData?.phone) {
+                let phone = staffData.phone.replace(/\D/g, '');
+                if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
+
+                const maskedClientPhone = maskPhone(lead.phone_number);
+                
+                // 🚀 UPDATED: Magic Link URL changed to alislahint.com and key to alislah_auth_1628
+                const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
+
+                const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n📍 শহর / জেলা: ${lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে লিডটি অন্য স্টাফকে দেওয়া হতে পারে।*`;
+
+                const params = new URLSearchParams();
+                params.append('token', 'u5vg1nipbiuzwz34'); 
+                params.append('to', "+" + phone);
+                params.append('body', message);
+
+                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+            }
+        } catch (err) {
+            console.error("WhatsApp notification error:", err);
+        }
+    }
   };
 
   const handleSendBulkSms = async () => {
-      if (!smsText.trim()) {
-          return toast.error("অনুগ্রহ করে একটি মেসেজ লিখুন!");
-      }
+      if (!smsText.trim()) return toast.error("অনুগ্রহ করে একটি মেসেজ লিখুন!");
 
       const validLeads = leads.filter(l => l.mobile && l.mobile.trim() !== "");
-      
       if (validLeads.length === 0) {
           setShowSmsModal(false);
           return toast.error("এই পেজে মেসেজ পাঠানোর মতো কোনো নাম্বার নেই!");
@@ -197,28 +298,17 @@ export default function MyLeadsPage() {
 
           const finalMessage = `হ্যালো ${lead.name},\n\n${smsText}\n\nকলঃ ${staffPhone}`;
           const encodedMessage = encodeURIComponent(finalMessage);
-
           const url = `https://bulksmsbd.net/api/smsapi?api_key=${API_KEY}&type=unicode&number=${phone}&senderid=${SENDER_ID}&message=${encodedMessage}`;
 
           try {
               await fetch(url, { mode: 'no-cors' }); 
-
               const newSmsCount = (lead.sms_count || 0) + 1;
-
               await supabase.from('leads').update({ is_sms_sent: true, sms_count: newSmsCount }).eq('id', lead.id);
               setLeads(prev => prev.map(p => p.id === lead.id ? { ...p, is_sms_sent: true, sms_count: newSmsCount } : p));
-
               setBulkProgress({ current: i + 1, total: validLeads.length });
-
-              if (i < validLeads.length - 1) {
-                  await new Promise(resolve => setTimeout(resolve, 100)); // Delay between SMS
-              }
-
-          } catch (error) {
-              console.error(`Failed to send SMS to ${phone}`, error);
-          }
+              if (i < validLeads.length - 1) await new Promise(resolve => setTimeout(resolve, 100));
+          } catch (error) {}
       }
-
       setIsSendingBulk(false);
       setSmsText("");
       toast.success("সবাইকে সফলভাবে SMS পাঠানো হয়েছে! 🎉", { duration: 5000 });
@@ -268,7 +358,6 @@ export default function MyLeadsPage() {
                     className="w-full sm:w-64 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:blue-500 shadow-sm transition-all" 
                 />
                 
-                {/* 🚀 SMS Bulk Button */}
                 <button 
                     onClick={() => {
                         const valid = leads.filter(l => l.mobile);
@@ -289,7 +378,6 @@ export default function MyLeadsPage() {
         </div>
       </div>
 
-      {/* 🚀 Live Progress Warning during Bulk Sending */}
       {isSendingBulk && (
           <div className="max-w-7xl mx-auto px-4 mb-4">
               <div className="bg-orange-50 border border-orange-200 p-4 rounded-xl flex items-center gap-3">
@@ -298,6 +386,93 @@ export default function MyLeadsPage() {
                       <p className="font-bold text-orange-800">অটোমেটিক SMS পাঠানো হচ্ছে...</p>
                       <p className="text-xs text-orange-600">দয়া করে ব্রাউজার ট্যাবটি বন্ধ করবেন না।</p>
                   </div>
+              </div>
+          </div>
+      )}
+
+      {/* 🚀 SMART CALL MODAL */}
+      {isCallModalOpen && activeCallLead && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in">
+              <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+                  <div className="bg-blue-600 p-6 flex justify-between items-center text-white relative overflow-hidden">
+                      <div className="absolute -right-4 -top-4 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+                      <div className="relative z-10">
+                          <p className="text-[10px] text-blue-200 font-black uppercase tracking-widest mb-1">Call Feedback</p>
+                          <h3 className="font-black text-xl flex items-center gap-2">
+                              {activeCallLead.name}
+                          </h3>
+                          <p className="font-mono text-sm font-bold mt-1 text-blue-100">{activeCallLead.mobile}</p>
+                      </div>
+                      <button onClick={() => setIsCallModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full transition"><X size={20}/></button>
+                  </div>
+
+                  <form onSubmit={handleSaveFeedback} className="p-6">
+                      {/* Timer Display */}
+                      <div className="flex justify-center mb-6">
+                          <div className={`flex flex-col items-center justify-center w-32 h-32 rounded-full border-4 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
+                              <Timer size={24} className="mb-1" />
+                              <span className="text-3xl font-black font-mono tracking-wider">{formatTime(callTimer)}</span>
+                              <span className="text-[9px] font-bold uppercase tracking-widest mt-1">Duration</span>
+                          </div>
+                      </div>
+
+                      <div className="flex gap-3 mb-6">
+                          {!isTimerRunning ? (
+                              <button type="button" onClick={handleStartCall} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                                  <PhoneCall size={18}/> Start Call
+                              </button>
+                          ) : (
+                              <button type="button" onClick={handleStopCall} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                                  <PhoneForwarded size={18}/> End Call
+                              </button>
+                          )}
+                      </div>
+
+                      <div className="space-y-4">
+                          <div>
+                              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Call Response</label>
+                              <select 
+                                  value={callStatus} 
+                                  onChange={(e) => setCallStatus(e.target.value)} 
+                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition"
+                              >
+                                  <option value="Talked Successfully">✅ Talked Successfully</option>
+                                  <option value="Interested">🔥 Interested (Hot)</option>
+                                  <option value="Will Visit Office">🏢 Will Visit Office</option>
+                                  <option value="No Answer">📵 No Answer / Didn't Pick</option>
+                                  <option value="Switched Off">📴 Switched Off / Busy</option>
+                                  <option value="Call Later">⏳ Call Later</option>
+                                  <option value="Not Interested">🚫 Not Interested</option>
+                                  <option value="Wrong Number">❓ Wrong Number</option>
+                              </select>
+                          </div>
+
+                          <div>
+                              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Follow-up Date (Optional)</label>
+                              <input 
+                                  type="date" 
+                                  value={followupDate} 
+                                  onChange={(e) => setFollowupDate(e.target.value)} 
+                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
+                              />
+                          </div>
+
+                          <div>
+                              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Short Note</label>
+                              <input 
+                                  type="text" 
+                                  value={callNote} 
+                                  onChange={(e) => setCallNote(e.target.value)} 
+                                  placeholder="What did they say?"
+                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
+                              />
+                          </div>
+                      </div>
+
+                      <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-6 bg-slate-900 hover:bg-black disabled:bg-gray-300 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                          {isSavingFeedback ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>} Save Feedback
+                      </button>
+                  </form>
               </div>
           </div>
       )}
@@ -386,7 +561,7 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4">Client Details</th>
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
-                            {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4 text-center">Action</th>}
+                            <th className="px-6 py-4 text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -397,6 +572,11 @@ export default function MyLeadsPage() {
                                     <div className="flex flex-col items-start gap-1">
                                         <span className="text-xs text-gray-500 font-semibold">{new Date(item.created_at).toLocaleDateString()}</span>
                                         {getSourceBadge(item.source)}
+                                        {item.next_followup_date && (
+                                            <span className="bg-orange-50 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[9px] font-black uppercase">
+                                                ⏳ Follow: {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
+                                            </span>
+                                        )}
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
@@ -426,14 +606,14 @@ export default function MyLeadsPage() {
                                         <option value="Not Interested">NO</option>
                                     </select>
                                 </td>
-                                {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
-                                    <td className="px-6 py-4 text-center">
-                                        <div className="flex justify-center gap-2">
-                                            <a href={`tel:${cleanPhone(item.mobile)}`} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 border border-blue-100 rounded-full hover:bg-blue-100 transition shadow-sm" title="Call Client">📞</a>
-                                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 transition shadow-sm" title="Message on WhatsApp">💬</a>
-                                        </div>
-                                    </td>
-                                )}
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex justify-center gap-2">
+                                        <button onClick={() => openCallModal(item)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95">
+                                            <PhoneCall size={12}/> Call Tracker
+                                        </button>
+                                        <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 transition shadow-sm" title="Message on WhatsApp">💬</a>
+                                    </div>
+                                </td>
                             </tr>
                         ))}
                     </tbody>
@@ -473,9 +653,15 @@ export default function MyLeadsPage() {
                                 {item.sms_count > 0 && <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">📨 SMS: {item.sms_count}</span>}
                             </h3>
                             <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
-                            <p className="text-gray-400 text-[10px] font-medium mt-1">
-                                📅 {new Date(item.created_at).toLocaleString()}
-                            </p>
+                            
+                            <div className="flex items-center gap-3 mt-2">
+                                <p className="text-gray-400 text-[10px] font-medium">📅 {new Date(item.created_at).toLocaleDateString()}</p>
+                                {item.next_followup_date && (
+                                    <span className="bg-orange-50 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[9px] font-black uppercase">
+                                        ⏳ Follow: {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
+                                    </span>
+                                )}
+                            </div>
                         </div>
                         
                         <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
@@ -483,9 +669,11 @@ export default function MyLeadsPage() {
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
                         
-                        <div className="grid grid-cols-2 gap-3">
-                            <a href={`tel:${cleanPhone(item.mobile)}`} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition">CALL</a>
-                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WHATSAPP</a>
+                        <div className="grid grid-cols-[2fr_1fr] gap-3">
+                            <button onClick={() => openCallModal(item)} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition">
+                                <PhoneCall size={14}/> SMART CALL
+                            </button>
+                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WA</a>
                         </div>
                     </div>
                 ))}

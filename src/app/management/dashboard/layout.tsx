@@ -19,6 +19,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { selectedCountry, setSelectedCountry } = useCountry(); 
 
   const validateSession = async () => {
+    // 🚀 NEW: Auto-Login via Magic Link directly from WhatsApp
+    const params = new URLSearchParams(window.location.search);
+    const magicUser = params.get('u');
+    const magicKey = params.get('key');
+
+    // 🚀 Updated Key
+    if (magicUser && magicKey === 'alislah_auth_1628') {
+        const { data: magicDbUser } = await supabase.from('staff_list').select('*').eq('username', magicUser).maybeSingle();
+        
+        if (magicDbUser) {
+            const newSessionUser = {
+                username: magicDbUser.username,
+                name: magicDbUser.name,
+                role: magicDbUser.role || "Staff",
+                image: magicDbUser.image || null,
+                loginTime: new Date().getTime()
+            };
+            localStorage.setItem("currentUser", JSON.stringify(newSessionUser));
+            setCurrentUser(newSessionUser);
+            
+            // 🔒 Security: Remove the auth keys from the URL instantly
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('u');
+            cleanUrl.searchParams.delete('key');
+            window.history.replaceState({}, document.title, cleanUrl.toString());
+            return;
+        }
+    }
+
+    // --- Regular Session Check ---
     const storedUser = JSON.parse(localStorage.getItem("currentUser") || "null");
     
     if (!storedUser) {
@@ -26,7 +56,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         return;
     }
 
-    // 🚀 FIXED: Bypass Database check for Secret AI Admin
     if (storedUser.username === "AI_Admin") {
         setCurrentUser(storedUser);
         return;
@@ -90,7 +119,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (!currentUser) return (
     <div className="h-screen flex items-center justify-center bg-white font-bold text-blue-600 animate-pulse">
-        Verifying Session...
+        Verifying Session & Auto Logging in...
     </div>
   );
 
