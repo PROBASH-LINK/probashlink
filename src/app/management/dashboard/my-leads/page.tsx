@@ -33,6 +33,8 @@ export default function MyLeadsPage() {
   const [activeCallLead, setActiveCallLead] = useState<any>(null);
   const [callTimer, setCallTimer] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [callStartTime, setCallStartTime] = useState<number | null>(null); // 🟢 New state for accurate timing
+
   const [callStatus, setCallStatus] = useState("Talked Successfully");
   const [callNote, setCallNote] = useState("");
   const [followupDate, setFollowupDate] = useState("");
@@ -110,14 +112,37 @@ export default function MyLeadsPage() {
       }
   }, [leads]);
 
-  // 🚀 Call Timer Engine
+  // 🚀 Smart Call Timer & Auto End Call Engine
   useEffect(() => {
       let interval: NodeJS.Timeout;
-      if (isTimerRunning) {
-          interval = setInterval(() => { setCallTimer((prev) => prev + 1); }, 1000);
+
+      // ১. Accurate Timer (ব্রাউজার ব্যাকগ্রাউন্ডে গেলেও টাইমার ফ্রিজ হবে না)
+      if (isTimerRunning && callStartTime) {
+          interval = setInterval(() => { 
+              setCallTimer(Math.floor((Date.now() - callStartTime) / 1000)); 
+          }, 1000);
       }
-      return () => clearInterval(interval);
-  }, [isTimerRunning]);
+
+      // ২. Auto End Call (ব্রাউজারে ফিরে আসলেই কল অটো এন্ড হয়ে যাবে)
+      const handleVisibilityChange = () => {
+          if (document.visibilityState === 'visible' && isTimerRunning) {
+              setIsTimerRunning(false);
+              setCallStartTime(null);
+              toast.success("কল অটোমেটিক এন্ড হয়েছে!", { icon: "⏱️" });
+          }
+      };
+
+      // ইভেন্ট লিসেনার চালু করা
+      if (isTimerRunning) {
+          document.addEventListener('visibilitychange', handleVisibilityChange);
+      }
+
+      return () => {
+          clearInterval(interval);
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+      };
+  }, [isTimerRunning, callStartTime]);
+
 
   const formatTime = (seconds: number) => {
       const m = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -160,6 +185,7 @@ export default function MyLeadsPage() {
       setActiveCallLead(lead);
       setCallTimer(0);
       setIsTimerRunning(false);
+      setCallStartTime(null);
       setCallStatus("Talked Successfully");
       setCallNote("");
       setFollowupDate("");
@@ -168,11 +194,13 @@ export default function MyLeadsPage() {
 
   const handleStartCall = () => {
       setIsTimerRunning(true);
+      setCallStartTime(Date.now()); // 🟢 একদম সঠিক সময় সেভ করা হলো
       window.location.href = `tel:${cleanPhone(activeCallLead.mobile)}`;
   };
 
   const handleStopCall = () => {
       setIsTimerRunning(false);
+      setCallStartTime(null);
   };
 
   const handleSaveFeedback = async (e: React.FormEvent) => {
@@ -253,7 +281,7 @@ export default function MyLeadsPage() {
 
                 const maskedClientPhone = maskPhone(lead.phone_number);
                 
-                // 🚀 UPDATED: Magic Link URL changed to alislahint.com and key to alislah_auth_1628
+                // 🚀 Magic Link URL
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
 
                 const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n📍 শহর / জেলা: ${lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}\n\n*‼️ বিশেষ দ্রষ্টব্যঃ ৫ মিনিট এর মধ্য যোগাযোগ না করলে লিডটি অন্য স্টাফকে দেওয়া হতে পারে।*`;
@@ -409,7 +437,7 @@ export default function MyLeadsPage() {
                   <form onSubmit={handleSaveFeedback} className="p-6">
                       {/* Timer Display */}
                       <div className="flex justify-center mb-6">
-                          <div className={`flex flex-col items-center justify-center w-32 h-32 rounded-full border-4 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
+                          <div className={`flex flex-col items-center justify-center w-32 h-32 rounded-full border-4 transition-all duration-300 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
                               <Timer size={24} className="mb-1" />
                               <span className="text-3xl font-black font-mono tracking-wider">{formatTime(callTimer)}</span>
                               <span className="text-[9px] font-bold uppercase tracking-widest mt-1">Duration</span>
