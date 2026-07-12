@@ -29,7 +29,6 @@ function LeadResponseAnalytics() {
     else if (dateRange === "month") startDate.setDate(now.getDate() - 30);
 
     try {
-      // Leads with Status (ভিসা স্ট্যাটাস থেকে কনভার্সন রেট বের করার জন্য)
       const { data: leads } = await supabase
         .from('leads')
         .select('id, created_at, assigned_to, status')
@@ -57,13 +56,12 @@ function LeadResponseAnalytics() {
             totalAssigned: 0, 
             totalCalled: 0, 
             totalResponseTimeMins: 0,
-            totalInterested: 0 // কনভার্ট হওয়া লিড (Interested / Hot / Will Visit)
+            totalInterested: 0 
           };
         }
         
         staffData[staff].totalAssigned += 1;
 
-        // কাস্টমার যদি আগ্রহী (Interested) হয় তবে কনভার্সন কাউন্ট হবে
         if (lead.status === "Interested") {
           staffData[staff].totalInterested += 1;
         }
@@ -80,7 +78,6 @@ function LeadResponseAnalytics() {
         }
       });
 
-      // মেমোরি ও কনভার্সন ক্যালকুলেশন
       const formattedData = Object.values(staffData).map((s: any) => {
         const avgMins = s.totalCalled > 0 ? Math.round(s.totalResponseTimeMins / s.totalCalled) : 0;
         const convRate = s.totalAssigned > 0 ? Math.round((s.totalInterested / s.totalAssigned) * 100) : 0;
@@ -92,21 +89,17 @@ function LeadResponseAnalytics() {
         };
       });
 
-      // 🟢 🚀 MULTI-STAGE SORTING LOGIC (ধাপ ভিত্তিক র‍্যাংকিং ফিল্টার)
       const sortedResult = formattedData.sort((a: any, b: any) => {
-        // ধাপ ১: কনভার্সন রেট (যার বেশি সে ওপরে থাকবে)
         if (b.conversionRate !== a.conversionRate) {
           return b.conversionRate - a.conversionRate;
         }
         
-        // ধাপ ২: গড় রেসপন্স টাইম (যে কম সময়ে দ্রুত কল করেছে সে ওপরে থাকবে)
         const aTime = a.totalCalled > 0 ? a.avgResponseTime : 999999;
         const bTime = b.totalCalled > 0 ? b.avgResponseTime : 999999;
         if (aTime !== bTime) {
           return aTime - bTime;
         }
 
-        // ধাপ ৩: মোট কল করার সংখ্যা (যে বেশি করেছে সে ওপরে থাকবে)
         return b.totalCalled - a.totalCalled;
       });
 
@@ -151,7 +144,6 @@ function LeadResponseAnalytics() {
     return <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 w-fit mx-auto"><AlertCircle size={12}/> Very Slow</span>;
   };
 
-  // 🥇 মেডেল এবং ট্রফি ডিজাইন
   const getRankBadge = (index: number) => {
     if (index === 0) return <span className="text-lg" title="1st Place Champion">🏆 🥇</span>;
     if (index === 1) return <span className="text-lg" title="2nd Place">🥈</span>;
@@ -215,7 +207,6 @@ function LeadResponseAnalytics() {
                     <td className="px-4 py-4 text-center">
                       <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-black text-xs">{staff.totalCalled}</span>
                     </td>
-                    {/* কনভার্সন রেট */}
                     <td className="px-4 py-4 text-center">
                       <span className={`px-3 py-1.5 rounded-full text-xs font-black tracking-wide border ${
                         staff.conversionRate >= 15 
@@ -295,9 +286,10 @@ function DetailedCallReport() {
       leads.forEach(lead => {
         const firstCall = calls?.find(c => c.lead_id === lead.id);
         if (firstCall) {
-          const @leadTime = new Date(lead.created_at).getTime();
-          const @callTime = new Date(firstCall.created_at).getTime();
-          let diffMins = Math.max(0, (@callTime - @leadTime) / (1000 * 60)); 
+          // 🟢 Fixed @ typo here
+          const leadTime = new Date(lead.created_at).getTime();
+          const callTime = new Date(firstCall.created_at).getTime();
+          let diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60)); 
 
           combinedData.push({
             id: lead.id,
