@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect } from "react"; 
-import { useVisaApplyLogic } from "../visa-apply/useVisaApplyLogic"; // Path ঠিক করে নিবেন (যেখানে useVisaApplyLogic আছে)
+import { useVisaApplyLogic } from "../visa-apply/useVisaApplyLogic"; // Path ঠিক করে নিবেন 
 import IqamaTable from "../visa-apply/IqamaTable";                 // Path ঠিক করে নিবেন
 import VisaReportPrint from "../visa-apply/VisaReportPrint";       // Path ঠিক করে নিবেন
-import { Search, Loader2, Plus, Building, Download, BellRing, FileWarning } from "lucide-react"; 
+import { Loader2, Building, Download, BellRing, FileWarning } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
 import { Toaster } from "react-hot-toast";
@@ -12,12 +12,14 @@ import { Toaster } from "react-hot-toast";
 export default function IqamaPendingPage() {
   const { selectedCountry } = useCountry(); 
   const { states, setters, handlers } = useVisaApplyLogic(selectedCountry);
-  const { loading, searchPp, isAdding, isDownloading, filterOffice, reportRef, filteredApplyPassports, issuedPassports, iqamaPassports, isSendingWA } = states;
-  const { setSearchPp, setFilterOffice, setActiveTab } = setters;
   
-  const { handleAddIqamaPassport, handleDownloadPNG, handleSendIqamaReminder } = handlers;
+  // 🚀 UPDATE: Removed searchPp and isAdding from states
+  const { loading, isDownloading, filterOffice, reportRef, filteredApplyPassports, issuedPassports, iqamaPassports, isSendingWA } = states;
+  const { setFilterOffice, setActiveTab } = setters;
+  
+  // 🚀 UPDATE: Removed handleAddIqamaPassport from handlers
+  const { handleDownloadPNG, handleSendIqamaReminder } = handlers;
 
-  // এই পেজে আসার সাথে সাথে ট্যাবটি IQAMA হিসেবে সেট হবে
   useEffect(() => {
       setActiveTab('IQAMA');
   }, [setActiveTab]);
@@ -63,21 +65,11 @@ export default function IqamaPendingPage() {
                         <span>Download PNG</span>
                     </button>
 
-                    {/* Add Old Passport Form */}
-                    <form onSubmit={handleAddIqamaPassport} className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                        <div className="relative w-full sm:w-48">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                            <input required type="text" placeholder="Add Old PP..." value={searchPp} onChange={(e) => setSearchPp(e.target.value)} className="w-full pl-9 pr-3 py-2.5 text-sm font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-red-500 bg-gray-50 uppercase placeholder:normal-case transition-all" />
-                        </div>
-                        <button disabled={isAdding} type="submit" className="bg-red-500 hover:bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1 disabled:opacity-70 shrink-0">
-                            {isAdding ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>} 
-                            <span>Old PP</span>
-                        </button>
-                    </form>
+                    {/* 🚀 UPDATE: Removed Old PP Form completely from here */}
                 </div>
             </div>
             
-            {/* 🚀 Navigation Tabs (লিঙ্ক করা হয়েছে) */}
+            {/* Navigation Tabs */}
             <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
                 
                 <Link href="/management/dashboard/visa-apply" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
