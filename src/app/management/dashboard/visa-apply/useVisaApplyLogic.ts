@@ -59,11 +59,13 @@ export function useVisaApplyLogic(selectedCountry: string) {
         const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
         if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
 
+        // 🚀 UPDATE: status, is_in_visa_excel অ্যাড করা হয়েছে এবং or() কন্ডিশন দেওয়া হয়েছে 
+        // যেন আগের Delivered করা পাসপোর্টগুলোও ডাটাবেজ থেকে নিয়ে আসে।
         const { data, error } = await supabase
             .from('passport_list')
-            .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, flight_date, iqama_no, ksa_status_note')
+            .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, flight_date, iqama_no, ksa_status_note, status, is_in_visa_excel')
             .eq('country', selectedCountry)
-            .eq('is_in_visa_excel', true);
+            .or('is_in_visa_excel.eq.true,is_delivered.eq.true,status.eq.Delivered');
 
         if (!error && data) {
             setPassports(data);
@@ -276,11 +278,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
         finally { setIsDownloading(false); }
     };
 
-    // 🚀 NEW: Filter-based Target Phone & Strict, Emotional Message Logic for Iqama
     const handleSendIqamaReminder = async () => {
         if (!reportRef.current) return;
         
-        // Ensure an office is selected before sending
         if (filterOffice === 'ALL') {
             return toast.error("মেসেজ পাঠানোর জন্য দয়া করে নির্দিষ্ট Office সিলেক্ট করুন (AL ISLAH INT অথবা REZA VAI)!", { duration: 5000 });
         }
@@ -303,11 +303,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
             const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
             const imageUrl = publicUrlData.publicUrl;
 
-            // 🚀 Determine Phone based on Office Filter
             const targetPhone = filterOffice === 'REZA VAI' ? "01630299458" : "01979492515";
 
-            // 🚀 Strict and Emotional Warning Message
-            const caption = `🚨 *জরুরী নোটিশ: ইকামা পেন্ডিং!* 🚨\n\nউপরের লিস্টের ইকামাগুলো এখনো কেন দেওয়া হচ্ছে না?\n\nযাত্রীদের কাছ থেকে আমাদের ওপর প্রচণ্ড চাপ আসছে। প্রতিদিন অফিসে লোকজন এসে বসে থাকছে এবং চরম ঝামেলা ও চাপ সৃষ্টি করছে! পরিস্থিতি সামলানো আমাদের জন্য এখন সত্যি খুবই কষ্টকর হয়ে দাঁড়িয়েছে।\n\nআপনাদের কাছে বিশেষ অনুরোধ, দয়া করে বিষয়টির গুরুত্ব ও আমাদের বর্তমান পরিস্থিতি মূল্যায়ন করুন এবং দ্রুততম সময়ের মধ্যে এই ইকামাগুলো দেওয়ার ব্যবস্থা করুন।\n\n🏢 AL ISLAH INT. (RL-1628)`;
+            const caption = `🚨 *জরুরী নোটিশ: ইকামা পেন্ডিং!* 🚨\n\nউপরের লিস্টের ইকামাগুলো এখনো কেন দেওয়া হচ্ছে না?\n\nযাত্রীদের কাছ থেকে আমাদের ওপর প্রচণ্ড চাপ আসছে। প্রতিদিন অফিসে লোকজন এসে বসে থাকছে এবং চরম ঝামেলা ও চাপ সৃষ্টি করছে! পরিস্থিতি সামলানো আমাদের জন্য এখন সত্যি খুবই কষ্টকর হয়ে দাঁড়িয়েছে।\n\nআপনাদের কাছে বিশেষ অনুরোধ, দয়া করে বিষয়টির গুরুত্ব ও আমাদের বর্তমান পরিস্থিতি মূল্যায়ন করুন এবং দ্রুততম সময়ের মধ্যে এই ইকামাগুলো দেওয়ার ব্যবস্থা করুন।\n\n🏢 AL ISLAH INT. (RL-1628)`;
             
             await sendUltraMsgImage(targetPhone, imageUrl, caption);
 
@@ -501,8 +499,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
+    // 🚀 UPDATE: Apply লিস্টে যেন ডেলিভারি হওয়া পাসপোর্ট না দেখায়
     const filteredApplyPassports = useMemo(() => {
-        let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
+        let result = passports.filter(p => p.is_in_visa_excel === true && p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true && p.status !== 'Delivered');
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
         if (filterStatus === 'IMPORTANT') return result.filter(p => p.is_important === true);
@@ -510,8 +509,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
         return result.sort((a, b) => a.id - b.id);
     }, [passports, deferredSearchPp, filterStatus, filterOffice]);
 
+    // 🚀 UPDATE: Issued লিস্টে যেন ডেলিভারি হওয়া পাসপোর্ট না দেখায়
     const issuedPassports = useMemo(() => {
-        let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
+        let result = passports.filter(p => p.is_in_visa_excel === true && p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true && p.status !== 'Delivered');
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
         
@@ -522,8 +522,9 @@ export function useVisaApplyLogic(selectedCountry: string) {
         });
     }, [passports, deferredSearchPp, filterOffice]);
 
+    // 🚀 UPDATE: Iqama লিস্টে আগের ডেলিভারি হওয়া পাসপোর্টগুলোও দেখাবে
     const iqamaPassports = useMemo(() => {
-        let result = passports.filter(p => p.is_delivered === true && (!p.iqama_no || p.iqama_no.trim() === ''));
+        let result = passports.filter(p => (p.is_delivered === true || p.status === 'Delivered') && (!p.iqama_no || p.iqama_no.trim() === ''));
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
         

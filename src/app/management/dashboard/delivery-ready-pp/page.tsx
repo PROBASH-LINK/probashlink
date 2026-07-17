@@ -33,7 +33,8 @@ export default function DeliveryReadyPage() {
 
     const { data, error } = await supabase
         .from('passport_list')
-        .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note, amount, due, visa_issued_date')
+        // 🚀 UPDATE: iqama_no ডাটাবেজ থেকে নিয়ে আসা হচ্ছে
+        .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note, amount, due, visa_issued_date, iqama_no')
         .eq('country', selectedCountry)
         .eq('is_pp_received', true)
         .neq('status', 'Delivered');
@@ -78,15 +79,20 @@ export default function DeliveryReadyPage() {
   };
 
   const handleDelivered = async (item: any) => {
-      const { value: selectedAssignee, isConfirmed } = await Swal.fire({
-          title: 'পাসপোর্ট ডেলিভারি?',
+      const { value: formValues, isConfirmed } = await Swal.fire({
+          title: 'ডেলিভারি ও ইকামা লিস্টে অ্যাড?',
           html: `
-              <p class="text-sm text-gray-600 mb-4"><b>${item.name}</b> এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?</p>
+              <p class="text-sm text-gray-600 mb-4"><b>${item.name}</b> এর পাসপোর্ট ডেলিভারি করা হলে এটি অটোমেটিক <b>Iqama Pending</b> লিস্টে চলে যাবে।</p>
+              
+              <div class="text-left mt-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                  <label class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Flight Date (ফ্লাইটের তারিখ)</label>
+                  <input type="date" id="flight-date" class="w-full border-2 border-gray-300 bg-white p-3 rounded-xl outline-none focus:border-emerald-500 font-bold text-indigo-700 mt-2 shadow-sm cursor-pointer transition" value="${new Date().toISOString().split('T')[0]}" required />
+              </div>
+
               <div class="text-left mt-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                   <label class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Assign Person (Airport Receive)</label>
                   <select id="assign-select" class="w-full border-2 border-gray-300 bg-white p-3 rounded-xl outline-none focus:border-emerald-500 font-bold text-indigo-700 mt-2 shadow-sm cursor-pointer transition">
                       <option value="">-- None (No Assign) --</option>
-                      {/* 🚀 UPDATED: Changed SUBHAN to RASHAD */}
                       <option value="RONI" ${item.ksa_status_note === 'RONI' ? 'selected' : ''}>RONI</option>
                       <option value="SANY" ${item.ksa_status_note === 'SANY' ? 'selected' : ''}>SANY</option>
                       <option value="SAWON" ${item.ksa_status_note === 'SAWON' ? 'selected' : ''}>SAWON</option>
@@ -102,17 +108,30 @@ export default function DeliveryReadyPage() {
           confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন',
           cancelButtonText: 'বাতিল',
           preConfirm: () => {
-              return (document.getElementById('assign-select') as HTMLSelectElement).value;
+              const fDate = (document.getElementById('flight-date') as HTMLInputElement).value;
+              if(!fDate) {
+                  Swal.showValidationMessage("ফ্লাইটের তারিখ দিতে হবে!");
+                  return false;
+              }
+              return {
+                  assignee: (document.getElementById('assign-select') as HTMLSelectElement).value,
+                  flightDate: fDate
+              };
           }
       });
 
-      if (isConfirmed) {
+      if (isConfirmed && formValues) {
           setPassports(prev => prev.filter(p => p.id !== item.id));
           
-          const updatePayload: any = { status: 'Delivered' };
+          const updatePayload: any = { 
+              status: 'Delivered', 
+              is_delivered: true,          
+              is_in_visa_excel: true,      
+              flight_date: formValues.flightDate 
+          };
           
-          if (selectedAssignee !== undefined) {
-              updatePayload.ksa_status_note = selectedAssignee || null;
+          if (formValues.assignee !== undefined) {
+              updatePayload.ksa_status_note = formValues.assignee || null;
           }
 
           const { error } = await supabase.from('passport_list').update(updatePayload).eq('id', item.id);
@@ -121,7 +140,7 @@ export default function DeliveryReadyPage() {
               toast.error("আপডেট ফেইল হয়েছে!");
               fetchPassports(); 
           } else {
-              toast.success("সফলভাবে ডেলিভারি ও অ্যাসাইন সম্পন্ন হয়েছে!");
+              toast.success("পাসপোর্ট ডেলিভারি ও ইকামা লিস্টে পাঠানো সম্পন্ন হয়েছে!");
           }
       }
   };
@@ -217,6 +236,9 @@ export default function DeliveryReadyPage() {
 
   const filteredPassports = useMemo(() => {
       return passports.filter(p => {
+          // 🚀 UPDATE: যেগুলোর ইকামা বের হয়ে গেছে সেগুলো Delivery Ready লিস্টে দেখাবে না
+          if (p.iqama_no && p.iqama_no.trim() !== '') return false;
+          
           if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
           return true;
       });
@@ -271,17 +293,17 @@ export default function DeliveryReadyPage() {
             </div>
             
             {/* Tabs Section */}
-            <div className="flex gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap mt-4">
-                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
-                    Visa Apply Sheet
+            <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
+                <Link href="/management/dashboard/apply-sheet" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                    Apply Sheet
                 </Link>
-                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                <Link href="/management/dashboard/issued-visas" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Issued Visas
                 </Link>
-                <div className="pb-3 px-2 text-sm font-bold uppercase tracking-wider border-b-2 border-emerald-600 text-emerald-600 cursor-pointer">
-                    Delivery Ready PP <span className="ml-1 bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px]">{filteredPassports.length}</span>
+                <div className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider border-b-2 border-emerald-600 text-emerald-600 cursor-default">
+                    Delivery Ready <span className="ml-1 bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px]">{filteredPassports.length}</span>
                 </div>
-                <Link href="/management/dashboard/visa-apply" className="pb-3 px-2 text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                <Link href="/management/dashboard/iqama-pending" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Iqama Pending
                 </Link>
             </div>
