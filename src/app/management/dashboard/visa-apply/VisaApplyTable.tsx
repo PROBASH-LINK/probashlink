@@ -64,8 +64,9 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                 </td>
                                 <td className="border border-gray-300 p-1.5 text-center">
                                     <div className="flex items-center gap-1.5 h-full">
+                                        {/* 🚀 UPDATE: HOLD Button text changed to জরুরী */}
                                         <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
-                                            {item.is_important ? '🛑 ON HOLD' : '✋ HOLD'}
+                                            {item.is_important ? '🛑 জরুরী' : '✋ জরুরী'}
                                         </button>
                                         <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center">
                                             <Trash2 size={14} />
@@ -146,8 +147,9 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                         
                         {/* Actions */}
                         <div className="pt-3 border-t border-dashed border-gray-200 flex items-center gap-2">
+                            {/* 🚀 UPDATE: HOLD Button text changed to জরুরী */}
                             <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase transition-transform active:scale-95 shadow-sm border flex justify-center items-center gap-1.5 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
-                                {item.is_important ? '🛑 ON HOLD' : '✋ HOLD'}
+                                {item.is_important ? '🛑 জরুরী' : '✋ জরুরী'}
                             </button>
                             <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-3 rounded-xl transition-colors flex items-center justify-center shadow-sm">
                                 <Trash2 size={18} />

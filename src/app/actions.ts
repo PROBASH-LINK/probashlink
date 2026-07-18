@@ -104,7 +104,7 @@ export async function createLeadWithStaffAssignment(data: {
         if (count < 30) {
           assignedUser = staff.username;
           assignedName = staff.name || staff.username;
-          assignedPhone = staff.phone || "01964716016"; // যদি ডাটাবেসে নাম্বার না থাকে, তাহলে ডিফল্ট নাম্বার
+          assignedPhone = staff.phone || "09647160160"; // যদি ডাটাবেসে নাম্বার না থাকে, তাহলে ডিফল্ট নাম্বার
           break;
         }
       }
