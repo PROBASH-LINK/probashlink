@@ -86,7 +86,8 @@ export default function VisaReportPrint({
                                 <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
                                 <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase flex items-center gap-3">
                                     {item.name}
-                                    {item.is_important && <span className="text-[10px] bg-red-100 text-red-700 px-2 py-1 rounded border border-red-300 font-black tracking-widest whitespace-nowrap">🛑 HOLD</span>}
+                                    {/* 🚀 UPDATE: HOLD Button text changed to জরুরী */}
+                                    {item.is_important && <span className="text-[12px] bg-red-100 text-red-700 px-2 py-1 rounded border border-red-300 font-black tracking-widest whitespace-nowrap">🛑 জরুরী</span>}
                                 </td>
                                 <td className="border border-gray-300 p-4 font-mono font-bold text-blue-700">{item.passport_no}</td>
                                 
