@@ -1,5 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowStepViews.tsx
-
 import { Loader2, Save, AlertCircle } from "lucide-react";
 import { UploadField, DateField, TimeField, StatusButtons, NoticeBox } from "./WorkflowForms";
 import { ASSIGNED_PERSONS } from "./useWorkflowLogic";
@@ -21,13 +19,13 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
     const {
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
         takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf, takamolPdf, trainingFile,
-        fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate // 🚀 Added medicalDate
+        fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice // 🚀 Imported mofaOffice
     } = states;
 
     const {
         setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey, setTasheerDate, setTasheerTime, setTasheerPdf,
         setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf, setTakamolPdf, setTrainingFile,
-        setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate // 🚀 Added setMedicalDate
+        setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate, setMofaOffice // 🚀 Imported setMofaOffice
     } = setters;
 
     const {
@@ -127,23 +125,52 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
+          {/* 🚀 Updated Takamol Status Field */}
           {editingField === 'takamol_status' && (
             <div className="space-y-4">
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
                 {["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(selectedStatus) && (
-                    <>
+                    <div className="space-y-3">
                         <UploadField label="Upload Takamol Result PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
+                        
                         <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-blue-50 p-3.5 rounded-xl border border-blue-100 transition-all hover:bg-blue-100">
                             <input type="checkbox" checked={requestMofa} onChange={(e) => setRequestMofa(e.target.checked)} className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500" />
                             Request MOFA & Finger (মেসেজ পাঠান)
                         </label>
-                    </>
+
+                        {/* 🚀 New Radio Buttons for MOFA Office */}
+                        {requestMofa && (
+                            <div className="flex flex-col gap-2 p-3.5 bg-gray-50 border border-gray-200 rounded-xl mt-2 animate-in fade-in">
+                                <label className="flex items-center gap-3 text-xs font-bold text-gray-700 cursor-pointer">
+                                    <input 
+                                        type="radio" 
+                                        name="mofaOffice" 
+                                        value="AL ISLAH INT." 
+                                        checked={mofaOffice === "AL ISLAH INT."} 
+                                        onChange={(e) => setMofaOffice(e.target.value)} 
+                                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    MOFA FOR AL ISLAH INT.
+                                </label>
+                                <label className="flex items-center gap-3 text-xs font-bold text-gray-700 cursor-pointer mt-1">
+                                    <input 
+                                        type="radio" 
+                                        name="mofaOffice" 
+                                        value="THAWABET" 
+                                        checked={mofaOffice === "THAWABET"} 
+                                        onChange={(e) => setMofaOffice(e.target.value)} 
+                                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    MOFA FOR THAWABET.
+                                </label>
+                            </div>
+                        )}
+                    </div>
                 )}
                 <ActionButton label="Save Takamol Result" onClick={handleSaveTakamol} loading={uploading} disabled={!selectedStatus} color="slate" />
             </div>
           )}
 
-          {/* 🚀 Updated: Medical Status with Date Input */}
           {editingField === 'medical_status' && (
             <div className="space-y-4">
                 <StatusButtons isMedical={true} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
@@ -162,7 +189,6 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
-          {/* Regular Fallback */}
           {!['ticket_status','visa_status','tasheer_status','bmet_training_status','bmet_status','takamol_status','medical_status','takamol_ticket_status'].includes(editingField) && (
             <div className="space-y-4">
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />

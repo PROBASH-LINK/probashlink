@@ -3,13 +3,11 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 
-// 🚀 UPDATED: Added RASHAD to the list
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
-    "RONI": { name: "RONI", phone: "+966576416118", label: "Others Work: RONI" },
+    "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
     "SHAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
-    "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" },
-    "RASHAD": { name: "RASHAD", phone: "+966597350832", label: "Food Delivery & Other Work: RASHAD" }
+    "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
 };
 
 const toBnNum = (num: number | string) => {
@@ -45,6 +43,9 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
   
   const [requestMofa, setRequestMofa] = useState(true);
+  // 🚀 New State for MOFA Office Selection
+  const [mofaOffice, setMofaOffice] = useState("AL ISLAH INT.");
+  
   const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
 
   const getSafeFileName = (baseName: string) => {
@@ -66,7 +67,10 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setTicketPdf(null); setAssignedPersonKey(""); setTakamolPdf(null);
       setManpowerDate(""); setManpowerPdf(null); setTrainingFile(null); setFingerFile(null);
       setVisaDate(""); setVisaPdf(null); 
+      
       setRequestMofa(true); 
+      setMofaOffice("AL ISLAH INT."); // Reset MOFA selection
+      
       setTakamolTicketDate(""); setTakamolTicketTime(""); setTakamolTicketCenter(""); setTakamolTicketPdf(null);
       
       if (editingField === 'medical_status' && passport?.medical_date) {
@@ -168,10 +172,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
               pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.passport_no);
           }
           await supabase.from('passport_list').update({ takamol_status: selectedStatus }).eq('id', passport.id);
+          
           if (isTakamolPassed) {
               const profession = selectedStatus; 
               if (requestMofa) {
-                  const mofaPhone = "8801326767701"; 
+                  // 🚀 Dynamic Mofa Phone Logic based on Radio Selection
+                  const mofaPhone = mofaOffice === "THAWABET" ? "8801630299458" : "8801326767701"; 
+                  
                   const todayDate = new Date().toISOString().split("T")[0];
                   const savedDate = localStorage.getItem("takamol_serial_date");
                   let currentSerial = 1;
@@ -180,7 +187,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                   localStorage.setItem("takamol_serial_count", currentSerial.toString());
                   const serialText = `${toBnNum(currentSerial)}নং`;
 
-                  const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
+                  const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n🏢 *মোফা অফিস: ${mofaOffice}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
                   const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
                   if (media?.passport_scan) await sendWaImage(mofaPhone, media.passport_scan, msgMofa);
@@ -225,7 +232,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         const staffPhone = await getStaffPhone(passport.staff);
         
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্য সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
+            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
         }
         
         await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate, status: 'Visa Issued' }).eq('id', passport.id);
@@ -349,13 +356,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey,
           tasheerDate, tasheerTime, tasheerPdf, takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf,
           takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, waTemplate,
-          medicalDate 
+          medicalDate, mofaOffice // 🚀 Exported mofaOffice State
       },
       setters: {
           setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey,
           setTasheerDate, setTasheerTime, setTasheerPdf, setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf,
           setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setWaTemplate,
-          setMedicalDate 
+          setMedicalDate, setMofaOffice // 🚀 Exported mofaOffice Setter
       },
       handlers: {
           updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,
