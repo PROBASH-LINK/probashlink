@@ -7,33 +7,7 @@ import { Loader2, X, UploadCloud, FileText } from "lucide-react";
 import { toPng } from 'html-to-image';
 import toast from "react-hot-toast";
 
-// --- Number to English Words Converter ---
-const toWords = (num: number): string => {
-  const first =['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-  const tens =['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-  const mad = ['', 'Thousand', 'Lakh', 'Crore'];
-  let word = '';
-  const helper = (n: number): string => {
-    if (n === 0) return '';
-    if (n < 20) return first[n] + ' ';
-    if (n < 100) return tens[Math.floor(n / 10)] + ' ' + helper(n % 10);
-    return first[Math.floor(n / 100)] + ' Hundred ' + helper(n % 100);
-  };
-  if (num === 0) return 'Zero';
-  let chunks = [];
-  chunks.push(num % 1000); 
-  num = Math.floor(num / 1000);
-  chunks.push(num % 100); 
-  num = Math.floor(num / 100);
-  chunks.push(num % 100); 
-  num = Math.floor(num / 100);
-  chunks.push(num % 100); 
-  for (let j = 0; j < chunks.length; j++) {
-    let part = helper(chunks[j]);
-    if (part) word = part + mad[j] + ' ' + word;
-  }
-  return word.trim() + " Taka Only";
-};
+const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 
 // 🚀 Helper function to get the current date in Dhaka timezone
 const getDhakaDate = () => {
@@ -48,16 +22,17 @@ export default function PassportFormModal({
   const [loading, setLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
-  const [registrationId, setRegistrationId] = useState<string>("TBA"); // Used for Receipt Rendering
 
   const [formData, setFormData] = useState({
     name: "", passportNo: "", whatsapp_no: "", category: "", staff: "", 
     amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
   });
 
+  // 🚀 Dynamic Rate Logic
   useEffect(() => {
       const selectedCategoryData = (categoriesList || []).find((c: any) => c.trade === formData.category);
       let baseRate = 0;
+      
       if (selectedCategoryData && selectedCategoryData.rate) {
           baseRate = parseFloat(String(selectedCategoryData.rate).replace(/,/g, ''));
       }
@@ -71,17 +46,15 @@ export default function PassportFormModal({
 
   useEffect(() => {
     if (editData) {
-        setRegistrationId(editData.unique_id || "TBA");
         setFormData({ 
           ...editData, 
           passportNo: editData.passport_no,
           whatsapp_no: editData.whatsapp_no || editData.mobile || "", 
           medical_fee: editData.medical_fee || "",
-          date: editData.date || getDhakaDate() 
+          date: editData.date || getDhakaDate()
         });
         setUploadedFile(editData.passport_scan || null); 
     } else {
-        setRegistrationId("TBA");
         setFormData({
             name: "", passportNo: "", whatsapp_no: "", category: "", staff: "", 
             amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
@@ -121,22 +94,26 @@ export default function PassportFormModal({
       return digitsOnly; 
   };
 
-  // 🚀 Generate High Quality PNG Receipt & Send to WhatsApp
+  // 🚀 Generate Professional PNG Receipt & Send to WhatsApp
   const generateAndSendReceipt = async (uniqueId: string) => {
       if (!receiptRef.current || !formData.whatsapp_no) return;
 
       try {
-          const dataUrl = await toPng(receiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 3 });
+          // 1. Generate PNG
+          const dataUrl = await toPng(receiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
           const response = await fetch(dataUrl);
           const blob = await response.blob();
           
+          // 2. Upload to Supabase Storage
           const fileName = `registration_${formData.passportNo}_${Date.now()}.png`;
           const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
           if (uploadError) throw uploadError;
 
+          // 3. Get URL
           const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
           const imageUrl = publicUrlData.publicUrl;
 
+          // 4. WhatsApp Message Logic
           const waPhone = cleanPhone(formData.whatsapp_no);
           const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার পাসপোর্ট সফলভাবে গ্রহণ করা হয়েছে।\n\n📄 Registration ID: ${uniqueId}\n🛂 Passport Number: ${formData.passportNo.toUpperCase()}\n🌍 Country: ${selectedCountry}\n💼 Trade: ${formData.category}\n💰 Visa Rate: ${formData.amount.toLocaleString()} ৳\n🩺 Medical Fee: ${formData.medical_fee} ৳\n📅 Registration Date: ${formData.date.split('-').reverse().join('/')}\n\nআমাদের প্রতিনিধিরা দ্রুত আপনার পরবর্তী ধাপ সম্পর্কে যোগাযোগ করবে।\n\nআপনার বিশ্বাস ও আস্থার জন্য আন্তরিক ধন্যবাদ।\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
 
@@ -218,9 +195,6 @@ export default function PassportFormModal({
           const uniqueId = String(nextId);
           dbData.unique_id = uniqueId;
           
-          // 🚀 Set the registration ID for the image to render
-          setRegistrationId(uniqueId);
-          
           const { data: newPassport, error: insErr } = await supabase.from('passport_list').insert([dbData]).select().single();
           if (insErr) throw insErr;
           
@@ -235,21 +209,39 @@ export default function PassportFormModal({
                   status: 'LOCKED',
                   country: selectedCountry 
               }]);
+
+              try {
+                  const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', dbData.staff).maybeSingle();
+                  let staffPhone = staffData?.phone;
+
+                  if (staffPhone) {
+                      let cleanPhone = staffPhone.replace(/\D/g, ''); 
+                      if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
+
+                      const messageBody = `🎉 *নতুন ফাইল এন্ট্রি*\n\nপ্রিয় ${dbData.staff},\nআপনার প্যানেলে একটি নতুন ক্যান্ডিডেটের ফাইল এন্ট্রি করা হয়েছে।\n\n👤 নাম: ${dbData.name}\n🛂 পাসপোর্ট নং: ${dbData.passport_no}\n🗂️ ক্যাটাগরি: ${dbData.category || 'N/A'}\n🩺 মেডিক্যাল ফি: ${dbData.medical_fee || '0'} ৳\n💰 ভিসা রেট: ${dbData.amount?.toLocaleString() || '0'} ৳\n📍 দেশ: ${selectedCountry}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
+
+                      await fetch('/api/send-whatsapp', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ phone: cleanPhone, message: messageBody })
+                      });
+                  }
+              } catch (error) { console.error("WhatsApp notification error:", error); }
           }
 
           toast.success("New Passport Added Successfully!");
           await logActivity('ADD', 'Passport List', `Added new passport for ${dbData.name} (${selectedCountry})`);
 
           toast.loading("Sending SMS & WhatsApp Receipt...", { duration: 4000 });
-          
-          // 🚀 Give DOM 500ms to update the hidden div with the new registrationId before taking picture
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
           sendSmsAlert(uniqueId);
-          await generateAndSendReceipt(uniqueId);
+          
+          // 🔥 Add a tiny delay to ensure DOM is ready for snapshot
+          setTimeout(async () => {
+              await generateAndSendReceipt(uniqueId);
+              setLoading(false);
+              onSuccess(); 
+          }, 500);
 
-          setLoading(false);
-          onSuccess(); 
         }
     } catch (err: any) {
         toast.error("Error saving data!");
@@ -261,8 +253,7 @@ export default function PassportFormModal({
 
   return (
     <>
-      {/* Registration Form Modal */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto print:hidden">
         <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto mt-10 mb-10">
           <div className="bg-blue-600 px-6 py-4 flex justify-between items-center text-white shrink-0">
             <div>
@@ -300,7 +291,7 @@ export default function PassportFormModal({
                 </div>
                 <div>
                     <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Staff Reference <span className="text-red-500">*</span></label>
-                    <select required name="staff" value={formData.staff} onChange={handleInputChange} disabled={currentUser?.role !== 'Admin' && currentUser?.role !== 'HR'} className="w-full border border-gray-200 p-3.5 rounded-xl outline-none bg-white shadow-sm font-bold text-sm text-gray-700 cursor-pointer disabled:bg-gray-100 disabled:opacity-70">
+                    <select required name="staff" value={formData.staff} onChange={handleInputChange} disabled={currentUser?.role !== 'Admin' && currentUser?.role !== 'HR'} className="w-full border border-gray-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-blue-500 uppercase cursor-pointer bg-white shadow-sm text-gray-700 disabled:bg-gray-100 disabled:opacity-70">
                         <option value="">Select Staff</option>
                         {staffList?.map((s:any, i:number) => <option key={s.username} value={s.name}>{s.name}</option>)}
                     </select>
@@ -345,23 +336,28 @@ export default function PassportFormModal({
         </div>
       </div>
 
-      {/* 🌟 PRO DESIGN: HIDDEN RECEIPT TEMPLATE (RENDERED TO PNG) 🌟 */}
+      {/* 🌟 PRO HIDDEN RECEIPT TEMPLATE (RENDERED TO PNG) 🌟 */}
       <div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
-          <div ref={receiptRef} className="w-[850px] bg-white relative p-12 font-serif text-black overflow-hidden" style={{ backgroundColor: '#ffffff' }}>
-
+          <div ref={receiptRef} className="w-[850px] bg-white relative p-12 font-sans text-black overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
+              
               {/* Top Left Design Elements */}
               <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden">
-                  <div className="w-4 h-[120px] bg-[#059669] absolute left-0 top-0"></div>
-                  <div className="h-4 w-[120px] bg-[#059669] absolute left-0 top-0"></div>
+                  <div className="w-4 h-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
+                  <div className="h-4 w-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
+              </div>
+              
+              {/* Top Right Design Element */}
+              <div className="absolute top-0 right-0 w-8 h-32 overflow-hidden">
+                  <div className="w-2 h-[80px] bg-[#ED1C24] absolute right-0 top-10"></div>
               </div>
 
               {/* Header Section */}
-              <div className="flex justify-between items-start mb-8 pl-4 relative z-10">
-                  <div className="pt-2 flex flex-col items-center">
-                      <h1 className="text-6xl font-sans font-black tracking-tighter text-black leading-none">
+              <div className="flex justify-between items-start mb-10 pl-6 relative z-10">
+                  <div className="pt-4 flex flex-col items-center">
+                      <h1 className="text-5xl font-black tracking-tighter text-black leading-none">
                           <span className="text-[#00AEEF]">AL</span> <span className="text-[#ED1C24]">ISLAH</span>
                       </h1>
-                      <p className="text-sm font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
+                      <p className="text-xs font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
                   </div>
                   <div className="text-right pt-2 text-sm leading-relaxed text-black">
                       <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1">AL ISLAH INT</h2>
@@ -373,110 +369,73 @@ export default function PassportFormModal({
               </div>
 
               {/* Receipt Title */}
-              <div className="flex justify-center mb-8 relative z-10">
-                  <div className="bg-[#059669] text-white px-10 py-2.5 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[#059669]">
-                      <h2 className="text-xl font-bold uppercase tracking-widest text-white">Registration Receipt</h2>
+              <div className="flex justify-center mb-10 relative z-10">
+                  <div className="bg-[#059669] text-white px-12 py-2.5 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[#059669]">
+                      <h2 className="text-xl font-bold uppercase tracking-widest">Registration & Medical Receipt</h2>
                   </div>
               </div>
 
-              {/* Receipt Data Body */}
-              <div className="space-y-6 px-4 relative z-10 text-base font-medium text-black">
+              {/* Receipt Data */}
+              <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
                   <div className="flex justify-between items-end">
                       <div className="flex items-end gap-2 w-1/2">
-                          <span className="whitespace-nowrap font-bold text-black">Reg. No.</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 text-center font-mono font-bold text-black text-lg">MR-{registrationId}</div>
+                          <span className="whitespace-nowrap font-bold text-black">Passport No:</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 text-center font-mono font-black text-blue-700 text-xl">{formData.passportNo.toUpperCase() || "N/A"}</div>
                       </div>
                       <div className="flex items-end gap-2 w-1/3 justify-end">
                           <span className="whitespace-nowrap font-bold text-black">Date :</span>
-                          <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black text-lg">{formData.date.split('-').reverse().join('-')}</div>
-                      </div>
-                  </div>
-
-                  <div className="flex items-end gap-2 pt-2">
-                      <span className="whitespace-nowrap font-bold text-black">Candidate Name</span>
-                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{formData.name || "N/A"}</div>
-                  </div>
-
-                  <div className="flex justify-between items-end gap-6 pt-2">
-                      <div className="flex items-end gap-2 w-1/2">
-                          <span className="whitespace-nowrap font-bold text-black">Passport Number</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 text-center font-black text-black text-xl uppercase">{formData.passportNo || "N/A"}</div>
-                      </div>
-                      <div className="flex items-end gap-2 w-1/2">
-                          <span className="whitespace-nowrap font-bold text-black">Country</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 text-center font-bold text-black uppercase text-lg">{selectedCountry}</div>
+                          <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black">{formData.date.split('-').reverse().join('/')}</div>
                       </div>
                   </div>
                   
-                  <div className="flex items-end gap-2 pt-2">
-                      <span className="whitespace-nowrap font-bold text-black">Trade / Category</span>
-                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold uppercase text-lg text-black">{formData.category || "N/A"}</div>
+                  <div className="flex items-end gap-2">
+                      <span className="whitespace-nowrap font-bold text-black">Received with thanks from :</span>
+                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{formData.name || "N/A"}</div>
+                  </div>
+                  
+                  <div className="flex items-end gap-2">
+                      <span className="whitespace-nowrap font-bold text-black">For the purpose of :</span>
+                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold text-black">Visa Processing ({selectedCountry}) - <span className="font-black uppercase">{formData.category || "N/A"}</span></div>
                   </div>
 
-                  <div className="flex items-end gap-2 pt-2">
-                      <span className="whitespace-nowrap font-bold text-black">Amount of pay</span>
-                      <div className="border-b-2 border-dotted border-black flex-1 px-4 italic font-bold text-black capitalize text-lg">
-                          {toWords(parseFloat(formData.medical_fee || "0"))}
+                  {/* Breakdown Box */}
+                  <div className="mt-10 border-2 border-black p-6 bg-slate-50">
+                      <div className="flex justify-between items-center border-b border-dotted border-gray-400 pb-4 mb-4">
+                          <span className="font-bold text-gray-700 text-lg">Total Agreed Package Value</span>
+                          <span className="font-black text-2xl">{Number(formData.amount).toLocaleString()} ৳</span>
                       </div>
-                  </div>
-
-                  {/* Charge Breakdown Box */}
-                  <div className="mt-8 border-2 border-black p-5 text-base bg-slate-50">
-                      <div className="flex justify-between border-b border-dotted border-gray-400 pb-2 mb-2">
-                          <span className="font-bold">Agreed Visa Package Rate</span>
-                          <span className="font-black text-xl">{Number(formData.amount).toLocaleString()} ৳</span>
-                      </div>
-                      <div className="flex justify-between border-b border-dotted border-gray-400 pb-2 mb-2 text-[#059669]">
-                          <span className="font-bold">Received Medical Fee (Advance)</span>
-                          <span className="font-black text-xl">{Number(formData.medical_fee || 0).toLocaleString()} ৳</span>
-                      </div>
-                      <div className="flex justify-between pt-1">
-                          <span className="font-black uppercase text-red-600 text-lg">Total Net Due</span>
-                          <span className="font-black text-2xl text-red-600">
-                              {Math.max(0, parseFloat(formData.amount || "0") - parseFloat(formData.medical_fee || "0")).toLocaleString()} ৳
-                          </span>
-                      </div>
-                  </div>
-
-                  {/* Note */}
-                  <div className="text-sm mt-4"><span className="font-bold">Note: </span>This is a system generated digital registration receipt. For any queries, contact your assigned agent.</div>
-
-                  {/* Total Box Highlight */}
-                  <div className="flex items-center mt-8">
-                      <span className="font-bold mr-3 text-black text-lg">Received</span>
-                      <div className="border-[3px] border-black px-8 py-3 min-w-[200px] text-2xl font-black bg-white text-black text-center">
-                          ৳ {parseFloat(formData.medical_fee || "0").toLocaleString()} /-
+                      <div className="flex justify-between items-center">
+                          <span className="font-black uppercase text-emerald-700 text-xl">Medical Fee Received</span>
+                          <span className="font-black text-4xl text-emerald-700">{Number(formData.medical_fee || 0).toLocaleString()} ৳</span>
                       </div>
                   </div>
               </div>
 
-              {/* SIGNATURE SECTION */}
-              <div className="mt-20 px-4 flex justify-between items-end relative z-10 pb-10">
-                  <div className="text-center flex flex-col items-center opacity-70">
-                      <p className="text-sm font-black text-black uppercase tracking-wider">SYSTEM GENERATED</p>
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Al Islah ERP</p>
-                      <div className="w-64 border-t-2 border-black mt-1 mb-1"></div>
-                      <p className="text-sm font-bold text-black uppercase">ISSUED BY</p>
-                  </div>
+              {/* Note */}
+              <div className="mt-8 px-4 text-sm font-bold text-red-600">
+                  * This is a system generated digital receipt for tracking registration and medical fee records.
+              </div>
 
+              {/* Signatures */}
+              <div className="mt-28 px-4 flex justify-between items-end relative z-10 pb-8">
+                  <div className="text-center flex flex-col items-center">
+                      <div className="w-60 border-t-2 border-black mt-1 mb-1"></div>
+                      <p className="text-sm font-bold text-black uppercase tracking-wider">Candidate Signature</p>
+                  </div>
                   <div className="text-center relative flex flex-col items-center">
-                      <div className="absolute -top-14">
-                          <img src="/sing.png" alt="Signature" className="h-14 object-contain opacity-80" onError={(e) => e.currentTarget.style.display = 'none'} />
-                      </div>
-                      <div className="w-64 border-t-2 border-black mb-1 relative z-10"></div>
-                      <p className="text-sm font-bold text-black uppercase tracking-wider">Authorized Signature</p>
+                      <div className="w-60 border-t-2 border-black mb-1 relative z-10"></div>
+                      <p className="text-sm font-black text-black uppercase tracking-wider">Authorized Signature</p>
                       <p className="text-xs font-semibold text-gray-600 uppercase mt-0.5">Al Islah International</p>
                   </div>
               </div>
 
               {/* Bottom Design Elements */}
-              <div className="absolute bottom-0 left-0 right-0 h-5 flex">
-                  <div className="w-1/3 bg-[#059669]"></div>
+              <div className="absolute bottom-0 left-0 right-0 h-4 flex">
+                  <div className="w-1/3 bg-[#00AEEF]"></div>
                   <div className="w-1/3 bg-slate-700"></div>
                   <div className="w-1/3 bg-[#ED1C24]"></div>
               </div>
-              
-              <div className="absolute bottom-5 left-0 w-0 h-0 border-l-[60px] border-l-[#059669] border-t-[40px] border-t-transparent border-b-[0px] border-b-transparent"></div>
+              <div className="absolute bottom-4 left-0 w-0 h-0 border-l-[50px] border-l-[#00AEEF] border-t-[30px] border-t-transparent border-b-[0px] border-b-transparent"></div>
           </div>
       </div>
     </>
