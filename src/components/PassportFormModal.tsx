@@ -23,14 +23,15 @@ export default function PassportFormModal({
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
 
+  const [rateType, setRateType] = useState("Normal");
+
   const [formData, setFormData] = useState({
     name: "", passportNo: "", whatsapp_no: "", category: "", staff: "", 
     amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
   });
 
-  // 🚀 Dynamic Rate Logic
   useEffect(() => {
-      const selectedCategoryData = (categoriesList || []).find((c: any) => c.trade === formData.category);
+      const selectedCategoryData = (categoriesList || []).find((c: any) => c.trade === formData.category && (c.type || 'Normal') === rateType);
       let baseRate = 0;
       
       if (selectedCategoryData && selectedCategoryData.rate) {
@@ -42,10 +43,13 @@ export default function PassportFormModal({
       } else {
           setFormData(prev => prev.amount !== baseRate ? { ...prev, amount: baseRate } : prev);
       }
-  }, [formData.category, categoriesList, editData]);
+  }, [formData.category, rateType, categoriesList, editData]);
 
   useEffect(() => {
     if (editData) {
+        const existingCategory = categoriesList?.find((c: any) => c.trade === editData.category);
+        setRateType(existingCategory?.type || "Normal");
+
         setFormData({ 
           ...editData, 
           passportNo: editData.passport_no,
@@ -55,13 +59,14 @@ export default function PassportFormModal({
         });
         setUploadedFile(editData.passport_scan || null); 
     } else {
+        setRateType("Normal");
         setFormData({
             name: "", passportNo: "", whatsapp_no: "", category: "", staff: "", 
             amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
         });
         setUploadedFile(null);
     }
-  }, [editData, isOpen]);
+  }, [editData, isOpen, categoriesList]);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
@@ -99,6 +104,13 @@ export default function PassportFormModal({
       if (!receiptRef.current || !formData.whatsapp_no) return;
 
       try {
+          // 🚀 Inject the unique ID into the DOM right before taking the snapshot
+          const regNoEl = document.getElementById('receipt-dynamic-reg-no');
+          if (regNoEl) regNoEl.innerText = uniqueId;
+          
+          // Wait a tiny bit for DOM to paint the new ID
+          await new Promise(res => setTimeout(res, 100));
+
           // 1. Generate PNG
           const dataUrl = await toPng(receiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
           const response = await fetch(dataUrl);
@@ -234,14 +246,10 @@ export default function PassportFormModal({
 
           toast.loading("Sending SMS & WhatsApp Receipt...", { duration: 4000 });
           sendSmsAlert(uniqueId);
-          
-          // 🔥 Add a tiny delay to ensure DOM is ready for snapshot
-          setTimeout(async () => {
-              await generateAndSendReceipt(uniqueId);
-              setLoading(false);
-              onSuccess(); 
-          }, 500);
+          await generateAndSendReceipt(uniqueId);
 
+          setLoading(false);
+          onSuccess(); 
         }
     } catch (err: any) {
         toast.error("Error saving data!");
@@ -253,7 +261,7 @@ export default function PassportFormModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto print:hidden">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
         <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto mt-10 mb-10">
           <div className="bg-blue-600 px-6 py-4 flex justify-between items-center text-white shrink-0">
             <div>
@@ -281,12 +289,27 @@ export default function PassportFormModal({
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Rate Type <span className="text-red-500">*</span></label>
+                    <select 
+                        required 
+                        value={rateType} 
+                        onChange={(e) => { 
+                            setRateType(e.target.value); 
+                            setFormData({ ...formData, category: "" });
+                        }} 
+                        className="w-full border border-gray-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-blue-500 bg-white shadow-sm text-gray-700 cursor-pointer"
+                    >
+                        <option value="Normal">Normal Rate</option>
+                        <option value="B2B">B2B Rate</option>
+                    </select>
+                </div>
                 <div>
                     <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Category <span className="text-red-500">*</span></label>
-                    <select required name="category" value={formData.category} onChange={handleInputChange} className="w-full border border-gray-200 p-3 rounded-xl text-sm font-bold outline-none focus:border-blue-500 uppercase cursor-pointer bg-white shadow-sm text-gray-700">
+                    <select required name="category" value={formData.category} onChange={handleInputChange} disabled={!rateType} className="w-full border border-gray-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-blue-500 uppercase cursor-pointer bg-white shadow-sm text-gray-700 disabled:bg-gray-100 disabled:opacity-70">
                         <option value="">Select Job</option>
-                        {categoriesList?.map((c:any, i:number) => <option key={i} value={c.trade}>{c.trade}</option>)}
+                        {categoriesList?.filter((c: any) => (c.type || 'Normal') === rateType).map((c:any, i:number) => <option key={i} value={c.trade}>{c.trade}</option>)}
                     </select>
                 </div>
                 <div>
@@ -379,8 +402,10 @@ export default function PassportFormModal({
               <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
                   <div className="flex justify-between items-end">
                       <div className="flex items-end gap-2 w-1/2">
-                          <span className="whitespace-nowrap font-bold text-black">Passport No:</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 text-center font-mono font-black text-blue-700 text-xl">{formData.passportNo.toUpperCase() || "N/A"}</div>
+                          <span className="whitespace-nowrap font-bold text-black">Reg. No:</span>
+                          <div id="receipt-dynamic-reg-no" className="border-b-2 border-dotted border-black flex-1 text-center font-mono font-black text-blue-700 text-xl">
+                              PENDING
+                          </div>
                       </div>
                       <div className="flex items-end gap-2 w-1/3 justify-end">
                           <span className="whitespace-nowrap font-bold text-black">Date :</span>
@@ -393,6 +418,11 @@ export default function PassportFormModal({
                       <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{formData.name || "N/A"}</div>
                   </div>
                   
+                  <div className="flex items-end gap-2">
+                      <span className="whitespace-nowrap font-bold text-black">Passport No :</span>
+                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-black">{formData.passportNo.toUpperCase() || "N/A"}</div>
+                  </div>
+
                   <div className="flex items-end gap-2">
                       <span className="whitespace-nowrap font-bold text-black">For the purpose of :</span>
                       <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold text-black">Visa Processing ({selectedCountry}) - <span className="font-black uppercase">{formData.category || "N/A"}</span></div>
