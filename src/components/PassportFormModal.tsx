@@ -99,35 +99,32 @@ export default function PassportFormModal({
       return digitsOnly; 
   };
 
-  // 🚀 Generate Professional PNG Receipt & Send to WhatsApp
-  const generateAndSendReceipt = async (uniqueId: string) => {
+  // 🚀 Updated: Dynamic WA Message format with Staff Details
+  const generateAndSendReceipt = async (uniqueId: string, staffName: string, staffPhone: string) => {
       if (!receiptRef.current || !formData.whatsapp_no) return;
 
       try {
-          // 🚀 Inject the unique ID into the DOM right before taking the snapshot
           const regNoEl = document.getElementById('receipt-dynamic-reg-no');
           if (regNoEl) regNoEl.innerText = uniqueId;
           
-          // Wait a tiny bit for DOM to paint the new ID
           await new Promise(res => setTimeout(res, 100));
 
-          // 1. Generate PNG
           const dataUrl = await toPng(receiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
           const response = await fetch(dataUrl);
           const blob = await response.blob();
           
-          // 2. Upload to Supabase Storage
           const fileName = `registration_${formData.passportNo}_${Date.now()}.png`;
           const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
           if (uploadError) throw uploadError;
 
-          // 3. Get URL
           const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
           const imageUrl = publicUrlData.publicUrl;
 
-          // 4. WhatsApp Message Logic
           const waPhone = cleanPhone(formData.whatsapp_no);
-          const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার পাসপোর্ট সফলভাবে গ্রহণ করা হয়েছে।\n\n📄 Registration ID: ${uniqueId}\n🛂 Passport Number: ${formData.passportNo.toUpperCase()}\n🌍 Country: ${selectedCountry}\n💼 Trade: ${formData.category}\n💰 Visa Rate: ${formData.amount.toLocaleString()} ৳\n🩺 Medical Fee: ${formData.medical_fee} ৳\n📅 Registration Date: ${formData.date.split('-').reverse().join('/')}\n\nআমাদের প্রতিনিধিরা দ্রুত আপনার পরবর্তী ধাপ সম্পর্কে যোগাযোগ করবে।\n\nআপনার বিশ্বাস ও আস্থার জন্য আন্তরিক ধন্যবাদ।\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
+          const displayStaffPhone = staffPhone ? staffPhone : "09647-160160"; // Fallback to office number if staff phone missing
+          
+          // 🎯 New Format Applied Here
+          const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার পাসপোর্ট সফলভাবে গ্রহণ করা হয়েছে。\n\n📄 Registration ID: ${uniqueId}\n🛂 Passport Number: ${formData.passportNo.toUpperCase()}\n🌍 Country: ${selectedCountry}\n💼 Trade: ${formData.category}\n💰 Visa Rate: ${formData.amount.toLocaleString()} ৳\n🩺 Medical Fee: ${formData.medical_fee || '0'} ৳\n📅 Registration Date: ${formData.date.split('-').reverse().join('/')}\n\nআপনার পরবর্তী ধাপ সম্পর্কে বিস্তারিত জানতে আমাদের অফিশিয়াল স্টাফ।\n${staffName} : ${displayStaffPhone}\n\nআপনার বিশ্বাস ও আস্থার জন্য আন্তরিক ধন্যবাদ。\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
 
           const waParams = new URLSearchParams();
           waParams.append('token', 'j4wmrhbthtv5m0w5'); 
@@ -210,6 +207,8 @@ export default function PassportFormModal({
           const { data: newPassport, error: insErr } = await supabase.from('passport_list').insert([dbData]).select().single();
           if (insErr) throw insErr;
           
+          let staffPhoneForReceipt = "";
+
           if(newPassport && dbData.staff) {
               const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
               const commAmount = isFreeVisa ? 10000 : 30000;
@@ -224,10 +223,10 @@ export default function PassportFormModal({
 
               try {
                   const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', dbData.staff).maybeSingle();
-                  let staffPhone = staffData?.phone;
+                  staffPhoneForReceipt = staffData?.phone || "";
 
-                  if (staffPhone) {
-                      let cleanPhone = staffPhone.replace(/\D/g, ''); 
+                  if (staffData?.phone) {
+                      let cleanPhone = staffData.phone.replace(/\D/g, ''); 
                       if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
 
                       const messageBody = `🎉 *নতুন ফাইল এন্ট্রি*\n\nপ্রিয় ${dbData.staff},\nআপনার প্যানেলে একটি নতুন ক্যান্ডিডেটের ফাইল এন্ট্রি করা হয়েছে।\n\n👤 নাম: ${dbData.name}\n🛂 পাসপোর্ট নং: ${dbData.passport_no}\n🗂️ ক্যাটাগরি: ${dbData.category || 'N/A'}\n🩺 মেডিক্যাল ফি: ${dbData.medical_fee || '0'} ৳\n💰 ভিসা রেট: ${dbData.amount?.toLocaleString() || '0'} ৳\n📍 দেশ: ${selectedCountry}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
@@ -246,10 +245,14 @@ export default function PassportFormModal({
 
           toast.loading("Sending SMS & WhatsApp Receipt...", { duration: 4000 });
           sendSmsAlert(uniqueId);
-          await generateAndSendReceipt(uniqueId);
+          
+          setTimeout(async () => {
+              // 🚀 Passing the dynamically fetched staffPhone to the receipt generation function
+              await generateAndSendReceipt(uniqueId, dbData.staff, staffPhoneForReceipt);
+              setLoading(false);
+              onSuccess(); 
+          }, 500);
 
-          setLoading(false);
-          onSuccess(); 
         }
     } catch (err: any) {
         toast.error("Error saving data!");
@@ -261,7 +264,7 @@ export default function PassportFormModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto print:hidden">
         <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto mt-10 mb-10">
           <div className="bg-blue-600 px-6 py-4 flex justify-between items-center text-white shrink-0">
             <div>

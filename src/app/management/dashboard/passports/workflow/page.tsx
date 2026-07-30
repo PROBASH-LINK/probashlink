@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, MessageCircle, Download, Wallet, X } from "lucide-react";
+import { Search, Loader2, RefreshCw, CheckCircle, Clock, AlertCircle, CheckCircle2, Download, Wallet, X } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast"; 
 import { supabase } from "@/lib/supabase"; 
 import { useWorkflowPageLogic } from "./useWorkflowPageLogic";
@@ -12,13 +12,13 @@ const ITEMS_PER_PAGE = 21;
 
 const workflowColumns = [
   { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
-  { key: "takamol_ticket_status", label: "Takamol Ticket", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
+  { key: "takamol_ticket_status", label: "Takamol Request", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] }, 
   { key: "takamol_status", label: "Takamol", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] }, 
   { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
   { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
   { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
   { key: "visa_status", label: "Visa", options: ["DONE"] },
-  { key: "bmet_training_status", label: "Training & Finger", options: ["DONE"] }, 
+  { key: "bmet_training_status", label: "Manpower Request", options: ["DONE"] }, 
   { key: "bmet_status", label: "Manpower", options: ["COMPLETE"] }, 
   { key: "ticket_status", label: "Ticket", options: ["BOOKING", "ISSUE"] },
 ];
@@ -94,14 +94,12 @@ export default function PassportWorkflowPage() {
                   <option value="COMPLETE">✅ Complete (Delivered)</option>
               </select>
 
-              {/* 🚀 UPDATED: RASHAD Added to Admin Filter Dropdown */}
               <select value={assignedFilter} onChange={(e) => {setAssignedFilter(e.target.value); setPage(0);}} className="w-full sm:w-auto px-4 py-3 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black shadow-sm font-bold text-gray-700 cursor-pointer">
                   <option value="ALL">👤 All Assigned</option>
-                  <option value="RONI">RONI</option>
+                  <option value="SUBHAN">SUBHAN</option>
                   <option value="SANY">SANY</option>
                   <option value="SAWON">SAWON</option>
                   <option value="MEHEDI">MEHEDI</option>
-                  <option value="RASHAD">RASHAD</option>
               </select>
 
               <select value={ksaStatusFilter} onChange={(e) => {setKsaStatusFilter(e.target.value); setPage(0);}} className="w-full sm:w-auto px-4 py-3 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black shadow-sm font-bold text-gray-700 cursor-pointer">
@@ -165,6 +163,14 @@ export default function PassportWorkflowPage() {
                                 <div className="w-full">
                                     <div className="flex items-center gap-2">
                                         <p className="text-blue-700 font-mono font-bold text-sm tracking-widest">🛂 {item.passport_no}</p>
+                                        
+                                        {item.ksa_status_note && (
+                                            item.iqama_no ? (
+                                                <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">✅ {item.iqama_no}</span>
+                                            ) : (
+                                                <span className="text-[9px] font-black bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded border border-orange-200 flex items-center gap-1">⚠️ Iqama Pending</span>
+                                            )
+                                        )}
                                     </div>
                                     
                                     <p className="text-[10px] font-black text-purple-700 uppercase tracking-widest mt-1 bg-purple-100/50 inline-block px-2 py-0.5 rounded border border-purple-200">
@@ -175,7 +181,6 @@ export default function PassportWorkflowPage() {
                                         <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
                                         <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
                                             Assign: 
-                                            {/* 🚀 UPDATED: RASHAD Added to individual card select */}
                                             <select 
                                                 value={item.ksa_status_note || ""}
                                                 onChange={async (e) => {
@@ -191,11 +196,10 @@ export default function PassportWorkflowPage() {
                                                 className="text-indigo-600 bg-transparent outline-none cursor-pointer font-bold focus:ring-1 focus:ring-indigo-300 rounded px-1"
                                             >
                                                 <option value="">+ Assign</option>
-                                                <option value="RONI">RONI</option>
+                                                <option value="SUBHAN">SUBHAN</option>
                                                 <option value="SANY">SANY</option>
                                                 <option value="SAWON">SAWON</option>
                                                 <option value="MEHEDI">MEHEDI</option>
-                                                <option value="RASHAD">RASHAD</option>
                                             </select>
                                         </span>
                                     </p>
@@ -277,7 +281,8 @@ export default function PassportWorkflowPage() {
                             return (
                               <div key={i} className="flex flex-col gap-1.5 relative group">
                                 <div className="flex justify-between items-center pr-1">
-                                    <span className={`text-[10px] uppercase font-black tracking-wider pl-1 ${col.key === 'bmet_training_status' ? 'text-purple-600' : 'text-gray-500'}`}>{col.label}</span>
+                                    {/* 🚀 Updated: Purple Color for both Takamol Request and Manpower Request */}
+                                    <span className={`text-[10px] uppercase font-black tracking-wider pl-1 ${col.key === 'bmet_training_status' || col.key === 'takamol_ticket_status' ? 'text-purple-600' : 'text-gray-500'}`}>{col.label}</span>
                                 </div>
                                 <button 
                                   onClick={() => hasPermission && setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] })}

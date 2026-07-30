@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
+import { toPng } from 'html-to-image'; // 🚀 Added toPng for receipts
 
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
@@ -19,6 +20,10 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [selectedStatus, setSelectedStatus] = useState("");
   const [uploading, setUploading] = useState(false);
 
+  // 🚀 Added Refs for Receipts
+  const takamolReceiptRef = useRef<HTMLDivElement>(null);
+  const manpowerReceiptRef = useRef<HTMLDivElement>(null);
+
   const [medicalDate, setMedicalDate] = useState("");
 
   const [flightDate, setFlightDate] = useState("");
@@ -34,16 +39,21 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [takamolTicketCenter, setTakamolTicketCenter] = useState("");
   const [takamolTicketPdf, setTakamolTicketPdf] = useState<File | null>(null);
 
+  const [takamolFee, setTakamolFee] = useState("");
+  const [takamolType, setTakamolType] = useState("Normal");
   const [takamolPdf, setTakamolPdf] = useState<File | null>(null);
+
+  const [manpowerType, setManpowerType] = useState("Contact"); // 🚀 Default to Contact
+  const [manpowerFee, setManpowerFee] = useState("");
   const [trainingFile, setTrainingFile] = useState<File | null>(null);
   const [fingerFile, setFingerFile] = useState<File | null>(null);
+  
   const [manpowerDate, setManpowerDate] = useState("");
   const [manpowerPdf, setManpowerPdf] = useState<File | null>(null);
   const [visaDate, setVisaDate] = useState("");
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
   
   const [requestMofa, setRequestMofa] = useState(true);
-  // 🚀 New State for MOFA Office Selection
   const [mofaOffice, setMofaOffice] = useState("AL ISLAH INT.");
   
   const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
@@ -69,9 +79,14 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setVisaDate(""); setVisaPdf(null); 
       
       setRequestMofa(true); 
-      setMofaOffice("AL ISLAH INT."); // Reset MOFA selection
+      setMofaOffice("AL ISLAH INT."); 
       
-      setTakamolTicketDate(""); setTakamolTicketTime(""); setTakamolTicketCenter(""); setTakamolTicketPdf(null);
+      setTakamolFee(passport?.takamol_fee || "");
+      setTakamolType(passport?.takamol_type || "Normal");
+
+      // 🚀 Initialize Manpower States (Fixed to Contact)
+      setManpowerType("Contact");
+      setManpowerFee(passport?.manpower_fee || "");
       
       if (editingField === 'medical_status' && passport?.medical_date) {
           setMedicalDate(passport.medical_date.split('T')[0]);
@@ -79,15 +94,11 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           setMedicalDate("");
       }
       
-      if ((editingField === 'tasheer_status' || editingField === 'takamol_ticket_status') && currentStatus?.includes('|')) {
+      if (editingField === 'tasheer_status' && currentStatus?.includes('|')) {
           const dtStr = currentStatus.split('|')[1];
           if (dtStr) {
               const [d, t] = dtStr.split('T');
-              if (editingField === 'tasheer_status') {
-                  setTasheerDate(d); setTasheerTime(t ? t.substring(0, 5) : "");
-              } else {
-                  setTakamolTicketDate(d); setTakamolTicketTime(t ? t.substring(0, 5) : "");
-              }
+              setTasheerDate(d); setTasheerTime(t ? t.substring(0, 5) : "");
           }
       } else {
           setTasheerDate(""); setTasheerTime("");
@@ -142,22 +153,57 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err) { toast.error("Error occurred"); } finally { setUploading(false); }
   };
 
+  // 🚀 UPDATED: Takamol Request with Image Receipt Generation
   const handleSaveTakamolTicket = async () => {
     if (!selectedStatus) return toast.error("Please select a Takamol Profession.");
-    if (!takamolTicketDate || !takamolTicketTime || !takamolTicketCenter || !takamolTicketPdf) return toast.error("Missing fields!");
+    if (!takamolFee) return toast.error("Please enter Takamol Fee.");
+    
     setUploading(true);
     try {
-        const pdfUrl = await uploadPdfToTickets(takamolTicketPdf, "TakamolTicket", passport.passport_no);
-        const staffPhone = await getStaffPhone(passport.staff);
-        if (staffPhone) {
-            const msg = `🎟️ *তাকামুল টেস্ট শিডিউল*\n\nআপনার ক্লায়েন্ট: *${passport.name}*\nপাসপোর্ট নং: *${passport.passport_no}*\nতাকামুল পেশা: *${selectedStatus}*\n\n*${takamolTicketDate}* তারিখ *${takamolTicketTime}* টায় *${takamolTicketCenter}* সেন্টারে তাকামুল টিকেট তোলা হয়েছে।\n\n📌 দয়া করে আপনার ক্লায়েন্টকে ১ দিন আগে উপস্থিত থাকার জন্য বিশেষভাবে বলা হল।`;
-            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Takamol_Ticket"), msg);
+        await supabase.from('passport_list').update({ 
+            takamol_ticket_status: selectedStatus,
+            takamol_fee: takamolFee,
+            takamol_type: takamolType
+        }).eq('id', passport.id);
+
+        const { data: pData } = await supabase.from('passport_list').select('whatsapp_no, mobile').eq('id', passport.id).maybeSingle();
+        const waNumber = pData?.whatsapp_no || pData?.mobile;
+
+        if (waNumber && takamolReceiptRef.current) {
+            let cleanPhone = waNumber.replace(/\D/g, "");
+            if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
+            if (!cleanPhone.startsWith("880")) cleanPhone = "880" + cleanPhone;
+
+            // Generate PNG Receipt
+            const dataUrl = await toPng(takamolReceiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+            const response = await fetch(dataUrl);
+            const blob = await response.blob();
+
+            const fileName = `takamol_${passport.passport_no}_${Date.now()}.png`;
+            const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
+            
+            if (!uploadError) {
+                const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+                const imageUrl = publicUrlData.publicUrl;
+
+                const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার তাকামুল (Takamol) রিকোয়েস্ট সফলভাবে সাবমিট করা হয়েছে।\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${selectedStatus}\n🔄 তাকামুল টাইপ: ${takamolType}\n💰 তাকামুল ফি: ${takamolFee} ৳\n\nআমাদের প্রতিনিধিরা দ্রুত আপনার তাকামুল সম্পন্ন করে আপডেট জানিয়ে দেবে।\nআপনার আস্থার জন্য ধন্যবাদ।\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
+
+                const params = new URLSearchParams();
+                params.append('token', 'j4wmrhbthtv5m0w5');
+                params.append('to', "+" + cleanPhone);
+                params.append('image', imageUrl);
+                params.append('caption', waMessage);
+
+                await fetch(`https://api.ultramsg.com/instance165313/messages/image`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+            }
         }
-        const scheduledTime = new Date(`${takamolTicketDate}T${takamolTicketTime}:00`);
-        const finalStatus = new Date() >= scheduledTime ? `DONE|${takamolTicketDate}T${takamolTicketTime}:00` : `SCHEDULED|${takamolTicketDate}T${takamolTicketTime}:00`;
-        await supabase.from('passport_list').update({ takamol_ticket_status: finalStatus }).eq('id', passport.id);
-        toast.success("Takamol Ticket Uploaded & Sent!");
-        onSuccess(passport.id, 'takamol_ticket_status', finalStatus);
+
+        toast.success("Takamol Request Submitted & Receipt Sent!");
+        onSuccess(passport.id, 'takamol_ticket_status', selectedStatus);
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
@@ -176,7 +222,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           if (isTakamolPassed) {
               const profession = selectedStatus; 
               if (requestMofa) {
-                  // 🚀 Dynamic Mofa Phone Logic based on Radio Selection
                   const mofaPhone = mofaOffice === "THAWABET" ? "8801630299458" : "8801326767701"; 
                   
                   const todayDate = new Date().toISOString().split("T")[0];
@@ -274,16 +319,23 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err) { toast.error("Error updating status"); } finally { setUploading(false); }
   };
 
+  // 🚀 UPDATED: Manpower Request with Image Receipt Generation
   const handleSaveTrainingFinger = async () => {
-    if (!trainingFile && !fingerFile) return toast.error("Upload at least one doc");
     setUploading(true);
     try {
         let trainingUrl = null; let fingerUrl = null;
         if (trainingFile) trainingUrl = await uploadPdfToTickets(trainingFile, "Training", passport.passport_no);
         if (fingerFile) fingerUrl = await uploadPdfToTickets(fingerFile, "Finger", passport.passport_no);
-        await supabase.from('passport_list').update({ bmet_training_status: 'DONE' }).eq('id', passport.id);
+        
+        await supabase.from('passport_list').update({ 
+            bmet_training_status: 'DONE',
+            manpower_type: manpowerType,
+            manpower_fee: manpowerFee
+        }).eq('id', passport.id);
+        
+        // HQ Message
         const targetPhone = "8801813382455";
-        const mainMessage = `✅ *ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n\n📌 ক্লায়েন্টের BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সফলভাবে সম্পন্ন হয়েছে। অনুগ্রহ করে ম্যানপাওয়ার (Manpower) প্রক্রিয়ার কাজ শুরু করুন। ধন্যবাদ।`;
+        const mainMessage = `✅ *ম্যানপাওয়ার রিকোয়েস্ট (Manpower Request)*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n🔄 টাইপ: ${manpowerType}\n💰 কন্টাক্ট ফি: ${manpowerFee || '0'} ৳\n\n📌 ক্লায়েন্টের ম্যানপাওয়ার রিকোয়েস্ট সাবমিট করা হয়েছে। (BMET Center-এ চেক করুন)। ধন্যবাদ।`;
 
         if (trainingUrl) {
             const caption = fingerUrl ? "📄 BMET Training Card" : mainMessage; 
@@ -295,7 +347,47 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, caption);
             else await sendWaDocument(targetPhone, fingerUrl, getSafeFileName("Fingerprint"), caption);
         }
-        toast.success("Training Uploaded & Sent!");
+        if (!trainingUrl && !fingerUrl) {
+            await sendWaText(targetPhone, mainMessage);
+        }
+
+        // 🚀 Candidate WA Digital Receipt
+        const { data: pData } = await supabase.from('passport_list').select('whatsapp_no, mobile').eq('id', passport.id).maybeSingle();
+        const waNumber = pData?.whatsapp_no || pData?.mobile;
+
+        if (waNumber && manpowerReceiptRef.current) {
+            let cleanPhone = waNumber.replace(/\D/g, "");
+            if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
+            if (!cleanPhone.startsWith("880")) cleanPhone = "880" + cleanPhone;
+
+            const dataUrl = await toPng(manpowerReceiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+            const response = await fetch(dataUrl);
+            const blob = await response.blob();
+
+            const fileName = `manpower_${passport.passport_no}_${Date.now()}.png`;
+            const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
+
+            if (!uploadError) {
+                const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+                const imageUrl = publicUrlData.publicUrl;
+
+                const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার ম্যানপাওয়ার (Manpower) রিকোয়েস্ট সফলভাবে সাবমিট করা হয়েছে।\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n🔄 ম্যানপাওয়ার টাইপ: ${manpowerType}\n💰 কন্টাক্ট ফি: ${manpowerFee || '0'} ৳\n\nআমাদের প্রতিনিধিরা দ্রুত আপনার ম্যানপাওয়ার সম্পন্ন করে আপডেট জানিয়ে দেবে।\nআপনার আস্থার জন্য ধন্যবাদ।\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
+
+                const params = new URLSearchParams();
+                params.append('token', 'j4wmrhbthtv5m0w5');
+                params.append('to', "+" + cleanPhone);
+                params.append('image', imageUrl);
+                params.append('caption', waMessage);
+
+                await fetch(`https://api.ultramsg.com/instance165313/messages/image`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+            }
+        }
+
+        toast.success("Manpower Request Submitted & Receipt Sent!");
         onSuccess(passport.id, 'bmet_training_status', 'DONE');
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
@@ -354,15 +446,20 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   return {
       states: {
           selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey,
-          tasheerDate, tasheerTime, tasheerPdf, takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf,
+          tasheerDate, tasheerTime, tasheerPdf,
+          takamolFee, takamolType,
+          manpowerType, manpowerFee, 
           takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, waTemplate,
-          medicalDate, mofaOffice // 🚀 Exported mofaOffice State
+          medicalDate, mofaOffice,
+          takamolReceiptRef, manpowerReceiptRef // 🚀 Exported Refs for UI rendering
       },
       setters: {
           setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey,
-          setTasheerDate, setTasheerTime, setTasheerPdf, setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf,
+          setTasheerDate, setTasheerTime, setTasheerPdf,
+          setTakamolFee, setTakamolType,
+          setManpowerType, setManpowerFee, 
           setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setWaTemplate,
-          setMedicalDate, setMofaOffice // 🚀 Exported mofaOffice Setter
+          setMedicalDate, setMofaOffice 
       },
       handlers: {
           updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,

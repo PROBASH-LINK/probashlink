@@ -1,4 +1,4 @@
-import { Loader2, Save, AlertCircle } from "lucide-react";
+import { Loader2, Save, AlertCircle, FileText } from "lucide-react";
 import { UploadField, DateField, TimeField, StatusButtons, NoticeBox } from "./WorkflowForms";
 import { ASSIGNED_PERSONS } from "./useWorkflowLogic";
 
@@ -15,23 +15,26 @@ export function ActionButton({ label, onClick, loading, color, disabled = false 
     );
 }
 
-export default function WorkflowStepViews({ states, setters, handlers, calculations, passport, editingField, currentStatus, currentOptions }: any) {
+export default function WorkflowStepViews({ states, setters, handlers, calculations, passport, editingField, currentStatus, currentOptions, selectedCountry }: any) {
     const {
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
-        takamolTicketDate, takamolTicketTime, takamolTicketCenter, takamolTicketPdf, takamolPdf, trainingFile,
-        fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice // 🚀 Imported mofaOffice
+        takamolFee, takamolType, manpowerType, manpowerFee, 
+        takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice,
+        takamolReceiptRef, manpowerReceiptRef // 🚀 Captured Refs
     } = states;
 
     const {
         setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey, setTasheerDate, setTasheerTime, setTasheerPdf,
-        setTakamolTicketDate, setTakamolTicketTime, setTakamolTicketCenter, setTakamolTicketPdf, setTakamolPdf, setTrainingFile,
-        setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate, setMofaOffice // 🚀 Imported setMofaOffice
+        setTakamolFee, setTakamolType, setManpowerType, setManpowerFee, 
+        setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate, setMofaOffice 
     } = setters;
 
     const {
         updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,
         handleSaveTrainingFinger, handleSaveManpower, handleSaveTicket
     } = handlers;
+
+    const todayDate = new Date().toLocaleDateString('en-GB');
 
     return (
         <>
@@ -67,28 +70,33 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
 
           {editingField === 'takamol_ticket_status' && (
             <div className="space-y-4">
-                <NoticeBox color="indigo" text="Takamol PDF test ticket and details will be sent to the staff." />
+                <NoticeBox color="indigo" text="Digital Receipt and details will be sent to the candidate via WhatsApp." />
+                
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
+                
                 <div className="grid grid-cols-2 gap-4 mt-2">
-                    <DateField label="Exam Date" value={takamolTicketDate} setValue={setTakamolTicketDate} />
-                    <TimeField label="Exam Time" value={takamolTicketTime} setValue={setTakamolTicketTime} />
+                    <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Takamol Type</label>
+                        <select
+                            value={takamolType} onChange={(e) => setTakamolType(e.target.value)}
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer"
+                        >
+                            <option value="Normal">Normal</option>
+                            <option value="Contact">Contact</option>
+                        </select>
+                    </div>
+                    <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Takamol Fee (৳)</label>
+                        <input
+                            type="number"
+                            value={takamolFee} onChange={(e) => setTakamolFee(e.target.value)}
+                            placeholder="e.g. 15000"
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                        />
+                    </div>
                 </div>
-                <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Center Name</label>
-                    <select
-                        value={takamolTicketCenter} onChange={(e) => setTakamolTicketCenter(e.target.value)}
-                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer"
-                    >
-                        <option value="">Select Center...</option>
-                        <option value="Noakhali Technical Training Centre">Noakhali Technical Training Centre.</option>
-                        <option value="Bogura Technical Training Centre">Bogura Technical Training Centre.</option>
-                        <option value="Narsingdi Technical Training Center">Narsingdi Technical Training Center.</option>
-                        <option value="Bangladesh German TTC. Mirpur -2">Bangladesh German TTC. Mirpur -2,</option>
-                        <option value="Bangladesh Korea TTC Chattogram">Bangladesh Korea TTC Chattogram.</option>
-                    </select>
-                </div>
-                <UploadField label="Upload Test Ticket (PDF)" file={takamolTicketPdf} setFile={setTakamolTicketPdf} iconColor="text-indigo-500" />
-                <ActionButton label="Submit & Send Ticket" onClick={handleSaveTakamolTicket} loading={uploading} color="indigo" />
+
+                <ActionButton label="Submit Request & Send WA" onClick={handleSaveTakamolTicket} loading={uploading} color="indigo" />
             </div>
           )}
 
@@ -105,14 +113,38 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
+          {/* 🚀 Updated Manpower Request Section */}
           {editingField === 'bmet_training_status' && (
             <div className="space-y-4">
-                <NoticeBox color="purple" text="Please upload Training and Fingerprint documents." />
+                <NoticeBox color="purple" text="Digital Receipt and details will be sent to the candidate via WhatsApp." />
+                
                 <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Manpower Type</label>
+                        <select
+                            value={manpowerType} onChange={(e) => setManpowerType(e.target.value)}
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
+                        >
+                            <option value="Contact">Contact</option>
+                        </select>
+                    </div>
+                    <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Contact Fee (৳)</label>
+                        <input
+                            type="number"
+                            value={manpowerFee} onChange={(e) => setManpowerFee(e.target.value)}
+                            placeholder="e.g. 5000"
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-purple-500 transition-all"
+                        />
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 mt-2">
                     <UploadField label="Training Card" file={trainingFile} setFile={setTrainingFile} accept="image/*,application/pdf" iconColor="text-purple-500" />
                     <UploadField label="Fingerprint" file={fingerFile} setFile={setFingerFile} accept="image/*,application/pdf" iconColor="text-purple-500" />
                 </div>
-                <ActionButton label="Submit Documents" onClick={handleSaveTrainingFinger} loading={uploading} color="purple" />
+                
+                <ActionButton label="Submit Request & Send WA" onClick={handleSaveTrainingFinger} loading={uploading} color="purple" />
             </div>
           )}
 
@@ -125,7 +157,6 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
-          {/* 🚀 Updated Takamol Status Field */}
           {editingField === 'takamol_status' && (
             <div className="space-y-4">
                 <StatusButtons options={currentOptions} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
@@ -138,7 +169,6 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
                             Request MOFA & Finger (মেসেজ পাঠান)
                         </label>
 
-                        {/* 🚀 New Radio Buttons for MOFA Office */}
                         {requestMofa && (
                             <div className="flex flex-col gap-2 p-3.5 bg-gray-50 border border-gray-200 rounded-xl mt-2 animate-in fade-in">
                                 <label className="flex items-center gap-3 text-xs font-bold text-gray-700 cursor-pointer">
@@ -195,6 +225,172 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
                 <ActionButton label="Save Status" onClick={() => updateDB(selectedStatus)} loading={uploading} disabled={!selectedStatus} color="slate" />
             </div>
           )}
+
+          {/* 🌟 HIDDEN TAKAMOL RECEIPT TEMPLATE (FOR PNG) 🌟 */}
+          <div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
+              <div ref={takamolReceiptRef} className="w-[850px] bg-white relative p-12 font-sans text-black overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
+                  <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden">
+                      <div className="w-4 h-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
+                      <div className="h-4 w-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
+                  </div>
+                  <div className="absolute top-0 right-0 w-8 h-32 overflow-hidden">
+                      <div className="w-2 h-[80px] bg-[#ED1C24] absolute right-0 top-10"></div>
+                  </div>
+
+                  <div className="flex justify-between items-start mb-10 pl-6 relative z-10">
+                      <div className="pt-4 flex flex-col items-center">
+                          <h1 className="text-5xl font-black tracking-tighter text-black leading-none">
+                              <span className="text-[#00AEEF]">AL</span> <span className="text-[#ED1C24]">ISLAH</span>
+                          </h1>
+                          <p className="text-xs font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
+                      </div>
+                      <div className="text-right pt-2 text-sm leading-relaxed text-black">
+                          <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1">AL ISLAH INT</h2>
+                          <p className="font-semibold text-black">KA-9, KURATOLI</p>
+                          <p className="font-semibold text-black">KHILKHET, DHAKA-1229</p>
+                          <p className="text-black underline font-semibold">info@alislahint.com</p>
+                          <p className="font-bold text-black">09647-160160</p>
+                      </div>
+                  </div>
+
+                  <div className="flex justify-center mb-10 relative z-10">
+                      <div className="bg-[#4f46e5] text-white px-12 py-2.5 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[#4f46e5]">
+                          <h2 className="text-xl font-bold uppercase tracking-widest">Digital Takamol Receipt</h2>
+                      </div>
+                  </div>
+
+                  <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
+                      <div className="flex justify-between items-end">
+                          <div className="flex items-end gap-2 w-1/2">
+                              <span className="whitespace-nowrap font-bold text-black">Takamol Type:</span>
+                              <div className="border-b-2 border-dotted border-black flex-1 text-center font-black text-indigo-700 text-xl uppercase">{takamolType || "Normal"}</div>
+                          </div>
+                          <div className="flex items-end gap-2 w-1/3 justify-end">
+                              <span className="whitespace-nowrap font-bold text-black">Date :</span>
+                              <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black">{todayDate}</div>
+                          </div>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <span className="whitespace-nowrap font-bold text-black">Candidate Name :</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{passport?.name || "N/A"}</div>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <span className="whitespace-nowrap font-bold text-black">Passport No :</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-black">{passport?.passport_no || "N/A"}</div>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <span className="whitespace-nowrap font-bold text-black">Trade Request :</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-black">{selectedStatus || "N/A"}</div>
+                      </div>
+                      <div className="mt-10 border-2 border-black p-6 bg-slate-50 flex justify-between items-center">
+                          <span className="font-black uppercase text-indigo-700 text-xl">Takamol Fee Received</span>
+                          <span className="font-black text-4xl text-indigo-700">{Number(takamolFee || 0).toLocaleString()} ৳</span>
+                      </div>
+                  </div>
+
+                  <div className="mt-8 px-4 text-sm font-bold text-red-600">
+                      * This is a system generated digital receipt for Takamol processing records.
+                  </div>
+                  <div className="mt-28 px-4 flex justify-between items-end relative z-10 pb-8">
+                      <div className="text-center flex flex-col items-center">
+                          <div className="w-60 border-t-2 border-black mt-1 mb-1"></div>
+                          <p className="text-sm font-bold text-black uppercase tracking-wider">Candidate Signature</p>
+                      </div>
+                      <div className="text-center relative flex flex-col items-center">
+                          <div className="w-60 border-t-2 border-black mb-1 relative z-10"></div>
+                          <p className="text-sm font-black text-black uppercase tracking-wider">Authorized Signature</p>
+                          <p className="text-xs font-semibold text-gray-600 uppercase mt-0.5">Al Islah International</p>
+                      </div>
+                  </div>
+
+                  <div className="absolute bottom-0 left-0 right-0 h-4 flex">
+                      <div className="w-1/3 bg-[#00AEEF]"></div><div className="w-1/3 bg-slate-700"></div><div className="w-1/3 bg-[#ED1C24]"></div>
+                  </div>
+              </div>
+          </div>
+
+          {/* 🌟 HIDDEN MANPOWER RECEIPT TEMPLATE (FOR PNG) 🌟 */}
+          <div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
+              <div ref={manpowerReceiptRef} className="w-[850px] bg-white relative p-12 font-sans text-black overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
+                  <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden">
+                      <div className="w-4 h-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
+                      <div className="h-4 w-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
+                  </div>
+                  <div className="absolute top-0 right-0 w-8 h-32 overflow-hidden">
+                      <div className="w-2 h-[80px] bg-[#ED1C24] absolute right-0 top-10"></div>
+                  </div>
+
+                  <div className="flex justify-between items-start mb-10 pl-6 relative z-10">
+                      <div className="pt-4 flex flex-col items-center">
+                          <h1 className="text-5xl font-black tracking-tighter text-black leading-none">
+                              <span className="text-[#00AEEF]">AL</span> <span className="text-[#ED1C24]">ISLAH</span>
+                          </h1>
+                          <p className="text-xs font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
+                      </div>
+                      <div className="text-right pt-2 text-sm leading-relaxed text-black">
+                          <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1">AL ISLAH INT</h2>
+                          <p className="font-semibold text-black">KA-9, KURATOLI</p>
+                          <p className="font-semibold text-black">KHILKHET, DHAKA-1229</p>
+                          <p className="text-black underline font-semibold">info@alislahint.com</p>
+                          <p className="font-bold text-black">09647-160160</p>
+                      </div>
+                  </div>
+
+                  <div className="flex justify-center mb-10 relative z-10">
+                      <div className="bg-[#9333ea] text-white px-12 py-2.5 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[#9333ea]">
+                          <h2 className="text-xl font-bold uppercase tracking-widest">Digital Manpower Receipt</h2>
+                      </div>
+                  </div>
+
+                  <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
+                      <div className="flex justify-between items-end">
+                          <div className="flex items-end gap-2 w-1/2">
+                              <span className="whitespace-nowrap font-bold text-black">Request Type:</span>
+                              <div className="border-b-2 border-dotted border-black flex-1 text-center font-black text-purple-700 text-xl uppercase">{manpowerType || "Contact"}</div>
+                          </div>
+                          <div className="flex items-end gap-2 w-1/3 justify-end">
+                              <span className="whitespace-nowrap font-bold text-black">Date :</span>
+                              <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black">{todayDate}</div>
+                          </div>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <span className="whitespace-nowrap font-bold text-black">Candidate Name :</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{passport?.name || "N/A"}</div>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <span className="whitespace-nowrap font-bold text-black">Passport No :</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-black">{passport?.passport_no || "N/A"}</div>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <span className="whitespace-nowrap font-bold text-black">Destination Country :</span>
+                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-black">{selectedCountry || "N/A"}</div>
+                      </div>
+                      <div className="mt-10 border-2 border-black p-6 bg-slate-50 flex justify-between items-center">
+                          <span className="font-black uppercase text-purple-700 text-xl">Contact Fee Received</span>
+                          <span className="font-black text-4xl text-purple-700">{Number(manpowerFee || 0).toLocaleString()} ৳</span>
+                      </div>
+                  </div>
+
+                  <div className="mt-8 px-4 text-sm font-bold text-red-600">
+                      * This is a system generated digital receipt for Manpower processing records.
+                  </div>
+                  <div className="mt-28 px-4 flex justify-between items-end relative z-10 pb-8">
+                      <div className="text-center flex flex-col items-center">
+                          <div className="w-60 border-t-2 border-black mt-1 mb-1"></div>
+                          <p className="text-sm font-bold text-black uppercase tracking-wider">Candidate Signature</p>
+                      </div>
+                      <div className="text-center relative flex flex-col items-center">
+                          <div className="w-60 border-t-2 border-black mb-1 relative z-10"></div>
+                          <p className="text-sm font-black text-black uppercase tracking-wider">Authorized Signature</p>
+                          <p className="text-xs font-semibold text-gray-600 uppercase mt-0.5">Al Islah International</p>
+                      </div>
+                  </div>
+
+                  <div className="absolute bottom-0 left-0 right-0 h-4 flex">
+                      <div className="w-1/3 bg-[#00AEEF]"></div><div className="w-1/3 bg-slate-700"></div><div className="w-1/3 bg-[#ED1C24]"></div>
+                  </div>
+              </div>
+          </div>
         </>
     );
 }
