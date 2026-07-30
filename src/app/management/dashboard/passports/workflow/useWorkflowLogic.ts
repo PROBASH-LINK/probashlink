@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
-import { toPng } from 'html-to-image'; // 🚀 Added toPng for receipts
+import { toPng } from 'html-to-image'; 
 
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
@@ -20,7 +20,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [selectedStatus, setSelectedStatus] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  // 🚀 Added Refs for Receipts
   const takamolReceiptRef = useRef<HTMLDivElement>(null);
   const manpowerReceiptRef = useRef<HTMLDivElement>(null);
 
@@ -43,7 +42,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [takamolType, setTakamolType] = useState("Normal");
   const [takamolPdf, setTakamolPdf] = useState<File | null>(null);
 
-  const [manpowerType, setManpowerType] = useState("Contact"); // 🚀 Default to Contact
+  const [manpowerType, setManpowerType] = useState("Contact"); 
   const [manpowerFee, setManpowerFee] = useState("");
   const [trainingFile, setTrainingFile] = useState<File | null>(null);
   const [fingerFile, setFingerFile] = useState<File | null>(null);
@@ -84,7 +83,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setTakamolFee(passport?.takamol_fee || "");
       setTakamolType(passport?.takamol_type || "Normal");
 
-      // 🚀 Initialize Manpower States (Fixed to Contact)
       setManpowerType("Contact");
       setManpowerFee(passport?.manpower_fee || "");
       
@@ -153,7 +151,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err) { toast.error("Error occurred"); } finally { setUploading(false); }
   };
 
-  // 🚀 UPDATED: Takamol Request with Image Receipt Generation
   const handleSaveTakamolTicket = async () => {
     if (!selectedStatus) return toast.error("Please select a Takamol Profession.");
     if (!takamolFee) return toast.error("Please enter Takamol Fee.");
@@ -174,7 +171,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
             if (!cleanPhone.startsWith("880")) cleanPhone = "880" + cleanPhone;
 
-            // Generate PNG Receipt
             const dataUrl = await toPng(takamolReceiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
             const response = await fetch(dataUrl);
             const blob = await response.blob();
@@ -319,7 +315,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err) { toast.error("Error updating status"); } finally { setUploading(false); }
   };
 
-  // 🚀 UPDATED: Manpower Request with Image Receipt Generation
+  // 🚀 UPDATED: Removed HQ WA Notification for Manpower Request
   const handleSaveTrainingFinger = async () => {
     setUploading(true);
     try {
@@ -332,26 +328,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             manpower_type: manpowerType,
             manpower_fee: manpowerFee
         }).eq('id', passport.id);
-        
-        // HQ Message
-        const targetPhone = "8801813382455";
-        const mainMessage = `✅ *ম্যানপাওয়ার রিকোয়েস্ট (Manpower Request)*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n🔄 টাইপ: ${manpowerType}\n💰 কন্টাক্ট ফি: ${manpowerFee || '0'} ৳\n\n📌 ক্লায়েন্টের ম্যানপাওয়ার রিকোয়েস্ট সাবমিট করা হয়েছে। (BMET Center-এ চেক করুন)। ধন্যবাদ।`;
 
-        if (trainingUrl) {
-            const caption = fingerUrl ? "📄 BMET Training Card" : mainMessage; 
-            if (trainingFile?.type.startsWith('image/')) await sendWaImage(targetPhone, trainingUrl, caption);
-            else await sendWaDocument(targetPhone, trainingUrl, getSafeFileName("Training"), caption);
-        }
-        if (fingerUrl) {
-            const caption = mainMessage; 
-            if (fingerFile?.type.startsWith('image/')) await sendWaImage(targetPhone, fingerUrl, caption);
-            else await sendWaDocument(targetPhone, fingerUrl, getSafeFileName("Fingerprint"), caption);
-        }
-        if (!trainingUrl && !fingerUrl) {
-            await sendWaText(targetPhone, mainMessage);
-        }
-
-        // 🚀 Candidate WA Digital Receipt
+        // 🚀 Candidate WA Digital Receipt (Kept exactly the same)
         const { data: pData } = await supabase.from('passport_list').select('whatsapp_no, mobile').eq('id', passport.id).maybeSingle();
         const waNumber = pData?.whatsapp_no || pData?.mobile;
 
@@ -451,7 +429,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           manpowerType, manpowerFee, 
           takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, waTemplate,
           medicalDate, mofaOffice,
-          takamolReceiptRef, manpowerReceiptRef // 🚀 Exported Refs for UI rendering
+          takamolReceiptRef, manpowerReceiptRef 
       },
       setters: {
           setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey,
