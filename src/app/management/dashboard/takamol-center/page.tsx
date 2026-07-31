@@ -17,17 +17,10 @@ export default function TakamolCenterPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
-  const [hiddenIds, setHiddenIds] = useState<number[]>([]);
-
   const [editingCostId, setEditingCostId] = useState<number | null>(null);
   const [tempCost, setTempCost] = useState("");
 
   const [currentUser, setCurrentUser] = useState<any>(null);
-
-  useEffect(() => {
-      const saved = localStorage.getItem("hidden_takamol_reqs");
-      if (saved) setHiddenIds(JSON.parse(saved));
-  }, []);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -40,14 +33,13 @@ export default function TakamolCenterPage() {
 
     const { data, error } = await supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, takamol_ticket_status, takamol_fee, takamol_type, takamol_progress, takamol_cost_actual, date, status')
+      .select('id, name, passport_no, staff, takamol_ticket_status, takamol_fee, takamol_type, takamol_progress, takamol_cost_actual, date, status, is_hidden_takamol')
       .eq('country', selectedCountry)
-      .not('takamol_ticket_status', 'is', null)
-      .neq('takamol_ticket_status', '')
       .order('id', { ascending: false });
 
     if (!error && data) {
-        setRequests(data);
+        // 🚀 Filter out globally hidden records
+        setRequests(data.filter(r => r.is_hidden_takamol !== true && r.takamol_ticket_status));
     }
     setLoading(false);
   }, [selectedCountry, router]);
@@ -74,10 +66,11 @@ export default function TakamolCenterPage() {
       else toast.success("Cost Saved Successfully!");
   };
 
+  // 🚀 Global Hide Logic
   const hideItem = async (id: number) => {
       const confirm = await Swal.fire({
-          title: 'Hide Record?',
-          text: "এটি পেজ থেকে রিমুভ হয়ে যাবে, কিন্তু ডাটাবেজে সুরক্ষিত থাকবে!",
+          title: 'Hide Record Globally?',
+          text: "এটি সবার পেজ থেকে রিমুভ হয়ে যাবে, কিন্তু ডাটাবেজে সুরক্ষিত থাকবে!",
           icon: 'warning',
           showCancelButton: true,
           confirmButtonColor: '#ef4444',
@@ -86,15 +79,15 @@ export default function TakamolCenterPage() {
       });
 
       if (confirm.isConfirmed) {
-          const newHidden = [...hiddenIds, id];
-          setHiddenIds(newHidden);
-          localStorage.setItem("hidden_takamol_reqs", JSON.stringify(newHidden));
-          toast.success("Removed from view!");
+          setRequests(prev => prev.filter(r => r.id !== id));
+          const { error } = await supabase.from('passport_list').update({ is_hidden_takamol: true }).eq('id', id);
+          if (error) toast.error("Failed to hide globally!");
+          else toast.success("Removed globally from view!");
       }
   };
 
   const filteredRequests = useMemo(() => {
-      let filtered = requests.filter(r => !hiddenIds.includes(r.id));
+      let filtered = requests;
 
       if (statusFilter !== "All") {
           filtered = filtered.filter(r => (r.takamol_progress || "Pending") === statusFilter);
@@ -110,9 +103,8 @@ export default function TakamolCenterPage() {
       }
 
       return filtered;
-  }, [requests, searchTerm, statusFilter, hiddenIds]);
+  }, [requests, searchTerm, statusFilter]);
 
-  // 🚀 Group data by Date
   const groupedRequests = useMemo(() => {
       const groups: Record<string, any[]> = {};
       filteredRequests.forEach(req => {
@@ -226,7 +218,6 @@ export default function TakamolCenterPage() {
             <div className="space-y-10">
                 {groupedRequests.map((group) => (
                     <div key={group.date}>
-                        {/* 🚀 Date Group Header */}
                         <div className="flex items-center gap-3 mb-4 pl-1">
                             <span className="bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest flex items-center gap-2 shadow-sm">
                                 <CalendarDays size={14}/> {group.date === "N/A" ? "No Date Provided" : new Date(group.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -234,7 +225,6 @@ export default function TakamolCenterPage() {
                             <span className="text-gray-400 font-bold text-xs uppercase tracking-widest bg-white border border-gray-200 px-2 py-1 rounded-md">{group.items.length} Records</span>
                         </div>
 
-                        {/* 💻 DESKTOP TABLE VIEW */}
                         <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                             <table className="w-full text-left text-sm whitespace-nowrap">
                                 <thead className="bg-gray-50 text-gray-500 font-black border-b border-gray-200 uppercase text-[10px] tracking-widest">
@@ -245,7 +235,6 @@ export default function TakamolCenterPage() {
                                         <th className="px-6 py-4 text-center">Financials</th>
                                         <th className="px-6 py-4 text-center">Update Cost</th>
                                         <th className="px-6 py-4 text-center">Progress Status</th>
-                                        {/* 🚀 Only Admin sees Action column */}
                                         {isAdmin && <th className="px-6 py-4 text-center w-10">Action</th>}
                                     </tr>
                                 </thead>
@@ -319,12 +308,10 @@ export default function TakamolCenterPage() {
                                                     >
                                                         <option value="Pending">Pending</option>
                                                         <option value="Processing">Processing</option>
-                                                        {/* 🚀 Only Admin can mark as Complete */}
                                                         {(isAdmin || progress === 'Complete') && <option value="Complete">Complete</option>}
                                                     </select>
                                                 </td>
 
-                                                {/* 🚀 Only Admin can delete/hide */}
                                                 {isAdmin && (
                                                     <td className="px-6 py-4 text-center">
                                                         <button 
@@ -343,7 +330,6 @@ export default function TakamolCenterPage() {
                             </table>
                         </div>
 
-                        {/* 📱 MOBILE CARD VIEW */}
                         <div className="md:hidden flex flex-col gap-4">
                             {group.items.map((req, index) => {
                                 const fee = parseFloat(req.takamol_fee || 0);
@@ -369,7 +355,6 @@ export default function TakamolCenterPage() {
                                             >
                                                 <option value="Pending">PENDING</option>
                                                 <option value="Processing">PROCESSING</option>
-                                                {/* 🚀 Only Admin can mark as Complete */}
                                                 {(isAdmin || progress === 'Complete') && <option value="Complete">COMPLETE</option>}
                                             </select>
                                         </div>
@@ -418,7 +403,6 @@ export default function TakamolCenterPage() {
                                                     </button>
                                                 )}
                                                 
-                                                {/* 🚀 Only Admin can delete/hide on Mobile */}
                                                 {isAdmin && (
                                                     <button onClick={() => hideItem(req.id)} className="bg-red-50 hover:bg-red-100 text-red-500 p-2 rounded-lg transition shadow-sm ml-2">
                                                         <Trash2 size={16}/>

@@ -24,11 +24,6 @@ export default function BmetCenterPage() {
 
   const [currentUser, setCurrentUser] = useState<any>(null);
 
-  useEffect(() => {
-      const saved = localStorage.getItem("hidden_bmet_reqs");
-      if (saved) setHiddenIds(JSON.parse(saved));
-  }, []);
-
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -40,14 +35,12 @@ export default function BmetCenterPage() {
 
     const { data, error } = await supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, bmet_training_status, manpower_fee, manpower_type, bmet_progress, bmet_cost_actual, date, status')
+      .select('id, name, passport_no, staff, bmet_training_status, manpower_fee, manpower_type, bmet_progress, bmet_cost_actual, date, status, is_hidden_bmet')
       .eq('country', selectedCountry)
-      .not('bmet_training_status', 'is', null)
-      .neq('bmet_training_status', '')
       .order('id', { ascending: false });
 
     if (!error && data) {
-        setRequests(data);
+        setRequests(data.filter(r => r.is_hidden_bmet !== true && r.bmet_training_status));
     }
     setLoading(false);
   }, [selectedCountry, router]);
@@ -76,8 +69,8 @@ export default function BmetCenterPage() {
 
   const hideItem = async (id: number) => {
       const confirm = await Swal.fire({
-          title: 'Hide Record?',
-          text: "এটি পেজ থেকে রিমুভ হয়ে যাবে, কিন্তু ডাটাবেজে সুরক্ষিত থাকবে!",
+          title: 'Hide Record Globally?',
+          text: "এটি সবার পেজ থেকে রিমুভ হয়ে যাবে, কিন্তু ডাটাবেজে সুরক্ষিত থাকবে!",
           icon: 'warning',
           showCancelButton: true,
           confirmButtonColor: '#ef4444',
@@ -86,10 +79,10 @@ export default function BmetCenterPage() {
       });
 
       if (confirm.isConfirmed) {
-          const newHidden = [...hiddenIds, id];
-          setHiddenIds(newHidden);
-          localStorage.setItem("hidden_bmet_reqs", JSON.stringify(newHidden));
-          toast.success("Removed from view!");
+          setRequests(prev => prev.filter(r => r.id !== id));
+          const { error } = await supabase.from('passport_list').update({ is_hidden_bmet: true }).eq('id', id);
+          if (error) toast.error("Failed to hide globally!");
+          else toast.success("Removed globally from view!");
       }
   };
 
@@ -112,7 +105,6 @@ export default function BmetCenterPage() {
       return filtered;
   }, [requests, searchTerm, statusFilter, hiddenIds]);
 
-  // 🚀 Group data by Date
   const groupedRequests = useMemo(() => {
       const groups: Record<string, any[]> = {};
       filteredRequests.forEach(req => {
@@ -226,7 +218,6 @@ export default function BmetCenterPage() {
             <div className="space-y-10">
                 {groupedRequests.map((group) => (
                     <div key={group.date}>
-                        {/* 🚀 Date Group Header */}
                         <div className="flex items-center gap-3 mb-4 pl-1">
                             <span className="bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest flex items-center gap-2 shadow-sm">
                                 <CalendarDays size={14}/> {group.date === "N/A" ? "No Date Provided" : new Date(group.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -234,7 +225,6 @@ export default function BmetCenterPage() {
                             <span className="text-gray-400 font-bold text-xs uppercase tracking-widest bg-white border border-gray-200 px-2 py-1 rounded-md">{group.items.length} Records</span>
                         </div>
 
-                        {/* 💻 DESKTOP TABLE VIEW */}
                         <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                             <table className="w-full text-left text-sm whitespace-nowrap">
                                 <thead className="bg-gray-50 text-gray-500 font-black border-b border-gray-200 uppercase text-[10px] tracking-widest">
@@ -245,7 +235,6 @@ export default function BmetCenterPage() {
                                         <th className="px-6 py-4 text-center">Financials</th>
                                         <th className="px-6 py-4 text-center">Update Cost</th>
                                         <th className="px-6 py-4 text-center">Progress Status</th>
-                                        {/* 🚀 Only Admin sees Action column */}
                                         {isAdmin && <th className="px-6 py-4 text-center w-10">Action</th>}
                                     </tr>
                                 </thead>
@@ -318,12 +307,10 @@ export default function BmetCenterPage() {
                                                     >
                                                         <option value="Pending">Pending</option>
                                                         <option value="Processing">Processing</option>
-                                                        {/* 🚀 Only Admin can mark as Complete */}
                                                         {(isAdmin || progress === 'Complete') && <option value="Complete">Complete</option>}
                                                     </select>
                                                 </td>
 
-                                                {/* 🚀 Only Admin can delete/hide */}
                                                 {isAdmin && (
                                                     <td className="px-6 py-4 text-center">
                                                         <button 
@@ -342,7 +329,6 @@ export default function BmetCenterPage() {
                             </table>
                         </div>
 
-                        {/* 📱 MOBILE CARD VIEW */}
                         <div className="md:hidden flex flex-col gap-4">
                             {group.items.map((req, index) => {
                                 const fee = parseFloat(req.manpower_fee || 0);
@@ -368,7 +354,6 @@ export default function BmetCenterPage() {
                                             >
                                                 <option value="Pending">PENDING</option>
                                                 <option value="Processing">PROCESSING</option>
-                                                {/* 🚀 Only Admin can mark as Complete */}
                                                 {(isAdmin || progress === 'Complete') && <option value="Complete">COMPLETE</option>}
                                             </select>
                                         </div>
@@ -416,7 +401,6 @@ export default function BmetCenterPage() {
                                                     </button>
                                                 )}
                                                 
-                                                {/* 🚀 Only Admin can delete/hide on Mobile */}
                                                 {isAdmin && (
                                                     <button onClick={() => hideItem(req.id)} className="bg-red-50 hover:bg-red-100 text-red-500 p-2 rounded-lg transition shadow-sm ml-2">
                                                         <Trash2 size={16}/>
