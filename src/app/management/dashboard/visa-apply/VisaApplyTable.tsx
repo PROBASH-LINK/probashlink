@@ -50,9 +50,14 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                     </select>
                                 </td>
                                 <td className="border border-gray-300 p-0">
-                                    <select value={item.processing_office || "AL ISLAH INT"} onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500">
+                                    {/* 🚀 AUTO CONVERT 'REZA VAI' to 'THAWABET' IN UI */}
+                                    <select 
+                                        value={item.processing_office === 'REZA VAI' ? 'THAWABET' : (item.processing_office || "AL ISLAH INT")} 
+                                        onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} 
+                                        className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500"
+                                    >
                                         <option value="AL ISLAH INT">AL ISLAH INT</option>
-                                        <option value="REZA VAI">REZA VAI</option>
+                                        <option value="THAWABET">THAWABET</option>
                                     </select>
                                 </td>
                                 <td className="border border-gray-300 p-0">
@@ -64,7 +69,6 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                 </td>
                                 <td className="border border-gray-300 p-1.5 text-center">
                                     <div className="flex items-center gap-1.5 h-full">
-                                        {/* 🚀 UPDATE: HOLD Button text changed to জরুরী */}
                                         <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
                                             {item.is_important ? '🛑 জরুরী' : '✋ জরুরী'}
                                         </button>
@@ -129,9 +133,14 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
 
                             <div className="flex items-center justify-between gap-2">
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0 w-16">Office</label>
-                                <select value={item.processing_office || "AL ISLAH INT"} onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-black text-indigo-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white">
+                                {/* 🚀 AUTO CONVERT 'REZA VAI' to 'THAWABET' IN UI FOR MOBILE */}
+                                <select 
+                                    value={item.processing_office === 'REZA VAI' ? 'THAWABET' : (item.processing_office || "AL ISLAH INT")} 
+                                    onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} 
+                                    className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-black text-indigo-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white"
+                                >
                                     <option value="AL ISLAH INT">AL ISLAH INT</option>
-                                    <option value="REZA VAI">REZA VAI</option>
+                                    <option value="THAWABET">THAWABET</option>
                                 </select>
                             </div>
 
@@ -147,7 +156,6 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                         
                         {/* Actions */}
                         <div className="pt-3 border-t border-dashed border-gray-200 flex items-center gap-2">
-                            {/* 🚀 UPDATE: HOLD Button text changed to জরুরী */}
                             <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase transition-transform active:scale-95 shadow-sm border flex justify-center items-center gap-1.5 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
                                 {item.is_important ? '🛑 জরুরী' : '✋ জরুরী'}
                             </button>

@@ -15,7 +15,6 @@ export default function ApplySheetPage() {
   const { loading, searchPp, isAdding, isDownloading, filterOffice, filterStatus, reportRef, filteredApplyPassports, issuedPassports, iqamaPassports } = states;
   const { setSearchPp, setFilterOffice, setFilterStatus, setActiveTab } = setters;
   
-  // 🚀 UPDATE: Removed Reminder Handlers
   const { handleAddPassport, handleDownloadPNG } = handlers;
 
   const [takamolFilter, setTakamolFilter] = useState("ALL");
@@ -73,7 +72,8 @@ export default function ApplySheetPage() {
                         <select value={filterOffice} onChange={(e) => setFilterOffice(e.target.value)} className="w-full sm:w-36 pl-9 pr-3 py-2.5 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all">
                             <option value="ALL">ALL OFFICE</option>
                             <option value="AL ISLAH INT">AL ISLAH INT</option>
-                            <option value="REZA VAI">REZA VAI</option>
+                            {/* 🚀 FIXED: REZA VAI to THAWABET */}
+                            <option value="THAWABET">THAWABET</option>
                         </select>
                     </div>
 
@@ -97,8 +97,6 @@ export default function ApplySheetPage() {
                             <option value="PACKAGING WORKER">PACKAGING</option>
                         </select>
                     </div>
-
-                    {/* 🚀 UPDATE: Reminder Buttons Removed From Here */}
 
                     <button onClick={handleDownloadPNG} disabled={isDownloading || finalApplyPassports.length === 0} className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0">
                         {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 

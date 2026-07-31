@@ -19,12 +19,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { selectedCountry, setSelectedCountry } = useCountry(); 
 
   const validateSession = async () => {
-    // 🚀 NEW: Auto-Login via Magic Link directly from WhatsApp
     const params = new URLSearchParams(window.location.search);
     const magicUser = params.get('u');
     const magicKey = params.get('key');
 
-    // 🚀 Updated Key
     if (magicUser && magicKey === 'alislah_auth_1628') {
         const { data: magicDbUser } = await supabase.from('staff_list').select('*').eq('username', magicUser).maybeSingle();
         
@@ -39,7 +37,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             localStorage.setItem("currentUser", JSON.stringify(newSessionUser));
             setCurrentUser(newSessionUser);
             
-            // 🔒 Security: Remove the auth keys from the URL instantly
             const cleanUrl = new URL(window.location.href);
             cleanUrl.searchParams.delete('u');
             cleanUrl.searchParams.delete('key');
@@ -48,7 +45,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
     }
 
-    // --- Regular Session Check ---
     const storedUser = JSON.parse(localStorage.getItem("currentUser") || "null");
     
     if (!storedUser) {
@@ -190,7 +186,38 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
             )}
 
-            {(currentUser.role === "Admin" || currentUser.username === "Shahin" || currentUser.username === "AI_Admin") && (
+            {/* === 🚀 NEW: Center Section (Only for Admin, alwafint2, Shahin, Mehedi) === */}
+            {(currentUser.role === "Admin" || currentUser.username === "alwafint2" || currentUser.username === "Shahin" || currentUser.username === "Mehedi") && (
+                <>
+                <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Center</div>
+                <details className="group/center" open={isActiveGroup('/management/dashboard/medical-center') || isActiveGroup('/management/dashboard/takamol-center') || isActiveGroup('/management/dashboard/bmet-center')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/medical-center') || isActiveGroup('/management/dashboard/takamol-center') || isActiveGroup('/management/dashboard/bmet-center') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🏢</span> Work Center</span>
+                        <span className="text-xs transition-transform group-open/center:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/medical-center" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/medical-center') ? 'border-pink-500 text-pink-700 bg-pink-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-pink-600 hover:border-pink-300'}`}>
+                                Medical Center
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/takamol-center" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/takamol-center') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Takamol Center
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/bmet-center" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/bmet-center') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                BMET Center
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+                </>
+            )}
+
+            {/* === Finance / Accounts === */}
+            {(currentUser.role === "Admin" || currentUser.username === "Shahin") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Finance</div>
                 <details className="group/finance" open={isActiveGroup('/management/dashboard/money-receipt') || isActiveGroup('/management/dashboard/expenses') || isActiveGroup('/management/dashboard/commissions') || isActiveGroup('/management/dashboard/rider-tasks')}>
@@ -224,10 +251,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </>
             )}
 
+            {/* === 🚀 UPDATED: Visa Center === */}
             {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "AI_Admin") && (
-                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return') || isActiveGroup('/management/dashboard/takamol-center')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-requests') || isActiveGroup('/management/dashboard/work-management') || isActiveGroup('/management/dashboard/settlement/money-return') || isActiveGroup('/management/dashboard/takamol-center') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa & Work Center</span>
+                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa Center</span>
                         <span className="text-xs transition-transform group-open/visawork:rotate-180 text-gray-400">▼</span>
                     </summary>
                     <div className="pl-4 mt-2 space-y-1">
@@ -236,25 +264,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 Visa Center
                             </div>
                         </Link>
-                        <Link href="/management/dashboard/medical-center" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/medical-center') ? 'border-pink-500 text-pink-700 bg-pink-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-pink-600 hover:border-pink-300'}`}>
-                                Medical Center
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/takamol-center" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/takamol-center') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
-                                Takamol Center
-                            </div>
-                        </Link>
-                        
-                        {/* 🚀 NEW: BMET Center Menu */}
-                        <Link href="/management/dashboard/bmet-center" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/bmet-center') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
-                                BMET Center
-                            </div>
-                        </Link>
-                        {/* 🚀 NEW: Medical Center Menu */}
-                        
                         <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/money-return') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
                                 Money Return
@@ -264,6 +273,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </details>
             )}
 
+            {/* === System Settings === */}
             {(currentUser.role === "Admin" || currentUser.username === "AI_Admin") && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
