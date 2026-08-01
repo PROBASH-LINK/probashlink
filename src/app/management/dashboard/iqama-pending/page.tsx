@@ -49,7 +49,8 @@ export default function IqamaPendingPage() {
                         <select value={filterOffice} onChange={(e) => setFilterOffice(e.target.value)} className="w-full sm:w-36 pl-9 pr-3 py-2.5 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all">
                             <option value="ALL">ALL OFFICE</option>
                             <option value="AL ISLAH INT">AL ISLAH INT</option>
-                            <option value="REZA VAI">REZA VAI</option>
+                            {/* 🚀 FIXED: Changed REZA VAI to THAWABET */}
+                            <option value="THAWABET">THAWABET</option>
                         </select>
                     </div>
 
