@@ -182,7 +182,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                 const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
                 const imageUrl = publicUrlData.publicUrl;
 
-                const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার তাকামুল (Takamol) রিকোয়েস্ট সফলভাবে সাবমিট করা হয়েছে।\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${selectedStatus}\n🔄 তাকামুল টাইপ: ${takamolType}\n💰 তাকামুল ফি: ${takamolFee} ৳\n\nআমাদের প্রতিনিধিরা দ্রুত আপনার তাকামুল সম্পন্ন করে আপডেট জানিয়ে দেবে।\nআপনার আস্থার জন্য ধন্যবাদ।\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
+                const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার তাকামুল (Takamol) রিকোয়েস্ট সফলভাবে সাবমিট করা হয়েছে।\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${selectedStatus}\n🔄 তাকামুল টাইপ: ${takamolType}\n💰 তাকামুল ফি: ${takamolFee} ৳\n\nআমাদের প্রতিনিধিরা দ্রুত আপনার তাকামুল পরীক্ষার তারিখ ও সময় জানিয়ে দেবে।\nআপনার আস্থার জন্য ধন্যবাদ।\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
 
                 const params = new URLSearchParams();
                 params.append('token', 'j4wmrhbthtv5m0w5');
@@ -198,27 +198,42 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             }
         }
 
-        toast.success("Takamol Request Submitted & Receipt Sent!");
+        toast.success("Takamol Request Submitted & WA Sent!");
         onSuccess(passport.id, 'takamol_ticket_status', selectedStatus);
         onClose();
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
+  // 🚀 FIXED: Strongly save the selected office regardless of other conditions
   const handleSaveTakamol = async () => {
       if (!selectedStatus) return toast.error("Please select an option.");
       setUploading(true);
       try {
           let pdfUrl = null;
           const isTakamolPassed = ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(selectedStatus);
+          
           if (isTakamolPassed && takamolPdf) {
               pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.passport_no);
           }
-          await supabase.from('passport_list').update({ takamol_status: selectedStatus }).eq('id', passport.id);
+
+          // 🚀 GUARANTEED PROCESSING OFFICE LOGIC
+          let finalOffice = "AL ISLAH INT"; // Default
+          if (requestMofa && mofaOffice.includes("THAWABET")) {
+              finalOffice = "THAWABET"; // Exact match for Visa Apply
+          }
+
+          const updatePayload: any = { 
+              takamol_status: selectedStatus,
+              processing_office: requestMofa ? finalOffice : passport.processing_office // Force Save to DB
+          };
+
+          const { error } = await supabase.from('passport_list').update(updatePayload).eq('id', passport.id);
+          if (error) throw error;
           
           if (isTakamolPassed) {
               const profession = selectedStatus; 
               if (requestMofa) {
-                  const mofaPhone = mofaOffice === "THAWABET" ? "8801630299458" : "8801326767701"; 
+                  const mofaPhone = finalOffice === "THAWABET" ? "8801630299458" : "8801326767701"; 
                   
                   const todayDate = new Date().toISOString().split("T")[0];
                   const savedDate = localStorage.getItem("takamol_serial_date");
@@ -228,7 +243,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                   localStorage.setItem("takamol_serial_count", currentSerial.toString());
                   const serialText = `${toBnNum(currentSerial)}নং`;
 
-                  const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n🏢 *মোফা অফিস: ${mofaOffice}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
+                  const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n🏢 *মোফা অফিস: ${finalOffice}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
                   const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
                   if (media?.passport_scan) await sendWaImage(mofaPhone, media.passport_scan, msgMofa);
@@ -240,10 +255,21 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                   if (staffPhone) await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Takamol"), `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাকামুল সফলভাবে সম্পন্ন হয়েছে।`);
               }
           }
-          toast.success("Takamol Status Updated!");
+          
+          toast.success(`Takamol Updated & Office Set to ${requestMofa ? finalOffice : "No Change"}!`);
+          
+          // Trigger optimistic updates for UI instantly
           onSuccess(passport.id, 'takamol_status', selectedStatus);
+          if (requestMofa) {
+              onSuccess(passport.id, 'processing_office', finalOffice);
+          }
+
           onClose();
-      } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+      } catch (err: any) { 
+          toast.error(err.message || "Failed to save Takamol."); 
+      } finally { 
+          setUploading(false); 
+      }
   };
 
   const handleSaveTasheer = async () => {
@@ -315,7 +341,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err) { toast.error("Error updating status"); } finally { setUploading(false); }
   };
 
-  // 🚀 UPDATED: Removed HQ WA Notification for Manpower Request
   const handleSaveTrainingFinger = async () => {
     setUploading(true);
     try {
@@ -329,7 +354,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             manpower_fee: manpowerFee
         }).eq('id', passport.id);
 
-        // 🚀 Candidate WA Digital Receipt (Kept exactly the same)
         const { data: pData } = await supabase.from('passport_list').select('whatsapp_no, mobile').eq('id', passport.id).maybeSingle();
         const waNumber = pData?.whatsapp_no || pData?.mobile;
 
