@@ -86,7 +86,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
         const ppNo = searchPp.trim().toUpperCase();
 
         try {
-            // 🚀 FIXED: Fetch processing_office to avoid overwriting THAWABET
             const { data: ppData, error: ppError } = await supabase
                 .from('passport_list')
                 .select('id, name, is_in_visa_excel, processing_office')
@@ -98,13 +97,19 @@ export function useVisaApplyLogic(selectedCountry: string) {
             if (!ppData) { toast.error("এই পাসপোর্টটি পাওয়া যায়নি!"); setIsAdding(false); return; }
             if (ppData.is_in_visa_excel) { toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); setIsAdding(false); setSearchPp(""); return; }
 
-            // 🚀 FIXED: Keep the existing processing_office if it's already there (e.g. THAWABET)
-            const { error: updateError } = await supabase.from('passport_list').update({ 
+            // 🚀 SUPER BULLETPROOF LOGIC: Do not overwrite processing_office if it already has THAWABET or any other value
+            const updatePayload: any = { 
                 is_in_visa_excel: true, 
                 visa_submission_status: 'MOFA DONE', 
-                processing_office: ppData.processing_office || 'AL ISLAH INT', 
                 is_pp_received: false 
-            }).eq('id', ppData.id);
+            };
+
+            // Only set AL ISLAH INT if the field in the database is completely empty/null
+            if (!ppData.processing_office || ppData.processing_office.trim() === '') {
+                updatePayload.processing_office = 'AL ISLAH INT';
+            }
+
+            const { error: updateError } = await supabase.from('passport_list').update(updatePayload).eq('id', ppData.id);
 
             if (updateError) throw updateError;
             toast.success(`${ppData.name} লিস্টে অ্যাড হয়েছে!`);
@@ -324,7 +329,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         if (!reportRef.current) return;
         
         if (filterOffice === 'ALL') {
-            return toast.error("মেসেজ পাঠানোর জন্য দয়া করে নির্দিষ্ট Office সিলেক্ট করুন (AL ISLAH INT অথবা REZA VAI)!", { duration: 4000 });
+            return toast.error("মেসেজ পাঠানোর জন্য দয়া করে নির্দিষ্ট Office সিলেক্ট করুন (AL ISLAH INT অথবা THAWABET)!", { duration: 4000 });
         }
 
         setIsSendingWA(true);
@@ -347,7 +352,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
             const caption = `🔔 *Manpower Processing Reminder*\n\n✅ এই পাসপোর্টগুলোর ভিসা ইতিমধ্যেই স্ট্যাম্পিং সম্পূর্ণ হয়েছে।\n\n🙏 দয়া করে এগুলোর ম্যানপাওয়ার দ্রুত করে দেওয়ার জন্য বিশেষভাবে অনুরোধ করা হলো।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
             
-            const targetPhone = filterOffice === 'REZA VAI' ? "01630299458" : "01813382455";
+            const targetPhone = filterOffice === 'THAWABET' || filterOffice === 'REZA VAI' ? "01630299458" : "01813382455";
             
             await sendUltraMsgImage(targetPhone, imageUrl, caption);
 
@@ -504,7 +509,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
     const filteredApplyPassports = useMemo(() => {
         let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
-        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
+        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
         if (filterStatus === 'IMPORTANT') return result.filter(p => p.is_important === true);
         if (filterStatus !== 'ALL') result = result.filter(p => p.visa_submission_status === filterStatus);
         return result.sort((a, b) => a.id - b.id);
@@ -513,7 +518,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
     const issuedPassports = useMemo(() => {
         let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
-        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
+        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
         
         return result.sort((a, b) => {
             const dateA = a.visa_issued_date ? new Date(a.visa_issued_date).getTime() : 0;
@@ -525,7 +530,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
     const iqamaPassports = useMemo(() => {
         let result = passports.filter(p => p.is_delivered === true && (!p.iqama_no || p.iqama_no.trim() === ''));
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
-        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice);
+        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
         
         return result.sort((a, b) => {
             const dateA = a.flight_date ? new Date(a.flight_date).getTime() : 0;
