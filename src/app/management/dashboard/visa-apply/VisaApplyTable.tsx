@@ -7,6 +7,14 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
 
     if (data.length === 0) return <div className="text-center py-20 text-gray-400 font-bold mx-4 md:mx-0 bg-white md:bg-transparent rounded-xl md:border-0 border mt-4">এই ফিল্টারে কোনো ডাটা নেই।</div>;
 
+    // 🚀 BULLETPROOF Logic: This will perfectly match THAWABET even if there are spaces or dots in the database
+    const getOfficeValue = (officeName: string) => {
+        if (!officeName) return "AL ISLAH INT";
+        const upperOffice = officeName.toUpperCase();
+        if (upperOffice.includes("THAWABET") || upperOffice.includes("REZA")) return "THAWABET";
+        return "AL ISLAH INT";
+    };
+
     return (
         <div className="w-full">
             {/* 💻 DESKTOP VIEW */}
@@ -50,9 +58,9 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                     </select>
                                 </td>
                                 <td className="border border-gray-300 p-0">
-                                    {/* 🚀 AUTO CONVERT 'REZA VAI' to 'THAWABET' IN UI */}
+                                    {/* 🚀 FIXED: Using getOfficeValue() to automatically correct formatting issues */}
                                     <select 
-                                        value={item.processing_office === 'REZA VAI' ? 'THAWABET' : (item.processing_office || "AL ISLAH INT")} 
+                                        value={getOfficeValue(item.processing_office)} 
                                         onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} 
                                         className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500"
                                     >
@@ -133,9 +141,9 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
 
                             <div className="flex items-center justify-between gap-2">
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0 w-16">Office</label>
-                                {/* 🚀 AUTO CONVERT 'REZA VAI' to 'THAWABET' IN UI FOR MOBILE */}
+                                {/* 🚀 FIXED: Mobile View Also Uses the Robust getOfficeValue Function */}
                                 <select 
-                                    value={item.processing_office === 'REZA VAI' ? 'THAWABET' : (item.processing_office || "AL ISLAH INT")} 
+                                    value={getOfficeValue(item.processing_office)} 
                                     onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} 
                                     className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-black text-indigo-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white"
                                 >
