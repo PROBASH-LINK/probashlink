@@ -152,11 +152,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
             </Link>
 
-            <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
-                <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                    <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Workflow Status</span>
-                </div>
-            </Link>
+            {/* 🚀 UPDATED: Workflow Menu is now restricted to Admin and HR */}
+            {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "Shahin" || currentUser.username === "AI_Admin") && (
+                <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">🧩</span> Workflow Status</span>
+                    </div>
+                </Link>
+            )}
             
             {(currentUser.role !== "Admin" && currentUser.username !== "Shahin" && currentUser.username !== "AI_Admin") && (
                 <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
@@ -249,8 +252,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </>
             )}
 
-            {/* === 🚀 UPDATED: Visa Center (Only Admin) === */}
-            {(currentUser.role === "Admin" || currentUser.username === "AI_Admin") && (
+            {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "AI_Admin") && (
                 <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return')}>
                     <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa Center</span>

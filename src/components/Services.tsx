@@ -10,21 +10,21 @@ const Services = () => {
       title: "Middle East", 
       desc: "Saudi Arabia, Kuwait, Qatar, Oman & more.", 
       color: "bg-orange-50", 
-      image: "/images/me.jpeg", 
+      image: "/images/me.png", 
       href: "/services/middleeast"
     },
     { 
       title: "Asia Pacific", 
       desc: "Malaysia, Singapore, South Korea & more.", 
       color: "bg-green-50", 
-      image: "/images/as.jpeg",
+      image: "/images/as.png",
       href: "/services/asia"
     },
     { 
       title: "Europe", 
       desc: "Italy, Romania, Poland & Eastern Europe.", 
       color: "bg-blue-50", 
-      image: "/images/eu.jpeg",
+      image: "/images/eu.png",
       href: "/services/europe"
     },
   ];

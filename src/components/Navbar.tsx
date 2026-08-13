@@ -9,9 +9,11 @@ const Navbar = () => {
   // === স্টেটস ===
   const[isVisaOpen, setIsVisaOpen] = useState(false);
   const[isAIOpen, setIsAIOpen] = useState(false); 
+  const[isBranchOpen, setIsBranchOpen] = useState(false); 
   const[mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const[mobileVisaOpen, setMobileVisaOpen] = useState(false);
   const[mobileAIOpen, setMobileAIOpen] = useState(false); 
+  const[mobileBranchOpen, setMobileBranchOpen] = useState(false); 
   const [currentUser, setCurrentUser] = useState<any>(null);
   const[isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
@@ -34,6 +36,8 @@ const Navbar = () => {
     setMobileMenuOpen(false);
     setIsVisaOpen(false);
     setIsAIOpen(false);
+    setIsBranchOpen(false); 
+    setMobileBranchOpen(false); 
   }, [pathname]);
 
   // 🚀 ডাইনামিক ড্যাশবোর্ড রাউটিং লজিক (Main Staff vs Remote/Agent Staff)
@@ -210,6 +214,35 @@ const Navbar = () => {
                 </div>
               )}
             </div>
+
+            {/* 🚀 NEW: Our Offices Dropdown Menu */}
+            <div className="relative group px-2 py-4" onMouseEnter={() => setIsBranchOpen(true)} onMouseLeave={() => setIsBranchOpen(false)}>
+              <button className="flex items-center gap-1 px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition group-hover:bg-blue-50 group-hover:text-blue-700">
+                Our Offices
+                <svg className={`w-4 h-4 transition-transform duration-200 ${isBranchOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {isBranchOpen && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 w-64 bg-white shadow-2xl border border-gray-100 rounded-2xl p-3 flex flex-col gap-1 animate-in fade-in slide-in-from-top-3 z-50 ring-1 ring-black/5">
+                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white border-t border-l border-gray-100 rotate-45"></div>
+                  <Link href="/khilkhet" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 hover:text-blue-700 hover:bg-blue-50 transition group">
+                    <span className="text-xl">🇧🇩</span>
+                    Khilkhet Office-BD
+                  </Link>
+                  <Link href="/paltan" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 hover:text-blue-700 hover:bg-blue-50 transition group">
+                    <span className="text-xl">🇧🇩</span>
+                    Paltan Office-BD
+                  </Link>
+                  <Link href="/ksa" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-gray-700 hover:text-green-700 hover:bg-green-50 transition group">
+                    <span className="text-xl">🇸🇦</span>
+                    Riyadh Office-KSA
+                  </Link>
+                </div>
+              )}
+            </div>
+
             <Link href="/company/about" className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-blue-600 rounded-lg hover:bg-gray-50 transition">
                 About
             </Link>
@@ -337,6 +370,31 @@ const Navbar = () => {
                                     </div>
                                 </div>
                             ))}
+                        </div>
+                    )}
+                </div>
+
+                {/* 🚀 NEW: Our Offices Accordion (মোবাইল) */}
+                <div className="rounded-xl overflow-hidden mt-2">
+                    <button 
+                        onClick={() => setMobileBranchOpen(!mobileBranchOpen)} 
+                        className={`w-full flex justify-between items-center px-4 py-3 font-bold transition ${mobileBranchOpen ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'}`}
+                    >
+                        <span className="flex items-center gap-2">🏢 Our Offices</span>
+                        <svg className={`w-4 h-4 transition-transform ${mobileBranchOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    
+                    {mobileBranchOpen && (
+                        <div className="bg-gray-50 px-4 py-3 space-y-2 border-t border-gray-100">
+                            <Link href="/khilkhet" className="flex items-center gap-3 text-sm font-bold text-gray-700 bg-white px-4 py-3 rounded-xl border border-gray-100 shadow-sm hover:bg-blue-50 hover:text-blue-700 transition" onClick={() => setMobileMenuOpen(false)}>
+                                <span className="text-xl">🇧🇩</span> Khilkhet Office-BD
+                            </Link>
+                            <Link href="/paltan" className="flex items-center gap-3 text-sm font-bold text-gray-700 bg-white px-4 py-3 rounded-xl border border-gray-100 shadow-sm hover:bg-blue-50 hover:text-blue-700 transition" onClick={() => setMobileMenuOpen(false)}>
+                                <span className="text-xl">🇧🇩</span> Paltan Office-BD
+                            </Link>
+                            <Link href="/ksa" className="flex items-center gap-3 text-sm font-bold text-gray-700 bg-white px-4 py-3 rounded-xl border border-gray-100 shadow-sm hover:bg-green-50 hover:text-green-700 transition" onClick={() => setMobileMenuOpen(false)}>
+                                <span className="text-xl">🇸🇦</span> Riyadh Office-KSA
+                            </Link>
                         </div>
                     )}
                 </div>
