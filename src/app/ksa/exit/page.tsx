@@ -20,14 +20,6 @@ const BackgroundDecorations = memo(() => (
 ));
 BackgroundDecorations.displayName = "BackgroundDecorations";
 
-// 🚀 এখানে আপনার ৩ জন স্টাফের WhatsApp নাম্বারগুলো দিয়ে দিবেন (Country Code 88 সহ)
-const STAFF_NUMBERS = [
-    "8801XXXXXXXX1", // Staff 1
-    "8801XXXXXXXX2", // Staff 2
-    "8801XXXXXXXX3"  // Staff 3
-];
-
-// 🚀 Updated: Exit Services Categories
 const EXIT_SERVICES = [
     { id: "barcode", title: "বারকোড এক্সিট", icon: "📱" },
     { id: "huroop", title: "হুরুপ এক্সিট", icon: "🛑" },
@@ -47,7 +39,7 @@ export default function KsaExitServicePage() {
   const [formData, setFormData] = useState({
       name: "",
       whatsappNo: "",
-      serviceType: "" // Updated field name
+      serviceType: ""
   });
 
   const handleSelectService = (title: string) => {
@@ -55,9 +47,21 @@ export default function KsaExitServicePage() {
   };
 
   const cleanPhoneForWA = (phone: string) => {
-      let digitsOnly = phone.replace(/\D/g, "");
+      let digitsOnly = String(phone).replace(/\D/g, "");
       if (digitsOnly.startsWith("01")) digitsOnly = "88" + digitsOnly;
       if (!digitsOnly.startsWith("880")) digitsOnly = "880" + digitsOnly;
+      return digitsOnly;
+  };
+
+  const cleanStaffPhoneForWA = (phone: string) => {
+      let digitsOnly = String(phone).replace(/\D/g, "");
+      if (digitsOnly.length === 11 && digitsOnly.startsWith("01")) {
+          digitsOnly = "88" + digitsOnly;
+      } else if (digitsOnly.startsWith("05")) {
+          digitsOnly = "966" + digitsOnly.slice(1);
+      } else if (digitsOnly.length === 9 && digitsOnly.startsWith("5")) {
+          digitsOnly = "966" + digitsOnly;
+      }
       return digitsOnly;
   };
 
@@ -83,15 +87,37 @@ export default function KsaExitServicePage() {
             return;
         }
 
-        // 🚀 Randomly distribute leads among 3 staff
-        const targetIndex = Date.now() % STAFF_NUMBERS.length;
-        const targetStaffPhone = STAFF_NUMBERS[targetIndex];
+        // 🚀 ১. ksa_branch_staff_list টেবিল থেকে এক্টিভ স্টাফদের ফেচ ও র‍্যান্ডমলি সিলেক্ট করা
+        const { data: staffData } = await supabase
+            .from('ksa_branch_staff_list')
+            .select('name, phone')
+            .eq('status', 'Active');
 
-        // 🚀 Send WhatsApp message to Staff via UltraMsg
-        const waMessage = `🚀 *নতুন এক্সিট সেবার আবেদন! (KSA)*\n\n👤 আবেদনকারীর নাম: *${formData.name}*\n📱 WhatsApp নাম্বার: ${clientWaNumber}\n💼 পছন্দকৃত সেবা: *${formData.serviceType}*\n\n📌 দয়া করে দ্রুত কাস্টমারের সাথে যোগাযোগ করে বিস্তারিত জানান।`;
+        let targetStaffName = "Unassigned";
+        let targetStaffPhone = "8801901883401"; // ফলব্যাক নম্বর
+
+        if (staffData && staffData.length > 0) {
+            const randomIndex = Math.floor(Math.random() * staffData.length);
+            const pickedStaff = staffData[randomIndex];
+            targetStaffName = pickedStaff.name;
+            targetStaffPhone = cleanStaffPhoneForWA(pickedStaff.phone);
+        }
+
+        // 🚀 ২. নির্বাচিত স্টাফের নামসহ 'ksa_leads' টেবিলে ডাটা সেভ করা
+        await supabase.from('ksa_leads').insert({
+            name: formData.name,
+            mobile: clientWaNumber,
+            service_category: 'একজিট সেবা',
+            service_type: formData.serviceType,
+            source: '/ksa/exit',
+            assigned_to: targetStaffName,
+            status: 'New'
+        });
+
+        // 🚀 ৩. UltraMsg এর মাধ্যমে নির্বাচিত স্টাফের নম্বরে WhatsApp বার্তা পাঠানো
+        const waMessage = `🚀 *নতুন এক্সিট সেবার আবেদন! (KSA)*\n\n👤 আবেদনকারীর নাম: *${formData.name}*\n📱 WhatsApp নাম্বার: ${clientWaNumber}\n💼 পছন্দকৃত সেবা: *${formData.serviceType}*\n👤 আসাইন স্টাফ: *${targetStaffName}*\n\n📌 দয়া করে দ্রুত কাস্টমারের সাথে যোগাযোগ করে বিস্তারিত জানান।`;
 
         const params = new URLSearchParams();
-        // 🛑 Note: আপনার UltraMsg Token এবং Instance ID এখানে বসিয়ে নিবেন
         params.append('token', 'j4wmrhbthtv5m0w5'); 
         params.append('to', "+" + targetStaffPhone);
         params.append('body', waMessage);
@@ -112,7 +138,7 @@ export default function KsaExitServicePage() {
         setIsSuccess(true); 
         setLoading(false);
 
-        // 🚀 Redirect Customer to Staff's WhatsApp
+        // 🚀 ৪. কাস্টমারকে নির্বাচিত স্টাফের WhatsApp-এ রিডাইরেক্ট করা
         const msg = `আসসালামু আলাইকুম, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার বিস্তারিত তথ্য:\n👤 নাম: ${formData.name}\n📱 WhatsApp: ${clientWaNumber}\n💼 প্রয়োজনীয় সেবা: ${formData.serviceType}\n\nআমি সৌদি আরবের এক্সিট সেবার বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
         const encodedMsg = encodeURIComponent(msg);
         const waUrl = `https://wa.me/${targetStaffPhone}?text=${encodedMsg}`;
@@ -134,14 +160,11 @@ export default function KsaExitServicePage() {
       <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative flex-grow flex items-center justify-center">
         <BackgroundDecorations />
 
-        {/* Mobile First Card Container */}
         <div className="w-full max-w-xl mx-auto relative z-10 px-2 md:px-0">
           <div className="bg-white rounded-[2rem] shadow-2xl shadow-[#128C7E]/10 border border-white overflow-hidden transition-all duration-500">
             
             {!isSuccess ? (
-                // ================= FORM VIEW =================
                 <>
-                    {/* Header */}
                     <div className="bg-gradient-to-br from-[#075E54] to-[#128C7E] p-8 md:p-10 text-center relative overflow-hidden">
                       <svg className="absolute -right-4 -bottom-4 w-32 h-32 text-white opacity-5" viewBox="0 0 24 24" fill="currentColor">
                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
@@ -178,7 +201,7 @@ export default function KsaExitServicePage() {
                           </div>
                         </div>
 
-                        {/* 🚀 Updated: Exit Category Selection */}
+                        {/* 2. Exit Category Selection */}
                         <div className="space-y-1.5">
                             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2 block">
                                 ২। সকল ধরনের একজিট সেবা <span className="text-red-500 ml-0.5 text-sm">*</span>
@@ -245,7 +268,8 @@ export default function KsaExitServicePage() {
                                 </>
                             ) : (
                                 <>
-                                    <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                    <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+                                    </svg>
                                     Submit & WA Message
                                 </>
                             )}
@@ -258,7 +282,6 @@ export default function KsaExitServicePage() {
                     </div>
                 </>
             ) : (
-                // ================= REDIRECTING SCREEN =================
                 <div className="p-12 text-center animate-in zoom-in duration-500 min-h-[400px] flex flex-col items-center justify-center bg-white">
                     <div className="w-24 h-24 bg-[#25D366]/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">
                         <svg className="absolute inset-0 m-auto text-[#25D366] animate-spin h-24 w-24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
