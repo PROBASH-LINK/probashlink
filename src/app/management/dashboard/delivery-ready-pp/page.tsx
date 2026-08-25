@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/delivery-ready-pp/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
@@ -6,12 +7,12 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download, BellRing } from "lucide-react"; 
-import { useCountry } from "@/context/CountryContext"; 
+import { useAdmin } from "@/context/AdminContext"; 
 import Link from "next/link"; 
 
 export default function DeliveryReadyPage() {
   const router = useRouter();
-  const { selectedCountry } = useCountry(); 
+  const { selectedAdmin } = useAdmin(); 
 
   const [passports, setPassports] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -27,15 +28,17 @@ export default function DeliveryReadyPage() {
   const reportRef = useRef<HTMLDivElement>(null);
 
   const fetchPassports = useCallback(async () => {
+    if (!selectedAdmin) return;
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
+    if (sessionUser.role !== "Admin" && sessionUser.role !== "HR" && sessionUser.role !== "Super Admin" && sessionUser.role !== "Super HR") {
+        return router.replace("/management/dashboard");
+    }
 
     const { data, error } = await supabase
         .from('passport_list')
-        // 🚀 UPDATE: iqama_no ডাটাবেজ থেকে নিয়ে আসা হচ্ছে
         .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note, amount, due, visa_issued_date, iqama_no')
-        .eq('country', selectedCountry)
+        .eq('admin', selectedAdmin)
         .eq('is_pp_received', true)
         .neq('status', 'Delivered');
 
@@ -43,7 +46,7 @@ export default function DeliveryReadyPage() {
         setPassports(data);
     }
     setLoading(false);
-  },[router, selectedCountry]); 
+  }, [router, selectedAdmin]); 
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -51,7 +54,7 @@ export default function DeliveryReadyPage() {
         setCurrentUser(JSON.parse(session));
         fetchPassports();
     }
-  },[fetchPassports]); 
+  }, [fetchPassports]); 
 
   const handleAddPassport = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -61,11 +64,20 @@ export default function DeliveryReadyPage() {
       const ppNo = searchPp.trim().toUpperCase();
 
       try {
-          const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_pp_received, status').eq('passport_no', ppNo).eq('country', selectedCountry).maybeSingle();
+          const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_pp_received, status').eq('passport_no', ppNo).eq('admin', selectedAdmin).maybeSingle();
 
           if (ppError) throw ppError;
-          if (!ppData) { toast.error("এই পাসপোর্টটি পাওয়া যায়নি!"); setIsAdding(false); return; }
-          if (ppData.is_pp_received && ppData.status !== 'Delivered') { toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); setIsAdding(false); setSearchPp(""); return; }
+          if (!ppData) { 
+              toast.error(`এই পাসপোর্টটি ${selectedAdmin} অফিসে পাওয়া যায়নি!`); 
+              setIsAdding(false); 
+              return; 
+          }
+          if (ppData.is_pp_received && ppData.status !== 'Delivered') { 
+              toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); 
+              setIsAdding(false); 
+              setSearchPp(""); 
+              return; 
+          }
 
           const { error: updateError } = await supabase.from('passport_list').update({ 
               is_pp_received: true 
@@ -73,9 +85,14 @@ export default function DeliveryReadyPage() {
 
           if (updateError) throw updateError;
           toast.success(`${ppData.name} Delivery Ready লিস্টে অ্যাড হয়েছে!`);
-          setSearchPp(""); fetchPassports(); 
+          setSearchPp(""); 
+          fetchPassports(); 
 
-      } catch (error: any) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
+      } catch (error: any) { 
+          toast.error("সার্ভার এরর!"); 
+      } finally { 
+          setIsAdding(false); 
+      }
   };
 
   const handleDelivered = async (item: any) => {
@@ -156,12 +173,12 @@ export default function DeliveryReadyPage() {
         const dataUrl = await htmlToImage.toPng(reportRef.current, {
             quality: 1,
             backgroundColor: "#ffffff",
-            pixelRatio: 2 
+            pixelRatio: 2.5 
         });
 
         const link = document.createElement("a");
         link.href = dataUrl;
-        link.download = `Delivery_Ready_Report_${selectedCountry}_${Date.now()}.png`;
+        link.download = `Delivery_Ready_Report_${selectedAdmin}_${Date.now()}.png`;
         link.click();
         
         toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
@@ -173,59 +190,56 @@ export default function DeliveryReadyPage() {
     }
   };
 
+  // 🚀 WhatsApp গ্রুপে (120363071218491589@g.us) রিমাইন্ডার পাঠানোর ফাংশন
   const handleSendDeliveryReminder = async () => {
     if (!reportRef.current || filteredPassports.length === 0) return;
     setIsSendingWA(true);
-    const toastId = toast.loading("Sending WhatsApp Reminders to Agents...");
+    const toastId = toast.loading("WhatsApp গ্রুপে ছবি সহ রিমাইন্ডার পাঠানো হচ্ছে...");
 
     try {
         const htmlToImage = await import('html-to-image');
-        const dataUrl = await htmlToImage.toPng(reportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+        const dataUrl = await htmlToImage.toPng(reportRef.current, { 
+            quality: 0.95, 
+            backgroundColor: "#ffffff", 
+            pixelRatio: 2.5 
+        });
+        
         const response = await fetch(dataUrl);
         const blob = await response.blob();
         
-        const fileName = `delivery_ready_${Date.now()}.png`;
-        const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
+        const fileName = `delivery_ready_${selectedAdmin}_${Date.now()}.png`;
+        const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png', upsert: true });
         
-        if (uploadError) throw new Error("Image Upload Failed");
-
-        const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
-        const imageUrl = publicUrlData.publicUrl;
-
-        const caption = `🔔 *Delivery Ready Reminder*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ইতিমধ্যেই সম্পন্ন হয়েছে এবং ডেলিভারি দেওয়ার জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
-
-        const uniqueStaffNames = Array.from(new Set(filteredPassports.map(p => p.staff).filter(Boolean)));
-        
-        if(uniqueStaffNames.length > 0) {
-            const { data: staffData } = await supabase.from('staff_list').select('name, phone').in('name', uniqueStaffNames);
-            
-            let sentCount = 0;
-            if(staffData && staffData.length > 0) {
-                for (const staff of staffData) {
-                    if(staff.phone) {
-                        const formData = new URLSearchParams();
-                        formData.append('token', 'j4wmrhbthtv5m0w5');
-                        formData.append('to', '+88' + staff.phone.replace(/\D/g, '').slice(-11));
-                        formData.append('image', imageUrl);
-                        formData.append('caption', caption);
-
-                        await fetch('https://api.ultramsg.com/instance165313/messages/image', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                            body: formData
-                        });
-                        sentCount++;
-                    }
-                }
-            }
-            if(sentCount > 0) {
-                toast.success(`সফলভাবে ${sentCount} জন স্টাফ/এজেন্ট কে মেসেজ পাঠানো হয়েছে!`, { id: toastId });
-            } else {
-                toast.error("স্টাফদের কোনো ফোন নাম্বার পাওয়া যায়নি!", { id: toastId });
-            }
+        let imageUrl: string | null = null;
+        if (!uploadError) {
+            const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+            imageUrl = publicUrlData.publicUrl;
         } else {
-            toast.error("লিস্টে কোনো স্টাফ অ্যাসাইন করা নেই!", { id: toastId });
+            imageUrl = dataUrl;
         }
+
+        // 🎯 আপনার নির্ধারিত WhatsApp গ্রুপ আইডি
+        const targetGroup = "120363071218491589@g.us";
+        const instanceId = 'instance165313';
+        const token = 'j4wmrhbthtv5m0w5';
+
+        const caption = `🔔 *Delivery Ready Reminder (${selectedAdmin})*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ও স্ট্যাম্পিং সম্পূর্ণ হয়েছে এবং ডেলিভারির জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত বকেয়া পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n🏢 *THAWABET RECRUITING AGENCY* (RL-1439)`;
+
+        if (imageUrl) {
+            const waParams = new URLSearchParams();
+            waParams.append('token', token);
+            waParams.append('to', targetGroup);
+            waParams.append('image', imageUrl);
+            waParams.append('caption', caption);
+
+            await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: waParams.toString()
+            });
+        }
+
+        toast.success("সফলভাবে WhatsApp গ্রুপে রিমাইন্ডার পাঠানো হয়েছে!", { id: toastId });
     } catch (error) {
         console.error(error);
         toast.error("WhatsApp মেসেজ পাঠাতে সমস্যা হয়েছে!", { id: toastId });
@@ -236,9 +250,7 @@ export default function DeliveryReadyPage() {
 
   const filteredPassports = useMemo(() => {
       return passports.filter(p => {
-          // 🚀 UPDATE: যেগুলোর ইকামা বের হয়ে গেছে সেগুলো Delivery Ready লিস্টে দেখাবে না
           if (p.iqama_no && p.iqama_no.trim() !== '') return false;
-          
           if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
           return true;
       });
@@ -254,24 +266,27 @@ export default function DeliveryReadyPage() {
             <div className="flex justify-between items-end flex-wrap gap-4">
                 <div>
                     <p className="text-emerald-500 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1"><Truck size={12}/> Admin Dashboard</p>
-                    <h1 className="text-xl font-extrabold text-gray-800">Delivery Ready Passports <span className="text-emerald-600 text-lg">({selectedCountry})</span> 📦</h1>
+                    <h1 className="text-xl font-extrabold text-gray-800">
+                        Delivery Ready Passports <span className="text-emerald-600 text-lg">({selectedAdmin})</span> 📦
+                    </h1>
                 </div>
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
                     
+                    {/* 🚀 WhatsApp Reminder Button to 120363071218491589@g.us */}
                     <button 
                         onClick={handleSendDeliveryReminder} 
                         disabled={isSendingWA || filteredPassports.length === 0}
-                        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer active:scale-95"
                     >
                         {isSendingWA ? <Loader2 size={16} className="animate-spin"/> : <BellRing size={16}/>} 
-                        <span className="hidden sm:inline">Send WA</span> Reminder
+                        <span>Send WA Group Reminder</span>
                     </button>
 
                     <button 
                         onClick={handleDownloadPNG} 
                         disabled={isDownloading || filteredPassports.length === 0}
-                        className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                        className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer active:scale-95"
                     >
                         {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 
                         <span className="hidden sm:inline">Download</span> PNG
@@ -285,7 +300,7 @@ export default function DeliveryReadyPage() {
                                 className="w-full pl-9 pr-3 py-2 text-sm font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 bg-gray-50 uppercase placeholder:normal-case transition-all" 
                             />
                         </div>
-                        <button disabled={isAdding} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-1 disabled:opacity-70 shrink-0">
+                        <button disabled={isAdding} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-1 disabled:opacity-70 shrink-0 cursor-pointer">
                             {isAdding ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>} Add
                         </button>
                     </form>
@@ -294,7 +309,7 @@ export default function DeliveryReadyPage() {
             
             {/* Tabs Section */}
             <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
-                <Link href="/management/dashboard/apply-sheet" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                <Link href="/management/dashboard/visa-apply" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Apply Sheet
                 </Link>
                 <Link href="/management/dashboard/issued-visas" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
@@ -374,7 +389,7 @@ export default function DeliveryReadyPage() {
                                     </td>
 
                                     <td className="border border-gray-300 p-2 text-center">
-                                        <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5">
+                                        <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5 cursor-pointer">
                                             <CheckCircle2 size={16}/> Mark Delivered
                                         </button>
                                     </td>
@@ -429,7 +444,7 @@ export default function DeliveryReadyPage() {
                             </div>
                             
                             <div className="pt-4 border-t border-dashed border-gray-200">
-                                <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
+                                <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition cursor-pointer">
                                     <CheckCircle2 size={18}/> Mark as Delivered
                                 </button>
                             </div>
@@ -440,37 +455,54 @@ export default function DeliveryReadyPage() {
         )}
       </div>
 
-      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
-      <div className="absolute left-[-9999px] top-0 pointer-events-none">
-          <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
+      {/* ========================================================================= */}
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE (WITH DAYS PASSED COLUMN) 🚀            */}
+      {/* ========================================================================= */}
+      <div className="fixed top-0 left-0 opacity-0 pointer-events-none -z-50 print:hidden">
+          <div ref={reportRef} className="w-[1150px] bg-white p-12 font-sans" style={{ width: '1150px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-emerald-700 pb-6">
-                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">AL ISLAH INT.</h1>
-                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
-                  <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-emerald-50 inline-block px-6 py-2 rounded-xl border border-emerald-200">
-                      Delivery Ready Passports ({selectedCountry})
+                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">THAWABET RECRUITING AGENCY</h1>
+                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1439</p>
+                  <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-emerald-50 inline-block px-8 py-2 rounded-xl border border-emerald-200">
+                      Delivery Ready Passports ({selectedAdmin})
                   </h2>
               </div>
               
               <table className="w-full border-collapse border-2 border-gray-400">
                   <thead>
                       <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
-                          <th className="border border-gray-400 p-4 text-center font-black w-[60px]">SL</th>
-                          <th className="border border-gray-400 p-4 font-black">Candidate Name</th>
-                          <th className="border border-gray-400 p-4 font-black w-[160px]">Passport No</th>
-                          <th className="border border-gray-400 p-4 font-black w-[220px]">Staff / Agent</th>
-                          <th className="border border-gray-400 p-4 font-black w-[220px]">Status</th>
+                          <th className="border border-gray-400 p-3.5 text-center font-black w-[50px]">SL</th>
+                          <th className="border border-gray-400 p-3.5 font-black">Candidate Name</th>
+                          <th className="border border-gray-400 p-3.5 font-black w-[150px]">Passport No</th>
+                          <th className="border border-gray-400 p-3.5 font-black w-[180px]">Staff / Agent</th>
+                          {/* 🚀 NEW: Days Passed Column in PNG */}
+                          <th className="border border-gray-400 p-3.5 font-black w-[130px] text-center">Days Passed</th>
+                          <th className="border border-gray-400 p-3.5 font-black w-[180px] text-center">Status</th>
                       </tr>
                   </thead>
                   <tbody>
-                      {filteredPassports.map((item, index) => (
+                      {filteredPassports.map((item, index) => {
+                          let daysPassed = 0;
+                          if (item.visa_issued_date) {
+                              const diffTime = Math.abs(new Date().getTime() - new Date(item.visa_issued_date).getTime());
+                              daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                          }
+
+                          return (
                           <tr key={item.id} className={`text-base ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
-                              <td className="border border-gray-300 p-4 text-center font-bold text-gray-600">{index + 1}</td>
-                              <td className="border border-gray-300 p-4 font-black text-gray-800 uppercase">{item.name}</td>
-                              <td className="border border-gray-300 p-4 font-mono font-bold text-emerald-700">{item.passport_no}</td>
-                              <td className="border border-gray-300 p-4 font-bold text-gray-700">{item.staff}</td>
-                              <td className="border border-gray-300 p-4 font-black text-emerald-600 uppercase">READY TO DELIVERY</td>
+                              <td className="border border-gray-300 p-3.5 text-center font-bold text-gray-600">{index + 1}</td>
+                              <td className="border border-gray-300 p-3.5 font-black text-gray-800 uppercase">{item.name}</td>
+                              <td className="border border-gray-300 p-3.5 font-mono font-bold text-emerald-700">{item.passport_no}</td>
+                              <td className="border border-gray-300 p-3.5 font-bold text-gray-700">{item.staff}</td>
+                              {/* 🚀 Days Passed Value */}
+                              <td className="border border-gray-300 p-3.5 text-center font-black text-blue-700">
+                                  {item.visa_issued_date ? `${daysPassed} Days` : 'N/A'}
+                              </td>
+                              <td className="border border-gray-300 p-3.5 font-black text-emerald-600 text-center uppercase text-sm">
+                                  READY TO DELIVERY
+                              </td>
                           </tr>
-                      ))}
+                      )})}
                   </tbody>
               </table>
 
@@ -478,7 +510,7 @@ export default function DeliveryReadyPage() {
                   <p className="text-lg">Total Records: <span className="text-black font-black">{filteredPassports.length}</span></p>
                   <div className="text-right">
                       <p>Date: {new Date().toLocaleDateString('en-GB')}</p>
-                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report</p>
+                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report • THAWABET</p>
                   </div>
               </div>
           </div>
