@@ -209,7 +209,7 @@ export default function DeliveryReadyPage() {
         const instanceId = "instance165313";
         const token = "j4wmrhbthtv5m0w5";
 
-        const caption = `🔔 *Delivery Ready Reminder*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ইতিমধ্যেই সম্পন্ন হয়েছে এবং ডেলিভারি দেওয়ার জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n📊 মোট ডেলিভারি রেডি পাসপোর্ট: *${filteredPassports.length} টি*\n\n🤝 ধন্যবাদ,\n🏢 THAWABET RECRUITING AGENCY (RL-1439)`;
+        const caption = `🔔 *Delivery Ready Reminder*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ইতিমধ্যেই সম্পন্ন হয়েছে এবং ডেলিভারি দেওয়ার জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n📊 মোট ডেলিভারি রেডি পাসপোর্ট: *${filteredPassports.length} টি*\n\n🤝 ধন্যবাদ,\n🏢 AL ISLAH INT. (RL-1628)`;
 
         const formData = new URLSearchParams();
         formData.append('token', token);
@@ -446,8 +446,8 @@ export default function DeliveryReadyPage() {
       <div className="absolute left-[-9999px] top-0 pointer-events-none">
           <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-emerald-700 pb-6">
-                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">THAWABET RECRUITING AGENCY</h1>
-                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1439</p>
+                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">AL ISLAH INT.</h1>
+                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
                   <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-emerald-50 inline-block px-6 py-2 rounded-xl border border-emerald-200">
                       Delivery Ready Passports ({selectedCountry})
                   </h2>
