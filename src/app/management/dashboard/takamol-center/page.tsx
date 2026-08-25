@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { useCountry } from "@/context/CountryContext";
-import { Loader2, Search, CheckCircle2, FileText, User, DollarSign, Wallet, Lock, Trash2, CalendarDays } from "lucide-react";
+import { Loader2, Search, CheckCircle2, FileText, User, DollarSign, Wallet, Lock, Trash2, CalendarDays, Calendar } from "lucide-react";
 
 export default function TakamolCenterPage() {
   const router = useRouter();
@@ -16,6 +16,9 @@ export default function TakamolCenterPage() {
   const [requests, setRequests] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+
+  // 🕒 Time Tab State (ডিফল্ট হিসেবে 'this_month' সেট করা আছে)
+  const [timeTab, setTimeTab] = useState<"total" | "this_month" | "last_month">("this_month");
 
   const [editingCostId, setEditingCostId] = useState<number | null>(null);
   const [tempCost, setTempCost] = useState("");
@@ -89,6 +92,31 @@ export default function TakamolCenterPage() {
   const filteredRequests = useMemo(() => {
       let filtered = requests;
 
+      // 🕒 Filter by Time Tab (Total / This Month / Last Month)
+      if (timeTab !== "total") {
+          const now = new Date();
+          const currentYear = now.getFullYear();
+          const currentMonth = now.getMonth();
+
+          filtered = filtered.filter(r => {
+              if (!r.date) return false;
+              const itemDate = new Date(r.date);
+              if (isNaN(itemDate.getTime())) return false;
+
+              const itemYear = itemDate.getFullYear();
+              const itemMonth = itemDate.getMonth();
+
+              if (timeTab === "this_month") {
+                  return itemYear === currentYear && itemMonth === currentMonth;
+              } else if (timeTab === "last_month") {
+                  const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+                  const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+                  return itemYear === targetYear && itemMonth === targetMonth;
+              }
+              return true;
+          });
+      }
+
       if (statusFilter !== "All") {
           filtered = filtered.filter(r => (r.takamol_progress || "Pending") === statusFilter);
       }
@@ -103,7 +131,7 @@ export default function TakamolCenterPage() {
       }
 
       return filtered;
-  }, [requests, searchTerm, statusFilter]);
+  }, [requests, searchTerm, statusFilter, timeTab]);
 
   const groupedRequests = useMemo(() => {
       const groups: Record<string, any[]> = {};
@@ -174,6 +202,41 @@ export default function TakamolCenterPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4 space-y-6">
 
+        {/* 🕒 Time Filter Tabs (Default: This Month) */}
+        <div className="flex bg-gray-200/80 p-1.5 rounded-2xl w-full sm:w-fit border border-gray-200 shadow-inner">
+            <button
+                onClick={() => setTimeTab("this_month")}
+                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 ${
+                    timeTab === "this_month"
+                        ? "bg-white text-indigo-600 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                }`}
+            >
+                <CalendarDays size={14} /> This Month
+            </button>
+            <button
+                onClick={() => setTimeTab("last_month")}
+                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 ${
+                    timeTab === "last_month"
+                        ? "bg-white text-indigo-600 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                }`}
+            >
+                <CalendarDays size={14} /> Last Month
+            </button>
+            <button
+                onClick={() => setTimeTab("total")}
+                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 ${
+                    timeTab === "total"
+                        ? "bg-white text-indigo-600 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                }`}
+            >
+                <Calendar size={14} /> Total
+            </button>
+        </div>
+
+        {/* 📊 Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
                 <div>
