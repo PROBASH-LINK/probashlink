@@ -7,12 +7,13 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download, BellRing } from "lucide-react"; 
-import { useAdmin } from "@/context/AdminContext"; 
+import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
 
 export default function DeliveryReadyPage() {
   const router = useRouter();
-  const { selectedAdmin } = useAdmin(); 
+  const { selectedCountry } = useCountry(); 
+  const selectedAdmin = selectedCountry || "THAWABET";
 
   const [passports, setPassports] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -28,7 +29,6 @@ export default function DeliveryReadyPage() {
   const reportRef = useRef<HTMLDivElement>(null);
 
   const fetchPassports = useCallback(async () => {
-    if (!selectedAdmin) return;
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR" && sessionUser.role !== "Super Admin" && sessionUser.role !== "Super HR") {
@@ -38,7 +38,7 @@ export default function DeliveryReadyPage() {
     const { data, error } = await supabase
         .from('passport_list')
         .select('id, name, passport_no, staff, processing_office, status, visa_status, is_pp_received, ksa_status_note, amount, due, visa_issued_date, iqama_no')
-        .eq('admin', selectedAdmin)
+        .or(`admin.eq.${selectedAdmin},country.eq.${selectedAdmin}`)
         .eq('is_pp_received', true)
         .neq('status', 'Delivered');
 
@@ -64,11 +64,15 @@ export default function DeliveryReadyPage() {
       const ppNo = searchPp.trim().toUpperCase();
 
       try {
-          const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_pp_received, status').eq('passport_no', ppNo).eq('admin', selectedAdmin).maybeSingle();
+          const { data: ppData, error: ppError } = await supabase
+              .from('passport_list')
+              .select('id, name, is_pp_received, status')
+              .eq('passport_no', ppNo)
+              .maybeSingle();
 
           if (ppError) throw ppError;
           if (!ppData) { 
-              toast.error(`এই পাসপোর্টটি ${selectedAdmin} অফিসে পাওয়া যায়নি!`); 
+              toast.error("এই পাসপোর্টটি ডাটাবেজে পাওয়া যায়নি!"); 
               setIsAdding(false); 
               return; 
           }
@@ -190,7 +194,7 @@ export default function DeliveryReadyPage() {
     }
   };
 
-  // 🚀 WhatsApp গ্রুপে (120363071218491589@g.us) রিমাইন্ডার পাঠানোর ফাংশন
+  // 🚀 WhatsApp গ্রুপে (120363071218491589@g.us) রিমাইন্ডার পাঠানো
   const handleSendDeliveryReminder = async () => {
     if (!reportRef.current || filteredPassports.length === 0) return;
     setIsSendingWA(true);
@@ -218,12 +222,11 @@ export default function DeliveryReadyPage() {
             imageUrl = dataUrl;
         }
 
-        // 🎯 আপনার নির্ধারিত WhatsApp গ্রুপ আইডি
         const targetGroup = "120363071218491589@g.us";
         const instanceId = 'instance165313';
         const token = 'j4wmrhbthtv5m0w5';
 
-        const caption = `🔔 *Delivery Ready Reminder (${selectedAdmin})*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ও স্ট্যাম্পিং সম্পূর্ণ হয়েছে এবং ডেলিভারির জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত বকেয়া পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n🏢 *THAWABET RECRUITING AGENCY* (RL-1439)`;
+        const caption = `🔔 *Delivery Ready Reminder*\n\n✅ এই পাসপোর্টগুলোর ম্যানপাওয়ার ও স্ট্যাম্পিং সম্পন্ন হয়েছে এবং ডেলিভারির জন্য রেডি আছে।\n\n⚡ দয়া করে দ্রুত বকেয়া পেমেন্ট ক্লিয়ার করে পাসপোর্ট ডেলিভারি নেওয়ার ব্যবস্থা করুন।\n\n🏢 *AL ISLAH INTERNATIONAL* (RL-1628)`;
 
         if (imageUrl) {
             const waParams = new URLSearchParams();
@@ -273,7 +276,7 @@ export default function DeliveryReadyPage() {
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
                     
-                    {/* 🚀 WhatsApp Reminder Button to 120363071218491589@g.us */}
+                    {/* WhatsApp Reminder Button */}
                     <button 
                         onClick={handleSendDeliveryReminder} 
                         disabled={isSendingWA || filteredPassports.length === 0}
@@ -461,8 +464,8 @@ export default function DeliveryReadyPage() {
       <div className="fixed top-0 left-0 opacity-0 pointer-events-none -z-50 print:hidden">
           <div ref={reportRef} className="w-[1150px] bg-white p-12 font-sans" style={{ width: '1150px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-emerald-700 pb-6">
-                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">THAWABET RECRUITING AGENCY</h1>
-                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1439</p>
+                  <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">AL ISLAH INTERNATIONAL</h1>
+                  <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
                   <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-emerald-50 inline-block px-8 py-2 rounded-xl border border-emerald-200">
                       Delivery Ready Passports ({selectedAdmin})
                   </h2>
@@ -475,7 +478,7 @@ export default function DeliveryReadyPage() {
                           <th className="border border-gray-400 p-3.5 font-black">Candidate Name</th>
                           <th className="border border-gray-400 p-3.5 font-black w-[150px]">Passport No</th>
                           <th className="border border-gray-400 p-3.5 font-black w-[180px]">Staff / Agent</th>
-                          {/* 🚀 NEW: Days Passed Column in PNG */}
+                          {/* 🚀 Days Passed Column in PNG */}
                           <th className="border border-gray-400 p-3.5 font-black w-[130px] text-center">Days Passed</th>
                           <th className="border border-gray-400 p-3.5 font-black w-[180px] text-center">Status</th>
                       </tr>
@@ -510,7 +513,7 @@ export default function DeliveryReadyPage() {
                   <p className="text-lg">Total Records: <span className="text-black font-black">{filteredPassports.length}</span></p>
                   <div className="text-right">
                       <p>Date: {new Date().toLocaleDateString('en-GB')}</p>
-                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report • THAWABET</p>
+                      <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report • AL ISLAH INT.</p>
                   </div>
               </div>
           </div>
