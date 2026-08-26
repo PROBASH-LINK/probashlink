@@ -1,3 +1,4 @@
+// ফাইল পাথ: next.config.ts
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
@@ -13,15 +14,17 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
-  // বিল্ড এরর এড়ানোর জন্য এই দুটি সেকশন যুক্ত করা হলো
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // ১. টাইপস্ক্রিপ্ট বিল্ড এরর ইগনোর
   typescript: {
     ignoreBuildErrors: true,
   },
 
-  // আপনার ইমেজ কনফিগারেশন
+  // ২. Vercel লগ খরচ কমানোর জন্য প্রোডাকশনে console.log রিমুভ
+  compiler: {
+    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false,
+  },
+
+  // ৩. ইমেজ কনফিগারেশন
   images: {
     remotePatterns: [
       {
