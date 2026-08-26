@@ -73,70 +73,93 @@ export default function RegularApplyPage() {
             }
         }
 
-        // ২. অন-অ্যাড সক্রিয় স্টাফদের আনা
-        // 🚀 ফিক্স: .eq('on_ad', true) এর বদলে .not('on_ad', 'is', false) দেওয়া হলো যাতে NULL থাকলেও স্টাফ মিস না হয়
-        const { data: regularStaffs, error: staffError } = await supabase
+        // ২. 🚀 স্টাফ ফেচিং: নিরাপদ ফলব্যাক লজিক যুক্ত করা হয়েছে
+        let { data: regularStaffs, error: staffError } = await supabase
             .from('staff_list')
             .select('id, name, username, phone, on_ad, admin, last_active_at')
-            .not('on_ad', 'is', false) 
+            .or('on_ad.eq.true,on_ad.is.null') // null বা true দুটোই নেবে
             .order('id', { ascending: true });
 
-        if (staffError || !regularStaffs || regularStaffs.length === 0) {
+        // যদি উপরের কুয়েরিতে কোনো স্টাফ না পায়, তবে ডাটাবেজের সব স্টাফ ফেচ করবে (যাতে সাইট ক্র্যাশ না করে)
+        if (!regularStaffs || regularStaffs.length === 0) {
+            const { data: fallbackStaffs } = await supabase
+              .from('staff_list')
+              .select('id, name, username, phone, on_ad, admin, last_active_at')
+              .limit(5);
+            regularStaffs = fallbackStaffs || [];
+        }
+
+        if (!regularStaffs || regularStaffs.length === 0) {
             throw new Error("No active staff available for lead distribution right now.");
         }
 
         // =========================================================================
-        // 🚀 ৩. STRICT REAL-TIME BLOCKING ENGINE (TIMEZONE FIXED)
+        // 🚀 ৩. STRICT REAL-TIME BLOCKING ENGINE (TIMEZONE FIXED & 5 LEADS LIMIT)
         // =========================================================================
         
-        // 🎯 বাংলাদেশ সময় অনুযায়ী আজকের রাত ১২টা বের করে তা ডাটাবেজের জন্য UTC-তে কনভার্ট করা
+        // 🎯 বাংলাদেশ সময় অনুযায়ী আজকের রাত ১২টা বের করে ডাটাবেজের জন্য UTC-তে কনভার্ট করা
         const now = new Date();
         const bdTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
         bdTime.setHours(0, 0, 0, 0); // বাংলাদেশ সময়ের আজকের শুরু
-        const utcStartIso = new Date(bdTime.getTime() - (6 * 60 * 60 * 1000)).toISOString(); // Supabase-এর জন্য 6 ঘন্টা মাইনাস
+        const utcStartIso = new Date(bdTime.getTime() - (6 * 60 * 60 * 1000)).toISOString(); 
 
-        // 🎯 আজকের সমস্ত লিড ফেচ করা
+        // 🎯 শুধুমাত্র আজকের লিড ফেচ করা
         const { data: todayLeads } = await supabase
             .from('leads')
             .select('assigned_to, status')
             .gte('created_at', utcStartIso);
 
-        // প্রতিটি স্টাফের আনকল্ড লিড যাচাই
+        const { data: todayCalls } = await supabase
+            .from('lead_call_logs')
+            .select('staff_username, created_at')
+            .gte('created_at', utcStartIso);
+
+        // প্রতিটি স্টাফের আজকের আনকল্ড লিড ও স্কোর যাচাই
         const evaluatedStaffs = regularStaffs.map((staff) => {
             const staffUsername = (staff.username || '').toLowerCase();
 
-            // এই স্টাফের আজকের সব লিড
+            // এই স্টাফের শুধুমাত্র আজকের লিড
             const myLeads = todayLeads?.filter(l => (l.assigned_to || '').toLowerCase() === staffUsername) || [];
             
-            // আনকল্ড (New) লিড কয়টি আছে?
+            // আজকের আনকল্ড (New) লিড কয়টি আছে?
             const uncalledCount = myLeads.filter(l => l.status === 'New').length;
-            
-            // কল/আপডেট করা লিড কয়টি?
             const updatedCount = myLeads.filter(l => l.status !== 'New').length;
+
+            const callCount = todayCalls?.filter(c => (c.staff_username || '').toLowerCase() === staffUsername).length || 0;
+
+            let score = 100;
+            score -= (uncalledCount * 30);       
+            score += (updatedCount * 25);        
+            score += (callCount * 15);           
+
+            if (staff.last_active_at) {
+                const minsSinceActive = (Date.now() - new Date(staff.last_active_at).getTime()) / 60000;
+                if (minsSinceActive <= 30) score += 25; 
+            }
 
             return {
                 ...staff,
                 uncalledCount,
                 updatedCount,
-                isBlocked: uncalledCount >= 3 // 🚨 ৩টি আনকল্ড থাকলেই এই স্টাফ সম্পূর্ণ ব্লক!
+                callCount,
+                score: Math.max(1, score),
+                isBlocked: uncalledCount >= 5 // 🚨 শুধুমাত্র আজকের ৫ বা তার বেশি আনকল্ড থাকলে ব্লক হবে!
             };
         });
 
-        // 🛑 ফিল্টার: যারা ব্লক নয় (আনকল্ড < ৩) শুধুমাত্র তাদের রাখা হবে
+        // 🛑 ফিল্টার: যারা ব্লক নয় (আনকল্ড < ৫) শুধুমাত্র তাদের রাখা হবে
         let eligibleStaffs = evaluatedStaffs.filter(s => !s.isBlocked);
 
         let assignedStaff: any;
 
         if (eligibleStaffs.length > 0) {
-            // যোগ্য স্টাফদের মধ্যে যার "আনকল্ড লিড সবচেয়ে কম" এবং "আপডেট বেশি করেছে" সে আগে পাবে
             eligibleStaffs.sort((a, b) => {
-                if (a.uncalledCount !== b.uncalledCount) return a.uncalledCount - b.uncalledCount;
-                return b.updatedCount - a.updatedCount;
+                if (b.score !== a.score) return b.score - a.score;
+                return a.uncalledCount - b.uncalledCount;
             });
             assignedStaff = eligibleStaffs[0];
         } else {
-            // ⚠️ যদি সবাই ব্লক হয়ে যায় (সবারই ৩টি বা তার বেশি জমে আছে), 
-            // তাহলে যার আনকল্ড সবচেয়ে কম, বাধ্য হয়ে তাকেই দেওয়া হবে (লিড যেন নষ্ট না হয়)
+            // যদি সবাই ব্লক হয়ে যায় (সবারই ৫টি জমে থাকে), তবে যার সবচেয়ে কম তাকে বাধ্য হয়ে দেওয়া হবে
             evaluatedStaffs.sort((a, b) => a.uncalledCount - b.uncalledCount);
             assignedStaff = evaluatedStaffs[0];
         }
@@ -197,7 +220,7 @@ export default function RegularApplyPage() {
             .select('id', { count: 'exact' })
             .eq('assigned_to', assignedUsername)
             .eq('source', 'paid_leads') 
-            .gte('created_at', utcStartIso); // 🚀 UTC Timezone Fixed
+            .gte('created_at', utcStartIso); 
             
         const currentLeadNumber = (dailyLeadCount || 0).toString().padStart(2, '0'); 
 
@@ -210,7 +233,11 @@ export default function RegularApplyPage() {
                 ? cleanMobile.slice(0, 5) + "***" + cleanMobile.slice(-3) 
                 : cleanMobile;
 
-            const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=alislah_auth_1628`;
+            const isAlIslah = typeof window !== 'undefined' && window.location.hostname.includes('alislahint');
+            const siteDomain = isAlIslah ? 'https://www.alislahint.com' : 'https://thawabetra.com';
+            const authKey = isAlIslah ? 'alislah_auth_1628' : 'thawabet_auth_1439';
+            
+            const magicLink = `${siteDomain}/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=${authKey}`;
 
             const staffMessage = `🎯 *আজকের লিড নং: ${currentLeadNumber}*\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n🌍 *গন্তব্য দেশ:* ${targetCountry}\n🏢 *অফিস:* ${staffWorkspace}\n\n⚡ _আপনি দ্রুত রেসপন্স ও স্ট্যাটাস আপডেট করায় এই লিডটি আপনার কাছে এসেছে!_\n\n🔗 *কল করতে ও আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
             
