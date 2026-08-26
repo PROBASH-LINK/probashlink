@@ -50,7 +50,7 @@ export default function RegularApplyPage() {
       }
 
       try {
-        // ১. 12-Hour Duplicate Check
+        // ১. ১২ ঘণ্টার ডুপ্লিকেট চেক
         const { data: existingLead, error: checkError } = await supabase
             .from('leads')
             .select('created_at')
@@ -73,7 +73,7 @@ export default function RegularApplyPage() {
             }
         }
 
-        // ২. অ্যাক্টিভ (ON AD = true) স্টাফদের আনা
+        // ২. অন-অ্যাড (ON AD = true) সক্রিয় স্টাফদের আনা
         const { data: regularStaffs, error: staffError } = await supabase
             .from('staff_list')
             .select('id, name, username, phone, on_ad, admin, last_active_at')
@@ -85,65 +85,79 @@ export default function RegularApplyPage() {
         }
 
         // =========================================================================
-        // 🚀 ৩. আপগ্রেডেড স্মার্ট লিড ডিস্ট্রিবিউশন অ্যালগরিদম
+        // 🚀 ৩. শুধুমাত্র আজকের (TODAY'S) লিড অনুযায়ী ব্লক ও ডিস্ট্রিবিউশন লজিক
         // =========================================================================
-        const todayStart = new Date();
+        
+        // বাংলাদেশ সময় অনুযায়ী আজকের দিনের শুরু নির্ধারণ (রাত 00:00 AM)
+        const todayStart = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
         todayStart.setHours(0, 0, 0, 0);
 
-        // আজকের লিড ও কল লগ ফেচ করা
+        // 🎯 শুধুমাত্র আজকের লিড ফেচ করা
         const { data: todayLeads } = await supabase
             .from('leads')
             .select('id, assigned_to, status, created_at')
             .gte('created_at', todayStart.toISOString());
 
+        // আজকের কল লগ ফেচ করা
         const { data: todayCalls } = await supabase
             .from('lead_call_logs')
-            .select('staff_username, duration_seconds, created_at')
+            .select('staff_username, created_at')
             .gte('created_at', todayStart.toISOString());
 
-        // প্রতিটি স্টাফের স্কোর গণনা
-        const staffScores = regularStaffs.map((staff) => {
-            const staffLeads = todayLeads?.filter(l => l.assigned_to === staff.username) || [];
-            
-            // আনকল্ড (New) লিড সংখ্যা
-            const uncalledLeads = staffLeads.filter(l => l.status === 'New').length;
-            
-            // 🎯 "New" ছাড়া অন্য যেকোনো অবস্থায় স্ট্যাটাস আপডেট হওয়া লিড সংখ্যা (Contacted, Interested, NO, Verified ইত্যাদি)
-            const updatedLeadsCount = staffLeads.filter(l => l.status !== 'New').length;
-            
-            const completedCalls = todayCalls?.filter(c => c.staff_username === staff.username).length || 0;
+        // প্রতিটি স্টাফের আজকের আনকল্ড লিড ও স্কোর যাচাই
+        const evaluatedStaffs = regularStaffs.map((staff) => {
+            const uLower = (staff.username || '').toLowerCase();
+            const nLower = (staff.name || '').toLowerCase();
+
+            // 🎯 শুধুমাত্র আজকের আনকল্ড (New) লিড সংখ্যা
+            const uncalledCount = todayLeads?.filter(l => {
+                const aLower = (l.assigned_to || '').toLowerCase();
+                return (aLower === uLower || aLower === nLower) && l.status === 'New';
+            }).length || 0;
+
+            // 🎯 আজকের স্ট্যাটাস আপডেট হওয়া লিড সংখ্যা (New ছাড়া অন্য যেকোনো স্ট্যাটাস)
+            const updatedCount = todayLeads?.filter(l => {
+                const aLower = (l.assigned_to || '').toLowerCase();
+                return (aLower === uLower || aLower === nLower) && l.status !== 'New';
+            }).length || 0;
+
+            // আজকের সম্পন্ন করা কল
+            const callCount = todayCalls?.filter(c => (c.staff_username || '').toLowerCase() === uLower).length || 0;
 
             let score = 100;
+            score -= (uncalledCount * 30);       // আনকল্ড পেনাল্টি
+            score += (updatedCount * 25);        // স্ট্যাটাস আপডেট বোনাস
+            score += (callCount * 15);           // কল বোনাস
 
-            // ⚠️ পেনাল্টি: প্রতি আনকল্ড (New) লিডের জন্য ৩০ পয়েন্ট মাইনাস
-            score -= (uncalledLeads * 30); 
-
-            // 🚀 বোনাস: "New" থেকে যেকোনো স্ট্যাটাস আপডেট করলেই প্রতিটির জন্য +২৫ পয়েন্ট বোনাস
-            score += (updatedLeadsCount * 25);
-
-            // 🏆 কল সম্পন্ন বোনাস
-            score += (completedCalls * 15);
-
-            // ⚡ রিসেন্ট অ্যাক্টিভ বোনাস (শেষ ৩০ মিনিটে যারা সিস্টেমে ছিল)
             if (staff.last_active_at) {
                 const minsSinceActive = (Date.now() - new Date(staff.last_active_at).getTime()) / 60000;
-                if (minsSinceActive <= 30) score += 25;
+                if (minsSinceActive <= 30) score += 25; // রিসেন্ট অ্যাক্টিভ বোনাস
             }
 
             return {
                 ...staff,
+                uncalledCount,
+                updatedCount,
+                callCount,
                 score: Math.max(1, score),
-                uncalledLeads,
-                updatedLeadsCount,
-                completedCalls
+                isBlocked: uncalledCount >= 3 // 🚨 শুধুমাত্র আজকের ৩ বা তার বেশি আনকল্ড থাকলে ব্লক
             };
         });
 
-        // যার স্কোর সবচেয়ে বেশি সে সবার উপরে থাকবে
-        staffScores.sort((a, b) => b.score - a.score);
+        // 🛑 ফিল্টার: শুধুমাত্র যাদের আজকের আনকল্ড লিড ৩টির কম আছে (< 3) তাদের মধ্যে ডিস্ট্রিবিউট হবে
+        const eligibleStaffs = evaluatedStaffs.filter(s => !s.isBlocked);
 
-        // 🛑 রুলস: ৩টি (৩ বা ততোধিক) লিড আনকল্ড (New) জমে থাকলে ব্লক হবে, অর্থাৎ uncalledLeads < 3 যাদের আছে তারা আগে পাবে
-        let assignedStaff = staffScores.find(s => s.uncalledLeads < 3) || staffScores[0];
+        let assignedStaff: any;
+
+        if (eligibleStaffs.length > 0) {
+            // যোগ্য স্টাফদের মধ্যে সবচেয়ে বেশি স্কোরের স্টাফ লিড পাবে
+            eligibleStaffs.sort((a, b) => b.score - a.score || a.uncalledCount - b.uncalledCount);
+            assignedStaff = eligibleStaffs[0];
+        } else {
+            // যদি সবারই আজ ৩টি করে লিড জমে থাকে, তবে যার আনকল্ড লিড তুলনামূলক কম তাকে দেওয়া হবে
+            evaluatedStaffs.sort((a, b) => a.uncalledCount - b.uncalledCount);
+            assignedStaff = evaluatedStaffs[0];
+        }
 
         const assignedUsername = assignedStaff.username;
         const assignedPhone = assignedStaff.phone || "01964716016"; 
@@ -153,7 +167,7 @@ export default function RegularApplyPage() {
             ? assignedStaff.admin 
             : "AL ISLAH INT";
 
-        // ৪. লিড ইনসার্ট করা (স্টাফের নিজস্ব Workspace এবং Country সহ)
+        // ৪. লিড ইনসার্ট করা
         const { data: newLead, error: leadError } = await supabase.from('leads').insert({
             name: name,
             mobile: cleanMobile,
@@ -214,8 +228,12 @@ export default function RegularApplyPage() {
                 ? cleanMobile.slice(0, 5) + "***" + cleanMobile.slice(-3) 
                 : cleanMobile;
 
-            // 🎯 alislahint.com ডোমেইনের ম্যাজিক লিংক
-            const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=alislah_auth_1628`;
+            // ডোমেইন লিংক
+            const isAlIslah = typeof window !== 'undefined' && window.location.hostname.includes('alislahint');
+            const siteDomain = isAlIslah ? 'https://www.alislahint.com' : 'https://thawabetra.com';
+            const authKey = isAlIslah ? 'alislah_auth_1628' : 'thawabet_auth_1439';
+            
+            const magicLink = `${siteDomain}/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=${authKey}`;
 
             const staffMessage = `🎯 *আজকের লিড নং: ${currentLeadNumber}*\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n🌍 *গন্তব্য দেশ:* ${targetCountry}\n🏢 *অফিস:* ${staffWorkspace}\n\n⚡ _আপনি দ্রুত রেসপন্স ও স্ট্যাটাস আপডেট করায় এই লিডটি আপনার কাছে এসেছে!_\n\n🔗 *কল করতে ও আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
             
@@ -306,7 +324,7 @@ export default function RegularApplyPage() {
                           />
                         </div>
 
-                        {/* 🚀 Country Dropdown */}
+                        {/* Country Dropdown */}
                         <div className="space-y-1.5">
                           <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
                             Country <span className="text-red-500 ml-0.5 text-sm">*</span>
