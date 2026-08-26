@@ -78,7 +78,7 @@ export default function MyLeadsPage() {
     }
   }, [router]);
 
-  // 🚀 ১০০% নিরাপদ ও এররমুক্ত Lead Fetching Logic
+  // 🚀 ১০০% নিরাপদ ও এররমুক্ত Fetch Leads Logic
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -95,35 +95,35 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 select('*') ব্যবহার করা হয়েছে যেন কোনো মিসিং কলামে এরর না দেয়
+    // ১. select('*') দিলে কোনো কলাম মিসিং থাকলেও এরর হবে না
     let query = supabase
       .from('leads')
       .select('*', { count: 'estimated' });
 
-    // 🚀 স্পেসযুক্ত নামের জন্য কোটেশন ("") সহ নিরাপদ ফিল্টারিং
+    // ২. কান্ট্রি ফিল্টার
     if (selectedCountry && selectedCountry !== "All") {
-      query = query.or(`country.eq."${selectedCountry}",target_country.eq."${selectedCountry}",admin.eq."${selectedCountry}",admin.eq."AL ISLAH INT"`);
+      query = query.eq('country', selectedCountry);
     }
 
-    // সাধারণ স্টাফ শুধুমাত্র তার নিজের লিড দেখবে (Name এবং Username দুটো দিয়েই ম্যাচ করবে)
-    if (!isAdminUser) {
-      const u = sessionUser.username || '';
-      const n = sessionUser.name || '';
-      query = query.or(`assigned_to.eq."${u}",assigned_to.ilike."%${u}%",assigned_to.ilike."%${n}%"`);
+    // ৩. সাধারণ স্টাফ শুধু তার নিজের লিড দেখবে
+    if (!isAdminUser && sessionUser.username) {
+      query = query.eq('assigned_to', sessionUser.username);
     }
 
-    if (searchTerm) {
-        query = query.or(`name.ilike."%${searchTerm}%",mobile.ilike."%${searchTerm}%",assigned_to.ilike."%${searchTerm}%"`);
-    }
-
+    // ৪. স্ট্যাটাস ফিল্টার
     if (filterStatus !== "All") {
-        query = query.eq('status', filterStatus);
+      query = query.eq('status', filterStatus);
+    }
+
+    // ৫. সার্চ ফিল্টার
+    if (searchTerm.trim()) {
+      query = query.or(`name.ilike.%${searchTerm.trim()}%,mobile.ilike.%${searchTerm.trim()}%,city.ilike.%${searchTerm.trim()}%`);
     }
 
     const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, to);
 
     if (error) {
-        console.error("Supabase Leads Fetch Error:", error);
+        console.error("Fetch Leads Error Details:", error.message || error);
         setLeads([]);
         setTotalCount(0);
     } else if (data && data.length > 0) {
@@ -177,7 +177,7 @@ export default function MyLeadsPage() {
       }
   }, [leads]);
 
-  // Smart Call Timer & Auto End Engine
+  // Smart Call Timer & Auto End Call Engine
   useEffect(() => {
       let interval: NodeJS.Timeout;
 
@@ -220,9 +220,9 @@ export default function MyLeadsPage() {
 
   const formatResponseTime = (mins: number) => {
     if (mins < 1) return "Instant (<1m)";
-    if (mins < 60) return `${Math.floor(mins)} Min`;
+    if (mins < 60) return `${mins} Min`;
     const h = Math.floor(mins / 60);
-    const m = Math.floor(mins % 60);
+    const m = mins % 60;
     return `${h}h ${m}m`;
   };
 
@@ -321,11 +321,10 @@ export default function MyLeadsPage() {
         name: lead.full_name,
         mobile: lead.phone_number,
         city: lead.city || "Not Provided",
-        target_country: lead.target_country || lead.city || selectedCountry || "Saudi Arabia",
         source: 'manual_assigned',
         assigned_to: staffUsername,
         status: 'New',
-        country: selectedCountry || "Saudi Arabia"
+        country: selectedCountry || "Saudi Arabia" 
     }).select().single();
 
     if (!error && newLead) {
@@ -346,7 +345,7 @@ export default function MyLeadsPage() {
                 
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
 
-                const message = `🎯 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n🌍 দেশ: ${lead.target_country || lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
+                const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n📍 শহর / জেলা: ${lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
                 params.append('token', 'u5vg1nipbiuzwz34'); 
@@ -401,16 +400,16 @@ export default function MyLeadsPage() {
                 </h1>
             </div>
             
-            {/* Search & Filter Bar */}
+            {/* 🟢 Search & Filter Bar */}
             <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
                 <input 
                     type="text" 
                     onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
-                    placeholder="Search name, phone, country..." 
+                    placeholder="Search name, mobile, city..." 
                     className="w-full sm:w-56 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
                 
-                {/* Status Dropdown Filter */}
+                {/* 🟢 Status Dropdown Filter */}
                 <div className="relative w-full sm:w-auto">
                     <select 
                         value={filterStatus} 
@@ -434,7 +433,7 @@ export default function MyLeadsPage() {
         </div>
       </div>
 
-      {/* SMART CALL MODAL */}
+      {/* 🚀 SMART CALL MODAL */}
       {isCallModalOpen && activeCallLead && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in">
               <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
@@ -522,7 +521,7 @@ export default function MyLeadsPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4">
         {/* Admin Section: Missed Leads */}
-        {isSuperOrAdmin && escalatedLeads.length > 0 && (
+        {(currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Super Admin" || currentUser?.role === "Super HR") && escalatedLeads.length > 0 && (
             <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
                     <span className="text-2xl">⚠️</span>
@@ -539,7 +538,7 @@ export default function MyLeadsPage() {
                             >
                                 <option value="">+ Assign To Active Staff...</option>
                                 {staffList.map((s) => (
-                                    <option key={s.username} value={s.username}>{s.name} (ON AD)</option>
+                                    <option key={s.username} value={s.username}>{s.name}</option>
                                 ))}
                             </select>
                         </div>
@@ -566,7 +565,7 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4 w-10">SL</th>
                             <th className="px-6 py-4">Client Details</th>
                             <th className="px-6 py-4">Call Info & Notes</th>
-                            {isSuperOrAdmin && <th className="px-6 py-4">Assigned</th>}
+                            {(currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Super Admin" || currentUser?.role === "Super HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
                             <th className="px-6 py-4 text-center">Action</th>
                         </tr>
@@ -586,7 +585,7 @@ export default function MyLeadsPage() {
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                         </div>
                                         <span className="text-xs text-gray-400 font-semibold">
-                                            📅 {new Date(item.created_at).toLocaleDateString()} • 🌍 {item.target_country || item.city || item.country || "Saudi Arabia"}
+                                            📅 {new Date(item.created_at).toLocaleDateString()} • 📍 {item.target_country || item.city || item.country || "Saudi Arabia"}
                                         </span>
                                     </div>
                                 </td>
@@ -615,7 +614,7 @@ export default function MyLeadsPage() {
                                     )}
                                 </td>
 
-                                {isSuperOrAdmin && (
+                                {(currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Super Admin" || currentUser?.role === "Super HR") && (
                                     <td className="px-6 py-4 font-bold text-gray-700 text-xs">
                                         <span className="bg-gray-100 px-2 py-1 rounded">{item.assigned_to}</span>
                                     </td>
@@ -686,7 +685,7 @@ export default function MyLeadsPage() {
                         </div>
                         
                         <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
-                             <span>🌍 Country: <span className="text-gray-600">{item.target_country || item.city || item.country || "Saudi Arabia"}</span></span>
+                             <span>📍 Location: <span className="text-gray-600">{item.target_country || item.city || item.country || "-"}</span></span>
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
 
