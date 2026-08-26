@@ -85,86 +85,90 @@ export async function GET() {
 
     const formatTime = (mins: number) => mins < 60 ? `${mins}m` : `${Math.floor(mins/60)}h ${mins%60}m`;
 
-    // 🎨 ৪. প্রিমিয়াম ফুল-ভিউ PNG ডিজাইন (1200 x 960 পারফেক্ট সাইজ)
+    // 🎨 ৪. অফিশিয়াল হোয়াইট/ব্লু/রেড প্রফেশনাল PNG ডিজাইন (1200 x 960 পারফেক্ট সাইজ)
     return new ImageResponse(
       (
-        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#0f172a', padding: '36px 44px', fontFamily: 'sans-serif' }}>
+        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f0f4f8', padding: '36px 44px', fontFamily: 'sans-serif' }}>
           
           {/* ================= HEADER ================= */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1e293b', padding: '20px 28px', borderRadius: '20px', border: '1px solid #334155', marginBottom: '22px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#ffffff', padding: '24px 32px', borderRadius: '20px', border: '1px solid #e2e8f0', borderTop: '8px solid #1e40af', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', marginBottom: '24px' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <span style={{ fontSize: '32px' }}>🏢</span>
-                <h1 style={{ fontSize: '36px', fontWeight: '900', color: '#ffffff', margin: 0, letterSpacing: '-0.5px' }}>
+                <h1 style={{ fontSize: '36px', fontWeight: '900', color: '#1e3a8a', margin: 0, letterSpacing: '-0.5px' }}>
                   AL ISLAH INTERNATIONAL
                 </h1>
               </div>
-              <p style={{ fontSize: '15px', fontWeight: 'bold', color: '#94a3b8', margin: 0, marginTop: '4px', textTransform: 'uppercase', letterSpacing: '1.5px' }}>
+              <p style={{ fontSize: '15px', fontWeight: 'bold', color: '#64748b', margin: 0, marginTop: '6px', textTransform: 'uppercase', letterSpacing: '1.5px' }}>
                 Daily Staff Performance Leaderboard • RL-1628
               </p>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', backgroundColor: '#2563eb', padding: '10px 22px', borderRadius: '14px', boxShadow: '0 4px 12px rgba(37,99,235,0.4)' }}>
-              <span style={{ fontSize: '18px', fontWeight: '900', color: '#ffffff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', backgroundColor: '#eff6ff', border: '2px solid #bfdbfe', padding: '10px 22px', borderRadius: '14px' }}>
+              <span style={{ fontSize: '18px', fontWeight: '900', color: '#1d4ed8' }}>
                 📅 {new Date().toLocaleDateString('en-GB')}
               </span>
             </div>
           </div>
 
           {/* ================= TOP 3 PERFORMERS ================= */}
-          <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: '#1e293b', padding: '24px 28px', borderRadius: '22px', border: '1px solid #334155', marginBottom: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '22px', fontWeight: '900', color: '#38bdf8', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', padding: '28px 32px', borderRadius: '22px', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.03)', marginBottom: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 style={{ fontSize: '24px', fontWeight: '900', color: '#2563eb', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 🏆 Top Performers of the Day
               </h2>
-              <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#64748b', textTransform: 'uppercase' }}>
-                Ranked by Conversion % & Speed
+              <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#64748b', textTransform: 'uppercase', backgroundColor: '#f1f5f9', padding: '6px 12px', borderRadius: '8px' }}>
+                Ranked by Conversion & Speed
               </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {topPerformers.length === 0 ? (
-                 <div style={{ display: 'flex', padding: '20px', backgroundColor: '#0f172a', borderRadius: '14px', justifyContent: 'center' }}>
-                   <p style={{ fontSize: '16px', color: '#64748b', margin: 0 }}>No calls or status updates recorded yet today.</p>
+                 <div style={{ display: 'flex', padding: '20px', backgroundColor: '#f8fafc', borderRadius: '14px', border: '1px dashed #cbd5e1', justifyContent: 'center' }}>
+                   <p style={{ fontSize: '16px', color: '#64748b', margin: 0, fontWeight: 'bold' }}>No calls or status updates recorded yet today.</p>
                  </div>
               ) : topPerformers.map((staff, i) => {
                 // মেডেল ও কালার থিম
                 const isFirst = i === 0;
                 const isSecond = i === 1;
-                const cardBg = isFirst ? '#1e3a5f' : isSecond ? '#1e2d42' : '#1e2638';
-                const borderColor = isFirst ? '#f59e0b' : isSecond ? '#94a3b8' : '#cd7f32';
+                const borderColor = isFirst ? '#f59e0b' : isSecond ? '#94a3b8' : '#d97706';
                 const medalEmoji = isFirst ? '🥇' : isSecond ? '🥈' : '🥉';
-                const medalText = isFirst ? '#fbbf24' : isSecond ? '#e2e8f0' : '#f97316';
+                const nameColor = isFirst ? '#b45309' : isSecond ? '#475569' : '#b45309';
 
                 return (
-                  <div key={staff.username} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: cardBg, padding: '14px 22px', borderRadius: '16px', border: `2px solid ${borderColor}` }}>
+                  <div key={staff.username} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', padding: '16px 24px', borderRadius: '16px', border: '1px solid #e2e8f0', borderLeft: `8px solid ${borderColor}` }}>
                     
                     {/* Rank & Name */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <span style={{ fontSize: '32px' }}>{medalEmoji}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                      <span style={{ fontSize: '34px' }}>{medalEmoji}</span>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontSize: '22px', fontWeight: '900', color: '#ffffff' }}>{staff.username}</span>
-                        <span style={{ fontSize: '12px', fontWeight: 'bold', color: medalText, textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: '24px', fontWeight: '900', color: '#0f172a' }}>{staff.username}</span>
+                        <span style={{ fontSize: '12px', fontWeight: 'bold', color: nameColor, textTransform: 'uppercase', marginTop: '2px' }}>
                           {isFirst ? '★ 1st Champion' : isSecond ? '★ 2nd Place' : '★ 3rd Place'}
                         </span>
                       </div>
                     </div>
 
                     {/* Stats Metrics */}
-                    <div style={{ display: 'flex', gap: '32px' }}>
+                    <div style={{ display: 'flex', gap: '40px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' }}>Conversion</span>
-                        <span style={{ fontSize: '24px', fontWeight: '900', color: '#4ade80' }}>{staff.convRate}%</span>
+                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold', textTransform: 'uppercase' }}>Score</span>
+                        <span style={{ fontSize: '26px', fontWeight: '900', color: '#2563eb' }}>{staff.score} <span style={{fontSize: '14px', color: '#94a3b8'}}>pts</span></span>
                       </div>
                       
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' }}>Avg Speed</span>
-                        <span style={{ fontSize: '24px', fontWeight: '900', color: '#38bdf8' }}>{formatTime(staff.avgMins)}</span>
+                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold', textTransform: 'uppercase' }}>Conversion</span>
+                        <span style={{ fontSize: '26px', fontWeight: '900', color: '#059669' }}>{staff.convRate}%</span>
                       </div>
                       
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' }}>Calls / Leads</span>
-                        <span style={{ fontSize: '24px', fontWeight: '900', color: '#ffffff' }}>{staff.updatedLeads}/{staff.totalAssigned}</span>
+                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold', textTransform: 'uppercase' }}>Avg Speed</span>
+                        <span style={{ fontSize: '26px', fontWeight: '900', color: '#0284c7' }}>{formatTime(staff.avgMins)}</span>
+                      </div>
+                      
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold', textTransform: 'uppercase' }}>Calls / Leads</span>
+                        <span style={{ fontSize: '26px', fontWeight: '900', color: '#334155' }}>{staff.updatedLeads}/{staff.totalAssigned}</span>
                       </div>
                     </div>
 
@@ -175,28 +179,25 @@ export async function GET() {
           </div>
 
           {/* ================= ZERO CALLS / ACTION REQUIRED ================= */}
-          <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: '#1e293b', padding: '20px 28px', borderRadius: '22px', border: '1px solid #334155' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <h2 style={{ fontSize: '20px', fontWeight: '900', color: '#f87171', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', padding: '24px 32px', borderRadius: '22px', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h2 style={{ fontSize: '22px', fontWeight: '900', color: '#dc2626', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'uppercase' }}>
                 ⚠️ Action Required (0 Calls Made)
               </h2>
-              <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#ef4444' }}>
-                Please call pending leads immediately
-              </span>
             </div>
             
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
               {zeroPerformers.length === 0 ? (
-                <div style={{ display: 'flex', padding: '12px 20px', backgroundColor: '#064e3b', borderRadius: '12px', width: '100%' }}>
-                  <p style={{ fontSize: '15px', color: '#6ee7b7', fontWeight: 'bold', margin: 0 }}>
+                <div style={{ display: 'flex', padding: '14px 20px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', width: '100%' }}>
+                  <p style={{ fontSize: '16px', color: '#059669', fontWeight: 'bold', margin: 0 }}>
                     ✅ Great job! All assigned staff have started calling their leads today.
                   </p>
                 </div>
               ) : zeroPerformers.map((staff) => (
-                <div key={staff.username} style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#450a0a', padding: '10px 18px', borderRadius: '12px', border: '1px solid #dc2626' }}>
-                  <span style={{ fontSize: '16px', fontWeight: '900', color: '#ffffff' }}>👤 {staff.username}</span>
-                  <span style={{ fontSize: '13px', color: '#fca5a5', fontWeight: 'bold', backgroundColor: '#7f1d1d', padding: '2px 8px', borderRadius: '6px' }}>
-                    {staff.totalAssigned} Pending {staff.uncalledLeads >= 3 ? '🚨' : ''}
+                <div key={staff.username} style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#fff1f2', padding: '12px 20px', borderRadius: '14px', border: '1px solid #fecaca' }}>
+                  <span style={{ fontSize: '18px', fontWeight: '900', color: '#991b1b' }}>👤 {staff.username}</span>
+                  <span style={{ fontSize: '14px', color: '#dc2626', fontWeight: 'bold', backgroundColor: '#fee2e2', padding: '4px 10px', borderRadius: '8px' }}>
+                    {staff.totalAssigned} Pending {staff.uncalledLeads >= 3 ? '🚨 BLOCKED' : ''}
                   </span>
                 </div>
               ))}
@@ -204,11 +205,11 @@ export async function GET() {
           </div>
 
           {/* ================= FOOTER ================= */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', padding: '0 8px' }}>
-            <p style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold', textTransform: 'uppercase', margin: 0, letterSpacing: '1px' }}>
+          <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 12px' }}>
+            <p style={{ fontSize: '13px', color: '#64748b', fontWeight: 'bold', textTransform: 'uppercase', margin: 0, letterSpacing: '1px' }}>
               AL ISLAH INTERNATIONAL (RL-1628) • Official Daily Analytics
             </p>
-            <p style={{ fontSize: '12px', color: '#475569', fontWeight: 'bold', margin: 0 }}>
+            <p style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 'bold', margin: 0 }}>
               Auto Generated at 3:00 PM
             </p>
           </div>

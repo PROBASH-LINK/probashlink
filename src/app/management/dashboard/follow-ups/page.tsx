@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/follow-ups/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -5,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
 import { useCountry } from "@/context/CountryContext"; 
-import { Loader2, X, PhoneCall, Timer, Save, PhoneForwarded, Filter, CalendarClock } from "lucide-react"; 
+import { Loader2, X, PhoneCall, Timer, Save, PhoneForwarded, CalendarClock, Edit2, Check } from "lucide-react"; 
 
 export default function FollowUpsPage() {
   const router = useRouter();
@@ -15,9 +16,9 @@ export default function FollowUpsPage() {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   
-  // 🟢 Filters
+  // Filters
   const [searchTerm, setSearchTerm] = useState(""); 
-  const [filterDate, setFilterDate] = useState("Today"); // All, Today, Overdue, Upcoming
+  const [filterDate, setFilterDate] = useState("Today"); 
   
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
@@ -34,6 +35,13 @@ export default function FollowUpsPage() {
   const [callNote, setCallNote] = useState("");
   const [followupDate, setFollowupDate] = useState("");
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
+
+  // 🚀 Inline Edit States
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editDate, setEditDate] = useState("");
+  const [editStatus, setEditStatus] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -52,16 +60,14 @@ export default function FollowUpsPage() {
     const from = page * limit;
     const to = from + limit - 1;
 
-    // 🟢 Get today's date in YYYY-MM-DD format (Bangladesh Time)
     const todayStr = new Date(new Date().getTime() + (6 * 60 * 60 * 1000)).toISOString().split('T')[0];
 
     let query = supabase
       .from('leads')
       .select('id, created_at, name, mobile, city, assigned_to, status, next_followup_date', { count: 'estimated' })
-      .not('next_followup_date', 'is', null) // 🟢 শুধুমাত্র যাদের Follow-up Date আছে
+      .not('next_followup_date', 'is', null)
       .eq('country', selectedCountry); 
 
-    // 🟢 স্টাফ শুধু নিজের লিড দেখবে (অ্যাডমিন সবাইটা দেখবে)
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
       query = query.eq('assigned_to', sessionUser.username);
     }
@@ -70,7 +76,6 @@ export default function FollowUpsPage() {
         query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
     }
 
-    // 🟢 Date Filter Logic
     if (filterDate === "Today") {
         query = query.eq('next_followup_date', todayStr);
     } else if (filterDate === "Overdue") {
@@ -85,7 +90,7 @@ export default function FollowUpsPage() {
         const leadIds = data.map(l => l.id);
         const { data: callLogs } = await supabase
             .from('lead_call_logs')
-            .select('lead_id, duration_seconds, call_status, note, created_at')
+            .select('id, lead_id, duration_seconds, call_status, note, created_at')
             .in('lead_id', leadIds)
             .order('created_at', { ascending: false });
 
@@ -108,7 +113,6 @@ export default function FollowUpsPage() {
     return () => clearTimeout(timer);
   }, [fetchFollowUps, selectedCountry]);
 
-  // 🚀 Smart Call Engine (Same as My Leads)
   useEffect(() => {
       let interval: NodeJS.Timeout;
       if (isTimerRunning && callStartTime) {
@@ -131,7 +135,44 @@ export default function FollowUpsPage() {
   const formatTime = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
   const cleanPhone = (phone: any) => phone ? "+88" + String(phone).replace(/\D/g, "").slice(-11) : "";
 
-  // 🚀 Modal Controls
+  // 🚀 Inline Edit Controls
+  const startEditing = (item: any) => {
+      setEditingId(item.id);
+      setEditDate(item.next_followup_date || "");
+      setEditStatus(item.latestLog?.call_status || "");
+      setEditNote(item.latestLog?.note || "");
+  };
+
+  const cancelEditing = () => {
+      setEditingId(null);
+  };
+
+  const saveEditing = async (leadId: number, logId?: number) => {
+      setIsSavingEdit(true);
+      try {
+          // ১. লিড টেবিল আপডেট
+          if (editDate) {
+              await supabase.from('leads').update({ next_followup_date: editDate }).eq('id', leadId);
+          }
+          
+          // ২. কল লগ আপডেট (যদি আগে থেকে কল লগ থাকে)
+          if (logId && (editStatus || editNote)) {
+              await supabase.from('lead_call_logs').update({ 
+                  call_status: editStatus, 
+                  note: editNote 
+              }).eq('id', logId);
+          }
+
+          toast.success("Data updated successfully!");
+          setEditingId(null);
+          fetchFollowUps(); // ডাটা রিফ্রেশ
+      } catch (err) {
+          toast.error("Failed to update data.");
+      } finally {
+          setIsSavingEdit(false);
+      }
+  };
+
   const openCallModal = (lead: any) => {
       setActiveCallLead(lead);
       setCallTimer(0);
@@ -331,7 +372,7 @@ export default function FollowUpsPage() {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                         {leads.map((item) => (
-                            <tr key={item.id} className="hover:bg-orange-50/50 transition">
+                            <tr key={item.id} className="hover:bg-orange-50/50 transition relative group">
                                 <td className="px-6 py-4">
                                     <div className="flex flex-col items-start gap-1">
                                         <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
@@ -340,17 +381,52 @@ export default function FollowUpsPage() {
                                     </div>
                                 </td>
 
+                                {/* 🚀 Schedule / Date Column */}
                                 <td className="px-6 py-4">
-                                    <div className="flex flex-col gap-1">
-                                        <span className="font-black text-slate-800">
-                                            📅 {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
-                                        </span>
-                                        {getFollowupBadge(item.next_followup_date)}
-                                    </div>
+                                    {editingId === item.id ? (
+                                        <div className="flex items-center gap-2">
+                                            <input 
+                                                type="date" 
+                                                value={editDate} 
+                                                onChange={(e) => setEditDate(e.target.value)} 
+                                                className="border-2 border-orange-300 p-1.5 rounded-lg text-xs font-bold outline-none focus:border-orange-500"
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col gap-1 items-start">
+                                            <span className="font-black text-slate-800">
+                                                📅 {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
+                                            </span>
+                                            {getFollowupBadge(item.next_followup_date)}
+                                        </div>
+                                    )}
                                 </td>
 
+                                {/* 🚀 Last Interaction / Call Status Column */}
                                 <td className="px-6 py-4">
-                                    {item.latestLog ? (
+                                    {editingId === item.id && item.latestLog ? (
+                                        <div className="flex flex-col gap-2">
+                                            <select 
+                                                value={editStatus} 
+                                                onChange={(e) => setEditStatus(e.target.value)} 
+                                                className="border-2 border-orange-300 p-1.5 rounded-lg text-xs font-bold outline-none focus:border-orange-500"
+                                            >
+                                                <option value="Talked Successfully">Talked Successfully</option>
+                                                <option value="Interested">Interested (Hot)</option>
+                                                <option value="Will Visit Office">Will Visit Office</option>
+                                                <option value="No Answer">No Answer / Didn't Pick</option>
+                                                <option value="Call Later">Call Later</option>
+                                                <option value="Not Interested">Not Interested</option>
+                                            </select>
+                                            <input 
+                                                type="text" 
+                                                value={editNote} 
+                                                onChange={(e) => setEditNote(e.target.value)} 
+                                                className="border-2 border-orange-300 p-1.5 rounded-lg text-xs font-bold outline-none focus:border-orange-500 w-[200px]"
+                                                placeholder="Write a note..."
+                                            />
+                                        </div>
+                                    ) : item.latestLog ? (
                                         <div className="flex flex-col gap-1 text-xs">
                                             <span className="font-bold text-slate-700">Call: {item.latestLog.call_status}</span>
                                             {item.latestLog.note && <span className="text-slate-500 truncate max-w-[200px]" title={item.latestLog.note}>📝 Note: {item.latestLog.note}</span>}
@@ -360,13 +436,27 @@ export default function FollowUpsPage() {
                                     )}
                                 </td>
 
+                                {/* Action Buttons */}
                                 <td className="px-6 py-4 text-center">
-                                    <div className="flex justify-center gap-2">
-                                        <button onClick={() => openCallModal(item)} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95">
-                                            <PhoneCall size={12}/> Call Now
-                                        </button>
-                                        <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 transition shadow-sm" title="WhatsApp">💬</a>
-                                    </div>
+                                    {editingId === item.id ? (
+                                        <div className="flex justify-center gap-2">
+                                            <button disabled={isSavingEdit} onClick={() => saveEditing(item.id, item.latestLog?.id)} className="bg-emerald-500 hover:bg-emerald-600 text-white p-2 rounded-lg shadow-sm transition active:scale-95 disabled:opacity-50">
+                                                {isSavingEdit ? <Loader2 size={16} className="animate-spin"/> : <Check size={16}/>}
+                                            </button>
+                                            <button onClick={cancelEditing} className="bg-red-50 text-red-500 hover:bg-red-100 p-2 rounded-lg transition active:scale-95">
+                                                <X size={16}/>
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex justify-center gap-2 items-center">
+                                            <button onClick={() => openCallModal(item)} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95">
+                                                <PhoneCall size={12}/> Call Now
+                                            </button>
+                                            <button onClick={() => startEditing(item)} className="p-1.5 bg-gray-100 hover:bg-blue-100 text-gray-500 hover:text-blue-600 rounded-md transition opacity-0 group-hover:opacity-100" title="Edit Schedule/Status">
+                                                <Edit2 size={14}/>
+                                            </button>
+                                        </div>
+                                    )}
                                 </td>
                             </tr>
                         ))}
@@ -378,31 +468,83 @@ export default function FollowUpsPage() {
             <div className="md:hidden space-y-4">
                 {leads.map((item) => (
                     <div className="bg-white p-5 rounded-3xl shadow-sm border border-orange-100 relative" key={item.id}>
-                        <div className="absolute top-4 right-4">
-                            {getFollowupBadge(item.next_followup_date)}
-                        </div>
+                        {editingId !== item.id && (
+                            <div className="absolute top-4 right-4">
+                                {getFollowupBadge(item.next_followup_date)}
+                            </div>
+                        )}
 
                         <div className="mb-3 border-b border-dashed border-gray-200 pb-3">
-                            <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight">{item.name}</h3>
+                            <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight flex items-center justify-between">
+                                {item.name}
+                                {editingId !== item.id && (
+                                    <button onClick={() => startEditing(item)} className="p-1.5 bg-gray-50 text-gray-400 hover:text-blue-500 rounded">
+                                        <Edit2 size={14}/>
+                                    </button>
+                                )}
+                            </h3>
                             <p className="text-blue-600 font-mono font-bold text-sm mt-0.5">{item.mobile}</p>
-                            <p className="text-slate-700 font-black text-sm mt-2 bg-orange-50 w-fit px-2 py-1 rounded-lg">
-                                📅 Scheduled: {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
-                            </p>
+                            
+                            {editingId === item.id ? (
+                                <input 
+                                    type="date" 
+                                    value={editDate} 
+                                    onChange={(e) => setEditDate(e.target.value)} 
+                                    className="border-2 border-orange-300 p-2 rounded-lg text-xs font-bold outline-none focus:border-orange-500 mt-2 w-full"
+                                />
+                            ) : (
+                                <p className="text-slate-700 font-black text-sm mt-2 bg-orange-50 w-fit px-2 py-1 rounded-lg">
+                                    📅 Scheduled: {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
+                                </p>
+                            )}
                         </div>
 
-                        {item.latestLog && (
+                        {editingId === item.id && item.latestLog ? (
+                             <div className="mb-4 bg-slate-50 p-3 rounded-xl border border-orange-200 space-y-2">
+                                <select 
+                                    value={editStatus} 
+                                    onChange={(e) => setEditStatus(e.target.value)} 
+                                    className="border-2 border-orange-300 p-2 w-full rounded-lg text-xs font-bold outline-none focus:border-orange-500 bg-white"
+                                >
+                                    <option value="Talked Successfully">Talked Successfully</option>
+                                    <option value="Interested">Interested (Hot)</option>
+                                    <option value="Will Visit Office">Will Visit Office</option>
+                                    <option value="No Answer">No Answer / Didn't Pick</option>
+                                    <option value="Call Later">Call Later</option>
+                                    <option value="Not Interested">Not Interested</option>
+                                </select>
+                                <input 
+                                    type="text" 
+                                    value={editNote} 
+                                    onChange={(e) => setEditNote(e.target.value)} 
+                                    className="border-2 border-orange-300 p-2 w-full rounded-lg text-xs font-bold outline-none focus:border-orange-500 bg-white"
+                                    placeholder="Edit note..."
+                                />
+                             </div>
+                        ) : item.latestLog ? (
                             <div className="mb-4 text-xs font-medium bg-slate-50 p-3 rounded-xl border border-slate-100">
                                 <p className="font-bold text-slate-700 mb-1">Previous: {item.latestLog.call_status}</p>
                                 {item.latestLog.note && <p className="text-slate-500">📝 {item.latestLog.note}</p>}
                             </div>
-                        )}
+                        ) : null}
                         
-                        <div className="grid grid-cols-[2fr_1fr] gap-3">
-                            <button onClick={() => openCallModal(item)} className="bg-orange-500 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-orange-200 flex justify-center items-center gap-2 active:scale-95 transition">
-                                <PhoneCall size={14}/> CALL NOW
-                            </button>
-                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WA</a>
-                        </div>
+                        {editingId === item.id ? (
+                            <div className="grid grid-cols-2 gap-3">
+                                <button disabled={isSavingEdit} onClick={() => saveEditing(item.id, item.latestLog?.id)} className="bg-emerald-500 text-white py-3 rounded-xl text-center text-xs font-black shadow-sm flex justify-center items-center gap-2 active:scale-95 disabled:opacity-50">
+                                    {isSavingEdit ? <Loader2 size={16} className="animate-spin"/> : <Check size={16}/>} SAVE
+                                </button>
+                                <button onClick={cancelEditing} className="bg-red-50 text-red-500 py-3 rounded-xl text-center text-xs font-black shadow-sm flex justify-center items-center gap-2 active:scale-95">
+                                    <X size={16}/> CANCEL
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-[2fr_1fr] gap-3">
+                                <button onClick={() => openCallModal(item)} className="bg-orange-500 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-orange-200 flex justify-center items-center gap-2 active:scale-95 transition">
+                                    <PhoneCall size={14}/> CALL NOW
+                                </button>
+                                <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WA</a>
+                            </div>
+                        )}
                     </div>
                 ))}
             </div>

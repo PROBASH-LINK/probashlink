@@ -73,11 +73,12 @@ export default function RegularApplyPage() {
             }
         }
 
-        // ২. অন-অ্যাড (ON AD = true) সক্রিয় স্টাফদের আনা
+        // ২. অন-অ্যাড সক্রিয় স্টাফদের আনা
+        // 🚀 ফিক্স: .eq('on_ad', true) এর বদলে .not('on_ad', 'is', false) দেওয়া হলো যাতে NULL থাকলেও স্টাফ মিস না হয়
         const { data: regularStaffs, error: staffError } = await supabase
             .from('staff_list')
-            .select('id, name, username, phone, on_ad, admin')
-            .eq('on_ad', true)
+            .select('id, name, username, phone, on_ad, admin, last_active_at')
+            .not('on_ad', 'is', false) 
             .order('id', { ascending: true });
 
         if (staffError || !regularStaffs || regularStaffs.length === 0) {
