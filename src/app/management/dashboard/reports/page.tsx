@@ -4,8 +4,9 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useCountry } from "@/context/CountryContext"; 
-import { Loader2, Zap, AlertCircle, Download, Timer, PhoneCall, Award, ShieldAlert, RefreshCw } from "lucide-react";
+import { Loader2, Zap, AlertCircle, Download, Timer, PhoneCall, Award, ShieldAlert, RefreshCw, Send } from "lucide-react";
 import { toPng } from "html-to-image";
+import toast, { Toaster } from "react-hot-toast";
 
 // =========================================================================
 // ১. Lead Response Analytics Component (Speed & Performance Leaderboard)
@@ -17,6 +18,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
   
   const reportRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isSendingWA, setIsSendingWA] = useState(false);
 
   const fetchResponseTimeData = useCallback(async () => {
     setLoading(true);
@@ -122,34 +124,12 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
         };
       });
 
-      // =========================================================================
-      // 🏆 স্মার্ট ডাইনামিক সর্টিং:
-      // ১. ব্লকড স্টাফ সবার নিচে যাবে
-      // ২. যার আনকল্ড (New) লিড যত কম, সে তত উপরে উঠবে
-      // ৩. যার স্কোর ও কনভার্সন রেট বেশি সে এগিয়ে থাকবে
-      // =========================================================================
+      // 🏆 স্মার্ট ডাইনামিক সর্টিং
       const sortedResult = formattedData.sort((a: any, b: any) => {
-        // ১. ব্লকড স্টাফ সবার নিচে চলে যাবে
-        if (a.isBlocked !== b.isBlocked) {
-          return a.isBlocked ? 1 : -1;
-        }
-
-        // ২. যার আনকল্ড লিড যত কম সে তত উপরে উঠবে (কম আনকল্ড আগে)
-        if (a.uncalledLeads !== b.uncalledLeads) {
-          return a.uncalledLeads - b.uncalledLeads;
-        }
-
-        // ৩. স্কোর যার বেশি সে উপরে থাকবে
-        if (b.score !== a.score) {
-          return b.score - a.score;
-        }
-
-        // ৪. কনভার্সন রেট
-        if (b.conversionRate !== a.conversionRate) {
-          return b.conversionRate - a.conversionRate;
-        }
-
-        // ৫. রেসপন্স স্পিড
+        if (a.isBlocked !== b.isBlocked) return a.isBlocked ? 1 : -1;
+        if (a.uncalledLeads !== b.uncalledLeads) return a.uncalledLeads - b.uncalledLeads;
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.conversionRate !== a.conversionRate) return b.conversionRate - a.conversionRate;
         const aTime = a.totalCalled > 0 ? a.avgResponseTime : 999999;
         const bTime = b.totalCalled > 0 ? b.avgResponseTime : 999999;
         return aTime - bTime;
@@ -166,7 +146,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
     fetchResponseTimeData();
   }, [fetchResponseTimeData]);
 
-  // ⚡ লাইভ অটো-রিফ্রেশ (প্রতি ১৫ সেকেন্ড পর পর ব্যাকগ্রাউন্ডে লাইভ আপডেট হবে)
+  // ⚡ লাইভ অটো-রিফ্রেশ
   useEffect(() => {
     const interval = setInterval(() => {
       fetchResponseTimeData();
@@ -190,6 +170,56 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
       alert("PNG ডাউনলোড ফেইল হয়েছে! দয়া করে আবার চেষ্টা করুন।");
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  // 🚀 Manual WA Group Sender
+  const handleSendWAGroup = async () => {
+    if (!reportRef.current) return;
+    setIsSendingWA(true);
+    const toastId = toast.loading("WhatsApp গ্রুপে ছবি পাঠানো হচ্ছে...");
+
+    try {
+      const dataUrl = await toPng(reportRef.current, {
+        cacheBust: true, backgroundColor: "#ffffff", pixelRatio: 2, style: { margin: "0" }
+      });
+
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const fileName = `manual_leaderboard_${Date.now()}.png`;
+
+      const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png', upsert: true });
+
+      let imageUrl: string = dataUrl;
+      if (!uploadError) {
+        const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+        imageUrl = publicUrlData.publicUrl;
+      }
+
+      const instanceId = 'instance165313';
+      const token = 'j4wmrhbthtv5m0w5';
+      const targetGroup = '120363429968057378@g.us'; 
+      
+      const caption = `📊 *Manual Staff Performance Report*\n\nবর্তমান শীর্ষ ৩ জন কর্মী এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
+
+      const waParams = new URLSearchParams();
+      waParams.append('token', token);
+      waParams.append('to', targetGroup);
+      waParams.append('image', imageUrl);
+      waParams.append('caption', caption);
+
+      await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: waParams.toString()
+      });
+
+      toast.success("সফলভাবে WhatsApp গ্রুপে পাঠানো হয়েছে!", { id: toastId });
+    } catch (error) {
+      console.error(error);
+      toast.error("মেসেজ পাঠাতে সমস্যা হয়েছে!", { id: toastId });
+    } finally {
+      setIsSendingWA(false);
     }
   };
 
@@ -232,7 +262,12 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
             </button>
             <button onClick={handleDownloadPNG} disabled={isDownloading || responseStats.length === 0} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center justify-center gap-2 w-full sm:w-auto whitespace-nowrap cursor-pointer">
                 {isDownloading ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
-                {isDownloading ? "Generating..." : "Download PNG"}
+                <span className="hidden sm:inline">Download</span> PNG
+            </button>
+            {/* 🚀 New WhatsApp Group Send Button */}
+            <button onClick={handleSendWAGroup} disabled={isSendingWA || responseStats.length === 0} className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center justify-center gap-2 w-full sm:w-auto whitespace-nowrap cursor-pointer">
+                {isSendingWA ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                Send WA Group
             </button>
         </div>
       </div>
@@ -245,7 +280,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
                   Staff Performance Leaderboard (RL-1628) • Country: {selectedCountry} • Date: {new Date().toLocaleDateString('en-GB')}
               </p>
           </div>
-          {loading && responseStats.length === 0 ? (
+          {loading ? (
             <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-600" /></div>
           ) : responseStats.length === 0 ? (
             <div className="text-center py-10 text-slate-400 font-bold">No performance data found for this period.</div>
@@ -555,6 +590,7 @@ export default function ReportsPage() {
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 pb-20 font-sans">
+      <Toaster position="top-center" />
       <div className="mb-6">
         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest mb-1">Performance Monitoring</p>
         <h1 className="text-2xl font-black text-slate-800">
