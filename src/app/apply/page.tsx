@@ -71,104 +71,117 @@ export default function RegularApplyPage() {
             }
         }
 
-        // ২. অন-অ্যাড (ON AD = true) সক্রিয় স্টাফদের আনা
+        // ২. শুধুমাত্র যেসব স্টাফের ON AD চালু আছে (on_ad = true) তাদের ফেচ করা
         const { data: allStaffs, error: staffError } = await supabase
             .from('staff_list')
-            .select('*')
+            .select('id, name, username, phone, on_ad, admin, last_active_at')
+            .eq('on_ad', true) // 🚀 শুধুমাত্র অন-অ্যাড স্টাফরা পাবে
             .order('id', { ascending: true });
 
         if (staffError) {
             console.error("Staff fetch error:", staffError);
         }
 
-        let regularStaffs = (allStaffs || []).filter(s => s.on_ad !== false);
+        let regularStaffs = allStaffs || [];
 
+        // যদি কোনো কারণে কাউকেই ON AD না পায়, তবে ব্যাকআপ হিসেবে স্টাফদের নেবে
         if (regularStaffs.length === 0) {
-            regularStaffs = allStaffs || [];
+            const { data: fallbackStaffs } = await supabase
+              .from('staff_list')
+              .select('id, name, username, phone, on_ad, admin, last_active_at')
+              .not('on_ad', 'is', false)
+              .limit(5);
+            regularStaffs = fallbackStaffs || [];
         }
 
         if (regularStaffs.length === 0) {
-            regularStaffs = [{
-                name: "Executive",
-                username: "admin",
-                phone: "01964716016",
-                admin: "AL ISLAH INT"
-            }];
+            throw new Error("No active staff available for lead distribution right now.");
         }
 
         // =========================================================================
-        // 🚀 ৩. STRICT 5-LEADS BLOCKING & PERFORMANCE ROUTING (TODAY'S LEADS ONLY)
+        // 🚀 ৩. FAIR ROUND-ROBIN & 5-LEADS 30-MIN COOLDOWN BLOCKING ENGINE
         // =========================================================================
         
-        // বাংলাদেশ সময় অনুযায়ী আজকের রাত ১২টা নির্ধারণ
+        // বাংলাদেশ সময় অনুযায়ী আজকের শুরু (রাত ১২:০০ AM)
         const now = new Date();
         const bdTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
         bdTime.setHours(0, 0, 0, 0); 
         const utcStartIso = new Date(bdTime.getTime() - (6 * 60 * 60 * 1000)).toISOString(); 
 
-        // আজকের লিড ও কল লগ আনা
+        // আজকের লিডগুলো ফেচ করা
         const { data: todayLeads } = await supabase
             .from('leads')
-            .select('assigned_to, status')
-            .gte('created_at', utcStartIso);
+            .select('id, assigned_to, status, created_at')
+            .gte('created_at', utcStartIso)
+            .order('created_at', { ascending: true });
 
-        const { data: todayCalls } = await supabase
-            .from('lead_call_logs')
-            .select('staff_username, created_at')
-            .gte('created_at', utcStartIso);
-
-        // প্রতিটি স্টাফের আজকের আনকল্ড লিড ও স্কোর যাচাই
+        // প্রতিটি স্টাফের আজকের লিড স্ট্যাটাস এবং ৩০ মিনিটের ব্লক কুলডাউন যাচাই
         const evaluatedStaffs = regularStaffs.map((staff) => {
             const uLower = (staff.username || '').toLowerCase();
             const nLower = (staff.name || '').toLowerCase();
 
-            // শুধুমাত্র আজকের আনকল্ড (New) লিড সংখ্যা
-            const uncalledCount = (todayLeads || []).filter(l => {
+            // এই স্টাফের আজকের সমস্ত লিড
+            const myLeads = (todayLeads || []).filter(l => {
                 const aLower = (l.assigned_to || '').toLowerCase();
-                return (aLower === uLower || aLower === nLower) && l.status === 'New';
-            }).length;
+                return aLower === uLower || aLower === nLower;
+            });
 
-            // আজকের স্ট্যাটাস আপডেট হওয়া লিড
-            const updatedCount = (todayLeads || []).filter(l => {
-                const aLower = (l.assigned_to || '').toLowerCase();
-                return (aLower === uLower || aLower === nLower) && l.status !== 'New';
-            }).length;
+            // আজকের আনকল্ড (New) লিড সংখ্যা
+            const uncalledLeads = myLeads.filter(l => l.status === 'New');
+            const uncalledCount = uncalledLeads.length;
 
-            // আজকের সম্পন্ন করা কল
-            const callCount = (todayCalls || []).filter(c => (c.staff_username || '').toLowerCase() === uLower).length;
+            // 🚨 ৫টি লিড ব্লক + ৩০ মিনিটের কুলডাউন লজিক
+            let isBlocked = uncalledCount >= 5;
 
-            let score = 100;
-            score -= (uncalledCount * 30);       
-            score += (updatedCount * 25);        
-            score += (callCount * 15);           
-
-            if (staff.last_active_at) {
-                const minsSinceActive = (Date.now() - new Date(staff.last_active_at).getTime()) / 60000;
-                if (minsSinceActive <= 30) score += 25; 
+            // যদি ৫টি লিড জমে থাকে অথবা ৫ম লিডটি পাওয়ার পর ৩০ মিনিট পার না হয়
+            if (uncalledCount >= 5) {
+                isBlocked = true;
+            } else if (uncalledCount >= 4 && myLeads.length >= 5) {
+                // ৫ম আনকল্ড লিডটির টাইম চেক
+                const sortedUncalled = uncalledLeads.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+                if (sortedUncalled.length > 0) {
+                    const minsSinceRecent = (Date.now() - new Date(sortedUncalled[0].created_at).getTime()) / 60000;
+                    if (minsSinceRecent < 30) {
+                        isBlocked = true; // ৩০ মিনিট কুলডাউনে থাকবে
+                    }
+                }
             }
 
             return {
                 ...staff,
                 uncalledCount,
-                updatedCount,
-                callCount,
-                score: Math.max(1, score),
-                isBlocked: uncalledCount >= 5 // 🚨 শুধুমাত্র আজকের ৫ বা তার বেশি আনকল্ড থাকলে ব্লক
+                myLeadsCount: myLeads.length,
+                isBlocked
             };
         });
 
-        // ফিল্টার: শুধুমাত্র যাদের আজকের আনকল্ড লিড ৫টির কম আছে (< 5)
+        // 🛑 ফিল্টার ১: যারা ব্লক নয় (আনকল্ড < ৫ এবং কুলডাউন মুক্ত) শুধুমাত্র তাদের রাখা হবে
         let eligibleStaffs = evaluatedStaffs.filter(s => !s.isBlocked);
 
         let assignedStaff: any;
 
         if (eligibleStaffs.length > 0) {
-            eligibleStaffs.sort((a, b) => {
-                if (b.score !== a.score) return b.score - a.score;
-                return a.uncalledCount - b.uncalledCount;
-            });
-            assignedStaff = eligibleStaffs[0];
+            // 🎯 স্টেপ ১: যে স্টাফদের কাছে সবচেয়ে কম আনকল্ড (New) লিড আছে তাদের খুঁজে বের করা
+            const minUncalled = Math.min(...eligibleStaffs.map(s => s.uncalledCount));
+            
+            // 🎯 স্টেপ ২: সর্বনিম্ন আনকল্ড লিড থাকা যোগ্য স্টাফদের পুল (Prime Pool) তৈরি
+            const primePool = eligibleStaffs.filter(s => s.uncalledCount === minUncalled);
+
+            // 🎯 স্টেপ ৩: প্রাইম পুলের সবার মাঝে সমানভাবে রাউন্ড-রবিন (Round-Robin) বণ্টন
+            const lastLeadAssignedTo = (todayLeads && todayLeads.length > 0) 
+                ? todayLeads[todayLeads.length - 1].assigned_to 
+                : null;
+
+            const lastIndex = primePool.findIndex(s => (s.username || '').toLowerCase() === (lastLeadAssignedTo || '').toLowerCase());
+
+            if (lastIndex !== -1 && lastIndex < primePool.length - 1) {
+                assignedStaff = primePool[lastIndex + 1];
+            } else {
+                assignedStaff = primePool[0]; // সাইকেল ঘুরে প্রথম স্টাফের কাছে যাবে
+            }
+
         } else {
+            // ⚠️ যদি সবারই ৫টি করে লিড জমে যায়, তবে যার কাছে সবচেয়ে কম আনকল্ড তাকে দেওয়া হবে
             evaluatedStaffs.sort((a, b) => a.uncalledCount - b.uncalledCount);
             assignedStaff = evaluatedStaffs[0];
         }
@@ -230,7 +243,7 @@ export default function RegularApplyPage() {
             
             const magicLink = `${siteDomain}/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=${authKey}`;
 
-            const staffMessage = `🎯 *আজকের লিড নং: ${currentLeadNumber}*\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n🌍 *গন্তব্য দেশ:* ${targetCountry}\n🏢 *অফিস:* ${staffWorkspace}\n\n⚡ _আপনি দ্রুত রেসপন্স ও স্ট্যাটাস আপডেট করায় এই লিডটি আপনার কাছে এসেছে!_\n\n🔗 *কল করতে ও আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
+            const staffMessage = `🎯 *আজকের লিড নং: ${currentLeadNumber}*\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n🌍 *গন্তব্য দেশ:* ${targetCountry}\n🏢 *অফিস:* ${staffWorkspace}\n\n🔗 *কল করতে ও আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
             
             fetch('/api/send-whatsapp', {
                 method: 'POST',
@@ -319,7 +332,6 @@ export default function RegularApplyPage() {
                           />
                         </div>
 
-                        {/* Country Dropdown */}
                         <div className="space-y-1.5">
                           <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
                             Country <span className="text-red-500 ml-0.5 text-sm">*</span>

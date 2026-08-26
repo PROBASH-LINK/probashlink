@@ -106,11 +106,11 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
         const avgMins = s.totalCalled > 0 ? Math.round(s.totalResponseTimeMins / s.totalCalled) : 0;
         const convRate = s.totalAssigned > 0 ? Math.round((s.totalInterested / s.totalAssigned) * 100) : 0;
         
-        // 🚀 স্কোরিং ফর্মুলা
+        // স্কোরিং ফর্মুলা
         let score = 100 - (s.uncalledLeads * 30) + (s.updatedLeads * 25) + (s.totalCalled * 15);
         score = Math.max(1, score);
 
-        // 🚨 ৫টি বা তার বেশি আনকল্ড থাকলে ব্লক হবে (লজিক ৫-এ আপডেট করা হলো)
+        // 🚨 ৫টি বা তার বেশি আনকল্ড থাকলে ব্লক
         const isBlocked = s.uncalledLeads >= 5;
 
         return { 
@@ -122,11 +122,34 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
         };
       });
 
-      // 🏆 সর্টিং: স্কোর > কনভার্সন রেট > স্পিড
+      // =========================================================================
+      // 🏆 স্মার্ট ডাইনামিক সর্টিং:
+      // ১. ব্লকড স্টাফ সবার নিচে যাবে
+      // ২. যার আনকল্ড (New) লিড যত কম, সে তত উপরে উঠবে
+      // ৩. যার স্কোর ও কনভার্সন রেট বেশি সে এগিয়ে থাকবে
+      // =========================================================================
       const sortedResult = formattedData.sort((a: any, b: any) => {
-        if (b.score !== a.score) return b.score - a.score;
-        if (b.conversionRate !== a.conversionRate) return b.conversionRate - a.conversionRate;
-        
+        // ১. ব্লকড স্টাফ সবার নিচে চলে যাবে
+        if (a.isBlocked !== b.isBlocked) {
+          return a.isBlocked ? 1 : -1;
+        }
+
+        // ২. যার আনকল্ড লিড যত কম সে তত উপরে উঠবে (কম আনকল্ড আগে)
+        if (a.uncalledLeads !== b.uncalledLeads) {
+          return a.uncalledLeads - b.uncalledLeads;
+        }
+
+        // ৩. স্কোর যার বেশি সে উপরে থাকবে
+        if (b.score !== a.score) {
+          return b.score - a.score;
+        }
+
+        // ৪. কনভার্সন রেট
+        if (b.conversionRate !== a.conversionRate) {
+          return b.conversionRate - a.conversionRate;
+        }
+
+        // ৫. রেসপন্স স্পিড
         const aTime = a.totalCalled > 0 ? a.avgResponseTime : 999999;
         const bTime = b.totalCalled > 0 ? b.avgResponseTime : 999999;
         return aTime - bTime;
@@ -143,7 +166,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
     fetchResponseTimeData();
   }, [fetchResponseTimeData]);
 
-  // ⚡ লাইভ অটো-রিফ্রেশ (প্রতি ১৫ সেকেন্ড পর পর লাইভ আপডেট হবে)
+  // ⚡ লাইভ অটো-রিফ্রেশ (প্রতি ১৫ সেকেন্ড পর পর ব্যাকগ্রাউন্ডে লাইভ আপডেট হবে)
   useEffect(() => {
     const interval = setInterval(() => {
       fetchResponseTimeData();
@@ -178,7 +201,8 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
     return `${hours}h ${mins}m`;
   };
 
-  const getRankBadge = (index: number) => {
+  const getRankBadge = (index: number, isBlocked: boolean) => {
+    if (isBlocked) return <span className="text-xs font-black text-red-500">#{index + 1}</span>;
     if (index === 0) return <span className="text-xl" title="1st Place Champion">🥇</span>;
     if (index === 1) return <span className="text-xl" title="2nd Place">🥈</span>;
     if (index === 2) return <span className="text-xl" title="3rd Place">🥉</span>;
@@ -241,8 +265,8 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {responseStats.map((staff, idx) => (
-                  <tr key={idx} className={`transition ${idx === 0 ? 'bg-amber-50/30' : staff.isBlocked ? 'bg-red-50/30' : 'hover:bg-blue-50/40'}`}>
-                    <td className="px-4 py-4 text-center font-bold">{getRankBadge(idx)}</td>
+                  <tr key={idx} className={`transition ${idx === 0 && !staff.isBlocked ? 'bg-amber-50/30' : staff.isBlocked ? 'bg-red-50/40 border-l-4 border-red-500' : 'hover:bg-blue-50/40'}`}>
+                    <td className="px-4 py-4 text-center font-bold">{getRankBadge(idx, staff.isBlocked)}</td>
                     <td className="px-4 py-4 font-black text-slate-900">{staff.username}</td>
                     <td className="px-4 py-4 text-center font-bold text-slate-600">{staff.totalAssigned}</td>
                     <td className="px-4 py-4 text-center">
@@ -250,14 +274,13 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
                         {staff.updatedLeads}
                       </span>
                     </td>
-                    {/* 🚀 ৫ বা তার বেশি আনকল্ড হলে লাল Blocked ব্যাজ দেখাবে */}
                     <td className="px-4 py-4 text-center">
                       {staff.uncalledLeads >= 5 ? (
                         <span className="bg-red-100 text-red-700 px-2.5 py-1 rounded-full font-black text-xs border border-red-200 animate-pulse flex items-center justify-center gap-1 w-fit mx-auto">
                           <ShieldAlert size={12}/> {staff.uncalledLeads} (Blocked)
                         </span>
                       ) : (
-                        <span className="font-bold text-slate-500">{staff.uncalledLeads}</span>
+                        <span className="font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full">{staff.uncalledLeads}</span>
                       )}
                     </td>
                     <td className="px-4 py-4 text-center">
@@ -279,9 +302,9 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
                     <td className="px-4 py-4 text-center">
                       {staff.isBlocked ? (
                         <span className="bg-red-500 text-white px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm">
-                          ❌ Lead Blocked
+                          ❌ Lead Blocked ({staff.uncalledLeads} New)
                         </span>
-                      ) : idx < 3 ? (
+                      ) : idx < 3 && staff.uncalledLeads === 0 ? (
                         <span className="bg-emerald-500 text-white px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1 w-fit mx-auto">
                           ⚡ Top Priority ({staff.score} pts)
                         </span>
@@ -299,7 +322,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
 
           {!loading && responseStats.length > 0 && (
               <div className="mt-6 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest border-t border-slate-100 pt-4">
-                  Rules: Updated Status (+25 pts) • Fast Calls (+15 pts) • 5+ Uncalled Leads = Automatically Blocked from receiving new leads
+                  Sorting Hierarchy: Non-Blocked First ➔ Fewest Uncalled Leads ➔ Highest Score ➔ 5+ Uncalled = Bottom Blocked
               </div>
           )}
         </div>
