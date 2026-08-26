@@ -1,21 +1,18 @@
 // ফাইল পাথ: src/app/api/cron/daily-report/route.ts
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+// 🚀 সরাসরি ইমেজ জেনারেটর ফাংশনটি ইম্পোর্ট করা হলো (কোনো লিংকের দরকার নেই)
+import { GET as generateOGImage } from '../../reports/daily-og/route';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
-    // ১. ইমেজ জেনারেটর URL
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
-                    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://www.alislahint.com');
-    const ogUrl = `${siteUrl}/api/reports/daily-og?t=${Date.now()}`;
-
-    const response = await fetch(ogUrl);
-    if (!response.ok) throw new Error("Failed to fetch OG Image from generator");
+    // ১. সরাসরি ফাংশন কল করে ইমেজ তৈরি করা (No Network Fetch Issue)
+    const ogResponse = await generateOGImage();
     
-    // ২. ছবিটিকে বাইনারি Buffer থেকে Base64 ডেটাতে কনভার্ট করা
-    const arrayBuffer = await response.arrayBuffer();
+    // ২. অরিজিনাল ছবিটিকে বাইনারি Buffer থেকে Base64 데টাতে কনভার্ট করা
+    const arrayBuffer = await ogResponse.arrayBuffer();
     const imageBuffer = Buffer.from(arrayBuffer);
     const base64Image = `data:image/png;base64,${imageBuffer.toString('base64')}`;
 
@@ -28,21 +25,21 @@ export async function GET(req: Request) {
     const token = 'j4wmrhbthtv5m0w5';
     const targetGroupOrPhone = '120363071218491589@g.us'; 
     
+    // 🚀 আপডেট করা মেসেজ (৩ জন স্টাফ)
     const caption = `📊 *Daily Staff Performance Report*\n\nআজকের শীর্ষ ৩ জন স্টাফ এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
 
-    // 🚀 ৪. UltraMsg নিয়ম অনুযায়ী form-urlencoded দিয়ে Base64 পাঠানো
-    const waParams = new URLSearchParams();
-    waParams.append('token', token);
-    waParams.append('to', targetGroupOrPhone);
-    waParams.append('image', base64Image);
-    waParams.append('caption', caption);
-
+    // ৪. UltraMsg-এ JSON আকারে Base64 ইমেজ সরাসরি পাঠানো
     const waRes = await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
       method: 'POST',
       headers: { 
-        'Content-Type': 'application/x-www-form-urlencoded' 
+        'Content-Type': 'application/json' 
       },
-      body: waParams.toString()
+      body: JSON.stringify({
+        token: token,
+        to: targetGroupOrPhone,
+        image: base64Image,
+        caption: caption
+      })
     });
 
     const waData = await waRes.json();
