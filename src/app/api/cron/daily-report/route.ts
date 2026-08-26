@@ -14,47 +14,32 @@ export async function GET(req: Request) {
     const response = await fetch(ogUrl);
     if (!response.ok) throw new Error("Failed to fetch OG Image from generator");
     
-    // 🚀 আসল বাইনারি বাফারে কনভার্ট করা (UltraMsg এরর ফিক্স)
+    // ২. ছবিটিকে সরাসরি Base64 এ কনভার্ট করা (লিংক ব্লকিং এড়ানোর জন্য)
     const arrayBuffer = await response.arrayBuffer();
     const imageBuffer = Buffer.from(arrayBuffer);
+    const base64Image = `data:image/png;base64,${imageBuffer.toString('base64')}`;
     
+    // (ঐচ্ছিক) Supabase এ ব্যাকআপ হিসেবে সেভ রাখা
     const fileName = `daily_report_alislah_${Date.now()}.png`;
+    supabase.storage.from('receipts').upload(fileName, imageBuffer, { contentType: 'image/png', upsert: true }).catch(() => {});
 
-    // ২. Supabase Storage-এ আসল PNG Buffer এবং Content-Type সহ আপলোড
-    const { error: uploadError } = await supabase.storage
-      .from('receipts')
-      .upload(fileName, imageBuffer, { 
-        contentType: 'image/png', 
-        upsert: true 
-      });
-
-    let imageUrl: string = '';
-
-    if (!uploadError) {
-      const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
-      imageUrl = publicUrlData.publicUrl;
-    } else {
-      // 🚀 স্টোরেজ ফেইল করলে সরাসরি Base64 ডাটা দিয়ে পাঠাবে
-      imageUrl = `data:image/png;base64,${imageBuffer.toString('base64')}`;
-    }
-
-    // ৩. UltraMsg এপিআই কল
+    // ৩. UltraMsg Credentials ও গ্রুপ আইডি
     const instanceId = 'instance165313';
     const token = 'j4wmrhbthtv5m0w5';
     const targetGroupOrPhone = '120363071218491589@g.us'; 
     
-    const caption = `📊 *Daily Staff Performance Report*\n\nআজকের শীর্ষ ৩ জন স্টাফ এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
+    const caption = `📊 *Daily Staff Performance Report*\n\nআজকের শীর্ষ ৩ জন কর্মী এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
 
-    const waParams = new URLSearchParams();
-    waParams.append('token', token);
-    waParams.append('to', targetGroupOrPhone);
-    waParams.append('image', imageUrl);
-    waParams.append('caption', caption);
-
+    // ৪. সরাসরি JSON Payload এ Base64 ইমেজ পাঠানো
     const waRes = await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: waParams.toString()
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: token,
+        to: targetGroupOrPhone,
+        image: base64Image,
+        caption: caption
+      })
     });
 
     const waData = await waRes.json();
@@ -62,7 +47,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ 
       success: true, 
       message: "Report sent to WhatsApp successfully!", 
-      image_used: imageUrl.startsWith('data:') ? 'Base64 Direct Image' : imageUrl,
+      method: "Direct Base64 Stream",
       ultramsg_response: waData 
     });
   } catch (error: any) {
