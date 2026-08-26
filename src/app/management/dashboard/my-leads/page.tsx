@@ -78,7 +78,7 @@ export default function MyLeadsPage() {
     }
   }, [router]);
 
-  // 🚀 ১০০% নিরাপদ ও এররমুক্ত Fetch Leads Logic
+  // 🚀 ১০০% নিরাপদ ও সম্পূর্ণ লিড ফেচিং লজিক
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -95,27 +95,26 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // ১. select('*') দিলে কোনো কলাম মিসিং থাকলেও এরর হবে না
     let query = supabase
       .from('leads')
       .select('*', { count: 'estimated' });
 
-    // ২. কান্ট্রি ফিল্টার
+    // 🚀 দেশ বা ওয়ার্কস্পেস অনুযায়ী নির্ভুল ফিল্টারিং
     if (selectedCountry && selectedCountry !== "All") {
-      query = query.eq('country', selectedCountry);
+      query = query.or(`country.eq."${selectedCountry}",target_country.eq."${selectedCountry}",admin.eq."${selectedCountry}",admin.eq."AL ISLAH INT"`);
     }
 
-    // ৩. সাধারণ স্টাফ শুধু তার নিজের লিড দেখবে
+    // সাধারণ স্টাফের ক্ষেত্রে ছোট/বড় হাতের অক্ষরের অমিল এড়াতে ilike ব্যবহার
     if (!isAdminUser && sessionUser.username) {
-      query = query.eq('assigned_to', sessionUser.username);
+      query = query.ilike('assigned_to', sessionUser.username);
     }
 
-    // ৪. স্ট্যাটাস ফিল্টার
+    // স্ট্যাটাস ফিল্টার
     if (filterStatus !== "All") {
       query = query.eq('status', filterStatus);
     }
 
-    // ৫. সার্চ ফিল্টার
+    // সার্চ ফিল্টার
     if (searchTerm.trim()) {
       query = query.or(`name.ilike.%${searchTerm.trim()}%,mobile.ilike.%${searchTerm.trim()}%,city.ilike.%${searchTerm.trim()}%`);
     }
@@ -123,7 +122,7 @@ export default function MyLeadsPage() {
     const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, to);
 
     if (error) {
-        console.error("Fetch Leads Error Details:", error.message || error);
+        console.error("Fetch Leads Error:", error.message || error);
         setLeads([]);
         setTotalCount(0);
     } else if (data && data.length > 0) {
@@ -163,6 +162,35 @@ export default function MyLeadsPage() {
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
 
+  // =========================================================================
+  // ⚡ REALTIME LIVE UPDATES ENGINE (নতুন লিড আসার সাথে সাথে অটোমেটিক লাইভ লোড হবে)
+  // =========================================================================
+  useEffect(() => {
+    const channel = supabase
+      .channel('realtime-leads-channel')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'leads' },
+        (payload) => {
+          fetchLeads();
+          if (payload.eventType === 'INSERT') {
+            toast.success("🔔 নতুন লিড এসেছে!", { icon: "🔥", duration: 4000 });
+          }
+        }
+      )
+      .subscribe();
+
+    // ফলব্যাক হিসেবে প্রতি ২০ সেকেন্ড পর পর অটো ডাটা রিফ্রেশ করবে
+    const autoInterval = setInterval(() => {
+      fetchLeads();
+    }, 20000);
+
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(autoInterval);
+    };
+  }, [fetchLeads]);
+
   // Magic Link Detector
   useEffect(() => {
       if (leads.length > 0 && typeof window !== "undefined") {
@@ -177,7 +205,7 @@ export default function MyLeadsPage() {
       }
   }, [leads]);
 
-  // Smart Call Timer & Auto End Call Engine
+  // Smart Call Timer & Auto End Engine
   useEffect(() => {
       let interval: NodeJS.Timeout;
 
@@ -321,6 +349,7 @@ export default function MyLeadsPage() {
         name: lead.full_name,
         mobile: lead.phone_number,
         city: lead.city || "Not Provided",
+        target_country: lead.target_country || lead.city || selectedCountry || "Saudi Arabia",
         source: 'manual_assigned',
         assigned_to: staffUsername,
         status: 'New',
@@ -345,7 +374,7 @@ export default function MyLeadsPage() {
                 
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
 
-                const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n📍 শহর / জেলা: ${lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
+                const message = `🎯 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n🌍 দেশ: ${lead.target_country || lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
                 params.append('token', 'u5vg1nipbiuzwz34'); 
@@ -521,7 +550,7 @@ export default function MyLeadsPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4">
         {/* Admin Section: Missed Leads */}
-        {(currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Super Admin" || currentUser?.role === "Super HR") && escalatedLeads.length > 0 && (
+        {isSuperOrAdmin && escalatedLeads.length > 0 && (
             <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
                     <span className="text-2xl">⚠️</span>
@@ -584,8 +613,9 @@ export default function MyLeadsPage() {
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                         </div>
+                                        {/* 🚀 Country / City Display */}
                                         <span className="text-xs text-gray-400 font-semibold">
-                                            📅 {new Date(item.created_at).toLocaleDateString()} • 📍 {item.target_country || item.city || item.country || "Saudi Arabia"}
+                                            📅 {new Date(item.created_at).toLocaleDateString()} • 🌍 {item.target_country || item.city || item.country || "Saudi Arabia"}
                                         </span>
                                     </div>
                                 </td>

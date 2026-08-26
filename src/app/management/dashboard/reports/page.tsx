@@ -3,12 +3,12 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { useCountry } from "@/context/CountryContext"; // 🚀 Al Islah CountryContext
-import { Loader2, Zap, AlertCircle, Download, Timer, PhoneCall, Award, ShieldAlert } from "lucide-react";
+import { useCountry } from "@/context/CountryContext"; 
+import { Loader2, Zap, AlertCircle, Download, Timer, PhoneCall, Award, ShieldAlert, RefreshCw } from "lucide-react";
 import { toPng } from "html-to-image";
 
 // =========================================================================
-// ১. Lead Response Analytics Component (Speed & Conversion Leaderboard)
+// ১. Lead Response Analytics Component (Speed & Performance Leaderboard)
 // =========================================================================
 function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string }) {
   const [responseStats, setResponseStats] = useState<any[]>([]);
@@ -20,42 +20,55 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
 
   const fetchResponseTimeData = useCallback(async () => {
     setLoading(true);
+    
+    // 🎯 বাংলাদেশ সময় অনুযায়ী সঠিক তারিখ বের করা
     const now = new Date();
-    let startDate = new Date();
-    if (dateRange === "today") startDate.setHours(0, 0, 0, 0);
-    else if (dateRange === "week") startDate.setDate(now.getDate() - 7);
-    else if (dateRange === "month") startDate.setDate(now.getDate() - 30);
+    const bdNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
+    let startDateObj = new Date(bdNow);
+
+    if (dateRange === "today") {
+      startDateObj.setHours(0, 0, 0, 0);
+    } else if (dateRange === "week") {
+      startDateObj.setDate(bdNow.getDate() - 7);
+      startDateObj.setHours(0, 0, 0, 0);
+    } else if (dateRange === "month") {
+      startDateObj.setDate(bdNow.getDate() - 30);
+      startDateObj.setHours(0, 0, 0, 0);
+    }
+
+    const startDateIso = new Date(startDateObj.getTime() - (6 * 60 * 60 * 1000)).toISOString();
 
     try {
       let query = supabase
         .from('leads')
-        .select('id, created_at, assigned_to, status')
-        .gte('created_at', startDate.toISOString());
+        .select('*')
+        .gte('created_at', startDateIso);
 
-      if (selectedCountry) {
-        query = query.eq('country', selectedCountry);
+      if (selectedCountry && selectedCountry !== "All") {
+        query = query.or(`country.eq."${selectedCountry}",target_country.eq."${selectedCountry}",admin.eq."${selectedCountry}",admin.eq."AL ISLAH INT"`);
       }
 
-      const { data: leads } = await query;
+      const { data: leads, error: leadsError } = await query;
 
-      if (!leads || leads.length === 0) {
+      if (leadsError || !leads || leads.length === 0) {
         setResponseStats([]);
         setLoading(false);
         return;
       }
 
-      const leadIds = leads.map(l => l.id);
       const { data: calls } = await supabase
         .from('lead_call_logs')
-        .select('lead_id, created_at')
-        .in('lead_id', leadIds)
+        .select('*')
+        .gte('created_at', startDateIso)
         .order('created_at', { ascending: true });
 
       const staffData: any = {};
       leads.forEach(lead => {
         const staff = lead.assigned_to || "Unassigned";
-        if (!staffData[staff]) {
-          staffData[staff] = { 
+        const staffKey = staff.toLowerCase().trim();
+
+        if (!staffData[staffKey]) {
+          staffData[staffKey] = { 
             username: staff, 
             totalAssigned: 0, 
             totalCalled: 0, 
@@ -66,27 +79,26 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
           };
         }
         
-        staffData[staff].totalAssigned += 1;
+        staffData[staffKey].totalAssigned += 1;
 
-        // 🎯 স্ট্যাটাস ট্র্যাকিং
         if (lead.status === "New") {
-          staffData[staff].uncalledLeads += 1;
+          staffData[staffKey].uncalledLeads += 1;
         } else {
-          staffData[staff].updatedLeads += 1; // New ছাড়া অন্য যেকোনো স্ট্যাটাস আপডেট হলেই কাউন্ট হবে
+          staffData[staffKey].updatedLeads += 1; // স্ট্যাটাস আপডেট বোনাস
         }
 
         if (lead.status === "Interested") {
-          staffData[staff].totalInterested += 1;
+          staffData[staffKey].totalInterested += 1;
         }
 
-        const firstCall = calls?.find(c => c.lead_id === lead.id);
+        const firstCall = calls?.find(c => String(c.lead_id) === String(lead.id));
         if (firstCall) {
           const leadTime = new Date(lead.created_at).getTime();
           const callTime = new Date(firstCall.created_at).getTime();
           let diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60)); 
 
-          staffData[staff].totalCalled += 1;
-          staffData[staff].totalResponseTimeMins += diffMins;
+          staffData[staffKey].totalCalled += 1;
+          staffData[staffKey].totalResponseTimeMins += diffMins;
         }
       });
 
@@ -94,11 +106,12 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
         const avgMins = s.totalCalled > 0 ? Math.round(s.totalResponseTimeMins / s.totalCalled) : 0;
         const convRate = s.totalAssigned > 0 ? Math.round((s.totalInterested / s.totalAssigned) * 100) : 0;
         
-        // 🚀 নতুন স্কোরিং ফর্মুলা (স্ট্যাটাস আপডেটে বোনাস ও ৩টি আনকল্ডে ব্লক)
+        // 🚀 স্কোরিং ফর্মুলা
         let score = 100 - (s.uncalledLeads * 30) + (s.updatedLeads * 25) + (s.totalCalled * 15);
         score = Math.max(1, score);
 
-        const isBlocked = s.uncalledLeads >= 3;
+        // 🚨 ৫টি বা তার বেশি আনকল্ড থাকলে ব্লক হবে (লজিক ৫-এ আপডেট করা হলো)
+        const isBlocked = s.uncalledLeads >= 5;
 
         return { 
           ...s, 
@@ -128,6 +141,14 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
 
   useEffect(() => {
     fetchResponseTimeData();
+  }, [fetchResponseTimeData]);
+
+  // ⚡ লাইভ অটো-রিফ্রেশ (প্রতি ১৫ সেকেন্ড পর পর লাইভ আপডেট হবে)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchResponseTimeData();
+    }, 15000);
+    return () => clearInterval(interval);
   }, [fetchResponseTimeData]);
 
   const handleDownloadPNG = async () => {
@@ -171,19 +192,23 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
             <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
                 <Award size={22} className="text-blue-600 animate-bounce"/> Staff Performance Leaderboard
             </h2>
-            <p className="text-xs text-slate-500 font-bold mt-1 uppercase tracking-widest">
+            <p className="text-xs text-slate-500 font-bold mt-1 uppercase tracking-widest flex items-center gap-1">
               Live Priority & Performance Tracking ({selectedCountry})
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block ml-1"></span>
             </p>
         </div>
-        <div className="flex gap-3 w-full md:w-auto">
-            <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="border-2 border-slate-100 bg-slate-50 text-sm font-bold p-2.5 rounded-xl outline-none focus:border-blue-500 transition w-full md:w-auto cursor-pointer">
+        <div className="flex flex-wrap gap-2.5 w-full md:w-auto items-center">
+            <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="border-2 border-slate-100 bg-slate-50 text-sm font-bold p-2.5 rounded-xl outline-none focus:border-blue-500 transition w-full sm:w-auto cursor-pointer">
                 <option value="today">Today</option>
                 <option value="week">Last 7 Days</option>
                 <option value="month">Last 30 Days</option>
             </select>
-            <button onClick={handleDownloadPNG} disabled={isDownloading || responseStats.length === 0} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center justify-center gap-2 w-full md:w-auto whitespace-nowrap cursor-pointer">
+            <button onClick={fetchResponseTimeData} className="p-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition shadow-sm" title="Refresh Data">
+                <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            </button>
+            <button onClick={handleDownloadPNG} disabled={isDownloading || responseStats.length === 0} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center justify-center gap-2 w-full sm:w-auto whitespace-nowrap cursor-pointer">
                 {isDownloading ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
-                {isDownloading ? "Generating PNG..." : "Download Leaderboard"}
+                {isDownloading ? "Generating..." : "Download PNG"}
             </button>
         </div>
       </div>
@@ -196,7 +221,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
                   Staff Performance Leaderboard (RL-1628) • Country: {selectedCountry} • Date: {new Date().toLocaleDateString('en-GB')}
               </p>
           </div>
-          {loading ? (
+          {loading && responseStats.length === 0 ? (
             <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-600" /></div>
           ) : responseStats.length === 0 ? (
             <div className="text-center py-10 text-slate-400 font-bold">No performance data found for this period.</div>
@@ -225,8 +250,9 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
                         {staff.updatedLeads}
                       </span>
                     </td>
+                    {/* 🚀 ৫ বা তার বেশি আনকল্ড হলে লাল Blocked ব্যাজ দেখাবে */}
                     <td className="px-4 py-4 text-center">
-                      {staff.uncalledLeads >= 3 ? (
+                      {staff.uncalledLeads >= 5 ? (
                         <span className="bg-red-100 text-red-700 px-2.5 py-1 rounded-full font-black text-xs border border-red-200 animate-pulse flex items-center justify-center gap-1 w-fit mx-auto">
                           <ShieldAlert size={12}/> {staff.uncalledLeads} (Blocked)
                         </span>
@@ -273,7 +299,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
 
           {!loading && responseStats.length > 0 && (
               <div className="mt-6 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest border-t border-slate-100 pt-4">
-                  Generated automatically by AI CRM System • AL ISLAH INTERNATIONAL (RL-1628)
+                  Rules: Updated Status (+25 pts) • Fast Calls (+15 pts) • 5+ Uncalled Leads = Automatically Blocked from receiving new leads
               </div>
           )}
         </div>
@@ -294,20 +320,31 @@ function DetailedCallReport({ selectedCountry }: { selectedCountry: string }) {
 
   const fetchDetailedLogs = useCallback(async () => {
     setLoading(true);
+    
     const now = new Date();
-    let startDate = new Date();
-    if (dateRange === "today") startDate.setHours(0, 0, 0, 0);
-    else if (dateRange === "week") startDate.setDate(now.getDate() - 7);
-    else if (dateRange === "month") startDate.setDate(now.getDate() - 30);
+    const bdNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
+    let startDateObj = new Date(bdNow);
+
+    if (dateRange === "today") {
+      startDateObj.setHours(0, 0, 0, 0);
+    } else if (dateRange === "week") {
+      startDateObj.setDate(bdNow.getDate() - 7);
+      startDateObj.setHours(0, 0, 0, 0);
+    } else if (dateRange === "month") {
+      startDateObj.setDate(bdNow.getDate() - 30);
+      startDateObj.setHours(0, 0, 0, 0);
+    }
+
+    const startDateIso = new Date(startDateObj.getTime() - (6 * 60 * 60 * 1000)).toISOString();
 
     try {
       let query = supabase
         .from('leads')
-        .select('id, name, mobile, assigned_to, created_at')
-        .gte('created_at', startDate.toISOString());
+        .select('*')
+        .gte('created_at', startDateIso);
 
-      if (selectedCountry) {
-        query = query.eq('country', selectedCountry);
+      if (selectedCountry && selectedCountry !== "All") {
+        query = query.or(`country.eq."${selectedCountry}",target_country.eq."${selectedCountry}",admin.eq."${selectedCountry}",admin.eq."AL ISLAH INT"`);
       }
 
       const { data: leads } = await query;
@@ -318,16 +355,15 @@ function DetailedCallReport({ selectedCountry }: { selectedCountry: string }) {
         return;
       }
 
-      const leadIds = leads.map(l => l.id);
       const { data: calls } = await supabase
         .from('lead_call_logs')
-        .select('lead_id, duration_seconds, call_status, created_at, staff_username')
-        .in('lead_id', leadIds)
+        .select('*')
+        .gte('created_at', startDateIso)
         .order('created_at', { ascending: true });
 
       const combinedData: any[] = [];
       leads.forEach(lead => {
-        const firstCall = calls?.find(c => c.lead_id === lead.id);
+        const firstCall = calls?.find(c => String(c.lead_id) === String(lead.id));
         if (firstCall) {
           const leadTime = new Date(lead.created_at).getTime();
           const callTime = new Date(firstCall.created_at).getTime();
