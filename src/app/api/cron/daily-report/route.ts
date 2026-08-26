@@ -6,38 +6,39 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
-    // ১. ইমেজ জেনারেটরের URL নির্ধারণ
+    // ১. ইমেজ জেনারেটর URL
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
                     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://www.alislahint.com');
     const ogUrl = `${siteUrl}/api/reports/daily-og?t=${Date.now()}`;
 
-    let imageUrl: string | null = null;
+    const response = await fetch(ogUrl);
+    if (!response.ok) throw new Error("Failed to fetch OG Image from generator");
+    
+    // 🚀 আসল বাইনারি বাফারে কনভার্ট করা (UltraMsg এরর ফিক্স)
+    const arrayBuffer = await response.arrayBuffer();
+    const imageBuffer = Buffer.from(arrayBuffer);
+    
+    const fileName = `daily_report_alislah_${Date.now()}.png`;
 
-    // ২. ইমেজ ফেচ ও Supabase Storage-এ ব্যাকআপ আপলোড
-    try {
-      const response = await fetch(ogUrl);
-      if (response.ok) {
-        const blob = await response.blob();
-        const fileName = `daily_report_alislah_${Date.now()}.png`;
+    // ২. Supabase Storage-এ আসল PNG Buffer এবং Content-Type সহ আপলোড
+    const { error: uploadError } = await supabase.storage
+      .from('receipts')
+      .upload(fileName, imageBuffer, { 
+        contentType: 'image/png', 
+        upsert: true 
+      });
 
-        const { error: uploadError } = await supabase.storage
-          .from('receipts')
-          .upload(fileName, blob, { contentType: 'image/png', upsert: true });
+    let imageUrl: string = '';
 
-        if (!uploadError) {
-          const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
-          imageUrl = publicUrlData.publicUrl;
-        } else {
-          imageUrl = ogUrl; // Supabase ফেইল করলে সরাসরি OG লিঙ্ক ব্যবহার করবে
-        }
-      } else {
-        imageUrl = ogUrl;
-      }
-    } catch (e) {
-      imageUrl = ogUrl;
+    if (!uploadError) {
+      const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+      imageUrl = publicUrlData.publicUrl;
+    } else {
+      // 🚀 স্টোরেজ ফেইল করলে সরাসরি Base64 ডাটা দিয়ে পাঠাবে
+      imageUrl = `data:image/png;base64,${imageBuffer.toString('base64')}`;
     }
 
-    // ৩. UltraMsg Credentials ও গ্রুপ আইডি
+    // ৩. UltraMsg এপিআই কল
     const instanceId = 'instance165313';
     const token = 'j4wmrhbthtv5m0w5';
     const targetGroupOrPhone = '120363071218491589@g.us'; 
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
     const waParams = new URLSearchParams();
     waParams.append('token', token);
     waParams.append('to', targetGroupOrPhone);
-    if (imageUrl) waParams.append('image', imageUrl);
+    waParams.append('image', imageUrl);
     waParams.append('caption', caption);
 
     const waRes = await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ 
       success: true, 
       message: "Report sent to WhatsApp successfully!", 
-      image_used: imageUrl,
+      image_used: imageUrl.startsWith('data:') ? 'Base64 Direct Image' : imageUrl,
       ultramsg_response: waData 
     });
   } catch (error: any) {
