@@ -200,7 +200,7 @@ function LeadResponseAnalytics({ selectedCountry }: { selectedCountry: string })
       const token = 'j4wmrhbthtv5m0w5';
       const targetGroup = '120363429968057378@g.us'; 
       
-      const caption = `📊 *Manual Staff Performance Report*\n\nবর্তমান শীর্ষ ৩ জন কর্মী এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
+      const caption = `📊 Live Performance Update\n🏢 AL ISLAH INT. (RL-1628)`;
 
       const waParams = new URLSearchParams();
       waParams.append('token', token);

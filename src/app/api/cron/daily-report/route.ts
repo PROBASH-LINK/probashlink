@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     // ৩. UltraMsg Credentials ও গ্রুপ আইডি
     const instanceId = 'instance165313';
     const token = 'j4wmrhbthtv5m0w5';
-    const targetGroupOrPhone = '120363071218491589@g.us'; 
+    const targetGroupOrPhone = '120363429968057378@g.us'; 
     
     const caption = `📊 *Live Performance Update*\n🏢 AL ISLAH INT. (RL-1628)`;
 
