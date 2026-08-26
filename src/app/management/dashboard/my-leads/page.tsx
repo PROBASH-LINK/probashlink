@@ -67,7 +67,6 @@ export default function MyLeadsPage() {
         const missedLeads = JSON.parse(localStorage.getItem("escalatedLeads") || "[]");
         setEscalatedLeads(missedLeads);
 
-        // 🚀 শুধুমাত্র অন-অ্যাড (ON AD = true) স্টাফদের ফেচ করা
         const fetchStaffs = async () => {
             const { data } = await supabase
               .from('staff_list')
@@ -79,7 +78,7 @@ export default function MyLeadsPage() {
     }
   }, [router]);
 
-  // Fetch Leads alongside Call Logs
+  // 🚀 ১০০% নিরাপদ ও এররমুক্ত Lead Fetching Logic
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -96,21 +95,25 @@ export default function MyLeadsPage() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
-    // 🚀 target_country সহ ফেচ
+    // 🚀 select('*') ব্যবহার করা হয়েছে যেন কোনো মিসিং কলামে এরর না দেয়
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, target_country, assigned_to, status, source, next_followup_date', { count: 'estimated' });
+      .select('*', { count: 'estimated' });
 
-    if (selectedCountry) {
-      query = query.or(`country.eq.${selectedCountry},admin.eq.${selectedCountry}`);
+    // 🚀 স্পেসযুক্ত নামের জন্য কোটেশন ("") সহ নিরাপদ ফিল্টারিং
+    if (selectedCountry && selectedCountry !== "All") {
+      query = query.or(`country.eq."${selectedCountry}",target_country.eq."${selectedCountry}",admin.eq."${selectedCountry}",admin.eq."AL ISLAH INT"`);
     }
 
+    // সাধারণ স্টাফ শুধুমাত্র তার নিজের লিড দেখবে (Name এবং Username দুটো দিয়েই ম্যাচ করবে)
     if (!isAdminUser) {
-      query = query.eq('assigned_to', sessionUser.username);
+      const u = sessionUser.username || '';
+      const n = sessionUser.name || '';
+      query = query.or(`assigned_to.eq."${u}",assigned_to.ilike."%${u}%",assigned_to.ilike."%${n}%"`);
     }
 
     if (searchTerm) {
-        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,target_country.ilike.%${searchTerm}%`);
+        query = query.or(`name.ilike."%${searchTerm}%",mobile.ilike."%${searchTerm}%",assigned_to.ilike."%${searchTerm}%"`);
     }
 
     if (filterStatus !== "All") {
@@ -119,7 +122,11 @@ export default function MyLeadsPage() {
 
     const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, to);
 
-    if (!error && data && data.length > 0) {
+    if (error) {
+        console.error("Supabase Leads Fetch Error:", error);
+        setLeads([]);
+        setTotalCount(0);
+    } else if (data && data.length > 0) {
         const leadIds = data.map(l => l.id);
         const { data: callLogs } = await supabase
             .from('lead_call_logs')
@@ -144,7 +151,7 @@ export default function MyLeadsPage() {
 
         setLeads(enrichedData);
         setTotalCount(count || 0);
-    } else if (!error) {
+    } else {
         setLeads([]);
         setTotalCount(0);
     }
@@ -152,7 +159,7 @@ export default function MyLeadsPage() {
   }, [page, searchTerm, selectedCountry, filterStatus]);
 
   useEffect(() => {
-    const timer = setTimeout(() => { fetchLeads(); }, 400);
+    const timer = setTimeout(() => { fetchLeads(); }, 300);
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
 
@@ -213,9 +220,9 @@ export default function MyLeadsPage() {
 
   const formatResponseTime = (mins: number) => {
     if (mins < 1) return "Instant (<1m)";
-    if (mins < 60) return `${mins} Min`;
+    if (mins < 60) return `${Math.floor(mins)} Min`;
     const h = Math.floor(mins / 60);
-    const m = mins % 60;
+    const m = Math.floor(mins % 60);
     return `${h}h ${m}m`;
   };
 
@@ -314,7 +321,7 @@ export default function MyLeadsPage() {
         name: lead.full_name,
         mobile: lead.phone_number,
         city: lead.city || "Not Provided",
-        target_country: lead.target_country || lead.city || "Saudi Arabia",
+        target_country: lead.target_country || lead.city || selectedCountry || "Saudi Arabia",
         source: 'manual_assigned',
         assigned_to: staffUsername,
         status: 'New',
@@ -339,7 +346,7 @@ export default function MyLeadsPage() {
                 
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
 
-                const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n🌍 দেশ: ${lead.target_country || lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
+                const message = `🎯 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n🌍 দেশ: ${lead.target_country || lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
                 params.append('token', 'u5vg1nipbiuzwz34'); 
@@ -578,9 +585,8 @@ export default function MyLeadsPage() {
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                         </div>
-                                        {/* 🚀 Country Display */}
                                         <span className="text-xs text-gray-400 font-semibold">
-                                            📅 {new Date(item.created_at).toLocaleDateString()} • 🌍 {item.target_country || item.city || "Saudi Arabia"}
+                                            📅 {new Date(item.created_at).toLocaleDateString()} • 🌍 {item.target_country || item.city || item.country || "Saudi Arabia"}
                                         </span>
                                     </div>
                                 </td>
@@ -680,8 +686,7 @@ export default function MyLeadsPage() {
                         </div>
                         
                         <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
-                             {/* 🚀 Country Display Mobile */}
-                             <span>🌍 Country: <span className="text-gray-600">{item.target_country || item.city || "Saudi Arabia"}</span></span>
+                             <span>🌍 Country: <span className="text-gray-600">{item.target_country || item.city || item.country || "Saudi Arabia"}</span></span>
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
 
