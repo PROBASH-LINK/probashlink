@@ -1,8 +1,8 @@
 // ফাইল পাথ: src/app/api/cron/daily-report/route.ts
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-// 🚀 সরাসরি ইমেজ জেনারেটর ফাংশনটি ইম্পোর্ট করা
-import { GET as generateOGImage } from '../../reports/daily-og/route';
+// 🚀 FIXED: রিলেটিভ পাথের বদলে অ্যাবসোলিউট (Absolute) পাথ ব্যবহার করা হয়েছে
+import { GET as generateOGImage } from '@/app/api/reports/daily-og/route';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     // 🚀 আপডেট করা মেসেজ (খুবই সংক্ষেপে)
     const caption = `📊 *Live Performance Update*\n🏢 AL ISLAH INT. (RL-1628)`;
 
-    // ৪. UltraMsg-এ JSON আকারে Base64 ইমেজ সরাসরি পাঠানো
+    // ৪. UltraMsg-এ form-urlencoded আকারে Base64 ইমেজ সরাসরি পাঠানো
     const waParams = new URLSearchParams();
     waParams.append('token', token);
     waParams.append('to', targetGroupOrPhone);
