@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/my-leads/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -15,9 +16,9 @@ export default function MyLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   
-  // 🟢 Filters
+  // Filters
   const [searchTerm, setSearchTerm] = useState(""); 
-  const [filterStatus, setFilterStatus] = useState("All"); // New Status Filter
+  const [filterStatus, setFilterStatus] = useState("All"); 
   
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
@@ -25,7 +26,7 @@ export default function MyLeadsPage() {
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // 🚀 Smart Call Tracker States
+  // Smart Call Tracker States
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
   const [activeCallLead, setActiveCallLead] = useState<any>(null);
   const [callTimer, setCallTimer] = useState(0);
@@ -37,8 +38,15 @@ export default function MyLeadsPage() {
   const [followupDate, setFollowupDate] = useState("");
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
-  // Limit increased to 50 so all 24h leads stay on Page 1
-  const limit = currentUser?.role === "Admin" ? 500 : 50;
+  const isSuperOrAdmin = 
+    currentUser?.role === "Admin" || 
+    currentUser?.role === "Super Admin" || 
+    currentUser?.role === "HR" || 
+    currentUser?.role === "Super HR" || 
+    currentUser?.username === "AI_Admin" || 
+    currentUser?.username === "Shahin";
+
+  const limit = isSuperOrAdmin ? 500 : 50;
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -49,41 +57,62 @@ export default function MyLeadsPage() {
     const user = JSON.parse(session);
     setCurrentUser(user);
 
-    if (user.role === "Admin" || user.role === "HR") {
+    const isAdminAccess = 
+      user.role === "Admin" || 
+      user.role === "HR" || 
+      user.role === "Super Admin" || 
+      user.role === "Super HR";
+
+    if (isAdminAccess) {
         const missedLeads = JSON.parse(localStorage.getItem("escalatedLeads") || "[]");
         setEscalatedLeads(missedLeads);
 
+        // 🚀 শুধুমাত্র অন-অ্যাড (ON AD = true) স্টাফদের ফেচ করা
         const fetchStaffs = async () => {
-            const { data } = await supabase.from('staff_list').select('name, username, phone');
+            const { data } = await supabase
+              .from('staff_list')
+              .select('name, username, phone, on_ad')
+              .eq('on_ad', true);
             if (data) setStaffList(data);
         };
         fetchStaffs();
     }
   }, [router]);
 
-  // Fetch Leads alongside their Latest Call Logs & Calculate Response Time
+  // Fetch Leads alongside Call Logs
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     
-    const fetchLimit = sessionUser.role === "Admin" ? 500 : 50;
+    const isAdminUser = 
+      sessionUser.role === "Admin" || 
+      sessionUser.role === "Super Admin" || 
+      sessionUser.role === "HR" || 
+      sessionUser.role === "Super HR" || 
+      sessionUser.username === "AI_Admin" || 
+      sessionUser.username === "Shahin";
+
+    const fetchLimit = isAdminUser ? 500 : 50;
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
+    // 🚀 target_country সহ ফেচ
     let query = supabase
       .from('leads')
-      .select('id, created_at, name, mobile, city, assigned_to, status, source, next_followup_date', { count: 'estimated' })
-      .eq('country', selectedCountry); 
+      .select('id, created_at, name, mobile, city, target_country, assigned_to, status, source, next_followup_date', { count: 'estimated' });
 
-    if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
+    if (selectedCountry) {
+      query = query.or(`country.eq.${selectedCountry},admin.eq.${selectedCountry}`);
+    }
+
+    if (!isAdminUser) {
       query = query.eq('assigned_to', sessionUser.username);
     }
 
     if (searchTerm) {
-        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%`);
+        query = query.or(`name.ilike.%${searchTerm}%,mobile.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,target_country.ilike.%${searchTerm}%`);
     }
 
-    // 🟢 Status Filter Logic Applied
     if (filterStatus !== "All") {
         query = query.eq('status', filterStatus);
     }
@@ -101,7 +130,6 @@ export default function MyLeadsPage() {
         const enrichedData = data.map((lead: any) => {
             const latestLog = callLogs?.find((log: any) => log.lead_id === lead.id);
             
-            // Calculate Response Time in Minutes
             let responseTimeMins = null;
             if (latestLog) {
                 const leadTime = new Date(lead.created_at).getTime();
@@ -109,7 +137,6 @@ export default function MyLeadsPage() {
                 responseTimeMins = Math.max(0, Math.floor((callTime - leadTime) / 60000));
             }
             
-            // Check if lead is within last 24 hours
             const isLast24h = (Date.now() - new Date(lead.created_at).getTime()) < (24 * 60 * 60 * 1000);
 
             return { ...lead, latestLog: latestLog || null, responseTimeMins, isLast24h };
@@ -122,14 +149,14 @@ export default function MyLeadsPage() {
         setTotalCount(0);
     }
     setLoading(false);
-  }, [page, searchTerm, selectedCountry, filterStatus]); // 🟢 Added filterStatus as dependency
+  }, [page, searchTerm, selectedCountry, filterStatus]);
 
   useEffect(() => {
     const timer = setTimeout(() => { fetchLeads(); }, 400);
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
 
-  // 🚀 Magic Link Detector
+  // Magic Link Detector
   useEffect(() => {
       if (leads.length > 0 && typeof window !== "undefined") {
           const params = new URLSearchParams(window.location.search);
@@ -143,7 +170,7 @@ export default function MyLeadsPage() {
       }
   }, [leads]);
 
-  // 🚀 Smart Call Timer & Auto End Call Engine
+  // Smart Call Timer & Auto End Engine
   useEffect(() => {
       let interval: NodeJS.Timeout;
 
@@ -170,7 +197,6 @@ export default function MyLeadsPage() {
           document.removeEventListener('visibilitychange', handleVisibilityChange);
       };
   }, [isTimerRunning, callStartTime]);
-
 
   const formatTime = (seconds: number) => {
       const m = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -211,7 +237,7 @@ export default function MyLeadsPage() {
     return "+88" + digitsOnly;
   };
 
-  // 🚀 Smart Call Modal Controls
+  // Smart Call Modal Controls
   const openCallModal = (lead: any) => {
       setActiveCallLead(lead);
       setCallTimer(0);
@@ -245,7 +271,7 @@ export default function MyLeadsPage() {
               call_status: callStatus,
               note: callNote,
               next_followup_date: followupDate || null,
-              country: selectedCountry
+              country: selectedCountry || "Saudi Arabia"
           });
 
           let leadUpdate: any = {};
@@ -280,6 +306,7 @@ export default function MyLeadsPage() {
     toast.success("স্ট্যাটাস আপডেট হয়েছে!");
   };
 
+  // 🚀 Missed Lead Assignment Logic
   const assignMissedLead = async (lead: any, staffUsername: string) => {
     if(!staffUsername) return;
     
@@ -287,10 +314,11 @@ export default function MyLeadsPage() {
         name: lead.full_name,
         mobile: lead.phone_number,
         city: lead.city || "Not Provided",
+        target_country: lead.target_country || lead.city || "Saudi Arabia",
         source: 'manual_assigned',
         assigned_to: staffUsername,
         status: 'New',
-        country: selectedCountry 
+        country: selectedCountry || "Saudi Arabia"
     }).select().single();
 
     if (!error && newLead) {
@@ -311,7 +339,7 @@ export default function MyLeadsPage() {
                 
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
 
-                const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n📍 শহর / জেলা: ${lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
+                const message = `🚀 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n🌍 দেশ: ${lead.target_country || lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
                 params.append('token', 'u5vg1nipbiuzwz34'); 
@@ -366,16 +394,16 @@ export default function MyLeadsPage() {
                 </h1>
             </div>
             
-            {/* 🟢 Search & Filter Bar */}
+            {/* Search & Filter Bar */}
             <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
                 <input 
                     type="text" 
                     onChange={(e) => {setSearchTerm(e.target.value); setPage(0);}}
-                    placeholder="Search client name or mobile..." 
+                    placeholder="Search name, phone, country..." 
                     className="w-full sm:w-56 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
                 
-                {/* 🟢 New Dropdown Filter */}
+                {/* Status Dropdown Filter */}
                 <div className="relative w-full sm:w-auto">
                     <select 
                         value={filterStatus} 
@@ -392,14 +420,14 @@ export default function MyLeadsPage() {
                     <Filter size={16} className="absolute left-3.5 top-2.5 text-gray-400 pointer-events-none" />
                 </div>
 
-                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition whitespace-nowrap">
+                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition whitespace-nowrap cursor-pointer">
                     🔄 Refresh
                 </button>
             </div>
         </div>
       </div>
 
-      {/* 🚀 SMART CALL MODAL */}
+      {/* SMART CALL MODAL */}
       {isCallModalOpen && activeCallLead && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in">
               <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
@@ -426,11 +454,11 @@ export default function MyLeadsPage() {
 
                       <div className="flex gap-3 mb-6">
                           {!isTimerRunning ? (
-                              <button type="button" onClick={handleStartCall} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                              <button type="button" onClick={handleStartCall} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
                                   <PhoneCall size={18}/> Start Call
                               </button>
                           ) : (
-                              <button type="button" onClick={handleStopCall} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                              <button type="button" onClick={handleStopCall} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
                                   <PhoneForwarded size={18}/> End Call
                               </button>
                           )}
@@ -442,7 +470,7 @@ export default function MyLeadsPage() {
                               <select 
                                   value={callStatus} 
                                   onChange={(e) => setCallStatus(e.target.value)} 
-                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition"
+                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition cursor-pointer"
                               >
                                   <option value="Talked Successfully">✅ Talked Successfully</option>
                                   <option value="Interested">🔥 Interested (Hot)</option>
@@ -477,7 +505,7 @@ export default function MyLeadsPage() {
                           </div>
                       </div>
 
-                      <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-6 bg-slate-900 hover:bg-black disabled:bg-gray-300 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                      <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-6 bg-slate-900 hover:bg-black disabled:bg-gray-300 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
                           {isSavingFeedback ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>} Save Feedback
                       </button>
                   </form>
@@ -487,7 +515,7 @@ export default function MyLeadsPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4">
         {/* Admin Section: Missed Leads */}
-        {(currentUser?.role === "Admin" || currentUser?.role === "HR") && escalatedLeads.length > 0 && (
+        {isSuperOrAdmin && escalatedLeads.length > 0 && (
             <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
                     <span className="text-2xl">⚠️</span>
@@ -500,11 +528,11 @@ export default function MyLeadsPage() {
                             <p className="text-sm font-mono font-bold text-red-600 mt-1">{lead.phone_number}</p>
                             <select 
                                 onChange={(e) => assignMissedLead(lead, e.target.value)}
-                                className="w-full border border-gray-200 bg-gray-50 p-2 mt-4 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                                className="w-full border border-gray-200 bg-gray-50 p-2 mt-4 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                             >
-                                <option value="">+ Assign To Staff...</option>
+                                <option value="">+ Assign To Active Staff...</option>
                                 {staffList.map((s) => (
-                                    <option key={s.username} value={s.username}>{s.name}</option>
+                                    <option key={s.username} value={s.username}>{s.name} (ON AD)</option>
                                 ))}
                             </select>
                         </div>
@@ -531,7 +559,7 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4 w-10">SL</th>
                             <th className="px-6 py-4">Client Details</th>
                             <th className="px-6 py-4">Call Info & Notes</th>
-                            {(currentUser?.role === "Admin" || currentUser?.role === "HR") && <th className="px-6 py-4">Assigned</th>}
+                            {isSuperOrAdmin && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
                             <th className="px-6 py-4 text-center">Action</th>
                         </tr>
@@ -550,8 +578,9 @@ export default function MyLeadsPage() {
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
                                         </div>
+                                        {/* 🚀 Country Display */}
                                         <span className="text-xs text-gray-400 font-semibold">
-                                            {new Date(item.created_at).toLocaleDateString()} • {item.city || "No City"}
+                                            📅 {new Date(item.created_at).toLocaleDateString()} • 🌍 {item.target_country || item.city || "Saudi Arabia"}
                                         </span>
                                     </div>
                                 </td>
@@ -580,7 +609,7 @@ export default function MyLeadsPage() {
                                     )}
                                 </td>
 
-                                {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
+                                {isSuperOrAdmin && (
                                     <td className="px-6 py-4 font-bold text-gray-700 text-xs">
                                         <span className="bg-gray-100 px-2 py-1 rounded">{item.assigned_to}</span>
                                     </td>
@@ -600,7 +629,7 @@ export default function MyLeadsPage() {
                                 </td>
                                 <td className="px-6 py-4 text-center">
                                     <div className="flex justify-center gap-2">
-                                        <button onClick={() => openCallModal(item)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95">
+                                        <button onClick={() => openCallModal(item)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer">
                                             <PhoneCall size={12}/> Call Tracker
                                         </button>
                                         <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 transition shadow-sm" title="Message on WhatsApp">💬</a>
@@ -613,8 +642,8 @@ export default function MyLeadsPage() {
                 <div className="flex justify-between items-center bg-gray-50 p-4 border-t">
                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Page {page + 1}</span>
                     <div className="flex gap-2">
-                        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-gray-50">Prev</button>
-                        <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-blue-700">Next</button>
+                        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-gray-50 cursor-pointer">Prev</button>
+                        <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition hover:bg-blue-700 cursor-pointer">Next</button>
                     </div>
                 </div>
             </div>
@@ -651,7 +680,8 @@ export default function MyLeadsPage() {
                         </div>
                         
                         <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-4 px-1">
-                             <span>📍 City: <span className="text-gray-600">{item.city || "-"}</span></span>
+                             {/* 🚀 Country Display Mobile */}
+                             <span>🌍 Country: <span className="text-gray-600">{item.target_country || item.city || "Saudi Arabia"}</span></span>
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
 
@@ -695,7 +725,7 @@ export default function MyLeadsPage() {
                         )}
                         
                         <div className="grid grid-cols-[2fr_1fr] gap-3">
-                            <button onClick={() => openCallModal(item)} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition">
+                            <button onClick={() => openCallModal(item)} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition cursor-pointer">
                                 <PhoneCall size={14}/> SMART CALL
                             </button>
                             <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WA</a>
@@ -704,9 +734,9 @@ export default function MyLeadsPage() {
                 ))}
                 
                 <div className="flex justify-between items-center px-2 py-4">
-                    <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition">⬅️</button>
+                    <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition cursor-pointer">⬅️</button>
                     <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Page {page + 1}</span>
-                    <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition">➡️</button>
+                    <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="p-3 bg-white rounded-2xl shadow-sm border disabled:opacity-30 active:scale-95 transition cursor-pointer">➡️</button>
                 </div>
             </div>
           </>
