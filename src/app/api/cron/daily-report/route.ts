@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     const token = 'j4wmrhbthtv5m0w5';
     const targetGroupOrPhone = '120363071218491589@g.us'; 
     
-    const caption = `📊 *Daily Staff Performance Report*\n\nআজকের শীর্ষ ৩ জন কর্মী এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
+    const caption = `📊 *Daily Staff Performance Report*\n\nআজকের শীর্ষ ৩ জন স্টাফ এবং যাদের পারফরম্যান্স জিরো তাদের তালিকা ছবিতে দেওয়া হলো।\n\n⚡ দয়া করে পেন্ডিং লিডগুলোতে দ্রুত যোগাযোগ সম্পন্ন করুন।\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
 
     // ৪. সরাসরি JSON Payload এ Base64 ইমেজ পাঠানো
     const waRes = await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
