@@ -50,16 +50,14 @@ export default function RegularApplyPage() {
       }
 
       try {
-        // ১. 12-Hour Duplicate Check
-        const { data: existingLead, error: checkError } = await supabase
+        // ১. ১২ ঘণ্টার ডুপ্লিকেট চেক
+        const { data: existingLead } = await supabase
             .from('leads')
             .select('created_at')
             .eq('mobile', cleanMobile)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
-
-        if (checkError) throw checkError;
 
         if (existingLead) {
             const lastSubmittedAt = new Date(existingLead.created_at).getTime();
@@ -73,37 +71,42 @@ export default function RegularApplyPage() {
             }
         }
 
-        // ২. 🚀 স্টাফ ফেচিং: নিরাপদ ফলব্যাক লজিক যুক্ত করা হয়েছে
-        let { data: regularStaffs, error: staffError } = await supabase
+        // ২. অন-অ্যাড (ON AD = true) সক্রিয় স্টাফদের আনা
+        const { data: allStaffs, error: staffError } = await supabase
             .from('staff_list')
-            .select('id, name, username, phone, on_ad, admin, last_active_at')
-            .or('on_ad.eq.true,on_ad.is.null') // null বা true দুটোই নেবে
+            .select('*')
             .order('id', { ascending: true });
 
-        // যদি উপরের কুয়েরিতে কোনো স্টাফ না পায়, তবে ডাটাবেজের সব স্টাফ ফেচ করবে (যাতে সাইট ক্র্যাশ না করে)
-        if (!regularStaffs || regularStaffs.length === 0) {
-            const { data: fallbackStaffs } = await supabase
-              .from('staff_list')
-              .select('id, name, username, phone, on_ad, admin, last_active_at')
-              .limit(5);
-            regularStaffs = fallbackStaffs || [];
+        if (staffError) {
+            console.error("Staff fetch error:", staffError);
         }
 
-        if (!regularStaffs || regularStaffs.length === 0) {
-            throw new Error("No active staff available for lead distribution right now.");
+        let regularStaffs = (allStaffs || []).filter(s => s.on_ad !== false);
+
+        if (regularStaffs.length === 0) {
+            regularStaffs = allStaffs || [];
+        }
+
+        if (regularStaffs.length === 0) {
+            regularStaffs = [{
+                name: "Executive",
+                username: "admin",
+                phone: "01964716016",
+                admin: "AL ISLAH INT"
+            }];
         }
 
         // =========================================================================
-        // 🚀 ৩. STRICT REAL-TIME BLOCKING ENGINE (TIMEZONE FIXED & 5 LEADS LIMIT)
+        // 🚀 ৩. STRICT 5-LEADS BLOCKING & PERFORMANCE ROUTING (TODAY'S LEADS ONLY)
         // =========================================================================
         
-        // 🎯 বাংলাদেশ সময় অনুযায়ী আজকের রাত ১২টা বের করে ডাটাবেজের জন্য UTC-তে কনভার্ট করা
+        // বাংলাদেশ সময় অনুযায়ী আজকের রাত ১২টা নির্ধারণ
         const now = new Date();
         const bdTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
-        bdTime.setHours(0, 0, 0, 0); // বাংলাদেশ সময়ের আজকের শুরু
+        bdTime.setHours(0, 0, 0, 0); 
         const utcStartIso = new Date(bdTime.getTime() - (6 * 60 * 60 * 1000)).toISOString(); 
 
-        // 🎯 শুধুমাত্র আজকের লিড ফেচ করা
+        // আজকের লিড ও কল লগ আনা
         const { data: todayLeads } = await supabase
             .from('leads')
             .select('assigned_to, status')
@@ -116,16 +119,23 @@ export default function RegularApplyPage() {
 
         // প্রতিটি স্টাফের আজকের আনকল্ড লিড ও স্কোর যাচাই
         const evaluatedStaffs = regularStaffs.map((staff) => {
-            const staffUsername = (staff.username || '').toLowerCase();
+            const uLower = (staff.username || '').toLowerCase();
+            const nLower = (staff.name || '').toLowerCase();
 
-            // এই স্টাফের শুধুমাত্র আজকের লিড
-            const myLeads = todayLeads?.filter(l => (l.assigned_to || '').toLowerCase() === staffUsername) || [];
-            
-            // আজকের আনকল্ড (New) লিড কয়টি আছে?
-            const uncalledCount = myLeads.filter(l => l.status === 'New').length;
-            const updatedCount = myLeads.filter(l => l.status !== 'New').length;
+            // শুধুমাত্র আজকের আনকল্ড (New) লিড সংখ্যা
+            const uncalledCount = (todayLeads || []).filter(l => {
+                const aLower = (l.assigned_to || '').toLowerCase();
+                return (aLower === uLower || aLower === nLower) && l.status === 'New';
+            }).length;
 
-            const callCount = todayCalls?.filter(c => (c.staff_username || '').toLowerCase() === staffUsername).length || 0;
+            // আজকের স্ট্যাটাস আপডেট হওয়া লিড
+            const updatedCount = (todayLeads || []).filter(l => {
+                const aLower = (l.assigned_to || '').toLowerCase();
+                return (aLower === uLower || aLower === nLower) && l.status !== 'New';
+            }).length;
+
+            // আজকের সম্পন্ন করা কল
+            const callCount = (todayCalls || []).filter(c => (c.staff_username || '').toLowerCase() === uLower).length;
 
             let score = 100;
             score -= (uncalledCount * 30);       
@@ -143,11 +153,11 @@ export default function RegularApplyPage() {
                 updatedCount,
                 callCount,
                 score: Math.max(1, score),
-                isBlocked: uncalledCount >= 5 // 🚨 শুধুমাত্র আজকের ৫ বা তার বেশি আনকল্ড থাকলে ব্লক হবে!
+                isBlocked: uncalledCount >= 5 // 🚨 শুধুমাত্র আজকের ৫ বা তার বেশি আনকল্ড থাকলে ব্লক
             };
         });
 
-        // 🛑 ফিল্টার: যারা ব্লক নয় (আনকল্ড < ৫) শুধুমাত্র তাদের রাখা হবে
+        // ফিল্টার: শুধুমাত্র যাদের আজকের আনকল্ড লিড ৫টির কম আছে (< 5)
         let eligibleStaffs = evaluatedStaffs.filter(s => !s.isBlocked);
 
         let assignedStaff: any;
@@ -159,24 +169,23 @@ export default function RegularApplyPage() {
             });
             assignedStaff = eligibleStaffs[0];
         } else {
-            // যদি সবাই ব্লক হয়ে যায় (সবারই ৫টি জমে থাকে), তবে যার সবচেয়ে কম তাকে বাধ্য হয়ে দেওয়া হবে
             evaluatedStaffs.sort((a, b) => a.uncalledCount - b.uncalledCount);
             assignedStaff = evaluatedStaffs[0];
         }
 
-        const assignedUsername = assignedStaff.username;
+        const assignedUsername = assignedStaff.username || "admin";
         const assignedPhone = assignedStaff.phone || "01964716016"; 
-        const assignedName = assignedStaff.name;
+        const assignedName = assignedStaff.name || "Executive";
 
         const staffWorkspace = (assignedStaff.admin && assignedStaff.admin !== "ALL") 
             ? assignedStaff.admin 
             : "AL ISLAH INT";
 
-        // ৪. লিড ইনসার্ট করা
+        // ৪. ডাটাবেসে লিড ইনসার্ট করা
         const { data: newLead, error: leadError } = await supabase.from('leads').insert({
             name: name,
             mobile: cleanMobile,
-            target_country: targetCountry, 
+            target_country: targetCountry || "Saudi Arabia", 
             admin: staffWorkspace,
             trade: "Visa Application",
             source: "paid_leads", 
@@ -186,25 +195,7 @@ export default function RegularApplyPage() {
 
         if (leadError) throw leadError;
 
-        // ৫. Follow-up Schedules
-        const nowTime = new Date();
-        const followUpSchedules = [
-            { step: 1, time: new Date(nowTime.getTime() + 30 * 60000) },      
-            { step: 2, time: new Date(nowTime.getTime() + 24 * 3600000) },    
-            { step: 3, time: new Date(nowTime.getTime() + 48 * 3600000) },    
-            { step: 4, time: new Date(nowTime.getTime() + 70 * 3600000) }     
-        ];
-
-        const followupData = followUpSchedules.map(s => ({
-            lead_mobile: cleanMobile,
-            staff_username: assignedUsername,
-            step: s.step,
-            scheduled_at: s.time.toISOString(),
-            admin: staffWorkspace
-        }));
-
-        await supabase.from('lead_followups').insert(followupData);
-
+        // Meta Pixel Event
         setTimeout(() => {
             if (typeof window !== "undefined" && (window as any).fbq) {
                 fpixel.event("Lead", { content_name: "Regular Visa Application", status: "Submitted", currency: "BDT", value: 0 });
@@ -224,7 +215,7 @@ export default function RegularApplyPage() {
             
         const currentLeadNumber = (dailyLeadCount || 0).toString().padStart(2, '0'); 
 
-        // স্টাফের কাছে WhatsApp নোটিফিকেশন পাঠানো
+        // ৫. স্টাফের কাছে WhatsApp নোটিফিকেশন পাঠানো
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
@@ -251,7 +242,7 @@ export default function RegularApplyPage() {
             }).catch(err => console.error("Staff WA Notification Error:", err));
         }
 
-        // কাস্টমারকে স্টাফের WhatsApp-এ রিডাইরেক্ট করা
+        // ৬. কাস্টমারকে সরাসরি স্টাফের WhatsApp চ্যাটে রিডাইরেক্ট করা
         let waPhone = assignedPhone.replace(/\D/g, "");
         if (waPhone.startsWith("0")) waPhone = "88" + waPhone;
         if (!waPhone.startsWith("880")) waPhone = "880" + waPhone;
@@ -328,6 +319,7 @@ export default function RegularApplyPage() {
                           />
                         </div>
 
+                        {/* Country Dropdown */}
                         <div className="space-y-1.5">
                           <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
                             Country <span className="text-red-500 ml-0.5 text-sm">*</span>
@@ -362,7 +354,7 @@ export default function RegularApplyPage() {
                           <button
                             disabled={loading || isPending}
                             type="submit"
-                            className="w-full bg-[#25D366] text-white font-black py-4 md:py-5 rounded-2xl hover:bg-[#128C7E] transition-all shadow-xl shadow-[#25D366]/30 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base flex items-center justify-center gap-3 uppercase tracking-wide"
+                            className="w-full bg-[#25D366] text-white font-black py-4 md:py-5 rounded-2xl hover:bg-[#128C7E] transition-all shadow-xl shadow-[#25D366]/30 active:scale-[0.98] disabled:bg-slate-300 disabled:shadow-none text-sm md:text-base flex items-center justify-center gap-3 uppercase tracking-wide cursor-pointer"
                           >
                             {loading || isPending ? (
                                 <>
