@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/api/cron/reassign-sla/route.ts
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
@@ -12,64 +11,78 @@ const token = 'u5vg1nipbiuzwz34';
 export async function GET() {
   try {
     const nowTime = Date.now();
-    // ঠিক ২০ মিনিট আগের টাইমস্ট্যাম্প
-    const twentyMinsAgoIso = new Date(nowTime - 20 * 60 * 1000).toISOString();
 
-    // বাংলাদেশ সময় অনুযায়ী আজকের দিন শুরুর টাইমস্ট্যাম্প (00:00 BDT)
+    // ১. বাংলাদেশ সময় অনুযায়ী আজকের শুরু (00:00 BDT)
     const dhakaDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
     const utcStartIso = new Date(`${dhakaDateStr}T00:00:00+06:00`).toISOString();
 
-    // ১. ২০ মিনিটের বেশি সময় ধরে 'New' (আনকল্ড) অবস্থায় থাকা লিডগুলো ফেচ করা
-    const { data: expiredLeads } = await supabase
+    // ২. আজকের সমস্ত 'New' লিড ফেচ করা
+    const { data: allNewLeads, error: leadErr } = await supabase
       .from('leads')
       .select('*')
-      .eq('status', 'New')
-      .lt('created_at', twentyMinsAgoIso)
-      .limit(10);
+      .eq('status', 'New');
 
-    if (!expiredLeads || expiredLeads.length === 0) {
-      return NextResponse.json({ 
-        success: true, 
-        message: "No expired SLA leads found at this minute.", 
-        reassignedCount: 0 
+    if (leadErr) throw new Error(`Leads query error: ${leadErr.message}`);
+
+    // JavaScript-এ নিখুঁতভাবে ২০ মিনিট পার হওয়া লিড ফিল্টার করা
+    const expiredLeads = (allNewLeads || []).filter(lead => {
+      const leadTime = new Date(lead.created_at).getTime();
+      const minsDiff = (nowTime - leadTime) / (1000 * 60);
+      return minsDiff >= 20;
+    });
+
+    if (expiredLeads.length === 0) {
+      return NextResponse.json({
+        success: true,
+        message: "No expired SLA leads found at this minute.",
+        totalNewLeads: allNewLeads?.length || 0,
+        expiredCount: 0
       });
     }
 
-    // ২. অন-অ্যাড চালু থাকা সকল সক্রিয় স্টাফদের তালিকা
-    const { data: activeStaffs } = await supabase
+    // ৩. অন-অ্যাড সক্রিয় স্টাফদের তালিকা
+    const { data: allStaffs, error: staffErr } = await supabase
       .from('staff_list')
-      .select('id, name, username, phone, on_ad, admin, last_active_at')
-      .eq('on_ad', true)
+      .select('id, name, username, phone, on_ad, admin')
       .order('id', { ascending: true });
 
-    if (!activeStaffs || activeStaffs.length <= 1) {
-      return NextResponse.json({ 
-        success: false, 
-        message: "Not enough active staff available to reassign." 
-      });
+    if (staffErr || !allStaffs || allStaffs.length === 0) {
+      throw new Error("No staff found in staff_list.");
     }
 
-    // ৩. স্টাফদের আজকের লিড হিসাব
+    // ৪. আজকের সমস্ত লিড ফেচ
     const { data: todayLeads } = await supabase
       .from('leads')
       .select('id, assigned_to, status, created_at')
       .gte('created_at', utcStartIso);
 
+    const reassignmentLogs: any[] = [];
     let reassignedCount = 0;
 
     for (const lead of expiredLeads) {
       const currentAssignedLower = (lead.assigned_to || '').toLowerCase().trim();
 
-      // বর্তমান স্টাফকে বাদ দিয়ে বাকি যোগ্য স্টাফদের বাছাই
-      const candidateStaffs = activeStaffs.filter(s => {
+      // বর্তমান স্টাফ বাদে অন্য সক্রিয় স্টাফ ফিল্টার
+      let candidateStaffs = allStaffs.filter(s => {
         const uLower = (s.username || '').toLowerCase().trim();
         const nLower = (s.name || '').toLowerCase().trim();
-        return uLower !== currentAssignedLower && nLower !== currentAssignedLower;
+        return uLower !== currentAssignedLower && nLower !== currentAssignedLower && s.on_ad === true;
       });
 
-      if (candidateStaffs.length === 0) continue;
+      // ব্যাকআপ: যদি on_ad চালু অন্য কেউ না থাকে
+      if (candidateStaffs.length === 0) {
+        candidateStaffs = allStaffs.filter(s => {
+          const uLower = (s.username || '').toLowerCase().trim();
+          const nLower = (s.name || '').toLowerCase().trim();
+          return uLower !== currentAssignedLower && nLower !== currentAssignedLower;
+        });
+      }
 
-      // স্টাফদের আনকল্ড ও ডেইলি ক্যাপ যাচাই
+      if (candidateStaffs.length === 0) {
+        reassignmentLogs.push({ leadId: lead.id, skipped: true, reason: "No other staff available." });
+        continue;
+      }
+
       const evaluated = candidateStaffs.map(staff => {
         const uLower = (staff.username || '').toLowerCase().trim();
         const nLower = (staff.name || '').toLowerCase().trim();
@@ -95,7 +108,6 @@ export async function GET() {
       if (eligiblePool.length === 0) eligiblePool = evaluated.filter(s => !s.isCapExceeded);
       if (eligiblePool.length === 0) eligiblePool = evaluated;
 
-      // সর্বনিম্ন আনকল্ড লিড থাকা যোগ্য স্টাফকে নির্ধারণ
       eligiblePool.sort((a, b) => a.uncalledCount - b.uncalledCount);
       const newStaff = eligiblePool[0];
 
@@ -103,22 +115,25 @@ export async function GET() {
       const newPhone = newStaff.phone || "";
       const staffWorkspace = (newStaff.admin && newStaff.admin !== "ALL") ? newStaff.admin : (lead.admin || "AL ISLAH INT");
 
-      // ৪. ডাটাবেসে লিডটি নতুন স্টাফের নামে আপডেট ও টাইমস্ট্যাম্প রিসেট
+      // ৫. ডাটাবেসে লিড আপডেট ও নতুন ২০ মিনিটের টাইমস্ট্যাম্প রিসেট
       const { error: updateError } = await supabase
         .from('leads')
         .update({
           assigned_to: newUsername,
-          created_at: new Date().toISOString(), // 🎯 নতুন ২০ মিনিটের ফ্রেশ টাইমস্ট্যাম্প
+          created_at: new Date().toISOString(),
           status: 'New',
           notes: `[Auto-SLA Reassigned from ${lead.assigned_to}]`
         })
         .eq('id', lead.id);
 
-      if (updateError) continue;
+      if (updateError) {
+        reassignmentLogs.push({ leadId: lead.id, error: updateError.message });
+        continue;
+      }
 
       reassignedCount++;
 
-      // ৫. নতুন স্টাফের আজকের মোট লিড সংখ্যা
+      // ৬. নতুন স্টাফের আজকের লিড নম্বর
       const { count: dailyLeadCount } = await supabase
         .from('leads')
         .select('id', { count: 'exact' })
@@ -127,7 +142,8 @@ export async function GET() {
 
       const currentLeadNumber = (dailyLeadCount || 1).toString().padStart(2, '0');
 
-      // 📲 ৬. নতুন স্টাফের WhatsApp-এ হুবহু "নতুন লিডের মতো" মেসেজ পাঠানো (instance165608)
+      // 📲 ৭. নতুন স্টাফের WhatsApp-এ মেসেজ পাঠানো
+      let waStatus = "No phone found";
       if (newPhone) {
         let staffPhoneForApi = newPhone.replace(/\D/g, "");
         if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
@@ -145,18 +161,34 @@ export async function GET() {
         waStaffParams.append('to', `${staffPhoneForApi}@c.us`);
         waStaffParams.append('body', staffMessage);
 
-        fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: waStaffParams.toString()
-        }).catch(err => console.error("Reassign WA Error:", err));
+        try {
+          const waRes = await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: waStaffParams.toString()
+          });
+          const waData = await waRes.json();
+          waStatus = waData.sent === 'true' || waData.message === 'ok' ? 'Sent successfully' : JSON.stringify(waData);
+        } catch (e: any) {
+          waStatus = `WA Error: ${e.message}`;
+        }
       }
+
+      reassignmentLogs.push({
+        leadId: lead.id,
+        clientName: lead.name,
+        fromStaff: lead.assigned_to,
+        toStaff: newUsername,
+        leadNumber: currentLeadNumber,
+        waNotification: waStatus
+      });
     }
 
-    return NextResponse.json({ 
-      success: true, 
-      message: `Reassigned ${reassignedCount} expired leads.`, 
-      reassignedCount 
+    return NextResponse.json({
+      success: true,
+      message: `Reassigned ${reassignedCount} SLA expired leads.`,
+      reassignedCount,
+      logs: reassignmentLogs
     });
 
   } catch (error: any) {

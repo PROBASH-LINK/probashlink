@@ -205,15 +205,12 @@ export default function MyLeadsPage() {
     if (todayAllLeads) {
       const assignedToday = todayAllLeads.length;
 
-      // আজকের দিনে প্রসেস হওয়া ইউনিক লিডের সেট
       const processedLeadIds = new Set<number>();
 
-      // ১. আজ কল করা হয়েছে এমন লিড
       todayLogs?.forEach(log => {
         if (log.lead_id) processedLeadIds.add(log.lead_id);
       });
 
-      // ২. আজকের লিড যার স্ট্যাটাস New নয় (কল বা আপডেট সম্পন্ন)
       todayAllLeads.forEach(l => {
         if (l.status !== 'New') processedLeadIds.add(l.id);
       });
@@ -233,6 +230,31 @@ export default function MyLeadsPage() {
     const timer = setTimeout(() => { fetchLeads(); }, 300);
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
+
+  // ⚡ ২০ মিনিট পার হওয়া লিড চিহ্নিত হওয়ামাত্র স্বয়ংক্রিয় ব্যাকগ্রাউন্ড রি-অ্যাসাইন
+  useEffect(() => {
+    const checkAndReassignSLA = async () => {
+      const hasExpiredLeads = leads.some(
+        l => l.status === "New" && (Date.now() - new Date(l.created_at).getTime()) >= 20 * 60 * 1000
+      );
+
+      if (hasExpiredLeads) {
+        try {
+          const res = await fetch('/api/cron/reassign-sla', { cache: 'no-store' });
+          const data = await res.json();
+          if (data.reassignedCount > 0) {
+            toast.success(`⚠️ ${data.reassignedCount}টি লিড অন্য স্টাফকে রি-অ্যাসাইন করা হয়েছে!`, { icon: "🔄" });
+            fetchLeads(); // রিয়েল-টাইম রিফ্রেশ
+          }
+        } catch (e) {
+          console.error("Auto SLA trigger error:", e);
+        }
+      }
+    };
+
+    const slaInterval = setInterval(checkAndReassignSLA, 10000); // প্রতি ১০ সেকেন্ডে যাচাই
+    return () => clearInterval(slaInterval);
+  }, [leads, fetchLeads]);
 
   // রিয়েল-টাইম ডাটাবেজ লিসেনার
   useEffect(() => {
@@ -488,7 +510,7 @@ export default function MyLeadsPage() {
     fetchLeads();
   };
 
-  // মিসড লিড অ্যাসাইন
+  // মিসড লিড অ্যাসাইন (UltraMsg instance165608)
   const assignMissedLead = async (lead: any, staffUsername: string) => {
     if(!staffUsername) return;
     
@@ -521,11 +543,11 @@ export default function MyLeadsPage() {
                 const message = `🎯 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত কল করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n\n🔗 *কল করতে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
-                params.append('token', 'j4wmrhbthtv5m0w5'); 
+                params.append('token', 'u5vg1nipbiuzwz34'); 
                 params.append('to', "+" + phone);
                 params.append('body', message);
 
-                await fetch(`https://api.ultramsg.com/instance165313/messages/chat`, { 
+                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: params.toString()
@@ -559,7 +581,6 @@ export default function MyLeadsPage() {
       }
   };
 
-  // প্রগ্রেস পার্সেন্টেজ ক্যালকুলেশন (আজকের মোট লিড এবং প্রসেস লিডের অনুপাত)
   const progressPercent = dailyStats.assignedToday > 0 
     ? Math.min(100, Math.round((dailyStats.calledToday / dailyStats.assignedToday) * 100)) 
     : 0;
@@ -683,7 +704,7 @@ export default function MyLeadsPage() {
           </div>
         )}
 
-        {/* 🎯 ২. ১-ক্লিক হোয়াটসঅ্যাপ স্মার্ট টেমপ্লেট মডাল */}
+        {/* 🎯 ২. WhatsApp কুইক টেমপ্লেট মডাল */}
         {isTemplateModalOpen && templateLead && (
           <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
             <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
@@ -907,7 +928,7 @@ export default function MyLeadsPage() {
                                             <span className="font-extrabold text-gray-800 uppercase flex items-center gap-1.5">
                                               {item.name}
                                               {/* 🎯 ৬. কল হিস্ট্রি টাইমলাইন বাটন */}
-                                              <button onClick={() => openHistoryModal(item)} className="text-gray-400 hover:text-blue-600 transition" title="View Call Timeline">
+                                              <button onClick={() => openHistoryModal(item)} className="text-gray-400 hover:text-blue-600 transition cursor-pointer" title="View Call Timeline">
                                                 <History size={14} />
                                               </button>
                                             </span>
@@ -919,7 +940,7 @@ export default function MyLeadsPage() {
                                             <span className="text-xs text-blue-600 font-mono font-bold">
                                               {maskPhone(item.mobile, item.id)}
                                             </span>
-                                            <button onClick={() => togglePhoneReveal(item.id)} className="text-gray-400 hover:text-slate-700 transition" title="Reveal Phone">
+                                            <button onClick={() => togglePhoneReveal(item.id)} className="text-gray-400 hover:text-slate-700 transition cursor-pointer" title="Reveal Phone">
                                               {revealedPhones[item.id] ? <EyeOff size={13} /> : <Eye size={13} />}
                                             </button>
                                         </div>
@@ -1032,14 +1053,14 @@ export default function MyLeadsPage() {
                             </div>
                             <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight flex items-center gap-2">
                                 {item.name}
-                                <button onClick={() => openHistoryModal(item)} className="text-gray-400">
+                                <button onClick={() => openHistoryModal(item)} className="text-gray-400 cursor-pointer">
                                   <History size={14} />
                                 </button>
                             </h3>
                             
                             <div className="flex items-center gap-2 mt-1">
                               <p className="text-blue-600 font-mono font-bold text-sm">{maskPhone(item.mobile, item.id)}</p>
-                              <button onClick={() => togglePhoneReveal(item.id)} className="text-gray-400">
+                              <button onClick={() => togglePhoneReveal(item.id)} className="text-gray-400 cursor-pointer">
                                 {revealedPhones[item.id] ? <EyeOff size={13} /> : <Eye size={13} />}
                               </button>
                             </div>

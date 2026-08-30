@@ -86,17 +86,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // স্টাফ অ্যাক্টিভ থাকলে প্রতি ১০-১৫ মিনিটে একবার আপডেট হবে
 useEffect(() => {
   const updateActivity = async () => {
-    const currentUsername = localStorage.getItem('username'); // বা আপনার auth সেশন থেকে নেওয়া username
-    if (currentUsername) {
-      await supabase
-        .from('staff_list')
-        .update({ last_active_at: new Date().toISOString() })
-        .eq('username', currentUsername);
+    const session = localStorage.getItem("currentUser");
+    if (session) {
+      const user = JSON.parse(session);
+      if (user.username) {
+        await supabase
+          .from('staff_list')
+          .update({ last_active_at: new Date().toISOString() })
+          .eq('username', user.username);
+      }
     }
   };
 
   updateActivity();
-  const interval = setInterval(updateActivity, 15 * 60 * 1000); // প্রতি ১৫ মিনিটে আপডেট
+  const interval = setInterval(updateActivity, 10 * 60 * 1000); // প্রতি ১০ মিনিটে আপডেট
   return () => clearInterval(interval);
 }, []);
 

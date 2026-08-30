@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/apply/page.tsx
 "use client";
 
 import { useState, useTransition, memo } from "react";
@@ -8,7 +7,6 @@ import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
 import Navbar from "@/components/Navbar";
 
-// 🚀 UltraMsg লিড সার্ভিস ক্রেডেনশিয়াল
 const ULTRAMSG_INSTANCE_ID = 'instance165608';
 const ULTRAMSG_TOKEN = 'u5vg1nipbiuzwz34';
 
@@ -53,7 +51,6 @@ export default function RegularApplyPage() {
       }
 
       try {
-        // ডুপ্লিকেট চেক (গত ১২ ঘণ্টায় আবেদন হয়েছে কি না)
         const { data: existingLead } = await supabase
             .from('leads')
             .select('created_at')
@@ -72,18 +69,15 @@ export default function RegularApplyPage() {
             }
         }
 
-        // বাংলাদেশ সময় রাত ১২:০০ AM এর টাইমস্ট্যাম্প
         const dhakaDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
         const utcStartIso = new Date(`${dhakaDateStr}T00:00:00+06:00`).toISOString();
 
-        // আজকের লিডসমূহ ফেচ
         const { data: todayLeads } = await supabase
             .from('leads')
             .select('id, assigned_to, status, created_at')
             .gte('created_at', utcStartIso)
             .order('created_at', { ascending: true });
 
-        // স্টাফদের তথ্য ফেচ
         const { data: allStaffs } = await supabase
             .from('staff_list')
             .select('id, name, username, phone, on_ad, admin, last_active_at')
@@ -105,7 +99,6 @@ export default function RegularApplyPage() {
 
         const nowTime = Date.now();
 
-        // স্টাফদের যোগ্যতা যাচাই
         const evaluatedStaffs = regularStaffs.map((staff) => {
             const uLower = (staff.username || '').toLowerCase();
             const nLower = (staff.name || '').toLowerCase();
@@ -131,9 +124,7 @@ export default function RegularApplyPage() {
                 const sortedUncalled = uncalledLeads.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
                 if (sortedUncalled.length > 0) {
                     const minsSinceRecent = (nowTime - new Date(sortedUncalled[0].created_at).getTime()) / (1000 * 60);
-                    if (minsSinceRecent < 60) {
-                        isBlocked = true;
-                    }
+                    if (minsSinceRecent < 60) isBlocked = true;
                 }
             }
 
@@ -149,7 +140,6 @@ export default function RegularApplyPage() {
         if (eligibleStaffs.length === 0) eligibleStaffs = evaluatedStaffs.filter(s => !s.isBlocked);
         if (eligibleStaffs.length === 0) eligibleStaffs = evaluatedStaffs;
 
-        // প্রাইম পুল থেকে নির্বাচন
         const minUncalled = Math.min(...eligibleStaffs.map(s => s.uncalledCount));
         const primePool = eligibleStaffs.filter(s => s.uncalledCount === minUncalled);
 
@@ -171,7 +161,6 @@ export default function RegularApplyPage() {
         const assignedName = assignedStaff.name || "Executive";
         const staffWorkspace = (assignedStaff.admin && assignedStaff.admin !== "ALL") ? assignedStaff.admin : "AL ISLAH INT";
 
-        // ডাটাবেসে লিড ইনসার্ট
         const { data: newLead, error: leadError } = await supabase.from('leads').insert({
             name: name,
             mobile: cleanMobile,
@@ -194,7 +183,6 @@ export default function RegularApplyPage() {
         setIsSuccess(true); 
         setLoading(false);
 
-        // আজকের লিড নম্বর
         const { count: dailyLeadCount } = await supabase
             .from('leads')
             .select('id', { count: 'exact' })
@@ -207,11 +195,11 @@ export default function RegularApplyPage() {
         if (waRedirectPhone.startsWith("0")) waRedirectPhone = "88" + waRedirectPhone;
         if (!waRedirectPhone.startsWith("880")) waRedirectPhone = "880" + waRedirectPhone;
 
-        // ⚡ ১. কাস্টমারকে পাঠানো মেসেজে স্টাফের নাম + ফোন নম্বর যুক্ত
+        // ১. কাস্টমারকে পাঠানো মেসেজে স্টাফের নাম + ফোন নম্বর
         let clientWaPhone = cleanMobile;
         if (clientWaPhone.startsWith("0")) clientWaPhone = "88" + clientWaPhone;
 
-        const clientAutoMsg = `আসসালামু আলাইকুম *${name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*-এ আবেদনের জন্য আপনাকে ধন্যবাদ।\n\nআপনার ভিসা আবেদনের দায়িত্বপ্রাপ্ত কর্মকর্তা:\n👤 *ভিসা কনসালট্যান্ট:* ${assignedName}\n📞 *মোবাইল / WhatsApp:* ${assignedPhone}\n\n📌*সরাসরি কনসালট্যান্টের সাথে কথা বলুন:* https://wa.me/${waRedirectPhone})`;
+        const clientAutoMsg = `আসসালামু আলাইকুম *${name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*-এ আবেদনের জন্য আপনাকে ধন্যবাদ।\n\nআপনার ভিসা আবেদনের দায়িত্বপ্রাপ্ত কর্মকর্তা:\n👤 *ভিসা কনসালট্যান্ট:* ${assignedName}\n📞 *মোবাইল / WhatsApp:* ${assignedPhone}\n\n📌 *আপনার কি পাসপোর্ট রেডি আছে?*\n১. হ্যাঁ, রেডি আছে\n২. না, এখনও করিনি\n\n(দয়া করে ১ অথবা ২ লিখে রিপ্লাই দিন অথবা সরাসরি কনসালট্যান্টের সাথে কথা বলুন: https://wa.me/${waRedirectPhone})`;
 
         const waClientParams = new URLSearchParams();
         waClientParams.append('token', ULTRAMSG_TOKEN);
@@ -224,7 +212,7 @@ export default function RegularApplyPage() {
           body: waClientParams.toString()
         }).catch(err => console.error("Client Auto-Bot WA Error:", err));
 
-        // 📲 ২. স্টাফের কাছে লিড অ্যালার্ট পাঠানো
+        // ২. স্টাফের কাছে নতুন লিড অ্যালার্ট পাঠানো
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
@@ -252,7 +240,6 @@ export default function RegularApplyPage() {
             }).catch(err => console.error("Staff WA Alert Error:", err));
         }
 
-        // কাস্টমারকে সরাসরি স্টাফের WhatsApp-এ রিডাইরেক্ট
         const customerChatMsg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার তথ্য:\n👤 নাম: ${name}\n📱 মোবাইল: ${cleanMobile}\n🌍 গন্তব্য দেশ: ${targetCountry}\nআমি ভিসা সংক্রান্ত বিস্তারিত জানতে চাচ্ছি।`;
         const waUrl = `https://wa.me/${waRedirectPhone}?text=${encodeURIComponent(customerChatMsg)}`;
         
