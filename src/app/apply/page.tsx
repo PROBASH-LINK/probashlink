@@ -199,7 +199,7 @@ export default function RegularApplyPage() {
         let clientWaPhone = cleanMobile;
         if (clientWaPhone.startsWith("0")) clientWaPhone = "88" + clientWaPhone;
 
-        const clientAutoMsg = `আসসালামু আলাইকুম *${name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*-এ আবেদনের জন্য আপনাকে ধন্যবাদ।\n\nআপনার ভিসা আবেদনের দায়িত্বপ্রাপ্ত কর্মকর্তা:\n👤 *ভিসা কনসালট্যান্ট:* ${assignedName}\n📞 *মোবাইল / WhatsApp:* ${assignedPhone}\n\n📌 *আপনার কি পাসপোর্ট রেডি আছে?*\n১. হ্যাঁ, রেডি আছে\n২. না, এখনও করিনি\n\n(দয়া করে ১ অথবা ২ লিখে রিপ্লাই দিন অথবা সরাসরি কনসালট্যান্টের সাথে কথা বলুন: https://wa.me/${waRedirectPhone})`;
+        const clientAutoMsg = `আসসালামু আলাইকুম *${name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*-এ আবেদনের জন্য আপনাকে ধন্যবাদ।\n\nআপনার ভিসা আবেদনের দায়িত্বপ্রাপ্ত কর্মকর্তা:\n👤 *ভিসা কনসালট্যান্ট:* ${assignedName}\n📞 *মোবাইল / WhatsApp:* ${assignedPhone}\n\n📌 *সরাসরি কনসালট্যান্টের সাথে কথা বলুন*: https://wa.me/${waRedirectPhone})`;
 
         const waClientParams = new URLSearchParams();
         waClientParams.append('token', ULTRAMSG_TOKEN);
