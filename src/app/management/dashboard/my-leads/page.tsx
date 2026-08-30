@@ -9,7 +9,7 @@ import { useCountry } from "@/context/CountryContext";
 import { 
   Loader2, X, PhoneCall, Timer, Save, PhoneForwarded, Filter, 
   MessageSquare, Eye, EyeOff, History, Sparkles, Calendar, MapPin, 
-  FileText, Flame, AlertTriangle, Clock, Target, Zap 
+  FileText, Flame, AlertTriangle, Clock, Target, Zap, RefreshCw 
 } from "lucide-react"; 
 
 // 🎯 ১. কুইক-নোট প্রিসেট ট্যাগ
@@ -68,6 +68,7 @@ export default function MyLeadsPage() {
   const [followupDate, setFollowupDate] = useState("");
   const [visitDate, setVisitDate] = useState(""); // 🎯 ৫. অফিস ভিজিট ডেট
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
+  const [isReassigningSLA, setIsReassigningSLA] = useState(false);
 
   const isSuperOrAdmin = 
     currentUser?.role === "Admin" || 
@@ -182,20 +183,16 @@ export default function MyLeadsPage() {
         setTotalCount(0);
     }
 
-    // =========================================================================
-    // 🎯 ৮. বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM পর্যন্ত প্রগ্রেস হিসাব
-    // =========================================================================
+    // বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM পর্যন্ত প্রগ্রেস হিসাব
     const dhakaToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
     const startOfDayIso = new Date(`${dhakaToday}T00:00:00+06:00`).toISOString();
 
-    // ক) আজকের দিনে (রাত ১২টার পর) মোট অ্যাসাইন হওয়া লিড
     let targetQuery = supabase.from('leads').select('id, status, created_at').gte('created_at', startOfDayIso);
     if (!isAdminUser && sessionUser.username) {
       targetQuery = targetQuery.ilike('assigned_to', sessionUser.username);
     }
     const { data: todayAllLeads } = await targetQuery;
 
-    // খ) আজকের দিনে (রাত ১২টার পর) স্টাফের করা সমস্ত কল লগ
     let callLogQuery = supabase.from('lead_call_logs').select('lead_id, created_at').gte('created_at', startOfDayIso);
     if (!isAdminUser && sessionUser.username) {
       callLogQuery = callLogQuery.ilike('staff_username', sessionUser.username);
@@ -204,7 +201,6 @@ export default function MyLeadsPage() {
 
     if (todayAllLeads) {
       const assignedToday = todayAllLeads.length;
-
       const processedLeadIds = new Set<number>();
 
       todayLogs?.forEach(log => {
@@ -231,30 +227,36 @@ export default function MyLeadsPage() {
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
 
-  // ⚡ ২০ মিনিট পার হওয়া লিড চিহ্নিত হওয়ামাত্র স্বয়ংক্রিয় ব্যাকগ্রাউন্ড রি-অ্যাসাইন
+  // ⚡ ২০ মিনিট পার হওয়া লিড স্বয়ংক্রিয় ব্যাকগ্রাউন্ড রি-অ্যাসাইন ফাংশন
+  const triggerAutoReassignSLA = useCallback(async () => {
+    try {
+      setIsReassigningSLA(true);
+      const res = await fetch(`/api/cron/reassign-sla?t=${Date.now()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data && data.reassignedCount > 0) {
+        toast.success(`⚡ ${data.reassignedCount}টি SLA এক্সপায়ার্ড লিড নতুন স্টাফের কাছে রি-অ্যাসাইন হয়েছে!`, { icon: "🔄", duration: 4000 });
+        fetchLeads();
+      }
+    } catch (e) {
+      console.error("Auto SLA trigger error:", e);
+    } finally {
+      setIsReassigningSLA(false);
+    }
+  }, [fetchLeads]);
+
+  // প্রতি ১৫ সেকেন্ডে ব্যাকগ্রাউন্ডে স্বয়ংক্রিয় রি-অ্যাসাইন চেক
   useEffect(() => {
-    const checkAndReassignSLA = async () => {
-      const hasExpiredLeads = leads.some(
+    const interval = setInterval(() => {
+      const hasExpired = leads.some(
         l => l.status === "New" && (Date.now() - new Date(l.created_at).getTime()) >= 20 * 60 * 1000
       );
-
-      if (hasExpiredLeads) {
-        try {
-          const res = await fetch('/api/cron/reassign-sla', { cache: 'no-store' });
-          const data = await res.json();
-          if (data.reassignedCount > 0) {
-            toast.success(`⚠️ ${data.reassignedCount}টি লিড অন্য স্টাফকে রি-অ্যাসাইন করা হয়েছে!`, { icon: "🔄" });
-            fetchLeads(); // রিয়েল-টাইম রিফ্রেশ
-          }
-        } catch (e) {
-          console.error("Auto SLA trigger error:", e);
-        }
+      if (hasExpired) {
+        triggerAutoReassignSLA();
       }
-    };
+    }, 15000);
 
-    const slaInterval = setInterval(checkAndReassignSLA, 10000); // প্রতি ১০ সেকেন্ডে যাচাই
-    return () => clearInterval(slaInterval);
-  }, [leads, fetchLeads]);
+    return () => clearInterval(interval);
+  }, [leads, triggerAutoReassignSLA]);
 
   // রিয়েল-টাইম ডাটাবেজ লিসেনার
   useEffect(() => {
@@ -272,7 +274,7 @@ export default function MyLeadsPage() {
       )
       .subscribe();
 
-    const autoInterval = setInterval(() => { fetchLeads(); }, 20000);
+    const autoInterval = setInterval(() => { fetchLeads(); }, 25000);
 
     return () => {
       supabase.removeChannel(channel);
@@ -367,7 +369,7 @@ export default function MyLeadsPage() {
     return "+88" + digitsOnly;
   };
 
-  // 🎯 ৪. লাইভ SLA কাউন্টডাউন রেন্ডারার (২০ মিনিটের কাউন্টডাউন)
+  // 🎯 ৪. লাইভ SLA কাউন্টডাউন রেন্ডারার
   const renderSLACountdown = (createdAt: string, status: string) => {
     if (status !== "New") return null;
 
@@ -376,9 +378,15 @@ export default function MyLeadsPage() {
 
     if (remainingMins === 0) {
       return (
-        <span className="text-[9px] font-black bg-red-600 text-white px-2 py-0.5 rounded-md uppercase animate-pulse flex items-center gap-1 w-fit">
-          <AlertTriangle size={10} /> SLA Expired (Reassigning)
-        </span>
+        <button
+          onClick={(e) => { e.stopPropagation(); triggerAutoReassignSLA(); }}
+          disabled={isReassigningSLA}
+          className="text-[9px] font-black bg-red-600 hover:bg-red-700 text-white px-2 py-0.5 rounded-md uppercase animate-pulse flex items-center gap-1 w-fit cursor-pointer shadow-sm"
+          title="Click to trigger instant reassignment"
+        >
+          {isReassigningSLA ? <Loader2 size={10} className="animate-spin" /> : <AlertTriangle size={10} />}
+          SLA Expired (Reassign Now)
+        </button>
       );
     }
 
@@ -461,7 +469,7 @@ export default function MyLeadsPage() {
     setCallNote(prev => prev ? `${prev}, ${tag}` : tag);
   };
 
-  // কল ফিডব্যাক সেভ
+  // কল ফিডব্যাক সেভ (সুরক্ষিত আপডেট)
   const handleSaveFeedback = async (e: React.FormEvent) => {
       e.preventDefault();
       setIsSavingFeedback(true);
@@ -480,9 +488,11 @@ export default function MyLeadsPage() {
           let leadUpdate: any = {
             status: callStatus === "Will Visit Office" ? "Will Visit Office" : callStatus === "Interested" ? "Interested" : callStatus === "Not Interested" ? "Not Interested" : "Contacted",
             next_followup_date: followupDate || null,
-            visit_date: callStatus === "Will Visit Office" && visitDate ? visitDate : (activeCallLead.visit_date || null),
-            updated_at: new Date().toISOString()
           };
+
+          if (callStatus === "Will Visit Office" && visitDate) {
+            leadUpdate.visit_date = visitDate;
+          }
 
           await supabase.from('leads').update(leadUpdate).eq('id', activeCallLead.id);
 
@@ -503,11 +513,43 @@ export default function MyLeadsPage() {
       }
   };
 
+  // 🔧 ফিক্সড: নির্ভুল ও শক্তিশালী স্ট্যাটাস পরিবর্তন
   const handleStatusChange = async (id: number, newStatus: string) => {
+    // ১. তাৎক্ষণিক UI আপডেট
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
-    await supabase.from('leads').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', id);
-    toast.success("স্ট্যাটাস আপডেট হয়েছে!");
-    fetchLeads();
+    
+    try {
+      // শুধুমাত্র 'status' আপডেট
+      const { error } = await supabase
+        .from('leads')
+        .update({ status: newStatus })
+        .eq('id', id);
+
+      if (error) {
+        console.warn("Direct update error, trying API fallback:", error.message);
+        
+        // ব্যাকআপ: সার্ভার API দিয়ে নিশ্চিত আপডেট
+        const res = await fetch('/api/lead/update-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, status: newStatus })
+        });
+        const resData = await res.json();
+        
+        if (!resData.success) {
+          toast.error("স্ট্যাটাস আপডেট ব্যর্থ হয়েছে!");
+          fetchLeads();
+          return;
+        }
+      }
+      
+      toast.success(`স্ট্যাটাস '${newStatus}' আপডেট হয়েছে!`);
+      setTimeout(() => fetchLeads(), 300);
+    } catch (err) {
+      console.error("Status change error:", err);
+      toast.error("স্ট্যাটাস আপডেট ব্যর্থ হয়েছে!");
+      fetchLeads();
+    }
   };
 
   // মিসড লিড অ্যাসাইন (UltraMsg instance165608)
@@ -626,8 +668,8 @@ export default function MyLeadsPage() {
                     <Filter size={16} className="absolute left-3.5 top-2.5 text-gray-400 pointer-events-none" />
                 </div>
 
-                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition whitespace-nowrap cursor-pointer">
-                    🔄 Refresh
+                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
                 </button>
             </div>
         </div>
@@ -635,7 +677,7 @@ export default function MyLeadsPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4">
         
-        {/* 🎯 ৮. দৈনিক টার্গেট ও প্রগ্রেস বার (বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM সাইকেল) */}
+        {/* 🎯 ৮. দৈনিক টার্গেট ও প্রগ্রেস বার */}
         <div className="mb-6 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
@@ -675,7 +717,7 @@ export default function MyLeadsPage() {
                   <h3 className="font-black text-lg">{historyLead.name}</h3>
                   <p className="text-xs text-blue-400 font-mono">{historyLead.mobile}</p>
                 </div>
-                <button onClick={() => setIsHistoryOpen(false)} className="p-2 bg-white/10 hover:bg-white/20 rounded-full"><X size={18}/></button>
+                <button onClick={() => setIsHistoryOpen(false)} className="p-2 bg-white/10 hover:bg-white/20 rounded-full cursor-pointer"><X size={18}/></button>
               </div>
               <div className="p-6 max-h-[400px] overflow-y-auto space-y-4">
                 {loadingHistory ? (
@@ -716,7 +758,7 @@ export default function MyLeadsPage() {
                     <p className="text-xs text-emerald-100">{templateLead.name} ({templateLead.mobile})</p>
                   </div>
                 </div>
-                <button onClick={() => setIsTemplateModalOpen(false)} className="p-2 bg-white/20 hover:bg-white/30 rounded-full"><X size={18}/></button>
+                <button onClick={() => setIsTemplateModalOpen(false)} className="p-2 bg-white/20 hover:bg-white/30 rounded-full cursor-pointer"><X size={18}/></button>
               </div>
               <div className="p-6 space-y-3">
                 <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Select a Quick Message Template:</p>
@@ -764,7 +806,7 @@ export default function MyLeadsPage() {
                             <h3 className="font-black text-xl flex items-center gap-2">{activeCallLead.name}</h3>
                             <p className="font-mono text-sm font-bold mt-1 text-blue-100">{activeCallLead.mobile}</p>
                         </div>
-                        <button onClick={() => setIsCallModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full transition"><X size={20}/></button>
+                        <button onClick={() => setIsCallModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full cursor-pointer"><X size={20}/></button>
                     </div>
 
                     <form onSubmit={handleSaveFeedback} className="p-6">
@@ -807,7 +849,7 @@ export default function MyLeadsPage() {
                                 </select>
                             </div>
 
-                            {/* 🎯 ৫. কল মডালে অফিস ভিজিট ডেট সিলেক্টর */}
+                            {/* 🎯 ৫. অফিস ভিজিট ডেট সিলেক্টর */}
                             {callStatus === "Will Visit Office" && (
                               <div className="bg-amber-50 p-3.5 rounded-2xl border-2 border-amber-200 animate-in fade-in">
                                 <label className="text-[10px] font-black text-amber-800 uppercase tracking-widest mb-1 block flex items-center gap-1">
@@ -843,7 +885,6 @@ export default function MyLeadsPage() {
                                     className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
                                 />
 
-                                {/* 🎯 ১. স্মার্ট কুইক-নোট ট্যাগ চিপস */}
                                 <div className="flex flex-wrap gap-1.5 mt-2.5">
                                   {QUICK_NOTES.map((tag, i) => (
                                     <button
@@ -904,7 +945,6 @@ export default function MyLeadsPage() {
             </div>
         ) : (
           <>
-            {/* Desktop View */}
             <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
@@ -927,7 +967,6 @@ export default function MyLeadsPage() {
                                         <div className="flex items-center gap-2">
                                             <span className="font-extrabold text-gray-800 uppercase flex items-center gap-1.5">
                                               {item.name}
-                                              {/* 🎯 ৬. কল হিস্ট্রি টাইমলাইন বাটন */}
                                               <button onClick={() => openHistoryModal(item)} className="text-gray-400 hover:text-blue-600 transition cursor-pointer" title="View Call Timeline">
                                                 <History size={14} />
                                               </button>
@@ -935,7 +974,6 @@ export default function MyLeadsPage() {
                                             {getSourceBadge(item.source)}
                                         </div>
 
-                                        {/* 🎯 ৭. মাস্কড ফোন নম্বর ও আইকন টগল */}
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className="text-xs text-blue-600 font-mono font-bold">
                                               {maskPhone(item.mobile, item.id)}
@@ -945,7 +983,6 @@ export default function MyLeadsPage() {
                                             </button>
                                         </div>
 
-                                        {/* 🎯 ৪. লাইভ SLA কাউন্টডাউন টাইমার */}
                                         {renderSLACountdown(item.created_at, item.status)}
 
                                         <span className="text-xs text-gray-400 font-semibold">
@@ -989,6 +1026,8 @@ export default function MyLeadsPage() {
                                         <span className="bg-gray-100 px-2 py-1 rounded">{item.assigned_to}</span>
                                     </td>
                                 )}
+                                
+                                {/* 🔧 ১০০% ফিক্সড স্ট্যাটাস ড্রপডাউন */}
                                 <td className="px-6 py-4 text-center">
                                     <select 
                                         value={item.status || "New"} 
@@ -1003,13 +1042,13 @@ export default function MyLeadsPage() {
                                         <option value="Not Interested">NO</option>
                                     </select>
                                 </td>
+
                                 <td className="px-6 py-4 text-center">
                                     <div className="flex justify-center gap-2">
                                         <button onClick={() => openCallModal(item)} className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer">
                                             <PhoneCall size={12}/> Call
                                         </button>
                                         
-                                        {/* 🎯 ২. WhatsApp স্মার্ট টেমপ্লেট বাটন */}
                                         <button onClick={() => openTemplateModal(item)} className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-[#25D366] border border-emerald-200 rounded-xl hover:bg-emerald-100 transition shadow-sm cursor-pointer" title="Send WhatsApp Template">
                                           <MessageSquare size={14} />
                                         </button>
@@ -1065,7 +1104,6 @@ export default function MyLeadsPage() {
                               </button>
                             </div>
 
-                            {/* 🎯 ৪. মোবাইল SLA কাউন্টডাউন */}
                             <div className="mt-2">
                               {renderSLACountdown(item.created_at, item.status)}
                             </div>
