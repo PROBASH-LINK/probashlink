@@ -3,37 +3,54 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET(request: Request) {
     try {
         // ==========================================
-        // 🕐 1. Time Frame Setup (Last 7 Days)
+        // 🕐 ১. সময়সীমা নির্ধারণ (বাংলাদেশ সময় অনুযায়ী গত ৭ দিন)
         // ==========================================
-        const sevenDaysAgoDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-        const sevenDaysAgoStr = sevenDaysAgoDate.toISOString().split('T')[0];
+        const now = new Date();
+        const endDateStr = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka' }).format(now);
+        
+        const sevenDaysAgoDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const startDateStr = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka' }).format(sevenDaysAgoDate);
+        
         const sevenDaysAgoISO = sevenDaysAgoDate.toISOString();
+        const sevenDaysAgoDateOnly = sevenDaysAgoISO.split('T')[0];
 
         // ==========================================
-        // 👥 2. Fetch All Active Staffs
+        // 👥 ২. সকল সক্রিয় স্টাফদের তালিকা আনা
         // ==========================================
-        const { data: mainStaffs } = await supabase.from('staff_list').select('name, phone').eq('on_ad', true);
-        const { data: remoteStaffs } = await supabase.from('remote_staff_list').select('full_name, whatsapp_number').ilike('status', '%approved%').eq('on_ad', true);
+        const { data: mainStaffs } = await supabase
+            .from('staff_list')
+            .select('name, username, phone')
+            .eq('on_ad', true);
+
+        const { data: remoteStaffs } = await supabase
+            .from('remote_staff_list')
+            .select('full_name, whatsapp_number')
+            .ilike('status', '%approved%')
+            .eq('on_ad', true);
 
         // ==========================================
-        // 📊 3. Fetch Data for Metrics
+        // 📊 ৩. গত ৭ দিনের কাজের ডেটা ফেচ করা
         // ==========================================
         // গত ৭ দিনে এন্ট্রি করা পাসপোর্ট ও মেডিকেল
-        const { data: newPassports } = await supabase.from('passport_list')
+        const { data: newPassports } = await supabase
+            .from('passport_list')
             .select('staff, takamol_status, is_free_medical')
-            .gte('date', sevenDaysAgoStr);
+            .gte('date', sevenDaysAgoDateOnly);
 
-        // গত ৭ দিনে ইস্যু হওয়া ভিসা বা ডেলিভারি হওয়া ফ্লাইট
-        const { data: flights } = await supabase.from('passport_list')
+        // গত ৭ দিনে ইস্যু হওয়া ভিসা বা ফ্লাইট
+        const { data: flights } = await supabase
+            .from('passport_list')
             .select('staff')
             .gte('visa_issued_date', sevenDaysAgoISO);
 
         // গত ৭ দিনে জেনারেট হওয়া কমিশন
-        const { data: recentCosts } = await supabase.from('passport_costs')
+        const { data: recentCosts } = await supabase
+            .from('passport_costs')
             .select('passport_id, staff_commission')
             .gte('updated_at', sevenDaysAgoISO);
 
@@ -41,122 +58,122 @@ export async function GET(request: Request) {
         const costPassportIds = recentCosts?.map(c => c.passport_id) || [];
         let passportStaffMap: Record<number, string> = {};
         if (costPassportIds.length > 0) {
-            const { data: cpData } = await supabase.from('passport_list').select('id, staff').in('id', costPassportIds);
+            const { data: cpData } = await supabase
+                .from('passport_list')
+                .select('id, staff')
+                .in('id', costPassportIds);
             cpData?.forEach(p => { passportStaffMap[p.id] = p.staff; });
         }
 
         // ==========================================
-        // ⚙️ 4. Calculate Staff Metrics
+        // ⚙️ ৪. স্টাফ ভিত্তিক এবং এজেন্সির সামগ্রিক হিসাব
         // ==========================================
-        const staffMetrics: Record<string, { passports: number, flights: number, medicals: number, commission: number, phone: string }> = {};
+        const staffMetrics: Record<string, { passports: number, flights: number, medicals: number, commission: number }> = {};
 
-        const initStaff = (name: string, phone: string) => {
-            if (!staffMetrics[name]) {
-                let cleanPhone = phone?.replace(/\D/g, "") || "";
-                if (cleanPhone.length === 11 && cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
-                staffMetrics[name] = { passports: 0, flights: 0, medicals: 0, commission: 0, phone: cleanPhone };
+        const initStaff = (name: string) => {
+            if (name && !staffMetrics[name]) {
+                staffMetrics[name] = { passports: 0, flights: 0, medicals: 0, commission: 0 };
             }
         };
 
-        mainStaffs?.forEach(s => initStaff(s.name, s.phone));
-        remoteStaffs?.forEach(s => initStaff(s.full_name, s.whatsapp_number));
+        mainStaffs?.forEach(s => initStaff(s.name || s.username));
+        remoteStaffs?.forEach(s => initStaff(s.full_name));
 
-        // Aggregate New Passports & Medicals
+        let totalAgencyPassports = 0;
+        let totalAgencyMedicals = 0;
+        let totalAgencyFlights = 0;
+        let totalAgencyCommission = 0;
+
+        // পাসপোর্ট ও মেডিকেল হিসাব
         newPassports?.forEach(p => {
-            if (staffMetrics[p.staff]) {
+            if (p.staff) {
+                initStaff(p.staff);
                 staffMetrics[p.staff].passports += 1;
-                staffMetrics[p.staff].medicals += 1; // Assuming a medical/takamol process for every entry
+                staffMetrics[p.staff].medicals += 1;
+                totalAgencyPassports += 1;
+                totalAgencyMedicals += 1;
             }
         });
 
-        // Aggregate Flights
+        // ফ্লাইট হিসাব
         flights?.forEach(p => {
-            if (staffMetrics[p.staff]) {
+            if (p.staff) {
+                initStaff(p.staff);
                 staffMetrics[p.staff].flights += 1;
+                totalAgencyFlights += 1;
             }
         });
 
-        // Aggregate Commission
+        // কমিশন হিসাব
         recentCosts?.forEach(c => {
             const staffName = passportStaffMap[c.passport_id];
-            if (staffName && staffMetrics[staffName]) {
-                staffMetrics[staffName].commission += (c.staff_commission || 0);
+            const comm = c.staff_commission || 0;
+            if (staffName) {
+                initStaff(staffName);
+                staffMetrics[staffName].commission += comm;
             }
+            totalAgencyCommission += comm;
         });
 
         // ==========================================
-        // 🏆 5. Generate Top 3 Leaderboard
+        // 🏆 ৫. টপ পারফর্মার ও ফুল লিস্ট সাজানো
         // ==========================================
-        // স্টাফদের পাসপোর্ট এন্ট্রির ভিত্তিতে বড় থেকে ছোট সাজানো হচ্ছে
         const sortedStaffs = Object.keys(staffMetrics)
             .map(name => ({ name, ...staffMetrics[name] }))
-            .filter(staff => staff.passports > 0) // যাদের অন্তত ১টা এন্ট্রি আছে তাদেরকেই লিস্টে রাখবো
-            .sort((a, b) => b.passports - a.passports); // Descending order
+            .sort((a, b) => {
+                if (b.passports !== a.passports) return b.passports - a.passports;
+                if (b.flights !== a.flights) return b.flights - a.flights;
+                return b.commission - a.commission;
+            });
 
-        let leaderboardMsg = "";
-        if (sortedStaffs.length > 0) {
-            leaderboardMsg += `\n\n🏆 *এই সপ্তাহের সেরা পারফর্মার (Top 3):*\n`;
-            if (sortedStaffs[0]) leaderboardMsg += `🥇 ১ম স্থান: ${sortedStaffs[0].name} - ${sortedStaffs[0].passports} টি পাসপোর্ট\n`;
-            if (sortedStaffs[1]) leaderboardMsg += `🥈 ২য় স্থান: ${sortedStaffs[1].name} - ${sortedStaffs[1].passports} টি পাসপোর্ট\n`;
-            if (sortedStaffs[2]) leaderboardMsg += `🥉 ৩য় স্থান: ${sortedStaffs[2].name} - ${sortedStaffs[2].passports} টি পাসপোর্ট\n`;
+        // টপ ৩ লিডারবোর্ড টেক্সট তৈরি
+        const topPerformers = sortedStaffs.filter(s => s.passports > 0 || s.flights > 0);
+        let top3Section = "";
+        if (topPerformers.length > 0) {
+            top3Section += `🏆 *এই সপ্তাহের সেরা পারফর্মার (Top 3):*\n`;
+            if (topPerformers[0]) top3Section += `🥇 ১ম স্থান: *${topPerformers[0].name}* ➔ 🛂 ${topPerformers[0].passports} টি | ✈️ ${topPerformers[0].flights} টি\n`;
+            if (topPerformers[1]) top3Section += `🥈 ২য় স্থান: *${topPerformers[1].name}* ➔ 🛂 ${topPerformers[1].passports} টি | ✈️ ${topPerformers[1].flights} টি\n`;
+            if (topPerformers[2]) top3Section += `🥉 ৩য় স্থান: *${topPerformers[2].name}* ➔ 🛂 ${topPerformers[2].passports} টি | ✈️ ${topPerformers[2].flights} টি\n`;
+        } else {
+            top3Section += `🏆 *এই সপ্তাহের সেরা পারফর্মার:* কোনো এন্ট্রি পাওয়া যায়নি।\n`;
         }
 
-        // ==========================================
-        // 📲 6. Build and Send WhatsApp Messages (Drip Feed)
-        // ==========================================
-        const messagesToSend: any[] = [];
-
-        Object.keys(staffMetrics).forEach(staffName => {
-            const metrics = staffMetrics[staffName];
-            if (metrics.phone) {
-                
-                // 🎯 ডাইনামিক মোটিভেশনাল মেসেজ
-                let motivationMsg = "";
-                if (metrics.passports === 0) {
-                    motivationMsg = `"এই সপ্তাহে আপনার কোনো পাসপোর্ট এন্ট্রি হয়নি! দয়া করে কাজে আরও মনোযোগ দিন। আগামী সপ্তাহে যেন একটি ভালো টার্গেট অ্যাচিভ করতে পারেন, সেই লক্ষ্যে এখন থেকেই কাজ শুরু করুন। আমরা আপনার পাশে আছি!"`;
-                } else {
-                    motivationMsg = `"অসাধারণ কাজ করেছেন! তবে সাফল্য এখানেই থেমে থাকলে চলবে না। আপনি আরও মনোযোগ দিয়ে কাজ করুন। আগামী সপ্তাহে যেন এই সপ্তাহের চেয়েও বেশি পাসপোর্ট এন্ট্রি করতে পারেন, সেই টার্গেট নিয়ে বেশি বেশি কাজ করুন। বেস্ট অফ লাক!"`;
-                }
-
-                const msg = `🌟 *সাপ্তাহিক পারফরম্যান্স রিপোর্ট* 🌟\n\n👤 *স্টাফ:* ${staffName}\n📅 *সময়কাল:* গত ৭ দিন\n\n📊 *আপনার এই সপ্তাহের কাজের হিসাব:*\n🛂 *নতুন পাসপোর্ট এন্ট্রি:* ${metrics.passports} টি\n🏥 *মোট মেডিকেল:* ${metrics.medicals} টি\n✈️ *মোট ফ্লাইট/ভিসা ইস্যু:* ${metrics.flights} টি\n💰 *মোট কমিশন ইনকাম:* ${metrics.commission.toLocaleString()} ৳${leaderboardMsg}\n\n💡 *ম্যানেজমেন্ট মেসেজ:*\n${motivationMsg}\n\n🏢 *AL ISLAH INT. RL-1628*`;
-                
-                messagesToSend.push({ phone: metrics.phone, message: msg });
-            }
+        // সকল স্টাফদের সংক্ষিপ্ত পারফরম্যান্স তালিকা
+        let staffListSection = "📋 *সকল স্টাফদের সাপ্তাহিক রিপোর্ট:*\n";
+        sortedStaffs.forEach((staff, index) => {
+            const badge = index === 0 && staff.passports > 0 ? "🥇" : index === 1 && staff.passports > 0 ? "🥈" : index === 2 && staff.passports > 0 ? "🥉" : "▫️";
+            staffListSection += `${badge} *${staff.name}*: 🛂 ${staff.passports} | 🏥 ${staff.medicals} | ✈️ ${staff.flights} | 💰 ${staff.commission.toLocaleString()} ৳\n`;
         });
 
-        // 🚀 স্ক্রিনশটের ছবিতে দেওয়া UltraMsg API Credentials
+        // ==========================================
+        // 💬 ৬. সম্পূর্ণ গ্রুপ মেসেজ তৈরি
+        // ==========================================
+        const groupWeeklyMessage = `📊 *সাপ্তাহিক পারফরম্যান্স ও লিডারবোর্ড রিপোর্ট* 📊\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*\n📅 *সময়কাল:* ${startDateStr} হতে ${endDateStr} (গত ৭ দিন)\n\n━━━━━━━━━━━━━━━━━━━━\n📈 *এজেন্সির সামগ্রিক কাজের হিসাব:*\n🛂 *মোট নতুন পাসপোর্ট:* ${totalAgencyPassports} টি\n🏥 *মোট মেডিকেল:* ${totalAgencyMedicals} টি\n✈️ *মোট ভিসা/ফ্লাইট:* ${totalAgencyFlights} টি\n💰 *মোট অর্জিত কমিশন:* ${totalAgencyCommission.toLocaleString()} ৳\n━━━━━━━━━━━━━━━━━━━━\n\n${top3Section}\n━━━━━━━━━━━━━━━━━━━━\n${staffListSection}\n━━━━━━━━━━━━━━━━━━━━\n💡 *ম্যানেজমেন্ট বার্তা:*\n"সকল স্টাফদের আন্তরিক ধন্যবাদ ও অভিনন্দন! যারা এই সপ্তাহে ভালো পারফর্ম করেছেন তাদের শুভকামনা, আর বাকিরা আগামী সপ্তাহে আরও ভালো টার্গেট নিয়ে কাজ শুরু করুন। আমরা আপনাদের পাশে আছি!"\n\n🏢 *AL ISLAH INT. (RL-1628)*`;
+
+        // ==========================================
+        // 🚀 ৭. শুধু WhatsApp গ্রুপে মেসেজ পাঠানো
+        // ==========================================
         const instanceId = 'instance165313';
-        const token = 'j4wmrhbthtv5m0w5'; 
-        
-        if (instanceId && token && messagesToSend.length > 0) {
-            // 🎯 WhatsApp ব্লক ঠেকাতে প্রতি মেসেজে ৪০০ মিলি-সেকেন্ড গ্যাপ
-            for (const msgData of messagesToSend) {
-                const formattedPhone = msgData.phone.startsWith('+') ? msgData.phone : `+${msgData.phone}`;
-                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-                
-                const params = new URLSearchParams();
-                params.append('token', token);
-                params.append('to', formattedPhone);
-                params.append('body', msgData.message);
+        const token = 'j4wmrhbthtv5m0w5';
+        const targetGroup = '120363071218491589@g.us'; // আপনার নির্দিষ্ট গ্রুপ আইডি
 
-                try {
-                    await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: params.toString()
-                    });
-                } catch (err) {
-                    console.error("Cron WA Error:", err);
-                }
+        const waParams = new URLSearchParams();
+        waParams.append('token', token);
+        waParams.append('to', targetGroup);
+        waParams.append('body', groupWeeklyMessage);
 
-                // 400ms delay per message
-                await new Promise(resolve => setTimeout(resolve, 400));
-            }
-        }
+        const waRes = await fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: waParams.toString()
+        });
+
+        const waData = await waRes.json();
 
         return NextResponse.json({ 
             success: true, 
-            message: `Weekly reports with Leaderboard dispatched successfully to ${messagesToSend.length} staffs.` 
+            message: "Weekly summary report sent to WhatsApp group successfully!", 
+            ultramsg_response: waData 
         });
 
     } catch (error: any) {

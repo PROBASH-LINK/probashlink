@@ -6,7 +6,22 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast"; 
 import { useCountry } from "@/context/CountryContext"; 
-import { Loader2, X, PhoneCall, Timer, Save, PhoneForwarded, Filter } from "lucide-react"; 
+import { 
+  Loader2, X, PhoneCall, Timer, Save, PhoneForwarded, Filter, 
+  MessageSquare, Eye, EyeOff, History, Sparkles, Calendar, MapPin, 
+  FileText, Flame, AlertTriangle, Clock, Target, Zap 
+} from "lucide-react"; 
+
+// 🎯 ১. কুইক-নোট প্রিসেট ট্যাগ
+const QUICK_NOTES = [
+  "🛂 পাসপোর্ট বানাচ্ছে",
+  "💰 টাকা জোগাড় করছে",
+  "🚗 ড্রাইভিং ভিসা আগ্রহী",
+  "👨‍👩‍👧 পরিবারের সাথে আলোচনা",
+  "🏥 মেডিকেল করতে যাবে",
+  "📍 অফিস ভিজিট করবে",
+  "📞 পরে কল দিতে বলেছে"
+];
 
 export default function MyLeadsPage() {
   const router = useRouter();
@@ -16,17 +31,32 @@ export default function MyLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   
-  // Filters
+  // ফিল্টার ও পেজিনেশন
   const [searchTerm, setSearchTerm] = useState(""); 
   const [filterStatus, setFilterStatus] = useState("All"); 
-  
   const [page, setPage] = useState(0); 
   const [totalCount, setTotalCount] = useState(0);
 
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  // Smart Call Tracker States
+  // 🎯 ৮. দৈনিক টার্গেট ও প্রগ্রেস বার স্টেট (রাত ১২টা - রাত ১২টা সাইকেল)
+  const [dailyStats, setDailyStats] = useState({ assignedToday: 0, calledToday: 0, target: 25 });
+
+  // 🎯 ৭. ফোন মাস্কিং স্টেট (Click to Reveal)
+  const [revealedPhones, setRevealedPhones] = useState<Record<number, boolean>>({});
+
+  // 🎯 ৬. কল হিস্ট্রি টাইমলাইন মডাল স্টেটস
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [historyLead, setHistoryLead] = useState<any>(null);
+  const [historyLogs, setHistoryLogs] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // 🎯 ২. WhatsApp কুইক টেমপ্লেট মডাল স্টেটস
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [templateLead, setTemplateLead] = useState<any>(null);
+
+  // স্মার্ট কল ট্র্যাকার স্টেটস
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
   const [activeCallLead, setActiveCallLead] = useState<any>(null);
   const [callTimer, setCallTimer] = useState(0);
@@ -36,6 +66,7 @@ export default function MyLeadsPage() {
   const [callStatus, setCallStatus] = useState("Talked Successfully");
   const [callNote, setCallNote] = useState("");
   const [followupDate, setFollowupDate] = useState("");
+  const [visitDate, setVisitDate] = useState(""); // 🎯 ৫. অফিস ভিজিট ডেট
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
   const isSuperOrAdmin = 
@@ -78,7 +109,7 @@ export default function MyLeadsPage() {
     }
   }, [router]);
 
-  // 🚀 ১০০% নিরাপদ ও সম্পূর্ণ লিড ফেচিং লজিক
+  // লিড ও প্রগ্রেস ফেচিং লজিক
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -99,22 +130,18 @@ export default function MyLeadsPage() {
       .from('leads')
       .select('*', { count: 'estimated' });
 
-    // 🚀 দেশ বা ওয়ার্কস্পেস অনুযায়ী নির্ভুল ফিল্টারিং
     if (selectedCountry && selectedCountry !== "All") {
       query = query.or(`country.eq."${selectedCountry}",target_country.eq."${selectedCountry}",admin.eq."${selectedCountry}",admin.eq."AL ISLAH INT"`);
     }
 
-    // সাধারণ স্টাফের ক্ষেত্রে ছোট/বড় হাতের অক্ষরের অমিল এড়াতে ilike ব্যবহার
     if (!isAdminUser && sessionUser.username) {
       query = query.ilike('assigned_to', sessionUser.username);
     }
 
-    // স্ট্যাটাস ফিল্টার
     if (filterStatus !== "All") {
       query = query.eq('status', filterStatus);
     }
 
-    // সার্চ ফিল্টার
     if (searchTerm.trim()) {
       query = query.or(`name.ilike.%${searchTerm.trim()}%,mobile.ilike.%${searchTerm.trim()}%,city.ilike.%${searchTerm.trim()}%`);
     }
@@ -154,6 +181,51 @@ export default function MyLeadsPage() {
         setLeads([]);
         setTotalCount(0);
     }
+
+    // =========================================================================
+    // 🎯 ৮. বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM পর্যন্ত প্রগ্রেস হিসাব
+    // =========================================================================
+    const dhakaToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+    const startOfDayIso = new Date(`${dhakaToday}T00:00:00+06:00`).toISOString();
+
+    // ক) আজকের দিনে (রাত ১২টার পর) মোট অ্যাসাইন হওয়া লিড
+    let targetQuery = supabase.from('leads').select('id, status, created_at').gte('created_at', startOfDayIso);
+    if (!isAdminUser && sessionUser.username) {
+      targetQuery = targetQuery.ilike('assigned_to', sessionUser.username);
+    }
+    const { data: todayAllLeads } = await targetQuery;
+
+    // খ) আজকের দিনে (রাত ১২টার পর) স্টাফের করা সমস্ত কল লগ
+    let callLogQuery = supabase.from('lead_call_logs').select('lead_id, created_at').gte('created_at', startOfDayIso);
+    if (!isAdminUser && sessionUser.username) {
+      callLogQuery = callLogQuery.ilike('staff_username', sessionUser.username);
+    }
+    const { data: todayLogs } = await callLogQuery;
+
+    if (todayAllLeads) {
+      const assignedToday = todayAllLeads.length;
+
+      // আজকের দিনে প্রসেস হওয়া ইউনিক লিডের সেট
+      const processedLeadIds = new Set<number>();
+
+      // ১. আজ কল করা হয়েছে এমন লিড
+      todayLogs?.forEach(log => {
+        if (log.lead_id) processedLeadIds.add(log.lead_id);
+      });
+
+      // ২. আজকের লিড যার স্ট্যাটাস New নয় (কল বা আপডেট সম্পন্ন)
+      todayAllLeads.forEach(l => {
+        if (l.status !== 'New') processedLeadIds.add(l.id);
+      });
+
+      const calledToday = processedLeadIds.size;
+      setDailyStats({ 
+        assignedToday, 
+        calledToday, 
+        target: Math.max(assignedToday, 25) 
+      });
+    }
+
     setLoading(false);
   }, [page, searchTerm, selectedCountry, filterStatus]);
 
@@ -162,9 +234,7 @@ export default function MyLeadsPage() {
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
 
-  // =========================================================================
-  // ⚡ REALTIME LIVE UPDATES ENGINE (নতুন লিড আসার সাথে সাথে অটোমেটিক লাইভ লোড হবে)
-  // =========================================================================
+  // রিয়েল-টাইম ডাটাবেজ লিসেনার
   useEffect(() => {
     const channel = supabase
       .channel('realtime-leads-channel')
@@ -180,10 +250,7 @@ export default function MyLeadsPage() {
       )
       .subscribe();
 
-    // ফলব্যাক হিসেবে প্রতি ২০ সেকেন্ড পর পর অটো ডাটা রিফ্রেশ করবে
-    const autoInterval = setInterval(() => {
-      fetchLeads();
-    }, 20000);
+    const autoInterval = setInterval(() => { fetchLeads(); }, 20000);
 
     return () => {
       supabase.removeChannel(channel);
@@ -191,7 +258,7 @@ export default function MyLeadsPage() {
     };
   }, [fetchLeads]);
 
-  // Magic Link Detector
+  // ম্যাজিক লিংক ডিটেক্টর
   useEffect(() => {
       if (leads.length > 0 && typeof window !== "undefined") {
           const params = new URLSearchParams(window.location.search);
@@ -205,7 +272,7 @@ export default function MyLeadsPage() {
       }
   }, [leads]);
 
-  // Smart Call Timer & Auto End Engine
+  // স্মার্ট কল টাইমার
   useEffect(() => {
       let interval: NodeJS.Timeout;
 
@@ -219,7 +286,7 @@ export default function MyLeadsPage() {
           if (document.visibilityState === 'visible' && isTimerRunning) {
               setIsTimerRunning(false);
               setCallStartTime(null);
-              toast.success("কল অটোমেটিক এন্ড হয়েছে!", { icon: "⏱️" });
+              toast.success("কল সম্পন্ন হয়েছে!", { icon: "⏱️" });
           }
       };
 
@@ -260,9 +327,15 @@ export default function MyLeadsPage() {
       return "text-red-500 bg-red-50 px-1 rounded font-bold";
   };
 
-  const maskPhone = (phone: string) => {
+  // 🎯 ৭. ফোন মাস্কিং ও রিভিল লজিক
+  const maskPhone = (phone: string, leadId: number) => {
+      if (revealedPhones[leadId]) return phone;
       if (!phone || phone.length < 11) return phone;
       return phone.slice(0, 4) + "***" + phone.slice(-4);
+  };
+
+  const togglePhoneReveal = (leadId: number) => {
+      setRevealedPhones(prev => ({ ...prev, [leadId]: !prev[leadId] }));
   };
 
   const cleanPhone = (phone: any) => {
@@ -272,7 +345,72 @@ export default function MyLeadsPage() {
     return "+88" + digitsOnly;
   };
 
-  // Smart Call Modal Controls
+  // 🎯 ৪. লাইভ SLA কাউন্টডাউন রেন্ডারার (২০ মিনিটের কাউন্টডাউন)
+  const renderSLACountdown = (createdAt: string, status: string) => {
+    if (status !== "New") return null;
+
+    const elapsedMins = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60);
+    const remainingMins = Math.max(0, Math.round(20 - elapsedMins));
+
+    if (remainingMins === 0) {
+      return (
+        <span className="text-[9px] font-black bg-red-600 text-white px-2 py-0.5 rounded-md uppercase animate-pulse flex items-center gap-1 w-fit">
+          <AlertTriangle size={10} /> SLA Expired (Reassigning)
+        </span>
+      );
+    }
+
+    return (
+      <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase flex items-center gap-1 w-fit ${
+        remainingMins <= 5 
+          ? 'bg-red-500 text-white animate-pulse' 
+          : 'bg-amber-100 text-amber-900 border border-amber-300'
+      }`}>
+        <Clock size={10} /> ⏳ {remainingMins}m বাকি (কল করুন!)
+      </span>
+    );
+  };
+
+  // 🎯 ৬. কল হিস্ট্রি টাইমলাইন ওপেন
+  const openHistoryModal = async (lead: any) => {
+    setHistoryLead(lead);
+    setIsHistoryOpen(true);
+    setLoadingHistory(true);
+    const { data } = await supabase
+      .from('lead_call_logs')
+      .select('*')
+      .eq('lead_id', lead.id)
+      .order('created_at', { ascending: false });
+    setHistoryLogs(data || []);
+    setLoadingHistory(false);
+  };
+
+  // 🎯 ২. WhatsApp কুইক টেমপ্লেট ওপেন ও সেন্ড
+  const openTemplateModal = (lead: any) => {
+    setTemplateLead(lead);
+    setIsTemplateModalOpen(true);
+  };
+
+  const sendWhatsAppTemplate = (templateType: string) => {
+    if (!templateLead) return;
+    const phone = cleanPhone(templateLead.mobile).replace(/\D/g, "");
+    const staffName = currentUser?.name || currentUser?.username || "Executive";
+    let msg = "";
+
+    if (templateType === "requirements") {
+      msg = `আসসালামু আলাইকুম *${templateLead.name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)* থেকে আপনার ভিসা প্রসেসিং এর জন্য প্রয়োজনীয় ডকুমেন্টস:\n\n১. মূল পাসপোর্ট (কমপক্ষে ২ বছর মেয়াদ)\n২. ৪ কপি পাসপোর্ট সাইজ ল্যাব প্রিন্ট ছবি (সাদা ব্যাকগ্রাউন্ড)\n৩. জাতীয় পরিচয়পত্র / জন্মনিবন্ধন কপি\n৪. মেডিকেল ফিটনেস রিপোর্ট\n\nকাগজপত্র রেডি করে আমাদের অফিসে যোগাযোগ করুন।\n\nশুভেচ্ছান্তে,\n*${staffName}*\n📞 ${currentUser?.phone || '01964716016'}`;
+    } else if (templateType === "location") {
+      msg = `আসসালামু আলাইকুম *${templateLead.name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*\n\n📍 *আমাদের অফিসের ঠিকানা:*\nআল ইসলাহ ইন্টারন্যাশনাল, স্যুট-৪/এ, পুরানা পল্টন, ঢাকা-১০০০।\n🗺️ *গুগল ম্যাপস লোকেশন:* https://maps.google.com\n\nঅফিসে আসার পূর্বে কল দিয়ে আসবেন:\n👤 *${staffName}* (📞 ${currentUser?.phone || '01964716016'})`;
+    } else {
+      msg = `আসসালামু আলাইকুম *${templateLead.name}*!\n\n🏢 *AL ISLAH INT.*-এর অধীনে *${templateLead.target_country || 'সৌদি আরব/মালয়েশিয়া'}* ভিসার নতুন সুযোগ চলছে। আকর্ষণীয় বেতন ও দ্রুত প্রসেসিং সুবিধা রয়েছে।\n\nবিস্তারিত জানতে আমাকে WhatsApp-এ মেসেজ দিন বা কল করুন।\n\n👤 *${staffName}* | 📞 ${currentUser?.phone || '01964716016'}`;
+    }
+
+    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    window.open(waUrl, '_blank');
+    setIsTemplateModalOpen(false);
+  };
+
+  // স্মার্ট কল মডাল ওপেন
   const openCallModal = (lead: any) => {
       setActiveCallLead(lead);
       setCallTimer(0);
@@ -280,7 +418,8 @@ export default function MyLeadsPage() {
       setCallStartTime(null);
       setCallStatus("Talked Successfully");
       setCallNote("");
-      setFollowupDate("");
+      setFollowupDate(lead.next_followup_date || "");
+      setVisitDate(lead.visit_date || "");
       setIsCallModalOpen(true);
   };
 
@@ -295,6 +434,12 @@ export default function MyLeadsPage() {
       setCallStartTime(null);
   };
 
+  // 🎯 ১. কুইক নোট অ্যাড করা
+  const addQuickNote = (tag: string) => {
+    setCallNote(prev => prev ? `${prev}, ${tag}` : tag);
+  };
+
+  // কল ফিডব্যাক সেভ
   const handleSaveFeedback = async (e: React.FormEvent) => {
       e.preventDefault();
       setIsSavingFeedback(true);
@@ -309,16 +454,17 @@ export default function MyLeadsPage() {
               country: selectedCountry || "Saudi Arabia"
           });
 
-          let leadUpdate: any = {};
-          if (followupDate) leadUpdate.next_followup_date = followupDate;
-          
-          if (callStatus === "Interested" || callStatus === "Will Visit Office") leadUpdate.status = "Interested";
-          else if (callStatus === "Not Interested") leadUpdate.status = "Not Interested";
-          else leadUpdate.status = "Contacted";
+          // 🎯 ৫. অফিস ভিজিট ডেট সহ লিড আপডেট
+          let leadUpdate: any = {
+            status: callStatus === "Will Visit Office" ? "Will Visit Office" : callStatus === "Interested" ? "Interested" : callStatus === "Not Interested" ? "Not Interested" : "Contacted",
+            next_followup_date: followupDate || null,
+            visit_date: callStatus === "Will Visit Office" && visitDate ? visitDate : (activeCallLead.visit_date || null),
+            updated_at: new Date().toISOString()
+          };
 
           await supabase.from('leads').update(leadUpdate).eq('id', activeCallLead.id);
 
-          toast.success("Feedback Saved Successfully!");
+          toast.success("ফিডব্যাক সফলভাবে সংরক্ষণ হয়েছে!");
           setIsCallModalOpen(false);
           fetchLeads(); 
 
@@ -329,7 +475,7 @@ export default function MyLeadsPage() {
               window.history.replaceState({}, document.title, url.toString());
           }
       } catch (err) {
-          toast.error("Failed to save feedback.");
+          toast.error("ফিডব্যাক সংরক্ষণ ব্যর্থ হয়েছে।");
       } finally {
           setIsSavingFeedback(false);
       }
@@ -337,11 +483,12 @@ export default function MyLeadsPage() {
 
   const handleStatusChange = async (id: number, newStatus: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
-    await supabase.from('leads').update({ status: newStatus }).eq('id', id);
+    await supabase.from('leads').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', id);
     toast.success("স্ট্যাটাস আপডেট হয়েছে!");
+    fetchLeads();
   };
 
-  // 🚀 Missed Lead Assignment Logic
+  // মিসড লিড অ্যাসাইন
   const assignMissedLead = async (lead: any, staffUsername: string) => {
     if(!staffUsername) return;
     
@@ -370,25 +517,22 @@ export default function MyLeadsPage() {
                 let phone = staffData.phone.replace(/\D/g, '');
                 if (phone.length === 11 && phone.startsWith('01')) phone = '88' + phone;
 
-                const maskedClientPhone = maskPhone(lead.phone_number);
-                
                 const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${staffUsername}&key=alislah_auth_1628`;
-
-                const message = `🎯 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত যোগাযোগ করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল নম্বর: ${maskedClientPhone}\n🌍 দেশ: ${lead.target_country || lead.city || "N/A"}\n\n🔗 *কল করতে এবং আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
+                const message = `🎯 *New Lead Assigned!*\n\nনতুন লিড এসেছে, দ্রুত কল করুন।\n\n👤 ক্লায়েন্টের নাম: ${lead.full_name}\n📱 মোবাইল: ${lead.phone_number}\n\n🔗 *কল করতে ক্লিক করুন:*\n${magicLink}`;
 
                 const params = new URLSearchParams();
-                params.append('token', 'u5vg1nipbiuzwz34'); 
+                params.append('token', 'j4wmrhbthtv5m0w5'); 
                 params.append('to', "+" + phone);
                 params.append('body', message);
 
-                await fetch(`https://api.ultramsg.com/instance165608/messages/chat`, { 
+                await fetch(`https://api.ultramsg.com/instance165313/messages/chat`, { 
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: params.toString()
                 });
             }
         } catch (err) {
-            console.error("WhatsApp notification error:", err);
+            console.error("WhatsApp error:", err);
         }
     }
   };
@@ -399,6 +543,7 @@ export default function MyLeadsPage() {
       case "New": return "bg-yellow-50 text-yellow-700 border-yellow-200"; 
       case "Contacted": return "bg-blue-50 text-blue-700 border-blue-200";
       case "Interested": return "bg-green-50 text-green-700 border-green-200";
+      case "Will Visit Office": return "bg-amber-50 text-amber-700 border-amber-200";
       case "Not Interested": return "bg-red-50 text-red-700 border-red-200";
       default: return "bg-gray-50 text-gray-700 border-gray-200"; 
     }
@@ -406,13 +551,18 @@ export default function MyLeadsPage() {
 
   const getSourceBadge = (source: string) => {
       switch(source) {
-          case 'apply_verified': return <span className="bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Web Verified</span>;
-          case 'paid_leads': return <span className="bg-orange-100 text-orange-700 border border-orange-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Paid Ad</span>;
-          case 'web': return <span className="bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Organic Web</span>;
-          case 'manual_assigned': return <span className="bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Manual Assign</span>;
-          default: return <span className="bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">{source || 'Unknown'}</span>;
+          case 'apply_verified': return <span className="bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Web Verified</span>;
+          case 'paid_leads': return <span className="bg-orange-100 text-orange-700 border border-orange-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Paid Ad</span>;
+          case 'web': return <span className="bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Organic Web</span>;
+          case 'manual_assigned': return <span className="bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Manual</span>;
+          default: return <span className="bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">{source || 'Unknown'}</span>;
       }
   };
+
+  // প্রগ্রেস পার্সেন্টেজ ক্যালকুলেশন (আজকের মোট লিড এবং প্রসেস লিডের অনুপাত)
+  const progressPercent = dailyStats.assignedToday > 0 
+    ? Math.min(100, Math.round((dailyStats.calledToday / dailyStats.assignedToday) * 100)) 
+    : 0;
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans relative">
@@ -422,14 +572,14 @@ export default function MyLeadsPage() {
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
-                <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Lead Management</p>
-                <h1 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
+                <p className="text-gray-400 text-[10px] uppercase font-black tracking-widest mb-0.5">Live CRM Calling Hub</p>
+                <h1 className="text-xl font-black text-gray-800 flex items-center gap-2">
                     My Leads <span className="text-blue-600">({selectedCountry})</span>
-                    <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full text-xs">{totalCount}</span>
+                    <span className="bg-blue-100 text-blue-600 px-2.5 py-0.5 rounded-full text-xs font-bold">{totalCount}</span>
                 </h1>
             </div>
             
-            {/* 🟢 Search & Filter Bar */}
+            {/* Search & Filter Bar */}
             <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
                 <input 
                     type="text" 
@@ -438,7 +588,6 @@ export default function MyLeadsPage() {
                     className="w-full sm:w-56 border bg-gray-50 px-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all" 
                 />
                 
-                {/* 🟢 Status Dropdown Filter */}
                 <div className="relative w-full sm:w-auto">
                     <select 
                         value={filterStatus} 
@@ -449,107 +598,255 @@ export default function MyLeadsPage() {
                         <option value="New">🆕 New (Not Called)</option>
                         <option value="Contacted">📞 Contacted</option>
                         <option value="Interested">🔥 Interested (Hot)</option>
+                        <option value="Will Visit Office">🏢 Will Visit Office</option>
                         <option value="Not Interested">🚫 Not Interested</option>
                         <option value="Verified">✅ Verified</option>
                     </select>
                     <Filter size={16} className="absolute left-3.5 top-2.5 text-gray-400 pointer-events-none" />
                 </div>
 
-                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition whitespace-nowrap cursor-pointer">
+                <button onClick={fetchLeads} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition whitespace-nowrap cursor-pointer">
                     🔄 Refresh
                 </button>
             </div>
         </div>
       </div>
 
-      {/* 🚀 SMART CALL MODAL */}
-      {isCallModalOpen && activeCallLead && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in">
-              <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
-                  <div className="bg-blue-600 p-6 flex justify-between items-center text-white relative overflow-hidden">
-                      <div className="absolute -right-4 -top-4 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
-                      <div className="relative z-10">
-                          <p className="text-[10px] text-blue-200 font-black uppercase tracking-widest mb-1">Call Feedback</p>
-                          <h3 className="font-black text-xl flex items-center gap-2">
-                              {activeCallLead.name}
-                          </h3>
-                          <p className="font-mono text-sm font-bold mt-1 text-blue-100">{activeCallLead.mobile}</p>
-                      </div>
-                      <button onClick={() => setIsCallModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full transition"><X size={20}/></button>
-                  </div>
-
-                  <form onSubmit={handleSaveFeedback} className="p-6">
-                      <div className="flex justify-center mb-6">
-                          <div className={`flex flex-col items-center justify-center w-32 h-32 rounded-full border-4 transition-all duration-300 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
-                              <Timer size={24} className="mb-1" />
-                              <span className="text-3xl font-black font-mono tracking-wider">{formatTime(callTimer)}</span>
-                              <span className="text-[9px] font-bold uppercase tracking-widest mt-1">Duration</span>
-                          </div>
-                      </div>
-
-                      <div className="flex gap-3 mb-6">
-                          {!isTimerRunning ? (
-                              <button type="button" onClick={handleStartCall} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
-                                  <PhoneCall size={18}/> Start Call
-                              </button>
-                          ) : (
-                              <button type="button" onClick={handleStopCall} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
-                                  <PhoneForwarded size={18}/> End Call
-                              </button>
-                          )}
-                      </div>
-
-                      <div className="space-y-4">
-                          <div>
-                              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Call Response</label>
-                              <select 
-                                  value={callStatus} 
-                                  onChange={(e) => setCallStatus(e.target.value)} 
-                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition cursor-pointer"
-                              >
-                                  <option value="Talked Successfully">✅ Talked Successfully</option>
-                                  <option value="Interested">🔥 Interested (Hot)</option>
-                                  <option value="Will Visit Office">🏢 Will Visit Office</option>
-                                  <option value="No Answer">📵 No Answer / Didn't Pick</option>
-                                  <option value="Switched Off">📴 Switched Off / Busy</option>
-                                  <option value="Call Later">⏳ Call Later</option>
-                                  <option value="Not Interested">🚫 Not Interested</option>
-                                  <option value="Wrong Number">❓ Wrong Number</option>
-                              </select>
-                          </div>
-
-                          <div>
-                              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Follow-up Date (Optional)</label>
-                              <input 
-                                  type="date" 
-                                  value={followupDate} 
-                                  onChange={(e) => setFollowupDate(e.target.value)} 
-                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
-                              />
-                          </div>
-
-                          <div>
-                              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Short Note</label>
-                              <input 
-                                  type="text" 
-                                  value={callNote} 
-                                  onChange={(e) => setCallNote(e.target.value)} 
-                                  placeholder="What did they say?"
-                                  className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
-                              />
-                          </div>
-                      </div>
-
-                      <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-6 bg-slate-900 hover:bg-black disabled:bg-gray-300 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
-                          {isSavingFeedback ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>} Save Feedback
-                      </button>
-                  </form>
-              </div>
-          </div>
-      )}
-
       <div className="max-w-7xl mx-auto w-full px-4">
-        {/* Admin Section: Missed Leads */}
+        
+        {/* 🎯 ৮. দৈনিক টার্গেট ও প্রগ্রেস বার (বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM সাইকেল) */}
+        <div className="mb-6 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
+          <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-2.5 py-1 rounded-md mb-2 inline-flex items-center gap-1.5 w-fit">
+                <Target size={14} /> Today's Processing Target (12:00 AM - 12:00 AM)
+              </span>
+              <h2 className="text-xl font-black">
+                {dailyStats.calledToday} / {dailyStats.assignedToday} Leads Processed ({progressPercent}%)
+              </h2>
+              <p className="text-xs text-blue-100 mt-1">
+                {dailyStats.assignedToday - dailyStats.calledToday > 0 
+                  ? `⚡ আপনার আজকের আরও ${dailyStats.assignedToday - dailyStats.calledToday}টি লিডে কল/আপডেট দেওয়া বাকি আছে। দ্রুত শেষ করুন!` 
+                  : dailyStats.assignedToday === 0
+                  ? "☕ আজ (রাত ১২টার পর) এখনো নতুন কোনো লিড আসেনি।"
+                  : "🔥 অভিনন্দন! আপনার আজকের (২৪ ঘণ্টার) সমস্ত লিড প্রসেস সম্পন্ন হয়েছে।"}
+              </p>
+            </div>
+            <div className="w-full md:w-64 bg-black/20 p-2.5 rounded-xl">
+              <div className="flex justify-between text-xs font-bold mb-1">
+                <span>Daily Process Progress</span>
+                <span>{progressPercent}%</span>
+              </div>
+              <div className="w-full bg-white/30 h-3 rounded-full overflow-hidden">
+                <div className="bg-white h-full transition-all duration-500 rounded-full" style={{ width: `${progressPercent}%` }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 🎯 ৬. কল হিস্ট্রি টাইমলাইন মডাল */}
+        {isHistoryOpen && historyLead && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
+              <div className="bg-slate-900 p-5 text-white flex justify-between items-center">
+                <div>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Call Logs Timeline</p>
+                  <h3 className="font-black text-lg">{historyLead.name}</h3>
+                  <p className="text-xs text-blue-400 font-mono">{historyLead.mobile}</p>
+                </div>
+                <button onClick={() => setIsHistoryOpen(false)} className="p-2 bg-white/10 hover:bg-white/20 rounded-full"><X size={18}/></button>
+              </div>
+              <div className="p-6 max-h-[400px] overflow-y-auto space-y-4">
+                {loadingHistory ? (
+                  <div className="py-10 text-center"><Loader2 className="animate-spin text-blue-600 mx-auto" /></div>
+                ) : historyLogs.length === 0 ? (
+                  <p className="text-center text-gray-400 font-bold py-10">কোনো পূর্ববর্তী কল হিস্ট্রি পাওয়া যায়নি।</p>
+                ) : (
+                  historyLogs.map((log, i) => (
+                    <div key={i} className="border-l-2 border-blue-500 pl-4 relative pb-2">
+                      <div className="w-3 h-3 bg-blue-600 rounded-full absolute -left-[7px] top-1"></div>
+                      <div className="flex justify-between items-start">
+                        <span className="font-black text-xs text-slate-800">{log.call_status}</span>
+                        <span className="text-[10px] text-gray-400 font-mono">{new Date(log.created_at).toLocaleString('en-GB')}</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">⏱️ Duration: {log.duration_seconds || 0}s • 👤 By: {log.staff_username}</p>
+                      {log.note && (
+                        <p className="text-xs bg-slate-50 p-2.5 rounded-xl mt-1.5 text-slate-700 font-medium border border-slate-100">
+                          📝 {log.note}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 🎯 ২. ১-ক্লিক হোয়াটসঅ্যাপ স্মার্ট টেমপ্লেট মডাল */}
+        {isTemplateModalOpen && templateLead && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
+              <div className="bg-[#25D366] p-5 text-white flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <MessageSquare size={20} />
+                  <div>
+                    <h3 className="font-black text-lg">Send WhatsApp Template</h3>
+                    <p className="text-xs text-emerald-100">{templateLead.name} ({templateLead.mobile})</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsTemplateModalOpen(false)} className="p-2 bg-white/20 hover:bg-white/30 rounded-full"><X size={18}/></button>
+              </div>
+              <div className="p-6 space-y-3">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Select a Quick Message Template:</p>
+                <button 
+                  onClick={() => sendWhatsAppTemplate("requirements")}
+                  className="w-full text-left p-4 rounded-2xl border-2 border-emerald-100 hover:border-[#25D366] hover:bg-emerald-50/40 transition group cursor-pointer"
+                >
+                  <div className="font-black text-sm text-slate-800 flex items-center gap-2 group-hover:text-emerald-700">
+                    <FileText size={16} className="text-[#25D366]" /> ১. প্রয়োজনীয় কাগজপত্র তালিকা
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">পাসপোর্ট, ছবি, এনআইডি ও মেডিকেল রিকোয়ারমেন্টস মেসেজ।</p>
+                </button>
+
+                <button 
+                  onClick={() => sendWhatsAppTemplate("location")}
+                  className="w-full text-left p-4 rounded-2xl border-2 border-emerald-100 hover:border-[#25D366] hover:bg-emerald-50/40 transition group cursor-pointer"
+                >
+                  <div className="font-black text-sm text-slate-800 flex items-center gap-2 group-hover:text-emerald-700">
+                    <MapPin size={16} className="text-[#25D366]" /> ২. অফিস লোকেশন ও আরএল লাইসেন্স
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">পুরানা পল্টন অফিসের ঠিকানা, আরএল-১৬২৮ ও গুগল ম্যাপ লিংক।</p>
+                </button>
+
+                <button 
+                  onClick={() => sendWhatsAppTemplate("offer")}
+                  className="w-full text-left p-4 rounded-2xl border-2 border-emerald-100 hover:border-[#25D366] hover:bg-emerald-50/40 transition group cursor-pointer"
+                >
+                  <div className="font-black text-sm text-slate-800 flex items-center gap-2 group-hover:text-emerald-700">
+                    <Sparkles size={16} className="text-[#25D366]" /> ৩. ভিসা অফার ও প্যাকেজ ইনফো
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">সৌদি/মালয়েশিয়া কাজের ভিসা ও বেতনের আপডেট তথ্য।</p>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 🚀 স্মার্ট কল মডাল */}
+        {isCallModalOpen && activeCallLead && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in">
+                <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+                    <div className="bg-blue-600 p-6 flex justify-between items-center text-white relative overflow-hidden">
+                        <div className="relative z-10">
+                            <p className="text-[10px] text-blue-200 font-black uppercase tracking-widest mb-1">Call Feedback Hub</p>
+                            <h3 className="font-black text-xl flex items-center gap-2">{activeCallLead.name}</h3>
+                            <p className="font-mono text-sm font-bold mt-1 text-blue-100">{activeCallLead.mobile}</p>
+                        </div>
+                        <button onClick={() => setIsCallModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full transition"><X size={20}/></button>
+                    </div>
+
+                    <form onSubmit={handleSaveFeedback} className="p-6">
+                        <div className="flex justify-center mb-6">
+                            <div className={`flex flex-col items-center justify-center w-32 h-32 rounded-full border-4 transition-all duration-300 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
+                                <Timer size={24} className="mb-1" />
+                                <span className="text-3xl font-black font-mono tracking-wider">{formatTime(callTimer)}</span>
+                                <span className="text-[9px] font-bold uppercase tracking-widest mt-1">Duration</span>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 mb-6">
+                            {!isTimerRunning ? (
+                                <button type="button" onClick={handleStartCall} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                                    <PhoneCall size={18}/> Start Call
+                                </button>
+                            ) : (
+                                <button type="button" onClick={handleStopCall} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                                    <PhoneForwarded size={18}/> End Call
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Call Response</label>
+                                <select 
+                                    value={callStatus} 
+                                    onChange={(e) => setCallStatus(e.target.value)} 
+                                    className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition cursor-pointer"
+                                >
+                                    <option value="Talked Successfully">✅ Talked Successfully</option>
+                                    <option value="Interested">🔥 Interested (Hot)</option>
+                                    <option value="Will Visit Office">🏢 Will Visit Office</option>
+                                    <option value="No Answer">📵 No Answer / Didn't Pick</option>
+                                    <option value="Switched Off">📴 Switched Off / Busy</option>
+                                    <option value="Call Later">⏳ Call Later</option>
+                                    <option value="Not Interested">🚫 Not Interested</option>
+                                    <option value="Wrong Number">❓ Wrong Number</option>
+                                </select>
+                            </div>
+
+                            {/* 🎯 ৫. কল মডালে অফিস ভিজিট ডেট সিলেক্টর */}
+                            {callStatus === "Will Visit Office" && (
+                              <div className="bg-amber-50 p-3.5 rounded-2xl border-2 border-amber-200 animate-in fade-in">
+                                <label className="text-[10px] font-black text-amber-800 uppercase tracking-widest mb-1 block flex items-center gap-1">
+                                  <Calendar size={12} /> Office Visit Date (সন্ধ্যা ৬টায় অটো রিমাইন্ডার যাবে)
+                                </label>
+                                <input 
+                                  type="date" 
+                                  required
+                                  value={visitDate} 
+                                  onChange={(e) => setVisitDate(e.target.value)} 
+                                  className="w-full border-2 border-amber-300 p-2.5 rounded-xl font-bold text-xs outline-none bg-white text-slate-800"
+                                />
+                              </div>
+                            )}
+
+                            <div>
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Follow-up Date</label>
+                                <input 
+                                    type="date" 
+                                    value={followupDate} 
+                                    onChange={(e) => setFollowupDate(e.target.value)} 
+                                    className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Short Note</label>
+                                <input 
+                                    type="text" 
+                                    value={callNote} 
+                                    onChange={(e) => setCallNote(e.target.value)} 
+                                    placeholder="কথাবার্তার সারসংক্ষেপ লিখুন..."
+                                    className="w-full border-2 border-gray-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition" 
+                                />
+
+                                {/* 🎯 ১. স্মার্ট কুইক-নোট ট্যাগ চিপস */}
+                                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                                  {QUICK_NOTES.map((tag, i) => (
+                                    <button
+                                      key={i}
+                                      type="button"
+                                      onClick={() => addQuickNote(tag)}
+                                      className="text-[10px] bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md font-bold transition active:scale-95 cursor-pointer"
+                                    >
+                                      + {tag}
+                                    </button>
+                                  ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-6 bg-slate-900 hover:bg-black disabled:bg-gray-300 text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                            {isSavingFeedback ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>} Save Feedback
+                        </button>
+                    </form>
+                </div>
+            </div>
+        )}
+
+        {/* অ্যাডমিন সেকশন: মিসড লিড */}
         {isSuperOrAdmin && escalatedLeads.length > 0 && (
             <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
@@ -576,11 +873,11 @@ export default function MyLeadsPage() {
             </div>
         )}
 
-        {/* Main Leads List */}
+        {/* মেইন লিডস টেবিল */}
         {loading && leads.length === 0 ? (
-             <div className="text-center py-20 text-gray-400 font-bold animate-pulse">OPTIMIZING DATA...</div>
+             <div className="text-center py-20 text-gray-400 font-bold animate-pulse">OPTIMIZING CALL DATA...</div>
         ) : leads.length === 0 ? (
-            <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50">
+            <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-white rounded-3xl border">
                 <span className="text-5xl">📭</span>
                 <p className="text-gray-500 font-bold text-lg uppercase">কোনো লিড পাওয়া যায়নি!</p>
             </div>
@@ -596,7 +893,7 @@ export default function MyLeadsPage() {
                             <th className="px-6 py-4">Call Info & Notes</th>
                             {(currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Super Admin" || currentUser?.role === "Super HR") && <th className="px-6 py-4">Assigned</th>}
                             <th className="px-6 py-4 text-center">Status</th>
-                            <th className="px-6 py-4 text-center">Action</th>
+                            <th className="px-6 py-4 text-center">Quick Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -607,13 +904,29 @@ export default function MyLeadsPage() {
                                 <td className="px-6 py-4">
                                     <div className="flex flex-col items-start gap-1">
                                         <div className="flex items-center gap-2">
-                                            <span className="font-extrabold text-gray-800 uppercase">{item.name}</span>
+                                            <span className="font-extrabold text-gray-800 uppercase flex items-center gap-1.5">
+                                              {item.name}
+                                              {/* 🎯 ৬. কল হিস্ট্রি টাইমলাইন বাটন */}
+                                              <button onClick={() => openHistoryModal(item)} className="text-gray-400 hover:text-blue-600 transition" title="View Call Timeline">
+                                                <History size={14} />
+                                              </button>
+                                            </span>
                                             {getSourceBadge(item.source)}
                                         </div>
+
+                                        {/* 🎯 ৭. মাস্কড ফোন নম্বর ও আইকন টগল */}
                                         <div className="flex items-center gap-2 mt-0.5">
-                                            <span className="text-[11px] text-blue-600 font-bold">{item.mobile}</span>
+                                            <span className="text-xs text-blue-600 font-mono font-bold">
+                                              {maskPhone(item.mobile, item.id)}
+                                            </span>
+                                            <button onClick={() => togglePhoneReveal(item.id)} className="text-gray-400 hover:text-slate-700 transition" title="Reveal Phone">
+                                              {revealedPhones[item.id] ? <EyeOff size={13} /> : <Eye size={13} />}
+                                            </button>
                                         </div>
-                                        {/* 🚀 Country / City Display */}
+
+                                        {/* 🎯 ৪. লাইভ SLA কাউন্টডাউন টাইমার */}
+                                        {renderSLACountdown(item.created_at, item.status)}
+
                                         <span className="text-xs text-gray-400 font-semibold">
                                             📅 {new Date(item.created_at).toLocaleDateString()} • 🌍 {item.target_country || item.city || item.country || "Saudi Arabia"}
                                         </span>
@@ -626,12 +939,18 @@ export default function MyLeadsPage() {
                                             <span className="font-bold text-slate-700">Response: {item.latestLog.call_status}</span>
                                             <span className="text-slate-500 font-medium">⏱️ Duration: {formatDurationStr(item.latestLog.duration_seconds)}</span>
                                             <span className="text-slate-500 font-medium">
-                                                ⚡ Speed to Lead: <span className={getResponseColor(item.responseTimeMins)}>{formatResponseTime(item.responseTimeMins)}</span>
+                                                ⚡ Speed: <span className={getResponseColor(item.responseTimeMins)}>{formatResponseTime(item.responseTimeMins)}</span>
                                             </span>
                                             
                                             {item.next_followup_date && (
                                                 <span className="text-orange-600 font-bold">
                                                     📅 Follow-up: {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
+                                                </span>
+                                            )}
+
+                                            {item.visit_date && (
+                                                <span className="text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded w-fit">
+                                                    🏢 Visit: {new Date(item.visit_date).toLocaleDateString('en-GB')}
                                                 </span>
                                             )}
 
@@ -659,15 +978,20 @@ export default function MyLeadsPage() {
                                         <option value="Verified">VERIFIED</option>
                                         <option value="Contacted">CALL</option>
                                         <option value="Interested">HOT</option>
+                                        <option value="Will Visit Office">OFFICE</option>
                                         <option value="Not Interested">NO</option>
                                     </select>
                                 </td>
                                 <td className="px-6 py-4 text-center">
                                     <div className="flex justify-center gap-2">
-                                        <button onClick={() => openCallModal(item)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer">
-                                            <PhoneCall size={12}/> Call Tracker
+                                        <button onClick={() => openCallModal(item)} className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer">
+                                            <PhoneCall size={12}/> Call
                                         </button>
-                                        <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 border border-green-100 rounded-full hover:bg-green-100 transition shadow-sm" title="Message on WhatsApp">💬</a>
+                                        
+                                        {/* 🎯 ২. WhatsApp স্মার্ট টেমপ্লেট বাটন */}
+                                        <button onClick={() => openTemplateModal(item)} className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-[#25D366] border border-emerald-200 rounded-xl hover:bg-emerald-100 transition shadow-sm cursor-pointer" title="Send WhatsApp Template">
+                                          <MessageSquare size={14} />
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -697,6 +1021,7 @@ export default function MyLeadsPage() {
                                 <option value="Verified">VERIFIED</option>
                                 <option value="Contacted">CALL</option>
                                 <option value="Interested">HOT</option>
+                                <option value="Will Visit Office">OFFICE</option>
                                 <option value="Not Interested">NO</option>
                             </select>
                         </div>
@@ -707,8 +1032,23 @@ export default function MyLeadsPage() {
                             </div>
                             <h3 className="font-black text-gray-800 uppercase text-lg leading-tight tracking-tight flex items-center gap-2">
                                 {item.name}
+                                <button onClick={() => openHistoryModal(item)} className="text-gray-400">
+                                  <History size={14} />
+                                </button>
                             </h3>
-                            <p className="text-blue-600 font-mono font-bold text-sm mt-1">{item.mobile}</p>
+                            
+                            <div className="flex items-center gap-2 mt-1">
+                              <p className="text-blue-600 font-mono font-bold text-sm">{maskPhone(item.mobile, item.id)}</p>
+                              <button onClick={() => togglePhoneReveal(item.id)} className="text-gray-400">
+                                {revealedPhones[item.id] ? <EyeOff size={13} /> : <Eye size={13} />}
+                              </button>
+                            </div>
+
+                            {/* 🎯 ৪. মোবাইল SLA কাউন্টডাউন */}
+                            <div className="mt-2">
+                              {renderSLACountdown(item.created_at, item.status)}
+                            </div>
+
                             <p className="text-gray-400 text-[10px] font-medium mt-1">
                                 📅 {new Date(item.created_at).toLocaleDateString()}
                             </p>
@@ -719,7 +1059,6 @@ export default function MyLeadsPage() {
                              <span>👤 User: <span className="text-gray-600">{item.assigned_to}</span></span>
                         </div>
 
-                        {/* Mobile: Call Info Section */}
                         {item.latestLog ? (
                             <div className="mb-4 bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100/50">
                                 <p className="text-[10px] text-blue-400 font-black uppercase tracking-widest mb-2.5 flex items-center gap-1.5 border-b border-blue-100 pb-1">
@@ -752,17 +1091,15 @@ export default function MyLeadsPage() {
                                     </div>
                                 )}
                             </div>
-                        ) : (
-                            <div className="mb-4 bg-slate-50 p-3 rounded-2xl border border-slate-100 text-center">
-                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">No call details available</p>
-                            </div>
-                        )}
+                        ) : null}
                         
                         <div className="grid grid-cols-[2fr_1fr] gap-3">
                             <button onClick={() => openCallModal(item)} className="bg-blue-600 text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-blue-100 flex justify-center items-center gap-2 active:scale-95 transition cursor-pointer">
                                 <PhoneCall size={14}/> SMART CALL
                             </button>
-                            <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition">WA</a>
+                            <button onClick={() => openTemplateModal(item)} className="bg-[#25D366] text-white py-3 rounded-2xl text-center text-xs font-black shadow-lg shadow-green-100 flex justify-center items-center gap-2 active:scale-95 transition cursor-pointer">
+                                <MessageSquare size={14}/> WA
+                            </button>
                         </div>
                     </div>
                 ))}
