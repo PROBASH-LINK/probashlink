@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/apply/page.tsx
 "use client";
 
 import { useState, useTransition, memo } from "react";
@@ -7,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
 import Navbar from "@/components/Navbar";
 
+// 🚀 UltraMsg লিড সার্ভিস ক্রেডেনশিয়াল
 const ULTRAMSG_INSTANCE_ID = 'instance165608';
 const ULTRAMSG_TOKEN = 'u5vg1nipbiuzwz34';
 
@@ -124,7 +126,9 @@ export default function RegularApplyPage() {
                 const sortedUncalled = uncalledLeads.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
                 if (sortedUncalled.length > 0) {
                     const minsSinceRecent = (nowTime - new Date(sortedUncalled[0].created_at).getTime()) / (1000 * 60);
-                    if (minsSinceRecent < 60) isBlocked = true;
+                    if (minsSinceRecent < 60) {
+                        isBlocked = true;
+                    }
                 }
             }
 
@@ -195,24 +199,7 @@ export default function RegularApplyPage() {
         if (waRedirectPhone.startsWith("0")) waRedirectPhone = "88" + waRedirectPhone;
         if (!waRedirectPhone.startsWith("880")) waRedirectPhone = "880" + waRedirectPhone;
 
-        // ১. কাস্টমারকে পাঠানো মেসেজে স্টাফের নাম + ফোন নম্বর
-        let clientWaPhone = cleanMobile;
-        if (clientWaPhone.startsWith("0")) clientWaPhone = "88" + clientWaPhone;
-
-        const clientAutoMsg = `আসসালামু আলাইকুম *${name}*!\n\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*-এ আবেদনের জন্য আপনাকে ধন্যবাদ।\n\nআপনার ভিসা আবেদনের দায়িত্বপ্রাপ্ত কর্মকর্তা:\n👤 *ভিসা কনসালট্যান্ট:* ${assignedName}\n📞 *মোবাইল / WhatsApp:* ${assignedPhone}\n\n📌 *সরাসরি কনসালট্যান্টের সাথে কথা বলুন*: https://wa.me/${waRedirectPhone})`;
-
-        const waClientParams = new URLSearchParams();
-        waClientParams.append('token', ULTRAMSG_TOKEN);
-        waClientParams.append('to', `${clientWaPhone}@c.us`);
-        waClientParams.append('body', clientAutoMsg);
-
-        fetch(`https://api.ultramsg.com/${ULTRAMSG_INSTANCE_ID}/messages/chat`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: waClientParams.toString()
-        }).catch(err => console.error("Client Auto-Bot WA Error:", err));
-
-        // ২. স্টাফের কাছে নতুন লিড অ্যালার্ট পাঠানো
+        // 📲 স্টাফের কাছে নতুন লিড অ্যালার্ট পাঠানো
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
@@ -240,6 +227,7 @@ export default function RegularApplyPage() {
             }).catch(err => console.error("Staff WA Alert Error:", err));
         }
 
+        // কাস্টমারকে সরাসরি স্টাফের WhatsApp চ্যাটে রিডাইরেক্ট
         const customerChatMsg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার তথ্য:\n👤 নাম: ${name}\n📱 মোবাইল: ${cleanMobile}\n🌍 গন্তব্য দেশ: ${targetCountry}\nআমি ভিসা সংক্রান্ত বিস্তারিত জানতে চাচ্ছি।`;
         const waUrl = `https://wa.me/${waRedirectPhone}?text=${encodeURIComponent(customerChatMsg)}`;
         
