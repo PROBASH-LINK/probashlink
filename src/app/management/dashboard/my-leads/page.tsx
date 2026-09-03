@@ -653,15 +653,6 @@ export default function MyLeadsPage() {
         historyLogs={historyLogs}
         loadingHistory={loadingHistory}
       />
-
-      {/* EOD রিপোর্ট মডাল */}
-      <EODReportModal
-        isOpen={isEODModalOpen}
-        onClose={() => setIsEODModalOpen(false)}
-        currentUser={currentUser}
-        dailyStats={dailyStats}
-        leads={leads}
-      />
     </div>
   );
 }
