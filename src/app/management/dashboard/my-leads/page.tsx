@@ -1,16 +1,78 @@
+// ফাইল পাথ: src/app/management/dashboard/my-leads/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import { useCountry } from "@/context/CountryContext";
-import { Filter, RefreshCw, Target, Zap, FileSpreadsheet } from "lucide-react";
+import { Filter, RefreshCw, Target, Zap, FileSpreadsheet, Volume2, VolumeX } from "lucide-react";
 
-// কম্পোনেন্টসমূহ ইমপোর্ট (টেমপ্লেট মডাল রিমুভ করা হয়েছে)
+// কম্পোনেন্টসমূহ ইমপোর্ট
 import SmartCallModal from "@/components/dashboard/my-leads/SmartCallModal";
 import { HistoryTimelineModal } from "@/components/dashboard/my-leads/LeadActionModals";
 import LeadsListView from "@/components/dashboard/my-leads/LeadsListView";
+import EODReportModal from "@/components/dashboard/my-leads/EODReportModal";
+
+// =========================================================================
+// 🔔 ১০০% মোবাইল ও ডিভাইস ফ্রেন্ডলি সাউন্ড ও ভাইব্রেশন ইঞ্জিন (Web Audio API)
+// =========================================================================
+const playLeadNotificationSound = () => {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    const ctx = new AudioContextClass();
+    if (ctx.state === "suspended") {
+      ctx.resume();
+    }
+
+    const now = ctx.currentTime;
+
+    // টোন ১ (D5 - 587.33 Hz)
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(587.33, now);
+    gain1.gain.setValueAtTime(0.4, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.25);
+
+    // টোন ২ (A5 - 880 Hz)
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(880, now + 0.15);
+    gain2.gain.setValueAtTime(0.5, now + 0.15);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.15);
+    osc2.stop(now + 0.45);
+
+    // টোন ৩ (D6 - 1174.66 Hz - ক্রিস্টাল বেল)
+    const osc3 = ctx.createOscillator();
+    const gain3 = ctx.createGain();
+    osc3.type = "sine";
+    osc3.frequency.setValueAtTime(1174.66, now + 0.3);
+    gain3.gain.setValueAtTime(0.6, now + 0.3);
+    gain3.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+    osc3.connect(gain3);
+    gain3.connect(ctx.destination);
+    osc3.start(now + 0.3);
+    osc3.stop(now + 1.2);
+
+    // 📳 মোবাইলে ভাইব্রেশন অ্যালার্ট
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      navigator.vibrate([300, 100, 300, 100, 500]);
+    }
+  } catch (err) {
+    console.error("Audio playback error:", err);
+  }
+};
 
 export default function MyLeadsPage() {
   const router = useRouter();
@@ -33,6 +95,9 @@ export default function MyLeadsPage() {
   const [dailyStats, setDailyStats] = useState({ assignedToday: 0, calledToday: 0, target: 25 });
   const [revealedPhones, setRevealedPhones] = useState<Record<number, boolean>>({});
 
+  // অডিও সক্রিয় স্টেট
+  const [isAudioUnlocked, setIsAudioUnlocked] = useState(false);
+
   // মডাল স্টেটস
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
   const [activeCallLead, setActiveCallLead] = useState<any>(null);
@@ -54,6 +119,32 @@ export default function MyLeadsPage() {
     currentUser?.username === "Shahin";
 
   const limit = isSuperOrAdmin ? 500 : 50;
+
+  // 🔓 মোবাইলে প্রথম টাচ বা ক্লিকে অডিও পারমিশন আনলক করা
+  useEffect(() => {
+    const unlockAudioContext = () => {
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioContextClass) {
+          const ctx = new AudioContextClass();
+          if (ctx.state === "suspended") {
+            ctx.resume();
+          }
+          setIsAudioUnlocked(true);
+        }
+      } catch (e) {
+        // Ignore
+      }
+    };
+
+    window.addEventListener("click", unlockAudioContext, { once: true });
+    window.addEventListener("touchstart", unlockAudioContext, { once: true });
+
+    return () => {
+      window.removeEventListener("click", unlockAudioContext);
+      window.removeEventListener("touchstart", unlockAudioContext);
+    };
+  }, []);
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -152,7 +243,7 @@ export default function MyLeadsPage() {
       setTotalCount(0);
     }
 
-    // প্রগ্রেস হিসাব (বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM)
+    // বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM পর্যন্ত প্রগ্রেস
     const dhakaToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
     const startOfDayIso = new Date(`${dhakaToday}T00:00:00+06:00`).toISOString();
 
@@ -239,14 +330,34 @@ export default function MyLeadsPage() {
     return () => clearInterval(interval);
   }, [leads, triggerAutoReassignSLA]);
 
-  // রিয়েলটাইম সাবস্ক্রিপশন
+  // =========================================================================
+  // ⚡ রিয়েল-টাইম লিসেনার + নির্দিষ্ট স্টাফের ফোনে সাউন্ড ও ভাইব্রেশন বাজানো
+  // =========================================================================
   useEffect(() => {
     const channel = supabase
       .channel("realtime-leads-channel")
-      .on("postgres_changes", { event: "*", schema: "public", table: "leads" }, (payload) => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "leads" }, (payload) => {
         fetchLeads();
-        if (payload.eventType === "INSERT") {
-          toast.success("🔔 নতুন লিড এসেছে!", { icon: "🔥", duration: 4000 });
+        
+        const newLead = payload.new;
+        const currentStaffUser = currentUser?.username?.toLowerCase().trim();
+        const assignedStaffUser = (newLead?.assigned_to || "").toLowerCase().trim();
+
+        // 🔔 শুধুমাত্র যে স্টাফের কাছে লিডটি গেছে (অথবা অ্যাডমিনের ফোনে) সাউন্ড বাজবে
+        const isMyLead = isSuperOrAdmin || (currentStaffUser && currentStaffUser === assignedStaffUser);
+
+        if (isMyLead) {
+          playLeadNotificationSound(); // সাউন্ড ও ভাইব্রেশন প্লে
+          toast.success(`🔔 নতুন লিড এসেছে: ${newLead.name || "Client"}!`, {
+            icon: "🔥",
+            duration: 6000,
+            style: {
+              background: "#1e293b",
+              color: "#fff",
+              fontWeight: "bold",
+              border: "2px solid #22c55e"
+            }
+          });
         }
       })
       .subscribe();
@@ -259,7 +370,7 @@ export default function MyLeadsPage() {
       supabase.removeChannel(channel);
       clearInterval(autoInterval);
     };
-  }, [fetchLeads]);
+  }, [fetchLeads, currentUser, isSuperOrAdmin]);
 
   // ম্যাজিক লিংক ডিটেক্টর
   useEffect(() => {
@@ -387,7 +498,24 @@ export default function MyLeadsPage() {
             </h1>
           </div>
 
-          <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3 items-center">
+          <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2.5 items-center">
+            
+            {/* 🔔 ১-ক্লিক অডিও টেস্ট বাটন */}
+            <button
+              onClick={() => {
+                playLeadNotificationSound();
+                setIsAudioUnlocked(true);
+                toast.success("🔔 অডিও অ্যালার্ট সক্রিয় ও টেস্ট করা হয়েছে!");
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                isAudioUnlocked ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200 animate-pulse"
+              }`}
+              title="Click to test & enable lead ringtone"
+            >
+              {isAudioUnlocked ? <Volume2 size={14} className="text-emerald-600" /> : <VolumeX size={14} className="text-amber-600" />}
+              <span>{isAudioUnlocked ? "Sound: Active" : "Enable Sound"}</span>
+            </button>
+
             <button
               onClick={() => {
                 setOnlyUncalled(!onlyUncalled);
@@ -524,6 +652,15 @@ export default function MyLeadsPage() {
         lead={historyLead}
         historyLogs={historyLogs}
         loadingHistory={loadingHistory}
+      />
+
+      {/* EOD রিপোর্ট মডাল */}
+      <EODReportModal
+        isOpen={isEODModalOpen}
+        onClose={() => setIsEODModalOpen(false)}
+        currentUser={currentUser}
+        dailyStats={dailyStats}
+        leads={leads}
       />
     </div>
   );
