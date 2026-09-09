@@ -40,7 +40,9 @@ export default function RegularApplyPage() {
     const formData = new FormData(e.currentTarget);
     const name = (formData.get("name") as string || "").trim();
     const mobile = (formData.get("mobile") as string || "").trim();
-    const targetCountry = (formData.get("target_country") as string || "Saudi Arabia").trim();
+    
+    // 🎯 কান্ট্রি ফিল্ড ফর্ম থেকে বাদ দেওয়া হয়েছে, তাই ডিফল্ট সেট করা হলো
+    const targetCountry = "Saudi Arabia";
 
     startTransition(async () => {
       const cleanMobile = mobile.replace(/\D/g, "");
@@ -199,7 +201,9 @@ export default function RegularApplyPage() {
         if (waRedirectPhone.startsWith("0")) waRedirectPhone = "88" + waRedirectPhone;
         if (!waRedirectPhone.startsWith("880")) waRedirectPhone = "880" + waRedirectPhone;
 
-        // 📲 স্টাফের কাছে নতুন লিড অ্যালার্ট পাঠানো
+        // 🎯 কাস্টমারকে পাঠানো মেসেজের লজিক সম্পূর্ণ রিমুভ করা হয়েছে
+
+        // ২. স্টাফের কাছে নতুন লিড অ্যালার্ট পাঠানো
         if (assignedPhone) {
             let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
             if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
@@ -291,23 +295,7 @@ export default function RegularApplyPage() {
                           />
                         </div>
 
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
-                            Country <span className="text-red-500 ml-0.5 text-sm">*</span>
-                          </label>
-                          <div className="relative">
-                              <select
-                                required
-                                name="target_country"
-                                defaultValue="Saudi Arabia"
-                                className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all text-slate-800 font-bold text-base cursor-pointer appearance-none"
-                              >
-                                <option value="Saudi Arabia">Saudi Arabia</option>
-                                <option value="Malaysia">Malaysia</option>
-                                <option value="Europe Country">Europe Country</option>
-                              </select>
-                          </div>
-                        </div>
+                        {/* 🎯 Country ফিল্ড রিমুভ করা হয়েছে */}
                         
                         {errorMsg && (
                           <div className="p-4 bg-red-50 text-red-600 text-sm font-bold rounded-2xl border border-red-100">
