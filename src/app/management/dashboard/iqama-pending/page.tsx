@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react"; 
-import { useVisaApplyLogic } from "../visa-apply/useVisaApplyLogic"; // Path ঠিক করে নিবেন 
-import IqamaTable from "../visa-apply/IqamaTable";                 // Path ঠিক করে নিবেন
-import VisaReportPrint from "../visa-apply/VisaReportPrint";       // Path ঠিক করে নিবেন
+import { useVisaApplyLogic } from "../visa-apply/useVisaApplyLogic"; 
+import IqamaTable from "../visa-apply/IqamaTable";                 
+import VisaReportPrint from "../visa-apply/VisaReportPrint";       
 import { Loader2, Building, Download, BellRing, FileWarning } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
@@ -13,11 +13,9 @@ export default function IqamaPendingPage() {
   const { selectedCountry } = useCountry(); 
   const { states, setters, handlers } = useVisaApplyLogic(selectedCountry);
   
-  // 🚀 UPDATE: Removed searchPp and isAdding from states
   const { loading, isDownloading, filterOffice, reportRef, filteredApplyPassports, issuedPassports, iqamaPassports, isSendingWA } = states;
   const { setFilterOffice, setActiveTab } = setters;
   
-  // 🚀 UPDATE: Removed handleAddIqamaPassport from handlers
   const { handleDownloadPNG, handleSendIqamaReminder } = handlers;
 
   useEffect(() => {
@@ -49,7 +47,6 @@ export default function IqamaPendingPage() {
                         <select value={filterOffice} onChange={(e) => setFilterOffice(e.target.value)} className="w-full sm:w-36 pl-9 pr-3 py-2.5 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all">
                             <option value="ALL">ALL OFFICE</option>
                             <option value="AL ISLAH INT">AL ISLAH INT</option>
-                            {/* 🚀 FIXED: Changed REZA VAI to THAWABET */}
                             <option value="THAWABET">THAWABET</option>
                         </select>
                     </div>
@@ -65,12 +62,10 @@ export default function IqamaPendingPage() {
                         {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 
                         <span>Download PNG</span>
                     </button>
-
-                    {/* 🚀 UPDATE: Removed Old PP Form completely from here */}
                 </div>
             </div>
             
-            {/* Navigation Tabs */}
+            {/* 🚀 Navigation Tabs (Issued Iqama লিঙ্ক সহ) */}
             <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
                 
                 <Link href="/management/dashboard/visa-apply" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
@@ -88,6 +83,11 @@ export default function IqamaPendingPage() {
                 <div className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider border-b-2 border-red-500 text-red-600 cursor-default">
                     Iqama Pending <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-red-100 text-red-700">{iqamaPassports.length}</span>
                 </div>
+
+                {/* 🚀 নতুন যুক্ত করা লিঙ্ক */}
+                <Link href="/management/dashboard/issued-iqama" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-emerald-600/80 hover:text-emerald-700 transition-colors cursor-pointer flex items-center gap-1">
+                    Issued Iqama 📑
+                </Link>
                 
             </div>
 

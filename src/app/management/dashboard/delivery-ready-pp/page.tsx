@@ -42,7 +42,7 @@ export default function DeliveryReadyPage() {
         setPassports(data);
     }
     setLoading(false);
-  },[router, selectedCountry]); 
+  }, [router, selectedCountry]); 
 
   useEffect(() => {
     const session = localStorage.getItem("currentUser");
@@ -50,7 +50,7 @@ export default function DeliveryReadyPage() {
         setCurrentUser(JSON.parse(session));
         fetchPassports();
     }
-  },[fetchPassports]); 
+  }, [fetchPassports]); 
 
   const handleAddPassport = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -172,7 +172,6 @@ export default function DeliveryReadyPage() {
     }
   };
 
-  // 🚀 UPDATED: WhatsApp Group Reminder Function
   const handleSendDeliveryReminder = async () => {
     if (!reportRef.current || filteredPassports.length === 0) return;
     setIsSendingWA(true);
@@ -204,7 +203,6 @@ export default function DeliveryReadyPage() {
             imageUrl = dataUrl;
         }
 
-        // 🎯 নির্দিষ্ট WhatsApp গ্রুপ আইডি
         const targetGroup = "120363071218491589@g.us";
         const instanceId = "instance165313";
         const token = "j4wmrhbthtv5m0w5";
@@ -260,7 +258,6 @@ export default function DeliveryReadyPage() {
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
                     
-                    {/* 🚀 Updated: Send WA Group Reminder Button */}
                     <button 
                         onClick={handleSendDeliveryReminder} 
                         disabled={isSendingWA || filteredPassports.length === 0}
@@ -294,9 +291,9 @@ export default function DeliveryReadyPage() {
                 </div>
             </div>
             
-            {/* Tabs Section */}
+            {/* 🚀 Tabs Section (Issued Iqama লিঙ্ক সহ) */}
             <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
-                <Link href="/management/dashboard/apply-sheet" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
+                <Link href="/management/dashboard/visa-apply" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Apply Sheet
                 </Link>
                 <Link href="/management/dashboard/issued-visas" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
@@ -307,6 +304,10 @@ export default function DeliveryReadyPage() {
                 </div>
                 <Link href="/management/dashboard/iqama-pending" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Iqama Pending
+                </Link>
+                {/* 🚀 নতুন যুক্ত করা লিঙ্ক */}
+                <Link href="/management/dashboard/issued-iqama" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-emerald-600/80 hover:text-emerald-700 transition-colors cursor-pointer flex items-center gap-1">
+                    Issued Iqama 📑
                 </Link>
             </div>
         </div>
@@ -442,7 +443,7 @@ export default function DeliveryReadyPage() {
         )}
       </div>
 
-      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE (WITH DAYS PASSED COLUMN) */}
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
       <div className="absolute left-[-9999px] top-0 pointer-events-none">
           <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-emerald-700 pb-6">
@@ -460,7 +461,6 @@ export default function DeliveryReadyPage() {
                           <th className="border border-gray-400 p-3 font-black">Candidate Name</th>
                           <th className="border border-gray-400 p-3 font-black w-[150px]">Passport No</th>
                           <th className="border border-gray-400 p-3 font-black w-[180px]">Staff / Agent</th>
-                          {/* 🚀 Days Passed কলাম যুক্ত করা হয়েছে */}
                           <th className="border border-gray-400 p-3 text-center font-black w-[130px]">Days Passed</th>
                           <th className="border border-gray-400 p-3 text-center font-black w-[180px]">Status</th>
                       </tr>
@@ -476,7 +476,6 @@ export default function DeliveryReadyPage() {
                               <td className="border border-gray-300 p-3 font-black text-gray-800 uppercase">{item.name}</td>
                               <td className="border border-gray-300 p-3 font-mono font-bold text-emerald-700">{item.passport_no}</td>
                               <td className="border border-gray-300 p-3 font-bold text-gray-700">{item.staff}</td>
-                              {/* 🚀 Days Passed ডাটা */}
                               <td className="border border-gray-300 p-3 text-center font-black text-blue-700">
                                   {daysPassed !== 'N/A' ? `${daysPassed} Days` : 'N/A'}
                               </td>

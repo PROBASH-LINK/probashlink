@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react"; 
-import { useVisaApplyLogic } from "../visa-apply/useVisaApplyLogic"; // Path ঠিক করে নিবেন (যেখানে useVisaApplyLogic আছে)
-import IssuedVisaTable from "../visa-apply/IssuedVisaTable";       // Path ঠিক করে নিবেন
-import VisaReportPrint from "../visa-apply/VisaReportPrint";       // Path ঠিক করে নিবেন
+import { useVisaApplyLogic } from "../visa-apply/useVisaApplyLogic"; 
+import IssuedVisaTable from "../visa-apply/IssuedVisaTable";       
+import VisaReportPrint from "../visa-apply/VisaReportPrint";       
 import { Search, Loader2, Plus, Building, Download, BellRing, FileCheck2 } from "lucide-react"; 
 import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
@@ -17,7 +17,6 @@ export default function IssuedVisasPage() {
   
   const { handleAddPassport, handleDownloadPNG, handleSendManpowerReminder } = handlers;
 
-  // এই পেজে আসার সাথে সাথে ট্যাবটি ISSUED হিসেবে সেট হবে
   useEffect(() => {
       setActiveTab('ISSUED');
   }, [setActiveTab]);
@@ -46,7 +45,6 @@ export default function IssuedVisasPage() {
                         <select value={filterOffice} onChange={(e) => setFilterOffice(e.target.value)} className="w-full sm:w-36 pl-9 pr-3 py-2.5 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all">
                             <option value="ALL">ALL OFFICE</option>
                             <option value="AL ISLAH INT">AL ISLAH INT</option>
-                            {/* 🚀 FIXED: Changed REZA VAI to THAWABET */}
                             <option value="THAWABET">THAWABET</option>
                         </select>
                     </div>
@@ -76,7 +74,7 @@ export default function IssuedVisasPage() {
                 </div>
             </div>
             
-            {/* 🚀 Navigation Tabs */}
+            {/* 🚀 Navigation Tabs (Issued Iqama লিঙ্ক সহ) */}
             <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
                 <Link href="/management/dashboard/visa-apply" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Apply Sheet <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-gray-100 text-gray-500">{filteredApplyPassports.length}</span>
@@ -92,6 +90,11 @@ export default function IssuedVisasPage() {
                 
                 <Link href="/management/dashboard/iqama-pending" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Iqama Pending <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-gray-100 text-gray-500">{iqamaPassports.length}</span>
+                </Link>
+
+                {/* 🚀 নতুন যুক্ত করা Issued Iqama লিঙ্ক */}
+                <Link href="/management/dashboard/issued-iqama" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-emerald-600/80 hover:text-emerald-700 transition-colors cursor-pointer flex items-center gap-1">
+                    Issued Iqama 📑
                 </Link>
             </div>
 

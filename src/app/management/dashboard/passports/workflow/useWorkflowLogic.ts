@@ -291,6 +291,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
+  // 🚀 useWorkflowLogic.ts এর handleSaveVisa ফাংশন
   const handleSaveVisa = async () => {
     if (!visaDate || !visaPdf) return toast.error("Missing Date or PDF");
     setUploading(true);
@@ -299,15 +300,31 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         const staffPhone = await getStaffPhone(passport.staff);
         
         if (staffPhone) {
-            await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Visa"), `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`);
+            await sendWaDocument(
+              staffPhone, 
+              pdfUrl, 
+              getSafeFileName("Visa"), 
+              `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`
+            );
         }
         
-        await supabase.from('passport_list').update({ visa_status: 'DONE', visa_issued_date: visaDate, status: 'Visa Issued' }).eq('id', passport.id);
+        // 🎯 ফিক্স: ডাটাবেজে visa_pdf ফিল্ডে সরাসরি লিংক সেভ করা হলো
+        await supabase.from('passport_list').update({ 
+            visa_status: 'DONE', 
+            visa_issued_date: visaDate, 
+            status: 'Visa Issued',
+            visa_pdf: pdfUrl // 👈 এই লিংকটি সেভ না থাকায় ফাইল পাচ্ছিল না
+        }).eq('id', passport.id);
+
         toast.success("Visa PDF Uploaded & Issued Successfully!");
         onSuccess(passport.id, 'visa_status', 'DONE');
         onSuccess(passport.id, 'status', 'Visa Issued');
         onClose();
-    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+    } catch (err: any) { 
+        toast.error(err.message); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   const executeWaMessage = async () => {

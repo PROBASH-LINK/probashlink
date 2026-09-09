@@ -6,13 +6,12 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import { useCountry } from "@/context/CountryContext";
-import { Filter, RefreshCw, Target, Zap, FileSpreadsheet, Volume2, VolumeX } from "lucide-react";
+import { Filter, RefreshCw, Zap, Volume2, VolumeX } from "lucide-react";
 
 // কম্পোনেন্টসমূহ ইমপোর্ট
 import SmartCallModal from "@/components/dashboard/my-leads/SmartCallModal";
 import { HistoryTimelineModal } from "@/components/dashboard/my-leads/LeadActionModals";
 import LeadsListView from "@/components/dashboard/my-leads/LeadsListView";
-import EODReportModal from "@/components/dashboard/my-leads/EODReportModal";
 
 // =========================================================================
 // 🔔 ১০০% মোবাইল ও ডিভাইস ফ্রেন্ডলি সাউন্ড ও ভাইব্রেশন ইঞ্জিন (Web Audio API)
@@ -92,7 +91,6 @@ export default function MyLeadsPage() {
   const [escalatedLeads, setEscalatedLeads] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
 
-  const [dailyStats, setDailyStats] = useState({ assignedToday: 0, calledToday: 0, target: 25 });
   const [revealedPhones, setRevealedPhones] = useState<Record<number, boolean>>({});
 
   // অডিও সক্রিয় স্টেট
@@ -107,7 +105,6 @@ export default function MyLeadsPage() {
   const [historyLogs, setHistoryLogs] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  const [isEODModalOpen, setIsEODModalOpen] = useState(false);
   const [isReassigningSLA, setIsReassigningSLA] = useState(false);
 
   const isSuperOrAdmin =
@@ -241,41 +238,6 @@ export default function MyLeadsPage() {
     } else {
       setLeads([]);
       setTotalCount(0);
-    }
-
-    // বাংলাদেশ সময় রাত ১২:০০ AM থেকে রাত ১২:০০ AM পর্যন্ত প্রগ্রেস
-    const dhakaToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
-    const startOfDayIso = new Date(`${dhakaToday}T00:00:00+06:00`).toISOString();
-
-    let targetQuery = supabase.from("leads").select("id, status, created_at").gte("created_at", startOfDayIso);
-    if (!isAdminUser && sessionUser.username) {
-      targetQuery = targetQuery.ilike("assigned_to", sessionUser.username);
-    }
-    const { data: todayAllLeads } = await targetQuery;
-
-    let callLogQuery = supabase.from("lead_call_logs").select("lead_id, created_at").gte("created_at", startOfDayIso);
-    if (!isAdminUser && sessionUser.username) {
-      callLogQuery = callLogQuery.ilike("staff_username", sessionUser.username);
-    }
-    const { data: todayLogs } = await callLogQuery;
-
-    if (todayAllLeads) {
-      const assignedToday = todayAllLeads.length;
-      const processedLeadIds = new Set<number>();
-
-      todayLogs?.forEach((log) => {
-        if (log.lead_id) processedLeadIds.add(log.lead_id);
-      });
-      todayAllLeads.forEach((l) => {
-        if (l.status !== "New") processedLeadIds.add(l.id);
-      });
-
-      const calledToday = processedLeadIds.size;
-      setDailyStats({
-        assignedToday,
-        calledToday,
-        target: Math.max(assignedToday, 25)
-      });
     }
 
     setLoading(false);
@@ -480,9 +442,6 @@ export default function MyLeadsPage() {
     }
   };
 
-  const progressPercent =
-    dailyStats.assignedToday > 0 ? Math.min(100, Math.round((dailyStats.calledToday / dailyStats.assignedToday) * 100)) : 0;
-
   return (
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans relative">
       <Toaster position="top-center" />
@@ -572,43 +531,32 @@ export default function MyLeadsPage() {
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4">
-        {/* দৈনিক টার্গেট প্রগ্রেস বার ও EOD বাটন */}
-        <div className="mb-6 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
-          <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-2.5 py-1 rounded-md mb-2 inline-flex items-center gap-1.5 w-fit">
-                <Target size={14} /> Today's Processing Target (12:00 AM - 12:00 AM)
-              </span>
-              <h2 className="text-xl font-black">
-                {dailyStats.calledToday} / {dailyStats.assignedToday} Leads Processed ({progressPercent}%)
-              </h2>
-              <p className="text-xs text-blue-100 mt-1">
-                {dailyStats.assignedToday - dailyStats.calledToday > 0
-                  ? `⚡ আপনার আজকের আরও ${dailyStats.assignedToday - dailyStats.calledToday}টি লিডে কল/আপডেট দেওয়া বাকি আছে।`
-                  : "🔥 চমৎকার! আপনার আজকের সমস্ত লিডে কল সম্পন্ন হয়েছে।"}
-              </p>
+        {/* মিসড লিড সেকশন */}
+        {isSuperOrAdmin && escalatedLeads.length > 0 && (
+          <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-2xl p-4 md:p-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-2xl">⚠️</span>
+              <h2 className="text-lg font-black text-red-700 uppercase tracking-wide">Missed Leads (Action Required)</h2>
             </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-              <div className="w-full sm:w-56 bg-black/20 p-2.5 rounded-xl">
-                <div className="flex justify-between text-xs font-bold mb-1">
-                  <span>Daily Progress</span>
-                  <span>{progressPercent}%</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {escalatedLeads.map((lead, index) => (
+                <div key={index} className="bg-white border border-red-100 p-4 rounded-xl shadow-sm hover:shadow-md transition">
+                  <h3 className="font-extrabold text-gray-800 uppercase">{lead.full_name}</h3>
+                  <p className="text-sm font-mono font-bold text-red-600 mt-1">{lead.phone_number}</p>
+                  <select
+                    onChange={(e) => assignMissedLead(lead, e.target.value)}
+                    className="w-full border border-gray-200 bg-gray-50 p-2 mt-4 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                  >
+                    <option value="">+ Assign To Active Staff...</option>
+                    {staffList.map((s) => (
+                      <option key={s.username} value={s.username}>{s.name}</option>
+                    ))}
+                  </select>
                 </div>
-                <div className="w-full bg-white/30 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-white h-full transition-all duration-500 rounded-full" style={{ width: `${progressPercent}%` }}></div>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setIsEODModalOpen(true)}
-                className="bg-white hover:bg-slate-100 text-slate-900 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-95"
-              >
-                <FileSpreadsheet size={15} className="text-blue-600" /> Submit EOD Report
-              </button>
+              ))}
             </div>
           </div>
-        </div>
+        )}
 
         {/* মেইন লিডস তালিকা */}
         <LeadsListView
