@@ -13,6 +13,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isDuePaymentOpen, setIsDuePaymentOpen] = useState(false);
   
   const router = useRouter();
   const pathname = usePathname(); 
@@ -84,24 +85,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [pathname]);
 
   // স্টাফ অ্যাক্টিভ থাকলে প্রতি ১০-১৫ মিনিটে একবার আপডেট হবে
-useEffect(() => {
-  const updateActivity = async () => {
-    const session = localStorage.getItem("currentUser");
-    if (session) {
-      const user = JSON.parse(session);
-      if (user.username) {
-        await supabase
-          .from('staff_list')
-          .update({ last_active_at: new Date().toISOString() })
-          .eq('username', user.username);
+  useEffect(() => {
+    const updateActivity = async () => {
+      const session = localStorage.getItem("currentUser");
+      if (session) {
+        const user = JSON.parse(session);
+        if (user.username) {
+          await supabase
+            .from('staff_list')
+            .update({ last_active_at: new Date().toISOString() })
+            .eq('username', user.username);
+        }
       }
-    }
-  };
+    };
 
-  updateActivity();
-  const interval = setInterval(updateActivity, 10 * 60 * 1000); // প্রতি ১০ মিনিটে আপডেট
-  return () => clearInterval(interval);
-}, []);
+    updateActivity();
+    const interval = setInterval(updateActivity, 10 * 60 * 1000); // প্রতি ১০ মিনিটে আপডেট
+    return () => clearInterval(interval);
+  }, []);
 
   const closeSidebar = () => setIsSidebarOpen(false);
 
@@ -172,7 +173,7 @@ useEffect(() => {
                 </div>
             </Link>
 
-            {/* 🚀 UPDATED: Workflow Menu is now restricted to Admin and HR */}
+            {/* 🚀 Workflow Menu is restricted to Admin and HR */}
             {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "Shahin" || currentUser.username === "AI_Admin") && (
                 <Link href="/management/dashboard/passports/workflow" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/passports/workflow') ? 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -265,6 +266,26 @@ useEffect(() => {
                         <Link href="/management/dashboard/commissions" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActiveGroup('/management/dashboard/commissions') ? 'border-purple-500 text-purple-700 bg-purple-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-purple-600 hover:border-purple-300'}`}>
                                 Staff Commissions
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+
+                {/* 🚀 New: Due Payment Menu (Accounts মেনুর ঠিক নিচে) */}
+                <details className="group/due" open={isActiveGroup('/management/dashboard/due-payment')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/due-payment') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">💳</span> Due Payment</span>
+                        <span className="text-xs transition-transform group-open/due:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/due-payment/sanaullah" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/due-payment/sanaullah') ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'}`}>
+                                Sanaullah Vai
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/due-payment/dhrubo" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/due-payment/dhrubo') ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'}`}>
+                                Dhrubo Vai
                             </div>
                         </Link>
                     </div>

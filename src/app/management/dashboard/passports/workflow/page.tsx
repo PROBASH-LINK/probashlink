@@ -94,9 +94,10 @@ export default function PassportWorkflowPage() {
                   <option value="COMPLETE">✅ Complete (Delivered)</option>
               </select>
 
+              {/* 🚀 UPDATED: Changed SUBHAN to RASHAD in UI Filter */}
               <select value={assignedFilter} onChange={(e) => {setAssignedFilter(e.target.value); setPage(0);}} className="w-full sm:w-auto px-4 py-3 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black shadow-sm font-bold text-gray-700 cursor-pointer">
                   <option value="ALL">👤 All Assigned</option>
-                  <option value="SUBHAN">SUBHAN</option>
+                  <option value="RASHAD">RASHAD</option>
                   <option value="SANY">SANY</option>
                   <option value="SAWON">SAWON</option>
                   <option value="MEHEDI">MEHEDI</option>
@@ -181,6 +182,7 @@ export default function PassportWorkflowPage() {
                                         <span>Staff: <span className="text-gray-700">{item.staff}</span></span>
                                         <span className="border-l border-gray-300 pl-2 flex items-center gap-1">
                                             Assign: 
+                                            {/* 🚀 UPDATED: Changed SUBHAN to RASHAD in Inline Assign */}
                                             <select 
                                                 value={item.ksa_status_note || ""}
                                                 onChange={async (e) => {
@@ -196,7 +198,7 @@ export default function PassportWorkflowPage() {
                                                 className="text-indigo-600 bg-transparent outline-none cursor-pointer font-bold focus:ring-1 focus:ring-indigo-300 rounded px-1"
                                             >
                                                 <option value="">+ Assign</option>
-                                                <option value="SUBHAN">SUBHAN</option>
+                                                <option value="RASHAD">RASHAD</option>
                                                 <option value="SANY">SANY</option>
                                                 <option value="SAWON">SAWON</option>
                                                 <option value="MEHEDI">MEHEDI</option>
@@ -281,7 +283,6 @@ export default function PassportWorkflowPage() {
                             return (
                               <div key={i} className="flex flex-col gap-1.5 relative group">
                                 <div className="flex justify-between items-center pr-1">
-                                    {/* 🚀 Updated: Purple Color for both Takamol Request and Manpower Request */}
                                     <span className={`text-[10px] uppercase font-black tracking-wider pl-1 ${col.key === 'bmet_training_status' || col.key === 'takamol_ticket_status' ? 'text-purple-600' : 'text-gray-500'}`}>{col.label}</span>
                                 </div>
                                 <button 
@@ -333,7 +334,7 @@ export default function PassportWorkflowPage() {
           />
       )}
 
-      {/* 🚀 COST SETUP MODAL */}
+      {/* COST SETUP MODAL */}
       {costModalConfig?.isOpen && costModalConfig.item && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
               <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">

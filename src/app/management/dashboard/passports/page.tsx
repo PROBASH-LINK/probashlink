@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/passports/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -19,31 +18,32 @@ export default function PassportListPage() {
   const router = useRouter();
   const { selectedCountry } = useCountry(); 
 
-  const[passports, setPassports] = useState<any[]>([]);
-  const[searchTerm, setSearchTerm] = useState("");
-  const[selectedStaff, setSelectedStaff] = useState(""); 
-  const[currentUser, setCurrentUser] = useState<any>(null);
-  const[categoriesList, setCategoriesList] = useState<any[]>([]);
-  const[staffList, setStaffList] = useState<any[]>([]);
-  const[allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
+  const [passports, setPassports] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All"); // 🚀 নতুন স্ট্যাটাস ফিল্টার স্টেট
+  const [selectedStaff, setSelectedStaff] = useState(""); 
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
 
-  const[page, setPage] = useState(0); 
-  const[totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(0); 
+  const [totalCount, setTotalCount] = useState(0);
   
-  const[stats, setStats] = useState({ 
+  const [stats, setStats] = useState({ 
       total: 0, currentMonth: 0, previousMonth: 0,
       activeCount: 0, processingCount: 0, issuedCount: 0, lockedCount: 0
   });
 
-  const[isModalOpen, setIsModalOpen] = useState(false);
-  const[editData, setEditData] = useState<any>(null);
-  const[isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editData, setEditData] = useState<any>(null);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedScan, setSelectedScan] = useState<string | null>(null);
   const [loadingScan, setLoadingScan] = useState(false);
 
   const [isCostingModalOpen, setIsCostingModalOpen] = useState(false);
-  const[selectedCostingItem, setSelectedCostingItem] = useState<any>(null);
-  const[costingData, setCostingData] = useState<any>({
+  const [selectedCostingItem, setSelectedCostingItem] = useState<any>(null);
+  const [costingData, setCostingData] = useState<any>({
       medical_cost: 0, takamol_cost: 0, mofa_police_bmet_cost: 0, work_visa_cost: 0,
       visa_processing_cost: 0, ticket_cost: 0, job_arrangement_cost: 0,
       staff_commission: 0, kafeel_refund: 0, other_costs: 0
@@ -62,7 +62,7 @@ export default function PassportListPage() {
         .eq('country', selectedCountry)
         .or('age.neq.9999,age.is.null'); 
 
-    // 🚀 FIXED: Fetch stats using both Name and Username to combine old data
+    // Fetch stats using both Name and Username to combine old data
     if (user.role !== "Admin" && user.role !== "HR") {
         const n = user.name || '';
         const u = user.username || '';
@@ -109,14 +109,14 @@ export default function PassportListPage() {
         setCurrentUser(user);
         fetchStats(user);
 
-        const[catRes, staffRes, allPassRes] = await Promise.all([
+        const [catRes, staffRes, allPassRes] = await Promise.all([
             supabase.from('work_categories').select('*').eq('country', selectedCountry), 
-            supabase.from('staff_list').select('name, username'), // 🚀 username যুক্ত করা হয়েছে
+            supabase.from('staff_list').select('name, username'),
             supabase.from('passport_list').select('id, unique_id, name, passport_no, staff').eq('country', selectedCountry).order('id', { ascending: false }) 
         ]);
-        setCategoriesList(catRes.data ||[]);
-        setStaffList(staffRes.data ||[]);
-        setAllPassportsForRef(allPassRes.data ||[]);
+        setCategoriesList(catRes.data || []);
+        setStaffList(staffRes.data || []);
+        setAllPassportsForRef(allPassRes.data || []);
     };
     loadMetadata();
   }, [router, selectedCountry, fetchStats]); 
@@ -131,11 +131,22 @@ export default function PassportListPage() {
         .eq('country', selectedCountry)
         .or('age.neq.9999,age.is.null'); 
 
+    // 🚀 স্ট্যাটাস ফিল্টারিং লজিক
+    if (statusFilter === "Active") {
+        query = query.in('status', ['Active', 'Pending']);
+    } else if (statusFilter === "Processing") {
+        query = query.in('status', ['Visa Requested', 'Processing']);
+    } else if (statusFilter === "Issued") {
+        query = query.in('status', ['Visa Issued', 'Issued']);
+    } else if (statusFilter === "Delivered") {
+        query = query.eq('status', 'Delivered');
+    }
+
     if (searchTerm) {
         query = query.or(`unique_id.ilike.%${searchTerm}%,name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
     }
 
-    // 🚀 FIXED: User data fetch logic based on both name and username
+    // User data fetch logic based on both name and username
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") {
         const n = sessionUser.name || '';
         const u = sessionUser.username || '';
@@ -148,9 +159,9 @@ export default function PassportListPage() {
     }
 
     const { data, count } = await query.order('id', { ascending: false }).range(from, to);
-    setPassports(data ||[]);
+    setPassports(data || []);
     setTotalCount(count || 0);
-  },[page, searchTerm, selectedStaff, selectedCountry, staffList]);
+  }, [page, searchTerm, selectedStaff, selectedCountry, staffList, statusFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => fetchData(), 400);
@@ -225,9 +236,9 @@ export default function PassportListPage() {
     const ninetyDaysAgo = new Date(); ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
     const dateString = ninetyDaysAgo.toISOString().split('T')[0];
 
-    const { data: dueDataRaw } = await supabase.from('passport_list').select('id, name, amount, due, status').eq('staff', item.staff).eq('country', selectedCountry).in('status',['Visa Issued', 'Delivered']).gt('due', 0).gte('date', dateString);
+    const { data: dueDataRaw } = await supabase.from('passport_list').select('id, name, amount, due, status').eq('staff', item.staff).eq('country', selectedCountry).in('status', ['Visa Issued', 'Delivered']).gt('due', 0).gte('date', dateString);
 
-    const dueData = dueDataRaw?.filter(r => ((r.amount || 0) - (r.due || 0)) <= 90000) ||[];
+    const dueData = dueDataRaw?.filter(r => ((r.amount || 0) - (r.due || 0)) <= 90000) || [];
 
     if (dueData.length > 2) {
         Swal.fire({
@@ -270,6 +281,19 @@ export default function PassportListPage() {
             </div>
             
             <div className="flex flex-col md:flex-row w-full md:w-auto gap-2">
+                {/* 🚀 নতুন যুক্ত করা স্ট্যাটাস ফিল্টার (All Staffs এর সামনে) */}
+                <select
+                    value={statusFilter}
+                    onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
+                    className="w-full md:w-36 border bg-gray-50 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
+                >
+                    <option value="All">All</option>
+                    <option value="Active">Active</option>
+                    <option value="Processing">Processing</option>
+                    <option value="Issued">Issued</option>
+                    <option value="Delivered">Delivered</option>
+                </select>
+
                 {(currentUser?.role === "Admin" || currentUser?.role === "HR") && (
                     <select value={selectedStaff} onChange={(e) => { setSelectedStaff(e.target.value); setPage(0); }} className="w-full md:w-48 border bg-gray-50 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm">
                         <option value="">All Staffs</option>

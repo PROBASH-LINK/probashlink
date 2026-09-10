@@ -20,7 +20,7 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
         takamolFee, takamolType, manpowerType, manpowerFee, 
         takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice,
-        takamolReceiptRef, manpowerReceiptRef // 🚀 Captured Refs
+        takamolReceiptRef, manpowerReceiptRef
     } = states;
 
     const {
@@ -59,12 +59,24 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
+          {/* 🚀 ভিসা আপলোড সেকশন: রি-আপলোড নোটিশ ও আপডেট বাটন */}
           {editingField === 'visa_status' && (
             <div className="space-y-4">
-                <NoticeBox color="emerald" text={currentStatus === 'DONE' ? "Re-upload Visa PDF to update." : "Visa PDF will be saved and sent to the assigned staff via WhatsApp."} />
+                <NoticeBox 
+                    color="emerald" 
+                    text={currentStatus === 'DONE' 
+                        ? "নতুন ভিসা PDF আপলোড করলে পূর্বের ফাইলটি স্বয়ংক্রিয়ভাবে রিপ্লেস হয়ে যাবে।" 
+                        : "ভিসা PDF সেভ হবে এবং স্টাফের WhatsApp-এ [নাম_পাসপোর্টনং.pdf] ফরম্যাটে পাঠানো হবে।"} 
+                />
                 <DateField label="Visa Issue Date" value={visaDate} setValue={setVisaDate} />
                 <UploadField label="Upload Visa (PDF)" file={visaPdf} setFile={setVisaPdf} iconColor="text-emerald-500" />
-                <ActionButton label={currentStatus === 'DONE' ? "Update Visa PDF" : "Confirm & Issue Visa"} onClick={handleSaveVisa} loading={uploading} disabled={!visaPdf || !visaDate} color="emerald" />
+                <ActionButton 
+                    label={currentStatus === 'DONE' ? "Update Visa PDF" : "Confirm & Issue Visa"} 
+                    onClick={handleSaveVisa} 
+                    loading={uploading} 
+                    disabled={!visaPdf || !visaDate} 
+                    color="emerald" 
+                />
             </div>
           )}
 
@@ -113,7 +125,6 @@ export default function WorkflowStepViews({ states, setters, handlers, calculati
             </div>
           )}
 
-          {/* 🚀 Updated Manpower Request Section */}
           {editingField === 'bmet_training_status' && (
             <div className="space-y-4">
                 <NoticeBox color="purple" text="Digital Receipt and details will be sent to the candidate via WhatsApp." />

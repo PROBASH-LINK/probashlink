@@ -6,13 +6,13 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
-// 🚀 UPDATED: Added RASHAD to the list
+// 🚀 UPDATED: Changed SUBHAN to RASHAD and updated the phone number
 const MANAGER_PHONES: Record<string, string> = {
     "SAWON": "+966578245124",
     "RONI": "+966576416118",
     "SANY": "+966545267691",
     "MEHEDI": "+966531195711",
-    "RASHAD": "+966597350832"
+    "RASHAD": "+966571646879" 
 };
 
 export function useWorkflowPageLogic() {

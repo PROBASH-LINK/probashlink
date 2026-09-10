@@ -4,8 +4,9 @@ import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 import { toPng } from 'html-to-image'; 
 
+// 🚀 UPDATED: Changed SUBHAN to RASHAD and updated the phone number
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
-    "SUBHAN": { name: "SUBHAN", phone: "+966546326248", label: "Others Work: SUBHAN" },
+    "RASHAD": { name: "RASHAD", phone: "+966571646879", label: "Others Work: RASHAD" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
     "SHAWON": { name: "SAWON", phone: "+966578245124", label: "Food Delivery Work: SAWON" },
     "MEHEDI": { name: "MEHEDI", phone: "+966531195711", label: "Others Work: MEHEDI" }
@@ -75,7 +76,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setFlightDate(passport?.flight_date || ""); 
       setTicketPdf(null); setAssignedPersonKey(""); setTakamolPdf(null);
       setManpowerDate(""); setManpowerPdf(null); setTrainingFile(null); setFingerFile(null);
-      setVisaDate(""); setVisaPdf(null); 
+      
+      if (editingField === 'visa_status' && passport?.visa_issued_date) {
+          setVisaDate(passport.visa_issued_date.split('T')[0]);
+      } else {
+          setVisaDate(""); 
+      }
+      setVisaPdf(null); 
       
       setRequestMofa(true); 
       setMofaOffice("AL ISLAH INT."); 
@@ -204,7 +211,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // 🚀 FIXED: Strongly save the selected office regardless of other conditions
   const handleSaveTakamol = async () => {
       if (!selectedStatus) return toast.error("Please select an option.");
       setUploading(true);
@@ -216,15 +222,14 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
               pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.passport_no);
           }
 
-          // 🚀 GUARANTEED PROCESSING OFFICE LOGIC
-          let finalOffice = "AL ISLAH INT"; // Default
+          let finalOffice = "AL ISLAH INT"; 
           if (requestMofa && mofaOffice.includes("THAWABET")) {
-              finalOffice = "THAWABET"; // Exact match for Visa Apply
+              finalOffice = "THAWABET"; 
           }
 
           const updatePayload: any = { 
               takamol_status: selectedStatus,
-              processing_office: requestMofa ? finalOffice : passport.processing_office // Force Save to DB
+              processing_office: requestMofa ? finalOffice : passport.processing_office 
           };
 
           const { error } = await supabase.from('passport_list').update(updatePayload).eq('id', passport.id);
@@ -258,7 +263,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           
           toast.success(`Takamol Updated & Office Set to ${requestMofa ? finalOffice : "No Change"}!`);
           
-          // Trigger optimistic updates for UI instantly
           onSuccess(passport.id, 'takamol_status', selectedStatus);
           if (requestMofa) {
               onSuccess(passport.id, 'processing_office', finalOffice);
@@ -291,37 +295,52 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
   };
 
-  // 🚀 useWorkflowLogic.ts এর handleSaveVisa ফাংশন
   const handleSaveVisa = async () => {
     if (!visaDate || !visaPdf) return toast.error("Missing Date or PDF");
     setUploading(true);
     try {
-        const pdfUrl = await uploadPdfToTickets(visaPdf, "Visa", passport.passport_no);
+        const safeName = (passport?.name || "Candidate")
+            .trim()
+            .replace(/\s+/g, '_')
+            .replace(/[^a-zA-Z0-9_\u0980-\u09FF-]/g, '');
+        const safePp = (passport?.passport_no || passport?.id || "").trim();
+        const fileName = `${safeName}_${safePp}.pdf`;
+
+        const { error: uploadError } = await supabase.storage
+            .from('tickets')
+            .upload(fileName, visaPdf, { 
+                upsert: true, 
+                contentType: 'application/pdf' 
+            });
+
+        if (uploadError) throw new Error(`ভিসা আপলোড ব্যর্থ: ${uploadError.message}`);
+
+        const { data: publicUrlData } = supabase.storage.from('tickets').getPublicUrl(fileName);
+        const pdfUrl = `${publicUrlData.publicUrl}?t=${Date.now()}`; 
+
         const staffPhone = await getStaffPhone(passport.staff);
-        
         if (staffPhone) {
             await sendWaDocument(
-              staffPhone, 
-              pdfUrl, 
-              getSafeFileName("Visa"), 
-              `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`
+                staffPhone, 
+                pdfUrl, 
+                fileName, 
+                `✅ *ভিসা ইস্যু সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা/ট্রেড: ${passport.category || 'N/A'}\n📅 ইস্যুর তারিখ: ${visaDate}\n\n📌 অনুগ্রহ করে দ্রুত BMET ট্রেনিং ও ফিঙ্গারপ্রিন্ট সম্পন্ন করার ব্যবস্থা করুন। ধন্যবাদ।`
             );
         }
         
-        // 🎯 ফিক্স: ডাটাবেজে visa_pdf ফিল্ডে সরাসরি লিংক সেভ করা হলো
         await supabase.from('passport_list').update({ 
             visa_status: 'DONE', 
             visa_issued_date: visaDate, 
             status: 'Visa Issued',
-            visa_pdf: pdfUrl // 👈 এই লিংকটি সেভ না থাকায় ফাইল পাচ্ছিল না
+            visa_pdf: pdfUrl 
         }).eq('id', passport.id);
 
-        toast.success("Visa PDF Uploaded & Issued Successfully!");
+        toast.success("ভিসা PDF সফলভাবে আপলোড ও আপডেট হয়েছে!");
         onSuccess(passport.id, 'visa_status', 'DONE');
         onSuccess(passport.id, 'status', 'Visa Issued');
         onClose();
     } catch (err: any) { 
-        toast.error(err.message); 
+        toast.error(err.message || "Failed to save Visa"); 
     } finally { 
         setUploading(false); 
     }

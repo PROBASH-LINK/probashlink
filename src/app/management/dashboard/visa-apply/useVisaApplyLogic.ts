@@ -1,4 +1,3 @@
-// ফাইল পাথ: src/app/management/dashboard/visa-apply/useVisaApplyLogic.ts
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -55,7 +54,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
     const reportRef = useRef<HTMLDivElement>(null);
 
-    // 🚀 ১০০% নিরাপদ ফেচিং: শুধুমাত্র বিদ্যমান সঠিক কলামগুলো কুয়েরি করা হলো
     const fetchPassports = useCallback(async () => {
         setLoading(true);
         const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
@@ -64,15 +62,22 @@ export function useVisaApplyLogic(selectedCountry: string) {
         try {
             let query = supabase
                 .from('passport_list')
-                .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note')
-                .eq('country', selectedCountry)
+                .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note, visa_pdf')
                 .eq('is_in_visa_excel', true);
+
+            if (selectedCountry && selectedCountry !== "All") {
+                query = query.eq('country', selectedCountry);
+            }
 
             const { data, error } = await query;
 
             if (error) {
                 console.error("fetchPassports error:", error.message || error);
-                setPassports([]);
+                const fallback = await supabase
+                    .from('passport_list')
+                    .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note')
+                    .eq('is_in_visa_excel', true);
+                if (fallback.data) setPassports(fallback.data);
             } else if (data) {
                 setPassports(data);
             }
@@ -232,23 +237,41 @@ export function useVisaApplyLogic(selectedCountry: string) {
         toast.success("ইকামা সফলভাবে সেভ হয়েছে!");
 
         if (item.ksa_status_note) {
+            // 🚀 UPDATED: Assigned Persons Phone Numbers
             const assigneePhones: { [key: string]: string } = {
-                "SUBHAN": "01700000000",
-                "SANY": "01700000000",
-                "SAWON": "01700000000",
-                "MEHEDI": "01700000000"
+                "SANY": "+966545267691",
+                "SAWON": "+966578245124",
+                "MEHEDI": "+966531195711",
+                "RASHAD": "+966571646879" 
             };
 
             let targetPhone = assigneePhones[item.ksa_status_note];
 
-            if (!targetPhone || targetPhone === "01700000000") {
+            if (!targetPhone) {
                 const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', item.ksa_status_note).maybeSingle();
                 if (staffData && staffData.phone) targetPhone = staffData.phone;
             }
 
-            if (targetPhone && targetPhone !== "01700000000") {
+            if (targetPhone) {
+                let formattedPhone = targetPhone.replace(/\D/g, "");
+                if (formattedPhone.length === 11 && formattedPhone.startsWith("01")) {
+                    formattedPhone = "88" + formattedPhone;
+                } else if (!formattedPhone.startsWith("966") && !formattedPhone.startsWith("880")) {
+                    if(targetPhone.includes("+966")) formattedPhone = "966" + formattedPhone;
+                }
+
                 const msg = `✅ *ইকামা নাম্বার আপডেট!*\n\n👤 যাত্রীর নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n💳 ইকামা নাম্বার: ${iqamaNo}\n\n📌 এই যাত্রীর ইকামা নাম্বার বের হয়েছে। দ্রুত কাজে ও কাফেলার ব্যবস্থা করুন।`;
-                await sendUltraMsg(targetPhone, msg);
+                
+                const formData = new URLSearchParams();
+                formData.append('token', 'j4wmrhbthtv5m0w5');
+                formData.append('to', `+${formattedPhone}`);
+                formData.append('body', msg);
+
+                await fetch('https://api.ultramsg.com/instance165313/messages/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData.toString()
+                }).catch(err => console.error("Iqama WA error:", err));
             }
         }
     };
@@ -305,12 +328,11 @@ export function useVisaApplyLogic(selectedCountry: string) {
         finally { setIsDownloading(false); }
     };
 
-    // 🚀 স্মার্ট অটো-ডিটেক্টর: tickets বাকেট থেকে সরাসরি ফাইল খুঁজে WhatsApp-এ পাঠানো
     const handleSendIqamaReminder = async () => {
         const targetPassports = iqamaPassports.filter((p: any) => {
             if (filterOffice === "ALL") return true;
-            const pOffice = (p.processing_office || "").toUpperCase();
-            return pOffice === filterOffice.toUpperCase() || (filterOffice === 'THAWABET' && pOffice.includes('REZA'));
+            const pOffice = (p.processing_office || p.office || p.admin || "").toUpperCase();
+            return pOffice.includes(filterOffice.toUpperCase());
         });
 
         if (!targetPassports || targetPassports.length === 0) {
@@ -329,14 +351,21 @@ export function useVisaApplyLogic(selectedCountry: string) {
         };
 
         try {
+            const ids = targetPassports.map((p: any) => p.id);
+            const { data: dbRows } = await supabase
+                .from('passport_list')
+                .select('id, passport_no, name, visa_pdf, visa_copy, processing_office')
+                .in('id', ids);
+
+            const passportMap = new Map((dbRows || []).map((r: any) => [r.id, r]));
             const readyToSend: { item: any; fileUrl: string; targetPhone: string; fileName: string }[] = [];
 
             for (const item of targetPassports) {
-                const ppNo = (item.passport_no || "").trim();
-                let fileUrl: string | null = null;
+                const dbItem = passportMap.get(item.id) || item;
+                let fileUrl = dbItem.visa_pdf || dbItem.visa_copy || item.visa_pdf || item.visa_copy;
+                const ppNo = (item.passport_no || dbItem.passport_no || "").trim();
 
-                // 🛡️ স্টোরেজ বাকেট 'tickets' থেকে Visa_${ppNo} ফাইল খোঁজা
-                if (ppNo) {
+                if (!fileUrl && ppNo) {
                     try {
                         const { data: storageFiles } = await supabase.storage
                             .from('tickets')
@@ -349,6 +378,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
                             const { data: pubData } = supabase.storage.from('tickets').getPublicUrl(latestFile.name);
                             fileUrl = pubData.publicUrl;
+                            supabase.from('passport_list').update({ visa_pdf: fileUrl }).eq('id', item.id).then();
                         }
                     } catch (storageErr) {
                         console.warn("Storage search error for:", ppNo, storageErr);
@@ -356,15 +386,14 @@ export function useVisaApplyLogic(selectedCountry: string) {
                 }
 
                 if (fileUrl) {
-                    const officeName = (item.processing_office || "").toUpperCase();
-                    let targetPhone = OFFICE_NUMBERS["AL ISLAH INT"]; // ডিফল্ট
+                    const officeName = (dbItem.processing_office || item.processing_office || "").toUpperCase();
+                    let targetPhone = OFFICE_NUMBERS["AL ISLAH INT"]; 
 
                     if (officeName.includes("THAWABET") || officeName.includes("REZA")) {
                         targetPhone = OFFICE_NUMBERS["THAWABET"];
                     }
 
-                    // ফাইলের নাম: [ক্যান্ডিডেটের নাম]_[পাসপোর্ট নম্বর].pdf
-                    const safeName = (item.name || "Candidate")
+                    const safeName = (item.name || dbItem.name || "Candidate")
                         .trim()
                         .replace(/\s+/g, '_')
                         .replace(/[^a-zA-Z0-9_\u0980-\u09FF-]/g, '');
@@ -375,12 +404,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
             }
 
             if (readyToSend.length === 0) {
-                toast.error("নির্বাচিত পাসপোর্টগুলোর কোনো ভিসা ফাইল tickets স্টোরেজে পাওয়া যায়নি! Workflow পেজে ভিসা আপলোড করা আছে কিনা নিশ্চিত করুন।", { id: toastId, duration: 5000 });
+                toast.error("নির্বাচিত পাসপোর্টগুলোর কোনো ভিসা ফাইল ডাটাবেজ বা স্টোরেজে পাওয়া যায়নি!", { id: toastId, duration: 5000 });
                 setIsSendingWA(false);
                 return;
             }
 
-            toast.loading(`${readyToSend.length}টি ভিসা ফাইল WhatsApp-এ পাঠানো হচ্ছে...`, { id: toastId });
+            toast.loading(`${readyToSend.length}টি ভিসা ফাইল পাঠানো হচ্ছে...`, { id: toastId });
 
             let sentCount = 0;
             for (const { fileUrl, targetPhone, fileName } of readyToSend) {
@@ -456,6 +485,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
             const targetPhone = filterOffice === 'THAWABET' || filterOffice === 'REZA VAI' ? "01630299458" : "01813382455";
             
             await sendUltraMsgImage(targetPhone, imageUrl, caption);
+
             toast.success("WhatsApp Reminder Sent Successfully!", { id: toastId });
         } catch (error) {
             console.error(error);
@@ -627,7 +657,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
         });
     }, [passports, deferredSearchPp, filterOffice]);
 
-    // 🎯 মূল সমাধান: ডেলিভারি হওয়া এবং ইকামা নম্বর না থাকা পাসপোর্টগুলো Iqama Pending পেজে আসবে
     const iqamaPassports = useMemo(() => {
         let result = passports.filter(p => {
             const isDelivered = p.is_delivered === true || p.status === 'Delivered';
