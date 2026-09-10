@@ -254,7 +254,7 @@ useEffect(() => {
                         </Link>
                         <Link href="/management/dashboard/expenses" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/expenses') ? 'border-emerald-500 text-emerald-700 bg-emerald-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-emerald-600 hover:border-emerald-300'}`}>
-                                Profit & Expenses
+                                Funds Deposit
                             </div>
                         </Link>
                         <Link href="/management/dashboard/rider-tasks" onClick={closeSidebar}>

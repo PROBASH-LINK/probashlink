@@ -292,10 +292,10 @@ export function useVisaApplyLogic(selectedCountry: string) {
         finally { setIsDownloading(false); }
     };
 
-    // 🚀 স্মার্ট ভিসা ফাইল ডিটেক্টর ও WhatsApp সেন্ডার
+    // 🚀 instance165313 থেকে নির্দিষ্ট নম্বরে [নাম_পাসপোর্ট নাম্বার.pdf] ফাইল পাঠানো
   const handleSendIqamaReminder = async () => {
     // ১. নির্বাচিত অফিস অনুযায়ী পাসপোর্ট ফিল্টার
-    const targetPassports = (iqamaPassports || []).filter((p: any) => {
+    const targetPassports = iqamaPassports.filter((p: any) => {
         if (filterOffice === "ALL") return true;
         const pOffice = (p.processing_office || p.office || p.admin || "").toUpperCase();
         return pOffice.includes(filterOffice.toUpperCase());
@@ -305,13 +305,19 @@ export function useVisaApplyLogic(selectedCountry: string) {
         return toast.error("পাঠানোর মতো কোনো পাসপোর্ট পাওয়া যায়নি!");
     }
 
+    // ২. যাদের ভিসা কপি আপলোড করা আছে তাদের বাছাই
+    const validPassports = targetPassports.filter((p: any) => p.visa_pdf || p.visa_copy);
+    if (validPassports.length === 0) {
+        return toast.error("এই পাসপোর্টগুলোর কোনো ভিসা ফাইল আপলোড করা নেই!");
+    }
+
     setIsSendingWA(true);
-    const toastId = toast.loading("ভিসা ফাইল যাচাই ও WhatsApp-এ পাঠানোর প্রস্তুতি চলছে...");
+    const toastId = toast.loading("ভিসা ফাইলগুলো WhatsApp-এ পাঠানো হচ্ছে...");
 
     const INSTANCE_ID = "instance165313";
     const TOKEN = "j4wmrhbthtv5m0w5";
 
-    // 🎯 অফিস অনুযায়ী WhatsApp নম্বর
+    // অফিস অনুযায়ী নির্দিষ্ট WhatsApp নম্বর
     const OFFICE_NUMBERS: Record<string, string> = {
         "AL ISLAH INT": "8801979492515",
         "THAWABET": "8801630299458"
@@ -320,51 +326,30 @@ export function useVisaApplyLogic(selectedCountry: string) {
     let sentCount = 0;
 
     try {
-        // ডাটাবেজ থেকে লেটেস্ট visa_pdf ফিল্ড সহ সরাসরি ফ্রেশ ডাটা ফেচ
-        const passportIds = targetPassports.map((p: any) => p.id);
-        const { data: dbPassports } = await supabase
-            .from('passport_list')
-            .select('id, passport_no, visa_pdf, visa_copy, processing_office, office, admin')
-            .in('id', passportIds);
-
-        for (const item of targetPassports) {
-            const dbItem = dbPassports?.find((d: any) => d.id === item.id);
-            let fileUrl = dbItem?.visa_pdf || dbItem?.visa_copy || item.visa_pdf || item.visa_copy;
-
-            // 🛡️ ব্যাকআপ ট্র্যাকার: যদি ডাটাবেজে লিংক না থাকে, স্টোরেজ বাকেটে গিয়ে ফাইলটি খুঁজবে
-            if (!fileUrl && item.passport_no) {
-                const cleanPP = item.passport_no.trim();
-                const { data: files } = await supabase.storage
-                    .from('tickets')
-                    .list('', { search: `Visa_${cleanPP}` });
-
-                if (files && files.length > 0) {
-                    // সবচেয়ে লেটেস্ট আপলোড করা ফাইলটি নিবে
-                    const sortedFiles = files.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-                    const { data: pubData } = supabase.storage.from('tickets').getPublicUrl(sortedFiles[0].name);
-                    fileUrl = pubData.publicUrl;
-
-                    // ডাটাবেজেও লিংকটি স্বয়ংক্রিয়ভাবে আপডেট করে রেখে দিবে
-                    await supabase.from('passport_list').update({ visa_pdf: fileUrl }).eq('id', item.id);
-                }
-            }
-
-            // যদি স্টোরেজেও কোনো ভিসা না থাকে তবে এটি স্কিপ করবে
+        for (const item of validPassports) {
+            const fileUrl = item.visa_pdf || item.visa_copy;
             if (!fileUrl) continue;
 
             // অফিস চেক
             const officeName = (item.processing_office || item.office || item.admin || "").toUpperCase();
-            let targetPhone = OFFICE_NUMBERS["AL ISLAH INT"];
+            let targetPhone = OFFICE_NUMBERS["AL ISLAH INT"]; // ডিফল্ট
 
             if (officeName.includes("THAWABET") || officeName.includes("REZA")) {
                 targetPhone = OFFICE_NUMBERS["THAWABET"];
             }
 
             const isImage = fileUrl.match(/\.(jpeg|jpg|png|webp)/i);
-            const fileName = `Visa_${item.passport_no || item.id}`;
+
+            // 🎯 ফাইলের নাম: [পাসপোর্টের নাম]_[পাসপোর্ট নাম্বার] (যেমন: MD_RAHIM_A12345678.pdf)
+            const safeName = (item.name || "Candidate")
+                .trim()
+                .replace(/\s+/g, '_') // স্পেসের জায়গায় আন্ডারস্কোর (_) বসবে
+                .replace(/[^a-zA-Z0-9_\u0980-\u09FF-]/g, ''); // ইনভ্যালিড ক্যারেক্টার ক্লিন করা
+            const safePassportNo = (item.passport_no || item.id || "").trim();
+            const fileName = `${safeName}_${safePassportNo}`;
 
             if (isImage) {
-                // 🖼️ শুধু ইমেজ যাবে (কোনো লেখা থাকবে না)
+                // 🖼️ ইমেজ ফাইল হলে
                 const waParams = new URLSearchParams();
                 waParams.append('token', TOKEN);
                 waParams.append('to', `+${targetPhone}`);
@@ -377,12 +362,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
                     body: waParams.toString()
                 });
             } else {
-                // 📄 শুধু PDF যাবে (কোনো লেখা থাকবে না)
+                // 📄 PDF ফাইল হলে: ফাইলের নাম হবে [নাম_পাসপোর্ট নাম্বার.pdf]
                 const waParams = new URLSearchParams();
                 waParams.append('token', TOKEN);
                 waParams.append('to', `+${targetPhone}`);
                 waParams.append('document', fileUrl);
-                waParams.append('filename', `${fileName}.pdf`);
+                waParams.append('filename', `${fileName}.pdf`); // 👈 ফাইলের নতুন নাম
                 waParams.append('caption', '');
 
                 await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/document`, {
@@ -393,19 +378,14 @@ export function useVisaApplyLogic(selectedCountry: string) {
             }
 
             sentCount++;
-            // রেট লিমিট এড়াতে বিরতি
+            // রেট লিমিট এড়াতে প্রতিটি ফাইলে ৬০০ms বিরতি
             await new Promise((resolve) => setTimeout(resolve, 600));
         }
 
-        if (sentCount === 0) {
-            toast.error("এই পাসপোর্টগুলোর কোনো ভিসা ফাইল স্টোরেজে খুঁজে পাওয়া যায়নি!", { id: toastId });
-        } else {
-            toast.success(`সফলভাবে ${sentCount}টি ভিসা কপি পাঠানো হয়েছে!`, { id: toastId });
-        }
-
-    } catch (err: any) {
+        toast.success(`সফলভাবে ${sentCount}টি ভিসা কপি পাঠানো হয়েছে!`, { id: toastId });
+    } catch (err) {
         console.error("WA Send Error:", err);
-        toast.error("ভিসা ফাইল পাঠাতে সমস্যা হয়েছে!", { id: toastId });
+        toast.error("ফাইল পাঠাতে সমস্যা হয়েছে!", { id: toastId });
     } finally {
         setIsSendingWA(false);
     }
