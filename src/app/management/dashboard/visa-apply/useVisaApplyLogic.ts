@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/visa-apply/useVisaApplyLogic.ts
 import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -54,21 +55,33 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
     const reportRef = useRef<HTMLDivElement>(null);
 
+    // 🚀 ১০০% নিরাপদ ফেচিং: শুধুমাত্র বিদ্যমান সঠিক কলামগুলো কুয়েরি করা হলো
     const fetchPassports = useCallback(async () => {
         setLoading(true);
         const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
         if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
 
-        const { data, error } = await supabase
-            .from('passport_list')
-            .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, flight_date, iqama_no, ksa_status_note')
-            .eq('country', selectedCountry)
-            .eq('is_in_visa_excel', true);
+        try {
+            let query = supabase
+                .from('passport_list')
+                .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note')
+                .eq('country', selectedCountry)
+                .eq('is_in_visa_excel', true);
 
-        if (!error && data) {
-            setPassports(data);
+            const { data, error } = await query;
+
+            if (error) {
+                console.error("fetchPassports error:", error.message || error);
+                setPassports([]);
+            } else if (data) {
+                setPassports(data);
+            }
+        } catch (err: any) {
+            console.error("fetchPassports catch error:", err);
+            setPassports([]);
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }, [router, selectedCountry]);
 
     useEffect(() => {
@@ -97,14 +110,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
             if (!ppData) { toast.error("এই পাসপোর্টটি পাওয়া যায়নি!"); setIsAdding(false); return; }
             if (ppData.is_in_visa_excel) { toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); setIsAdding(false); setSearchPp(""); return; }
 
-            // 🚀 SUPER BULLETPROOF LOGIC: Do not overwrite processing_office if it already has THAWABET or any other value
             const updatePayload: any = { 
                 is_in_visa_excel: true, 
                 visa_submission_status: 'MOFA DONE', 
                 is_pp_received: false 
             };
 
-            // Only set AL ISLAH INT if the field in the database is completely empty/null
             if (!ppData.processing_office || ppData.processing_office.trim() === '') {
                 updatePayload.processing_office = 'AL ISLAH INT';
             }
@@ -124,10 +135,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
         const ppNo = searchPp.trim().toUpperCase();
 
         try {
-            const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_delivered, iqama_no').eq('passport_no', ppNo).eq('country', selectedCountry).maybeSingle();
+            const { data: ppData, error: ppError } = await supabase.from('passport_list').select('id, name, is_delivered, status, iqama_no').eq('passport_no', ppNo).eq('country', selectedCountry).maybeSingle();
             if (ppError) throw ppError;
             if (!ppData) { toast.error("এই পাসপোর্টটি ডাটাবেজে পাওয়া যায়নি!"); setIsAdding(false); return; }
-            if (ppData.is_delivered && (!ppData.iqama_no || ppData.iqama_no.trim() === '')) { 
+            
+            const hasIqama = ppData.iqama_no && ppData.iqama_no.trim() !== '' && ppData.iqama_no !== 'null';
+            if ((ppData.is_delivered || ppData.status === 'Delivered') && !hasIqama) { 
                 toast.error("এটি ইতিমধ্যেই ইকামা লিস্টে আছে!"); 
                 setIsAdding(false); 
                 setSearchPp(""); 
@@ -153,6 +166,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
                 const { error: updateError } = await supabase.from('passport_list').update({ 
                     is_in_visa_excel: true, 
                     is_delivered: true, 
+                    status: 'Delivered',
                     flight_date: selectedDate || new Date().toISOString().split('T')[0],
                     iqama_no: null
                 }).eq('id', ppData.id);
@@ -234,7 +248,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
             if (targetPhone && targetPhone !== "01700000000") {
                 const msg = `✅ *ইকামা নাম্বার আপডেট!*\n\n👤 যাত্রীর নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n💳 ইকামা নাম্বার: ${iqamaNo}\n\n📌 এই যাত্রীর ইকামা নাম্বার বের হয়েছে। দ্রুত কাজে ও কাফেলার ব্যবস্থা করুন।`;
-                
                 await sendUltraMsg(targetPhone, msg);
             }
         }
@@ -247,7 +260,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         if (!error) {
             toast.success("পাসপোর্ট রিসিভড এবং ডেলিভারি পেজে পাঠানো হয়েছে!");
             const msg = `✅ *পাসপোর্ট রিসিভড!*\n\n👤 নাম: ${item.name}\n🛂 পাসপোর্ট নং: ${item.passport_no}\n\nআপনার পাসপোর্টটি বুঝে পেয়েছি। দ্রুত প্রসেসিং ও ম্যানপাওয়ার করার জন্য আপনাকে ধন্যবাদ।`;
-            const targetPhone = item.processing_office === 'REZA VAI' ? "01630299458" : "01985525215";
+            const targetPhone = item.processing_office === 'REZA VAI' || item.processing_office === 'THAWABET' ? "01630299458" : "01985525215";
             await sendUltraMsg(targetPhone, msg);
         } else { toast.error("আপডেট ফেইল হয়েছে!"); fetchPassports(); }
     };
@@ -292,104 +305,126 @@ export function useVisaApplyLogic(selectedCountry: string) {
         finally { setIsDownloading(false); }
     };
 
-    // 🚀 instance165313 থেকে নির্দিষ্ট নম্বরে [নাম_পাসপোর্ট নাম্বার.pdf] ফাইল পাঠানো
-  const handleSendIqamaReminder = async () => {
-    // ১. নির্বাচিত অফিস অনুযায়ী পাসপোর্ট ফিল্টার
-    const targetPassports = iqamaPassports.filter((p: any) => {
-        if (filterOffice === "ALL") return true;
-        const pOffice = (p.processing_office || p.office || p.admin || "").toUpperCase();
-        return pOffice.includes(filterOffice.toUpperCase());
-    });
+    // 🚀 স্মার্ট অটো-ডিটেক্টর: tickets বাকেট থেকে সরাসরি ফাইল খুঁজে WhatsApp-এ পাঠানো
+    const handleSendIqamaReminder = async () => {
+        const targetPassports = iqamaPassports.filter((p: any) => {
+            if (filterOffice === "ALL") return true;
+            const pOffice = (p.processing_office || "").toUpperCase();
+            return pOffice === filterOffice.toUpperCase() || (filterOffice === 'THAWABET' && pOffice.includes('REZA'));
+        });
 
-    if (targetPassports.length === 0) {
-        return toast.error("পাঠানোর মতো কোনো পাসপোর্ট পাওয়া যায়নি!");
-    }
-
-    // ২. যাদের ভিসা কপি আপলোড করা আছে তাদের বাছাই
-    const validPassports = targetPassports.filter((p: any) => p.visa_pdf || p.visa_copy);
-    if (validPassports.length === 0) {
-        return toast.error("এই পাসপোর্টগুলোর কোনো ভিসা ফাইল আপলোড করা নেই!");
-    }
-
-    setIsSendingWA(true);
-    const toastId = toast.loading("ভিসা ফাইলগুলো WhatsApp-এ পাঠানো হচ্ছে...");
-
-    const INSTANCE_ID = "instance165313";
-    const TOKEN = "j4wmrhbthtv5m0w5";
-
-    // অফিস অনুযায়ী নির্দিষ্ট WhatsApp নম্বর
-    const OFFICE_NUMBERS: Record<string, string> = {
-        "AL ISLAH INT": "8801979492515",
-        "THAWABET": "8801630299458"
-    };
-
-    let sentCount = 0;
-
-    try {
-        for (const item of validPassports) {
-            const fileUrl = item.visa_pdf || item.visa_copy;
-            if (!fileUrl) continue;
-
-            // অফিস চেক
-            const officeName = (item.processing_office || item.office || item.admin || "").toUpperCase();
-            let targetPhone = OFFICE_NUMBERS["AL ISLAH INT"]; // ডিফল্ট
-
-            if (officeName.includes("THAWABET") || officeName.includes("REZA")) {
-                targetPhone = OFFICE_NUMBERS["THAWABET"];
-            }
-
-            const isImage = fileUrl.match(/\.(jpeg|jpg|png|webp)/i);
-
-            // 🎯 ফাইলের নাম: [পাসপোর্টের নাম]_[পাসপোর্ট নাম্বার] (যেমন: MD_RAHIM_A12345678.pdf)
-            const safeName = (item.name || "Candidate")
-                .trim()
-                .replace(/\s+/g, '_') // স্পেসের জায়গায় আন্ডারস্কোর (_) বসবে
-                .replace(/[^a-zA-Z0-9_\u0980-\u09FF-]/g, ''); // ইনভ্যালিড ক্যারেক্টার ক্লিন করা
-            const safePassportNo = (item.passport_no || item.id || "").trim();
-            const fileName = `${safeName}_${safePassportNo}`;
-
-            if (isImage) {
-                // 🖼️ ইমেজ ফাইল হলে
-                const waParams = new URLSearchParams();
-                waParams.append('token', TOKEN);
-                waParams.append('to', `+${targetPhone}`);
-                waParams.append('image', fileUrl);
-                waParams.append('caption', '');
-
-                await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/image`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: waParams.toString()
-                });
-            } else {
-                // 📄 PDF ফাইল হলে: ফাইলের নাম হবে [নাম_পাসপোর্ট নাম্বার.pdf]
-                const waParams = new URLSearchParams();
-                waParams.append('token', TOKEN);
-                waParams.append('to', `+${targetPhone}`);
-                waParams.append('document', fileUrl);
-                waParams.append('filename', `${fileName}.pdf`); // 👈 ফাইলের নতুন নাম
-                waParams.append('caption', '');
-
-                await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/document`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: waParams.toString()
-                });
-            }
-
-            sentCount++;
-            // রেট লিমিট এড়াতে প্রতিটি ফাইলে ৬০০ms বিরতি
-            await new Promise((resolve) => setTimeout(resolve, 600));
+        if (!targetPassports || targetPassports.length === 0) {
+            return toast.error("পাঠানোর মতো কোনো পাসপোর্ট পাওয়া যায়নি!");
         }
 
-        toast.success(`সফলভাবে ${sentCount}টি ভিসা কপি পাঠানো হয়েছে!`, { id: toastId });
-    } catch (err) {
-        console.error("WA Send Error:", err);
-        toast.error("ফাইল পাঠাতে সমস্যা হয়েছে!", { id: toastId });
-    } finally {
-        setIsSendingWA(false);
-    }
-  };
+        setIsSendingWA(true);
+        const toastId = toast.loading("ভিসা ফাইল খোঁজা হচ্ছে...");
+
+        const INSTANCE_ID = "instance165313";
+        const TOKEN = "j4wmrhbthtv5m0w5";
+
+        const OFFICE_NUMBERS: Record<string, string> = {
+            "AL ISLAH INT": "8801979492515",
+            "THAWABET": "8801630299458"
+        };
+
+        try {
+            const readyToSend: { item: any; fileUrl: string; targetPhone: string; fileName: string }[] = [];
+
+            for (const item of targetPassports) {
+                const ppNo = (item.passport_no || "").trim();
+                let fileUrl: string | null = null;
+
+                // 🛡️ স্টোরেজ বাকেট 'tickets' থেকে Visa_${ppNo} ফাইল খোঁজা
+                if (ppNo) {
+                    try {
+                        const { data: storageFiles } = await supabase.storage
+                            .from('tickets')
+                            .list('', { search: `Visa_${ppNo}` });
+
+                        if (storageFiles && storageFiles.length > 0) {
+                            const latestFile = storageFiles.sort((a, b) => 
+                                new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+                            )[0];
+
+                            const { data: pubData } = supabase.storage.from('tickets').getPublicUrl(latestFile.name);
+                            fileUrl = pubData.publicUrl;
+                        }
+                    } catch (storageErr) {
+                        console.warn("Storage search error for:", ppNo, storageErr);
+                    }
+                }
+
+                if (fileUrl) {
+                    const officeName = (item.processing_office || "").toUpperCase();
+                    let targetPhone = OFFICE_NUMBERS["AL ISLAH INT"]; // ডিফল্ট
+
+                    if (officeName.includes("THAWABET") || officeName.includes("REZA")) {
+                        targetPhone = OFFICE_NUMBERS["THAWABET"];
+                    }
+
+                    // ফাইলের নাম: [ক্যান্ডিডেটের নাম]_[পাসপোর্ট নম্বর].pdf
+                    const safeName = (item.name || "Candidate")
+                        .trim()
+                        .replace(/\s+/g, '_')
+                        .replace(/[^a-zA-Z0-9_\u0980-\u09FF-]/g, '');
+                    const fileName = `${safeName}_${ppNo || item.id}`;
+
+                    readyToSend.push({ item, fileUrl, targetPhone, fileName });
+                }
+            }
+
+            if (readyToSend.length === 0) {
+                toast.error("নির্বাচিত পাসপোর্টগুলোর কোনো ভিসা ফাইল tickets স্টোরেজে পাওয়া যায়নি! Workflow পেজে ভিসা আপলোড করা আছে কিনা নিশ্চিত করুন।", { id: toastId, duration: 5000 });
+                setIsSendingWA(false);
+                return;
+            }
+
+            toast.loading(`${readyToSend.length}টি ভিসা ফাইল WhatsApp-এ পাঠানো হচ্ছে...`, { id: toastId });
+
+            let sentCount = 0;
+            for (const { fileUrl, targetPhone, fileName } of readyToSend) {
+                const isImage = fileUrl.match(/\.(jpeg|jpg|png|webp)/i);
+
+                if (isImage) {
+                    const waParams = new URLSearchParams();
+                    waParams.append('token', TOKEN);
+                    waParams.append('to', `+${targetPhone}`);
+                    waParams.append('image', fileUrl);
+                    waParams.append('caption', '');
+
+                    await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/image`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: waParams.toString()
+                    });
+                } else {
+                    const waParams = new URLSearchParams();
+                    waParams.append('token', TOKEN);
+                    waParams.append('to', `+${targetPhone}`);
+                    waParams.append('document', fileUrl);
+                    waParams.append('filename', `${fileName}.pdf`);
+                    waParams.append('caption', '');
+
+                    await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/document`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: waParams.toString()
+                    });
+                }
+
+                sentCount++;
+                await new Promise((resolve) => setTimeout(resolve, 600));
+            }
+
+            toast.success(`সফলভাবে ${sentCount}টি ভিসা ফাইল পাঠানো হয়েছে!`, { id: toastId, duration: 4000 });
+        } catch (err: any) {
+            console.error("WA Send Error:", err);
+            toast.error("ফাইল পাঠাতে সমস্যা হয়েছে!", { id: toastId });
+        } finally {
+            setIsSendingWA(false);
+        }
+    };
 
     const handleSendManpowerReminder = async () => {
         if (!reportRef.current) return;
@@ -421,7 +456,6 @@ export function useVisaApplyLogic(selectedCountry: string) {
             const targetPhone = filterOffice === 'THAWABET' || filterOffice === 'REZA VAI' ? "01630299458" : "01813382455";
             
             await sendUltraMsgImage(targetPhone, imageUrl, caption);
-
             toast.success("WhatsApp Reminder Sent Successfully!", { id: toastId });
         } catch (error) {
             console.error(error);
@@ -573,7 +607,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
     };
 
     const filteredApplyPassports = useMemo(() => {
-        let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
+        let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true && p.status !== 'Delivered');
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
         if (filterStatus === 'IMPORTANT') return result.filter(p => p.is_important === true);
@@ -582,7 +616,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
     }, [passports, deferredSearchPp, filterStatus, filterOffice]);
 
     const issuedPassports = useMemo(() => {
-        let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true);
+        let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true && p.status !== 'Delivered');
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
         
@@ -593,10 +627,35 @@ export function useVisaApplyLogic(selectedCountry: string) {
         });
     }, [passports, deferredSearchPp, filterOffice]);
 
+    // 🎯 মূল সমাধান: ডেলিভারি হওয়া এবং ইকামা নম্বর না থাকা পাসপোর্টগুলো Iqama Pending পেজে আসবে
     const iqamaPassports = useMemo(() => {
-        let result = passports.filter(p => p.is_delivered === true && (!p.iqama_no || p.iqama_no.trim() === ''));
-        if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
-        if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
+        let result = passports.filter(p => {
+            const isDelivered = p.is_delivered === true || p.status === 'Delivered';
+            if (!isDelivered) return false;
+
+            const iqamaVal = (p.iqama_no || '').trim();
+            const hasIqama = iqamaVal !== '' && iqamaVal !== 'null';
+
+            return !hasIqama;
+        });
+
+        if (deferredSearchPp) {
+            const term = deferredSearchPp.toLowerCase();
+            result = result.filter(p => 
+                (p.passport_no && p.passport_no.toLowerCase().includes(term)) || 
+                (p.name && p.name.toLowerCase().includes(term))
+            );
+        }
+
+        if (filterOffice !== 'ALL') {
+            result = result.filter(p => {
+                const off = (p.processing_office || '').toUpperCase();
+                if (filterOffice === 'THAWABET') {
+                    return off.includes('THAWABET') || off.includes('REZA');
+                }
+                return off.includes(filterOffice.toUpperCase());
+            });
+        }
         
         return result.sort((a, b) => {
             const dateA = a.flight_date ? new Date(a.flight_date).getTime() : 0;
