@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import FloatingUI from "@/components/FloatingUI"; 
+import AIChatWidget from "@/components/AIChatWidget"; // 🎯 নতুন AI চ্যাট উইজেট ইম্পোর্ট
 import FacebookPixel from "@/components/FacebookPixel"; 
 import { Suspense } from "react"; 
 import Providers from "./providers";
@@ -12,7 +13,7 @@ import { Analytics } from "@vercel/analytics/react";
 
 // Font Display Swap (মোবাইল পারফরম্যান্সের জন্য)
 const inter = Inter({ 
-  subsets:["latin"],
+  subsets: ["latin"],
   display: 'swap', 
 });
 
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   description: "Government approved recruiting agency (RL-1628) providing visa solutions for Middle East, Asia & Europe. Trusted manpower exporter from Bangladesh.",
   
   // ১. SEO Keywords
-  keywords:[
+  keywords: [
     "Recruiting Agency in Bangladesh", 
     "Visa Processing Agency", 
     "Manpower Solutions", 
@@ -42,7 +43,7 @@ export const metadata: Metadata = {
     "Middle East Visa",
     "Best Travel Agency"
   ],
-  authors:[{ name: "AL ISLAH INT.", url: "https://alislahint.com" }],
+  authors: [{ name: "AL ISLAH INT.", url: "https://alislahint.com" }],
   
   // ২. Canonical URL
   alternates: {
@@ -67,13 +68,13 @@ export const metadata: Metadata = {
     apple: "/images/fav.png",
   },
 
-  // ৪. OpenGraph (ফেসবুক/হোয়াটসঅ্যাপে লিংক শেয়ার করলে সুন্দর কার্ড দেখাবে)
+  // ৪. OpenGraph
   openGraph: {
     title: "🚀 ১ মাসেই ভিসা + নিশ্চিত ফ্লাইট | RL-1628",
     description: "Government approved recruiting agency (RL-1628) providing visa solutions.",
     url: "https://alislahint.com",
     siteName: "AL ISLAH INT.",
-    images:[
+    images: [
       {
         url: "/images/logo.png",
         width: 1200,
@@ -85,7 +86,7 @@ export const metadata: Metadata = {
     type: "website",
   },
 
-  // ৫. Twitter Card (টুইটারে শেয়ার করার জন্য)
+  // ৫. Twitter Card
   twitter: {
     card: "summary_large_image",
     title: "🚀 ১ মাসেই ভিসা + নিশ্চিত ফ্লাইট | RL-1628",

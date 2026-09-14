@@ -250,27 +250,26 @@ export default function MyLeadsPage() {
     return () => clearTimeout(timer);
   }, [fetchLeads, selectedCountry]);
 
-  // SLA অটো রি-অ্যাসাইন
-  const triggerAutoReassignSLA = useCallback(async () => {
+  // 🔄 SLA অটো/ম্যানুয়াল রি-অ্যাসাইন ফাংশন
+  const triggerAutoReassignSLA = useCallback(async (targetLeadId?: number) => {
     try {
       setIsReassigningSLA(true);
-      const res = await fetch(`/api/cron/reassign-sla?t=${Date.now()}`, { cache: "no-store" });
+      const url = targetLeadId 
+        ? `/api/cron/reassign-sla?lead_id=${targetLeadId}&t=${Date.now()}`
+        : `/api/cron/reassign-sla?t=${Date.now()}`;
+
+      const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) return;
 
-      const text = await res.text();
-      let data: any = null;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        return;
-      }
-
+      const data = await res.json();
       if (data && data.reassignedCount > 0) {
         toast.success(`⚡ ${data.reassignedCount}টি SLA এক্সপায়ার্ড লিড নতুন স্টাফের কাছে রি-অ্যাসাইন হয়েছে!`, {
           icon: "🔄",
           duration: 4000
         });
         fetchLeads();
+      } else if (targetLeadId) {
+        toast("কোনো যোগ্য স্টাফ পাওয়া যায়নি অথবা লিডটি অলরেডি কল করা হয়েছে।", { icon: "ℹ️" });
       }
     } catch (e) {
       console.error("Auto SLA trigger error:", e);
@@ -279,6 +278,7 @@ export default function MyLeadsPage() {
     }
   }, [fetchLeads]);
 
+  // ২০ মিনিট পূর্ণ হলে প্রতি ১৫ সেকেন্ডে ব্যাকগ্রাউন্ড চেক
   useEffect(() => {
     const interval = setInterval(() => {
       const hasExpired = leads.some(
@@ -292,6 +292,92 @@ export default function MyLeadsPage() {
     return () => clearInterval(interval);
   }, [leads, triggerAutoReassignSLA]);
 
+  // =========================================================================
+  // ⚡ রিয়েল-টাইম লিসেনার (INSERT + UPDATE ইভেন্ট হ্যান্ডলিং)
+  // =========================================================================
+  useEffect(() => {
+    const channel = supabase
+      .channel("realtime-leads-channel")
+      // ১. একদম নতুন ফ্রেশ লিড আসলে
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "leads" }, (payload) => {
+        fetchLeads();
+        
+        const newLead = payload.new;
+        const currentStaffUser = currentUser?.username?.toLowerCase().trim();
+        const assignedStaffUser = (newLead?.assigned_to || "").toLowerCase().trim();
+
+        const isMyLead = isSuperOrAdmin || (currentStaffUser && currentStaffUser === assignedStaffUser);
+
+        if (isMyLead) {
+          playLeadNotificationSound(); // 🔔 সাউন্ড ও ভাইব্রেশন
+          toast.success(`🔔 নতুন লিড এসেছে: ${newLead.name || "Client"}!`, {
+            icon: "🔥",
+            duration: 6000,
+            style: {
+              background: "#1e293b",
+              color: "#fff",
+              fontWeight: "bold",
+              border: "2px solid #22c55e"
+            }
+          });
+        }
+      })
+      // ২. SLA Reset হয়ে লিড রি-অ্যাসাইন হলে (UPDATE ইভেন্ট)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "leads" }, (payload) => {
+        fetchLeads();
+
+        const updatedLead = payload.new;
+        const currentStaffUser = currentUser?.username?.toLowerCase().trim();
+        const assignedStaffUser = (updatedLead?.assigned_to || "").toLowerCase().trim();
+
+        const isMyLead = isSuperOrAdmin || (currentStaffUser && currentStaffUser === assignedStaffUser);
+        
+        // যদি স্ট্যাটাস New থাকে এবং created_at শেষ ৬০ সেকেন্ডের মধ্যে রিসেট হয়ে থাকে
+        const isRecentlyReset = 
+          updatedLead?.status === "New" &&
+          (Date.now() - new Date(updatedLead.created_at).getTime() < 60000);
+
+        if (isMyLead && isRecentlyReset) {
+          playLeadNotificationSound(); // 🔔 সাথে সাথে সাউন্ড ও ভাইব্রেশন বাজবে
+          toast.success(`⚡ রি-অ্যাসাইন লিড এসেছে: ${updatedLead.name || "Client"}! (SLA Reset)`, {
+            icon: "⚡",
+            duration: 6000,
+            style: {
+              background: "#1e293b",
+              color: "#fff",
+              fontWeight: "bold",
+              border: "2px solid #3b82f6"
+            }
+          });
+        }
+      })
+      .subscribe();
+
+    const autoInterval = setInterval(() => {
+      fetchLeads();
+    }, 25000);
+
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(autoInterval);
+    };
+  }, [fetchLeads, currentUser, isSuperOrAdmin]);
+
+  // ৩০ মিনিট পূর্ণ হলে ব্যাকগ্রাউন্ড রি-অ্যাসাইন চেক
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const hasExpired = leads.some(
+        // 🚀 আপডেট: ২০ মিনিটের জায়গায় ৩০ মিনিট (30 * 60 * 1000)
+        (l) => l.status === "New" && Date.now() - new Date(l.created_at).getTime() >= 30 * 60 * 1000
+      );
+      if (hasExpired) {
+        triggerAutoReassignSLA();
+      }
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [leads, triggerAutoReassignSLA]);
+  
   // =========================================================================
   // ⚡ রিয়েল-টাইম লিসেনার + নির্দিষ্ট স্টাফের ফোনে সাউন্ড ও ভাইব্রেশন বাজানো
   // =========================================================================

@@ -106,12 +106,6 @@ export default function PassportTable({
 
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-2">
-                                            {(currentUser?.role === 'Admin' || currentUser?.name === 'Shahin HR') && (
-                                                <button onClick={() => handleOpenCosting(item)} className="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 rounded-full hover:bg-green-100 transition border border-green-200 shadow-sm" title="Costing & Profit">
-                                                    💰
-                                                </button>
-                                            )}
-
                                             <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full hover:bg-gray-200 transition shadow-sm" title="View Scan">👁️</button>
 
                                             {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (

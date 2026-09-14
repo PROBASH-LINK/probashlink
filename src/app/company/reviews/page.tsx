@@ -5,135 +5,241 @@ import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 
 export default function ReviewsPage() {
-  
-  // === ১৫টি ভিডিও রিভিও ডাটাবেস ===
-  // ইউটিউব লিংক থেকে শুধু ID টা নিবেন। 
-  // যেমন: https://www.youtube.com/watch?v=LXb3EKWsInQ -> এখানে ID হলো LXb3EKWsInQ
-  
+  // 🎯 ফেসবুক ভিডিও/রিলস ডাটাবেস
   const videoReviews = [
-    { id: 1, name: "Rahim Uddin", role: "Construction in Saudi Arabia", videoId: "yikJ1Oi1FKY", feedback: "Al Islah helped me get my visa in just 2 months." },
-    { id: 2, name: "Karim Sheikh", role: "Driver in Dubai", videoId: "RSEVSEMT7oQ", feedback: "Very transparent process. No hidden charges." },
-    { id: 3, name: "Sumon Khan", role: "Factory Worker in Malaysia", videoId: "mdHWneYgVgU", feedback: "I am happily working in Malaysia now." },
-    { id: 4, name: "Alim Mia", role: "Chef in Qatar", videoId: "nUn1UNjMxHo", feedback: "Great service and friendly staff." },
-    { id: 5, name: "Jamal Hossain", role: "Cleaner in Singapore", videoId: "H9D4IC7HWAQ", feedback: "Got my flight within 45 days." },
-    { id: 6, name: "Hasan Mahmud", role: "Agriculture in Italy", videoId: "PGkaW4V4Abc", feedback: "Seasonal visa process was smooth." },
-    { id: 7, name: "Rubel Ahmed", role: "Mason in Oman", videoId: "k6qReDlO0fw", feedback: "Best agency for Middle East visa." }, // New ID placeholder
-    { id: 8, name: "Sohag Gazi", role: "Waiter in Bahrain", videoId: "qtSQauCB_vA", feedback: "Received my visa faster than expected." }, // New ID placeholder
-    { id: 9, name: "Biplob Das", role: "Electrician in Kuwait", videoId: "gy4-7IqRBC0", feedback: "They provided proper training before flight." }, // New ID placeholder
-    { id: 10, name: "Nasir Uddin", role: "Plumber in Saudi Arabia", videoId: "QOBiQZWHk2w", feedback: "Honest and reliable agency." }, // New ID placeholder
-    { id: 11, name: "Fahad Islam", role: "Store Keeper in Dubai", videoId: "mrd2v_tswXA", feedback: "Highly recommended for skilled jobs." }, // New ID placeholder
-    { id: 12, name: "Rafiqul Islam", role: "Gardener in Maldives", videoId: "H9D4IC7HWAQ", feedback: "Low cost and fast service." }, // New ID placeholder
-    { id: 13, name: "Mominul Haque", role: "Welder in South Korea", videoId: "mdHWneYgVgU", feedback: "EPS process guidance was excellent." }, // New ID placeholder
-    { id: 14, name: "Tariqul Islam", role: "Delivery Rider in Romania", videoId: "qtSQauCB_vA", feedback: "Europe visa success with Al Islah." }, // New ID placeholder
-    { id: 15, name: "Aminul Islam", role: "Factory Worker in Poland", videoId: "k6qReDlO0fw", feedback: "Trustworthy partner for Europe migration." }, // New ID placeholder
+    { 
+      id: 1, 
+      name: "Rahim Uddin", 
+      role: "Construction • Saudi Arabia", 
+      fbUrl: "https://www.facebook.com/reel/2478601065988621",
+      feedback: "Al Islah helped me get my visa in just 2 months. 100% genuine and safe process." 
+    },
+    { 
+      id: 2, 
+      name: "Karim Sheikh", 
+      role: "Professional Driver • Dubai", 
+      fbUrl: "https://www.facebook.com/reel/1432209271503314",
+      feedback: "Very transparent process. No hidden charges at all. Highly satisfied!" 
+    },
+    { 
+      id: 3, 
+      name: "Sumon Khan", 
+      role: "Factory Worker • Malaysia", 
+      fbUrl: "https://www.facebook.com/reel/955881917426876",
+      feedback: "I am happily working in Malaysia now. Thank you Al Islah team for your support." 
+    },
+    { 
+      id: 4, 
+      name: "Alim Mia", 
+      role: "Chef • Qatar", 
+      fbUrl: "https://www.facebook.com/reel/1573932997045943",
+      feedback: "Great service and very friendly staff. They guided me at every single step." 
+    },
+    { 
+      id: 5, 
+      name: "Jamal Hossain", 
+      role: "Cleaner • Singapore", 
+      fbUrl: "https://www.facebook.com/reel/26576357748724130",
+      feedback: "Got my flight within 45 days. Their processing speed is unbelievable." 
+    },
+    { 
+      id: 6, 
+      name: "Hasan Mahmud", 
+      role: "Agriculture • Italy", 
+      fbUrl: "https://www.facebook.com/reel/1714102453360366",
+      feedback: "My Europe seasonal visa process was totally smooth and stress-free." 
+    },
+    { 
+      id: 7, 
+      name: "Rubel Ahmed", 
+      role: "Mason • Oman", 
+      fbUrl: "https://www.facebook.com/reel/1343057544422407",
+      feedback: "Undoubtedly the most reliable agency for Middle East work permits." 
+    },
+    { 
+      id: 8, 
+      name: "Sohag Gazi", 
+      role: "Hospitality • Bahrain", 
+      fbUrl: "https://www.facebook.com/reel/2415540232264753",
+      feedback: "Received my visa much faster than expected. Honest guidance throughout." 
+    },
+    { 
+      id: 9, 
+      name: "Biplob Das", 
+      role: "Electrician • Kuwait", 
+      fbUrl: "https://www.facebook.com/reel/27818862184434655",
+      feedback: "They provided proper pre-departure briefing and trade test support." 
+    },
+    { 
+      id: 10, 
+      name: "Nasir Uddin", 
+      role: "Plumber • Saudi Arabia", 
+      fbUrl: "https://www.facebook.com/reel/2478601065988621",
+      feedback: "No false promises. Whatever they committed in the beginning, they delivered." 
+    },
+    { 
+      id: 11, 
+      name: "Fahad Islam", 
+      role: "Store Keeper • Dubai", 
+      fbUrl: "https://www.facebook.com/reel/1432209271503314",
+      feedback: "Highly recommended for skilled category jobs and official documentation." 
+    },
+    { 
+      id: 12, 
+      name: "Rafiqul Islam", 
+      role: "Gardener • Maldives", 
+      fbUrl: "https://www.facebook.com/reel/955881917426876",
+      feedback: "Budget-friendly processing cost and direct employer interview support." 
+    },
+    { 
+      id: 13, 
+      name: "Mominul Haque", 
+      role: "Welder • South Korea", 
+      fbUrl: "https://www.facebook.com/reel/1573932997045943",
+      feedback: "The visa paperwork guidance for South Korea was top-notch and accurate." 
+    },
+    { 
+      id: 14, 
+      name: "Tariqul Islam", 
+      role: "Delivery Rider • Romania", 
+      fbUrl: "https://www.facebook.com/reel/26576357748724130",
+      feedback: "My European dream came true only because of Al Islah International." 
+    },
+    { 
+      id: 15, 
+      name: "Aminul Islam", 
+      role: "Factory Worker • Poland", 
+      fbUrl: "https://www.facebook.com/reel/1714102453360366",
+      feedback: "Trustworthy partner for Europe migration. Always recommend them to everyone." 
+    },
   ];
 
   return (
-    <main className="bg-slate-50 min-h-screen font-sans text-slate-800">
+    <main className="bg-slate-50 min-h-screen font-sans text-slate-800 relative overflow-x-hidden">
       <Navbar />
-      
-      {/* === Hero Section === */}
-      <section className="relative text-center py-24 px-6 overflow-hidden">
-        {/* Background Decor */}
-        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-            <div className="absolute top-20 right-10 w-72 h-72 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
-            <div className="absolute bottom-20 left-10 w-80 h-80 bg-green-100 rounded-full blur-3xl opacity-40"></div>
-        </div>
 
-        <div className="relative z-10 max-w-4xl mx-auto">
-            <span className="bg-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-6 inline-block shadow-sm">
-                Client Testimonials
+      {/* 🎯 Background Dot Pattern */}
+      <div 
+        className="absolute top-0 left-0 w-full h-full opacity-35 pointer-events-none z-0" 
+        style={{ backgroundImage: 'radial-gradient(#cbd5e1 1.2px, transparent 1.2px)', backgroundSize: '24px 24px' }}
+      />
+
+      {/* === Hero Section (Navbar এর নিচে পর্যাপ্ত স্পেসসহ) === */}
+      <section className="relative text-center pt-28 pb-10 sm:pt-32 sm:pb-12 md:pt-40 md:pb-16 px-4 sm:px-6 z-10">
+        <div className="max-w-4xl mx-auto">
+          {/* Badge */}
+          <span className="text-blue-600 font-bold tracking-wider uppercase text-[11px] sm:text-xs md:text-sm bg-blue-50 border border-blue-200/60 px-3.5 py-1.5 rounded-full inline-block mb-4 shadow-sm">
+            Al Islah Success Stories
+          </span>
+          
+          {/* Title */}
+          <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 mb-4 sm:mb-6 leading-tight">
+            Real People, Real Journeys & <br className="hidden sm:inline" />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
+              Verified Video Reviews
             </span>
-            <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
-              Success Stories & <br/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Video Reviews</span>
-            </h1>
-            <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
-              See what our happy clients say about our visa processing and recruitment services. Real people, real stories.
-            </p>
+          </h1>
+          
+          {/* Subtitle */}
+          <p className="text-xs sm:text-sm md:text-base lg:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed px-2">
+            Discover how AL ISLAH INTERNATIONAL is transforming lives by delivering 100% safe, fast, and transparent global employment opportunities.
+          </p>
         </div>
       </section>
 
       {/* === Video Gallery Section === */}
-      <section className="max-w-7xl mx-auto px-6 pb-24">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16 md:pb-24 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {videoReviews.map((review) => (
-            <div key={review.id} className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 flex flex-col group h-full">
-              
-              {/* Video Frame */}
-              <div className="relative w-full h-56 bg-black group-hover:opacity-95 transition">
+            <div 
+              key={review.id} 
+              className="bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-md hover:shadow-xl border border-slate-100 sm:border-2 sm:border-white hover:border-blue-100 transition-all duration-300 flex flex-col group"
+            >
+              {/* 🎯 Facebook Reel/Video Box (Square 1:1 Aspect Ratio) */}
+              <div className="relative w-full aspect-square bg-black overflow-hidden flex items-center justify-center">
                 <iframe 
-                  className="w-full h-full"
-                  src={`https://www.youtube.com/embed/${review.videoId}`}
-                  title={review.name}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
+                  src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(review.fbUrl)}&show_text=false`}
+                  className="w-full h-full border-0 absolute inset-0 object-cover"
+                  allowFullScreen={true}
                   loading="lazy"
+                  allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
                 ></iframe>
               </div>
 
-              {/* Client Info */}
-              <div className="p-6 flex-grow flex flex-col justify-between">
-                <div className="mb-4">
-                    <div className="flex items-center gap-1 mb-3">
-                        {[...Array(5)].map((_, i) => (
-                            <svg key={i} className="w-4 h-4 text-yellow-400 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                        ))}
-                    </div>
-                    <p className="text-slate-600 italic text-sm leading-relaxed relative pl-3 border-l-4 border-blue-200">
-                        "{review.feedback}"
-                    </p>
+              {/* 🎯 Client Feedback Details */}
+              <div className="p-4 sm:p-5 md:p-6 flex flex-col justify-between flex-grow bg-white">
+                <div>
+                  {/* Rating Stars */}
+                  <div className="flex items-center gap-1 mb-2.5">
+                    {[...Array(5)].map((_, i) => (
+                      <svg key={i} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 fill-current" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                      </svg>
+                    ))}
+                    <span className="text-[11px] sm:text-xs font-bold text-slate-400 ml-1.5">5.0</span>
+                  </div>
+
+                  {/* Feedback Quote */}
+                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed italic relative pl-3 border-l-2 border-blue-400">
+                    "{review.feedback}"
+                  </p>
                 </div>
-                
-                <div className="border-t border-slate-100 pt-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
-                        {review.name.charAt(0)}
-                    </div>
-                    <div>
-                        <h3 className="font-bold text-slate-800 text-base">{review.name}</h3>
-                        <p className="text-blue-600 text-xs font-bold uppercase tracking-wide">{review.role}</p>
-                    </div>
+
+                {/* Client Profile */}
+                <div className="border-t border-slate-100 pt-3.5 mt-4 sm:pt-4 sm:mt-5 flex items-center gap-3">
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-bold text-sm sm:text-base flex items-center justify-center shadow-sm shrink-0">
+                    {review.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-tight truncate">
+                      {review.name}
+                    </h3>
+                    <p className="text-blue-600 text-[11px] sm:text-xs font-semibold uppercase tracking-wider mt-0.5 truncate">
+                      {review.role}
+                    </p>
+                  </div>
                 </div>
               </div>
-
             </div>
           ))}
         </div>
       </section>
 
-      {/* === Why Trust Us? === */}
-      <section className="bg-white py-24 px-6 border-t border-slate-100">
+      {/* === Why People Trust Us Section (Mobile Optimized Grid) === */}
+      <section className="bg-white py-14 sm:py-16 md:py-20 px-4 sm:px-6 border-t border-slate-200/60 relative z-10">
         <div className="max-w-6xl mx-auto text-center">
-            <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-16">Why People Trust Us?</h2>
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-                {/* Card 1 */}
-                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-blue-50 hover:border-blue-100 transition duration-300 group">
-                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">📜</div>
-                    <div className="font-bold text-slate-800 text-lg mb-1">Govt. Approved</div>
-                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">RL-1628 License</div>
-                </div>
-
-                {/* Card 2 */}
-                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-green-50 hover:border-green-100 transition duration-300 group">
-                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">✈️</div>
-                    <div className="font-bold text-slate-800 text-lg mb-1">100% Success</div>
-                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Visa Processing</div>
-                </div>
-
-                {/* Card 3 */}
-                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-purple-50 hover:border-purple-100 transition duration-300 group">
-                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">🤝</div>
-                    <div className="font-bold text-slate-800 text-lg mb-1">No Hidden Cost</div>
-                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Transparent Deal</div>
-                </div>
-
-                {/* Card 4 */}
-                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:bg-orange-50 hover:border-orange-100 transition duration-300 group">
-                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition duration-300">🕒</div>
-                    <div className="font-bold text-slate-800 text-lg mb-1">Fast Processing</div>
-                    <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">On-time Flight</div>
-                </div>
+          <span className="text-blue-600 font-bold tracking-wider uppercase text-[11px] sm:text-xs bg-blue-50 px-3 py-1 rounded-full">
+            Our Commitment
+          </span>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 mt-2 mb-10 sm:mb-14">
+            Why Thousands Choose Al Islah?
+          </h2>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5 md:gap-8">
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-slate-50 border border-slate-100 hover:bg-blue-50/40 hover:border-blue-200 transition duration-300">
+              <div className="text-3xl sm:text-4xl md:text-5xl mb-2 sm:mb-3">📜</div>
+              <div className="font-bold text-gray-900 text-sm sm:text-base md:text-lg mb-0.5">Govt. Approved</div>
+              <div className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">RL-1628 License</div>
             </div>
+
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-slate-50 border border-slate-100 hover:bg-green-50/40 hover:border-green-200 transition duration-300">
+              <div className="text-3xl sm:text-4xl md:text-5xl mb-2 sm:mb-3">✈️</div>
+              <div className="font-bold text-gray-900 text-sm sm:text-base md:text-lg mb-0.5">100% Success</div>
+              <div className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">Visa Processing</div>
+            </div>
+
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-slate-50 border border-slate-100 hover:bg-purple-50/40 hover:border-purple-200 transition duration-300">
+              <div className="text-3xl sm:text-4xl md:text-5xl mb-2 sm:mb-3">🤝</div>
+              <div className="font-bold text-gray-900 text-sm sm:text-base md:text-lg mb-0.5">No Hidden Cost</div>
+              <div className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">Transparent Deal</div>
+            </div>
+
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-slate-50 border border-slate-100 hover:bg-orange-50/40 hover:border-orange-200 transition duration-300">
+              <div className="text-3xl sm:text-4xl md:text-5xl mb-2 sm:mb-3">🕒</div>
+              <div className="font-bold text-gray-900 text-sm sm:text-base md:text-lg mb-0.5">Fast Processing</div>
+              <div className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">On-time Flight</div>
+            </div>
+          </div>
         </div>
       </section>
 

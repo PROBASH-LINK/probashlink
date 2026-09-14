@@ -115,7 +115,7 @@ export default function RegularApplyPage() {
             const uncalledLeads = myLeads.filter(l => l.status === 'New');
             const uncalledCount = uncalledLeads.length;
 
-            const isCapExceeded = myLeads.length >= 50;
+            const isCapExceeded = myLeads.length >= 150;
 
             let isInactive = false;
             if (staff.last_active_at) {

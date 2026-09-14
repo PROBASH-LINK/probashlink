@@ -133,27 +133,30 @@ export default function LeadsListView({
     switch (source) {
       case "apply_verified": return <span className="bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Web Verified</span>;
       case "paid_leads": return <span className="bg-orange-100 text-orange-700 border border-orange-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Paid Ad</span>;
-      case "web": return <span className="bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Organic Web</span>;
+      case "recycled_lead": return <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded text-[9px] font-black uppercase">♻️ Recycled</span>;
+      case "remote_apply": return <span className="bg-indigo-100 text-indigo-800 border border-indigo-300 px-2 py-0.5 rounded text-[9px] font-black uppercase">💻 Remote</span>;
+      case "web": return <span className="bg-teal-100 text-teal-700 border border-teal-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Organic Web</span>;
       case "manual_assigned": return <span className="bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Manual</span>;
       default: return <span className="bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">{source || "Unknown"}</span>;
     }
   };
 
-  const renderSLACountdown = (createdAt: string, status: string) => {
+  const renderSLACountdown = (createdAt: string, status: string, leadId: number) => {
     if (status !== "New") return null;
 
     const elapsedMins = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60);
-    const remainingMins = Math.max(0, Math.round(20 - elapsedMins));
+    // 🚀 আপডেট: ২০ মিনিট থেকে বাড়িয়ে ৩০ মিনিট করা হয়েছে
+    const remainingMins = Math.max(0, Math.round(30 - elapsedMins));
 
     if (remainingMins === 0) {
       return (
         <button
           onClick={(e) => {
             e.stopPropagation();
-            triggerAutoReassignSLA();
+            triggerAutoReassignSLA(leadId as any);
           }}
           disabled={isReassigningSLA}
-          className="text-[9px] font-black bg-red-600 hover:bg-red-700 text-white px-2 py-0.5 rounded-md uppercase animate-pulse flex items-center gap-1 w-fit cursor-pointer shadow-sm"
+          className="text-[9px] font-black bg-red-600 hover:bg-red-700 text-white px-2 py-0.5 rounded-md uppercase animate-pulse flex items-center gap-1 w-fit cursor-pointer shadow-sm transition active:scale-95"
           title="Click to trigger instant reassignment"
         >
           {isReassigningSLA ? <Loader2 size={10} className="animate-spin" /> : <AlertTriangle size={10} />}
