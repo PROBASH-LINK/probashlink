@@ -210,7 +210,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
             )}
 
-            {(currentUser.role === "Admin" || currentUser.username === "alwafint2" || currentUser.username === "Shahin" || currentUser.username === "Mehedi" || currentUser.username === "AI_Admin") && (
+            {(currentUser.role === "Admin" || currentUser.username === "HR") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Center</div>
                 <details className="group/center" open={isActiveGroup('/management/dashboard/medical-center') || isActiveGroup('/management/dashboard/takamol-center') || isActiveGroup('/management/dashboard/bmet-center')}>
@@ -232,6 +232,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <Link href="/management/dashboard/bmet-center" onClick={closeSidebar}>
                             <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/bmet-center') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
                                 BMET Center
+                            </div>
+                        </Link>
+                    </div>
+                </details>
+                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return')}>
+                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa Center</span>
+                        <span className="text-xs transition-transform group-open/visawork:rotate-180 text-gray-400">▼</span>
+                    </summary>
+                    <div className="pl-4 mt-2 space-y-1">
+                        <Link href="/management/dashboard/visa-apply" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-apply') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Visa Center
+                            </div>
+                        </Link>
+                        <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
+                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/money-return') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
+                                Money Return
                             </div>
                         </Link>
                     </div>
@@ -271,49 +289,50 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
                 </details>
 
-                {/* 🚀 New: Due Payment Menu (Accounts মেনুর ঠিক নিচে) */}
-                <details className="group/due" open={isActiveGroup('/management/dashboard/due-payment')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/due-payment') ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">💳</span> Due Payment</span>
-                        <span className="text-xs transition-transform group-open/due:rotate-180 text-gray-400">▼</span>
-                    </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/due-payment/sanaullah" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/due-payment/sanaullah') ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'}`}>
-                                Sanaullah Vai
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/due-payment/dhrubo" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/due-payment/dhrubo') ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'}`}>
-                                Dhrubo Vai
-                            </div>
-                        </Link>
-                    </div>
-                </details>
+                <details 
+    className="group/due" 
+    open={isActiveGroup('/management/dashboard/ksa-visa-expense') || isActiveGroup('/management/dashboard/ksa-work-expense')}
+>
+    <summary 
+        className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${
+            isActiveGroup('/management/dashboard/ksa-visa-expense') || isActiveGroup('/management/dashboard/ksa-work-expense')
+                ? 'bg-orange-50 text-orange-700 shadow-sm border border-orange-100' 
+                : 'text-gray-600 hover:bg-gray-50'
+        }`}
+    >
+        <span className="flex items-center gap-3">
+            <span className="text-xl">💳</span> Expense Ledger
+        </span>
+        <span className="text-xs transition-transform group-open/due:rotate-180 text-gray-400">▼</span>
+    </summary>
+
+    <div className="pl-4 mt-2 space-y-1">
+        {/* ১. KSA Visa Expense */}
+        <Link href="/management/dashboard/ksa-visa-expense" onClick={closeSidebar}>
+            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${
+                isActive('/management/dashboard/ksa-visa-expense') 
+                    ? 'border-orange-500 text-orange-700 bg-orange-50/50 shadow-sm' 
+                    : 'border-gray-100 text-gray-500 hover:text-orange-600 hover:border-orange-300'
+            }`}>
+                KSA Visa Expense
+            </div>
+        </Link>
+
+        {/* ২. KSA Work Expense */}
+        <Link href="/management/dashboard/ksa-work-expense" onClick={closeSidebar}>
+            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${
+                isActive('/management/dashboard/ksa-work-expense') 
+                    ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' 
+                    : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'
+            }`}>
+                KSA Work Expense
+            </div>
+        </Link>
+    </div>
+</details>
                 </>
             )}
-
-            {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "AI_Admin") && (
-                <details className="group/visawork" open={isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return')}>
-                    <summary className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/visa-apply') || isActiveGroup('/management/dashboard/settlement/money-return') ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-                        <span className="flex items-center gap-3"><span className="text-xl">✈️</span> Visa Center</span>
-                        <span className="text-xs transition-transform group-open/visawork:rotate-180 text-gray-400">▼</span>
-                    </summary>
-                    <div className="pl-4 mt-2 space-y-1">
-                        <Link href="/management/dashboard/visa-apply" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/visa-apply') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
-                                Visa Center
-                            </div>
-                        </Link>
-                        <Link href="/management/dashboard/settlement/money-return" onClick={closeSidebar}>
-                            <div className={`pl-9 pr-4 py-2 rounded-lg text-sm transition font-medium border-l-2 ${isActive('/management/dashboard/settlement/money-return') ? 'border-indigo-500 text-indigo-700 bg-indigo-50/50 shadow-sm' : 'border-gray-100 text-gray-500 hover:text-indigo-600 hover:border-indigo-300'}`}>
-                                Money Return
-                            </div>
-                        </Link>
-                    </div>
-                </details>
-            )}
-
+            
             {(currentUser.role === "Admin" || currentUser.username === "AI_Admin") && (
                 <>
                 <div className="pt-6 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">System Settings</div>
