@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/medical-center/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -6,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { useCountry } from "@/context/CountryContext";
-import { Loader2, Search, CheckCircle2, Activity, User, DollarSign, Wallet, Lock, Trash2, CalendarDays, Calendar } from "lucide-react";
+import { Loader2, Search, Activity, User, DollarSign, Wallet, Lock, Trash2, CalendarDays, Calendar } from "lucide-react";
 
 export default function MedicalCenterPage() {
   const router = useRouter();
@@ -17,11 +18,8 @@ export default function MedicalCenterPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   
-  // 🕒 Time Tab State (ডিফল্ট হিসেবে 'this_month' সেট করা হয়েছে)
+  // 🕒 Time Tab State 
   const [timeTab, setTimeTab] = useState<"total" | "this_month" | "last_month">("this_month");
-
-  const [editingCostId, setEditingCostId] = useState<number | null>(null);
-  const [tempCost, setTempCost] = useState("");
 
   const [currentUser, setCurrentUser] = useState<any>(null);
 
@@ -36,7 +34,7 @@ export default function MedicalCenterPage() {
 
     const { data, error } = await supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, medical_status, medical_fee, medical_progress, medical_cost_actual, date, status, is_hidden_medical')
+      .select('id, name, passport_no, staff, medical_status, medical_fee, medical_progress, date, status, is_hidden_medical')
       .eq('country', selectedCountry)
       .order('id', { ascending: false });
 
@@ -56,17 +54,6 @@ export default function MedicalCenterPage() {
       const { error } = await supabase.from('passport_list').update({ medical_progress: newStatus }).eq('id', id);
       if (error) toast.error("Failed to update status!");
       else toast.success("Status Updated Successfully!");
-  };
-
-  const handleCostSave = async (id: number) => {
-      const costValue = parseFloat(tempCost || "0");
-      setRequests(prev => prev.map(r => r.id === id ? { ...r, medical_cost_actual: costValue } : r));
-      setEditingCostId(null);
-      setTempCost("");
-
-      const { error } = await supabase.from('passport_list').update({ medical_cost_actual: costValue }).eq('id', id);
-      if (error) toast.error("Failed to save cost!");
-      else toast.success("Cost Saved Successfully!");
   };
 
   // 🚀 Global Hide Logic (Updates Database)
@@ -96,7 +83,7 @@ export default function MedicalCenterPage() {
   const filteredRequests = useMemo(() => {
       let filtered = requests;
 
-      // 🕒 Filter by Time Tab (Total / This Month / Last Month)
+      // 🕒 Filter by Time Tab
       if (timeTab !== "total") {
           const now = new Date();
           const currentYear = now.getFullYear();
@@ -155,9 +142,22 @@ export default function MedicalCenterPage() {
       }));
   }, [filteredRequests]);
 
-  const totalFee = filteredRequests.reduce((sum, r) => sum + parseFloat(r.medical_fee || 0), 0);
-  const totalCost = filteredRequests.reduce((sum, r) => sum + parseFloat(r.medical_cost_actual || 0), 0);
-  const totalProfit = totalFee - totalCost;
+  // 🚀 Automated Financial Calculation
+  let totalFee = 0;
+  let totalCost = 0;
+  let totalStaffProfit = 0;
+  let totalOfficeProfit = 0;
+
+  filteredRequests.forEach(r => {
+      const mFee = parseFloat(r.medical_fee || 0);
+      const mCost = 9000;
+      const remaining = mFee - mCost;
+      
+      totalFee += mFee;
+      totalCost += mCost;
+      totalStaffProfit += (remaining / 2);
+      totalOfficeProfit += (remaining / 2);
+  });
 
   const getStatusColor = (status: string) => {
       switch(status) {
@@ -206,7 +206,7 @@ export default function MedicalCenterPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4 space-y-6">
 
-        {/* 🕒 Time Filter Tabs (Default: This Month) */}
+        {/* 🕒 Time Filter Tabs */}
         <div className="flex bg-gray-200/80 p-1.5 rounded-2xl w-full sm:w-fit border border-gray-200 shadow-inner">
             <button
                 onClick={() => setTimeTab("this_month")}
@@ -240,7 +240,7 @@ export default function MedicalCenterPage() {
             </button>
         </div>
 
-        {/* 📊 Summary Cards */}
+        {/* 📊 Summary Cards (Updated with automated metrics) */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
                 <div>
@@ -251,23 +251,23 @@ export default function MedicalCenterPage() {
             </div>
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-pink-200 flex items-center justify-between">
                 <div>
-                    <p className="text-[10px] font-bold text-pink-500 uppercase tracking-widest">Total Fee Received</p>
+                    <p className="text-[10px] font-bold text-pink-500 uppercase tracking-widest">Total Fee (M-Fee)</p>
                     <h3 className="text-2xl font-black text-pink-700">{totalFee.toLocaleString()} ৳</h3>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-pink-50 flex items-center justify-center text-pink-600"><Wallet size={20}/></div>
             </div>
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-orange-200 flex items-center justify-between">
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-indigo-200 flex items-center justify-between">
                 <div>
-                    <p className="text-[10px] font-bold text-orange-500 uppercase tracking-widest">Total Cost</p>
-                    <h3 className="text-2xl font-black text-orange-700">{totalCost.toLocaleString()} ৳</h3>
+                    <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">Staff Profit (50%)</p>
+                    <h3 className="text-2xl font-black text-indigo-700">{totalStaffProfit.toLocaleString()} ৳</h3>
                 </div>
-                <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-600"><DollarSign size={20}/></div>
+                <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600"><User size={20}/></div>
             </div>
             <div className="bg-slate-900 p-5 rounded-2xl shadow-lg border border-slate-800 flex items-center justify-between relative overflow-hidden">
                 <div className="absolute right-[-20px] top-[-20px] bg-emerald-500 w-24 h-24 rounded-full blur-3xl opacity-20"></div>
                 <div className="relative z-10">
-                    <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Net Profit</p>
-                    <h3 className="text-2xl font-black text-white">{totalProfit.toLocaleString()} ৳</h3>
+                    <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Office Profit (50%)</p>
+                    <h3 className="text-2xl font-black text-white">{totalOfficeProfit.toLocaleString()} ৳</h3>
                 </div>
             </div>
         </div>
@@ -292,6 +292,7 @@ export default function MedicalCenterPage() {
                             <span className="text-gray-400 font-bold text-xs uppercase tracking-widest bg-white border border-gray-200 px-2 py-1 rounded-md">{group.items.length} Records</span>
                         </div>
 
+                        {/* 💻 DESKTOP TABLE */}
                         <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                             <table className="w-full text-left text-sm whitespace-nowrap">
                                 <thead className="bg-gray-50 text-gray-500 font-black border-b border-gray-200 uppercase text-[10px] tracking-widest">
@@ -299,17 +300,18 @@ export default function MedicalCenterPage() {
                                         <th className="px-6 py-4 w-10 text-center">SL</th>
                                         <th className="px-6 py-4">Candidate & Staff</th>
                                         <th className="px-6 py-4">Medical Result</th>
-                                        <th className="px-6 py-4 text-center">Financials</th>
-                                        <th className="px-6 py-4 text-center">Update Cost</th>
+                                        <th className="px-6 py-4 text-center">Financials (M-Fee, Cost, Profit)</th>
                                         <th className="px-6 py-4 text-center">Progress Status</th>
-                                        {isAdmin && <th className="px-6 py-4 text-center w-10">Action</th>}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
                                     {group.items.map((req, index) => {
-                                        const fee = parseFloat(req.medical_fee || 0);
-                                        const cost = parseFloat(req.medical_cost_actual || 0);
-                                        const profit = fee - cost;
+                                        const mFee = parseFloat(req.medical_fee || 0);
+                                        const mCost = 9000; // Fixed Medical Cost
+                                        const remaining = mFee - mCost;
+                                        const staffProfit = remaining / 2;
+                                        const officeProfit = remaining / 2;
+
                                         const progress = req.medical_progress || "Pending";
                                         const isLocked = progress === 'Complete';
 
@@ -331,38 +333,12 @@ export default function MedicalCenterPage() {
                                                 
                                                 <td className="px-6 py-4 text-center">
                                                     <div className="flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wide">
-                                                        <span className="text-blue-600">Fee: {fee.toLocaleString()} ৳</span>
-                                                        <span className="text-orange-600">Cost: {cost.toLocaleString()} ৳</span>
-                                                        <span className={`border-t border-gray-200 pt-1 mt-0.5 w-24 text-center ${profit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                                                            Profit: {profit.toLocaleString()} ৳
+                                                        <span className="text-blue-600">M-Fee: {mFee.toLocaleString()} ৳</span>
+                                                        <span className="text-orange-600">M-Cost: 9,000 ৳</span>
+                                                        <span className={`border-t border-gray-200 pt-1 mt-0.5 w-full text-center ${staffProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                                                            Staff: {staffProfit.toLocaleString()} ৳ | Office: {officeProfit.toLocaleString()} ৳
                                                         </span>
                                                     </div>
-                                                </td>
-                                                
-                                                <td className="px-6 py-4 text-center">
-                                                    {isLocked ? (
-                                                        <div className="flex items-center justify-center text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded border border-emerald-200 text-[9px] font-black uppercase tracking-widest gap-1 w-24 mx-auto">
-                                                            <Lock size={12}/> Locked
-                                                        </div>
-                                                    ) : editingCostId === req.id ? (
-                                                        <div className="flex items-center justify-center gap-1">
-                                                            <input 
-                                                                type="number" 
-                                                                value={tempCost} 
-                                                                onChange={(e) => setTempCost(e.target.value)} 
-                                                                className="w-20 px-2 py-1 border border-pink-300 rounded outline-none text-xs font-bold focus:ring-2 focus:ring-pink-500 text-center bg-pink-50"
-                                                                placeholder="Cost..."
-                                                            />
-                                                            <button onClick={() => handleCostSave(req.id)} className="bg-emerald-500 hover:bg-emerald-600 text-white p-1 rounded shadow-sm transition"><CheckCircle2 size={16}/></button>
-                                                        </div>
-                                                    ) : (
-                                                        <button 
-                                                            onClick={() => { setEditingCostId(req.id); setTempCost(req.medical_cost_actual?.toString() || ""); }}
-                                                            className="text-[10px] font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 px-3 py-1.5 rounded border border-pink-200 transition shadow-sm uppercase w-24 mx-auto"
-                                                        >
-                                                            Update Cost
-                                                        </button>
-                                                    )}
                                                 </td>
                                                 
                                                 <td className="px-6 py-4 text-center">
@@ -377,18 +353,6 @@ export default function MedicalCenterPage() {
                                                         {(isAdmin || progress === 'Complete') && <option value="Complete">Complete</option>}
                                                     </select>
                                                 </td>
-
-                                                {isAdmin && (
-                                                    <td className="px-6 py-4 text-center">
-                                                        <button 
-                                                            onClick={() => hideItem(req.id)} 
-                                                            className="bg-red-50 hover:bg-red-100 text-red-500 p-2 rounded-lg transition shadow-sm" 
-                                                            title="Remove from page"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                    </td>
-                                                )}
                                             </tr>
                                         );
                                     })}
@@ -396,11 +360,15 @@ export default function MedicalCenterPage() {
                             </table>
                         </div>
 
+                        {/* 📱 MOBILE VIEW */}
                         <div className="md:hidden flex flex-col gap-4">
                             {group.items.map((req, index) => {
-                                const fee = parseFloat(req.medical_fee || 0);
-                                const cost = parseFloat(req.medical_cost_actual || 0);
-                                const profit = fee - cost;
+                                const mFee = parseFloat(req.medical_fee || 0);
+                                const mCost = 9000;
+                                const remaining = mFee - mCost;
+                                const staffProfit = remaining / 2;
+                                const officeProfit = remaining / 2;
+
                                 const progress = req.medical_progress || "Pending";
                                 const isLocked = progress === 'Complete';
 
@@ -434,45 +402,16 @@ export default function MedicalCenterPage() {
 
                                         <div className="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4">
                                             <div className="flex flex-col text-[10px] font-black uppercase">
-                                                <span className="text-blue-600">Fee: {fee.toLocaleString()} ৳</span>
-                                                <span className="text-orange-600 mt-0.5">Cost: {cost.toLocaleString()} ৳</span>
+                                                <span className="text-blue-600">M-Fee: {mFee.toLocaleString()} ৳</span>
+                                                <span className="text-orange-600 mt-0.5">M-Cost: 9,000 ৳</span>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-[9px] text-gray-400 font-bold uppercase mb-0.5">Profit</p>
-                                                <span className={`text-lg font-black ${profit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{profit.toLocaleString()} ৳</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="border-t border-dashed border-gray-200 pt-4 flex justify-between items-center">
-                                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Actual Cost:</p>
-                                            
-                                            <div className="flex items-center gap-2">
-                                                {isLocked ? (
-                                                    <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded border border-emerald-200 uppercase tracking-widest flex items-center gap-1">
-                                                        <Lock size={12}/> Locked
-                                                    </span>
-                                                ) : editingCostId === req.id ? (
-                                                    <div className="flex items-center gap-1">
-                                                        <input 
-                                                            type="number" value={tempCost} onChange={(e) => setTempCost(e.target.value)} 
-                                                            className="w-24 px-2 py-1.5 border border-pink-300 rounded outline-none text-xs font-bold text-center bg-pink-50" placeholder="0"
-                                                        />
-                                                        <button onClick={() => handleCostSave(req.id)} className="bg-emerald-500 text-white p-1.5 rounded"><CheckCircle2 size={16}/></button>
-                                                    </div>
-                                                ) : (
-                                                    <button 
-                                                        onClick={() => { setEditingCostId(req.id); setTempCost(req.medical_cost_actual?.toString() || ""); }}
-                                                        className="text-[10px] font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 px-3 py-1.5 rounded border border-pink-200 transition uppercase"
-                                                    >
-                                                        Update
-                                                    </button>
-                                                )}
-                                                
-                                                {isAdmin && (
-                                                    <button onClick={() => hideItem(req.id)} className="bg-red-50 hover:bg-red-100 text-red-500 p-2 rounded-lg transition shadow-sm ml-2">
-                                                        <Trash2 size={16}/>
-                                                    </button>
-                                                )}
+                                                <p className="text-[9px] text-gray-400 font-bold uppercase mb-0.5">Profit Share</p>
+                                                <div className="text-[10px] font-black">
+                                                    <span className={staffProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}>Staff: {staffProfit.toLocaleString()} ৳</span>
+                                                    <br/>
+                                                    <span className={officeProfit >= 0 ? 'text-indigo-600' : 'text-red-600'}>Office: {officeProfit.toLocaleString()} ৳</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

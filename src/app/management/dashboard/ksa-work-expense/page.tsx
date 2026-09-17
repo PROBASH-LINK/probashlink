@@ -1,16 +1,18 @@
+// ফাইল পাথ: src/app/management/dashboard/ksa-work-expense/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { useCountry } from "@/context/CountryContext";
+import { toPng } from 'html-to-image';
 import { 
   Wallet, DollarSign, Settings, Plus, Search, 
   CheckCircle2, Clock, AlertCircle, RefreshCw, 
   UserCheck, Building2, Trash2, X, Printer,
-  Loader2, UserPlus, IdCard, Building
+  Loader2, UserPlus, IdCard, Building, Download
 } from "lucide-react";
 
 interface AssigneeRate {
@@ -70,6 +72,10 @@ export default function KsaWorkExpensePage() {
   const [searchPassportInput, setSearchPassportInput] = useState("");
   const [searchedPassports, setSearchedPassports] = useState<any[]>([]);
   const [isSearchingPassport, setIsSearchingPassport] = useState(false);
+
+  // PNG Export State
+  const ledgerReportRef = useRef<HTMLDivElement>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   // Helper to determine the actual Office Name
   const getOfficeName = (item: any) => {
@@ -314,29 +320,6 @@ export default function KsaWorkExpensePage() {
     }
   };
 
-  // Unassign candidate
-  const handleUnassignCandidate = async (candidateId: number, candidateName: string) => {
-    const confirm = await Swal.fire({
-      title: "Unassign Candidate?",
-      text: `Remove ${candidateName} from ${selectedAssignee}'s account ledger?`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      confirmButtonText: "Yes, Unassign",
-      cancelButtonText: "Cancel"
-    });
-
-    if (confirm.isConfirmed) {
-      await supabase
-        .from("passport_list")
-        .update({ ksa_status_note: null })
-        .eq("id", candidateId);
-
-      toast.success("Candidate removed from assignee!");
-      fetchData();
-    }
-  };
-
   // Search & Assign candidate
   const handleSearchPassportToAssign = async () => {
     if (!searchPassportInput.trim()) return;
@@ -470,6 +453,26 @@ export default function KsaWorkExpensePage() {
     }
   };
 
+  // 🚀 Download PNG Ledger
+  const handleDownloadLedgerPNG = async () => {
+    if (!ledgerReportRef.current) return;
+    setIsDownloading(true);
+    const toastId = toast.loading("Generating PNG Ledger...");
+    try {
+      const dataUrl = await toPng(ledgerReportRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `WorkExpense_Ledger_${selectedAssignee}_${selectedCountry}_${Date.now()}.png`;
+      link.click();
+      toast.success("Ledger downloaded successfully!", { id: toastId });
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to download image", { id: toastId });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   // 🎨 Distinct Row / Card styling helper based on Work Status
   const getStatusColorStyle = (status: string) => {
     if (status === "Kafela Done") {
@@ -534,6 +537,17 @@ export default function KsaWorkExpensePage() {
               className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs md:text-sm px-3.5 py-2 rounded-xl shadow-xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <Settings size={16} /> Rate Settings
+            </button>
+
+            {/* 🚀 New Download PNG Button */}
+            <button
+              onClick={handleDownloadLedgerPNG}
+              disabled={isDownloading}
+              className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer flex items-center gap-1.5 font-bold text-xs md:text-sm px-3.5 py-2 disabled:opacity-50"
+              title="Download PNG Ledger"
+            >
+              {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+              <span className="hidden sm:inline">Download PNG</span>
             </button>
 
             <button
@@ -704,7 +718,7 @@ export default function KsaWorkExpensePage() {
         </div>
 
         {/* 📋 Candidates Table Area */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden print:hidden">
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
             <div>
               <h3 className="font-black text-slate-800 uppercase text-xs tracking-wider">
@@ -747,7 +761,6 @@ export default function KsaWorkExpensePage() {
                       <th className="px-4 py-3 text-right">Kafala Cost</th>
                       <th className="px-4 py-3 text-right">Total Bill</th>
                       <th className="px-4 py-3 text-center">Payment Status</th>
-                      <th className="px-3 py-3 text-center w-12 print:hidden">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -782,10 +795,9 @@ export default function KsaWorkExpensePage() {
                             )}
                           </td>
 
-                          {/* 🚀 3. Combined Work Category & Office Column (Zero extra height) */}
+                          {/* 🚀 3. Combined Work Category & Office Column */}
                           <td className="px-4 py-2.5">
                             <div className="flex items-center gap-1.5 leading-none">
-                            
                               <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-lg border shadow-2xs shrink-0 ${
                                 c.officeName === "THAWABET"
                                   ? "bg-purple-50 text-purple-700 border-purple-200"
@@ -844,17 +856,6 @@ export default function KsaWorkExpensePage() {
                                 Due: {c.dueForThisCandidate.toLocaleString()} BDT
                               </span>
                             )}
-                          </td>
-
-                          {/* Action */}
-                          <td className="px-3 py-2.5 text-center print:hidden">
-                            <button
-                              onClick={() => handleUnassignCandidate(c.id, c.name)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                              title="Unassign candidate"
-                            >
-                              <Trash2 size={14} />
-                            </button>
                           </td>
                         </tr>
                       );
@@ -970,14 +971,6 @@ export default function KsaWorkExpensePage() {
                             </span>
                           )}
                         </div>
-
-                        <button
-                          onClick={() => handleUnassignCandidate(c.id, c.name)}
-                          className="p-1 text-slate-400 hover:text-red-600 rounded transition"
-                          title="Unassign"
-                        >
-                          <Trash2 size={14} />
-                        </button>
                       </div>
                     </div>
                   );
@@ -988,7 +981,7 @@ export default function KsaWorkExpensePage() {
         </div>
 
         {/* 💳 Payment History Table */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden print:hidden">
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
             <h3 className="font-black text-slate-800 uppercase text-xs tracking-wider flex items-center gap-1.5">
               <DollarSign size={16} className="text-emerald-600" />
@@ -1045,6 +1038,74 @@ export default function KsaWorkExpensePage() {
               </table>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
+      <div className="absolute left-[-9999px] top-0 pointer-events-none">
+        <div ref={ledgerReportRef} className="w-[1000px] bg-white p-12 font-sans" style={{ width: '1000px', backgroundColor: '#ffffff' }}>
+          <div className="text-center mb-8 border-b-4 border-indigo-900 pb-6">
+              <h1 className="text-5xl font-black text-indigo-900 uppercase tracking-wider">AL ISLAH INT.</h1>
+              <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
+              <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-indigo-50 inline-block px-6 py-2 rounded-xl border border-indigo-200">
+                  Work Expense Ledger: {selectedAssignee} ({selectedCountry})
+              </h2>
+          </div>
+          
+          <table className="w-full border-collapse border-2 border-gray-400 mt-4">
+              <thead>
+                  <tr className="bg-gray-200 text-gray-900 text-sm uppercase tracking-wider">
+                      <th className="border border-gray-400 p-3 text-center font-black w-[50px]">SL</th>
+                      <th className="border border-gray-400 p-3 font-black">Candidate Name</th>
+                      <th className="border border-gray-400 p-3 font-black text-center">Passport No</th>
+                      <th className="border border-gray-400 p-3 font-black text-center">Status</th>
+                      <th className="border border-gray-400 p-3 font-black text-right">Work Cost</th>
+                      <th className="border border-gray-400 p-3 font-black text-right">Kafala Cost</th>
+                      <th className="border border-gray-400 p-3 font-black text-right">Total Bill</th>
+                      <th className="border border-gray-400 p-3 font-black text-right">Due</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  {filteredCandidates.map((c, idx) => (
+                      <tr key={c.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                          <td className="border border-gray-300 p-3 text-center font-bold text-gray-600">{idx + 1}</td>
+                          <td className="border border-gray-300 p-3 font-black text-gray-800 uppercase">{c.name}</td>
+                          <td className="border border-gray-300 p-3 text-center font-mono font-bold text-blue-700">{c.passport_no}</td>
+                          <td className="border border-gray-300 p-3 text-center font-bold text-gray-700">{c.ksaStatus}</td>
+                          <td className="border border-gray-300 p-3 text-right font-bold text-gray-700">{c.workCost.toLocaleString()}</td>
+                          <td className="border border-gray-300 p-3 text-right font-bold text-gray-700">{c.kafalaCost.toLocaleString()}</td>
+                          <td className="border border-gray-300 p-3 text-right font-black text-indigo-700">{c.candidateTotalBill.toLocaleString()}</td>
+                          <td className="border border-gray-300 p-3 text-right font-black text-red-600">{c.dueForThisCandidate.toLocaleString()}</td>
+                      </tr>
+                  ))}
+              </tbody>
+              <tfoot className="bg-gray-100 font-black text-sm uppercase">
+                  <tr>
+                      <td colSpan={6} className="border border-gray-400 p-3 text-right">Total:</td>
+                      <td className="border border-gray-400 p-3 text-right text-indigo-700">{totalBill.toLocaleString()} ৳</td>
+                      <td className="border border-gray-400 p-3 text-right text-red-600">{netDue.toLocaleString()} ৳</td>
+                  </tr>
+              </tfoot>
+          </table>
+
+          <div className="mt-6 border-2 border-indigo-900 p-4 rounded-xl flex justify-between items-center bg-indigo-50">
+              <div>
+                  <p className="text-sm font-bold text-gray-600">Total Paid Amount</p>
+                  <p className="text-2xl font-black text-emerald-600">{totalPaid.toLocaleString()} ৳</p>
+              </div>
+              <div className="text-right">
+                  <p className="text-sm font-bold text-gray-600">Current Net Due</p>
+                  <p className="text-2xl font-black text-red-600">{netDue.toLocaleString()} ৳</p>
+              </div>
+          </div>
+
+          <div className="mt-10 flex justify-between items-center text-gray-500 font-bold border-t-2 border-gray-200 pt-6">
+              <p className="text-lg">Total Records: <span className="text-black font-black">{filteredCandidates.length}</span></p>
+              <div className="text-right">
+                  <p>Report Date: {new Date().toLocaleDateString('en-GB')}</p>
+                  <p className="text-xs font-semibold mt-1 uppercase tracking-widest text-gray-400">System Generated Report</p>
+              </div>
+          </div>
         </div>
       </div>
 
