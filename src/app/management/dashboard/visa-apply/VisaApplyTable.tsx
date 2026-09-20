@@ -1,18 +1,66 @@
+// ফাইল পাথ: src/app/management/dashboard/visa-apply/VisaApplyTable.tsx
 "use client";
 
+import { useState, useEffect } from "react";
 import { Trash2, User, Activity } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
-export default function VisaApplyTable({ data, handlers, renderMedicalValidity }: any) {
+export default function VisaApplyTable({ 
+    data, 
+    handlers, 
+    renderMedicalValidity,
+    availableOffices = [],
+    takamolOptions = []
+}: any) {
     const { handleInlineUpdate, handleImportantToggle, handleRemoveFromExcel } = handlers;
+    
+    const [officeList, setOfficeList] = useState<string[]>(availableOffices);
+    const [takamolList, setTakamolList] = useState<string[]>(takamolOptions);
+
+    // 🚀 প্রপ্স আপডেট হলে কিংবা না থাকলে ডাটাবেজ থেকে স্বয়ংক্রিয়ভাবে লোড করা
+    useEffect(() => {
+        if (availableOffices && availableOffices.length > 0) {
+            setOfficeList(availableOffices);
+        } else {
+            supabase
+                .from("processing_offices")
+                .select("name")
+                .eq("status", "Active")
+                .order("serial_no", { ascending: true })
+                .then(({ data: offices }) => {
+                    if (offices && offices.length > 0) setOfficeList(offices.map(o => o.name));
+                    else setOfficeList(["AL ISLAH INT", "THAWABET"]);
+                });
+        }
+    }, [availableOffices]);
+
+    useEffect(() => {
+        if (takamolOptions && takamolOptions.length > 0) {
+            setTakamolList(takamolOptions);
+        } else {
+            supabase
+                .from("takamol_categories")
+                .select("name")
+                .eq("status", "Active")
+                .order("id", { ascending: true })
+                .then(({ data: categories }) => {
+                    if (categories && categories.length > 0) setTakamolList(categories.map(c => c.name));
+                    else setTakamolList([
+                        "LOAD-UNLOAD WORKER",
+                        "WAREHOUSE WORKER",
+                        "TRANSPORT CAR WORKER",
+                        "PACKAGING WORKER"
+                    ]);
+                });
+        }
+    }, [takamolOptions]);
 
     if (data.length === 0) return <div className="text-center py-20 text-gray-400 font-bold mx-4 md:mx-0 bg-white md:bg-transparent rounded-xl md:border-0 border mt-4">এই ফিল্টারে কোনো ডাটা নেই।</div>;
 
-    // 🚀 BULLETPROOF Logic: This will perfectly match THAWABET even if there are spaces or dots in the database
     const getOfficeValue = (officeName: string) => {
-        if (!officeName) return "AL ISLAH INT";
-        const upperOffice = officeName.toUpperCase();
-        if (upperOffice.includes("THAWABET") || upperOffice.includes("REZA")) return "THAWABET";
-        return "AL ISLAH INT";
+        if (!officeName) return officeList[0] || "AL ISLAH INT";
+        const matched = officeList.find(o => o.toLowerCase() === officeName.toLowerCase());
+        return matched || officeName.toUpperCase();
     };
 
     return (
@@ -48,26 +96,34 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                 <td className="border border-gray-300 px-2 py-2 text-center font-bold">
                                     {renderMedicalValidity(item.medical_date)}
                                 </td>
+                                
+                                {/* 🚀 ডাইনামিক তাকামুল সিলেক্টর (ডেস্কটপ) */}
                                 <td className="border border-gray-300 p-0">
-                                    <select value={item.takamol_status || ""} onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-bold text-gray-700 focus:ring-2 focus:ring-blue-500">
+                                    <select 
+                                        value={item.takamol_status || ""} 
+                                        onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} 
+                                        className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-bold text-gray-700 focus:ring-2 focus:ring-blue-500"
+                                    >
                                         <option value="">Select Takamol</option>
-                                        <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD WORKER</option>
-                                        <option value="WAREHOUSE WORKER">WAREHOUSE WORKER</option>
-                                        <option value="TRANSPORT CAR WORKER">TRANSPORT CAR WORKER</option>
-                                        <option value="PACKAGING WORKER">PACKAGING WORKER</option>
+                                        {takamolList.map((tName) => (
+                                            <option key={tName} value={tName}>{tName}</option>
+                                        ))}
                                     </select>
                                 </td>
+
+                                {/* 🚀 ডাইনামিক অফিস সিলেক্টর (ডেস্কটপ) */}
                                 <td className="border border-gray-300 p-0">
-                                    {/* 🚀 FIXED: Using getOfficeValue() to automatically correct formatting issues */}
                                     <select 
                                         value={getOfficeValue(item.processing_office)} 
                                         onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} 
                                         className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500"
                                     >
-                                        <option value="AL ISLAH INT">AL ISLAH INT</option>
-                                        <option value="THAWABET">THAWABET</option>
+                                        {officeList.map((offName) => (
+                                            <option key={offName} value={offName}>{offName}</option>
+                                        ))}
                                     </select>
                                 </td>
+
                                 <td className="border border-gray-300 p-0">
                                     <select value={item.visa_submission_status || "MOFA DONE"} onChange={(e) => handleInlineUpdate(item.id, 'visa_submission_status', e.target.value)} className="w-full h-full px-3 py-3 bg-transparent outline-none cursor-pointer text-[11px] font-black tracking-wide text-gray-700 focus:ring-2 focus:ring-blue-500">
                                         <option value="MOFA DONE">MOFA DONE</option>
@@ -77,10 +133,10 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                 </td>
                                 <td className="border border-gray-300 p-1.5 text-center">
                                     <div className="flex items-center gap-1.5 h-full">
-                                        <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
+                                        <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-1.5 rounded text-[9px] font-black uppercase transition-transform active:scale-95 shadow-sm border h-full flex justify-center items-center gap-1 cursor-pointer ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
                                             {item.is_important ? '🛑 জরুরী' : '✋ জরুরী'}
                                         </button>
-                                        <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center">
+                                        <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-1.5 rounded transition-colors h-full flex items-center justify-center cursor-pointer">
                                             <Trash2 size={14} />
                                         </button>
                                     </div>
@@ -128,27 +184,32 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                                 <input type="date" value={item.medical_date ? item.medical_date.split('T')[0] : ""} onChange={(e) => handleInlineUpdate(item.id, 'medical_date', e.target.value)} className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-bold text-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white" />
                             </div>
 
+                            {/* 🚀 ডাইনামিক তাকামুল সিলেক্টর (মোবাইল) */}
                             <div className="flex items-center justify-between gap-2">
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0 w-16">Takamol</label>
-                                <select value={item.takamol_status || ""} onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-bold text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
+                                <select 
+                                    value={item.takamol_status || ""} 
+                                    onChange={(e) => handleInlineUpdate(item.id, 'takamol_status', e.target.value)} 
+                                    className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-bold text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
+                                >
                                     <option value="">Select...</option>
-                                    <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD WORKER</option>
-                                    <option value="WAREHOUSE WORKER">WAREHOUSE WORKER</option>
-                                    <option value="TRANSPORT CAR WORKER">TRANSPORT CAR WORKER</option>
-                                    <option value="PACKAGING WORKER">PACKAGING WORKER</option>
+                                    {takamolList.map((tName) => (
+                                        <option key={tName} value={tName}>{tName}</option>
+                                    ))}
                                 </select>
                             </div>
 
+                            {/* 🚀 ডাইনামিক অফিস সিলেক্টর (মোবাইল) */}
                             <div className="flex items-center justify-between gap-2">
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0 w-16">Office</label>
-                                {/* 🚀 FIXED: Mobile View Also Uses the Robust getOfficeValue Function */}
                                 <select 
                                     value={getOfficeValue(item.processing_office)} 
                                     onChange={(e) => handleInlineUpdate(item.id, 'processing_office', e.target.value)} 
                                     className="w-full px-2 py-2 border border-gray-300 rounded outline-none text-[11px] font-black text-indigo-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white"
                                 >
-                                    <option value="AL ISLAH INT">AL ISLAH INT</option>
-                                    <option value="THAWABET">THAWABET</option>
+                                    {officeList.map((offName) => (
+                                        <option key={offName} value={offName}>{offName}</option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -164,10 +225,10 @@ export default function VisaApplyTable({ data, handlers, renderMedicalValidity }
                         
                         {/* Actions */}
                         <div className="pt-3 border-t border-dashed border-gray-200 flex items-center gap-2">
-                            <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase transition-transform active:scale-95 shadow-sm border flex justify-center items-center gap-1.5 ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
+                            <button onClick={() => handleImportantToggle(item)} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase transition-transform active:scale-95 shadow-sm border flex justify-center items-center gap-1.5 cursor-pointer ${item.is_important ? 'bg-red-100 text-red-700 border-red-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'}`}>
                                 {item.is_important ? '🛑 জরুরী' : '✋ জরুরী'}
                             </button>
-                            <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-3 rounded-xl transition-colors flex items-center justify-center shadow-sm">
+                            <button onClick={() => handleRemoveFromExcel(item)} className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-3 rounded-xl transition-colors flex items-center justify-center shadow-sm cursor-pointer">
                                 <Trash2 size={18} />
                             </button>
                         </div>

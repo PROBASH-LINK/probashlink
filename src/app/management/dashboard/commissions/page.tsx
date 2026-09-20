@@ -3,19 +3,18 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { 
-  User, DollarSign, TrendingUp, PlusCircle, CheckSquare, X, 
+  User, DollarSign, TrendingUp, PlusCircle, X, 
   Download, BellRing, Loader2, ArrowDownRight, ArrowUpRight 
 } from "lucide-react"; 
 import { logActivity } from "@/lib/activityLogger";
 import { toast } from "sonner"; 
-import { useCountry } from "@/context/CountryContext"; 
 import PPCommissions from "./PPCommissions"; 
-import UnlockedCommissions from "./UnlockedCommissions"; // 🚀 নতুন কম্পোনেন্ট ইম্পোর্ট
+import UnlockedCommissions from "./UnlockedCommissions"; 
 import { toPng } from 'html-to-image';
 import Swal from "sweetalert2";
 
 export default function StaffCommissionPage() {
-  const { selectedCountry } = useCountry(); 
+  const selectedCountry = "Saudi Arabia";
 
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -24,7 +23,6 @@ export default function StaffCommissionPage() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [staffSummary, setStaffSummary] = useState<any[]>([]);
   
-  // 🚀 নতুন ৪টি ভিউ মোড
   const [viewMode, setViewMode] = useState<"ADMIN_VIEW" | "PP_COMMISSIONS" | "UNLOCKED" | "PAID_PP">("ADMIN_VIEW");
   const [selectedStaffForAdmin, setSelectedStaffForAdmin] = useState<string | null>(null);
 
@@ -34,8 +32,6 @@ export default function StaffCommissionPage() {
   const [trxNote, setTrxNote] = useState("");
   const [targetStaff, setTargetStaff] = useState("");
 
-  const [payableCommissions, setPayableCommissions] = useState<any[]>([]);
-  const [selectedCommIds, setSelectedCommIds] = useState<number[]>([]);
   const [isSendingWA, setIsSendingWA] = useState(false);
 
   useEffect(() => {
@@ -50,7 +46,7 @@ export default function StaffCommissionPage() {
         }
         fetchData(user);
     }
-  }, [selectedCountry]); 
+  }, []); 
 
   const fetchData = async (user: any) => {
     setLoading(true);
@@ -148,7 +144,8 @@ export default function StaffCommissionPage() {
         await logActivity('FINANCE', trxType, `Processed ${trxType} of ${totalAmount}৳ for ${targetStaff}`);
         
         setIsModalOpen(false);
-        setTrxAmount(""); setTrxNote(""); setSelectedCommIds([]);
+        setTrxAmount(""); 
+        setTrxNote(""); 
         fetchData(currentUser); 
         toast.success("Transaction Completed Successfully!");
     } catch (error: any) {
@@ -163,7 +160,7 @@ export default function StaffCommissionPage() {
         toast.loading("Generating PNG Image...");
         const dataUrl = await toPng(element, { quality: 1, pixelRatio: 2, backgroundColor: "#ffffff" });
         const link = document.createElement('a');
-        link.download = `Advance_Report_${selectedCountry}_${new Date().toISOString().split('T')[0]}.png`;
+        link.download = `Advance_Report_${new Date().toISOString().split('T')[0]}.png`;
         link.href = dataUrl;
         link.click();
         toast.dismiss();
@@ -244,7 +241,6 @@ export default function StaffCommissionPage() {
           <div id="advance-report-png" className="bg-white p-8 w-[800px] flex flex-col gap-4 font-sans border shadow-sm">
               <div className="text-center border-b border-gray-200 pb-4">
                   <h2 className="text-2xl font-black text-gray-800 uppercase tracking-widest">Advance Due Report</h2>
-                  <p className="text-gray-500 font-bold mt-1">Country: {selectedCountry}</p>
                   <p className="text-xs text-gray-400 mt-1">Generated Date: {new Date().toLocaleDateString('en-GB')}</p>
               </div>
               <table className="w-full text-left border-collapse border border-gray-200 mt-2">
@@ -275,13 +271,12 @@ export default function StaffCommissionPage() {
             <p className="text-purple-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1 flex items-center gap-1">
                 <TrendingUp size={12}/> Finance & Commissions
             </p>
-            <h1 className="text-2xl font-black text-black tracking-tight">Staff Commissions <span className="text-blue-600 text-lg">({selectedCountry})</span></h1>
+            <h1 className="text-2xl font-black text-black tracking-tight">Staff Commissions</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
               {currentUser?.role === 'Admin' ? (
                 <div className="flex bg-gray-100 p-1 rounded-xl w-full md:w-auto overflow-x-auto scrollbar-hide">
-                    {/* 🚀 ১. কালারফুল Admin Overview */}
                     <button 
                       onClick={() => { setViewMode("ADMIN_VIEW"); setSelectedStaffForAdmin(null); }} 
                       className={`flex-1 md:flex-none px-3.5 py-2 text-xs font-black rounded-lg transition cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
@@ -293,7 +288,6 @@ export default function StaffCommissionPage() {
                       📊 Admin Overview
                     </button>
 
-                    {/* 🚀 ২. কালারফুল PP Commissions */}
                     <button 
                       onClick={() => { setViewMode("PP_COMMISSIONS"); setSelectedStaffForAdmin(null); }} 
                       className={`flex-1 md:flex-none px-3.5 py-2 text-xs font-black rounded-lg transition cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
@@ -305,7 +299,6 @@ export default function StaffCommissionPage() {
                       💼 PP Commissions
                     </button>
 
-                    {/* 🚀 ৩. UNLOCKED */}
                     <button 
                       onClick={() => setViewMode("UNLOCKED")} 
                       className={`flex-1 md:flex-none px-3.5 py-2 text-xs font-black rounded-lg transition cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
@@ -317,7 +310,6 @@ export default function StaffCommissionPage() {
                       🔓 UNLOCKED
                     </button>
 
-                    {/* 🚀 ৪. PAID PP */}
                     <button 
                       onClick={() => setViewMode("PAID_PP")} 
                       className={`flex-1 md:flex-none px-3.5 py-2 text-xs font-black rounded-lg transition cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
@@ -340,11 +332,8 @@ export default function StaffCommissionPage() {
       </div>
 
       <div className="max-w-[1400px] mx-auto w-full px-4 mt-6">
-        
-        {/* ১. ADMIN OVERVIEW */}
         {viewMode === 'ADMIN_VIEW' && (
             <div className="space-y-6">
-                 {/* ৩টি কম্প্যাক্ট ছোট কার্ড */}
                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div className="bg-white p-4 rounded-2xl border border-blue-100 shadow-xs flex items-center justify-between">
                       <div>
@@ -383,7 +372,6 @@ export default function StaffCommissionPage() {
                     </div>
                  </div>
 
-                 {/* Action Buttons Bar */}
                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pt-2">
                     <h2 className="text-sm font-black uppercase tracking-wider text-gray-700">Staff Advance Balances</h2>
                     <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2">
@@ -483,7 +471,6 @@ export default function StaffCommissionPage() {
             </div>
         )}
 
-        {/* ২. PP COMMISSIONS VIEW */}
         {viewMode === 'PP_COMMISSIONS' && (
             <PPCommissions 
                 currentUser={currentUser}
@@ -496,7 +483,6 @@ export default function StaffCommissionPage() {
             />
         )}
 
-        {/* 🚀 ৩. UNLOCKED TAB VIEW */}
         {viewMode === 'UNLOCKED' && (
             <UnlockedCommissions 
                 mode="UNLOCKED"
@@ -506,7 +492,6 @@ export default function StaffCommissionPage() {
             />
         )}
 
-        {/* 🚀 ৪. PAID PP TAB VIEW */}
         {viewMode === 'PAID_PP' && (
             <UnlockedCommissions 
                 mode="PAID_PP"
@@ -523,7 +508,7 @@ export default function StaffCommissionPage() {
               <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl p-6 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
                   <div className="flex justify-between items-center mb-5 border-b border-gray-100 pb-3">
                       <h3 className="font-black text-lg text-gray-800 uppercase tracking-tight">
-                        New Transaction <span className="text-blue-600 text-sm">({selectedCountry})</span>
+                        New Transaction
                       </h3>
                       <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-red-500 p-1.5 rounded-full cursor-pointer"><X size={18}/></button>
                   </div>

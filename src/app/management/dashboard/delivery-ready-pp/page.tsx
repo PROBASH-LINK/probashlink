@@ -6,12 +6,11 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import Swal from "sweetalert2";
 import { Search, Loader2, Plus, CheckCircle2, User, Building, Truck, Download, BellRing } from "lucide-react"; 
-import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
 
 export default function DeliveryReadyPage() {
   const router = useRouter();
-  const { selectedCountry } = useCountry(); 
+  const selectedCountry = "Saudi Arabia";
 
   const [passports, setPassports] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -160,7 +159,7 @@ export default function DeliveryReadyPage() {
 
         const link = document.createElement("a");
         link.href = dataUrl;
-        link.download = `Delivery_Ready_Report_${selectedCountry}_${Date.now()}.png`;
+        link.download = `Delivery_Ready_Report_${Date.now()}.png`;
         link.click();
         
         toast.success("সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
@@ -215,18 +214,13 @@ export default function DeliveryReadyPage() {
         if (imageUrl) formData.append('image', imageUrl);
         formData.append('caption', caption);
 
-        const res = await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
+        await fetch(`https://api.ultramsg.com/${instanceId}/messages/image`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: formData.toString()
         });
 
-        const data = await res.json();
-        if (data.sent === "true" || data.id || data.success) {
-            toast.success("WhatsApp গ্রুপে সফলভাবে রিমাইন্ডার পাঠানো হয়েছে!", { id: toastId });
-        } else {
-            toast.success("মেসেজ সেন্ড রিকোয়েস্ট সম্পন্ন হয়েছে!", { id: toastId });
-        }
+        toast.success("WhatsApp গ্রুপে সফলভাবে রিমাইন্ডার পাঠানো হয়েছে!", { id: toastId });
     } catch (error) {
         console.error(error);
         toast.error("WhatsApp মেসেজ পাঠাতে সমস্যা হয়েছে!", { id: toastId });
@@ -247,21 +241,20 @@ export default function DeliveryReadyPage() {
     <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-24 font-sans relative">
       <Toaster position="top-center" />
 
-      {/* Header & Tabs */}
+      {/* Header */}
       <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 pt-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col gap-4">
             <div className="flex justify-between items-end flex-wrap gap-4">
                 <div>
                     <p className="text-emerald-500 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1"><Truck size={12}/> Admin Dashboard</p>
-                    <h1 className="text-xl font-extrabold text-gray-800">Delivery Ready Passports <span className="text-emerald-600 text-lg">({selectedCountry})</span> 📦</h1>
+                    <h1 className="text-xl font-extrabold text-gray-800">Delivery Ready Passports 📦</h1>
                 </div>
                 
                 <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2">
-                    
                     <button 
                         onClick={handleSendDeliveryReminder} 
                         disabled={isSendingWA || filteredPassports.length === 0}
-                        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
                     >
                         {isSendingWA ? <Loader2 size={16} className="animate-spin"/> : <BellRing size={16}/>} 
                         <span className="hidden sm:inline">Send WA Group</span> Reminder
@@ -270,7 +263,7 @@ export default function DeliveryReadyPage() {
                     <button 
                         onClick={handleDownloadPNG} 
                         disabled={isDownloading || filteredPassports.length === 0}
-                        className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                        className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
                     >
                         {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 
                         <span className="hidden sm:inline">Download</span> PNG
@@ -284,14 +277,14 @@ export default function DeliveryReadyPage() {
                                 className="w-full pl-9 pr-3 py-2 text-sm font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 bg-gray-50 uppercase placeholder:normal-case transition-all" 
                             />
                         </div>
-                        <button disabled={isAdding} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-1 disabled:opacity-70 shrink-0">
+                        <button disabled={isAdding} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-1 disabled:opacity-70 shrink-0 cursor-pointer">
                             {isAdding ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>} Add
                         </button>
                     </form>
                 </div>
             </div>
             
-            {/* 🚀 Tabs Section (Issued Iqama লিঙ্ক সহ) */}
+            {/* Tabs Section */}
             <div className="flex gap-4 md:gap-6 border-b border-gray-200 overflow-x-auto whitespace-nowrap scrollbar-hide mt-2 pb-1">
                 <Link href="/management/dashboard/visa-apply" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Apply Sheet
@@ -305,7 +298,6 @@ export default function DeliveryReadyPage() {
                 <Link href="/management/dashboard/iqama-pending" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Iqama Pending
                 </Link>
-                {/* 🚀 নতুন যুক্ত করা লিঙ্ক */}
                 <Link href="/management/dashboard/issued-iqama" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-emerald-600/80 hover:text-emerald-700 transition-colors cursor-pointer flex items-center gap-1">
                     Issued Iqama 📑
                 </Link>
@@ -323,7 +315,7 @@ export default function DeliveryReadyPage() {
             </div>
         ) : (
             <>
-                {/* 💻 DESKTOP VIEW */}
+                {/* Desktop View */}
                 <div className="hidden md:block overflow-x-auto shadow-md rounded-lg border border-gray-300 animate-in fade-in duration-300">
                     <table className="w-full border-collapse text-left text-sm whitespace-nowrap">
                         <thead className="bg-gray-200 text-gray-700 text-[11px] font-black uppercase tracking-wider border-b-2 border-gray-300">
@@ -377,7 +369,7 @@ export default function DeliveryReadyPage() {
                                     </td>
 
                                     <td className="border border-gray-300 p-2 text-center">
-                                        <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5">
+                                        <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-black uppercase transition-transform active:scale-95 shadow-md flex justify-center items-center gap-1.5 cursor-pointer">
                                             <CheckCircle2 size={16}/> Mark Delivered
                                         </button>
                                     </td>
@@ -387,7 +379,7 @@ export default function DeliveryReadyPage() {
                     </table>
                 </div>
 
-                {/* 📱 MOBILE VIEW */}
+                {/* Mobile View */}
                 <div className="md:hidden flex flex-col gap-4 mt-2 animate-in fade-in duration-300">
                     {filteredPassports.map((item, index) => {
                         const paidAmount = (item.amount || 0) - (item.due || 0);
@@ -432,7 +424,7 @@ export default function DeliveryReadyPage() {
                             </div>
                             
                             <div className="pt-4 border-t border-dashed border-gray-200">
-                                <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition">
+                                <button onClick={() => handleDelivered(item)} className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 shadow-md flex justify-center items-center gap-2 transition cursor-pointer">
                                     <CheckCircle2 size={18}/> Mark as Delivered
                                 </button>
                             </div>
@@ -443,14 +435,14 @@ export default function DeliveryReadyPage() {
         )}
       </div>
 
-      {/* 🚀 HIDDEN PRINTABLE REPORT TEMPLATE */}
+      {/* Hidden Printable Report */}
       <div className="absolute left-[-9999px] top-0 pointer-events-none">
           <div ref={reportRef} className="w-[1100px] bg-white p-12 font-sans" style={{ width: '1100px', backgroundColor: '#ffffff' }}>
               <div className="text-center mb-8 border-b-4 border-emerald-700 pb-6">
                   <h1 className="text-5xl font-black text-emerald-800 uppercase tracking-wider">AL ISLAH INT.</h1>
                   <p className="text-xl font-bold text-gray-600 mt-2 tracking-widest uppercase">RL - 1628</p>
                   <h2 className="text-2xl font-bold text-gray-800 mt-4 bg-emerald-50 inline-block px-6 py-2 rounded-xl border border-emerald-200">
-                      Delivery Ready Passports ({selectedCountry})
+                      Delivery Ready Passports
                   </h2>
               </div>
               

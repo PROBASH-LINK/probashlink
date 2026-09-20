@@ -4,17 +4,14 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PassportFormModal from "@/components/PassportFormModal"; 
-import { useCountry } from "@/context/CountryContext"; 
 import PassportTable from "./PassportTable"; 
-
 import { Toaster } from "react-hot-toast";
-import { Lock } from "lucide-react"; 
 
 const ITEMS_PER_PAGE = 10;
 
 export default function PassportListPage() {
   const router = useRouter();
-  const { selectedCountry } = useCountry(); 
+  const selectedCountry = "Saudi Arabia";
 
   const [passports, setPassports] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -174,18 +171,17 @@ export default function PassportListPage() {
     <div className="w-full flex flex-col min-h-screen bg-slate-50 pb-20 relative font-sans text-slate-900">
       <Toaster position="top-center" />
 
-      {/* Header Bar - উচ্চ কনট্রাস্ট এবং স্পষ্ট দৃশ্যমানতা */}
+      {/* Header Bar */}
       <div className="bg-white shadow-xs border-b border-slate-300 sticky top-0 z-10 px-4 py-4 mb-4">
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto">
             <div className="w-full md:w-auto text-left">
                 <p className="text-slate-500 text-xs font-black uppercase tracking-widest">Management</p>
                 <h1 className="text-2xl font-black text-slate-950">
-                    Passport Database <span className="text-blue-700">({selectedCountry})</span>
+                    Passport Database
                 </h1>
             </div>
             
             <div className="flex flex-col md:flex-row w-full md:w-auto gap-2.5">
-                {/* স্ট্যাটাস ফিল্টার */}
                 <select
                     value={statusFilter}
                     onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
@@ -230,25 +226,21 @@ export default function PassportListPage() {
       </div>
 
       <div className="px-4 max-w-7xl mx-auto w-full space-y-4">
-        {/* Stats Summary Cards - স্পষ্ট বর্ডার ও বোল্ড টেক্সট */}
         <div className="grid grid-cols-3 gap-3 md:gap-6">
             <div className="bg-white p-4 md:p-5 rounded-2xl shadow-xs border-2 border-blue-200 relative overflow-hidden transition hover:shadow-md">
-                <div className="absolute right-[-10px] top-[-10px] p-4 opacity-5 text-blue-800 text-6xl md:text-7xl pointer-events-none">📊</div>
                 <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Total</p>
                 <h3 className="text-2xl md:text-4xl font-black text-blue-700 mt-1">{stats.total}</h3>
             </div>
             <div className="bg-white p-4 md:p-5 rounded-2xl shadow-xs border-2 border-emerald-200 relative overflow-hidden transition hover:shadow-md">
-                <div className="absolute right-[-10px] top-[-10px] p-4 opacity-5 text-emerald-800 text-6xl md:text-7xl pointer-events-none">📅</div>
                 <p className="text-xs font-black text-slate-500 uppercase tracking-widest">This Month</p>
                 <h3 className="text-2xl md:text-4xl font-black text-emerald-700 mt-1">{stats.currentMonth}</h3>
             </div>
             <div className="bg-white p-4 md:p-5 rounded-2xl shadow-xs border-2 border-purple-200 relative overflow-hidden transition hover:shadow-md">
-                <div className="absolute right-[-10px] top-[-10px] p-4 opacity-5 text-purple-800 text-6xl md:text-7xl pointer-events-none">⏳</div>
                 <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Last Month</p>
                 <h3 className="text-2xl md:text-4xl font-black text-purple-700 mt-1">{stats.previousMonth}</h3>
             </div>
         </div>
-        {/* 🚀 Table UI Component (Costing বাদ দিয়ে) */}
+
         <PassportTable 
             passports={passports}
             totalCount={totalCount}
@@ -260,10 +252,8 @@ export default function PassportListPage() {
             handleViewScan={handleViewScan}
             handleOpenEdit={handleOpenEdit}
         />
-
       </div>
 
-      {/* MODAL: Passport Form Modal */}
       <PassportFormModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)}
@@ -276,7 +266,6 @@ export default function PassportListPage() {
         selectedCountry={selectedCountry} 
       />
 
-      {/* MODAL: View Passport Scan */}
       {isViewModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xs" onClick={() => setIsViewModalOpen(false)}>
             <div className="relative w-full max-w-4xl flex flex-col items-center">

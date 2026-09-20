@@ -1,3 +1,4 @@
+// ফাইল পাথ: src/app/management/dashboard/visa-apply/page.tsx
 "use client";
 
 import { useState, useEffect } from "react"; 
@@ -5,28 +6,78 @@ import { useVisaApplyLogic } from "./useVisaApplyLogic";
 import VisaApplyTable from "./VisaApplyTable";
 import VisaReportPrint from "./VisaReportPrint";
 import { Search, Loader2, Plus, Building, Filter, Download, FileText } from "lucide-react"; 
-import { useCountry } from "@/context/CountryContext"; 
 import Link from "next/link"; 
 import { Toaster } from "react-hot-toast";
+import { supabase } from "@/lib/supabase";
 
 export default function ApplySheetPage() {
-  const { selectedCountry } = useCountry(); 
+  const selectedCountry = "Saudi Arabia"; // ব্যাকগ্রাউন্ডে সবসময় সেট থাকবে
   const { states, setters, handlers } = useVisaApplyLogic(selectedCountry);
-  const { loading, searchPp, isAdding, isDownloading, filterOffice, filterStatus, reportRef, filteredApplyPassports, issuedPassports, iqamaPassports } = states;
+  const { 
+    loading, 
+    searchPp, 
+    isAdding, 
+    isDownloading, 
+    filterOffice, 
+    filterStatus, 
+    reportRef, 
+    filteredApplyPassports, 
+    issuedPassports, 
+    iqamaPassports 
+  } = states;
+
   const { setSearchPp, setFilterOffice, setFilterStatus, setActiveTab } = setters;
-  
   const { handleAddPassport, handleDownloadPNG } = handlers;
 
   const [takamolFilter, setTakamolFilter] = useState("ALL");
+  const [availableOffices, setAvailableOffices] = useState<string[]>([]);
+  const [takamolOptions, setTakamolOptions] = useState<string[]>([]);
 
   useEffect(() => {
       setActiveTab('APPLY');
   }, [setActiveTab]);
 
+  // 🚀 ডাটাবেজ থেকে সক্রিয় প্রসেসিং অফিস ও তাকামুল ক্যাটাগরি লোড করা
+  useEffect(() => {
+    // ১. প্রসেসিং অফিস ফেচ
+    supabase
+      .from("processing_offices")
+      .select("name")
+      .eq("status", "Active")
+      .order("serial_no", { ascending: true })
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setAvailableOffices(data.map((o) => o.name));
+        } else {
+          setAvailableOffices(["AL ISLAH INT", "THAWABET"]);
+        }
+      });
+
+    // ২. তাকামুল ক্যাটাগরি ফেচ
+    supabase
+      .from("takamol_categories")
+      .select("name")
+      .eq("status", "Active")
+      .order("id", { ascending: true })
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setTakamolOptions(data.map((c) => c.name));
+        } else {
+          setTakamolOptions([
+            "LOAD-UNLOAD WORKER",
+            "WAREHOUSE WORKER",
+            "TRANSPORT CAR WORKER",
+            "PACKAGING WORKER"
+          ]);
+        }
+      });
+  }, []);
+
+  // তাকামুল ক্যাটাগরি দিয়ে ফিল্টারিং
   const finalApplyPassports = filteredApplyPassports.filter((p: any) => {
       if (takamolFilter === "ALL") return true;
       if (p.takamol_status && typeof p.takamol_status === 'string') {
-          return p.takamol_status.toUpperCase().includes(takamolFilter);
+          return p.takamol_status.toUpperCase().includes(takamolFilter.toUpperCase());
       }
       return false;
   });
@@ -59,20 +110,28 @@ export default function ApplySheetPage() {
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
                 
                 <div className="w-full lg:w-auto">
-                    <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1"><FileText size={12}/> Admin Dashboard</p>
+                    <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                      <FileText size={12}/> Admin Dashboard
+                    </p>
                     <h1 className="text-xl md:text-2xl font-extrabold text-gray-800">
-                        Visa Application Sheet <span className="text-blue-600 text-lg">({selectedCountry})</span> 📑
+                        Visa Application Sheet 📑
                     </h1>
                 </div>
                 
                 <div className="w-full lg:w-auto flex flex-col sm:flex-row flex-wrap gap-2 lg:gap-3">
                     
+                    {/* 🚀 ডাইনামিক প্রসেসিং অফিস ফিল্টার */}
                     <div className="relative w-full sm:w-auto">
                         <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500" size={16} />
-                        <select value={filterOffice} onChange={(e) => setFilterOffice(e.target.value)} className="w-full sm:w-36 pl-9 pr-3 py-2.5 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all">
+                        <select 
+                            value={filterOffice} 
+                            onChange={(e) => setFilterOffice(e.target.value)} 
+                            className="w-full sm:w-44 pl-9 pr-3 py-2.5 text-sm font-black border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm cursor-pointer transition-all"
+                        >
                             <option value="ALL">ALL OFFICE</option>
-                            <option value="AL ISLAH INT">AL ISLAH INT</option>
-                            <option value="THAWABET">THAWABET</option>
+                            {availableOffices.map((off) => (
+                                <option key={off} value={off}>{off}</option>
+                            ))}
                         </select>
                     </div>
 
@@ -86,18 +145,26 @@ export default function ApplySheetPage() {
                         </select>
                     </div>
 
+                    {/* 🚀 ডাইনামিক তাকামুল ক্যাটাগরি ফিল্টার */}
                     <div className="relative w-full sm:w-auto flex-1 md:flex-none">
                         <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-teal-500" size={16} />
-                        <select value={takamolFilter} onChange={(e) => setTakamolFilter(e.target.value)} className="w-full sm:w-52 pl-9 pr-3 py-2.5 text-sm font-black border border-teal-200 rounded-lg outline-none focus:ring-2 focus:ring-teal-500 bg-teal-50 text-teal-700 shadow-sm cursor-pointer transition-all">
+                        <select 
+                            value={takamolFilter} 
+                            onChange={(e) => setTakamolFilter(e.target.value)} 
+                            className="w-full sm:w-52 pl-9 pr-3 py-2.5 text-sm font-black border border-teal-200 rounded-lg outline-none focus:ring-2 focus:ring-teal-500 bg-teal-50 text-teal-700 shadow-sm cursor-pointer transition-all"
+                        >
                             <option value="ALL">ALL TAKAMOL</option>
-                            <option value="LOAD-UNLOAD WORKER">LOAD-UNLOAD</option>
-                            <option value="WAREHOUSE WORKER">WAREHOUSE</option>
-                            <option value="TRANSPORT CAR WORKER">TRANSPORT CAR</option>
-                            <option value="PACKAGING WORKER">PACKAGING</option>
+                            {takamolOptions.map((tName) => (
+                                <option key={tName} value={tName}>{tName}</option>
+                            ))}
                         </select>
                     </div>
 
-                    <button onClick={handleDownloadPNG} disabled={isDownloading || finalApplyPassports.length === 0} className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0">
+                    <button 
+                        onClick={handleDownloadPNG} 
+                        disabled={isDownloading || finalApplyPassports.length === 0} 
+                        className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
+                    >
                         {isDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} 
                         <span>Download PNG</span>
                     </button>
@@ -107,7 +174,7 @@ export default function ApplySheetPage() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                             <input required type="text" placeholder="Passport No..." value={searchPp} onChange={(e) => setSearchPp(e.target.value)} className="w-full pl-9 pr-3 py-2.5 text-sm font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 uppercase placeholder:normal-case transition-all" />
                         </div>
-                        <button disabled={isAdding} type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1 disabled:opacity-70 shrink-0">
+                        <button disabled={isAdding} type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center justify-center gap-1 disabled:opacity-70 shrink-0 cursor-pointer">
                             {isAdding ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>} Add
                         </button>
                     </form>
@@ -128,7 +195,6 @@ export default function ApplySheetPage() {
                 <Link href="/management/dashboard/iqama-pending" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors cursor-pointer">
                     Iqama Pending <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-gray-100 text-gray-500">{iqamaPassports.length}</span>
                 </Link>
-                {/* 🚀 নতুন যুক্ত করা Issued Iqama লিঙ্ক */}
                 <Link href="/management/dashboard/issued-iqama" className="pb-2 px-1 text-xs md:text-sm font-bold uppercase tracking-wider text-emerald-600/80 hover:text-emerald-700 transition-colors cursor-pointer flex items-center gap-1">
                     Issued Iqama 📑
                 </Link>
@@ -140,7 +206,13 @@ export default function ApplySheetPage() {
         {loading ? (
              <div className="flex justify-center mt-20"><Loader2 className="animate-spin text-blue-600" size={40}/></div>
         ) : (
-            <VisaApplyTable data={finalApplyPassports} handlers={handlers} renderMedicalValidity={renderMedicalValidity} />
+            <VisaApplyTable 
+              data={finalApplyPassports} 
+              handlers={handlers} 
+              renderMedicalValidity={renderMedicalValidity}
+              availableOffices={availableOffices}
+              takamolOptions={takamolOptions}
+            />
         )}
       </div>
 

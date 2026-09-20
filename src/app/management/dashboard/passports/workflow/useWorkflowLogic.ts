@@ -1,10 +1,11 @@
+"use client";
+
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { getStaffPhone, uploadPdfToTickets, sendWaDocument, sendWaImage, sendWaText } from "./workflowUtils";
 import { toPng } from 'html-to-image'; 
 
-// 🚀 UPDATED: Changed SUBHAN to RASHAD and updated the phone number
 export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, label: string }> = {
     "RASHAD": { name: "RASHAD", phone: "+966571646879", label: "Others Work: RASHAD" },
     "SANY": { name: "SANY", phone: "+966545267691", label: "Food Delivery Work: SANY" },
@@ -13,11 +14,11 @@ export const ASSIGNED_PERSONS: Record<string, { name: string, phone: string, lab
 };
 
 const toBnNum = (num: number | string) => {
-  const bnDigits =['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return num.toString().replace(/\d/g, (d) => bnDigits[parseInt(d)]);
 };
 
-export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus, selectedCountry, onSuccess, onClose }: any) {
+export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus, onSuccess, onClose }: any) {
   const [selectedStatus, setSelectedStatus] = useState("");
   const [uploading, setUploading] = useState(false);
 
@@ -33,11 +34,6 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [tasheerDate, setTasheerDate] = useState("");
   const [tasheerTime, setTasheerTime] = useState("");
   const [tasheerPdf, setTasheerPdf] = useState<File | null>(null);
-  
-  const [takamolTicketDate, setTakamolTicketDate] = useState("");
-  const [takamolTicketTime, setTakamolTicketTime] = useState("");
-  const [takamolTicketCenter, setTakamolTicketCenter] = useState("");
-  const [takamolTicketPdf, setTakamolTicketPdf] = useState<File | null>(null);
 
   const [takamolFee, setTakamolFee] = useState("");
   const [takamolType, setTakamolType] = useState("Normal");
@@ -54,7 +50,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
   
   const [requestMofa, setRequestMofa] = useState(true);
-  const [mofaOffice, setMofaOffice] = useState("AL ISLAH INT.");
+  const [mofaOffice, setMofaOffice] = useState("AL ISLAH INT");
   
   const [waTemplate, setWaTemplate] = useState<'visa_ready' | 'payment_warning' | 'visa_expiry_warning'>('visa_ready');
 
@@ -74,8 +70,13 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   useEffect(() => {
     if (isOpen) {
       setFlightDate(passport?.flight_date || ""); 
-      setTicketPdf(null); setAssignedPersonKey(""); setTakamolPdf(null);
-      setManpowerDate(""); setManpowerPdf(null); setTrainingFile(null); setFingerFile(null);
+      setTicketPdf(null); 
+      setAssignedPersonKey(""); 
+      setTakamolPdf(null);
+      setManpowerDate(""); 
+      setManpowerPdf(null); 
+      setTrainingFile(null); 
+      setFingerFile(null);
       
       if (editingField === 'visa_status' && passport?.visa_issued_date) {
           setVisaDate(passport.visa_issued_date.split('T')[0]);
@@ -85,7 +86,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       setVisaPdf(null); 
       
       setRequestMofa(true); 
-      setMofaOffice("AL ISLAH INT."); 
+      setMofaOffice(passport?.processing_office || "AL ISLAH INT"); 
       
       setTakamolFee(passport?.takamol_fee || "");
       setTakamolType(passport?.takamol_type || "Normal");
@@ -103,10 +104,12 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           const dtStr = currentStatus.split('|')[1];
           if (dtStr) {
               const [d, t] = dtStr.split('T');
-              setTasheerDate(d); setTasheerTime(t ? t.substring(0, 5) : "");
+              setTasheerDate(d); 
+              setTasheerTime(t ? t.substring(0, 5) : "");
           }
       } else {
-          setTasheerDate(""); setTasheerTime("");
+          setTasheerDate(""); 
+          setTasheerTime("");
       }
       setTasheerPdf(null);
       setSelectedStatus(currentStatus?.startsWith('SCHEDULED|') || currentStatus?.startsWith('DONE|') ? "" : (currentStatus || ""));
@@ -147,7 +150,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             let cp = pData.mobile.replace(/\D/g, "");
             if (cp.startsWith("01")) cp = "88" + cp;
             const displayPhone = staffPhone?.startsWith("88") ? staffPhone.substring(2) : staffPhone;
-            const smsText = `অভিনন্দন! আপনি গামকা মেডিকেলে ফিট হয়েছেন। পরবর্তী ধাপের জন্য আপনার এজেন্ট ${passport.staff}-এর সাথে যোগাযোগ করুন।${displayPhone ? ` কলঃ ${displayPhone}` : ""}`;
+            const smsText = `অভিনন্দন! আপনি গামকা মেডিকেলে ফিট হয়েছেন। পরবর্তী ধাপের জন্য আপনার প্রতিনিধি ${passport.staff}-এর সাথে যোগাযোগ করুন।${displayPhone ? ` কলঃ ${displayPhone}` : ""}`;
             const smsUrl = `https://bulksmsbd.net/api/smsapi?api_key=HQhy3vfn2LSgTHE8RSSw&type=unicode&number=${cp}&senderid=8809648904790&message=${encodeURIComponent(smsText)}`;
             fetch(smsUrl).catch(() => {});
         }
@@ -155,7 +158,11 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Medical FIT & SMS Sent to client!");
         onSuccess(passport.id, 'medical_status', 'FIT');
         onClose();
-    } catch (err) { toast.error("Error occurred"); } finally { setUploading(false); }
+    } catch (err) { 
+        toast.error("Error occurred"); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   const handleSaveTakamolTicket = async () => {
@@ -208,9 +215,14 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Takamol Request Submitted & WA Sent!");
         onSuccess(passport.id, 'takamol_ticket_status', selectedStatus);
         onClose();
-    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+    } catch (err: any) { 
+        toast.error(err.message); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
+  // 🚀 ডাইনামিক অফিস ও কন্টাক্ট নম্বর সহ তাকামুল সেভ
   const handleSaveTakamol = async () => {
       if (!selectedStatus) return toast.error("Please select an option.");
       setUploading(true);
@@ -222,14 +234,11 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
               pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.passport_no);
           }
 
-          let finalOffice = "AL ISLAH INT"; 
-          if (requestMofa && mofaOffice.includes("THAWABET")) {
-              finalOffice = "THAWABET"; 
-          }
+          const finalOffice = requestMofa ? mofaOffice : (passport.processing_office || "AL ISLAH INT");
 
           const updatePayload: any = { 
               takamol_status: selectedStatus,
-              processing_office: requestMofa ? finalOffice : passport.processing_office 
+              processing_office: finalOffice 
           };
 
           const { error } = await supabase.from('passport_list').update(updatePayload).eq('id', passport.id);
@@ -238,7 +247,16 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           if (isTakamolPassed) {
               const profession = selectedStatus; 
               if (requestMofa) {
-                  const mofaPhone = finalOffice === "THAWABET" ? "8801630299458" : "8801326767701"; 
+                  // ডাটাবেজ থেকে সিলেক্ট করা অফিসের ফোন নম্বর ফেচ করা
+                  const { data: offRecord } = await supabase
+                      .from('processing_offices')
+                      .select('contact_phone')
+                      .eq('name', finalOffice)
+                      .maybeSingle();
+
+                  let mofaPhone = offRecord?.contact_phone || "8801979492515";
+                  let cleanMofaPhone = mofaPhone.replace(/\D/g, "");
+                  if (cleanMofaPhone.startsWith("01")) cleanMofaPhone = "88" + cleanMofaPhone;
                   
                   const todayDate = new Date().toISOString().split("T")[0];
                   const savedDate = localStorage.getItem("takamol_serial_date");
@@ -251,8 +269,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                   const msgMofa = `✅ *তাকামুল সম্পন্ন (${serialText})*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n💼 পেশা: *${profession}*\n🏢 *মোফা অফিস: ${finalOffice}*\n\n📌 অনুগ্রহ করে মোফা (MOFA) সম্পন্ন করে দ্রুত তাসির ফিঙ্গার শিডিউল তুলে দিন। ধন্যবাদ।`;
                   const { data: media } = await supabase.from('passport_list').select('passport_scan, person_photo').eq('id', passport.id).maybeSingle();
 
-                  if (media?.passport_scan) await sendWaImage(mofaPhone, media.passport_scan, msgMofa);
-                  else await sendWaText(mofaPhone, msgMofa);
+                  if (media?.passport_scan) await sendWaImage(cleanMofaPhone, media.passport_scan, msgMofa);
+                  else await sendWaText(cleanMofaPhone, msgMofa);
               }
 
               if (pdfUrl) {
@@ -261,13 +279,9 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
               }
           }
           
-          toast.success(`Takamol Updated & Office Set to ${requestMofa ? finalOffice : "No Change"}!`);
-          
+          toast.success(`Takamol Updated & Office Set to ${finalOffice}!`);
           onSuccess(passport.id, 'takamol_status', selectedStatus);
-          if (requestMofa) {
-              onSuccess(passport.id, 'processing_office', finalOffice);
-          }
-
+          if (requestMofa) onSuccess(passport.id, 'processing_office', finalOffice);
           onClose();
       } catch (err: any) { 
           toast.error(err.message || "Failed to save Takamol."); 
@@ -292,7 +306,11 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Tasheer Scheduled!");
         onSuccess(passport.id, 'tasheer_status', finalStatus);
         onClose();
-    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+    } catch (err: any) { 
+        toast.error(err.message); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   const handleSaveVisa = async () => {
@@ -353,18 +371,22 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         if (staffPhone) {
             let message = "";
             if (waTemplate === 'payment_warning') {
-                message = `⚠️ জরুরী নোটিশ:\nHello ${passport.staff}, আপনার ক্যান্ডিডেট ${passport.name} (PP: ${passport.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ${bnDaysPassed} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
+                message = `⚠️ জরুরী নোটিশ:\nHello ${passport.staff}, আপনার ক্যান্ডিডেট ${passport.name} (PP: ${passport.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ${bnDaysPassed} দিন পার হয়ে গেছে। পেমেন্ট হয়েছে মাত্র ${toBnNum(paidAmount)} ৳。\nদয়া করে দ্রুত ক্যান্ডিডেটের পেমেন্ট জমা করার ব্যবস্থা করুন。\n•⁠  ⁠AL ISLAH INT. RL-1628`;
             } else if (waTemplate === 'visa_expiry_warning') {
-                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ভিসা (${selectedCountry}) স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${bnDaysPassed} দিন* পার হয়ে গেছে。\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন。\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে。\n\n- *AL ISLAH INT. RL-1628*`;
+                message = `🚨 *জরুরী নোটিশ (ভিসা মেয়াদ শেষ হওয়ার পথে):*\n\nHello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর ভিসা স্ট্যাম্পিং হওয়ার ইতিমধ্যে *${bnDaysPassed} দিন* পার হয়ে গেছে。\n\nভিসার মেয়াদ আর মাত্র কয়েক দিন আছে। দয়া করে দ্রুত এই ক্যান্ডিডেটের ফ্লাইট দেওয়ার ব্যবস্থা করুন。\n\n⚠️ *সতর্কতা:* অন্যথায় ভিসা এক্সপায়ার হয়ে যেতে পারে। ভিসা এক্সপায়ার হলে কর্তৃপক্ষ এর জন্য কোনোভাবেই দায়ী থাকবে না এবং পুনরায় ভিসা প্রসেসিং চার্জ প্রযোজ্য হবে。\n\n- *AL ISLAH INT. RL-1628*`;
             } else if (waTemplate === 'visa_ready') {
-                message = `Hello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর *${passport.category}* ভিসা (${selectedCountry}) স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
+                message = `Hello ${passport.staff}, আপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no})-এর *${passport.category}* ভিসা স্ট্যাম্পিং সম্পন্ন হয়েছে। ✅ দয়া করে ভিসার পেমেন্ট সংগ্রহ করুন। - *AL ISLAH INT. RL-1628*`;
             }
             await sendWaText(staffPhone, message);
             toast.success('সফলভাবে মেসেজ পাঠানো হয়েছে!');
         } else {
              toast.error('স্টাফের ফোন নাম্বার পাওয়া যায়নি!');
         }
-    } catch (err) { toast.error('মেসেজ পাঠাতে সমস্যা হয়েছে!'); } finally { setUploading(false); }
+    } catch (err) { 
+        toast.error('মেসেজ পাঠাতে সমস্যা হয়েছে!'); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   const handleDelivered = async () => {
@@ -374,13 +396,18 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("পাসপোর্ট ডেলিভারি সম্পন্ন!");
         onSuccess(passport.id, 'status', 'Delivered');
         onClose();
-    } catch (err) { toast.error("Error updating status"); } finally { setUploading(false); }
+    } catch (err) { 
+        toast.error("Error updating status"); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   const handleSaveTrainingFinger = async () => {
     setUploading(true);
     try {
-        let trainingUrl = null; let fingerUrl = null;
+        let trainingUrl = null; 
+        let fingerUrl = null;
         if (trainingFile) trainingUrl = await uploadPdfToTickets(trainingFile, "Training", passport.passport_no);
         if (fingerFile) fingerUrl = await uploadPdfToTickets(fingerFile, "Finger", passport.passport_no);
         
@@ -428,7 +455,11 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Manpower Request Submitted & Receipt Sent!");
         onSuccess(passport.id, 'bmet_training_status', 'DONE');
         onClose();
-    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+    } catch (err: any) { 
+        toast.error(err.message); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   const handleSaveManpower = async () => {
@@ -444,7 +475,11 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           toast.success("Manpower Completed!");
           onSuccess(passport.id, 'bmet_status', 'COMPLETE');
           onClose();
-      } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+      } catch (err: any) { 
+          toast.error(err.message); 
+      } finally { 
+          setUploading(false); 
+      }
   };
 
   const handleSaveTicket = async () => {
@@ -470,15 +505,15 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         }
         
         await supabase.from('passport_list').update({ ticket_status: 'ISSUE', flight_date: flightDate, ksa_status_note: assignedData.name }).eq('id', passport.id);
-        
-        const queue = JSON.parse(localStorage.getItem('flight_ikama_queue') || '[]');
-        queue.push({ id: passport.id, name: passport.name, passport_no: passport.passport_no, flight_date: flightDate });
-        localStorage.setItem('flight_ikama_queue', JSON.stringify(queue));
 
         toast.success("Ticket Issued & Messages Sent!");
         onSuccess(passport.id, 'ticket_status', 'ISSUE');
         onClose();
-    } catch (err: any) { toast.error(err.message); } finally { setUploading(false); }
+    } catch (err: any) { 
+        toast.error(err.message); 
+    } finally { 
+        setUploading(false); 
+    }
   };
 
   return {
