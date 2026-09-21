@@ -1,10 +1,11 @@
+// ফাইল পাথ: src/app/management/dashboard/takamol-categories/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { 
   Briefcase, Search, Edit2, Trash2, Plus, X, 
-  Loader2, DollarSign, Tag, CheckCircle2
+  Loader2, Tag
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 
@@ -13,6 +14,7 @@ interface TakamolCategory {
   name: string;
   normal_cost: number;
   contact_cost: number;
+  is_non_takamol: boolean;
   status: string;
 }
 
@@ -28,6 +30,7 @@ export default function TakamolCategoriesPage() {
     name: "",
     normal_cost: "13000",
     contact_cost: "23000",
+    is_non_takamol: false,
     status: "Active"
   });
 
@@ -53,6 +56,7 @@ export default function TakamolCategoriesPage() {
       name: "",
       normal_cost: "13000",
       contact_cost: "23000",
+      is_non_takamol: false,
       status: "Active"
     });
     setIsEditMode(false);
@@ -63,8 +67,9 @@ export default function TakamolCategoriesPage() {
   const openEditModal = (item: TakamolCategory) => {
     setFormData({
       name: item.name,
-      normal_cost: String(item.normal_cost || "13000"),
-      contact_cost: String(item.contact_cost || "23000"),
+      normal_cost: String(item.normal_cost || "0"),
+      contact_cost: String(item.contact_cost || "0"),
+      is_non_takamol: item.is_non_takamol || false,
       status: item.status || "Active"
     });
     setIsEditMode(true);
@@ -81,8 +86,9 @@ export default function TakamolCategoriesPage() {
 
     const payload = {
       name: formData.name.trim().toUpperCase(),
-      normal_cost: parseFloat(formData.normal_cost) || 13000,
-      contact_cost: parseFloat(formData.contact_cost) || 23000,
+      normal_cost: parseFloat(formData.normal_cost) || 0,
+      contact_cost: parseFloat(formData.contact_cost) || 0,
+      is_non_takamol: formData.is_non_takamol,
       status: formData.status
     };
 
@@ -183,53 +189,85 @@ export default function TakamolCategoriesPage() {
                 <thead className="bg-gray-50 text-gray-800 font-black border-b text-[11px] uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4 w-12 text-center">SL</th>
-                    <th className="px-6 py-4">Takamol Profession / Category</th>
+                    <th className="px-6 py-4">Takamol Profession</th>
+                    <th className="px-6 py-4 text-center">Auto Detected Type</th>
                     <th className="px-6 py-4 text-right">Normal Cost (৳)</th>
                     <th className="px-6 py-4 text-right">Contact Cost (৳)</th>
+                    <th className="px-6 py-4 text-center">Non-Takamol</th>
                     <th className="px-6 py-4 text-center">Status</th>
                     <th className="px-6 py-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {filteredCategories.map((cat, index) => (
-                    <tr key={cat.id} className="hover:bg-indigo-50/30 transition">
-                      <td className="px-6 py-4 text-center font-bold text-gray-400">{index + 1}</td>
-                      <td className="px-6 py-4 font-black text-gray-900 uppercase flex items-center gap-2">
-                        <Tag size={15} className="text-indigo-600" /> {cat.name}
-                      </td>
-                      <td className="px-6 py-4 text-right font-black text-blue-700">
-                        {Number(cat.normal_cost || 0).toLocaleString()} ৳
-                      </td>
-                      <td className="px-6 py-4 text-right font-black text-purple-700">
-                        {Number(cat.contact_cost || 0).toLocaleString()} ৳
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <span className={`px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-widest border ${
-                          cat.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-500'
-                        }`}>
-                          {cat.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <div className="flex justify-center gap-2">
-                          <button 
-                            onClick={() => openEditModal(cat)} 
-                            className="p-2 bg-gray-100 text-gray-600 rounded-xl hover:bg-indigo-600 hover:text-white transition shadow-sm cursor-pointer" 
-                            title="Edit"
-                          >
-                            <Edit2 size={15}/>
-                          </button>
-                          <button 
-                            onClick={() => handleDelete(cat.id, cat.name)} 
-                            className="p-2 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition shadow-sm cursor-pointer" 
-                            title="Delete"
-                          >
-                            <Trash2 size={15}/>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredCategories.map((cat, index) => {
+                      const isNormalValid = Number(cat.normal_cost || 0) > 0;
+                      const isContactValid = Number(cat.contact_cost || 0) > 0;
+                      let typeBadge = "Both Active";
+                      let typeClass = "bg-blue-100 text-blue-700";
+
+                      if (isNormalValid && !isContactValid) {
+                          typeBadge = "Normal Only";
+                          typeClass = "bg-emerald-100 text-emerald-700";
+                      } else if (!isNormalValid && isContactValid) {
+                          typeBadge = "Contact Only";
+                          typeClass = "bg-purple-100 text-purple-700";
+                      } else if (!isNormalValid && !isContactValid) {
+                          typeBadge = "Both (0৳)";
+                          typeClass = "bg-gray-100 text-gray-500";
+                      }
+
+                      return (
+                        <tr key={cat.id} className="hover:bg-indigo-50/30 transition">
+                        <td className="px-6 py-4 text-center font-bold text-gray-400">{index + 1}</td>
+                        <td className="px-6 py-4 font-black text-gray-900 uppercase flex items-center gap-2">
+                            <Tag size={15} className="text-indigo-600" /> {cat.name}
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                            <span className={`px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-widest border ${typeClass}`}>
+                                {typeBadge}
+                            </span>
+                        </td>
+                        <td className="px-6 py-4 text-right font-black text-blue-700">
+                            {Number(cat.normal_cost || 0).toLocaleString()} ৳
+                        </td>
+                        <td className="px-6 py-4 text-right font-black text-purple-700">
+                            {Number(cat.contact_cost || 0).toLocaleString()} ৳
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                            {cat.is_non_takamol ? (
+                            <span className="bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded text-[10px] font-black uppercase">Yes</span>
+                            ) : (
+                            <span className="text-gray-400 text-xs font-bold">-</span>
+                            )}
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                            <span className={`px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-widest border ${
+                            cat.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-500'
+                            }`}>
+                            {cat.status}
+                            </span>
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                            <div className="flex justify-center gap-2">
+                            <button 
+                                onClick={() => openEditModal(cat)} 
+                                className="p-2 bg-gray-100 text-gray-600 rounded-xl hover:bg-indigo-600 hover:text-white transition shadow-sm cursor-pointer" 
+                                title="Edit"
+                            >
+                                <Edit2 size={15}/>
+                            </button>
+                            <button 
+                                onClick={() => handleDelete(cat.id, cat.name)} 
+                                className="p-2 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition shadow-sm cursor-pointer" 
+                                title="Delete"
+                            >
+                                <Trash2 size={15}/>
+                            </button>
+                            </div>
+                        </td>
+                        </tr>
+                      )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -261,6 +299,12 @@ export default function TakamolCategoriesPage() {
                     </div>
                   </div>
 
+                  {cat.is_non_takamol && (
+                      <div className="bg-amber-50 text-amber-800 border border-amber-200 p-2 rounded-xl text-[10px] font-black uppercase text-center">
+                          Marked as Non-Takamol Category
+                      </div>
+                  )}
+
                   <div className="flex gap-2 pt-1">
                     <button 
                       onClick={() => openEditModal(cat)} 
@@ -289,7 +333,7 @@ export default function TakamolCategoriesPage() {
             <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
               <div>
                 <h2 className="font-black text-lg uppercase tracking-wider">
-                  {isEditMode ? "Edit Takamol Category" : "Add Takamol Category"}
+                  {isEditMode ? "Edit Category" : "Add Takamol Category"}
                 </h2>
                 <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mt-1">
                   Profession & Cost Setup
@@ -327,6 +371,7 @@ export default function TakamolCategoriesPage() {
                     placeholder="13000"
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-indigo-500 bg-white text-sm font-bold"
                   />
+                  <p className="text-[9px] text-gray-400 font-bold mt-1 ml-1">Hide if 0</p>
                 </div>
                 <div>
                   <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 ml-1">
@@ -339,7 +384,22 @@ export default function TakamolCategoriesPage() {
                     placeholder="23000"
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-indigo-500 bg-white text-sm font-bold"
                   />
+                  <p className="text-[9px] text-gray-400 font-bold mt-1 ml-1">Hide if 0</p>
                 </div>
+              </div>
+
+              {/* NON-TAKAMOL CHECKBOX */}
+              <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center gap-3 cursor-pointer" onClick={() => setFormData({ ...formData, is_non_takamol: !formData.is_non_takamol })}>
+                  <input 
+                    type="checkbox" 
+                    checked={formData.is_non_takamol} 
+                    onChange={(e) => setFormData({ ...formData, is_non_takamol: e.target.checked })}
+                    className="w-5 h-5 text-amber-600 rounded focus:ring-amber-500 cursor-pointer"
+                  />
+                  <div>
+                      <p className="text-xs font-black text-amber-900 uppercase">Mark as NON-TAKAMOL</p>
+                      <p className="text-[10px] text-amber-700 font-medium leading-tight mt-0.5">এই প্রফেশনে তাকামুল লাগে না (ফেল করার পর অটোমেটিক এই ক্যাটাগরিতে চলে যাবে)</p>
+                  </div>
               </div>
 
               <div>

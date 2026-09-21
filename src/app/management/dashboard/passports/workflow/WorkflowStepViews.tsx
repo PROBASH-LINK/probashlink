@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Loader2, Save, AlertCircle, FileText } from "lucide-react";
+import { Loader2, Save, AlertCircle, CheckCircle2, XCircle, Check, Lock, ArrowRight, RefreshCw } from "lucide-react";
 import { UploadField, DateField, TimeField, StatusButtons, NoticeBox } from "./WorkflowForms";
 import { ASSIGNED_PERSONS } from "./useWorkflowLogic";
 import { supabase } from "@/lib/supabase";
@@ -13,7 +13,8 @@ export function ActionButton({ label, onClick, loading, color, disabled = false 
         emerald: "bg-emerald-600 hover:bg-emerald-700",
         indigo: "bg-indigo-600 hover:bg-indigo-700",
         purple: "bg-purple-600 hover:bg-purple-700",
-        slate: "bg-slate-900 hover:bg-black"
+        slate: "bg-slate-900 hover:bg-black",
+        red: "bg-rose-600 hover:bg-rose-700"
     };
 
     return (
@@ -29,20 +30,12 @@ export function ActionButton({ label, onClick, loading, color, disabled = false 
 }
 
 export default function WorkflowStepViews({ 
-    states, 
-    setters, 
-    handlers, 
-    calculations, 
-    passport, 
-    editingField, 
-    currentStatus, 
-    currentOptions 
+    states, setters, handlers, passport, editingField, currentStatus, currentOptions 
 }: any) {
     const {
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
         takamolFee, takamolType, manpowerType, manpowerFee, 
-        takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice,
-        takamolReceiptRef, manpowerReceiptRef
+        takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice
     } = states;
 
     const {
@@ -53,74 +46,92 @@ export default function WorkflowStepViews({
 
     const {
         updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,
-        handleSaveTrainingFinger, handleSaveManpower, handleSaveTicket
+        handleSaveTrainingFinger, handleSaveManpower, handleSaveTicket, handleFailTakamol
     } = handlers;
 
-    // 🚀 ১. ডায়নামিক প্রসেসিং অফিস ও তাকামুল ক্যাটাগরি স্টেটস
     const [availableOffices, setAvailableOffices] = useState<any[]>([]);
     const [loadingOffices, setLoadingOffices] = useState(false);
-    const [takamolCategories, setTakamolCategories] = useState<string[]>([]);
+    const [fullTakamolCategories, setFullTakamolCategories] = useState<any[]>([]);
     const [loadingTakamol, setLoadingTakamol] = useState(false);
+
+    // 🚀 তাকামুল রেজাল্ট মোড: "SELECT" | "PASS" | "FAIL"
+    const [evalMode, setEvalMode] = useState<"SELECT" | "PASS" | "FAIL">("SELECT");
+    const [selectedNonTakamolCategory, setSelectedNonTakamolCategory] = useState<string>("");
+
+    // 🔍 প্রার্থী কি পূর্বে নরমাল তাকামুলে ফেল করেছে?
+    const isPreviousNormalFailed = passport?.takamol_status?.includes("FAILED");
+
+    // 🚀 ব্যাকগ্রাউন্ডে টাইপ নির্ণয় (যেটা রিকোয়েস্টের সময় সেভ হয়েছিল সেটাই এখানে রিড-অনলি হিসেবে কাজ করবে)
+    const activeTakamolType = (passport?.takamol_type || takamolType || "Normal").trim();
+    const isContactType = activeTakamolType.toLowerCase() === "contact";
 
     useEffect(() => {
         const loadDynamicConfigs = async () => {
             setLoadingOffices(true);
             setLoadingTakamol(true);
             try {
-                // দুটি টেবিল থেকে একসাথে ডাটা আনা
                 const [officesRes, takamolRes] = await Promise.all([
-                    supabase
-                        .from("processing_offices")
-                        .select("id, name, license_no, contact_phone")
-                        .eq("status", "Active")
-                        .order("serial_no", { ascending: true }),
-                    supabase
-                        .from("takamol_categories")
-                        .select("id, name")
-                        .eq("status", "Active")
-                        .order("id", { ascending: true })
+                    supabase.from("processing_offices").select("id, name, license_no, contact_phone").eq("status", "Active").order("serial_no", { ascending: true }),
+                    supabase.from("takamol_categories").select("id, name, normal_cost, contact_cost, is_non_takamol, status").eq("status", "Active").order("id", { ascending: true })
                 ]);
 
-                // অফিস সেট করা
-                if (!officesRes.error && officesRes.data && officesRes.data.length > 0) {
+                if (!officesRes.error && officesRes.data) {
                     setAvailableOffices(officesRes.data);
-                    if (!mofaOffice || !officesRes.data.some((o: any) => o.name === mofaOffice)) {
-                        setMofaOffice(officesRes.data[0].name);
-                    }
-                } else {
-                    setAvailableOffices([
-                        { id: 1, name: "AL ISLAH INT", license_no: "RL-1628" },
-                        { id: 2, name: "THAWABET", license_no: "RL-1439" }
-                    ]);
-                    if (!mofaOffice) setMofaOffice("AL ISLAH INT");
+                    if (!mofaOffice && officesRes.data.length > 0) setMofaOffice(officesRes.data[0].name);
                 }
 
-                // তাকামুল ক্যাটাগরি সেট করা
-                if (!takamolRes.error && takamolRes.data && takamolRes.data.length > 0) {
-                    setTakamolCategories(takamolRes.data.map((c: any) => c.name));
-                } else {
-                    setTakamolCategories([
-                        "LOAD-UNLOAD WORKER",
-                        "WAREHOUSE WORKER",
-                        "TRANSPORT CAR WORKER",
-                        "PACKAGING WORKER"
-                    ]);
+                if (!takamolRes.error && takamolRes.data) {
+                    setFullTakamolCategories(takamolRes.data);
+                    const nonTak = takamolRes.data.find((c: any) => c.is_non_takamol);
+                    if (nonTak) setSelectedNonTakamolCategory(nonTak.name);
                 }
             } catch (e) {
-                console.error("WorkflowStepViews dynamic load error:", e);
+                console.error("Dynamic load error:", e);
             } finally {
-                setLoadingOffices(false);
-                setLoadingTakamol(false);
+                setLoadingOffices(false); setLoadingTakamol(false);
             }
         };
 
         loadDynamicConfigs();
     }, []);
 
-    const todayDate = new Date().toLocaleDateString('en-GB');
+    const activeSelectedCatObj = fullTakamolCategories.find((c: any) => c.name === selectedStatus);
 
-    // তাকামুল ক্যাটাগরির বিকল্প অপশন
-    const activeTakamolOptions = takamolCategories.length > 0 ? takamolCategories : currentOptions;
+    const isNormalCostValid = Number(activeSelectedCatObj?.normal_cost ?? 13000) > 0;
+    const isContactCostValid = Number(activeSelectedCatObj?.contact_cost ?? 23000) > 0;
+    const isBothCostZero = !isNormalCostValid && !isContactCostValid;
+
+    // 🚀 তাকামুল রিকোয়েস্ট ট্যাবের স্বয়ংক্রিয় টাইপ ও ফি নির্ধারণ
+    useEffect(() => {
+        if (editingField === 'takamol_ticket_status' && activeSelectedCatObj) {
+            if (isPreviousNormalFailed) {
+                setTakamolType("Contact");
+                setTakamolFee(String(activeSelectedCatObj.contact_cost || "0"));
+            } else {
+                const nCost = Number(activeSelectedCatObj.normal_cost || 0);
+                const cCost = Number(activeSelectedCatObj.contact_cost || 0);
+
+                let initialType = "Normal";
+                if (nCost > 0 && cCost > 0) {
+                    initialType = "Normal";
+                } else if (nCost > 0) {
+                    initialType = "Normal";
+                } else if (cCost > 0) {
+                    initialType = "Contact";
+                }
+                
+                setTakamolType(initialType);
+                setTakamolFee(initialType === "Contact" ? String(cCost) : String(nCost));
+            }
+        }
+    }, [selectedStatus]);
+
+    const requestCategoriesList = isPreviousNormalFailed
+        ? fullTakamolCategories.filter((c: any) => c.is_non_takamol)
+        : fullTakamolCategories.filter((c: any) => Number(c.normal_cost || 0) > 0 || Number(c.contact_cost || 0) > 0);
+
+    const nonTakamolCategoriesList = fullTakamolCategories.filter((c: any) => c.is_non_takamol);
+    const todayDate = new Date().toLocaleDateString('en-GB');
 
     return (
         <>
@@ -168,21 +179,49 @@ export default function WorkflowStepViews({
             </div>
           )}
 
-          {/* ================= 3. TAKAMOL REQUEST ================= */}
+          {/* ================= 3. TAKAMOL REQUEST (With Visible Category Type) ================= */}
           {editingField === 'takamol_ticket_status' && (
             <div className="space-y-4">
-                <NoticeBox color="indigo" text="Digital Receipt and details will be sent to the candidate via WhatsApp." />
+                {isPreviousNormalFailed ? (
+                    <div className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-1">
+                        <p className="text-xs font-black text-amber-950 flex items-center gap-1.5">
+                            <AlertCircle size={16} className="text-amber-600 shrink-0"/> 
+                            পূর্ববর্তী পরীক্ষায় অকৃতকার্য (Normal Fail)
+                        </p>
+                        <p className="text-[11px] font-bold text-amber-800 leading-relaxed">
+                            নিয়ম অনুযায়ী MOFA আনলক করার পূর্বে এই প্রার্থীর জন্য নতুন পেশা সিলেক্ট করে <b>Contact</b> ফি পরিশোধ করা বাধ্যতামূলক।
+                        </p>
+                    </div>
+                ) : (
+                    <NoticeBox color="indigo" text="Select profession and Takamol Type to submit request." />
+                )}
                 
                 {loadingTakamol ? (
                     <div className="flex justify-center py-4 text-indigo-600">
                         <Loader2 size={24} className="animate-spin" />
                     </div>
                 ) : (
-                    <StatusButtons 
-                        options={activeTakamolOptions} 
-                        selectedStatus={selectedStatus} 
-                        setSelectedStatus={setSelectedStatus} 
-                    />
+                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        {requestCategoriesList.map((cat: any, i: number) => {
+                            const isSelected = selectedStatus === cat.name;
+
+                            return (
+                                <button
+                                    key={i}
+                                    type="button"
+                                    onClick={() => setSelectedStatus(cat.name)}
+                                    className={`w-full p-3.5 rounded-2xl text-[11px] font-black uppercase tracking-wider transition-all border-2 flex items-center justify-between cursor-pointer ${
+                                        isSelected 
+                                            ? 'bg-indigo-600 text-white border-indigo-700 shadow-md scale-101' 
+                                            : 'bg-white text-slate-800 border-gray-200 hover:border-indigo-400'
+                                    }`}
+                                >
+                                    <span>{cat.name}</span>
+                                    {isSelected && <Check size={16} strokeWidth={3} />}
+                                </button>
+                            );
+                        })}
+                    </div>
                 )}
                 
                 <div className="grid grid-cols-2 gap-4 mt-2">
@@ -190,13 +229,39 @@ export default function WorkflowStepViews({
                         <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Takamol Type</label>
                         <select
                             value={takamolType} 
-                            onChange={(e) => setTakamolType(e.target.value)}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer"
+                            disabled={isPreviousNormalFailed || (isNormalCostValid && !isContactCostValid) || (!isNormalCostValid && isContactCostValid)}
+                            onChange={(e) => {
+                                const newType = e.target.value;
+                                setTakamolType(newType);
+                                if (activeSelectedCatObj) {
+                                    setTakamolFee(newType === "Contact" ? String(activeSelectedCatObj.contact_cost || "0") : String(activeSelectedCatObj.normal_cost || "0"));
+                                }
+                            }}
+                            className={`w-full px-4 py-3 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer ${
+                                isPreviousNormalFailed ? 'bg-amber-100/70 border-amber-300 cursor-not-allowed font-black text-amber-950' : 'bg-gray-50'
+                            }`}
                         >
-                            <option value="Normal">Normal</option>
-                            <option value="Contact">Contact</option>
+                            {isPreviousNormalFailed ? (
+                                <option value="Contact">Contact (বাধ্যতামূলক)</option>
+                            ) : (
+                                <>
+                                    {isBothCostZero && (
+                                        <>
+                                            <option value="Normal">Normal (০৳)</option>
+                                            <option value="Contact">Contact (০৳)</option>
+                                        </>
+                                    )}
+                                    {isNormalCostValid && (
+                                        <option value="Normal">Normal ({activeSelectedCatObj?.normal_cost || 13000} ৳)</option>
+                                    )}
+                                    {isContactCostValid && (
+                                        <option value="Contact">Contact ({activeSelectedCatObj?.contact_cost || 23000} ৳)</option>
+                                    )}
+                                </>
+                            )}
                         </select>
                     </div>
+
                     <div className="space-y-1.5">
                         <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Takamol Fee (৳)</label>
                         <input
@@ -209,7 +274,13 @@ export default function WorkflowStepViews({
                     </div>
                 </div>
 
-                <ActionButton label="Submit Request & Send WA" onClick={handleSaveTakamolTicket} loading={uploading} color="indigo" />
+                <ActionButton 
+                    label={isPreviousNormalFailed ? "Contact ফি পরিশোধ ও MOFA আনলক করুন" : "Submit Request & Send WA"} 
+                    onClick={handleSaveTakamolTicket} 
+                    loading={uploading} 
+                    color={isPreviousNormalFailed ? "emerald" : "indigo"} 
+                    disabled={!selectedStatus}
+                />
             </div>
           )}
 
@@ -279,78 +350,199 @@ export default function WorkflowStepViews({
             </div>
           )}
 
-          {/* ================= 7. TAKAMOL RESULT & DYNAMIC MOFA OFFICE ================= */}
+          {/* ================= 7. TAKAMOL EVALUATION (PASS / FAIL বাটন ও অটোমেশন) ================= */}
           {editingField === 'takamol_status' && (
             <div className="space-y-4">
-                {loadingTakamol ? (
-                    <div className="flex justify-center py-4 text-indigo-600">
-                        <Loader2 size={24} className="animate-spin" />
-                    </div>
-                ) : (
-                    <StatusButtons 
-                        options={activeTakamolOptions} 
-                        selectedStatus={selectedStatus} 
-                        setSelectedStatus={setSelectedStatus} 
-                    />
-                )}
                 
-                {/* 🚀 যেকোনো সক্রিয় তাকামুল ট্রেড সিলেক্ট হলেই মোফা ও ফাইল অপশন দেখাবে */}
-                {(activeTakamolOptions.includes(selectedStatus) || selectedStatus.startsWith("PASSED")) && (
-                    <div className="space-y-3">
-                        <UploadField label="Upload Takamol Result PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-blue-500" />
-                        
-                        <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-blue-50 p-3.5 rounded-xl border border-blue-100 transition-all hover:bg-blue-100">
-                            <input 
-                                type="checkbox" 
-                                checked={requestMofa} 
-                                onChange={(e) => setRequestMofa(e.target.checked)} 
-                                className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer" 
-                            />
-                            Request MOFA & Finger (মেসেজ পাঠান)
-                        </label>
+                {/* 🎯 PASS ও FAIL বাটন */}
+                <div className="grid grid-cols-2 gap-3">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setEvalMode("PASS");
+                            if (!selectedStatus || selectedStatus.includes("FAILED")) {
+                                setSelectedStatus(passport?.takamol_ticket_status || passport?.category || "PASSED");
+                            }
+                        }}
+                        className={`p-4 rounded-2xl border-2 font-black uppercase text-xs sm:text-sm flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+                            evalMode === "PASS" 
+                                ? "bg-emerald-600 text-white border-emerald-700 shadow-emerald-200 scale-102" 
+                                : "bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                        }`}
+                    >
+                        <CheckCircle2 size={24} className={evalMode === "PASS" ? "text-white" : "text-emerald-600"} />
+                        <span>✅ PASS (পাস করেছে)</span>
+                    </button>
 
-                        {/* 🚀 ডাইনামিক প্রসেসিং অফিস ড্রপডাউন/রেডিও লিস্ট */}
-                        {requestMofa && (
-                            <div className="flex flex-col gap-2 p-3.5 bg-gray-50 border border-gray-200 rounded-xl mt-2 animate-in fade-in">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-                                    Select MOFA Office:
-                                </span>
-                                {loadingOffices ? (
-                                    <div className="flex items-center gap-2 text-xs font-bold text-slate-400 py-1">
-                                        <Loader2 size={14} className="animate-spin" /> Loading Offices...
+                    <button
+                        type="button"
+                        onClick={() => setEvalMode("FAIL")}
+                        className={`p-4 rounded-2xl border-2 font-black uppercase text-xs sm:text-sm flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+                            evalMode === "FAIL" 
+                                ? "bg-rose-600 text-white border-rose-700 shadow-rose-200 scale-102" 
+                                : "bg-rose-50/70 text-rose-800 border-rose-200 hover:bg-rose-100"
+                        }`}
+                    >
+                        <XCircle size={24} className={evalMode === "FAIL" ? "text-white" : "text-rose-600"} />
+                        <span>❌ FAIL (ফেল করেছে)</span>
+                    </button>
+                </div>
+
+                {/* 🟢 পাস (PASS) শাখা */}
+                {evalMode === "PASS" && (
+                    <div className="space-y-4 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-200 animate-in fade-in">
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-black uppercase text-emerald-900 tracking-wider">Passed Trade / Profession</label>
+                            <select
+                                value={selectedStatus}
+                                onChange={(e) => setSelectedStatus(e.target.value)}
+                                className="w-full p-3 bg-white border border-emerald-300 rounded-xl font-black text-xs uppercase text-slate-800 outline-none"
+                            >
+                                <option value="PASSED">PASSED (GENERAL)</option>
+                                {fullTakamolCategories.map((c: any) => (
+                                    <option key={c.name} value={c.name}>{c.name}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <UploadField label="Upload Takamol Result PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-emerald-500" />
+                        
+                        {isPreviousNormalFailed && passport?.takamol_type === "Normal" ? (
+                            <div className="p-3 bg-rose-100 border border-rose-300 rounded-xl text-xs font-bold text-rose-800 flex items-center gap-2">
+                                <Lock size={16} className="text-rose-600 shrink-0" />
+                                <span>⛔ মোফা ব্লকড: কন্টাক্ট ফি পরিশোধ ছাড়া মোফা রিকোয়েস্ট করা যাবে না।</span>
+                            </div>
+                        ) : (
+                            <>
+                                <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-white p-3 rounded-xl border border-emerald-200 transition-all hover:bg-emerald-50">
+                                    <input 
+                                        type="checkbox" 
+                                        checked={requestMofa} 
+                                        onChange={(e) => setRequestMofa(e.target.checked)} 
+                                        className="w-5 h-5 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer" 
+                                    />
+                                    Request MOFA
+                                </label>
+
+                                {requestMofa && (
+                                    <div className="flex flex-col gap-2 p-3 bg-white border border-emerald-200 rounded-xl">
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                            Select MOFA Office:
+                                        </span>
+                                        {availableOffices.map((off: any) => (
+                                            <label key={off.name} className="flex items-center gap-3 text-xs font-bold text-gray-700 cursor-pointer p-1.5 rounded-lg hover:bg-slate-100">
+                                                <input 
+                                                    type="radio" 
+                                                    name="mofaOffice" 
+                                                    value={off.name} 
+                                                    checked={mofaOffice === off.name} 
+                                                    onChange={(e) => setMofaOffice(e.target.value)} 
+                                                    className="w-4 h-4 text-emerald-600"
+                                                />
+                                                <span className="font-black text-slate-800 uppercase">{off.name}</span>
+                                                {off.license_no && <span className="text-[10px] font-semibold text-slate-400">({off.license_no})</span>}
+                                            </label>
+                                        ))}
                                     </div>
-                                ) : availableOffices.length === 0 ? (
-                                    <p className="text-xs text-slate-400 font-bold">কোনো সক্রিয় অফিস পাওয়া যায়নি।</p>
-                                ) : (
-                                    availableOffices.map((off: any) => (
-                                        <label 
-                                            key={off.name} 
-                                            className="flex items-center gap-3 text-xs font-bold text-gray-700 cursor-pointer p-1.5 rounded-lg hover:bg-slate-100 transition"
-                                        >
-                                            <input 
-                                                type="radio" 
-                                                name="mofaOffice" 
-                                                value={off.name} 
-                                                checked={mofaOffice === off.name} 
-                                                onChange={(e) => setMofaOffice(e.target.value)} 
-                                                className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                            />
-                                            <span className="font-black text-slate-800 uppercase">
-                                                MOFA FOR {off.name}
-                                            </span>
-                                            {off.license_no && (
-                                                <span className="text-[10px] font-semibold text-slate-400 font-mono">
-                                                    ({off.license_no})
-                                                </span>
-                                            )}
-                                        </label>
-                                    ))
                                 )}
+                            </>
+                        )}
+
+                        <ActionButton label="Confirm Pass & Proceed" onClick={handleSaveTakamol} loading={uploading} color="emerald" />
+                    </div>
+                )}
+
+                {/* 🔴 ফেল (FAIL) শাখা (No Toggle Buttons) */}
+                {evalMode === "FAIL" && (
+                    <div className="space-y-4 bg-rose-50/70 p-4 rounded-2xl border-2 border-rose-200 animate-in fade-in">
+                        
+                        {/* 🚀 Fixed Info Header without toggle buttons */}
+                        <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-rose-200">
+                            <div className="flex items-center gap-2">
+                                <AlertCircle size={18} className="text-rose-600 shrink-0" />
+                                <div>
+                                    <span className="text-[10px] font-bold text-gray-500 uppercase block leading-none">বর্তমান তাকামুল টাইপ</span>
+                                    <span className={`text-sm font-black uppercase ${isContactType ? "text-purple-700" : "text-blue-700"}`}>
+                                        {activeTakamolType}
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="bg-slate-100 text-slate-500 text-[9px] px-2 py-1 rounded font-black uppercase">
+                                Fixed (Auto)
+                            </div>
+                        </div>
+
+                        {isContactType ? (
+                            <div className="bg-white p-3.5 rounded-xl border border-rose-200 space-y-3">
+                                <span className="bg-purple-100 text-purple-800 text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                                    Auto Switch Enabled
+                                </span>
+                                <p className="text-xs font-bold text-slate-800 leading-relaxed">
+                                    ✅ প্রার্থীর পেশা স্বয়ংক্রিয়ভাবে <span className="text-amber-800 font-black">NON-TAKAMOL</span> ক্যাটাগরিতে পরিবর্তন হয়ে যাবে এবং সরাসরি MOFA রিকোয়েস্ট করা যাবে।
+                                </p>
+                                
+                                <div className="space-y-1 pt-1 border-t border-slate-100">
+                                    <label className="text-[10px] font-black uppercase text-slate-500">
+                                        Target Non-Takamol Profession:
+                                    </label>
+                                    <select
+                                        value={selectedNonTakamolCategory}
+                                        onChange={(e) => setSelectedNonTakamolCategory(e.target.value)}
+                                        className="w-full p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-xs font-black uppercase text-amber-950 outline-none"
+                                    >
+                                        {nonTakamolCategoriesList.map((c: any) => (
+                                            <option key={c.id} value={c.name}>{c.name}</option>
+                                        ))}
+                                        {nonTakamolCategoriesList.length === 0 && (
+                                            <option value="CLEANER">CLEANER</option>
+                                        )}
+                                    </select>
+                                </div>
+
+                                <div className="space-y-1 pt-1 border-t border-slate-100">
+                                    <label className="text-[10px] font-black uppercase text-slate-500">
+                                        Select MOFA Office:
+                                    </label>
+                                    <select
+                                        value={mofaOffice}
+                                        onChange={(e) => setMofaOffice(e.target.value)}
+                                        className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-black uppercase text-slate-900 outline-none"
+                                    >
+                                        {availableOffices.map((off: any) => (
+                                            <option key={off.name} value={off.name}>{off.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    disabled={uploading}
+                                    onClick={() => handleFailTakamol(activeTakamolType, selectedNonTakamolCategory, true, mofaOffice)}
+                                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer mt-2"
+                                >
+                                    {uploading ? <Loader2 size={16} className="animate-spin"/> : <CheckCircle2 size={16} />}
+                                    পেশা পরিবর্তন করুন ও MOFA পাঠান
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="bg-white p-3.5 rounded-xl border border-rose-200 space-y-2.5">
+                                <p className="text-xs font-bold text-slate-800 leading-relaxed">
+                                    🚨 প্রার্থী পরীক্ষায় ফেল করায় <span className="text-red-600 font-black">MOFA রিকোয়েস্ট ব্লক</span> থাকবে এবং তাকে পুনরায় রিকোয়েস্ট করতে হবে।
+                                </p>
+
+                                <button
+                                    type="button"
+                                    disabled={uploading}
+                                    onClick={() => handleFailTakamol(activeTakamolType)}
+                                    className="w-full bg-rose-600 hover:bg-rose-700 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer mt-2"
+                                >
+                                    {uploading ? <Loader2 size={16} className="animate-spin"/> : <Lock size={16} />}
+                                    ফেল নিশ্চিত ও MOFA ব্লক করুন
+                                </button>
                             </div>
                         )}
                     </div>
                 )}
-                <ActionButton label="Save Takamol Result" onClick={handleSaveTakamol} loading={uploading} disabled={!selectedStatus} color="slate" />
             </div>
           )}
 
@@ -380,172 +572,6 @@ export default function WorkflowStepViews({
                 <ActionButton label="Save Status" onClick={() => updateDB(selectedStatus)} loading={uploading} disabled={!selectedStatus} color="slate" />
             </div>
           )}
-
-          {/* ================= HIDDEN TAKAMOL RECEIPT TEMPLATE (FOR PNG) ================= */}
-          <div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
-              <div ref={takamolReceiptRef} className="w-[850px] bg-white relative p-12 font-sans text-black overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
-                  <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden">
-                      <div className="w-4 h-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
-                      <div className="h-4 w-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
-                  </div>
-                  <div className="absolute top-0 right-0 w-8 h-32 overflow-hidden">
-                      <div className="w-2 h-[80px] bg-[#ED1C24] absolute right-0 top-10"></div>
-                  </div>
-
-                  <div className="flex justify-between items-start mb-10 pl-6 relative z-10">
-                      <div className="pt-4 flex flex-col items-center">
-                          <h1 className="text-5xl font-black tracking-tighter text-black leading-none">
-                              <span className="text-[#00AEEF]">AL</span> <span className="text-[#ED1C24]">ISLAH</span>
-                          </h1>
-                          <p className="text-xs font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
-                      </div>
-                      <div className="text-right pt-2 text-sm leading-relaxed text-black">
-                          <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1">AL ISLAH INT</h2>
-                          <p className="font-semibold text-black">KA-9, KURATOLI</p>
-                          <p className="font-semibold text-black">KHILKHET, DHAKA-1229</p>
-                          <p className="text-black underline font-semibold">info@alislahint.com</p>
-                          <p className="font-bold text-black">09647-160160</p>
-                      </div>
-                  </div>
-
-                  <div className="flex justify-center mb-10 relative z-10">
-                      <div className="bg-[#4f46e5] text-white px-12 py-2.5 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[#4f46e5]">
-                          <h2 className="text-xl font-bold uppercase tracking-widest">Digital Takamol Receipt</h2>
-                      </div>
-                  </div>
-
-                  <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
-                      <div className="flex justify-between items-end">
-                          <div className="flex items-end gap-2 w-1/2">
-                              <span className="whitespace-nowrap font-bold text-black">Takamol Type:</span>
-                              <div className="border-b-2 border-dotted border-black flex-1 text-center font-black text-indigo-700 text-xl uppercase">{takamolType || "Normal"}</div>
-                          </div>
-                          <div className="flex items-end gap-2 w-1/3 justify-end">
-                              <span className="whitespace-nowrap font-bold text-black">Date :</span>
-                              <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black">{todayDate}</div>
-                          </div>
-                      </div>
-                      <div className="flex items-end gap-2">
-                          <span className="whitespace-nowrap font-bold text-black">Candidate Name :</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{passport?.name || "N/A"}</div>
-                      </div>
-                      <div className="flex items-end gap-2">
-                          <span className="whitespace-nowrap font-bold text-black">Passport No :</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-black">{passport?.passport_no || "N/A"}</div>
-                      </div>
-                      <div className="flex items-end gap-2">
-                          <span className="whitespace-nowrap font-bold text-black">Trade Request :</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-black">{selectedStatus || "N/A"}</div>
-                      </div>
-                      <div className="mt-10 border-2 border-black p-6 bg-slate-50 flex justify-between items-center">
-                          <span className="font-black uppercase text-indigo-700 text-xl">Takamol Fee Received</span>
-                          <span className="font-black text-4xl text-indigo-700">{Number(takamolFee || 0).toLocaleString()} ৳</span>
-                      </div>
-                  </div>
-
-                  <div className="mt-8 px-4 text-sm font-bold text-red-600">
-                      * This is a system generated digital receipt for Takamol processing records.
-                  </div>
-                  <div className="mt-28 px-4 flex justify-between items-end relative z-10 pb-8">
-                      <div className="text-center flex flex-col items-center">
-                          <div className="w-60 border-t-2 border-black mt-1 mb-1"></div>
-                          <p className="text-sm font-bold text-black uppercase tracking-wider">Candidate Signature</p>
-                      </div>
-                      <div className="text-center relative flex flex-col items-center">
-                          <div className="w-60 border-t-2 border-black mb-1 relative z-10"></div>
-                          <p className="text-sm font-black text-black uppercase tracking-wider">Authorized Signature</p>
-                          <p className="text-xs font-semibold text-gray-600 uppercase mt-0.5">Al Islah International</p>
-                      </div>
-                  </div>
-
-                  <div className="absolute bottom-0 left-0 right-0 h-4 flex">
-                      <div className="w-1/3 bg-[#00AEEF]"></div>
-                      <div className="w-1/3 bg-slate-700"></div>
-                      <div className="w-1/3 bg-[#ED1C24]"></div>
-                  </div>
-              </div>
-          </div>
-
-          {/* ================= HIDDEN MANPOWER RECEIPT TEMPLATE (FOR PNG) ================= */}
-          <div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
-              <div ref={manpowerReceiptRef} className="w-[850px] bg-white relative p-12 font-sans text-black overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
-                  <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden">
-                      <div className="w-4 h-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
-                      <div className="h-4 w-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
-                  </div>
-                  <div className="absolute top-0 right-0 w-8 h-32 overflow-hidden">
-                      <div className="w-2 h-[80px] bg-[#ED1C24] absolute right-0 top-10"></div>
-                  </div>
-
-                  <div className="flex justify-between items-start mb-10 pl-6 relative z-10">
-                      <div className="pt-4 flex flex-col items-center">
-                          <h1 className="text-5xl font-black tracking-tighter text-black leading-none">
-                              <span className="text-[#00AEEF]">AL</span> <span className="text-[#ED1C24]">ISLAH</span>
-                          </h1>
-                          <p className="text-xs font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
-                      </div>
-                      <div className="text-right pt-2 text-sm leading-relaxed text-black">
-                          <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1">AL ISLAH INT</h2>
-                          <p className="font-semibold text-black">KA-9, KURATOLI</p>
-                          <p className="font-semibold text-black">KHILKHET, DHAKA-1229</p>
-                          <p className="text-black underline font-semibold">info@alislahint.com</p>
-                          <p className="font-bold text-black">09647-160160</p>
-                      </div>
-                  </div>
-
-                  <div className="flex justify-center mb-10 relative z-10">
-                      <div className="bg-[#9333ea] text-white px-12 py-2.5 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[#9333ea]">
-                          <h2 className="text-xl font-bold uppercase tracking-widest">Digital Manpower Receipt</h2>
-                      </div>
-                  </div>
-
-                  <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
-                      <div className="flex justify-between items-end">
-                          <div className="flex items-end gap-2 w-1/2">
-                              <span className="whitespace-nowrap font-bold text-black">Request Type:</span>
-                              <div className="border-b-2 border-dotted border-black flex-1 text-center font-black text-purple-700 text-xl uppercase">{manpowerType || "Contact"}</div>
-                          </div>
-                          <div className="flex items-end gap-2 w-1/3 justify-end">
-                              <span className="whitespace-nowrap font-bold text-black">Date :</span>
-                              <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black">{todayDate}</div>
-                          </div>
-                      </div>
-                      <div className="flex items-end gap-2">
-                          <span className="whitespace-nowrap font-bold text-black">Candidate Name :</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{passport?.name || "N/A"}</div>
-                      </div>
-                      <div className="flex items-end gap-2">
-                          <span className="whitespace-nowrap font-bold text-black">Passport No :</span>
-                          <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-black">{passport?.passport_no || "N/A"}</div>
-                      </div>
-                      <div className="mt-10 border-2 border-black p-6 bg-slate-50 flex justify-between items-center">
-                          <span className="font-black uppercase text-purple-700 text-xl">Contact Fee Received</span>
-                          <span className="font-black text-4xl text-purple-700">{Number(manpowerFee || 0).toLocaleString()} ৳</span>
-                      </div>
-                  </div>
-
-                  <div className="mt-8 px-4 text-sm font-bold text-red-600">
-                      * This is a system generated digital receipt for Manpower processing records.
-                  </div>
-                  <div className="mt-28 px-4 flex justify-between items-end relative z-10 pb-8">
-                      <div className="text-center flex flex-col items-center">
-                          <div className="w-60 border-t-2 border-black mt-1 mb-1"></div>
-                          <p className="text-sm font-bold text-black uppercase tracking-wider">Candidate Signature</p>
-                      </div>
-                      <div className="text-center relative flex flex-col items-center">
-                          <div className="w-60 border-t-2 border-black mb-1 relative z-10"></div>
-                          <p className="text-sm font-black text-black uppercase tracking-wider">Authorized Signature</p>
-                          <p className="text-xs font-semibold text-gray-600 uppercase mt-0.5">Al Islah International</p>
-                      </div>
-                  </div>
-
-                  <div className="absolute bottom-0 left-0 right-0 h-4 flex">
-                      <div className="w-1/3 bg-[#00AEEF]"></div>
-                      <div className="w-1/3 bg-slate-700"></div>
-                      <div className="w-1/3 bg-[#ED1C24]"></div>
-                  </div>
-              </div>
-          </div>
         </>
     );
 }

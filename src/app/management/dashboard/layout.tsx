@@ -286,7 +286,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <span className="flex items-center gap-3"><span className="text-xl">⚙️</span> Work Categories</span>
                     </div>
                 </Link>
-
+                <Link href="/management/dashboard/whatsapp-chat" onClick={closeSidebar}>
+    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/whatsapp-chat') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+        <span className="flex items-center gap-3"><span className="text-xl">💬</span> WhatsApp Live Chat</span>
+    </div>
+</Link>
                 {/* 🚀 নতুন মেনু: Processing Offices */}
                 <Link href="/management/dashboard/processing-offices" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/processing-offices') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>

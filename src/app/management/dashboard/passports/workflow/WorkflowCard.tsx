@@ -1,14 +1,16 @@
+// ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowCard.tsx
 import { CheckCircle, Clock, AlertCircle, RefreshCw, CheckCircle2, MessageCircle } from "lucide-react";
+import toast from "react-hot-toast";
 
 export const workflowColumns = [
     { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] }, 
-    { key: "takamol_ticket_status", label: "Takamol Ticket", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
+    { key: "takamol_ticket_status", label: "Takamol Request", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
     { key: "takamol_status", label: "Takamol", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] }, 
     { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
     { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
     { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
     { key: "visa_status", label: "Visa", options: ["DONE"] },
-    { key: "bmet_training_status", label: "Training & Finger", options: ["DONE"] }, 
+    { key: "bmet_training_status", label: "Manpower Request", options: ["DONE"] }, 
     { key: "bmet_status", label: "Manpower", options: ["COMPLETE"] }, 
     { key: "ticket_status", label: "Ticket", options: ["BOOKING", "ISSUE"] }
 ];
@@ -126,21 +128,73 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
                         else if (showWarning) styles = { bg: "bg-orange-500", border: "border-orange-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
                     }
 
-                    // 🚀 Security Logic: If user is Mjalam, he can ONLY edit "fit_card_status"
-                    let hasPermission = canEdit || col.key === 'bmet_training_status';
+                    // 🚀 Permission checking logic
+                    let hasPermission = false;
+                    if (col.key === 'fit_card_status') {
+                        hasPermission = currentUser?.role === 'Admin';
+                    } else {
+                        hasPermission = canEdit || col.key === 'bmet_training_status';
+                    }
+
                     if (isMjalam) {
                         hasPermission = col.key === 'fit_card_status'; 
+                    }
+
+                    const currentVal = (item[col.key] || "").toUpperCase();
+                    const isLocked = currentVal !== "" && 
+                                     currentVal !== "PENDING" && 
+                                     currentVal !== "NOT UPDATE" && 
+                                     currentVal !== "BOOKING" && 
+                                     currentVal !== "IN-PROGRESS" && 
+                                     currentVal !== "UNDER REVIEW";
+
+                    if (isLocked) {
+                        hasPermission = false; 
+                    }
+
+                    // 🚀 NEW LOGIC: Block "Takamol" eval tab if "Takamol Request" is not submitted
+                    let isTakamolBlocked = false;
+                    if (col.key === 'takamol_status') {
+                        const ticketStatus = (item.takamol_ticket_status || "").trim().toUpperCase();
+                        if (!ticketStatus || ticketStatus === "PENDING" || ticketStatus === "NULL" || ticketStatus === "NOT UPDATE") {
+                            isTakamolBlocked = true;
+                            hasPermission = false;
+                        }
+                    }
+
+                    // 🚀 Style Generator
+                    let btnClasses = `w-full py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} `;
+                    
+                    if (hasPermission && !isTakamolBlocked) {
+                        btnClasses += 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black';
+                    } else if (isTakamolBlocked) {
+                        // Looks disabled but remains clickable to trigger the error toast
+                        btnClasses += 'opacity-70 grayscale-[30%] cursor-pointer hover:border-red-400';
+                    } else {
+                        btnClasses += 'opacity-70 grayscale-[30%] cursor-not-allowed';
                     }
 
                     return (
                         <div key={i} className="flex flex-col gap-1.5 relative group">
                             <div className="flex justify-between items-center pr-1">
-                                <span className={`text-[10px] uppercase font-black tracking-wider pl-1 ${col.key === 'bmet_training_status' ? 'text-purple-600' : 'text-gray-500'}`}>{col.label}</span>
+                                <span className={`text-[10px] uppercase font-black tracking-wider pl-1 ${col.key === 'bmet_training_status' || col.key === 'takamol_ticket_status' ? 'text-purple-600' : 'text-gray-500'}`}>{col.label}</span>
                             </div>
+                            
+                            {/* 🚀 Click Handler strictly checks blocking first */}
                             <button 
-                                onClick={() => hasPermission && setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] })}
-                                disabled={!hasPermission}
-                                className={`w-full py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all border flex items-center justify-between ${styles.bg} ${styles.border} ${styles.text} ${hasPermission ? 'hover:brightness-95 active:scale-95 cursor-pointer hover:border-black' : 'cursor-not-allowed opacity-70 grayscale-[30%]'}`}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    if (isTakamolBlocked) {
+                                        toast.error("লকড! প্রথমে 'Takamol Request' সাবমিট করুন।", { id: `tk-err-${item.id}` });
+                                        return;
+                                    }
+                                    if (!hasPermission) {
+                                        toast.error("আপনার এই অপশনটি আপডেট করার পারমিশন নেই।", { id: `perm-err-${item.id}` });
+                                        return;
+                                    }
+                                    setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] });
+                                }}
+                                className={btnClasses}
                             >
                                 <span className="truncate pr-1">{formatDisplayStatus(item[col.key])}</span>
                                 {styles.icon}
@@ -152,15 +206,15 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
 
             {item.visa_status === 'DONE' && (
                 <div className="px-5 pb-5 pt-0 flex gap-2">
-                    <button onClick={() => setWaModalConfig({isOpen: true, item})} className="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition flex justify-center items-center gap-1.5 shadow-sm active:scale-95">
+                    <button onClick={() => setWaModalConfig({isOpen: true, item})} className="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition flex justify-center items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer">
                         <MessageCircle size={14}/> Send Alert
                     </button>
                     {item.status !== 'Delivered' ? (
-                        <button onClick={() => handleDelivered(item.id, item.name)} className="flex-1 bg-gray-800 hover:bg-black text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md flex justify-center items-center gap-1.5 active:scale-95">
+                        <button onClick={() => handleDelivered(item.id, item.name)} className="flex-1 bg-gray-800 hover:bg-black text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md flex justify-center items-center gap-1.5 active:scale-95 cursor-pointer">
                             <CheckCircle2 size={14}/> Delivered
                         </button>
                     ) : (
-                        <div className="flex-1 bg-emerald-50 text-emerald-600 border border-emerald-200 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex justify-center items-center gap-1.5 shadow-sm">
+                        <div className="flex-1 bg-emerald-50 text-emerald-600 border border-emerald-200 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex justify-center items-center gap-1.5 shadow-sm cursor-not-allowed">
                             📦 {item.category || "Complete"} (Delivered)
                         </div>
                     )}

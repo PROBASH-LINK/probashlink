@@ -6,7 +6,6 @@ import { useCountry } from "@/context/CountryContext";
 
 const ITEMS_PER_PAGE = 21;
 
-// 🚀 UPDATED: Changed SUBHAN to RASHAD and updated the phone number
 const MANAGER_PHONES: Record<string, string> = {
     "SAWON": "+966578245124",
     "RONI": "+966576416118",
@@ -58,7 +57,7 @@ export function useWorkflowPageLogic() {
     if (user.role === "Admin" || user.role === "HR" || isMjalam) {
         supabase.from('staff_list').select('name').then(({data}) => { if(data) setStaffList(data.map(s => s.name)); });
     }
-  },[]);
+  }, []);
 
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
@@ -68,9 +67,10 @@ export function useWorkflowPageLogic() {
     const from = page * fetchLimit;
     const to = from + fetchLimit - 1;
 
+    // 🚀 FIXED: takamol_type এবং takamol_fee সিলেক্ট কলামে নিশ্চিত করা হয়েছে
     let query = supabase
       .from('passport_list')
-      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date, iqama_no', { count: 'estimated' })
+      .select('id, name, passport_no, staff, category, amount, due, status, visa_issued_date, medical_status, takamol_ticket_status, takamol_status, takamol_type, takamol_fee, police_status, visa_status, bmet_training_status, bmet_status, ticket_status, tasheer_status, fit_card_status, flight_date, mobile, ksa_status_note, ksa_status, in_room_date, in_work_date, iqama_no', { count: 'estimated' })
       .eq('country', selectedCountry); 
 
     if (user.role !== "Admin" && user.role !== "HR") query = query.eq('staff', user.name);
@@ -112,8 +112,8 @@ export function useWorkflowPageLogic() {
   const handleUpdateOptimistic = (id: number, field: string, value: string) => {
       setPassports(prev => prev.map(p => {
           if (p.id === id) {
-              if(field === 'tasheer_status' && (value.startsWith('SCHEDULED|') || value.startsWith('DONE|'))) return { ...p, tasheer_status: value };
-              if(field === 'takamol_ticket_status' && (value.startsWith('SCHEDULED|') || value.startsWith('DONE|') || value.startsWith('COMPLETED|') || value === 'COMPLETED')) return { ...p, takamol_ticket_status: value };
+              if (field === 'tasheer_status' && (value.startsWith('SCHEDULED|') || value.startsWith('DONE|'))) return { ...p, tasheer_status: value };
+              if (field === 'takamol_ticket_status' && (value.startsWith('SCHEDULED|') || value.startsWith('DONE|') || value.startsWith('COMPLETED|') || value === 'COMPLETED')) return { ...p, takamol_ticket_status: value };
               return { ...p, [field]: value };
           }
           return p;
@@ -209,7 +209,7 @@ export function useWorkflowPageLogic() {
 
   const handleDelivered = async (id: number, name: string) => {
     const result = await Swal.fire({ title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info', showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল' });
-    if(result.isConfirmed){
+    if (result.isConfirmed) {
         await supabase.from('passport_list').update({ status: 'Delivered' }).eq('id', id);
         toast.success("ডেলিভারি সম্পন্ন!");
         setPassports(prev => prev.map(p => p.id === id ? { ...p, status: 'Delivered' } : p));
