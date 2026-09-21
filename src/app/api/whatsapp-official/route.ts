@@ -1,11 +1,39 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
-const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || 'my_secret_token_123';
-const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || 'EAAYifryP83oBR6MCduXKUxKeYM5HIDAqeCdZBqtzyxeOf1zJMuQZAExg7Wf628kaGVgup0JuIjlHl2p1tg7yZBh2UUx26AMCSl1ckZBZCdN8PHE9cVgjZBo7POKaj5WZAO9m88CZA30qcl0IGWb1QSZAFO3ZCwqyDXVBOTP234HUQuHgyqhKN5HRki9q0bzyzI7h2CSQZDZD';
-const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '1242271578963169';
+// 🎯 এনভায়রনমেন্ট ভেরিয়েবল থেকে টোকেন নেওয়া হচ্ছে (নতুন টোকেন দিয়ে আপডেট করা হয়েছে)
+const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || 'my_secret_token_2320';
+const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || 'EAAYifryP83oBSjEcmscu3TlpJWDz1uCa5eIOaxAlZCH9qVZASaoZCeKFCKTd2gHHLRvqU8ERjYKg7gjY5UNPXOZB4zmGmJm9aMX6nbuUYd09pNLc3IQMjhzTN9SXkZCZCj0wzpUXJoGX7vZAHXiq3coNZCzwxi40RlFUQD0ek8EiAye7dxfVAyMm3FvdqNirOtPXrwZDZD';
+const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '1245814705293016';
 
-// ১. মেটা ওয়েবহুক ভেরিফিকেশন (GET)
+// 🎯 ইউনিভার্সাল ফোন নম্বর নরম্যালাইজার
+export function normalizePhone(rawPhone: string): string {
+  if (!rawPhone) return '';
+  let digits = rawPhone.replace(/\D/g, ''); // সব চিহ্ন ও স্পেস বাদ
+
+  // বাংলাদেশ নম্বর ফরম্যাটিং
+  if (digits.startsWith('01') && digits.length === 11) {
+    return '88' + digits; // 01712345678 -> 8801712345678
+  }
+  if (digits.startsWith('8801') && digits.length === 13) {
+    return digits;
+  }
+
+  // সৌদি আরব নম্বর ফরম্যাটিং
+  if (digits.startsWith('05') && digits.length === 10) {
+    return '966' + digits.slice(1); // 0545267691 -> 966545267691
+  }
+  if (digits.startsWith('5') && digits.length === 9) {
+    return '966' + digits;
+  }
+  if (digits.startsWith('9665') && digits.length === 12) {
+    return digits;
+  }
+
+  return digits;
+}
+
+// ১. মেটা ওয়েবহুক ভেরিফিকেশন (GET Request)
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const mode = searchParams.get('hub.mode');
@@ -13,19 +41,18 @@ export async function GET(req: Request) {
   const challenge = searchParams.get('hub.challenge');
 
   if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-    console.log('✅ Meta Webhook Verified Successfully!');
+    console.log('✅ Meta Webhook Verified Successfully with token:', token);
     return new Response(challenge, { status: 200 });
   }
 
   return new Response('Forbidden', { status: 403 });
 }
 
-// ২. ইনকামিং মেসেজ ও ডেলিভারি স্ট্যাটাস রিসিভ (POST)
+// ২. ইনকামিং মেসেজ ও ডেলিভারি স্ট্যাটাস রিসিভ (POST Request)
 export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    // শুধুমাত্র WhatsApp Business এর ইভেন্ট প্রসেস করবে
     if (body.object !== 'whatsapp_business_account') {
       return NextResponse.json({ status: 'ignored' });
     }
@@ -51,9 +78,9 @@ export async function POST(req: Request) {
     // B. কাস্টমারের পাঠানো মেসেজ প্রসেসিং
     if (value?.messages && value.messages.length > 0) {
       const message = value.messages[0];
-      const rawPhone = message.from; // e.g. "88017XXXXXXXX"
-      const cleanPhone = rawPhone.replace(/\D/g, ''); // নিশ্চিত কোনো চিহ্ন থাকবে না
-      const contactName = value.contacts?.[0]?.profile?.name || cleanPhone;
+      const rawPhone = message.from;
+      const cleanPhone = normalizePhone(rawPhone);
+      const profileName = value.contacts?.[0]?.profile?.name || cleanPhone;
       const metaMessageId = message.id;
 
       let content = '';
@@ -63,28 +90,66 @@ export async function POST(req: Request) {
       if (messageType === 'text') {
         content = message.text?.body || '';
       } else if (messageType === 'image') {
-        content = message.image?.caption || '[📷 Photo / ছবি পাঠানো হয়েছে]';
+        content = message.image?.caption || '[📷 Photo / ছবি]';
       } else if (messageType === 'document') {
-        content = message.document?.filename || '[📄 Document / ফাইল পাঠানো হয়েছে]';
+        content = message.document?.filename || '[📄 Document / ফাইল]';
       } else if (messageType === 'audio' || messageType === 'voice') {
-        content = '[🎙️ Voice Message / অডিও বার্তা]';
+        content = '[🎙️ Voice Note / অডিও বার্তা]';
       } else if (messageType === 'video') {
-        content = '[🎥 Video / ভিডিও পাঠানো হয়েছে]';
+        content = '[🎥 Video / ভিডিও]';
       } else if (messageType === 'location') {
-        content = `[📍 Location: Lat ${message.location?.latitude}, Long ${message.location?.longitude}]`;
+        content = `[📍 Location: ${message.location?.latitude}, ${message.location?.longitude}]`;
       } else {
         content = `[${messageType} message]`;
       }
 
-      console.log(`📩 Incoming WhatsApp from: ${cleanPhone} (${contactName}) - ${content}`);
+      console.log(`📩 Incoming message from ${cleanPhone}: ${content}`);
 
-      // ১. কনভারসেশন রেকর্ড তৈরি বা আপডেট করা
+      // ৩. ডাটাবেজ থেকে কাস্টমার বা স্টাফের নাম খোঁজা
+      let resolvedContactName = profileName || cleanPhone;
+      const searchSuffix = cleanPhone.slice(-10);
+
+      const { data: leadMatch } = await supabase
+        .from('leads')
+        .select('name')
+        .ilike('mobile', `%${searchSuffix}%`)
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (leadMatch?.name) {
+        resolvedContactName = `${leadMatch.name} (Lead)`;
+      } else {
+        const { data: ppMatch } = await supabase
+          .from('passport_list')
+          .select('name')
+          .or(`mobile.ilike.%${searchSuffix}%,whatsapp_no.ilike.%${searchSuffix}%`)
+          .order('id', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (ppMatch?.name) {
+          resolvedContactName = `${ppMatch.name} (Client)`;
+        } else {
+          const { data: staffMatch } = await supabase
+            .from('staff_list')
+            .select('name')
+            .ilike('phone', `%${searchSuffix}%`)
+            .maybeSingle();
+
+          if (staffMatch?.name) {
+            resolvedContactName = `${staffMatch.name} (Staff)`;
+          }
+        }
+      }
+
+      // ৪. কনভারসেশন টেবিলে সেভ/আপডেট
       const { data: convData, error: convErr } = await supabase
         .from('whatsapp_conversations')
         .upsert(
           {
             phone_number: cleanPhone,
-            contact_name: contactName,
+            contact_name: resolvedContactName,
             last_message: content,
             last_message_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
@@ -94,16 +159,13 @@ export async function POST(req: Request) {
         .select()
         .single();
 
-      if (convErr || !convData) {
-        console.error('Database Conversation Error:', convErr);
-        throw convErr;
-      }
+      if (convErr || !convData) throw convErr;
 
-      // ২. মেসেজ টেবিলে ইনসার্ট করা
+      // ৫. মেসেজ টেবিলে সেভ
       const { error: msgErr } = await supabase.from('whatsapp_messages').insert({
         conversation_id: convData.id,
         sender_type: 'customer',
-        sender_name: contactName,
+        sender_name: resolvedContactName,
         message_type: messageType,
         content: content,
         media_url: mediaUrl,
@@ -111,12 +173,9 @@ export async function POST(req: Request) {
         meta_message_id: metaMessageId
       });
 
-      if (msgErr) {
-        console.error('Database Message Insert Error:', msgErr);
-        throw msgErr;
-      }
+      if (msgErr) throw msgErr;
 
-      // ৩. যদি AI চালু থাকে এবং কাস্টমার টেক্সট পাঠায় ➔ AI অটো-রিপ্লাই
+      // ৬. AI সক্রিয় থাকলে অটো-রিপ্লাই দেওয়া
       if (convData.is_ai_active && messageType === 'text') {
         const aiPrompt = `You are a helpful customer support representative for AL ISLAH INTERNATIONAL (RL-1628), a trusted recruiting and visa agency in Bangladesh. Answer in 2 short, polite Bengali sentences. User says: "${content}"`;
 
@@ -176,7 +235,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    console.error('Webhook Runtime Error:', error);
+    console.error('Webhook Error:', error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { normalizePhone } from '@/app/api/whatsapp-official/route';
 
-const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || 'EAAYifryP83oBR6MCduXKUxKeYM5HIDAqeCdZBqtzyxeOf1zJMuQZAExg7Wf628kaGVgup0JuIjlHl2p1tg7yZBh2UUx26AMCSl1ckZBZCdN8PHE9cVgjZBo7POKaj5WZAO9m88CZA30qcl0IGWb1QSZAFO3ZCwqyDXVBOTP234HUQuHgyqhKN5HRki9q0bzyzI7h2CSQZDZD';
-const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '1242271578963169';
+const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || 'EAAYifryP83oBSjEcmscu3TlpJWDz1uCa5eIOaxAlZCH9qVZASaoZCeKFCKTd2gHHLRvqU8ERjYKg7gjY5UNPXOZB4zmGmJm9aMX6nbuUYd09pNLc3IQMjhzTN9SXkZCZCj0wzpUXJoGX7vZAHXiq3coNZCzwxi40RlFUQD0ek8EiAye7dxfVAyMm3FvdqNirOtPXrwZDZD';
+const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '1245814705293016';
 
 export async function POST(req: Request) {
   try {
@@ -12,10 +13,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Phone number and message text are required.' }, { status: 400 });
     }
 
-    let cleanPhone = phone_number.replace(/\D/g, '');
-    if (cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
+    // 🎯 নম্বর পারফেক্ট মেটা ফরম্যাটে রূপান্তর
+    const normalizedPhone = normalizePhone(phone_number);
 
-    // ১. মেটা ক্লাউড এপিআই কল
+    // ১. মেটা ক্লাউড এপিআই দিয়ে মেসেজ সেন্ড
     const metaResponse = await fetch(`https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`, {
       method: 'POST',
       headers: {
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         messaging_product: 'whatsapp',
         recipient_type: 'individual',
-        to: cleanPhone,
+        to: normalizedPhone,
         type: 'text',
         text: { body: message_text }
       })
@@ -36,19 +37,19 @@ export async function POST(req: Request) {
     if (!metaResponse.ok) {
       return NextResponse.json({ 
         success: false, 
-        error: metaData.error?.message || 'Meta API Error. (Note: Message beyond 24hr window requires approved Template)' 
+        error: metaData.error?.message || 'Meta API Error. (Check display name or 24h window)' 
       }, { status: 400 });
     }
 
     const metaMessageId = metaData.messages?.[0]?.id;
 
-    // ২. কনভারসেশন খুঁজে বের করা বা তৈরি করা
+    // ২. কনভারসেশন খুঁজে বের করা
     let convId = conversation_id;
     if (!convId) {
       const { data: conv } = await supabase
         .from('whatsapp_conversations')
         .select('id')
-        .eq('phone_number', cleanPhone)
+        .eq('phone_number', normalizedPhone)
         .maybeSingle();
 
       if (conv) {
@@ -57,8 +58,8 @@ export async function POST(req: Request) {
         const { data: newConv } = await supabase
           .from('whatsapp_conversations')
           .insert({
-            phone_number: cleanPhone,
-            contact_name: cleanPhone,
+            phone_number: normalizedPhone,
+            contact_name: normalizedPhone,
             last_message: message_text,
             last_message_at: new Date().toISOString()
           })
