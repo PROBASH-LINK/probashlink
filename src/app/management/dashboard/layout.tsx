@@ -150,7 +150,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
             )}
 
-            {(currentUser.role === "Admin" || currentUser.username === "HR") && (
+            {(currentUser.role === "Admin" || currentUser.role === "HR" || currentUser.username === "HR") && (
                 <>
                 <div className="pt-4 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-4">Center</div>
                 <details className="group/center" open={isActiveGroup('/management/dashboard/medical-center') || isActiveGroup('/management/dashboard/takamol-center') || isActiveGroup('/management/dashboard/bmet-center')}>
@@ -287,21 +287,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
                 </Link>
                 <Link href="/management/dashboard/whatsapp-chat" onClick={closeSidebar}>
-    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/whatsapp-chat') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
-        <span className="flex items-center gap-3"><span className="text-xl">💬</span> WhatsApp Live Chat</span>
-    </div>
-</Link>
-                {/* 🚀 নতুন মেনু: Processing Offices */}
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/whatsapp-chat') ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-gray-600 hover:bg-gray-50'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">💬</span> WhatsApp Live Chat</span>
+                    </div>
+                </Link>
+                {/* 🚀 Processing Offices */}
                 <Link href="/management/dashboard/processing-offices" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/processing-offices') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">🏢</span> Processing Offices</span>
                     </div>
                 </Link>
                 <Link href="/management/dashboard/takamol-categories" onClick={closeSidebar}>
-    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/takamol-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
-        <span className="flex items-center gap-3"><span className="text-xl">💼</span> Takamol Categories</span>
-    </div>
-</Link>
+                    <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/takamol-categories') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="flex items-center gap-3"><span className="text-xl">💼</span> Takamol Categories</span>
+                    </div>
+                </Link>
                 <Link href="/management/dashboard/reports" onClick={closeSidebar}>
                     <div className={`px-4 py-3 rounded-xl font-bold flex justify-between items-center cursor-pointer transition select-none mt-2 ${isActiveGroup('/management/dashboard/reports') ? 'bg-gray-800 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
                         <span className="flex items-center gap-3"><span className="text-xl">📊</span> Activity Reports</span>
@@ -326,7 +326,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </div>
             
-            {/* 🚀 সাধারণ সিম্পল হেডার (কোনো দেশ বা Workspace টগল নেই) */}
+            {/* 🚀 সাধারণ সিম্পল হেডার */}
             <div className="flex-1 text-left">
                 <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">{new Date().toDateString()}</p>
                 <h2 className="text-gray-800 font-bold text-lg uppercase leading-none mt-1">
@@ -340,7 +340,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <div className="text-right hidden sm:block group-hover:opacity-80 transition">
                             <p className="text-sm font-bold text-gray-800 leading-none">{currentUser.name}</p>
                             <p className="text-[10px] text-blue-600 font-bold mt-1 uppercase tracking-wide bg-blue-50 px-2 py-0.5 rounded-full inline-block">
-                                {currentUser.role || "Admin"}
+                                {currentUser.role}
                             </p>
                         </div>
                         <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-md group-hover:shadow-lg transition ring-2 ring-transparent group-hover:ring-blue-100">

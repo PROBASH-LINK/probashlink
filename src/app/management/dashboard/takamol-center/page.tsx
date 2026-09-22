@@ -50,6 +50,10 @@ export default function TakamolCenterPage() {
   }, [fetchRequests]);
 
   const handleStatusChange = async (id: number, newStatus: string) => {
+      if (newStatus === "Complete" && currentUser?.role === "HR") {
+          toast.error("HR can view and update, but cannot mark as Complete!");
+          return;
+      }
       setRequests(prev => prev.map(r => r.id === id ? { ...r, takamol_progress: newStatus } : r));
       const { error } = await supabase.from('passport_list').update({ takamol_progress: newStatus }).eq('id', id);
       if (error) toast.error("Failed to update status!");
