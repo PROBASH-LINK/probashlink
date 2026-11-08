@@ -4,3 +4,4 @@ Published base: dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy. New pending:8, changes11–18.
 
 - 11–17: AL More filters removals (see CHANGE-11..17.md).
 - 18: Simplify AL More filters entry — admin-only "Staff filter", hidden for AL nonadmin (CHANGE-18.md). Status: implemented locally, not verified, not published.
+- Preview-only (no production effect): AL ISLAH added to /upgrade-preview/company-receipts demo (`?company=alislah`), sample data, read-only. Visible only in isolated local preview mode.
