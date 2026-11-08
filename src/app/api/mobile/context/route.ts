@@ -1,0 +1,2 @@
+import {mobileActor,mobileFailure,mobileHeaders,requireMobileLive} from '@/lib/mobile/server';
+export async function GET(request:Request){try{requireMobileLive(request);const {user,context}=await mobileActor();return Response.json({userId:user.id,companies:context.companies,pushAndroid:process.env.MOBILE_FCM_ENABLED==='true',pushIOS:process.env.MOBILE_APNS_ENABLED==='true',google:process.env.MOBILE_GOOGLE_ENABLED==='true'},{headers:mobileHeaders});}catch(error){return mobileFailure(error);}}

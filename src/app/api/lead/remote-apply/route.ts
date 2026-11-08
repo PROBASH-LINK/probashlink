@@ -1,3 +1,4 @@
+import { requirePermission, requireRecord, accessFailure } from '@/lib/security/access';
 // ফাইল পাথ: src/app/api/lead/remote-apply/route.ts
 import { NextResponse } from 'next/server';
 import { distributeLead } from '@/lib/leadDistribution';
@@ -6,6 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
+    const {supabase} = await requirePermission('leads.create',req);
     const body = await req.json();
     const { name, mobile, city, country, trade, notes } = body;
 
@@ -32,8 +34,7 @@ export async function POST(req: Request) {
       message: 'Remote apply lead distributed successfully!',
       data: result,
     });
-  } catch (error: any) {
-    console.error('Remote apply error:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error) {
+    return accessFailure(error);
   }
 }

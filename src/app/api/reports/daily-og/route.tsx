@@ -1,11 +1,14 @@
 // ফাইল পাথ: src/app/api/reports/daily-og/route.tsx
 import { ImageResponse } from 'next/og';
-import { supabase } from '@/lib/supabase';
+import { requirePermission, accessFailure } from '@/lib/security/access';
+import { projectReportFonts } from '@/lib/theme/report-fonts';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const { supabase } = await requirePermission('reports.read',request);
     // বাংলাদেশ সময় অনুযায়ী আজকের শুরু (00:00 BDT) বের করা
     const dhakaDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
     const startDateIso = new Date(`${dhakaDateStr}T00:00:00+06:00`).toISOString();
@@ -30,17 +33,17 @@ export async function GET() {
         const staffKey = staff.toLowerCase().trim();
 
         if (!staffData[staffKey]) {
-          staffData[staffKey] = { 
-            username: staff, 
-            totalAssigned: 0, 
-            totalCalled: 0, 
+          staffData[staffKey] = {
+            username: staff,
+            totalAssigned: 0,
+            totalCalled: 0,
             uncalledLeads: 0,
             updatedLeads: 0,
             totalResponseTimeMins: 0,
-            totalInterested: 0 
+            totalInterested: 0
           };
         }
-        
+
         staffData[staffKey].totalAssigned += 1;
 
         if (lead.status === "New") {
@@ -57,7 +60,7 @@ export async function GET() {
         if (firstCall) {
           const leadTime = new Date(lead.created_at).getTime();
           const callTime = new Date(firstCall.created_at).getTime();
-          const diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60)); 
+          const diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60));
 
           staffData[staffKey].totalCalled += 1;
           staffData[staffKey].totalResponseTimeMins += diffMins;
@@ -68,13 +71,13 @@ export async function GET() {
     const formattedData = Object.values(staffData).map((s: any) => {
       const avgMins = s.totalCalled > 0 ? Math.round(s.totalResponseTimeMins / s.totalCalled) : 0;
       const convRate = s.totalAssigned > 0 ? Math.round((s.totalInterested / s.totalAssigned) * 100) : 0;
-      
+
       let score = 100 - (s.uncalledLeads * 30) + (s.updatedLeads * 25) + (s.totalCalled * 15);
       score = Math.max(1, score);
       const isBlocked = s.uncalledLeads >= 5;
 
-      return { 
-        ...s, 
+      return {
+        ...s,
         avgResponseTime: avgMins,
         conversionRate: convRate,
         score,
@@ -110,7 +113,7 @@ export async function GET() {
             flexDirection: 'column',
             backgroundColor: '#ffffff',
             padding: '30px',
-            fontFamily: 'sans-serif',
+            fontFamily: 'Hind Siliguri',
           }}
         >
           {/* Header */}
@@ -199,9 +202,10 @@ export async function GET() {
       {
         width: 1050,
         height: 650,
+        fonts: await projectReportFonts(),
       }
     );
-  } catch (e: any) {
-    return new Response(`Failed to generate image: ${e.message}`, { status: 500 });
+  } catch (error) {
+    return accessFailure(error);
   }
 }

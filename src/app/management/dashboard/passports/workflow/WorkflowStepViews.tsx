@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 export function ActionButton({ label, onClick, loading, color, disabled = false }: any) {
     const colorClasses: any = {
         blue: "bg-blue-600 hover:bg-blue-700",
-        emerald: "bg-emerald-600 hover:bg-emerald-700",
+        emerald: "bg-emerald-700 hover:bg-emerald-800",
         indigo: "bg-indigo-600 hover:bg-indigo-700",
         purple: "bg-purple-600 hover:bg-purple-700",
         slate: "bg-slate-900 hover:bg-black",
@@ -18,36 +18,38 @@ export function ActionButton({ label, onClick, loading, color, disabled = false 
     };
 
     return (
-        <button 
-            onClick={onClick} 
-            disabled={loading || disabled} 
+        <button
+            onClick={onClick}
+            disabled={loading || disabled}
             className={`w-full text-white py-4 rounded-xl font-black uppercase text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer active:scale-95 shadow-md ${colorClasses[color] || colorClasses.slate}`}
         >
-            {loading ? <Loader2 size={18} className="animate-spin"/> : <Save size={18}/>} 
+            {loading ? <Loader2 size={18} className="animate-spin"/> : <Save size={18}/>}
             {label}
         </button>
     );
 }
 
-export default function WorkflowStepViews({ 
-    states, setters, handlers, passport, editingField, currentStatus, currentOptions 
+export default function WorkflowStepViews({
+    states, setters, handlers, passport, editingField, currentStatus, currentOptions,workspace
 }: any) {
     const {
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
-        takamolFee, takamolType, manpowerType, manpowerFee, 
+        takamolFee, takamolType, manpowerType, manpowerFee,
         takamolPdf, trainingFile, fingerFile, manpowerDate, manpowerPdf, visaDate, visaPdf, requestMofa, medicalDate, mofaOffice
     } = states;
 
     const {
         setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey, setTasheerDate, setTasheerTime, setTasheerPdf,
-        setTakamolFee, setTakamolType, setManpowerType, setManpowerFee, 
-        setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate, setMofaOffice 
+        setTakamolFee, setTakamolType, setManpowerType, setManpowerFee,
+        setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate, setMofaOffice
     } = setters;
 
     const {
         updateDB, handleSaveMedical, handleSaveTakamolTicket, handleSaveTakamol, handleSaveTasheer, handleSaveVisa,
         handleSaveTrainingFinger, handleSaveManpower, handleSaveTicket, handleFailTakamol
     } = handlers;
+
+    const [assignedStaff,setAssignedStaff]=useState<any[]>([]);
 
     const [availableOffices, setAvailableOffices] = useState<any[]>([]);
     const [loadingOffices, setLoadingOffices] = useState(false);
@@ -67,6 +69,8 @@ export default function WorkflowStepViews({
 
     useEffect(() => {
         const loadDynamicConfigs = async () => {
+            if(workspace){try{const config=await workspace.config();setAvailableOffices(config.offices);setFullTakamolCategories(config.takamol);const nonTak=config.takamol.find((c:any)=>c.is_non_takamol);if(nonTak)setSelectedNonTakamolCategory(String(nonTak.name));setAssignedStaff(config.staff);}catch{setAvailableOffices([]);setFullTakamolCategories([]);}return;}
+
             setLoadingOffices(true);
             setLoadingTakamol(true);
             try {
@@ -95,6 +99,7 @@ export default function WorkflowStepViews({
         loadDynamicConfigs();
     }, []);
 
+    // Config errors leave options empty; no writes can be selected.
     const activeSelectedCatObj = fullTakamolCategories.find((c: any) => c.name === selectedStatus);
 
     const isNormalCostValid = Number(activeSelectedCatObj?.normal_cost ?? 13000) > 0;
@@ -119,7 +124,7 @@ export default function WorkflowStepViews({
                 } else if (cCost > 0) {
                     initialType = "Contact";
                 }
-                
+
                 setTakamolType(initialType);
                 setTakamolFee(initialType === "Contact" ? String(cCost) : String(nCost));
             }
@@ -138,22 +143,22 @@ export default function WorkflowStepViews({
           {/* ================= 1. FLIGHT TICKET ================= */}
           {editingField === 'ticket_status' && (
             <div className="space-y-4">
-                <NoticeBox color="blue" text="PDF ticket will be sent to both Staff and Assigned Manager via WhatsApp." />
+                <NoticeBox color="blue" text={workspace?"The ticket will be saved to this passport. WhatsApp notifications are not connected yet.":"PDF ticket will be sent to both Staff and Assigned Manager via WhatsApp."} />
                 <DateField label="Flight Date" value={flightDate} setValue={setFlightDate} />
                 <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Assigned Person (Airport Receive)</label>
+                    <label className="text-xs print:text-[11px] font-bold text-ink-slate-500 uppercase tracking-widest ml-1">Assigned Person (Airport Receive)</label>
                     <select
-                        value={assignedPersonKey} 
+                        value={assignedPersonKey}
                         onChange={(e) => setAssignedPersonKey(e.target.value)}
-                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer"
+                        className="w-full px-4 py-3 bg-surface-gray-50 border border-line-gray-200 rounded-xl text-sm font-bold text-ink-gray-800 outline-none focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer"
                     >
                         <option value="">Select Assigned Person...</option>
-                        {Object.keys(ASSIGNED_PERSONS).map(key => (
-                            <option key={key} value={key}>{ASSIGNED_PERSONS[key].label}</option>
+                        {(workspace?assignedStaff.map(s=>s.name):Object.keys(ASSIGNED_PERSONS)).map(key => (
+                            <option key={key} value={key}>{workspace?key:ASSIGNED_PERSONS[key].label}</option>
                         ))}
                     </select>
                 </div>
-                <UploadField label="Upload Ticket (PDF)" file={ticketPdf} setFile={setTicketPdf} iconColor="text-blue-500" />
+                <UploadField label="Upload Ticket (PDF)" file={ticketPdf} setFile={setTicketPdf} iconColor="text-ink-blue-500" />
                 <ActionButton label="Confirm & Issue Ticket" onClick={handleSaveTicket} loading={uploading} color="blue" />
             </div>
           )}
@@ -161,20 +166,20 @@ export default function WorkflowStepViews({
           {/* ================= 2. VISA STAMPING ================= */}
           {editingField === 'visa_status' && (
             <div className="space-y-4">
-                <NoticeBox 
-                    color="emerald" 
-                    text={currentStatus === 'DONE' 
-                        ? "নতুন ভিসা PDF আপলোড করলে পূর্বের ফাইলটি স্বয়ংক্রিয়ভাবে রিপ্লেস হয়ে যাবে।" 
-                        : "ভিসা PDF সেভ হবে এবং স্টাফের WhatsApp-এ [নাম_পাসপোর্টনং.pdf] ফরম্যাটে পাঠানো হবে।"} 
+                <NoticeBox
+                    color="emerald"
+                    text={workspace?'The visa PDF and issue date will be saved to this passport.':currentStatus === 'DONE'
+                        ? "নতুন ভিসা PDF আপলোড করলে পূর্বের ফাইলটি স্বয়ংক্রিয়ভাবে রিপ্লেস হয়ে যাবে।"
+                        : "ভিসা PDF সেভ হবে এবং স্টাফের WhatsApp-এ [নাম_পাসপোর্টনং.pdf] ফরম্যাটে পাঠানো হবে।"}
                 />
                 <DateField label="Visa Issue Date" value={visaDate} setValue={setVisaDate} />
-                <UploadField label="Upload Visa (PDF)" file={visaPdf} setFile={setVisaPdf} iconColor="text-emerald-500" />
-                <ActionButton 
-                    label={currentStatus === 'DONE' ? "Update Visa PDF" : "Confirm & Issue Visa"} 
-                    onClick={handleSaveVisa} 
-                    loading={uploading} 
-                    disabled={!visaPdf || !visaDate} 
-                    color="emerald" 
+                <UploadField label="Upload Visa (PDF)" file={visaPdf} setFile={setVisaPdf} iconColor="text-ink-emerald-500" />
+                <ActionButton
+                    label={currentStatus === 'DONE' ? "Update Visa PDF" : "Confirm & Issue Visa"}
+                    onClick={handleSaveVisa}
+                    loading={uploading}
+                    disabled={!visaPdf || !visaDate}
+                    color="emerald"
                 />
             </div>
           )}
@@ -183,21 +188,21 @@ export default function WorkflowStepViews({
           {editingField === 'takamol_ticket_status' && (
             <div className="space-y-4">
                 {isPreviousNormalFailed ? (
-                    <div className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-1">
-                        <p className="text-xs font-black text-amber-950 flex items-center gap-1.5">
-                            <AlertCircle size={16} className="text-amber-600 shrink-0"/> 
+                    <div className="p-3.5 bg-surface-amber-50 border-2 border-line-amber-300 rounded-2xl space-y-1">
+                        <p className="text-xs font-black text-ink-amber-950 flex items-center gap-1.5">
+                            <AlertCircle size={16} className="text-ink-amber-800 shrink-0"/>
                             পূর্ববর্তী পরীক্ষায় অকৃতকার্য (Normal Fail)
                         </p>
-                        <p className="text-[11px] font-bold text-amber-800 leading-relaxed">
+                        <p className="text-xs print:text-[11px] font-bold text-ink-amber-800 leading-relaxed">
                             নিয়ম অনুযায়ী MOFA আনলক করার পূর্বে এই প্রার্থীর জন্য নতুন পেশা সিলেক্ট করে <b>Contact</b> ফি পরিশোধ করা বাধ্যতামূলক।
                         </p>
                     </div>
                 ) : (
                     <NoticeBox color="indigo" text="Select profession and Takamol Type to submit request." />
                 )}
-                
+
                 {loadingTakamol ? (
-                    <div className="flex justify-center py-4 text-indigo-600">
+                    <div className="flex justify-center py-4 text-ink-indigo-600">
                         <Loader2 size={24} className="animate-spin" />
                     </div>
                 ) : (
@@ -210,10 +215,10 @@ export default function WorkflowStepViews({
                                     key={i}
                                     type="button"
                                     onClick={() => setSelectedStatus(cat.name)}
-                                    className={`w-full p-3.5 rounded-2xl text-[11px] font-black uppercase tracking-wider transition-all border-2 flex items-center justify-between cursor-pointer ${
-                                        isSelected 
-                                            ? 'bg-indigo-600 text-white border-indigo-700 shadow-md scale-101' 
-                                            : 'bg-white text-slate-800 border-gray-200 hover:border-indigo-400'
+                                    className={`w-full p-3.5 rounded-2xl text-xs print:text-[11px] font-black uppercase tracking-wider transition-all border-2 flex items-center justify-between cursor-pointer ${
+                                        isSelected
+                                            ? 'bg-action-indigo-600 text-white border-indigo-700 shadow-md scale-101'
+                                            : 'bg-surface-white text-ink-slate-800 border-line-gray-200 hover:border-indigo-400'
                                     }`}
                                 >
                                     <span>{cat.name}</span>
@@ -223,12 +228,12 @@ export default function WorkflowStepViews({
                         })}
                     </div>
                 )}
-                
+
                 <div className="grid grid-cols-2 gap-4 mt-2">
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Takamol Type</label>
+                        <label className="text-xs print:text-[11px] font-bold text-ink-slate-500 uppercase tracking-widest ml-1">Takamol Type</label>
                         <select
-                            value={takamolType} 
+                            value={takamolType}
                             disabled={isPreviousNormalFailed || (isNormalCostValid && !isContactCostValid) || (!isNormalCostValid && isContactCostValid)}
                             onChange={(e) => {
                                 const newType = e.target.value;
@@ -237,8 +242,8 @@ export default function WorkflowStepViews({
                                     setTakamolFee(newType === "Contact" ? String(activeSelectedCatObj.contact_cost || "0") : String(activeSelectedCatObj.normal_cost || "0"));
                                 }
                             }}
-                            className={`w-full px-4 py-3 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer ${
-                                isPreviousNormalFailed ? 'bg-amber-100/70 border-amber-300 cursor-not-allowed font-black text-amber-950' : 'bg-gray-50'
+                            className={`w-full px-4 py-3 border border-line-gray-200 rounded-xl text-sm font-bold text-ink-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer ${
+                                isPreviousNormalFailed ? 'bg-surface-amber-100/70 border-line-amber-300 cursor-not-allowed font-black text-ink-amber-950' : 'bg-surface-gray-50'
                             }`}
                         >
                             {isPreviousNormalFailed ? (
@@ -263,22 +268,22 @@ export default function WorkflowStepViews({
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Takamol Fee (৳)</label>
+                        <label className="text-xs print:text-[11px] font-bold text-ink-slate-500 uppercase tracking-widest ml-1">Takamol Fee (৳)</label>
                         <input
                             type="number"
-                            value={takamolFee} 
+                            value={takamolFee}
                             onChange={(e) => setTakamolFee(e.target.value)}
                             placeholder="e.g. 15000"
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                            className="w-full px-4 py-3 bg-surface-gray-50 border border-line-gray-200 rounded-xl text-sm font-bold text-ink-gray-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                         />
                     </div>
                 </div>
 
-                <ActionButton 
-                    label={isPreviousNormalFailed ? "Contact ফি পরিশোধ ও MOFA আনলক করুন" : "Submit Request & Send WA"} 
-                    onClick={handleSaveTakamolTicket} 
-                    loading={uploading} 
-                    color={isPreviousNormalFailed ? "emerald" : "indigo"} 
+                <ActionButton
+                    label={isPreviousNormalFailed ? "Contact ফি পরিশোধ ও MOFA আনলক করুন" : "Submit Request & Send WA"}
+                    onClick={handleSaveTakamolTicket}
+                    loading={uploading}
+                    color={isPreviousNormalFailed ? "emerald" : "indigo"}
                     disabled={!selectedStatus}
                 />
             </div>
@@ -287,16 +292,16 @@ export default function WorkflowStepViews({
           {/* ================= 4. TASHEER BIOMETRIC ================= */}
           {editingField === 'tasheer_status' && (
             <div className="space-y-4">
-                <NoticeBox color="indigo" text="Tasheer schedule will be sent to the assigned staff." />
+                <NoticeBox color="indigo" text={workspace?"The schedule and document will be saved to this passport.":"Tasheer schedule will be sent to the assigned staff."} />
                 <div className="grid grid-cols-2 gap-4">
                     <DateField label="Date" value={tasheerDate} setValue={setTasheerDate} />
                     <TimeField label="Time" value={tasheerTime} setValue={setTasheerTime} />
                 </div>
-                <UploadField label="Upload Schedule (PDF)" file={tasheerPdf} setFile={setTasheerPdf} iconColor="text-indigo-500" />
+                <UploadField label="Upload Schedule (PDF)" file={tasheerPdf} setFile={setTasheerPdf} iconColor="text-ink-indigo-500" />
                 <ActionButton label="Send Schedule" onClick={handleSaveTasheer} loading={uploading} color="indigo" />
-                <button 
-                    onClick={() => updateDB("MISSED")} 
-                    className="w-full bg-red-50 text-red-600 border border-red-100 py-3 rounded-xl font-black uppercase text-xs flex justify-center items-center gap-2 cursor-pointer active:scale-95 transition"
+                <button
+                    onClick={() => updateDB("MISSED")}
+                    className="w-full bg-surface-red-50 text-ink-red-700 border border-line-red-100 py-3 rounded-xl font-black uppercase text-xs flex justify-center items-center gap-2 cursor-pointer active:scale-95 transition"
                 >
                     <AlertCircle size={16}/> Mark as MISSED
                 </button>
@@ -306,46 +311,46 @@ export default function WorkflowStepViews({
           {/* ================= 5. MANPOWER REQUEST / TRAINING ================= */}
           {editingField === 'bmet_training_status' && (
             <div className="space-y-4">
-                <NoticeBox color="purple" text="Digital Receipt and details will be sent to the candidate via WhatsApp." />
-                
+                <NoticeBox color="purple" text={workspace?"The request and documents will be saved to this passport.":"The request will be saved. Attached documents will be queued for the assigned staff via WhatsApp."} />
+
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Manpower Type</label>
+                        <label className="text-xs print:text-[11px] font-bold text-ink-slate-500 uppercase tracking-widest ml-1">Manpower Type</label>
                         <select
-                            value={manpowerType} 
+                            value={manpowerType}
                             onChange={(e) => setManpowerType(e.target.value)}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
+                            className="w-full px-4 py-3 bg-surface-gray-50 border border-line-gray-200 rounded-xl text-sm font-bold text-ink-gray-800 outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
                         >
                             <option value="Contact">Contact</option>
                         </select>
                     </div>
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Contact Fee (৳)</label>
+                        <label className="text-xs print:text-[11px] font-bold text-ink-slate-500 uppercase tracking-widest ml-1">Contact Fee (৳)</label>
                         <input
                             type="number"
-                            value={manpowerFee} 
+                            value={manpowerFee}
                             onChange={(e) => setManpowerFee(e.target.value)}
                             placeholder="e.g. 5000"
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-purple-500 transition-all"
+                            className="w-full px-4 py-3 bg-surface-gray-50 border border-line-gray-200 rounded-xl text-sm font-bold text-ink-gray-800 outline-none focus:ring-2 focus:ring-purple-500 transition-all"
                         />
                     </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 mt-2">
-                    <UploadField label="Training Card" file={trainingFile} setFile={setTrainingFile} accept="image/*,application/pdf" iconColor="text-purple-500" />
-                    <UploadField label="Fingerprint" file={fingerFile} setFile={setFingerFile} accept="image/*,application/pdf" iconColor="text-purple-500" />
+                    <UploadField label="Training Card" file={trainingFile} setFile={setTrainingFile} accept={workspace?"image/*,application/pdf":"image/jpeg,image/png,application/pdf"} iconColor="text-ink-purple-500" />
+                    <UploadField label="Fingerprint" file={fingerFile} setFile={setFingerFile} accept={workspace?"image/*,application/pdf":"image/jpeg,image/png,application/pdf"} iconColor="text-ink-purple-500" />
                 </div>
-                
-                <ActionButton label="Submit Request & Send WA" onClick={handleSaveTrainingFinger} loading={uploading} color="purple" />
+
+                <ActionButton label="Save Request" onClick={handleSaveTrainingFinger} loading={uploading} color="purple" />
             </div>
           )}
 
           {/* ================= 6. MANPOWER ISSUE ================= */}
           {editingField === 'bmet_status' && (
             <div className="space-y-4">
-                <NoticeBox color="emerald" text="Manpower PDF will be sent to the staff via WhatsApp." />
+                <NoticeBox color="emerald" text={workspace?"The Manpower PDF will be saved to this passport.":"Manpower PDF will be sent to the staff via WhatsApp."} />
                 <DateField label="Manpower Date" value={manpowerDate} setValue={setManpowerDate} />
-                <UploadField label="Upload Manpower (PDF)" file={manpowerPdf} setFile={setManpowerPdf} iconColor="text-emerald-500" />
+                <UploadField label="Upload Manpower (PDF)" file={manpowerPdf} setFile={setManpowerPdf} iconColor="text-ink-emerald-500" />
                 <ActionButton label="Confirm & Issue Manpower" onClick={handleSaveManpower} loading={uploading} color="emerald" />
             </div>
           )}
@@ -353,7 +358,7 @@ export default function WorkflowStepViews({
           {/* ================= 7. TAKAMOL EVALUATION (PASS / FAIL বাটন ও অটোমেশন) ================= */}
           {editingField === 'takamol_status' && (
             <div className="space-y-4">
-                
+
                 {/* 🎯 PASS ও FAIL বাটন */}
                 <div className="grid grid-cols-2 gap-3">
                     <button
@@ -365,12 +370,12 @@ export default function WorkflowStepViews({
                             }
                         }}
                         className={`p-4 rounded-2xl border-2 font-black uppercase text-xs sm:text-sm flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                            evalMode === "PASS" 
-                                ? "bg-emerald-600 text-white border-emerald-700 shadow-emerald-200 scale-102" 
-                                : "bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                            evalMode === "PASS"
+                                ? "bg-emerald-700 text-white border-emerald-700 shadow-line-emerald-200 scale-102"
+                                : "bg-surface-emerald-50/70 text-ink-emerald-800 border-line-emerald-200 hover:bg-surface-emerald-100"
                         }`}
                     >
-                        <CheckCircle2 size={24} className={evalMode === "PASS" ? "text-white" : "text-emerald-600"} />
+                        <CheckCircle2 size={24} className={evalMode === "PASS" ? "text-white" : "text-ink-emerald-600"} />
                         <span>✅ PASS (পাস করেছে)</span>
                     </button>
 
@@ -378,25 +383,25 @@ export default function WorkflowStepViews({
                         type="button"
                         onClick={() => setEvalMode("FAIL")}
                         className={`p-4 rounded-2xl border-2 font-black uppercase text-xs sm:text-sm flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                            evalMode === "FAIL" 
-                                ? "bg-rose-600 text-white border-rose-700 shadow-rose-200 scale-102" 
-                                : "bg-rose-50/70 text-rose-800 border-rose-200 hover:bg-rose-100"
+                            evalMode === "FAIL"
+                                ? "bg-action-rose-600 text-white border-rose-700 shadow-line-rose-200 scale-102"
+                                : "bg-surface-rose-50/70 text-ink-rose-800 border-line-rose-200 hover:bg-surface-rose-100"
                         }`}
                     >
-                        <XCircle size={24} className={evalMode === "FAIL" ? "text-white" : "text-rose-600"} />
+                        <XCircle size={24} className={evalMode === "FAIL" ? "text-white" : "text-ink-rose-600"} />
                         <span>❌ FAIL (ফেল করেছে)</span>
                     </button>
                 </div>
 
                 {/* 🟢 পাস (PASS) শাখা */}
                 {evalMode === "PASS" && (
-                    <div className="space-y-4 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-200 animate-in fade-in">
+                    <div className="space-y-4 bg-surface-emerald-50/50 p-4 rounded-2xl border border-line-emerald-200 animate-in fade-in">
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black uppercase text-emerald-900 tracking-wider">Passed Trade / Profession</label>
+                            <label className="text-xs print:text-[10px] font-black uppercase text-ink-emerald-900 tracking-wider">Passed Trade / Profession</label>
                             <select
                                 value={selectedStatus}
                                 onChange={(e) => setSelectedStatus(e.target.value)}
-                                className="w-full p-3 bg-white border border-emerald-300 rounded-xl font-black text-xs uppercase text-slate-800 outline-none"
+                                className="w-full p-3 bg-surface-white border border-line-emerald-300 rounded-xl font-black text-xs uppercase text-ink-slate-800 outline-none"
                             >
                                 <option value="PASSED">PASSED (GENERAL)</option>
                                 {fullTakamolCategories.map((c: any) => (
@@ -405,42 +410,42 @@ export default function WorkflowStepViews({
                             </select>
                         </div>
 
-                        <UploadField label="Upload Takamol Result PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-emerald-500" />
-                        
+                        <UploadField label="Upload Takamol Result PDF (Optional)" file={takamolPdf} setFile={setTakamolPdf} iconColor="text-ink-emerald-500" />
+
                         {isPreviousNormalFailed && passport?.takamol_type === "Normal" ? (
-                            <div className="p-3 bg-rose-100 border border-rose-300 rounded-xl text-xs font-bold text-rose-800 flex items-center gap-2">
-                                <Lock size={16} className="text-rose-600 shrink-0" />
+                            <div className="p-3 bg-surface-rose-100 border border-line-rose-300 rounded-xl text-xs font-bold text-ink-rose-800 flex items-center gap-2">
+                                <Lock size={16} className="text-ink-rose-600 shrink-0" />
                                 <span>⛔ মোফা ব্লকড: কন্টাক্ট ফি পরিশোধ ছাড়া মোফা রিকোয়েস্ট করা যাবে না।</span>
                             </div>
                         ) : (
                             <>
-                                <label className="flex items-center gap-3 text-sm font-bold text-gray-700 cursor-pointer bg-white p-3 rounded-xl border border-emerald-200 transition-all hover:bg-emerald-50">
-                                    <input 
-                                        type="checkbox" 
-                                        checked={requestMofa} 
-                                        onChange={(e) => setRequestMofa(e.target.checked)} 
-                                        className="w-5 h-5 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer" 
+                                <label className="flex items-center gap-3 text-sm font-bold text-ink-gray-700 cursor-pointer bg-surface-white p-3 rounded-xl border border-line-emerald-200 transition-all hover:bg-surface-emerald-50">
+                                    <input
+                                        type="checkbox"
+                                        checked={requestMofa}
+                                        onChange={(e) => setRequestMofa(e.target.checked)}
+                                        className="w-5 h-5 text-ink-emerald-700 rounded border-line-gray-300 focus:ring-emerald-500 cursor-pointer"
                                     />
                                     Request MOFA
                                 </label>
 
                                 {requestMofa && (
-                                    <div className="flex flex-col gap-2 p-3 bg-white border border-emerald-200 rounded-xl">
-                                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                    <div className="flex flex-col gap-2 p-3 bg-surface-white border border-line-emerald-200 rounded-xl">
+                                        <span className="text-xs print:text-[10px] font-black uppercase tracking-wider text-ink-slate-500 mb-1">
                                             Select MOFA Office:
                                         </span>
                                         {availableOffices.map((off: any) => (
-                                            <label key={off.name} className="flex items-center gap-3 text-xs font-bold text-gray-700 cursor-pointer p-1.5 rounded-lg hover:bg-slate-100">
-                                                <input 
-                                                    type="radio" 
-                                                    name="mofaOffice" 
-                                                    value={off.name} 
-                                                    checked={mofaOffice === off.name} 
-                                                    onChange={(e) => setMofaOffice(e.target.value)} 
-                                                    className="w-4 h-4 text-emerald-600"
+                                            <label key={off.name} className="flex items-center gap-3 text-xs font-bold text-ink-gray-700 cursor-pointer p-1.5 rounded-lg hover:bg-surface-slate-100">
+                                                <input
+                                                    type="radio"
+                                                    name="mofaOffice"
+                                                    value={off.name}
+                                                    checked={mofaOffice === off.name}
+                                                    onChange={(e) => setMofaOffice(e.target.value)}
+                                                    className="w-4 h-4 text-ink-emerald-700"
                                                 />
-                                                <span className="font-black text-slate-800 uppercase">{off.name}</span>
-                                                {off.license_no && <span className="text-[10px] font-semibold text-slate-400">({off.license_no})</span>}
+                                                <span className="font-black text-ink-slate-800 uppercase">{off.name}</span>
+                                                {off.license_no && <span className="text-xs print:text-[10px] font-semibold text-ink-slate-600">({off.license_no})</span>}
                                             </label>
                                         ))}
                                     </div>
@@ -454,41 +459,41 @@ export default function WorkflowStepViews({
 
                 {/* 🔴 ফেল (FAIL) শাখা (No Toggle Buttons) */}
                 {evalMode === "FAIL" && (
-                    <div className="space-y-4 bg-rose-50/70 p-4 rounded-2xl border-2 border-rose-200 animate-in fade-in">
-                        
+                    <div className="space-y-4 bg-surface-rose-50/70 p-4 rounded-2xl border-2 border-line-rose-200 animate-in fade-in">
+
                         {/* 🚀 Fixed Info Header without toggle buttons */}
-                        <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-rose-200">
+                        <div className="flex items-center justify-between bg-surface-white p-3 rounded-xl border border-line-rose-200">
                             <div className="flex items-center gap-2">
-                                <AlertCircle size={18} className="text-rose-600 shrink-0" />
+                                <AlertCircle size={18} className="text-ink-rose-600 shrink-0" />
                                 <div>
-                                    <span className="text-[10px] font-bold text-gray-500 uppercase block leading-none">বর্তমান তাকামুল টাইপ</span>
-                                    <span className={`text-sm font-black uppercase ${isContactType ? "text-purple-700" : "text-blue-700"}`}>
+                                    <span className="text-xs print:text-[10px] font-bold text-ink-gray-500 uppercase block leading-none">বর্তমান তাকামুল টাইপ</span>
+                                    <span className={`text-sm font-black uppercase ${isContactType ? "text-ink-purple-700" : "text-ink-blue-700"}`}>
                                         {activeTakamolType}
                                     </span>
                                 </div>
                             </div>
-                            <div className="bg-slate-100 text-slate-500 text-[9px] px-2 py-1 rounded font-black uppercase">
+                            <div className="bg-surface-slate-100 text-ink-slate-500 text-xs print:text-[9px] px-2 py-1 rounded font-black uppercase">
                                 Fixed (Auto)
                             </div>
                         </div>
 
                         {isContactType ? (
-                            <div className="bg-white p-3.5 rounded-xl border border-rose-200 space-y-3">
-                                <span className="bg-purple-100 text-purple-800 text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                            <div className="bg-surface-white p-3.5 rounded-xl border border-line-rose-200 space-y-3">
+                                <span className="bg-surface-purple-100 text-ink-purple-800 text-xs print:text-[10px] font-black px-2 py-0.5 rounded uppercase">
                                     Auto Switch Enabled
                                 </span>
-                                <p className="text-xs font-bold text-slate-800 leading-relaxed">
-                                    ✅ প্রার্থীর পেশা স্বয়ংক্রিয়ভাবে <span className="text-amber-800 font-black">NON-TAKAMOL</span> ক্যাটাগরিতে পরিবর্তন হয়ে যাবে এবং সরাসরি MOFA রিকোয়েস্ট করা যাবে।
+                                <p className="text-xs font-bold text-ink-slate-800 leading-relaxed">
+                                    ✅ প্রার্থীর পেশা স্বয়ংক্রিয়ভাবে <span className="text-ink-amber-800 font-black">NON-TAKAMOL</span> ক্যাটাগরিতে পরিবর্তন হয়ে যাবে এবং সরাসরি MOFA রিকোয়েস্ট করা যাবে।
                                 </p>
-                                
-                                <div className="space-y-1 pt-1 border-t border-slate-100">
-                                    <label className="text-[10px] font-black uppercase text-slate-500">
+
+                                <div className="space-y-1 pt-1 border-t border-line-slate-100">
+                                    <label className="text-xs print:text-[10px] font-black uppercase text-ink-slate-500">
                                         Target Non-Takamol Profession:
                                     </label>
                                     <select
                                         value={selectedNonTakamolCategory}
                                         onChange={(e) => setSelectedNonTakamolCategory(e.target.value)}
-                                        className="w-full p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-xs font-black uppercase text-amber-950 outline-none"
+                                        className="w-full p-2.5 bg-surface-amber-50 border border-line-amber-300 rounded-xl text-xs font-black uppercase text-ink-amber-950 outline-none"
                                     >
                                         {nonTakamolCategoriesList.map((c: any) => (
                                             <option key={c.id} value={c.name}>{c.name}</option>
@@ -499,14 +504,14 @@ export default function WorkflowStepViews({
                                     </select>
                                 </div>
 
-                                <div className="space-y-1 pt-1 border-t border-slate-100">
-                                    <label className="text-[10px] font-black uppercase text-slate-500">
+                                <div className="space-y-1 pt-1 border-t border-line-slate-100">
+                                    <label className="text-xs print:text-[10px] font-black uppercase text-ink-slate-500">
                                         Select MOFA Office:
                                     </label>
                                     <select
                                         value={mofaOffice}
                                         onChange={(e) => setMofaOffice(e.target.value)}
-                                        className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-black uppercase text-slate-900 outline-none"
+                                        className="w-full p-2.5 bg-surface-slate-50 border border-line-slate-300 rounded-xl text-xs font-black uppercase text-ink-slate-900 outline-none"
                                     >
                                         {availableOffices.map((off: any) => (
                                             <option key={off.name} value={off.name}>{off.name}</option>
@@ -518,23 +523,23 @@ export default function WorkflowStepViews({
                                     type="button"
                                     disabled={uploading}
                                     onClick={() => handleFailTakamol(activeTakamolType, selectedNonTakamolCategory, true, mofaOffice)}
-                                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer mt-2"
+                                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer mt-2"
                                 >
                                     {uploading ? <Loader2 size={16} className="animate-spin"/> : <CheckCircle2 size={16} />}
                                     পেশা পরিবর্তন করুন ও MOFA পাঠান
                                 </button>
                             </div>
                         ) : (
-                            <div className="bg-white p-3.5 rounded-xl border border-rose-200 space-y-2.5">
-                                <p className="text-xs font-bold text-slate-800 leading-relaxed">
-                                    🚨 প্রার্থী পরীক্ষায় ফেল করায় <span className="text-red-600 font-black">MOFA রিকোয়েস্ট ব্লক</span> থাকবে এবং তাকে পুনরায় রিকোয়েস্ট করতে হবে।
+                            <div className="bg-surface-white p-3.5 rounded-xl border border-line-rose-200 space-y-2.5">
+                                <p className="text-xs font-bold text-ink-slate-800 leading-relaxed">
+                                    🚨 প্রার্থী পরীক্ষায় ফেল করায় <span className="text-ink-red-700 font-black">MOFA রিকোয়েস্ট ব্লক</span> থাকবে এবং তাকে পুনরায় রিকোয়েস্ট করতে হবে।
                                 </p>
 
                                 <button
                                     type="button"
                                     disabled={uploading}
                                     onClick={() => handleFailTakamol(activeTakamolType)}
-                                    className="w-full bg-rose-600 hover:bg-rose-700 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer mt-2"
+                                    className="w-full bg-action-rose-600 hover:bg-rose-700 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer mt-2"
                                 >
                                     {uploading ? <Loader2 size={16} className="animate-spin"/> : <Lock size={16} />}
                                     ফেল নিশ্চিত ও MOFA ব্লক করুন
@@ -552,15 +557,15 @@ export default function WorkflowStepViews({
                 <StatusButtons isMedical={true} selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} />
                 {selectedStatus === 'FIT' && (
                     <div className="animate-in fade-in zoom-in duration-200">
-                        <DateField label="Medical Issue Date" value={medicalDate} setValue={setMedicalDate} />
+                        <DateField label="Medical Examination Date" value={medicalDate} setValue={setMedicalDate} />
                     </div>
                 )}
-                <ActionButton 
-                    label="Save Medical" 
-                    onClick={handleSaveMedical} 
-                    loading={uploading} 
-                    disabled={!selectedStatus || (selectedStatus === 'FIT' && !medicalDate)} 
-                    color="slate" 
+                <ActionButton
+                    label="Save Medical"
+                    onClick={handleSaveMedical}
+                    loading={uploading}
+                    disabled={!selectedStatus || (selectedStatus === 'FIT' && !medicalDate)}
+                    color="slate"
                 />
             </div>
           )}

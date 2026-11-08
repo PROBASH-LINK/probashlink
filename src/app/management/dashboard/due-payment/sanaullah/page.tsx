@@ -2,14 +2,10 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import toast, { Toaster } from "react-hot-toast";
-import Swal from "sweetalert2";
-import { 
-  Plus, Search, Printer, RefreshCw, Wallet, 
-  ArrowDownLeft, ArrowUpRight, Calendar,
-  X, Edit3, Trash2, Loader2, ChevronLeft, ChevronRight,
-  ArrowUpDown
-} from "lucide-react";
+import toast from "react-hot-toast";
+import { Toaster } from "@/components/theme/ThemedToaster";
+
+import { Plus, Search, Printer, RefreshCw, Wallet, ArrowDownLeft, ArrowUpRight, Calendar, X, Edit3, Loader2, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -20,7 +16,7 @@ export default function SanaullahDuePaymentPage() {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [bankFilter, setBankFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState<"table" | "card">("table");
-  
+
   // 🎯 পেজিনেশন স্টেট
   const [currentPage, setCurrentPage] = useState(1);
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc"); // ডিফল্ট: সর্বশেষ ডাটা আগে (desc)
@@ -232,29 +228,7 @@ export default function SanaullahDuePaymentPage() {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    const result = await Swal.fire({
-      title: "মুছে ফেলতে চান?",
-      text: "এটি ডাটাবেজ থেকে স্থায়ীভাবে মুছে যাবে!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#64748b",
-      confirmButtonText: "হ্যাঁ, মুছুন",
-      cancelButtonText: "বাতিল"
-    });
 
-    if (result.isConfirmed) {
-      try {
-        const { error } = await supabase.from("due_payment_ledger").delete().eq("id", id);
-        if (error) throw error;
-        setLedger(prev => prev.filter(item => item.id !== id));
-        toast.success("ডাটাবেজ থেকে মুছে ফেলা হয়েছে!");
-      } catch {
-        toast.error("মুছে ফেলা ব্যর্থ হয়েছে!");
-      }
-    }
-  };
 
   const openAddModal = () => {
     setEditingItem(null);
@@ -291,21 +265,21 @@ export default function SanaullahDuePaymentPage() {
   };
 
   return (
-    <div className="w-full flex flex-col min-h-screen bg-slate-50 pb-24 font-sans text-slate-900">
+    <div className="w-full flex flex-col min-h-screen bg-surface-slate-50 pb-24 font-sans text-ink-slate-900">
       <Toaster position="top-center" />
 
       {/* 🌟 হেডার সেকশন */}
-      <div className="bg-white shadow-xs border-b sticky top-0 z-30 px-4 py-4 print:hidden">
+      <div className="bg-surface-white shadow-xs border-b sticky top-0 z-30 px-4 py-4 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+            <div className="flex items-center gap-2 text-xs font-bold text-ink-slate-600 uppercase tracking-widest">
               <span>Finance</span>
               <span>/</span>
               <span>Due Payment</span>
               <span>/</span>
-              <span className="text-orange-600 font-black">Sanaullah Vai</span>
+              <span className="text-ink-orange-700 font-black">Sanaullah Vai</span>
             </div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2 mt-0.5">
+            <h1 className="text-xl md:text-2xl font-black text-ink-slate-800 tracking-tight flex items-center gap-2 mt-0.5">
               <span>📑</span> Sanaullah Vai Visa & Payment Ledger
             </h1>
           </div>
@@ -313,7 +287,7 @@ export default function SanaullahDuePaymentPage() {
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <button
               onClick={openAddModal}
-              className="bg-orange-500 hover:bg-orange-600 text-white font-black text-xs md:text-sm px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
+              className="bg-action-orange-500 hover:bg-action-orange-600 text-white font-black text-xs md:text-sm px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <Plus size={16} /> + New Entry
             </button>
@@ -327,7 +301,7 @@ export default function SanaullahDuePaymentPage() {
 
             <button
               onClick={fetchLedger}
-              className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+              className="p-2.5 bg-surface-slate-100 hover:bg-surface-slate-200 text-ink-slate-700 rounded-xl transition cursor-pointer"
               title="Refresh Data"
             >
               <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
@@ -337,14 +311,14 @@ export default function SanaullahDuePaymentPage() {
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4 pt-4 space-y-4">
-        
+
         {/* 🧮 সামারি কার্ডসমূহ (সবসময় সামগ্রিক মোট বকেয়া দৃশ্যমান থাকবে) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 print:grid-cols-4">
-          
-          <div className="bg-gradient-to-br from-red-500 to-rose-600 text-white p-4 md:p-5 rounded-2xl shadow-md relative overflow-hidden">
+
+          <div className="bg-gradient-to-br from-action-red-500 to-action-rose-600 text-white p-4 md:p-5 rounded-2xl shadow-md relative overflow-hidden">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-red-100">
+                <p className="text-xs print:text-[10px] md:text-xs font-bold uppercase tracking-widest text-red-100">
                   Final Net Due (মোট বকেয়া)
                 </p>
                 <h2 className="text-xl md:text-3xl font-black mt-1 tracking-tight">
@@ -355,81 +329,81 @@ export default function SanaullahDuePaymentPage() {
                 <Wallet size={22} className="text-white" />
               </span>
             </div>
-            <p className="text-[10px] text-red-100 mt-2 font-medium">
+            <p className="text-xs print:text-[10px] text-red-100 mt-2 font-medium">
               সব পেজ মিলিয়ে সর্বমোট বকেয়া
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 md:p-5 rounded-2xl shadow-xs">
+          <div className="bg-surface-white border border-line-slate-200 p-4 md:p-5 rounded-2xl shadow-xs">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-[10px] md:text-xs font-bold uppercase tracking-wider text-slate-400">
+                <p className="text-xs print:text-[10px] md:text-xs font-bold uppercase tracking-wider text-ink-slate-600">
                   Total Visa Bill (+)
                 </p>
-                <h3 className="text-lg md:text-2xl font-black text-emerald-600 mt-1 tracking-tight">
+                <h3 className="text-lg md:text-2xl font-black text-ink-emerald-700 mt-1 tracking-tight">
                   +{stats.totalVisaBill.toLocaleString()} ৳
                 </h3>
               </div>
-              <span className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+              <span className="p-2 bg-surface-emerald-50 text-ink-emerald-700 rounded-xl">
                 <ArrowUpRight size={20} />
               </span>
             </div>
-            <p className="text-[10px] text-slate-500 mt-2 font-semibold">
+            <p className="text-xs print:text-[10px] text-ink-slate-500 mt-2 font-semibold">
               মোট ইস্যুকৃত ভিসা বাবদ পাওনা
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 md:p-5 rounded-2xl shadow-xs">
+          <div className="bg-surface-white border border-line-slate-200 p-4 md:p-5 rounded-2xl shadow-xs">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-[10px] md:text-xs font-bold uppercase tracking-wider text-slate-400">
+                <p className="text-xs print:text-[10px] md:text-xs font-bold uppercase tracking-wider text-ink-slate-600">
                   Total Paid to Bank (-)
                 </p>
-                <h3 className="text-lg md:text-2xl font-black text-red-600 mt-1 tracking-tight">
+                <h3 className="text-lg md:text-2xl font-black text-ink-red-700 mt-1 tracking-tight">
                   -{stats.totalPaid.toLocaleString()} ৳
                 </h3>
               </div>
-              <span className="p-2 bg-red-50 text-red-600 rounded-xl">
+              <span className="p-2 bg-surface-red-50 text-ink-red-700 rounded-xl">
                 <ArrowDownLeft size={20} />
               </span>
             </div>
-            <p className="text-[10px] text-slate-500 mt-2 font-semibold">
+            <p className="text-xs print:text-[10px] text-ink-slate-500 mt-2 font-semibold">
               মোট পরিশোধিত পেমেন্ট
             </p>
           </div>
 
-          <div className="bg-white border border-amber-200 p-4 md:p-5 rounded-2xl shadow-xs bg-amber-50/40">
+          <div className="bg-surface-white border border-line-amber-200 p-4 md:p-5 rounded-2xl shadow-xs bg-surface-amber-50/40">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-[10px] md:text-xs font-bold uppercase tracking-wider text-amber-800">
+                <p className="text-xs print:text-[10px] md:text-xs font-bold uppercase tracking-wider text-ink-amber-800">
                   Advance Record
                 </p>
-                <h3 className="text-lg md:text-2xl font-black text-amber-700 mt-1 tracking-tight">
+                <h3 className="text-lg md:text-2xl font-black text-ink-amber-700 mt-1 tracking-tight">
                   {stats.advanceAmount.toLocaleString()} ৳
                 </h3>
               </div>
-              <span className="p-2 bg-amber-100 text-amber-800 rounded-xl">
+              <span className="p-2 bg-surface-amber-100 text-ink-amber-800 rounded-xl">
                 <Calendar size={20} />
               </span>
             </div>
-            <p className="text-[10px] text-amber-800 font-bold mt-2">
+            <p className="text-xs print:text-[10px] text-ink-amber-800 font-bold mt-2">
               ADVENCH: 01-01-2026
             </p>
           </div>
         </div>
 
         {/* 🔍 ফিল্টার ও সার্চ বার */}
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-xs space-y-3 print:hidden">
+        <div className="bg-surface-white border border-line-slate-200 p-4 rounded-2xl shadow-xs space-y-3 print:hidden">
           <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
-            
+
             <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-slate-600" size={16} />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search subject, bank, note, visa number..."
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm font-bold outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all"
+                className="w-full pl-10 pr-4 py-2.5 bg-surface-slate-50 border border-line-slate-200 rounded-xl text-xs md:text-sm font-bold outline-none focus:ring-2 focus:ring-orange-500 focus:bg-surface-white transition-all"
               />
             </div>
 
@@ -437,17 +411,17 @@ export default function SanaullahDuePaymentPage() {
               {/* সর্ট অর্ডার টগল */}
               <button
                 onClick={() => setSortOrder(prev => prev === "desc" ? "asc" : "desc")}
-                className="px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-black text-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-3 py-2 bg-surface-slate-50 hover:bg-surface-slate-100 border border-line-slate-200 rounded-xl text-xs font-black text-ink-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
                 title="Sort Order"
               >
-                <ArrowUpDown size={14} className="text-orange-500" />
+                <ArrowUpDown size={14} className="text-ink-orange-700" />
                 <span>{sortOrder === "desc" ? "Latest First (নতুন আগে)" : "Oldest First (পুরনো আগে)"}</span>
               </button>
 
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                className="px-3 py-2 bg-surface-slate-50 border border-line-slate-200 rounded-xl text-xs font-black text-ink-slate-700 outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
               >
                 <option value="ALL">All Entries ({ledger.length})</option>
                 <option value="VISA_BILL">🟢 Visa Bills (+)</option>
@@ -458,7 +432,7 @@ export default function SanaullahDuePaymentPage() {
               <select
                 value={bankFilter}
                 onChange={(e) => setBankFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                className="px-3 py-2 bg-surface-slate-50 border border-line-slate-200 rounded-xl text-xs font-black text-ink-slate-700 outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
               >
                 <option value="ALL">All Banks / Parties</option>
                 <option value="IBBL">IBBL</option>
@@ -470,18 +444,18 @@ export default function SanaullahDuePaymentPage() {
                 <option value="MIRJA CON">MIRJA CON</option>
               </select>
 
-              <div className="flex border border-slate-200 rounded-xl overflow-hidden bg-slate-50 p-0.5">
+              <div className="flex border border-line-slate-200 rounded-xl overflow-hidden bg-surface-slate-50 p-0.5">
                 <button
                   type="button"
                   onClick={() => setViewMode("table")}
-                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all ${viewMode === "table" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}`}
+                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all ${viewMode === "table" ? "bg-surface-white text-ink-slate-900 shadow-xs" : "text-ink-slate-500"}`}
                 >
                   Table
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("card")}
-                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all ${viewMode === "card" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}`}
+                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all ${viewMode === "card" ? "bg-surface-white text-ink-slate-900 shadow-xs" : "text-ink-slate-500"}`}
                 >
                   Cards
                 </button>
@@ -489,14 +463,14 @@ export default function SanaullahDuePaymentPage() {
             </div>
           </div>
 
-          <div className="flex justify-between items-center text-[11px] font-bold text-slate-400 px-1 border-t border-slate-100 pt-2">
+          <div className="flex justify-between items-center text-xs print:text-[11px] font-bold text-ink-slate-600 px-1 border-t border-line-slate-100 pt-2">
             <span>
               Showing {paginatedData.length > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredLedger.length)} of {filteredLedger.length} records (Page {currentPage} of {totalPages})
             </span>
             {(searchTerm || typeFilter !== "ALL" || bankFilter !== "ALL" || sortOrder !== "desc") && (
               <button
                 onClick={() => { setSearchTerm(""); setTypeFilter("ALL"); setBankFilter("ALL"); setSortOrder("desc"); }}
-                className="text-orange-600 font-bold hover:underline cursor-pointer"
+                className="text-ink-orange-700 font-bold hover:underline cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -505,23 +479,23 @@ export default function SanaullahDuePaymentPage() {
         </div>
 
         {/* 📋 মেইন লেজার ডাটা ডিসপ্লে (Table View) */}
-        <div ref={printRef} className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-          
+        <div ref={printRef} className="bg-surface-white border border-line-slate-200 rounded-2xl shadow-xs overflow-hidden">
+
           <div className="hidden print:block p-6 text-center border-b-2 border-slate-800 mb-4">
             <h1 className="text-3xl font-black uppercase tracking-wider">AL ISLAH INTERNATIONAL (RL-1628)</h1>
-            <p className="text-sm font-bold text-slate-600 mt-1">SANAULLAH VAI - VISA & PAYMENT DUE LEDGER SHEET</p>
-            <p className="text-xs text-slate-500 mt-0.5">Final Net Due Balance: {stats.netDue.toLocaleString()} ৳ • Total Records: {ledger.length}</p>
+            <p className="text-sm font-bold text-ink-slate-600 mt-1">SANAULLAH VAI - VISA & PAYMENT DUE LEDGER SHEET</p>
+            <p className="text-xs text-ink-slate-500 mt-0.5">Final Net Due Balance: {stats.netDue.toLocaleString()} ৳ • Total Records: {ledger.length}</p>
           </div>
 
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center gap-3">
-              <Loader2 className="animate-spin text-orange-500" size={36} />
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">ডাটাবেজ থেকে লোড হচ্ছে...</p>
+              <Loader2 className="animate-spin text-ink-orange-700" size={36} />
+              <p className="text-xs font-bold text-ink-slate-600 uppercase tracking-widest">ডাটাবেজ থেকে লোড হচ্ছে...</p>
             </div>
           ) : viewMode === "table" ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs whitespace-nowrap border-collapse">
-                <thead className="bg-[#f7a048] text-slate-900 font-black text-[11px] uppercase tracking-wider border-b-2 border-amber-600">
+                <thead className="bg-[#f7a048] text-ink-slate-900 font-black text-xs print:text-[11px] uppercase tracking-wider border-b-2 border-amber-600">
                   <tr>
                     <th className="border border-amber-500/40 px-3 py-3 text-center w-12">NO</th>
                     <th className="border border-amber-500/40 px-3 py-3 text-center w-28">DATE</th>
@@ -533,7 +507,7 @@ export default function SanaullahDuePaymentPage() {
                     <th className="border border-amber-500/40 px-3 py-3 text-center print:hidden w-16">ACTION</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-line-slate-200">
                   {paginatedData.map((item, index) => {
                     const amt = Number(item.amount) || 0;
                     const isCredit = amt > 0;
@@ -541,77 +515,71 @@ export default function SanaullahDuePaymentPage() {
                     const isZero = amt === 0;
 
                     // 🚀 ইনভার্স সিরিয়াল নম্বর লজিক
-                    const displaySerial = sortOrder === "desc" 
+                    const displaySerial = sortOrder === "desc"
                         ? filteredLedger.length - ((currentPage - 1) * ITEMS_PER_PAGE + index)
                         : ((currentPage - 1) * ITEMS_PER_PAGE + index) + 1;
 
                     return (
-                      <tr 
+                      <tr
                         key={item.id || index}
                         className={`transition-colors font-semibold ${
-                          isZero 
-                            ? "bg-slate-100/70 text-slate-400 line-through" 
-                            : isCredit 
-                            ? "bg-emerald-50/30 hover:bg-emerald-50/60" 
-                            : "bg-white hover:bg-slate-50"
+                          isZero
+                            ? "bg-surface-slate-100/70 text-ink-slate-600 line-through"
+                            : isCredit
+                            ? "bg-surface-emerald-50/30 hover:bg-surface-emerald-50/60"
+                            : "bg-surface-white hover:bg-surface-slate-50"
                         }`}
                       >
-                        <td className="border border-slate-200 px-3 py-2.5 text-center font-bold text-slate-500">
+                        <td className="border border-line-slate-200 px-3 py-2.5 text-center font-bold text-ink-slate-500">
                           {displaySerial}
                         </td>
-                        <td className="border border-slate-200 px-3 py-2.5 text-center font-mono font-bold text-slate-700">
+                        <td className="border border-line-slate-200 px-3 py-2.5 text-center font-mono font-bold text-ink-slate-700">
                           {formatDisplayDate(item.date)}
                         </td>
-                        <td className="border border-slate-200 px-4 py-2.5">
-                          <span className={`font-bold ${isCredit ? "text-emerald-900" : isDebit ? "text-slate-800" : "text-slate-500"}`}>
+                        <td className="border border-line-slate-200 px-4 py-2.5">
+                          <span className={`font-bold ${isCredit ? "text-ink-emerald-900" : isDebit ? "text-ink-slate-800" : "text-ink-slate-500"}`}>
                             {item.subject}
                           </span>
                         </td>
-                        <td className="border border-slate-200 px-3 py-2.5 text-center font-black text-slate-700">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px]">
+                        <td className="border border-line-slate-200 px-3 py-2.5 text-center font-black text-ink-slate-700">
+                          <span className="px-2 py-0.5 rounded bg-surface-slate-100 border border-line-slate-200 text-xs print:text-[10px]">
                             {item.send_by}
                           </span>
                         </td>
-                        <td className="border border-slate-200 px-3 py-2.5 text-center font-black">
-                          <span className={`px-2 py-0.5 rounded border text-[10px] ${
-                            item.received_by?.includes("IBBL") ? "bg-emerald-50 text-emerald-800 border-emerald-200" :
-                            item.received_by?.includes("IFIC") ? "bg-blue-50 text-blue-800 border-blue-200" :
-                            item.received_by?.includes("DBBL") ? "bg-purple-50 text-purple-800 border-purple-200" :
-                            "bg-slate-100 text-slate-700 border-slate-200"
+                        <td className="border border-line-slate-200 px-3 py-2.5 text-center font-black">
+                          <span className={`px-2 py-0.5 rounded border text-xs print:text-[10px] ${
+                            item.received_by?.includes("IBBL") ? "bg-surface-emerald-50 text-ink-emerald-800 border-line-emerald-200" :
+                            item.received_by?.includes("IFIC") ? "bg-surface-blue-50 text-ink-blue-800 border-line-blue-200" :
+                            item.received_by?.includes("DBBL") ? "bg-surface-purple-50 text-ink-purple-800 border-line-purple-200" :
+                            "bg-surface-slate-100 text-ink-slate-700 border-line-slate-200"
                           }`}>
                             {item.received_by}
                           </span>
                         </td>
-                        <td className="border border-slate-200 px-4 py-2.5 text-right font-mono font-black text-sm">
-                          {isCredit && <span className="text-emerald-700">+{amt.toLocaleString()}</span>}
-                          {isDebit && <span className="text-red-600">{amt.toLocaleString()}</span>}
-                          {isZero && <span className="text-slate-400 font-bold">0</span>}
+                        <td className="border border-line-slate-200 px-4 py-2.5 text-right font-mono font-black text-sm">
+                          {isCredit && <span className="text-ink-emerald-700">+{amt.toLocaleString()}</span>}
+                          {isDebit && <span className="text-ink-red-600">{amt.toLocaleString()}</span>}
+                          {isZero && <span className="text-ink-slate-600 font-bold">0</span>}
                         </td>
-                        <td className="border border-slate-200 px-4 py-2.5 font-mono text-[11px] text-slate-600">
+                        <td className="border border-line-slate-200 px-4 py-2.5 font-mono text-xs print:text-[11px] text-ink-slate-600">
                           {item.note ? (
-                            <span className={item.note.includes("CANCEL") ? "text-red-600 font-bold not-italic" : ""}>
+                            <span className={item.note.includes("CANCEL") ? "text-ink-red-600 font-bold not-italic" : ""}>
                               {item.note}
                             </span>
                           ) : (
                             <span className="text-slate-300">-</span>
                           )}
                         </td>
-                        <td className="border border-slate-200 px-3 py-2 text-center print:hidden">
+                        <td className="border border-line-slate-200 px-3 py-2 text-center print:hidden">
                           <div className="flex items-center justify-center gap-1.5">
                             <button
                               onClick={() => openEditModal(item)}
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                              className="p-1.5 text-ink-blue-600 hover:bg-surface-blue-50 rounded-lg transition cursor-pointer"
                               title="Edit"
                             >
                               <Edit3 size={14} />
                             </button>
-                            <button
-                              onClick={() => handleDelete(item.id)}
-                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                              title="Delete"
-                            >
-                              <Trash2 size={14} />
-                            </button>
+
                           </div>
                         </td>
                       </tr>
@@ -625,10 +593,10 @@ export default function SanaullahDuePaymentPage() {
                     <td colSpan={5} className="px-4 py-3.5 text-right uppercase tracking-wider text-slate-300">
                       Final Net Due Balance (মোট বকেয়া):
                     </td>
-                    <td className="px-4 py-3.5 text-right text-base text-amber-400 font-mono tracking-tight">
+                    <td className="px-4 py-3.5 text-right text-base text-ink-amber-400 font-mono tracking-tight">
                       {stats.netDue.toLocaleString()} ৳
                     </td>
-                    <td colSpan={2} className="px-4 py-3.5 text-left font-mono text-xs text-slate-400">
+                    <td colSpan={2} className="px-4 py-3.5 text-left font-mono text-xs text-ink-slate-400">
                       ADVENCH-20,00,000/- 01-01-2026
                     </td>
                   </tr>
@@ -642,36 +610,36 @@ export default function SanaullahDuePaymentPage() {
                 const amt = Number(item.amount) || 0;
                 const isCredit = amt > 0;
                 const isDebit = amt < 0;
-                
+
                 // 🚀 ইনভার্স সিরিয়াল নম্বর লজিক
-                const displaySerial = sortOrder === "desc" 
+                const displaySerial = sortOrder === "desc"
                     ? filteredLedger.length - ((currentPage - 1) * ITEMS_PER_PAGE + index)
                     : ((currentPage - 1) * ITEMS_PER_PAGE + index) + 1;
 
                 return (
-                  <div 
+                  <div
                     key={item.id || index}
                     className={`p-4 rounded-2xl border transition-all ${
-                      amt === 0 
-                        ? "bg-slate-50 border-slate-200 opacity-60" 
-                        : isCredit 
-                        ? "bg-emerald-50/40 border-emerald-200" 
-                        : "bg-white border-slate-200"
+                      amt === 0
+                        ? "bg-surface-slate-50 border-line-slate-200 opacity-60"
+                        : isCredit
+                        ? "bg-surface-emerald-50/40 border-line-emerald-200"
+                        : "bg-surface-white border-line-slate-200"
                     }`}
                   >
-                    <div className="flex justify-between items-start border-b border-slate-100 pb-2.5">
+                    <div className="flex justify-between items-start border-b border-line-slate-100 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-black bg-slate-200 text-slate-800 px-2 py-0.5 rounded-md">
+                        <span className="text-xs font-mono font-black bg-surface-slate-200 text-ink-slate-800 px-2 py-0.5 rounded-md">
                           #{displaySerial}
                         </span>
-                        <span className="text-xs font-bold text-slate-500 font-mono">
+                        <span className="text-xs font-bold text-ink-slate-500 font-mono">
                           📅 {formatDisplayDate(item.date)}
                         </span>
                       </div>
-                      
+
                       <div className="text-right">
                         <span className={`text-base font-mono font-black ${
-                          isCredit ? "text-emerald-700" : isDebit ? "text-red-600" : "text-slate-400"
+                          isCredit ? "text-ink-emerald-700" : isDebit ? "text-ink-red-600" : "text-ink-slate-600"
                         }`}>
                           {isCredit ? `+${amt.toLocaleString()}` : `${amt.toLocaleString()}`} ৳
                         </span>
@@ -679,35 +647,30 @@ export default function SanaullahDuePaymentPage() {
                     </div>
 
                     <div className="py-2.5 space-y-1.5 text-xs">
-                      <p className="font-extrabold text-slate-900 leading-tight">
+                      <p className="font-extrabold text-ink-slate-900 leading-tight">
                         {item.subject}
                       </p>
-                      
-                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 bg-slate-50/80 p-2 rounded-xl">
-                        <span>Send: <b className="text-slate-800">{item.send_by}</b></span>
-                        <span>Recv: <b className="text-blue-700">{item.received_by}</b></span>
+
+                      <div className="flex items-center justify-between text-xs print:text-[11px] font-bold text-ink-slate-600 bg-surface-slate-50/80 p-2 rounded-xl">
+                        <span>Send: <b className="text-ink-slate-800">{item.send_by}</b></span>
+                        <span>Recv: <b className="text-ink-blue-700">{item.received_by}</b></span>
                       </div>
 
                       {item.note && (
-                        <p className="text-[11px] font-mono text-slate-500 bg-amber-50/50 p-2 rounded-xl border border-amber-100">
+                        <p className="text-xs print:text-[11px] font-mono text-ink-slate-500 bg-surface-amber-50/50 p-2 rounded-xl border border-line-amber-100">
                           📝 {item.note}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex justify-end gap-2 border-t border-slate-100 pt-2 print:hidden">
+                    <div className="flex justify-end gap-2 border-t border-line-slate-100 pt-2 print:hidden">
                       <button
                         onClick={() => openEditModal(item)}
-                        className="px-3 py-1.5 bg-blue-50 text-blue-700 font-bold text-xs rounded-lg hover:bg-blue-100"
+                        className="px-3 py-1.5 bg-surface-blue-50 text-ink-blue-700 font-bold text-xs rounded-lg hover:bg-surface-blue-100"
                       >
                         Edit
                       </button>
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        className="px-3 py-1.5 bg-red-50 text-red-600 font-bold text-xs rounded-lg hover:bg-red-100"
-                      >
-                        Delete
-                      </button>
+
                     </div>
                   </div>
                 );
@@ -716,20 +679,20 @@ export default function SanaullahDuePaymentPage() {
               {/* মোবাইলে ফাইনাল সামারি কার্ড */}
               <div className="bg-slate-900 text-white p-4 rounded-2xl shadow-md mt-2 flex justify-between items-center">
                 <div>
-                  <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest">Final Net Due Balance</p>
-                  <p className="text-xs text-amber-400/80 font-mono mt-0.5">ADVENCH: 20,00,000 ৳</p>
+                  <p className="text-xs print:text-[10px] text-ink-slate-400 uppercase font-black tracking-widest">Final Net Due Balance</p>
+                  <p className="text-xs text-ink-amber-400/80 font-mono mt-0.5">ADVENCH: 20,00,000 ৳</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xl font-black text-amber-400 font-mono">{stats.netDue.toLocaleString()} ৳</span>
+                  <span className="text-xl font-black text-ink-amber-400 font-mono">{stats.netDue.toLocaleString()} ৳</span>
                 </div>
               </div>
             </div>
           )}
 
           {/* 🎯 ১, ২, ৩... পেজিনেশন বার (Pagination Bar) */}
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 p-4 bg-slate-50 border-t border-slate-200 print:hidden">
-            <p className="text-xs font-bold text-slate-500">
-              Page <span className="text-slate-900 font-black">{currentPage}</span> of <span className="text-slate-900 font-black">{totalPages}</span> ({filteredLedger.length} items)
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 p-4 bg-surface-slate-50 border-t border-line-slate-200 print:hidden">
+            <p className="text-xs font-bold text-ink-slate-500">
+              Page <span className="text-ink-slate-900 font-black">{currentPage}</span> of <span className="text-ink-slate-900 font-black">{totalPages}</span> ({filteredLedger.length} items)
             </p>
 
             <div className="flex items-center gap-1.5 flex-wrap justify-center">
@@ -737,7 +700,7 @@ export default function SanaullahDuePaymentPage() {
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-slate-100 transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                className="px-3 py-1.5 bg-surface-white border border-line-slate-200 rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-surface-slate-100 transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronLeft size={14} /> Prev
               </button>
@@ -746,7 +709,7 @@ export default function SanaullahDuePaymentPage() {
               {getPaginationNumbers().map((pageNum, idx) => {
                 if (pageNum === "...") {
                   return (
-                    <span key={`ellipsis-${idx}`} className="px-2 py-1 text-slate-400 text-xs font-bold">
+                    <span key={`ellipsis-${idx}`} className="px-2 py-1 text-ink-slate-600 text-xs font-bold">
                       ...
                     </span>
                   );
@@ -759,8 +722,8 @@ export default function SanaullahDuePaymentPage() {
                     onClick={() => setCurrentPage(Number(pageNum))}
                     className={`w-8 h-8 rounded-lg text-xs font-black transition-all cursor-pointer ${
                       isActive
-                        ? "bg-orange-500 text-white shadow-sm scale-105"
-                        : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                        ? "bg-action-orange-500 text-white shadow-sm scale-105"
+                        : "bg-surface-white border border-line-slate-200 text-ink-slate-700 hover:bg-surface-slate-100"
                     }`}
                   >
                     {pageNum}
@@ -772,7 +735,7 @@ export default function SanaullahDuePaymentPage() {
               <button
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-slate-100 transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                className="px-3 py-1.5 bg-surface-white border border-line-slate-200 rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-surface-slate-100 transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
               >
                 Next <ChevronRight size={14} />
               </button>
@@ -784,8 +747,8 @@ export default function SanaullahDuePaymentPage() {
       {/* 🚀 নতুন বা এন্ট্রি এডিট করার মডাল */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
-            <div className="bg-gradient-to-r from-orange-500 to-amber-500 p-5 text-white flex justify-between items-center">
+          <div className="bg-surface-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
+            <div className="bg-gradient-to-r from-action-orange-500 to-action-amber-500 p-5 text-white flex justify-between items-center">
               <div>
                 <h3 className="font-black text-lg">
                   {editingItem ? "Edit Ledger Entry" : "New Ledger Entry"}
@@ -797,13 +760,13 @@ export default function SanaullahDuePaymentPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEntry} className="p-6 space-y-4 text-xs font-bold text-slate-700">
-              <div className="flex gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <form onSubmit={handleSaveEntry} className="p-6 space-y-4 text-xs font-bold text-ink-slate-700">
+              <div className="flex gap-2 p-1 bg-surface-slate-100 rounded-xl border border-line-slate-200">
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, is_payment: true, send_by: "MIRJA CON", received_by: "IBBL" })}
                   className={`flex-1 py-2 rounded-lg font-black uppercase text-center transition-all cursor-pointer ${
-                    formData.is_payment ? "bg-red-600 text-white shadow-xs" : "text-slate-600 hover:bg-white/60"
+                    formData.is_payment ? "bg-action-red-600 text-white shadow-xs" : "text-ink-slate-600 hover:bg-surface-white/60"
                   }`}
                 >
                   🔴 Payment / পরিশোধ (-)
@@ -812,7 +775,7 @@ export default function SanaullahDuePaymentPage() {
                   type="button"
                   onClick={() => setFormData({ ...formData, is_payment: false, send_by: "SANAULLAH", received_by: "MIRJA CON" })}
                   className={`flex-1 py-2 rounded-lg font-black uppercase text-center transition-all cursor-pointer ${
-                    !formData.is_payment ? "bg-emerald-600 text-white shadow-xs" : "text-slate-600 hover:bg-white/60"
+                    !formData.is_payment ? "bg-action-emerald-600 text-white shadow-xs" : "text-ink-slate-600 hover:bg-surface-white/60"
                   }`}
                 >
                   🟢 Visa Bill / যোগ (+)
@@ -821,71 +784,71 @@ export default function SanaullahDuePaymentPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block mb-1 text-[11px] font-black uppercase text-slate-500">Date (তারিখ)</label>
+                  <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Date (তারিখ)</label>
                   <input
                     type="date"
                     required
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                    className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 text-[11px] font-black uppercase text-slate-500">Amount (টাকার পরিমাণ)</label>
+                  <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Amount (টাকার পরিমাণ)</label>
                   <input
                     type="number"
                     required
                     placeholder="e.g. 200000"
                     value={formData.amount}
                     onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-black text-sm"
+                    className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-black text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[11px] font-black uppercase text-slate-500">Subject (বিবরণ / ভিসা নাম্বার)</label>
+                <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Subject (বিবরণ / ভিসা নাম্বার)</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. FREE VISA MONEY অথবা 05 FREE VISA 1,15,000*5"
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                  className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block mb-1 text-[11px] font-black uppercase text-slate-500">Send By</label>
+                  <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Send By</label>
                   <input
                     type="text"
                     required
                     value={formData.send_by}
                     onChange={(e) => setFormData({ ...formData, send_by: e.target.value })}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                    className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 text-[11px] font-black uppercase text-slate-500">Received By</label>
+                  <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Received By</label>
                   <input
                     type="text"
                     required
                     value={formData.received_by}
                     onChange={(e) => setFormData({ ...formData, received_by: e.target.value })}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                    className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[11px] font-black uppercase text-slate-500">Note (রেফারেন্স বা মন্তব্য)</label>
+                <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Note (রেফারেন্স বা মন্তব্য)</label>
                 <input
                   type="text"
                   placeholder="e.g. (1305629360-05) অথবা CANCEL VISA FOR PROBLEM"
                   value={formData.note}
                   onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                  className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                 />
               </div>
 
@@ -893,7 +856,7 @@ export default function SanaullahDuePaymentPage() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-black text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 bg-action-orange-500 hover:bg-action-orange-600 text-white font-black text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isSaving ? "সংরক্ষণ হচ্ছে..." : "Save Entry"}
                 </button>

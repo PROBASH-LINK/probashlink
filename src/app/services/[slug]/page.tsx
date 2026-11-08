@@ -8,30 +8,30 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 
 // ... (countryJobData অবজেক্টটি আগের মতোই থাকবে, এখানে জায়গা বাঁচানোর জন্য স্কিপ করলাম। আপনার আগের ডাটাই ব্যবহার করবেন) ...
-// আপনার আগের countryJobData কোডটি এখানে বসবে... 
+// আপনার আগের countryJobData কোডটি এখানে বসবে...
 const countryJobData: any = {
   // 1. Saudi Arabia
   "saudi-arabia": {
     name: "Saudi Arabia",
     flag: "🇸🇦",
     description: "We provide guaranteed visa processing and job placement for various sectors in Saudi Arabia.",
-    bgColor: "bg-emerald-50",
-    accentColor: "text-emerald-600",
+    bgColor: "bg-surface-emerald-50",
+    accentColor: "text-ink-emerald-700",
     jobs: [
-      { title: "Food Delivery Bike", icon: "🏍️", color: "text-red-600", slug: "food-delivery-bike" },
-      { title: "Food Delivery Car", icon: "🚗", color: "text-blue-600", slug: "food-delivery-car" },
-      { title: "Indoor Cleaner", icon: "🧹", color: "text-teal-600", slug: "indoor-cleaner" },
-      { title: "Hospital Cleaner", icon: "🏥", color: "text-green-600", slug: "hospital-cleaner" },
-      { title: "Petrol Pump", icon: "⛽", color: "text-orange-600", slug: "petrol-pump" },
-      { title: "Construction", icon: "🏗️", color: "text-yellow-600", slug: "construction-worker" },
-      { title: "Factory Worker", icon: "🏭", color: "text-gray-600", slug: "factory-worker" },
-      { title: "Restaurant", icon: "🍽️", color: "text-red-500", slug: "restaurant-worker" },
+      { title: "Food Delivery Bike", icon: "🏍️", color: "text-ink-red-600", slug: "food-delivery-bike" },
+      { title: "Food Delivery Car", icon: "🚗", color: "text-ink-blue-600", slug: "food-delivery-car" },
+      { title: "Indoor Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "indoor-cleaner" },
+      { title: "Hospital Cleaner", icon: "🏥", color: "text-ink-green-600", slug: "hospital-cleaner" },
+      { title: "Petrol Pump", icon: "⛽", color: "text-ink-orange-600", slug: "petrol-pump" },
+      { title: "Construction", icon: "🏗️", color: "text-ink-yellow-600", slug: "construction-worker" },
+      { title: "Factory Worker", icon: "🏭", color: "text-ink-gray-600", slug: "factory-worker" },
+      { title: "Restaurant", icon: "🍽️", color: "text-ink-red-500", slug: "restaurant-worker" },
       { title: "Coffee Shop", icon: "☕", color: "text-brown-600", slug: "coffee-shop" },
-      { title: "Barber", icon: "💈", color: "text-indigo-600", slug: "barber" },
-      { title: "Tailor", icon: "🧵", color: "text-purple-600", slug: "tailor" },
-      { title: "Residential Hotel", icon: "🏨", color: "text-blue-500", slug: "residential-hotel-worker" },
-      { title: "Warehouse Worker", icon: "📦", color: "text-orange-500", slug: "warehouse-worker" },
-      { title: "Free Visa", icon: "✈️", color: "text-sky-600", slug: "free-visa" },
+      { title: "Barber", icon: "💈", color: "text-ink-indigo-600", slug: "barber" },
+      { title: "Tailor", icon: "🧵", color: "text-ink-purple-600", slug: "tailor" },
+      { title: "Residential Hotel", icon: "🏨", color: "text-ink-blue-500", slug: "residential-hotel-worker" },
+      { title: "Warehouse Worker", icon: "📦", color: "text-ink-orange-500", slug: "warehouse-worker" },
+      { title: "Free Visa", icon: "✈️", color: "text-ink-sky-600", slug: "free-visa" },
     ]
   },
   // 2. Dubai
@@ -39,17 +39,17 @@ const countryJobData: any = {
     name: "Dubai (UAE)",
     flag: "🇦🇪",
     description: "Leading hub for Construction, Real Estate, Tourism, and Security jobs.",
-    bgColor: "bg-orange-50",
-    accentColor: "text-orange-600",
+    bgColor: "bg-surface-orange-50",
+    accentColor: "text-ink-orange-600",
     jobs: [
-      { title: "Food Delivery Bike", icon: "🏍️", color: "text-red-600", slug: "food-delivery-bike" },
-      { title: "Security Guard", icon: "👮", color: "text-blue-800", slug: "security-guard" },
-      { title: "Airport Loader", icon: "✈️", color: "text-sky-600", slug: "airport-loader" },
-      { title: "Shopping Mall Sales", icon: "🛍️", color: "text-pink-600", slug: "mall-sales" },
-      { title: "Taxi Driver", icon: "🚖", color: "text-yellow-500", slug: "taxi-driver" },
-      { title: "Indoor Cleaner", icon: "🧹", color: "text-teal-600", slug: "indoor-cleaner" },
-      { title: "Hotel Waiter", icon: "🍽️", color: "text-orange-500", slug: "waiter" },
-      { title: "Car Wash", icon: "🚗", color: "text-blue-500", slug: "car-wash" },
+      { title: "Food Delivery Bike", icon: "🏍️", color: "text-ink-red-600", slug: "food-delivery-bike" },
+      { title: "Security Guard", icon: "👮", color: "text-ink-blue-800", slug: "security-guard" },
+      { title: "Airport Loader", icon: "✈️", color: "text-ink-sky-600", slug: "airport-loader" },
+      { title: "Shopping Mall Sales", icon: "🛍️", color: "text-ink-pink-600", slug: "mall-sales" },
+      { title: "Taxi Driver", icon: "🚖", color: "text-ink-yellow-500", slug: "taxi-driver" },
+      { title: "Indoor Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "indoor-cleaner" },
+      { title: "Hotel Waiter", icon: "🍽️", color: "text-ink-orange-500", slug: "waiter" },
+      { title: "Car Wash", icon: "🚗", color: "text-ink-blue-500", slug: "car-wash" },
       { title: "Packing Helper", icon: "📦", color: "text-brown-600", slug: "packaging" },
     ]
   },
@@ -58,17 +58,17 @@ const countryJobData: any = {
     name: "Qatar",
     flag: "🇶🇦",
     description: "Opportunities in Hospitality, Stadium Maintenance, and Transport.",
-    bgColor: "bg-purple-50",
-    accentColor: "text-purple-600",
+    bgColor: "bg-surface-purple-50",
+    accentColor: "text-ink-purple-600",
     jobs: [
-      { title: "Limo Car Driver", icon: "🚘", color: "text-purple-600", slug: "limo-driver" },
-      { title: "Hospital Cleaner", icon: "🏥", color: "text-green-600", slug: "hospital-cleaner" },
-      { title: "Heavy Truck Driver", icon: "🚛", color: "text-blue-700", slug: "heavy-driver" },
+      { title: "Limo Car Driver", icon: "🚘", color: "text-ink-purple-600", slug: "limo-driver" },
+      { title: "Hospital Cleaner", icon: "🏥", color: "text-ink-green-600", slug: "hospital-cleaner" },
+      { title: "Heavy Truck Driver", icon: "🚛", color: "text-ink-blue-700", slug: "heavy-driver" },
       { title: "Office Boy", icon: "☕", color: "text-brown-500", slug: "office-boy" },
-      { title: "Chef / Cook", icon: "👨‍🍳", color: "text-orange-500", slug: "chef" },
-      { title: "Warehouse Worker", icon: "🏭", color: "text-gray-600", slug: "warehouse" },
-      { title: "Scaffolder", icon: "🪜", color: "text-gray-500", slug: "scaffolder" },
-      { title: "Steel Fixer", icon: "🏗️", color: "text-yellow-600", slug: "steel-fixer" },
+      { title: "Chef / Cook", icon: "👨‍🍳", color: "text-ink-orange-500", slug: "chef" },
+      { title: "Warehouse Worker", icon: "🏭", color: "text-ink-gray-600", slug: "warehouse" },
+      { title: "Scaffolder", icon: "🪜", color: "text-ink-gray-500", slug: "scaffolder" },
+      { title: "Steel Fixer", icon: "🏗️", color: "text-ink-yellow-600", slug: "steel-fixer" },
     ]
   },
   // 4. Oman
@@ -76,16 +76,16 @@ const countryJobData: any = {
     name: "Oman",
     flag: "🇴🇲",
     description: "Looking for Skilled Technicians, Shop Assistants, and Farm workers.",
-    bgColor: "bg-red-50",
-    accentColor: "text-red-600",
+    bgColor: "bg-surface-red-50",
+    accentColor: "text-ink-red-600",
     jobs: [
-      { title: "Supermarket Helper", icon: "🛒", color: "text-green-600", slug: "supermarket-helper" },
-      { title: "Fish Cutter", icon: "🐟", color: "text-blue-500", slug: "fish-cutter" },
-      { title: "AC Repair Tech", icon: "❄️", color: "text-blue-400", slug: "ac-repair" },
-      { title: "Date Farm Worker", icon: "🌴", color: "text-green-700", slug: "date-farm" },
+      { title: "Supermarket Helper", icon: "🛒", color: "text-ink-green-600", slug: "supermarket-helper" },
+      { title: "Fish Cutter", icon: "🐟", color: "text-ink-blue-500", slug: "fish-cutter" },
+      { title: "AC Repair Tech", icon: "❄️", color: "text-ink-blue-400", slug: "ac-repair" },
+      { title: "Date Farm Worker", icon: "🌴", color: "text-ink-green-700", slug: "date-farm" },
       { title: "Coffee Shop", icon: "☕", color: "text-brown-600", slug: "coffee-shop" },
-      { title: "Shuttering Carpenter", icon: "🔨", color: "text-yellow-700", slug: "carpenter" },
-      { title: "Gypsum Carpenter", icon: "🏠", color: "text-gray-500", slug: "gypsum" },
+      { title: "Shuttering Carpenter", icon: "🔨", color: "text-ink-yellow-700", slug: "carpenter" },
+      { title: "Gypsum Carpenter", icon: "🏠", color: "text-ink-gray-500", slug: "gypsum" },
     ]
   },
   // 5. Kuwait
@@ -93,16 +93,16 @@ const countryJobData: any = {
     name: "Kuwait",
     flag: "🇰🇼",
     description: "High salary jobs in Oil sector, Restaurants, and Salons.",
-    bgColor: "bg-green-50",
-    accentColor: "text-green-600",
+    bgColor: "bg-surface-green-50",
+    accentColor: "text-ink-green-600",
     jobs: [
-      { title: "Oil Field Labor", icon: "🛢️", color: "text-black", slug: "oil-field" },
-      { title: "Restaurant Crew", icon: "🍔", color: "text-red-500", slug: "restaurant-crew" },
-      { title: "Barber / Salon", icon: "💇", color: "text-purple-600", slug: "salon-worker" },
-      { title: "Heavy Equipment Op", icon: "🚜", color: "text-yellow-600", slug: "heavy-equip" },
-      { title: "Bakery Chef", icon: "🥐", color: "text-orange-400", slug: "bakery" },
-      { title: "Gardener", icon: "🌻", color: "text-green-500", slug: "gardener" },
-      { title: "Laundry Man", icon: "👕", color: "text-blue-400", slug: "laundry" },
+      { title: "Oil Field Labor", icon: "🛢️", color: "text-ink-black", slug: "oil-field" },
+      { title: "Restaurant Crew", icon: "🍔", color: "text-ink-red-500", slug: "restaurant-crew" },
+      { title: "Barber / Salon", icon: "💇", color: "text-ink-purple-600", slug: "salon-worker" },
+      { title: "Heavy Equipment Op", icon: "🚜", color: "text-ink-yellow-600", slug: "heavy-equip" },
+      { title: "Bakery Chef", icon: "🥐", color: "text-ink-orange-400", slug: "bakery" },
+      { title: "Gardener", icon: "🌻", color: "text-ink-green-500", slug: "gardener" },
+      { title: "Laundry Man", icon: "👕", color: "text-ink-blue-400", slug: "laundry" },
     ]
   },
   // 6. Bahrain
@@ -110,14 +110,14 @@ const countryJobData: any = {
     name: "Bahrain",
     flag: "🇧🇭",
     description: "Hiring for Aluminum Factory, Hotel, and Construction.",
-    bgColor: "bg-rose-50",
-    accentColor: "text-rose-600",
+    bgColor: "bg-surface-rose-50",
+    accentColor: "text-ink-rose-600",
     jobs: [
-      { title: "Aluminum Factory", icon: "🏭", color: "text-gray-600", slug: "aluminum-factory" },
-      { title: "Hotel Cleaner", icon: "🧹", color: "text-teal-600", slug: "hotel-cleaner" },
-      { title: "Pipe Fitter", icon: "🔧", color: "text-red-600", slug: "pipe-fitter" },
-      { title: "General Helper", icon: "👷", color: "text-yellow-600", slug: "helper" },
-      { title: "Security Guard", icon: "🛡️", color: "text-blue-800", slug: "security" },
+      { title: "Aluminum Factory", icon: "🏭", color: "text-ink-gray-600", slug: "aluminum-factory" },
+      { title: "Hotel Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "hotel-cleaner" },
+      { title: "Pipe Fitter", icon: "🔧", color: "text-ink-red-600", slug: "pipe-fitter" },
+      { title: "General Helper", icon: "👷", color: "text-ink-yellow-600", slug: "helper" },
+      { title: "Security Guard", icon: "🛡️", color: "text-ink-blue-800", slug: "security" },
       { title: "Furniture Carpenter", icon: "🪚", color: "text-brown-500", slug: "furniture-carpenter" },
     ]
   },
@@ -126,16 +126,16 @@ const countryJobData: any = {
     name: "Malaysia",
     flag: "🇲🇾",
     description: "Huge demand in Glove Factory, Plantation, and Electronics.",
-    bgColor: "bg-blue-50",
-    accentColor: "text-blue-600",
+    bgColor: "bg-surface-blue-50",
+    accentColor: "text-ink-blue-600",
     jobs: [
-      { title: "Glove Factory", icon: "🧤", color: "text-blue-500", slug: "glove-factory" },
-      { title: "Plantation (Palm Oil)", icon: "🌴", color: "text-green-700", slug: "plantation" },
-      { title: "Construction 6P", icon: "🏗️", color: "text-yellow-600", slug: "construction-my" },
-      { title: "Electronics Factory", icon: "📟", color: "text-gray-600", slug: "electronics" },
-      { title: "Resort Cleaner", icon: "🧹", color: "text-teal-600", slug: "resort-cleaner" },
-      { title: "General Gardener", icon: "🌱", color: "text-green-500", slug: "gardener-my" },
-      { title: "Cargo Loader", icon: "📦", color: "text-orange-500", slug: "cargo" },
+      { title: "Glove Factory", icon: "🧤", color: "text-ink-blue-500", slug: "glove-factory" },
+      { title: "Plantation (Palm Oil)", icon: "🌴", color: "text-ink-green-700", slug: "plantation" },
+      { title: "Construction 6P", icon: "🏗️", color: "text-ink-yellow-600", slug: "construction-my" },
+      { title: "Electronics Factory", icon: "📟", color: "text-ink-gray-600", slug: "electronics" },
+      { title: "Resort Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "resort-cleaner" },
+      { title: "General Gardener", icon: "🌱", color: "text-ink-green-500", slug: "gardener-my" },
+      { title: "Cargo Loader", icon: "📦", color: "text-ink-orange-500", slug: "cargo" },
     ]
   },
   // 8. Singapore
@@ -143,15 +143,15 @@ const countryJobData: any = {
     name: "Singapore",
     flag: "🇸🇬",
     description: "Strictly regulated market for Shipyards and Construction.",
-    bgColor: "bg-red-50",
-    accentColor: "text-red-600",
+    bgColor: "bg-surface-red-50",
+    accentColor: "text-ink-red-600",
     jobs: [
-      { title: "Shipyard Welder (3G/4G)", icon: "🔥", color: "text-orange-600", slug: "ship-welder" },
-      { title: "Marine Fitter", icon: "🚢", color: "text-blue-700", slug: "marine-fitter" },
-      { title: "Construction Worker", icon: "🏗️", color: "text-yellow-600", slug: "construction-sg" },
-      { title: "General Supervisor", icon: "📋", color: "text-gray-700", slug: "supervisor" },
-      { title: "Electrical Technician", icon: "⚡", color: "text-yellow-500", slug: "electrical-sg" },
-      { title: "Pipe Fitter", icon: "🔧", color: "text-gray-600", slug: "pipe-fitter-sg" },
+      { title: "Shipyard Welder (3G/4G)", icon: "🔥", color: "text-ink-orange-600", slug: "ship-welder" },
+      { title: "Marine Fitter", icon: "🚢", color: "text-ink-blue-700", slug: "marine-fitter" },
+      { title: "Construction Worker", icon: "🏗️", color: "text-ink-yellow-600", slug: "construction-sg" },
+      { title: "General Supervisor", icon: "📋", color: "text-ink-gray-700", slug: "supervisor" },
+      { title: "Electrical Technician", icon: "⚡", color: "text-ink-yellow-500", slug: "electrical-sg" },
+      { title: "Pipe Fitter", icon: "🔧", color: "text-ink-gray-600", slug: "pipe-fitter-sg" },
     ]
   },
   // 9. South Korea
@@ -159,14 +159,14 @@ const countryJobData: any = {
     name: "South Korea",
     flag: "🇰🇷",
     description: "Government (EPS) opportunities in Manufacturing & Fishing.",
-    bgColor: "bg-indigo-50",
-    accentColor: "text-indigo-600",
+    bgColor: "bg-surface-indigo-50",
+    accentColor: "text-ink-indigo-600",
     jobs: [
-      { title: "Manufacturing (EPS)", icon: "🏭", color: "text-gray-600", slug: "manufacturing-eps" },
-      { title: "Agriculture / Farming", icon: "🌾", color: "text-green-600", slug: "farming-eps" },
-      { title: "Fishery / Fishing", icon: "🎣", color: "text-blue-500", slug: "fishery-eps" },
-      { title: "Shipbuilding Welder", icon: "🚢", color: "text-blue-800", slug: "ship-welder-kr" },
-      { title: "Plastic Factory", icon: "🥤", color: "text-purple-600", slug: "plastic-factory" },
+      { title: "Manufacturing (EPS)", icon: "🏭", color: "text-ink-gray-600", slug: "manufacturing-eps" },
+      { title: "Agriculture / Farming", icon: "🌾", color: "text-ink-green-600", slug: "farming-eps" },
+      { title: "Fishery / Fishing", icon: "🎣", color: "text-ink-blue-500", slug: "fishery-eps" },
+      { title: "Shipbuilding Welder", icon: "🚢", color: "text-ink-blue-800", slug: "ship-welder-kr" },
+      { title: "Plastic Factory", icon: "🥤", color: "text-ink-purple-600", slug: "plastic-factory" },
     ]
   },
   // 10. Maldives
@@ -174,15 +174,15 @@ const countryJobData: any = {
     name: "Maldives",
     flag: "🇲🇻",
     description: "Famous for Resort, Hotel, and Tourism jobs.",
-    bgColor: "bg-cyan-50",
-    accentColor: "text-cyan-600",
+    bgColor: "bg-surface-cyan-50",
+    accentColor: "text-ink-cyan-600",
     jobs: [
-      { title: "Resort Room Boy", icon: "🛏️", color: "text-indigo-500", slug: "room-boy" },
-      { title: "Resort Waiter", icon: "🍹", color: "text-orange-500", slug: "resort-waiter" },
-      { title: "Kitchen Helper", icon: "👨‍🍳", color: "text-red-500", slug: "kitchen-helper" },
-      { title: "Dhoni (Boat) Crew", icon: "🛥️", color: "text-blue-600", slug: "boat-crew" },
-      { title: "Maintenance Staff", icon: "🔧", color: "text-gray-600", slug: "maintenance-mv" },
-      { title: "Beach Cleaner", icon: "🏖️", color: "text-yellow-500", slug: "beach-cleaner" },
+      { title: "Resort Room Boy", icon: "🛏️", color: "text-ink-indigo-500", slug: "room-boy" },
+      { title: "Resort Waiter", icon: "🍹", color: "text-ink-orange-500", slug: "resort-waiter" },
+      { title: "Kitchen Helper", icon: "👨‍🍳", color: "text-ink-red-500", slug: "kitchen-helper" },
+      { title: "Dhoni (Boat) Crew", icon: "🛥️", color: "text-ink-blue-600", slug: "boat-crew" },
+      { title: "Maintenance Staff", icon: "🔧", color: "text-ink-gray-600", slug: "maintenance-mv" },
+      { title: "Beach Cleaner", icon: "🏖️", color: "text-ink-yellow-500", slug: "beach-cleaner" },
     ]
   },
   // 11. Brunei
@@ -190,14 +190,14 @@ const countryJobData: any = {
     name: "Brunei",
     flag: "🇧🇳",
     description: "Construction and Oil field services.",
-    bgColor: "bg-amber-50",
-    accentColor: "text-amber-600",
+    bgColor: "bg-surface-amber-50",
+    accentColor: "text-ink-amber-600",
     jobs: [
-      { title: "Oil Field Rigger", icon: "🏗️", color: "text-black", slug: "rigger" },
-      { title: "Scaffolder", icon: "🪜", color: "text-gray-500", slug: "scaffolder-bn" },
-      { title: "General Labor", icon: "👷", color: "text-yellow-600", slug: "labor-bn" },
-      { title: "Mason / Tiles", icon: "🧱", color: "text-orange-600", slug: "mason-bn" },
-      { title: "Restaurant Staff", icon: "🍽️", color: "text-red-500", slug: "restaurant-bn" },
+      { title: "Oil Field Rigger", icon: "🏗️", color: "text-ink-black", slug: "rigger" },
+      { title: "Scaffolder", icon: "🪜", color: "text-ink-gray-500", slug: "scaffolder-bn" },
+      { title: "General Labor", icon: "👷", color: "text-ink-yellow-600", slug: "labor-bn" },
+      { title: "Mason / Tiles", icon: "🧱", color: "text-ink-orange-600", slug: "mason-bn" },
+      { title: "Restaurant Staff", icon: "🍽️", color: "text-ink-red-500", slug: "restaurant-bn" },
     ]
   },
   // 12. Laos (Updated)
@@ -205,13 +205,13 @@ const countryJobData: any = {
     name: "Laos",
     flag: "🇱🇦",
     description: "Emerging opportunities in Mining, Energy, and Construction sectors.",
-    bgColor: "bg-red-50",
-    accentColor: "text-red-600",
+    bgColor: "bg-surface-red-50",
+    accentColor: "text-ink-red-600",
     jobs: [
-      { title: "Solar Installation Company", icon: "☀️", color: "text-yellow-500", slug: "solar-installation" },
-      { title: "Construction Worker", icon: "🏗️", color: "text-orange-600", slug: "construction-laos" },
-      { title: "Gold and Coal Miner", icon: "⛏️", color: "text-zinc-600", slug: "gold-coal-miner" },
-      { title: "Factory Worker", icon: "🏭", color: "text-blue-600", slug: "factory-worker-laos" },
+      { title: "Solar Installation Company", icon: "☀️", color: "text-ink-yellow-500", slug: "solar-installation" },
+      { title: "Construction Worker", icon: "🏗️", color: "text-ink-orange-600", slug: "construction-laos" },
+      { title: "Gold and Coal Miner", icon: "⛏️", color: "text-ink-zinc-600", slug: "gold-coal-miner" },
+      { title: "Factory Worker", icon: "🏭", color: "text-ink-blue-600", slug: "factory-worker-laos" },
     ]
   },
   // 13. Italy
@@ -219,14 +219,14 @@ const countryJobData: any = {
     name: "Italy",
     flag: "🇮🇹",
     description: "Seasonal Work Visas (Agri & Tourism).",
-    bgColor: "bg-lime-50",
-    accentColor: "text-lime-700",
+    bgColor: "bg-surface-lime-50",
+    accentColor: "text-ink-lime-700",
     jobs: [
-      { title: "Agriculture (Farm)", icon: "🍇", color: "text-green-600", slug: "agri-italy" },
-      { title: "Shipyard Welder", icon: "🚢", color: "text-blue-700", slug: "shipyard-italy" },
-      { title: "Hotel Housekeeping", icon: "🧹", color: "text-indigo-500", slug: "hotel-italy" },
-      { title: "Restaurant Chef", icon: "🍕", color: "text-red-600", slug: "chef-italy" },
-      { title: "Construction Worker", icon: "🏗️", color: "text-yellow-600", slug: "construction-it" },
+      { title: "Agriculture (Farm)", icon: "🍇", color: "text-ink-green-600", slug: "agri-italy" },
+      { title: "Shipyard Welder", icon: "🚢", color: "text-ink-blue-700", slug: "shipyard-italy" },
+      { title: "Hotel Housekeeping", icon: "🧹", color: "text-ink-indigo-500", slug: "hotel-italy" },
+      { title: "Restaurant Chef", icon: "🍕", color: "text-ink-red-600", slug: "chef-italy" },
+      { title: "Construction Worker", icon: "🏗️", color: "text-ink-yellow-600", slug: "construction-it" },
     ]
   },
   // 14. Romania
@@ -234,15 +234,15 @@ const countryJobData: any = {
     name: "Romania",
     flag: "🇷🇴",
     description: "Huge demand for Food Delivery Riders and Construction.",
-    bgColor: "bg-blue-50",
-    accentColor: "text-blue-700",
+    bgColor: "bg-surface-blue-50",
+    accentColor: "text-ink-blue-700",
     jobs: [
-      { title: "Food Delivery (Bike)", icon: "🚴", color: "text-yellow-500", slug: "delivery-romania" },
-      { title: "General Construction", icon: "🏗️", color: "text-orange-600", slug: "construction-ro" },
-      { title: "Steel Fixer", icon: "🔩", color: "text-gray-600", slug: "steel-fixer-ro" },
-      { title: "Mason / Bricklayer", icon: "🧱", color: "text-red-700", slug: "mason-ro" },
-      { title: "Meat Factory", icon: "🥩", color: "text-red-500", slug: "meat-factory" },
-      { title: "Warehouse Sorter", icon: "📦", color: "text-blue-600", slug: "warehouse-ro" },
+      { title: "Food Delivery (Bike)", icon: "🚴", color: "text-ink-yellow-500", slug: "delivery-romania" },
+      { title: "General Construction", icon: "🏗️", color: "text-ink-orange-600", slug: "construction-ro" },
+      { title: "Steel Fixer", icon: "🔩", color: "text-ink-gray-600", slug: "steel-fixer-ro" },
+      { title: "Mason / Bricklayer", icon: "🧱", color: "text-ink-red-700", slug: "mason-ro" },
+      { title: "Meat Factory", icon: "🥩", color: "text-ink-red-500", slug: "meat-factory" },
+      { title: "Warehouse Sorter", icon: "📦", color: "text-ink-blue-600", slug: "warehouse-ro" },
     ]
   },
   // 15. Poland
@@ -250,15 +250,15 @@ const countryJobData: any = {
     name: "Poland",
     flag: "🇵🇱",
     description: "Factory, Warehouse, and Meat Processing jobs.",
-    bgColor: "bg-rose-50",
-    accentColor: "text-rose-600",
+    bgColor: "bg-surface-rose-50",
+    accentColor: "text-ink-rose-600",
     jobs: [
-      { title: "Meat Processing", icon: "🔪", color: "text-red-600", slug: "meat-poland" },
-      { title: "Fish Factory", icon: "🐟", color: "text-blue-500", slug: "fish-poland" },
+      { title: "Meat Processing", icon: "🔪", color: "text-ink-red-600", slug: "meat-poland" },
+      { title: "Fish Factory", icon: "🐟", color: "text-ink-blue-500", slug: "fish-poland" },
       { title: "Warehouse Packer", icon: "📦", color: "text-brown-600", slug: "packer-pl" },
-      { title: "Forklift Operator", icon: "🚜", color: "text-yellow-600", slug: "forklift" },
-      { title: "Construction Helper", icon: "👷", color: "text-orange-500", slug: "helper-pl" },
-      { title: "Truck Driver (Europe)", icon: "🚛", color: "text-blue-800", slug: "truck-driver-eu" },
+      { title: "Forklift Operator", icon: "🚜", color: "text-ink-yellow-600", slug: "forklift" },
+      { title: "Construction Helper", icon: "👷", color: "text-ink-orange-500", slug: "helper-pl" },
+      { title: "Truck Driver (Europe)", icon: "🚛", color: "text-ink-blue-800", slug: "truck-driver-eu" },
     ]
   },
   // Default fallback
@@ -266,10 +266,10 @@ const countryJobData: any = {
     name: "Overseas",
     flag: "🌏",
     description: "International job opportunities.",
-    bgColor: "bg-gray-50",
-    accentColor: "text-blue-600",
+    bgColor: "bg-surface-gray-50",
+    accentColor: "text-ink-blue-600",
     jobs: [
-      { title: "General Worker", icon: "👷", color: "text-blue-600", slug: "general-worker" },
+      { title: "General Worker", icon: "👷", color: "text-ink-blue-600", slug: "general-worker" },
     ]
   }
 };
@@ -277,21 +277,21 @@ const countryJobData: any = {
 export default function VisaCountryPage() {
   const params = useParams();
   const slug = params.slug as string;
-  
+
   const data = countryJobData[slug] || countryJobData["default"];
-  
+
   if (!countryJobData[slug]) {
-     data.name = slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List"; 
+     data.name = slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List";
   }
 
   return (
-    <main className="bg-slate-50 min-h-screen font-sans text-slate-800">
+    <main className="bg-surface-slate-50 min-h-screen font-sans text-ink-slate-800">
       <Navbar />
-      
+
       {/* Hero Section */}
-      <section className={`text-center pt-32 pb-20 px-6 ${data.bgColor} border-b border-slate-200 relative overflow-hidden`}>
+      <section className={`text-center pt-32 pb-20 px-6 ${data.bgColor} border-b border-line-slate-200 relative overflow-hidden`}>
         {/* Background Decor */}
-        <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none" 
+        <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none"
              style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.05) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
         </div>
 
@@ -299,10 +299,10 @@ export default function VisaCountryPage() {
             <div className="flex justify-center mb-6">
                 <span className="text-7xl drop-shadow-md animate-bounce">{data.flag}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
+            <h1 className="text-4xl md:text-6xl font-extrabold text-ink-slate-900 mb-6 leading-tight">
               Jobs in <span className={`${data.accentColor}`}>{data.name}</span>
             </h1>
-            <p className="text-slate-600 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+            <p className="text-ink-slate-600 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
               {data.description}
             </p>
         </div>
@@ -310,11 +310,11 @@ export default function VisaCountryPage() {
 
       {/* Job Cards Section */}
       <section className="max-w-7xl mx-auto px-6 mb-20 mt-16">
-        <div className="flex items-center justify-between mb-8 border-b border-slate-200 pb-4">
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+        <div className="flex items-center justify-between mb-8 border-b border-line-slate-200 pb-4">
+            <p className="text-sm font-bold text-ink-slate-600 uppercase tracking-widest">
                 Available Positions
             </p>
-            <span className={`bg-white border border-slate-200 text-xs font-bold px-3 py-1 rounded-full ${data.accentColor}`}>
+            <span className={`bg-surface-white border border-line-slate-200 text-xs font-bold px-3 py-1 rounded-full ${data.accentColor}`}>
                 {data.jobs.length} Roles Found
             </span>
         </div>
@@ -322,28 +322,28 @@ export default function VisaCountryPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
           {data.jobs.map((job: any, index: number) => (
             // UPDATE: Link এখন দেশের নাম query parameter হিসেবে পাঠাবে
-            <Link 
-              key={index} 
+            <Link
+              key={index}
               href={`/services/details/${job.slug}?country=${encodeURIComponent(data.name)}`}
               className="block h-full group"
             >
-              <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:border-slate-200 transition-all duration-300 transform hover:-translate-y-2 h-full flex flex-col justify-between cursor-pointer relative overflow-hidden">
-                
+              <div className="bg-surface-white p-8 rounded-2xl shadow-sm border border-line-slate-100 hover:shadow-xl hover:border-line-slate-200 transition-all duration-300 transform hover:-translate-y-2 h-full flex flex-col justify-between cursor-pointer relative overflow-hidden">
+
                 {/* Decorative Blob */}
                 <div className={`absolute -top-10 -right-10 w-24 h-24 rounded-full opacity-10 transition-all group-hover:scale-150 ${job.color.replace('text-', 'bg-')}`}></div>
 
                 <div className="relative z-10 text-center">
-                  <div className="bg-slate-50 w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl mb-6 shadow-inner border border-slate-100 group-hover:bg-white group-hover:shadow-md transition">
+                  <div className="bg-surface-slate-50 w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl mb-6 shadow-inner border border-line-slate-100 group-hover:bg-surface-white group-hover:shadow-md transition">
                     {job.icon}
                   </div>
-                  <h3 className="font-bold text-slate-900 text-lg mb-2 group-hover:text-blue-600 transition">{job.title}</h3>
-                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider bg-slate-50 inline-block px-2 py-1 rounded">
+                  <h3 className="font-bold text-ink-slate-900 text-lg mb-2 group-hover:text-ink-blue-600 transition">{job.title}</h3>
+                  <p className="text-xs text-ink-slate-600 font-semibold uppercase tracking-wider bg-surface-slate-50 inline-block px-2 py-1 rounded">
                     High Demand
                   </p>
                 </div>
-                
-                <div className="mt-8 pt-6 border-t border-slate-50">
-                    <button className="w-full bg-slate-50 text-slate-600 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-900 hover:text-white transition shadow-sm flex items-center justify-center gap-2 group-hover:bg-blue-600 group-hover:text-white">
+
+                <div className="mt-8 pt-6 border-t border-line-slate-50">
+                    <button className="w-full bg-surface-slate-50 text-ink-slate-600 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-900 hover:text-white transition shadow-sm flex items-center justify-center gap-2 group-hover:bg-action-blue-600 group-hover:text-white">
                         See Details <span>→</span>
                     </button>
                 </div>

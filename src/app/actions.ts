@@ -1,64 +1,19 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
+import { queueRichNotification } from "@/lib/operations/rich-notifications";
 
 // Supabase Client Initialization
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-// UltraMsg Credentials
-const ULTRAMSG_INSTANCE_ID = "instance165608";
-const ULTRAMSG_TOKEN = "u5vg1nipbiuzwz34";
-
 // =========================================================================
 // ১. SMS Sending Function (OTP)
 // =========================================================================
-export async function sendSmsOTP(mobile: string, code: string) {
-  const apiKey = "HQhy3vfn2LSgTHE8RSSw";
-  const senderId = "8809648904790";
-  const message = `Your Website OTP is ${code}`;
-
-  let formattedNumber = mobile.replace(/\D/g, "");
-  if (!formattedNumber.startsWith("88")) {
-    formattedNumber = "88" + formattedNumber;
-  }
-
-  const url = `http://bulksmsbd.net/api/smsapi?api_key=${apiKey}&type=text&number=${formattedNumber}&senderid=${senderId}&message=${encodeURIComponent(message)}`;
-
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      cache: "no-store",
-    });
-
-    const resultText = await response.text();
-
-    try {
-      const jsonResponse = JSON.parse(resultText);
-
-      if (jsonResponse.response_code === 202 || (jsonResponse.success_message && !jsonResponse.error_message)) {
-        return { success: true };
-      }
-
-      if (jsonResponse.error_message) {
-        return { success: false, message: `Gateway Error: ${jsonResponse.error_message}` };
-      }
-    } catch {
-      if (resultText.toLowerCase().includes("error") || resultText.toLowerCase().includes("invalid")) {
-        return { success: false, message: `Gateway Error: ${resultText}` };
-      }
-    }
-
-    if (response.ok) {
-      return { success: true };
-    } else {
-      return { success: false, message: `Network Error: ${response.status}` };
-    }
-  } catch (error: any) {
-    console.error("SMS Code Error:", error);
-    return { success: false, message: `System Error: ${error.message}` };
-  }
+export async function sendSmsOTP() {
+  // A client-chosen code cannot establish a verified authentication challenge.
+  return { success: false, message: 'VERIFIED_AUTH_CHALLENGE_REQUIRED' };
 }
 
 // =========================================================================
@@ -73,6 +28,12 @@ export async function createLeadWithStaffAssignment(data: {
   source?: string;
   notes?: string;
 }) {
+  if (process.env.PUBLIC_INTAKE_ENABLED !== 'true') return { success: false, message: 'PUBLIC_INTAKE_DISABLED' };
+  if (!data || typeof data.name !== 'string' || data.name.trim().length < 1 || data.name.length > 150 ||
+      typeof data.mobile !== 'string' || !/^\+?[0-9 ()-]{7,24}$/.test(data.mobile) ||
+      Object.values(data).some(value => value != null && (typeof value !== 'string' || value.length > 2000))) {
+    return { success: false, message: 'INVALID_APPLICATION' };
+  }
   try {
     const cleanMobile = data.mobile.replace(/\D/g, "");
     const targetCountry = data.country || "Saudi Arabia";
@@ -223,40 +184,15 @@ export async function createLeadWithStaffAssignment(data: {
 
     const currentLeadNumber = (dailyLeadCount || 1).toString().padStart(2, "0");
 
-    // 📲 ১০. স্টাফের WhatsApp-এ ম্যাজিক লিংক সহ নোটিফিকেশন পাঠানো
-    if (assignedPhone) {
-      let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
-      if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
-
-      const maskedMobile =
-        cleanMobile.length === 11
-          ? cleanMobile.slice(0, 5) + "***" + cleanMobile.slice(-3)
-          : cleanMobile;
-
-      const magicLink = `https://www.alislahint.com/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=alislah_auth_1628`;
-
-      let sourceTitle = "আজকের নতুন লিড";
-      if (leadSource === "recycled_lead") sourceTitle = "♻️ রিবুট/রিসাইকেল্ড লিড";
-      else if (leadSource === "remote_apply") sourceTitle = "💻 রিমোট পোর্টাল লিড";
-      else if (leadSource === "web") sourceTitle = "🌐 অর্গানিক ওয়েব লিড";
-
-      const staffMessage = `🎯 *${sourceTitle} (নং: ${currentLeadNumber})*\n\n👤 *ক্লায়েন্টের নাম:* ${data.name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n🌍 *গন্তব্য দেশ:* ${targetCountry}\n🏢 *অফিস:* ${staffWorkspace}\n\n🔗 *সরাসরি কল করতে ও স্ট্যাটাস আপডেট দিতে ক্লিক করুন:*\n${magicLink}`;
-
-      const waStaffParams = new URLSearchParams();
-      waStaffParams.append("token", ULTRAMSG_TOKEN);
-      waStaffParams.append("to", `${staffPhoneForApi}@c.us`);
-      waStaffParams.append("body", staffMessage);
-
-      fetch(`https://api.ultramsg.com/${ULTRAMSG_INSTANCE_ID}/messages/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: waStaffParams.toString(),
-      }).catch((err) => console.error("Staff WA Alert Error:", err));
-    }
+    // Assignment stays unchanged; notification delivery is a separate durable operation.
+    const notification = leadSource === 'paid_leads' ? {queued:false,error:'NOTIFICATION_TRACKED_BY_INTAKE_EVENT'} : assignedPhone
+      ? await queueRichNotification('lead_alert', assignedPhone, `lead:${newLead.id}`, {text:`New lead #${currentLeadNumber}: ${data.name} — ${targetCountry}. Review your assignment: https://probashlink.com/management/dashboard/my-leads?action=call&id=${newLead.id}`})
+      : {queued:false,error:'STAFF_PHONE_MISSING'};
 
     return {
       success: true,
       message: "Lead created and distributed successfully",
+      notification,
       staffName: assignedName,
       staffPhone: assignedPhone,
       assignedUser: assignedUsername,

@@ -1,50 +1,43 @@
 // ফাইল পাথ: src/app/layout.tsx
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { mahmudaDashboardFontClass } from "@/components/companies/mahmuda-dashboard-fonts";
 import "./globals.css";
-import FloatingUI from "@/components/FloatingUI"; 
-import AIChatWidget from "@/components/AIChatWidget"; // 🎯 নতুন AI চ্যাট উইজেট ইম্পোর্ট
-import FacebookPixel from "@/components/FacebookPixel"; 
-import { Suspense } from "react"; 
+import WebsiteChat from "@/components/website-chat/WebsiteChat";
+import FloatingUI from "@/components/FloatingUI";
 import Providers from "./providers";
+import ThemeProvider from "@/components/theme/ThemeProvider";
+import ThemeControl from "@/components/theme/ThemeControl";
+import SafeOfflineAssets from '@/components/SafeOfflineAssets';
 import { CountryProvider } from "@/context/CountryContext"; // 🚀 গ্লোবাল স্টেট প্রোভাইডার ইম্পোর্ট
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Analytics } from "@vercel/analytics/react";
-
-// Font Display Swap (মোবাইল পারফরম্যান্সের জন্য)
-const inter = Inter({ 
-  subsets: ["latin"],
-  display: 'swap', 
-});
 
 // === SEO Metadata Setup ===
 export const metadata: Metadata = {
   metadataBase: new URL('https://alislahint.com'),
-  
+
   // 🎯 UPDATE: মেইন এবং ফিক্সড আকর্ষণীয় টাইটেল (ক্যাশ ইস্যু সলভড)
   title: {
     default: "🚀 ১ মাসেই ভিসা + নিশ্চিত ফ্লাইট | RL-1628",
     template: "%s | RL-1628",
   },
-  
+
   verification: {
     google: "AbLJNwkMADhQYczwsZNjN--dKvvBr5Lxo81PzNSYThU",
   },
   description: "Government approved recruiting agency (RL-1628) providing visa solutions for Middle East, Asia & Europe. Trusted manpower exporter from Bangladesh.",
-  
+
   // ১. SEO Keywords
   keywords: [
-    "Recruiting Agency in Bangladesh", 
-    "Visa Processing Agency", 
-    "Manpower Solutions", 
-    "AL ISLAH INT.", 
-    "Jobs Abroad", 
-    "RL-1628", 
+    "Recruiting Agency in Bangladesh",
+    "Visa Processing Agency",
+    "Manpower Solutions",
+    "AL ISLAH INT.",
+    "Jobs Abroad",
+    "RL-1628",
     "Middle East Visa",
     "Best Travel Agency"
   ],
   authors: [{ name: "AL ISLAH INT.", url: "https://alislahint.com" }],
-  
+
   // ২. Canonical URL
   alternates: {
     canonical: "/",
@@ -64,7 +57,7 @@ export const metadata: Metadata = {
   },
 
   icons: {
-    icon: "/images/fav.png", 
+    icon: "/images/fav.png",
     apple: "/images/fav.png",
   },
 
@@ -106,10 +99,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb", 
+  themeColor: "#2563eb",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  maximumScale: 5,
 };
 
 export default function RootLayout({
@@ -118,30 +111,31 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
-        
+    <html lang="en" className={mahmudaDashboardFontClass} suppressHydrationWarning>
+      <head><script id="site-theme" dangerouslySetInnerHTML={{ __html: `(function(){var p;try{p=localStorage.getItem('alislah-dashboard-theme')}catch(e){}document.documentElement.dataset.theme=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})()` }} /></head>
+      <body suppressHydrationWarning>
+
+        <ThemeProvider>
         <Providers>
+          <SafeOfflineAssets />
           {/* 🚀 Country Provider দিয়ে পুরো ওয়েবসাইট র‍্যাপ করা হলো */}
           <CountryProvider>
-            
-            {/* Facebook Pixel */}
-            <Suspense fallback={null}>
-              <FacebookPixel />
-            </Suspense>
+
+            {/* Tracking is disabled until public/private documents are isolated. */}
 
             {/* মেইন কন্টেন্ট */}
             {children}
-            
+
             {/* ফ্লোটিং বাটন */}
             <FloatingUI />
+            <WebsiteChat />
 
             {/* Speed Insights এবং Analytics */}
-            <SpeedInsights />
-            <Analytics />
-            
+
           </CountryProvider>
         </Providers>
+        <ThemeControl />
+        </ThemeProvider>
 
       </body>
     </html>

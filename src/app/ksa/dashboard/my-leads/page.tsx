@@ -3,24 +3,25 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import toast, { Toaster } from "react-hot-toast"; 
-import { 
-  Loader2, 
-  X, 
-  PhoneCall, 
-  Timer, 
-  Save, 
-  PhoneForwarded, 
-  Filter, 
-  Search, 
-  User, 
-  Layers, 
+import toast from "react-hot-toast";
+import { Toaster } from "@/components/theme/ThemedToaster";
+import {
+  Loader2,
+  X,
+  PhoneCall,
+  Timer,
+  Save,
+  PhoneForwarded,
+  Filter,
+  Search,
+  User,
+  Layers,
   Calendar,
   Building,
   Plane,
   FileText,
   ShieldCheck
-} from "lucide-react"; 
+} from "lucide-react";
 
 export default function KsaMyLeadsPage() {
   const router = useRouter();
@@ -28,13 +29,13 @@ export default function KsaMyLeadsPage() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  
+
   // 🟢 Filters
-  const [searchTerm, setSearchTerm] = useState(""); 
+  const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("All");
   const [filterSource, setFilterSource] = useState("All");
-  
-  const [page, setPage] = useState(0); 
+
+  const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
 
   const [staffList, setStaffList] = useState<any[]>([]);
@@ -71,7 +72,7 @@ export default function KsaMyLeadsPage() {
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     const sessionUser = JSON.parse(localStorage.getItem("ksaUser") || localStorage.getItem("currentUser") || "{}");
-    
+
     const from = page * limit;
     const to = from + limit - 1;
 
@@ -109,7 +110,7 @@ export default function KsaMyLeadsPage() {
 
       const enrichedData = data.map((lead: any) => {
         const latestLog = callLogs?.find((log: any) => log.lead_id === lead.id);
-        
+
         let responseTimeMins = null;
         if (latestLog) {
           const leadTime = new Date(lead.created_at).getTime();
@@ -139,8 +140,8 @@ export default function KsaMyLeadsPage() {
     let interval: NodeJS.Timeout;
 
     if (isTimerRunning && callStartTime) {
-      interval = setInterval(() => { 
-        setCallTimer(Math.floor((Date.now() - callStartTime) / 1000)); 
+      interval = setInterval(() => {
+        setCallTimer(Math.floor((Date.now() - callStartTime) / 1000));
       }, 1000);
     }
 
@@ -184,9 +185,9 @@ export default function KsaMyLeadsPage() {
   };
 
   const getResponseColor = (mins: number) => {
-    if (mins <= 3) return "text-emerald-600 bg-emerald-50 px-1 rounded font-black";
-    if (mins <= 5) return "text-blue-600 bg-blue-50 px-1 rounded font-bold";
-    return "text-red-500 bg-red-50 px-1 rounded font-bold";
+    if (mins <= 3) return "text-ink-emerald-600 bg-surface-emerald-50 px-1 rounded font-black";
+    if (mins <= 5) return "text-ink-blue-600 bg-surface-blue-50 px-1 rounded font-bold";
+    return "text-ink-red-500 bg-surface-red-50 px-1 rounded font-bold";
   };
 
   const cleanPhone = (phone: any) => {
@@ -234,7 +235,7 @@ export default function KsaMyLeadsPage() {
 
       let leadUpdate: any = {};
       if (followupDate) leadUpdate.next_followup_date = followupDate;
-      
+
       if (callStatus === "Interested" || callStatus === "Will Visit Office") leadUpdate.status = "Interested";
       else if (callStatus === "Not Interested") leadUpdate.status = "Not Interested";
       else leadUpdate.status = "Contacted";
@@ -243,7 +244,7 @@ export default function KsaMyLeadsPage() {
 
       toast.success("Feedback Saved Successfully!");
       setIsCallModalOpen(false);
-      fetchLeads(); 
+      fetchLeads();
     } catch (err) {
       toast.error("Failed to save feedback.");
     } finally {
@@ -266,77 +267,77 @@ export default function KsaMyLeadsPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "New": return "bg-yellow-50 text-yellow-700 border-yellow-200"; 
-      case "Contacted": return "bg-blue-50 text-blue-700 border-blue-200";
-      case "Interested": return "bg-green-50 text-green-700 border-green-200";
-      case "Not Interested": return "bg-red-50 text-red-700 border-red-200";
-      case "Converted": return "bg-emerald-100 text-emerald-800 border-emerald-300";
-      default: return "bg-gray-50 text-gray-700 border-gray-200"; 
+      case "New": return "bg-surface-yellow-50 text-ink-yellow-700 border-line-yellow-200";
+      case "Contacted": return "bg-surface-blue-50 text-ink-blue-700 border-line-blue-200";
+      case "Interested": return "bg-surface-green-50 text-ink-green-700 border-line-green-200";
+      case "Not Interested": return "bg-surface-red-50 text-ink-red-700 border-line-red-200";
+      case "Converted": return "bg-surface-emerald-100 text-ink-emerald-800 border-line-emerald-300";
+      default: return "bg-surface-gray-50 text-ink-gray-700 border-line-gray-200";
     }
   };
 
   const getSourceBadge = (source: string, category: string) => {
     switch(source) {
-      case '/ksa/visa': 
+      case '/ksa/visa':
         return (
-          <span className="bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="bg-surface-purple-100 text-ink-purple-700 border border-line-purple-200 px-2 py-0.5 rounded text-xs print:text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
             <ShieldCheck size={10}/> Visa Landing
           </span>
         );
-      case '/ksa/exit': 
+      case '/ksa/exit':
         return (
-          <span className="bg-orange-100 text-orange-700 border border-orange-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="bg-surface-orange-100 text-ink-orange-700 border border-line-orange-200 px-2 py-0.5 rounded text-xs print:text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
             <Plane size={10}/> Exit Landing
           </span>
         );
-      case '/ksa/jajo': 
+      case '/ksa/jajo':
         return (
-          <span className="bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="bg-surface-blue-100 text-ink-blue-700 border border-line-blue-200 px-2 py-0.5 rounded text-xs print:text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
             <FileText size={10}/> Jawazat Landing
           </span>
         );
-      default: 
-        return <span className="bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded text-[9px] font-bold uppercase">{category || 'Web Lead'}</span>;
+      default:
+        return <span className="bg-surface-gray-100 text-ink-gray-700 border border-line-gray-200 px-2 py-0.5 rounded text-xs print:text-[9px] font-bold uppercase">{category || 'Web Lead'}</span>;
     }
   };
 
-  const isAdmin = currentUser?.role === "ADMIN" || currentUser?.role === "BRANCH MANAGER" || currentUser?.username === "admin";
+  const isAdmin = currentUser?.role === "ADMIN" || currentUser?.role === "BRANCH MANAGER" || false /* username exceptions removed */;
 
   return (
-    <div className="w-full flex flex-col min-h-screen bg-gray-50 pb-20 font-sans relative">
+    <div className="w-full flex flex-col min-h-screen bg-surface-gray-50 pb-20 font-sans relative">
       <Toaster position="top-center" />
 
       {/* Header */}
-      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
+      <div className="bg-surface-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <div>
-            <p className="text-teal-600 text-[10px] uppercase font-bold tracking-widest mb-1 flex items-center gap-1">
+            <p className="text-ink-teal-700 text-xs print:text-[10px] uppercase font-bold tracking-widest mb-1 flex items-center gap-1">
               <PhoneCall size={12}/> KSA Web Inquiries
             </p>
-            <h1 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
-              My Leads <span className="text-teal-600">(KSA Applications)</span>
-              <span className="bg-teal-100 text-teal-700 px-2.5 py-0.5 rounded-full text-xs font-mono">{totalCount}</span>
+            <h1 className="text-xl font-extrabold text-ink-gray-800 flex items-center gap-2">
+              My Leads <span className="text-ink-teal-700">(KSA Applications)</span>
+              <span className="bg-surface-teal-100 text-ink-teal-700 px-2.5 py-0.5 rounded-full text-xs font-mono">{totalCount}</span>
             </h1>
           </div>
-          
+
           {/* Search & Filters */}
           <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2.5">
             <div className="relative w-full sm:w-56">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
-              <input 
-                type="text" 
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-gray-600" size={15} />
+              <input
+                type="text"
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
-                placeholder="Search name, phone..." 
-                className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50" 
+                placeholder="Search name, phone..."
+                className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-line-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-teal-500 bg-surface-gray-50"
               />
             </div>
 
             {/* Source Filter */}
-            <select 
-              value={filterSource} 
+            <select
+              value={filterSource}
               onChange={(e) => { setFilterSource(e.target.value); setPage(0); }}
-              className="border bg-gray-50 px-3 py-2 rounded-xl text-xs outline-none focus:ring-2 focus:ring-teal-500 font-bold text-gray-600 cursor-pointer"
+              className="border bg-surface-gray-50 px-3 py-2 rounded-xl text-xs outline-none focus:ring-2 focus:ring-teal-500 font-bold text-ink-gray-600 cursor-pointer"
             >
               <option value="All">🌐 All Sources</option>
               <option value="/ksa/visa">🛂 Visa (/ksa/visa)</option>
@@ -345,10 +346,10 @@ export default function KsaMyLeadsPage() {
             </select>
 
             {/* Status Filter */}
-            <select 
-              value={filterStatus} 
+            <select
+              value={filterStatus}
               onChange={(e) => { setFilterStatus(e.target.value); setPage(0); }}
-              className="border bg-gray-50 px-3 py-2 rounded-xl text-xs outline-none focus:ring-2 focus:ring-teal-500 font-bold text-gray-600 cursor-pointer"
+              className="border bg-surface-gray-50 px-3 py-2 rounded-xl text-xs outline-none focus:ring-2 focus:ring-teal-500 font-bold text-ink-gray-600 cursor-pointer"
             >
               <option value="All">All Statuses</option>
               <option value="New">🆕 New Lead</option>
@@ -358,7 +359,7 @@ export default function KsaMyLeadsPage() {
               <option value="Converted">✅ Converted</option>
             </select>
 
-            <button onClick={fetchLeads} className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition whitespace-nowrap">
+            <button onClick={fetchLeads} className="bg-action-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition whitespace-nowrap">
               🔄 Refresh
             </button>
           </div>
@@ -368,33 +369,33 @@ export default function KsaMyLeadsPage() {
       {/* 🚀 SMART CALL MODAL */}
       {isCallModalOpen && activeCallLead && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+          <div className="bg-surface-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
             <div className="bg-teal-700 p-6 flex justify-between items-center text-white relative overflow-hidden">
               <div className="relative z-10">
-                <p className="text-[10px] text-teal-200 font-black uppercase tracking-widest mb-1">KSA Call Tracker</p>
+                <p className="text-xs print:text-[10px] text-teal-200 font-black uppercase tracking-widest mb-1">KSA Call Tracker</p>
                 <h3 className="font-black text-xl">{activeCallLead.name}</h3>
                 <p className="font-mono text-xs font-bold mt-1 text-teal-100">{activeCallLead.mobile}</p>
-                <p className="text-[10px] text-teal-200 mt-0.5">Service: {activeCallLead.service_type || activeCallLead.service_category}</p>
+                <p className="text-xs print:text-[10px] text-teal-200 mt-0.5">Service: {activeCallLead.service_type || activeCallLead.service_category}</p>
               </div>
               <button onClick={() => setIsCallModalOpen(false)} className="relative z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full transition"><X size={20}/></button>
             </div>
 
             <form onSubmit={handleSaveFeedback} className="p-6">
               <div className="flex justify-center mb-5">
-                <div className={`flex flex-col items-center justify-center w-28 h-28 rounded-full border-4 transition-all duration-300 ${isTimerRunning ? 'border-red-500 animate-pulse bg-red-50 text-red-600' : 'border-teal-100 bg-teal-50 text-teal-700'}`}>
+                <div className={`flex flex-col items-center justify-center w-28 h-28 rounded-full border-4 transition-all duration-300 ${isTimerRunning ? 'border-red-500 animate-pulse bg-surface-red-50 text-ink-red-600' : 'border-line-teal-100 bg-surface-teal-50 text-ink-teal-700'}`}>
                   <Timer size={22} className="mb-0.5" />
                   <span className="text-2xl font-black font-mono tracking-wider">{formatTime(callTimer)}</span>
-                  <span className="text-[8px] font-bold uppercase tracking-widest mt-0.5">Duration</span>
+                  <span className="text-xs print:text-[8px] font-bold uppercase tracking-widest mt-0.5">Duration</span>
                 </div>
               </div>
 
               <div className="flex gap-3 mb-5">
                 {!isTimerRunning ? (
-                  <button type="button" onClick={handleStartCall} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-black uppercase tracking-widest text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                  <button type="button" onClick={handleStartCall} className="flex-1 bg-action-green-500 hover:bg-action-green-600 text-white py-3 rounded-xl font-black uppercase tracking-widest text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-2">
                     <PhoneCall size={16}/> Start Call
                   </button>
                 ) : (
-                  <button type="button" onClick={handleStopCall} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-black uppercase tracking-widest text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                  <button type="button" onClick={handleStopCall} className="flex-1 bg-action-red-500 hover:bg-action-red-600 text-white py-3 rounded-xl font-black uppercase tracking-widest text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-2">
                     <PhoneForwarded size={16}/> End Call
                   </button>
                 )}
@@ -402,11 +403,11 @@ export default function KsaMyLeadsPage() {
 
               <div className="space-y-3.5">
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Call Response</label>
-                  <select 
-                    value={callStatus} 
-                    onChange={(e) => setCallStatus(e.target.value)} 
-                    className="w-full border-2 border-gray-200 p-2.5 rounded-xl font-bold text-xs outline-none focus:border-teal-500 bg-gray-50"
+                  <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase tracking-widest mb-1 block">Call Response</label>
+                  <select
+                    value={callStatus}
+                    onChange={(e) => setCallStatus(e.target.value)}
+                    className="w-full border-2 border-line-gray-200 p-2.5 rounded-xl font-bold text-xs outline-none focus:border-teal-500 bg-surface-gray-50"
                   >
                     <option value="Talked Successfully">✅ Talked Successfully</option>
                     <option value="Interested">🔥 Interested (Hot)</option>
@@ -420,28 +421,28 @@ export default function KsaMyLeadsPage() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Follow-up Date (Optional)</label>
-                  <input 
-                    type="date" 
-                    value={followupDate} 
-                    onChange={(e) => setFollowupDate(e.target.value)} 
-                    className="w-full border-2 border-gray-200 p-2 rounded-xl font-bold text-xs outline-none focus:border-teal-500 bg-gray-50" 
+                  <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase tracking-widest mb-1 block">Follow-up Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={followupDate}
+                    onChange={(e) => setFollowupDate(e.target.value)}
+                    className="w-full border-2 border-line-gray-200 p-2 rounded-xl font-bold text-xs outline-none focus:border-teal-500 bg-surface-gray-50"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1 block">Short Note</label>
-                  <input 
-                    type="text" 
-                    value={callNote} 
-                    onChange={(e) => setCallNote(e.target.value)} 
+                  <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase tracking-widest mb-1 block">Short Note</label>
+                  <input
+                    type="text"
+                    value={callNote}
+                    onChange={(e) => setCallNote(e.target.value)}
                     placeholder="Customer feedback / requirements..."
-                    className="w-full border-2 border-gray-200 p-2.5 rounded-xl font-bold text-xs outline-none focus:border-teal-500 bg-gray-50" 
+                    className="w-full border-2 border-line-gray-200 p-2.5 rounded-xl font-bold text-xs outline-none focus:border-teal-500 bg-surface-gray-50"
                   />
                 </div>
               </div>
 
-              <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-5 bg-slate-900 hover:bg-black disabled:bg-gray-300 text-white py-3.5 rounded-xl font-black uppercase tracking-widest text-xs shadow-md transition flex items-center justify-center gap-2">
+              <button disabled={isSavingFeedback || isTimerRunning || callTimer === 0} type="submit" className="w-full mt-5 bg-slate-900 hover:bg-black disabled:bg-surface-gray-300 text-white py-3.5 rounded-xl font-black uppercase tracking-widest text-xs shadow-md transition flex items-center justify-center gap-2">
                 {isSavingFeedback ? <Loader2 className="animate-spin" size={16}/> : <Save size={16}/>} Save Feedback
               </button>
             </form>
@@ -452,19 +453,19 @@ export default function KsaMyLeadsPage() {
       {/* Main Leads View */}
       <div className="max-w-7xl mx-auto w-full px-4">
         {loading && leads.length === 0 ? (
-          <div className="text-center py-20 text-gray-400 font-bold animate-pulse">CONNECTING KSA LEADS...</div>
+          <div className="text-center py-20 text-ink-gray-600 font-bold animate-pulse">CONNECTING KSA LEADS...</div>
         ) : leads.length === 0 ? (
-          <div className="text-center py-20 flex flex-col items-center gap-3 bg-white rounded-3xl border border-gray-200 p-8 shadow-sm">
+          <div className="text-center py-20 flex flex-col items-center gap-3 bg-surface-white rounded-3xl border border-line-gray-200 p-8 shadow-sm">
             <span className="text-4xl">📭</span>
-            <p className="text-gray-500 font-bold text-sm uppercase tracking-wide">কোনো লিড পাওয়া যায়নি!</p>
-            <p className="text-xs text-gray-400">নতুন আবেদন আসলে সাথে সাথে এই পেজে চলে আসবে।</p>
+            <p className="text-ink-gray-500 font-bold text-sm uppercase tracking-wide">কোনো লিড পাওয়া যায়নি!</p>
+            <p className="text-xs text-ink-gray-600">নতুন আবেদন আসলে সাথে সাথে এই পেজে চলে আসবে।</p>
           </div>
         ) : (
           <>
             {/* 💻 Desktop Table View */}
-            <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
+            <div className="hidden md:block bg-surface-white rounded-2xl shadow-sm border overflow-hidden">
               <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase tracking-wider">
+                <thead className="bg-surface-gray-50 text-ink-gray-600 font-bold border-b text-xs print:text-[10px] uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4 w-10">SL</th>
                     <th className="px-6 py-4">Client & Inquired Service</th>
@@ -474,21 +475,21 @@ export default function KsaMyLeadsPage() {
                     <th className="px-6 py-4 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-line-gray-100">
                   {leads.map((item, index) => (
-                    <tr key={item.id} className="hover:bg-teal-50/40 transition">
-                      <td className="px-6 py-4 text-gray-400 font-mono font-bold text-xs">{(page * limit) + index + 1}</td>
-                      
+                    <tr key={item.id} className="hover:bg-surface-teal-50/40 transition">
+                      <td className="px-6 py-4 text-ink-gray-600 font-mono font-bold text-xs">{(page * limit) + index + 1}</td>
+
                       <td className="px-6 py-4">
                         <div className="flex flex-col items-start gap-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-gray-900 uppercase">{item.name}</span>
+                            <span className="font-extrabold text-ink-gray-900 uppercase">{item.name}</span>
                             {getSourceBadge(item.source, item.service_category)}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-teal-700 font-mono font-bold">📱 {item.mobile}</span>
+                            <span className="text-xs text-ink-teal-700 font-mono font-bold">📱 {item.mobile}</span>
                           </div>
-                          <span className="text-[11px] font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                          <span className="text-xs print:text-[11px] font-bold text-ink-gray-600 bg-surface-gray-100 px-2 py-0.5 rounded">
                             💼 {item.service_type || item.service_category}
                           </span>
                         </div>
@@ -497,33 +498,33 @@ export default function KsaMyLeadsPage() {
                       <td className="px-6 py-4">
                         {item.latestLog ? (
                           <div className="flex flex-col gap-1 text-xs">
-                            <span className="font-bold text-slate-800">Response: {item.latestLog.call_status}</span>
-                            <span className="text-slate-500 text-[11px]">⏱️ Duration: {formatDurationStr(item.latestLog.duration_seconds)}</span>
-                            <span className="text-slate-500 text-[11px]">
+                            <span className="font-bold text-ink-slate-800">Response: {item.latestLog.call_status}</span>
+                            <span className="text-ink-slate-500 text-xs print:text-[11px]">⏱️ Duration: {formatDurationStr(item.latestLog.duration_seconds)}</span>
+                            <span className="text-ink-slate-500 text-xs print:text-[11px]">
                               ⚡ Speed: <span className={getResponseColor(item.responseTimeMins)}>{formatResponseTime(item.responseTimeMins)}</span>
                             </span>
                             {item.next_followup_date && (
-                              <span className="text-orange-600 font-bold text-[10px]">
+                              <span className="text-ink-orange-700 font-bold text-xs print:text-[10px]">
                                 📅 Follow-up: {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
                               </span>
                             )}
                             {item.latestLog.note && (
-                              <span className="text-slate-500 truncate max-w-[200px] text-[11px]" title={item.latestLog.note}>
+                              <span className="text-ink-slate-500 truncate max-w-[200px] text-xs print:text-[11px]" title={item.latestLog.note}>
                                 📝 {item.latestLog.note}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400 font-medium">No calls yet</span>
+                          <span className="text-xs text-ink-slate-600 font-medium">No calls yet</span>
                         )}
                       </td>
 
                       <td className="px-6 py-4">
                         {isAdmin ? (
-                          <select 
+                          <select
                             value={item.assigned_to || ""}
                             onChange={(e) => handleAssignStaff(item.id, e.target.value)}
-                            className="border border-gray-200 bg-gray-50 px-2.5 py-1 rounded-lg text-xs font-bold text-gray-700 outline-none"
+                            className="border border-line-gray-200 bg-surface-gray-50 px-2.5 py-1 rounded-lg text-xs font-bold text-ink-gray-700 outline-none"
                           >
                             <option value="">Unassigned</option>
                             {staffList.map((s, i) => (
@@ -531,17 +532,17 @@ export default function KsaMyLeadsPage() {
                             ))}
                           </select>
                         ) : (
-                          <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">
+                          <span className="bg-surface-gray-100 text-ink-gray-700 px-2 py-1 rounded text-xs font-bold">
                             {item.assigned_to || "Unassigned"}
                           </span>
                         )}
                       </td>
 
                       <td className="px-6 py-4 text-center">
-                        <select 
-                          value={item.status || "New"} 
+                        <select
+                          value={item.status || "New"}
                           onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                          className={`px-3 py-1 rounded-full text-[10px] font-black cursor-pointer border shadow-sm outline-none transition ${getStatusColor(item.status)}`}
+                          className={`px-3 py-1 rounded-full text-xs print:text-[10px] font-black cursor-pointer border shadow-sm outline-none transition ${getStatusColor(item.status)}`}
                         >
                           <option value="New">NEW</option>
                           <option value="Contacted">CONTACTED</option>
@@ -553,10 +554,10 @@ export default function KsaMyLeadsPage() {
 
                       <td className="px-6 py-4 text-center">
                         <div className="flex justify-center gap-2">
-                          <button onClick={() => openCallModal(item)} className="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm transition flex items-center gap-1.5">
+                          <button onClick={() => openCallModal(item)} className="bg-action-teal-600 hover:bg-teal-700 text-white px-3.5 py-1.5 rounded-lg text-xs print:text-[10px] font-black uppercase tracking-wider shadow-sm transition flex items-center gap-1.5">
                             <PhoneCall size={12}/> Call
                           </button>
-                          <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" rel="noreferrer" className="w-7 h-7 flex items-center justify-center bg-green-50 text-green-600 border border-green-200 rounded-full hover:bg-green-100 transition shadow-sm text-xs font-bold" title="WhatsApp Message">
+                          <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" rel="noreferrer" className="w-7 h-7 flex items-center justify-center bg-surface-green-50 text-ink-green-700 border border-line-green-200 rounded-full hover:bg-surface-green-100 transition shadow-sm text-xs font-bold" title="WhatsApp Message">
                             💬
                           </a>
                         </div>
@@ -566,11 +567,11 @@ export default function KsaMyLeadsPage() {
                 </tbody>
               </table>
 
-              <div className="flex justify-between items-center bg-gray-50 p-4 border-t">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Page {page + 1}</span>
+              <div className="flex justify-between items-center bg-surface-gray-50 p-4 border-t">
+                <span className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase tracking-widest">Page {page + 1}</span>
                 <div className="flex gap-2">
-                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-3.5 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 transition">Prev</button>
-                  <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="px-3.5 py-1.5 bg-teal-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition">Next</button>
+                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="px-3.5 py-1.5 bg-surface-white border rounded-xl text-xs font-bold disabled:opacity-30 transition">Prev</button>
+                  <button disabled={(page + 1) * limit >= totalCount} onClick={() => setPage(p => p + 1)} className="px-3.5 py-1.5 bg-action-teal-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 transition">Next</button>
                 </div>
               </div>
             </div>
@@ -578,17 +579,17 @@ export default function KsaMyLeadsPage() {
             {/* 📱 Mobile View */}
             <div className="md:hidden space-y-4">
               {leads.map((item) => (
-                <div key={item.id} className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 relative space-y-3">
-                  <div className="flex justify-between items-start border-b border-gray-100 pb-3">
+                <div key={item.id} className="bg-surface-white p-5 rounded-3xl shadow-sm border border-line-gray-100 relative space-y-3">
+                  <div className="flex justify-between items-start border-b border-line-gray-100 pb-3">
                     <div>
                       <div className="mb-1">{getSourceBadge(item.source, item.service_category)}</div>
-                      <h3 className="font-black text-gray-800 uppercase text-base">{item.name}</h3>
-                      <p className="text-teal-700 font-mono font-bold text-xs mt-0.5">📱 {item.mobile}</p>
+                      <h3 className="font-black text-ink-gray-800 uppercase text-base">{item.name}</h3>
+                      <p className="text-ink-teal-700 font-mono font-bold text-xs mt-0.5">📱 {item.mobile}</p>
                     </div>
-                    <select 
-                      value={item.status || "New"} 
+                    <select
+                      value={item.status || "New"}
                       onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                      className={`px-2 py-1 rounded-lg text-[10px] font-black border outline-none ${getStatusColor(item.status)}`}
+                      className={`px-2 py-1 rounded-lg text-xs print:text-[10px] font-black border outline-none ${getStatusColor(item.status)}`}
                     >
                       <option value="New">NEW</option>
                       <option value="Contacted">CALL</option>
@@ -598,26 +599,26 @@ export default function KsaMyLeadsPage() {
                     </select>
                   </div>
 
-                  <div className="text-xs bg-gray-50 p-2.5 rounded-xl text-gray-600">
-                    <p>💼 Service: <strong className="text-gray-900">{item.service_type || item.service_category}</strong></p>
-                    <p className="text-[10px] text-gray-400 mt-1">📅 Date: {new Date(item.created_at).toLocaleDateString()}</p>
+                  <div className="text-xs bg-surface-gray-50 p-2.5 rounded-xl text-ink-gray-600">
+                    <p>💼 Service: <strong className="text-ink-gray-900">{item.service_type || item.service_category}</strong></p>
+                    <p className="text-xs print:text-[10px] text-ink-gray-600 mt-1">📅 Date: {new Date(item.created_at).toLocaleDateString()}</p>
                   </div>
 
                   {item.latestLog && (
-                    <div className="bg-teal-50/50 p-3 rounded-xl border border-teal-100 text-xs text-slate-700 space-y-1">
+                    <div className="bg-surface-teal-50/50 p-3 rounded-xl border border-line-teal-100 text-xs text-ink-slate-700 space-y-1">
                       <div className="flex justify-between">
                         <span>Response: <strong>{item.latestLog.call_status}</strong></span>
                         <span>⏱️ {formatDurationStr(item.latestLog.duration_seconds)}</span>
                       </div>
-                      {item.latestLog.note && <p className="text-[11px] text-slate-500">📝 {item.latestLog.note}</p>}
+                      {item.latestLog.note && <p className="text-xs print:text-[11px] text-ink-slate-500">📝 {item.latestLog.note}</p>}
                     </div>
                   )}
 
                   <div className="grid grid-cols-[2fr_1fr] gap-2 pt-1">
-                    <button onClick={() => openCallModal(item)} className="bg-teal-600 text-white py-2.5 rounded-xl text-center text-xs font-black shadow flex justify-center items-center gap-2">
+                    <button onClick={() => openCallModal(item)} className="bg-action-teal-600 text-white py-2.5 rounded-xl text-center text-xs font-black shadow flex justify-center items-center gap-2">
                       <PhoneCall size={14}/> SMART CALL
                     </button>
-                    <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" rel="noreferrer" className="bg-[#25D366] text-white py-2.5 rounded-xl text-center text-xs font-black shadow flex justify-center items-center gap-1">
+                    <a href={`https://wa.me/${cleanPhone(item.mobile)}`} target="_blank" rel="noreferrer" className="bg-[#087f5b] text-white py-2.5 rounded-xl text-center text-xs font-black shadow flex justify-center items-center gap-1">
                       WA 💬
                     </a>
                   </div>

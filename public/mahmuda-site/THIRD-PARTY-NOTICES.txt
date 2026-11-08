@@ -1,0 +1,29 @@
+Mahmuda Global public presentation assets
+
+The current company logo was uploaded directly by the user on 2026-10-21
+and is served without altering its pixels. Flags, layout and public copy were
+supplied by reference to https://mahmudaglobal.com and retrieved on 2026-10-21. Personal
+contact details, developer attribution links and original session nonces were
+removed. Logo and flag images were visually inspected; no personal information
+is embedded in them.
+
+Alpine.js 3.13.5 — Copyright Alpine.js contributors. MIT License.
+https://github.com/alpinejs/alpine/blob/v3.13.5/LICENSE.md
+
+Tailwind CSS 3.4.17 — Copyright Tailwind Labs, Inc. MIT License.
+https://github.com/tailwindlabs/tailwindcss/blob/v3.4.17/LICENSE
+The generated stylesheet includes Tailwind's license notice.
+
+Font Awesome Free 6.5.1 — Copyright Fonticons, Inc.
+Icons: CC BY 4.0; fonts: SIL OFL 1.1; code: MIT License.
+https://fontawesome.com/license/free
+The bundled stylesheet retains its original license notice.
+
+Google Fonts: Cairo, Hind Siliguri, Outfit, Plus Jakarta Sans, Tajawal.
+Fonts are distributed under the SIL Open Font License 1.1.
+https://openfontlicense.org/open-font-license-official-text/
+https://github.com/google/fonts/tree/main/ofl/cairo
+https://github.com/google/fonts/tree/main/ofl/hindsiliguri
+https://github.com/google/fonts/tree/main/ofl/outfit
+https://github.com/google/fonts/tree/main/ofl/plusjakartasans
+https://github.com/google/fonts/tree/main/ofl/tajawal

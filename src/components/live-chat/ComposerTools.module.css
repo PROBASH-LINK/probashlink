@@ -1,0 +1,75 @@
+.mediaDialog{width:min(940px,calc(100% - 32px))!important;height:min(760px,calc(100dvh - 32px));overflow:hidden!important;border-radius:12px!important;background:var(--chat-chrome)!important}
+.mediaDialog[open]{display:flex;flex-direction:column}
+.mediaDialog>header{flex-shrink:0;background:var(--chat-chrome)!important;padding:16px 24px!important;border-bottom:0!important}
+.mediaDialog>header h2{font-size:17px;font-weight:500}
+.mediaDialog>header button{display:grid;place-items:center;width:40px;height:40px}
+.mediaDialog>header button:hover{background:var(--chat-selected)}
+.mediaBody{display:flex;flex:1;flex-direction:column;min-height:0;padding:0!important;overflow:auto}
+.attachment{display:flex;flex:1;flex-direction:column;min-height:0}
+.recipient{display:flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;padding:0 18px 14px;color:var(--chat-meta);font-size:12px}
+.recipient strong{border-radius:20px;padding:5px 12px;background:var(--chat-surface);color:var(--chat-ink);font-size:13px;font-weight:500}
+.mediaStage{display:flex;align-items:center;justify-content:center;flex:1;min-height:190px;overflow:hidden;margin:0 24px;border-radius:10px;background:var(--chat-canvas);position:relative}
+.mediaStage>img,.mediaStage>video{display:block;max-width:100%;width:auto;height:100%;max-height:440px;object-fit:contain}
+.mediaStage>video{outline:none}
+.mediaStage>audio{width:min(420px,90%)}
+.voicePreview{max-width:420px;padding-top:8px}
+.documentCard{display:flex;width:min(350px,calc(100% - 32px));flex-direction:column;align-items:center;padding:28px 24px;border:1px solid var(--chat-border);border-radius:12px;background:var(--chat-surface);box-shadow:0 2px 4px #0001;text-align:center}
+.documentGlyph{display:grid;place-items:center;position:relative;width:68px;height:86px;margin-bottom:18px;border:2px solid #cbd5dc;border-radius:6px;color:#ef5350}
+.documentGlyph:after{content:'PDF';font-size:12px;font-weight:700;background:#e95c5c;color:#fff;padding:2px 12px;border-radius:3px;position:absolute;bottom:10px;left:-7px}
+.documentCard strong{font-size:15px;line-height:1.5;overflow-wrap:anywhere;max-width:100%}
+.documentCard small{color:var(--chat-meta);font-size:12px;margin-top:7px}
+.documentCard a{display:inline-flex;align-items:center;gap:6px;margin-top:20px;color:var(--chat-accent);font-weight:600;font-size:13px;text-decoration:none}
+.fileMeta{display:flex;align-items:center;gap:10px;flex-shrink:0;padding:10px 24px;color:var(--chat-meta);font-size:11px}
+.fileMeta span:first-child{max-width:calc(100% - 120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileMeta span:last-child{margin-left:auto;white-space:nowrap}
+.captionFooter{padding:12px 24px 20px;flex-shrink:0;border-top:1px solid var(--chat-border)}
+.captionRow{display:flex;align-items:flex-end;gap:14px}
+.captionBox{position:relative;flex:1;min-width:0}
+.captionBox label{margin:0!important}
+.captionBox textarea{margin:0!important;border:0!important;border-radius:12px!important;resize:none!important;padding:14px 16px 29px!important;background:var(--chat-surface)!important;min-height:76px;max-height:180px;line-height:1.45}
+.captionCount{position:absolute;right:12px;bottom:7px;color:var(--chat-meta);font-size:10px;pointer-events:none}
+.sendButton{display:grid;place-items:center;flex-shrink:0;width:54px;height:54px;border-radius:50%;border:0;background:var(--chat-ink);color:var(--chat-surface)}
+.sendButton:not(:disabled):hover{opacity:.86}
+.sendButton:disabled{opacity:.45}
+.sendHint{margin:8px 0 0!important;font-size:11px!important;line-height:1.5!important;color:var(--chat-meta)}
+.status{padding:0 24px 16px;font-size:13px;color:var(--chat-meta);margin:0!important}
+.status[role="alert"]{color:#be4939}
+.progress{display:flex;align-items:center;gap:9px;padding:10px 24px;color:var(--chat-accent);font-size:13px}
+.complete{display:flex;flex:1;min-height:220px;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;color:var(--chat-accent)}
+.complete p{max-width:400px;color:var(--chat-meta)}
+.complete button{border:0;border-radius:24px;padding:10px 26px;background:var(--chat-accent);color:white;font-size:14px}
+.empty{padding:32px 24px;color:var(--chat-meta);text-align:center;margin:auto}
+.camera{display:flex;flex:1;min-height:0;flex-direction:column;padding:0 24px 16px}
+.cameraFrame{position:relative;display:flex;flex:1;min-height:190px;align-items:center;justify-content:center;border-radius:10px;background:#111b21;overflow:hidden}
+.cameraFrame video,.cameraFrame img{display:block;width:100%;height:100%;max-height:480px;object-fit:contain}
+.cameraMirrored{transform:scaleX(-1)}
+.cameraOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#e9edef;background:#111b21;font-size:14px;text-align:center}
+.cameraControls{display:flex;align-items:center;justify-content:center;gap:30px;min-height:106px;flex-shrink:0}
+.cameraControls button:not(.shutter){display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border-radius:24px;font-size:13px;background:var(--chat-surface);color:var(--chat-ink)}
+.cameraControls .cameraUse{background:var(--chat-accent)!important;color:#fff!important}
+.cameraControls .shutter{display:grid;place-items:center;width:68px;height:68px;padding:4px;border-radius:50%;border:3px solid var(--chat-ink);background:transparent;color:var(--chat-ink)}
+.shutter span{display:block;width:50px;height:50px;border-radius:50%;background:var(--chat-ink)}
+.cameraError{padding:12px 0 0;margin:0!important;font-size:13px!important;color:#be4939}
+.cameraPrivacy{text-align:center;font-size:11px!important;line-height:1.5!important;margin:0!important;color:var(--chat-meta)}
+@media(max-width:600px){.mediaDialog{width:100%!important;height:100dvh;max-height:100dvh!important;border-radius:0!important;border:0!important}.mediaDialog>header{padding:10px 12px!important;padding-top:max(10px,env(safe-area-inset-top))!important}.mediaStage{margin:0 10px;min-height:150px}.mediaStage>img,.mediaStage>video{max-height:48dvh}.captionFooter{padding:10px 12px max(14px,env(safe-area-inset-bottom))}.fileMeta{padding:10px 12px}.camera{padding:0 10px max(12px,env(safe-area-inset-bottom))}.cameraControls{gap:18px;min-height:95px}.cameraControls button:not(.shutter){font-size:12px;padding:8px 10px}.cameraPrivacy{padding:0 12px}.captionRow{gap:10px}.status{padding:0 12px 12px}}
+@media(prefers-reduced-motion:reduce){.mediaDialog *, .camera *{animation:none!important;scroll-behavior:auto!important}}
+
+.locationDialog{width:min(440px,calc(100% - 32px))!important;overflow:hidden!important;border-radius:16px!important;max-height:calc(100dvh - 32px)!important}
+.locationDialog[open]{display:flex;flex-direction:column}
+.locationDialog>header{flex-shrink:0;background:var(--chat-chrome)!important;padding:14px 18px!important;border-bottom:0!important}
+.locationDialog>header h2{font-size:18px;font-weight:500}
+.locationBody{padding:0!important;overflow:auto;min-height:0}
+.locationBody>p{margin:0!important;padding:10px 18px;font-size:11px!important;background:var(--chat-chrome)}
+@media(max-width:600px){.locationDialog{width:100%!important;height:100dvh;max-height:100dvh!important;border:0!important;border-radius:0!important}.locationBody{flex:1}.locationDialog>header{padding-top:max(14px,env(safe-area-inset-top))!important}}
+
+@media(max-width:600px){
+ .mediaDialog,.locationDialog{top:var(--chat-viewport-top,0px);bottom:auto;margin:0;height:var(--chat-viewport-height,100dvh);max-height:var(--chat-viewport-height,100dvh)!important}
+ .mediaDialog>header{padding:8px 12px!important;padding-top:max(8px,env(safe-area-inset-top))!important}
+ .mediaDialog>header h2{font-size:15px;font-weight:600}
+ .recipient{padding:0 12px 8px;font-size:11px}
+ .fileMeta{padding:7px 12px}
+ .captionFooter{padding:8px 12px max(8px,env(safe-area-inset-bottom))}
+ .captionBox textarea{min-height:62px;padding:10px 12px 24px!important;font-size:16px}
+ .sendButton{width:44px;height:44px}
+ .mediaStage{min-height:100px}
+}

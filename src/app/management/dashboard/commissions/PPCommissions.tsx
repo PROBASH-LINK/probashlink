@@ -1,16 +1,24 @@
 "use client";
+import { useCommissionPayout } from '@/components/finance-center/useCommissionPayout';
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+
+import { escapeHtml } from "@/lib/security/html";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
+import { resolveStaffIdentity } from "@/lib/finance/staff-identity";
+import { readAllFinanceRows } from "@/lib/finance/read-all-rows";
+import { isFinanceCountry } from "@/lib/finance/country-scope";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
-import { 
-  CheckSquare, Square, Send, Loader2, User, 
+import {
+  CheckSquare, Square, Send, Loader2, User,
   CheckCircle2, AlertCircle, RefreshCw, ArrowLeft, Search
 } from "lucide-react";
 
 interface PPCommissionsProps {
   currentUser: any;
+  workspace?:CompanyPreviewReader;
   selectedStaffForAdmin: string | null;
   selectedCountry: string;
   staffSummary: any[];
@@ -27,68 +35,86 @@ export default function PPCommissions({
   setViewMode,
   setSelectedStaffForAdmin,
   onRefreshParent,
+  workspace,
 }: PPCommissionsProps) {
   const isAdmin = currentUser?.role === "Admin";
+  const countryAllowsNewPayout = Boolean(workspace) || isFinanceCountry(selectedCountry);
 
   // 🚀 ডিফল্টভাবে "ALL" (সব স্টাফের পাসপোর্ট) সিলেক্ট থাকবে
   const [activeStaff, setActiveStaff] = useState<string>(
-    selectedStaffForAdmin || (isAdmin ? "ALL" : currentUser?.name || "")
+    selectedStaffForAdmin || (isAdmin ? "ALL" : String(currentUser?.id ?? ""))
   );
 
   const [commissions, setCommissions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [loadedScope, setLoadedScope] = useState<{key:string;workspace?:CompanyPreviewReader;directory:any[]}|null>(null);
+  const [reviewCount, setReviewCount] = useState(0);
+  const loadVersion = useRef(0);
+  const mounted = useRef(false);
+  const scopeKey = JSON.stringify([workspace?.company ?? 'alislah',activeStaff,selectedCountry,currentUser?.id,currentUser?.role]);
+  const scopeRef = useRef({key:scopeKey,workspace,directory:staffSummary});
+  scopeRef.current = {key:scopeKey,workspace,directory:staffSummary};
+  const isCurrentScope = useCallback(() => mounted.current && scopeRef.current.key === scopeKey && scopeRef.current.workspace === workspace && scopeRef.current.directory === staffSummary, [scopeKey,workspace,staffSummary]);
+  const scopeReady = !loading && !loadError && loadedScope?.key === scopeKey && loadedScope.workspace === workspace && loadedScope.directory === staffSummary;
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [filterType, setFilterType] = useState<"UNPAID" | "PAID" | "ALL">("UNPAID");
   const [searchTerm, setSearchTerm] = useState("");
-  const [isProcessingPay, setIsProcessingPay] = useState(false);
+
 
   useEffect(() => {
-    if (selectedStaffForAdmin) {
-      setActiveStaff(selectedStaffForAdmin);
-    } else if (isAdmin && !selectedStaffForAdmin) {
-      setActiveStaff("ALL");
-    }
-  }, [selectedStaffForAdmin, isAdmin]);
+    setActiveStaff(selectedStaffForAdmin || (isAdmin ? "ALL" : String(currentUser?.id ?? "")));
+    setSelectedIds([]);
+    setSearchTerm('');
+  }, [selectedStaffForAdmin, isAdmin, currentUser?.id, selectedCountry, workspace]);
 
-  // 🔄 পাসপোর্ট কমিশন ডাটা ফেচিং লজিক
   const fetchStaffCommissions = useCallback(async () => {
+    if (!isCurrentScope()) return;
+    const version = ++loadVersion.current;
     setLoading(true);
+    setLoadedScope(null);
+    setLoadError("");
+    setCommissions([]);
+    setSelectedIds([]);
+    setReviewCount(0);
     try {
-      let query = supabase
+      if (!activeStaff || (!isAdmin && activeStaff !== String(currentUser?.id ?? "")) ||
+          (activeStaff !== 'ALL' && !staffSummary.some(s => s.id === activeStaff))) throw Error('STAFF_IDENTITY_UNAVAILABLE');
+      const rows = workspace ? await workspace.load('staff_commissions') : await readAllFinanceRows<any>((from, to) => supabase
         .from("staff_commissions")
-        .select(`
-          id,
-          passport_id,
-          staff_name,
-          amount,
-          status,
-          is_paid_to_staff,
-          created_at,
-          passport_list!inner(name, passport_no, category, country, status)
-        `)
-        .eq("passport_list.country", selectedCountry);
-
-      // 🚀 যদি নির্দিষ্ট স্টাফ সিলেক্ট থাকে তবে ফিল্টার হবে, "ALL" হলে সবারটা আসবে
-      if (activeStaff && activeStaff !== "ALL") {
-        query = query.or(`staff_name.ilike.%${activeStaff}%,staff_name.eq."${activeStaff}"`);
-      }
-
-      const { data, error } = await query.order("id", { ascending: false });
-
-      if (error) throw error;
-      setCommissions(data || []);
+        .select(`id, passport_id, staff_name, amount, status, is_paid_to_staff, created_at,
+          passport_list!inner(name, passport_no, category, country, status)`, {count:'exact'})
+        .eq("passport_list.country", selectedCountry)
+        .order("id", {ascending:true}).range(from, to));
+      let unresolved = 0;
+      const matchingRows = rows.filter(row => {
+        if (row.passport_list?.country !== selectedCountry) return false;
+        const identity = resolveStaffIdentity(staffSummary, row);
+        if (identity.status === 'review') unresolved++;
+        return (isAdmin && activeStaff === 'ALL') || (identity.status === 'resolved' && identity.staffId === activeStaff);
+      });
+      if (!isCurrentScope() || version !== loadVersion.current) return;
+      setLoadedScope({key:scopeKey,workspace,directory:staffSummary});
+      setCommissions(matchingRows.sort((a,b) => Number(b.id) - Number(a.id)));
+      setReviewCount(unresolved);
+    } catch {
+      if (!isCurrentScope() || version !== loadVersion.current) return;
+      setLoadedScope({key:scopeKey,workspace,directory:staffSummary});
+      setCommissions([]);
       setSelectedIds([]);
-    } catch (err: any) {
-      console.error(err);
-      toast.error("কমিশন ডাটা লোড করা যায়নি!");
+      setLoadError("স্টাফের পরিচয় ও সম্পূর্ণ কমিশনের তথ্য যাচাই করা যায়নি। আবার লোড করুন।");
     } finally {
-      setLoading(false);
+      if (isCurrentScope() && version === loadVersion.current) setLoading(false);
     }
-  }, [activeStaff, selectedCountry]);
+  }, [activeStaff, selectedCountry, workspace, staffSummary, isAdmin, currentUser?.id, scopeKey, isCurrentScope]);
 
   useEffect(() => {
-    fetchStaffCommissions();
+    mounted.current = true;
+    void fetchStaffCommissions();
+    return () => { mounted.current = false; loadVersion.current += 1; };
   }, [fetchStaffCommissions]);
+
+  const activeStaffName = staffSummary.find(s => s.id === activeStaff)?.name ?? 'পরিচয় যাচাই প্রয়োজন';
 
   // ফিল্টার ও সার্চ লজিক
   const filteredCommissions = useMemo(() => {
@@ -109,6 +135,7 @@ export default function PPCommissions({
 
   // একক পাসপোর্ট সিলেক্ট/আনসিলেক্ট
   const toggleSelect = (id: number) => {
+    if (!scopeReady || !isCurrentScope()) return;
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
@@ -116,6 +143,7 @@ export default function PPCommissions({
 
   // সব আনপেইড পাসপোর্ট একসাথে সিলেক্ট/আনসিলেক্ট
   const toggleSelectAll = () => {
+    if (!scopeReady || !isCurrentScope()) return;
     const payableItems = filteredCommissions.filter((c) => !c.is_paid_to_staff);
     if (selectedIds.length === payableItems.length && payableItems.length > 0) {
       setSelectedIds([]);
@@ -131,128 +159,43 @@ export default function PPCommissions({
       .reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
   }, [selectedIds, commissions]);
 
-  // 🚀 পেইড বাটন ক্লিক হ্যান্ডলার ও স্বয়ংক্রিয় WhatsApp মেসেজ পাঠানো
+  const payout = useCommissionPayout(String(currentUser?.id ?? currentUser?.username ?? 'unknown'), () => {
+    if (!isCurrentScope()) return;
+    setSelectedIds([]); void fetchStaffCommissions(); onRefreshParent();
+  }, Boolean(workspace?.readOnly));
+  const isProcessingPay = payout.busy;
   const handleMarkAsPaid = async () => {
-    if (selectedIds.length === 0) {
-      toast.error("অনুগ্রহ করে অন্তত একটি পাসপোর্ট সিলেক্ট করুন!");
+    if (workspace?.readOnly || !countryAllowsNewPayout || !scopeReady || !isCurrentScope() || payout.busy || payout.pending || !isAdmin) return;
+    const items = commissions.filter(item => selectedIds.includes(item.id) && !item.is_paid_to_staff);
+    if (!items.length) { toast.error("অনুগ্রহ করে অন্তত একটি আনপেইড পাসপোর্ট সিলেক্ট করুন!"); return; }
+    const confirmationVersion = loadVersion.current;
+    const confirm = await Swal.fire({
+      title: "কমিশন পরিশোধের রেকর্ড সংরক্ষণ করবেন?",
+      html: `<div class="text-left text-sm"><p>পাসপোর্ট: <b>${escapeHtml(items.length)}</b></p><p>প্রাপক: ${escapeHtml([...new Set(items.map(x => x.staff_name))].join(', '))}</p><p>মোট: <b>${escapeHtml(items.reduce((sum,x)=>sum+Number(x.amount),0).toLocaleString())} ৳</b></p><p>Paid status ও ledger একসঙ্গে সংরক্ষিত হবে। এটি bank transfer করে না।</p></div>`,
+      icon: "question", showCancelButton: true, confirmButtonColor: "#059669",
+      confirmButtonText: "সংরক্ষণ করুন ও notification দিন", cancelButtonText: "বাতিল",
+    });
+    if (!confirm.isConfirmed) return;
+    if (!isCurrentScope() || confirmationVersion !== loadVersion.current) {
+      toast.error("তালিকা পরিবর্তিত হয়েছে। নতুন তথ্য যাচাই করে আবার নির্বাচন করুন।");
       return;
     }
-
-    const selectedItems = commissions.filter((c) => selectedIds.includes(c.id));
-
-    // স্টাফ অনুযায়ী গ্রুপ করা (একসাথে একাধিক স্টাফের পাসপোর্ট সিলেক্ট করলেও আলাদা মেসেজ যাবে)
-    const staffGroupMap: Record<string, any[]> = {};
-    selectedItems.forEach((item) => {
-      const sName = item.staff_name || "Office Staff";
-      if (!staffGroupMap[sName]) staffGroupMap[sName] = [];
-      staffGroupMap[sName].push(item);
-    });
-
-    const confirm = await Swal.fire({
-      title: "কমিশন পরিশোধ নিশ্চিত করুন?",
-      html: `
-        <div class="text-left text-sm space-y-2 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-          <p>📄 মোট পাসপোর্ট: <b>${selectedItems.length} টি</b></p>
-          <p>👥 অন্তর্ভুক্ত স্টাফ: <b>${Object.keys(staffGroupMap).join(", ")}</b></p>
-          <p class="text-base text-emerald-700 font-black">💰 মোট প্রদেয় কমিশন: ${selectedTotalAmount.toLocaleString()} ৳</p>
-        </div>
-      `,
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonColor: "#059669",
-      cancelButtonColor: "#64748b",
-      confirmButtonText: "হ্যাঁ, পেইড করুন ও WhatsApp পাঠান ✅",
-      cancelButtonText: "বাতিল",
-    });
-
-    if (!confirm.isConfirmed) return;
-
-    setIsProcessingPay(true);
-    const toastId = toast.loading("পেমেন্ট আপডেট ও WhatsApp মেসেজ পাঠানো হচ্ছে...");
-
-    try {
-      // ১. staff_commissions এ is_paid_to_staff = true করা
-      const { error: commError } = await supabase
-        .from("staff_commissions")
-        .update({ is_paid_to_staff: true })
-        .in("id", selectedIds);
-
-      if (commError) throw commError;
-
-      // ২. প্রত্যেক স্টাফের জন্য আলাদা ট্রানজেকশন এন্ট্রি ও মেসেজ পাঠানো
-      for (const [staffName, pList] of Object.entries(staffGroupMap)) {
-        const staffTotal = pList.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-        const detailsList = pList
-          .map((p) => `${p.passport_list?.name} (${p.passport_list?.passport_no})`)
-          .join(", ");
-
-        await supabase.from("staff_transactions").insert([
-          {
-            staff_name: staffName,
-            type: "COMMISSION",
-            amount: staffTotal,
-            note: `Commission Paid for ${pList.length} Passports: ${detailsList}`,
-            country: selectedCountry,
-            date: new Date().toISOString().split("T")[0],
-          },
-        ]);
-
-        // স্টাফের WhatsApp-এ মেসেজ পাঠানো
-        const { data: staffObj } = await supabase
-          .from("staff_list")
-          .select("phone, name")
-          .or(`name.eq."${staffName}",username.eq."${staffName}"`)
-          .maybeSingle();
-
-        if (staffObj?.phone) {
-          let cleanPhone = staffObj.phone.replace(/\D/g, "");
-          if (cleanPhone.length === 11 && cleanPhone.startsWith("01")) {
-            cleanPhone = "88" + cleanPhone;
-          }
-
-          const passportListText = pList
-            .slice(0, 6)
-            .map((p, idx) => `${idx + 1}️⃣ ${p.passport_list?.name} (${p.passport_list?.passport_no}) ➔ ${Number(p.amount).toLocaleString()} ৳`)
-            .join("\n") + (pList.length > 6 ? `\n...এবং আরও ${pList.length - 6}টি` : "");
-
-          const waMsg = `🎉 *কমিশন পেমেন্ট সম্পন্ন!* 💼\n\n👤 প্রিয় *${staffObj.name || staffName}*,\nআপনার একাউন্টে *${pList.length}টি* ফাইলের কমিশন সফলভাবে পরিশোধ করা হয়েছে। ✅\n\n💰 *মোট পেমেন্ট:* *${staffTotal.toLocaleString()} ৳*\n📍 *দেশ:* ${selectedCountry}\n\n📄 *পাসপোর্ট বিবরণী:*\n${passportListText}\n\nধন্যবাদ,\n🏢 *AL ISLAH INTERNATIONAL (RL-1628)*`;
-
-          const params = new URLSearchParams();
-          params.append("token", "j4wmrhbthtv5m0w5");
-          params.append("to", "+" + cleanPhone);
-          params.append("body", waMsg);
-
-          await fetch("https://api.ultramsg.com/instance165313/messages/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: params.toString(),
-          }).catch((err) => console.error("UltraMsg Error:", err));
-        }
-      }
-
-      toast.success("পেমেন্ট সম্পন্ন হয়েছে এবং সংশ্লিষ্ট স্টাফদের WhatsApp নোটিফিকেশন পাঠানো হয়েছে!", {
-        id: toastId,
-        duration: 4000,
-      });
-
-      setSelectedIds([]);
-      fetchStaffCommissions();
-      onRefreshParent();
-    } catch (err: any) {
-      console.error(err);
-      toast.error(`ব্যর্থ হয়েছে: ${err.message || "সার্ভার এরর"}`, { id: toastId });
-    } finally {
-      setIsProcessingPay(false);
-    }
+    await payout.submit('commission', selectedCountry, items.map(item => ({
+      passport_id:String(item.passport_id), commission_id:String(item.id),
+      expected_amount:String(item.amount), expected_staff_name:String(item.staff_name || ''),
+    })));
   };
 
   const unpaidItemsCount = filteredCommissions.filter((c) => !c.is_paid_to_staff).length;
 
+  if (loading || loadedScope?.key !== scopeKey || loadedScope.workspace !== workspace || loadedScope.directory !== staffSummary) return <div className="space-y-4">{payout.recovery}<div role="status" className="p-6">{selectedCountry}: স্টাফের কমিশন যাচাই হচ্ছে…</div></div>;
+
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
-      
+      {payout.recovery}
+
       {/* 🧭 Top Bar & Staff Selector */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
+      <div className="bg-surface-white p-4 sm:p-5 rounded-2xl border border-line-slate-200 shadow-xs flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
         <div className="flex items-center gap-3">
           {isAdmin && (
             <button
@@ -260,7 +203,7 @@ export default function PPCommissions({
                 setSelectedStaffForAdmin(null);
                 setViewMode("ADMIN_VIEW");
               }}
-              className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer shrink-0"
+              className="p-2 bg-surface-slate-100 hover:bg-surface-slate-200 text-ink-slate-700 rounded-xl transition cursor-pointer shrink-0"
               title="Back to Admin Overview"
             >
               <ArrowLeft size={18} />
@@ -268,29 +211,30 @@ export default function PPCommissions({
           )}
 
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-purple-600">Passport Commissions</p>
-            <h2 className="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 mt-0.5">
-              <span>💼</span> {activeStaff === "ALL" ? "All Staff Passports (সকল স্টাফ)" : `${activeStaff}'s Passports`}
+            <p className="text-xs print:text-[10px] font-black uppercase tracking-widest text-ink-purple-700">Passport Commissions</p>
+            <h2 className="text-lg sm:text-xl font-black text-ink-slate-800 flex items-center gap-2 mt-0.5">
+              <span>💼</span> {activeStaff === "ALL" ? "All Staff Passports (সকল স্টাফ)" : `${activeStaffName}'s Passports`}
             </h2>
+            <p className="mt-1 text-xs text-ink-slate-600">{selectedCountry}</p>
           </div>
         </div>
 
         {/* 🚀 স্টাফ সিলেক্টর ড্রপডাউন (ডিফল্ট: All Staffs) */}
         {isAdmin && (
           <div className="flex items-center gap-2">
-            <User size={16} className="text-slate-400 shrink-0 hidden sm:inline" />
+            <User size={16} className="text-ink-slate-600 shrink-0 hidden sm:inline" />
             <select
               value={activeStaff}
               onChange={(e) => {
                 setActiveStaff(e.target.value);
                 setSelectedStaffForAdmin(e.target.value === "ALL" ? null : e.target.value);
               }}
-              className="w-full sm:w-64 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-800 outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer shadow-xs"
+              className="w-full sm:w-64 px-3.5 py-2.5 bg-surface-slate-50 border border-line-slate-200 rounded-xl text-xs font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer shadow-xs"
             >
               <option value="ALL">👥 সকল স্টাফ (All Staffs)</option>
               {staffSummary.map((s, i) => (
-                <option key={i} value={s.name}>
-                  👤 {s.name} (Due: {s.advances || 0} ৳)
+                <option key={s.id} value={s.id}>
+                  👤 {s.name} (ID: {s.id}) (Due: {s.advances || 0} ৳)
                 </option>
               ))}
             </select>
@@ -298,25 +242,31 @@ export default function PPCommissions({
         )}
       </div>
 
+      {!loading && !loadError && reviewCount > 0 && (
+        <div role="status" className="rounded-xl border border-line-amber-200 bg-surface-amber-50 p-4 text-sm text-ink-amber-800">
+          {reviewCount}টি কমিশনের স্টাফ পরিচয় পর্যালোচনা প্রয়োজন। এগুলো All Staff তালিকায় রাখা হয়েছে; কোনো নির্দিষ্ট স্টাফের হিসাবে অনুমান করে যোগ করা হয়নি।
+        </div>
+      )}
+
       {/* 🔍 Search & Filters Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+      <div className="bg-surface-white p-4 rounded-2xl border border-line-slate-200 shadow-xs flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-slate-600" size={16} />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="পাসপোর্ট নং, প্রার্থী বা স্টাফের নাম..."
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full pl-10 pr-4 py-2.5 bg-surface-slate-50 border border-line-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-purple-500"
           />
         </div>
 
         <div className="flex gap-2 items-center flex-wrap">
-          <div className="flex bg-slate-100 p-1 rounded-xl">
+          <div className="flex bg-surface-slate-100 p-1 rounded-xl">
             <button
               onClick={() => setFilterType("UNPAID")}
               className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${
-                filterType === "UNPAID" ? "bg-white text-purple-700 shadow-xs" : "text-slate-500"
+                filterType === "UNPAID" ? "bg-surface-white text-ink-purple-700 shadow-xs" : "text-ink-slate-500"
               }`}
             >
               বকেয়া কমিশন ({commissions.filter((c) => !c.is_paid_to_staff).length})
@@ -324,7 +274,7 @@ export default function PPCommissions({
             <button
               onClick={() => setFilterType("PAID")}
               className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${
-                filterType === "PAID" ? "bg-white text-emerald-600 shadow-xs" : "text-slate-500"
+                filterType === "PAID" ? "bg-surface-white text-ink-emerald-600 shadow-xs" : "text-ink-slate-500"
               }`}
             >
               পেইড ({commissions.filter((c) => c.is_paid_to_staff).length})
@@ -332,7 +282,7 @@ export default function PPCommissions({
             <button
               onClick={() => setFilterType("ALL")}
               className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${
-                filterType === "ALL" ? "bg-white text-slate-800 shadow-xs" : "text-slate-500"
+                filterType === "ALL" ? "bg-surface-white text-ink-slate-800 shadow-xs" : "text-ink-slate-500"
               }`}
             >
               সকল ({commissions.length})
@@ -341,7 +291,7 @@ export default function PPCommissions({
 
           <button
             onClick={fetchStaffCommissions}
-            className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+            className="p-2 bg-surface-slate-100 hover:bg-surface-slate-200 text-ink-slate-700 rounded-xl transition cursor-pointer"
             title="Refresh"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
@@ -353,14 +303,14 @@ export default function PPCommissions({
       {selectedIds.length > 0 && (
         <div className="sticky top-20 z-20 bg-slate-900 text-white p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row justify-between items-center gap-3 border border-slate-800 animate-in slide-in-from-top-2">
           <div className="flex items-center gap-3 text-center sm:text-left">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-ink-emerald-400 flex items-center justify-center font-black">
               {selectedIds.length}
             </div>
             <div>
               <p className="text-xs font-bold text-slate-300">
                 সিলেক্ট করা পাসপোর্ট: <span className="text-white font-black">{selectedIds.length} টি</span>
               </p>
-              <p className="text-sm sm:text-base font-black text-emerald-400">
+              <p className="text-sm sm:text-base font-black text-ink-emerald-400">
                 মোট প্রদেয়: {selectedTotalAmount.toLocaleString()} ৳
               </p>
             </div>
@@ -376,8 +326,8 @@ export default function PPCommissions({
 
             <button
               onClick={handleMarkAsPaid}
-              disabled={isProcessingPay}
-              className="flex-1 sm:flex-none px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
+              disabled={Boolean(workspace?.readOnly)||!countryAllowsNewPayout||loading||Boolean(loadError)||isProcessingPay||Boolean(payout.pending)}
+              className="flex-1 sm:flex-none px-6 py-2.5 bg-action-emerald-600 hover:bg-action-emerald-500 text-white rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
             >
               {isProcessingPay ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               পেইড করুন & WA পাঠান ({selectedTotalAmount.toLocaleString()} ৳)
@@ -387,31 +337,33 @@ export default function PPCommissions({
       )}
 
       {/* 📋 পাসপোর্ট টেবিল */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-surface-white rounded-2xl border border-line-slate-200 shadow-xs overflow-hidden">
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-2 text-purple-600">
+          <div className="py-20 flex flex-col items-center justify-center gap-2 text-ink-purple-700">
             <Loader2 className="animate-spin" size={32} />
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">পাসপোর্ট ডাটা লোড হচ্ছে...</span>
+            <span className="text-xs font-bold text-ink-slate-600 uppercase tracking-wider">পাসপোর্ট ডাটা লোড হচ্ছে...</span>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="p-8 text-center text-ink-red-700"><p>{loadError}</p><button onClick={() => void fetchStaffCommissions()} className="mt-3 rounded-lg border px-4 py-2 font-bold">Retry</button></div>
         ) : filteredCommissions.length === 0 ? (
-          <div className="py-20 text-center text-slate-400 text-xs font-bold uppercase tracking-widest p-6">
+          <div className="py-20 text-center text-ink-slate-600 text-xs font-bold uppercase tracking-widest p-6">
             কোনো পাসপোর্ট কমিশন রেকর্ড পাওয়া যায়নি।
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs whitespace-nowrap border-collapse">
-              <thead className="bg-slate-50 text-slate-500 font-black text-[10px] uppercase tracking-wider border-b border-slate-200">
+              <thead className="bg-surface-slate-50 text-ink-slate-500 font-black text-xs print:text-[10px] uppercase tracking-wider border-b border-line-slate-200">
                 <tr>
                   <th className="px-4 py-3.5 text-center w-12">
                     <button
                       onClick={toggleSelectAll}
-                      className="p-1 rounded hover:bg-slate-200 transition cursor-pointer"
+                      className="p-1 rounded hover:bg-surface-slate-200 transition cursor-pointer"
                       title="Select All Unpaid"
                     >
                       {selectedIds.length === unpaidItemsCount && unpaidItemsCount > 0 ? (
-                        <CheckSquare size={16} className="text-purple-600" />
+                        <CheckSquare size={16} className="text-ink-purple-700" />
                       ) : (
-                        <Square size={16} className="text-slate-400" />
+                        <Square size={16} className="text-ink-slate-600" />
                       )}
                     </button>
                   </th>
@@ -425,7 +377,7 @@ export default function PPCommissions({
                   <th className="px-4 py-3.5 text-center">পেমেন্ট অবস্থা</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-semibold">
+              <tbody className="divide-y divide-line-slate-100 font-semibold">
                 {filteredCommissions.map((item) => {
                   const isSelected = selectedIds.includes(item.id);
                   const isPaid = item.is_paid_to_staff;
@@ -438,10 +390,10 @@ export default function PPCommissions({
                       onClick={() => !isPaid && toggleSelect(item.id)}
                       className={`transition-colors cursor-pointer ${
                         isSelected
-                          ? "bg-purple-50/70"
+                          ? "bg-surface-purple-50/70"
                           : isPaid
-                          ? "bg-emerald-50/20 text-slate-500"
-                          : "hover:bg-slate-50/80"
+                          ? "bg-surface-emerald-50/20 text-ink-slate-500"
+                          : "hover:bg-surface-slate-50/80"
                       }`}
                     >
                       <td className="px-4 py-3 text-center">
@@ -449,45 +401,46 @@ export default function PPCommissions({
                           type="checkbox"
                           checked={isSelected}
                           disabled={isPaid}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleSelect(item.id)}
-                          className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer disabled:opacity-30"
+                          className="w-4 h-4 rounded text-ink-purple-600 focus:ring-purple-500 cursor-pointer disabled:opacity-30"
                         />
                       </td>
 
                       <td className="px-4 py-3">
-                        <p className="font-black text-slate-900 uppercase text-xs">
+                        <p className="font-black text-ink-slate-900 uppercase text-xs">
                           {item.passport_list?.name || "N/A"}
                         </p>
                       </td>
 
-                      <td className="px-4 py-3 font-mono font-bold text-blue-700">
+                      <td className="px-4 py-3 font-mono font-bold text-ink-blue-700">
                         🛂 {item.passport_list?.passport_no || "N/A"}
                       </td>
 
                       {/* 👤 স্টাফের নাম */}
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1 text-slate-800 font-bold bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
-                          <User size={12} className="text-purple-600" />
+                        <span className="inline-flex items-center gap-1 text-ink-slate-800 font-bold bg-surface-slate-100 px-2.5 py-1 rounded-lg border border-line-slate-200">
+                          <User size={12} className="text-ink-purple-700" />
                           {staffName}
                         </span>
                       </td>
 
                       <td className="px-4 py-3">
-                        <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] uppercase font-bold">
+                        <span className="bg-surface-slate-100 text-ink-slate-700 px-2 py-0.5 rounded text-xs print:text-[10px] uppercase font-bold">
                           {item.passport_list?.category || "N/A"}
                         </span>
                       </td>
 
-                      <td className="px-4 py-3 text-right font-black text-sm text-slate-900 font-mono">
+                      <td className="px-4 py-3 text-right font-black text-sm text-ink-slate-900 font-mono">
                         {Number(item.amount || 0).toLocaleString()} ৳
                       </td>
 
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                          className={`px-2 py-0.5 rounded text-xs print:text-[9px] font-black uppercase tracking-wider ${
                             isUnlocked
-                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                              : "bg-amber-100 text-amber-800 border border-amber-200"
+                              ? "bg-surface-emerald-100 text-ink-emerald-800 border border-line-emerald-300"
+                              : "bg-surface-amber-100 text-ink-amber-800 border border-line-amber-200"
                           }`}
                         >
                           {item.status || "LOCKED"}
@@ -496,11 +449,11 @@ export default function PPCommissions({
 
                       <td className="px-4 py-3 text-center">
                         {isPaid ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full border border-emerald-300">
+                          <span className="inline-flex items-center gap-1 text-xs print:text-[10px] font-black text-ink-emerald-700 bg-surface-emerald-100 px-2.5 py-1 rounded-full border border-line-emerald-300">
                             <CheckCircle2 size={12} /> PAID
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
+                          <span className="inline-flex items-center gap-1 text-xs print:text-[10px] font-black text-ink-rose-600 bg-surface-rose-50 px-2.5 py-1 rounded-full border border-line-rose-200">
                             <AlertCircle size={12} /> UNPAID
                           </span>
                         )}

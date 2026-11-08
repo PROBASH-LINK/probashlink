@@ -1,48 +1,74 @@
 @import "tailwindcss";
+@import "../styles/theme-palette.css";
+@import "../../public/project-lettercase.css";
 
 :root {
+  /* Match the existing Mahmuda workspace, including its font fallback order. */
+  --font-mahmuda-bangla: "Hind Siliguri", "Hind Siliguri Fallback";
+  --font-mahmuda-latin: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback";
+  --font-mahmuda-numeric: "Outfit", "Outfit Fallback";
+  --font-project-sans: var(--font-mahmuda-bangla, "Hind Siliguri"), var(--font-mahmuda-latin, "Plus Jakarta Sans"), sans-serif;
+  --font-project-numeric: var(--font-mahmuda-numeric, "Outfit"), var(--font-project-sans);
+  --font-geist-sans: var(--font-project-sans);
+  --font-geist-mono: var(--font-project-numeric);
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f172a;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --background: #0d1521;
+  --foreground: #edf3fb;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-project-sans);
+  --font-mono: var(--font-project-numeric);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-project-sans);
+  line-height: 1.6;
 }
+
+/* Technical code keeps fixed-width characters; UI identifiers use Outfit. */
+:where(code, kbd, pre, samp) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Map UI otherwise keeps Leaflet's bundled Arial family. */
+body .leaflet-container { font-family: var(--font-project-sans); }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* === Global Hover Effects === */
 @layer base {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  input::placeholder, textarea::placeholder {
+    color: currentColor;
+    opacity: 0.7;
+  }
+
+  :where(input, textarea, select):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
   /* সব লিংক এবং বাটনে ডিফল্ট ট্রানজিশন এবং কার্সর পয়েন্টার */
   a, button {
     @apply transition-all duration-300 ease-in-out cursor-pointer;
   }
 
-  /* মাউস কার্সর নিয়ে গেলে (Hover) একটু স্বচ্ছ হবে এবং শ্যাডো আসবে না (সিম্পল ইফেক্ট) */
-  a:hover, button:hover {
-    @apply opacity-75;
-  }
-
   /* বাটনের জন্য বিশেষ হোভার ইফেক্ট (একটু উপরে উঠবে) */
   button:hover {
-    @apply -translate-y-0.5 shadow-lg opacity-90;
+    @apply -translate-y-0.5 shadow-lg;
   }
 
   /* ক্লিক করার সময় (Active) একটু ছোট হবে - রিয়েলিস্টিক ফিল পাওয়ার জন্য */
@@ -50,6 +76,38 @@ body {
     @apply scale-95 transform;
   }
 }
+
+/* Keep controls readable and prevent automatic input zoom on small touch screens. */
+@media screen and (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea, select {
+    font-size: max(1rem, 1em);
+  }
+}
+
+.auth-panel {
+  color: var(--foreground);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.auth-panel label { color: var(--ink-slate-700); font-weight: 600; }
+.auth-panel input {
+  min-width: 0;
+  min-height: 48px;
+  background: var(--surface-white);
+  color: var(--foreground);
+  caret-color: var(--foreground);
+  border-color: var(--ink-slate-400);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.auth-panel input::placeholder { color: var(--ink-slate-500); opacity: 1; }
+.auth-panel input:autofill {
+  -webkit-text-fill-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--surface-white) inset;
+}
+.auth-panel img { max-width: 100%; height: auto; }
+
 /* Custom Instant Marquee Animation for Notice Board */
 @keyframes marquee-scroll {
   0% { transform: translateX(0); } /* শুরুতেই টেক্সট স্ক্রিনে থাকবে */
@@ -80,3 +138,24 @@ body {
 .preserve-3d { transform-style: preserve-3d; }
 .rotate-y-180 { transform: rotateY(180deg); }
 .backface-hidden { backface-visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee { animation: none; white-space: normal; padding-right: 0; }
+}
+
+/* Native controls and portal-based notifications inherit the page theme. */
+@layer base {
+  select option { background: var(--surface-white); color: var(--foreground); }
+  input, textarea, select { caret-color: currentColor; }
+}
+:root[data-theme="dark"] :is(.swal2-popup, [data-sonner-toast]) {
+  background: var(--surface-white); color: var(--foreground); border-color: var(--line-slate-200);
+}
+:root[data-theme="dark"] :is(.swal2-title, .swal2-html-container) { color: var(--foreground); }
+.site-theme-control { position: fixed; bottom: 16px; left: 16px; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line-slate-200); background: var(--surface-white); color: var(--foreground); box-shadow: 0 3px 12px #0001; font-size: 14px; }
+.site-theme-control select { max-width: 94px; color: inherit; background: transparent; min-height: 28px; }
+.auth-panel img { background: #fff; border-radius: 8px; }
+@media print {
+  :root[data-theme] { --background: #fff; --foreground: #0f172a; color-scheme: light; }
+  .site-theme-control { display: none; }
+}

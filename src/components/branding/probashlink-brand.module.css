@@ -1,0 +1,11 @@
+.asset {
+ display:block;
+ width:152px;
+ height:auto;
+ max-width:100%;
+ flex:none;
+ object-fit:contain;
+}
+.asset[data-compact=true] {width:132px}
+.asset[data-mode=mark] {width:32px}
+.asset[data-mode=mark][data-compact=true] {width:28px}

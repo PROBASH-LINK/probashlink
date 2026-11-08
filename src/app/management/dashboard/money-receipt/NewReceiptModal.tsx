@@ -1,24 +1,37 @@
 "use client";
+import {uploadLegacyDocument} from '@/lib/documents/legacy-client';
+import {derivePassportBalance} from '@/lib/finance/passport-balance';
+import { sendOfficialNotification } from "@/lib/operations/notification-client";
 
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
-import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react"; 
+import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react";
 
 const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 
+import {companies,hasCompanyFinance} from '@/lib/companies/catalog';
+import type {OperationsAdapter} from '@/lib/companies/srp-operations';
+import {useWorkspaceCompany} from '@/components/companies/CompanyRuntime';
+const companyFeeReview = (name:string)=>`${name}-এর এই receipt-এ শুধু Visa Payment নেওয়া যাবে। Medical Fee, Takamol Fee এবং Tasheer, Police Clearance & BMET Fee-এর আলাদা হিসাবের জন্য HR/Admin-এর পর্যালোচনা প্রয়োজন। এগুলো ভিসার balance-এ যোগ করবেন না। Standalone Paid Services-এর হিসাব আলাদা।`;
 interface NewReceiptModalProps {
+    workspace?:OperationsAdapter;
     onClose: () => void;
     onSuccess: () => void;
     passports: any[];
     isLedgerClosed: boolean;
-    selectedCountry: string; 
+    selectedCountry: string;
 }
 
-export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed, selectedCountry }: NewReceiptModalProps) {
-    const todayDate = new Date().toISOString().split('T')[0];
-    
-    const [clientSearchTerm, setClientSearchTerm] = useState(""); 
+export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed, selectedCountry,workspace }: NewReceiptModalProps) {
+    const company=useWorkspaceCompany();
+    const isolatedVisaReceipt=Boolean(workspace)&&(hasCompanyFinance(company)||company==='thawabet');
+    const feeReview=companyFeeReview(companies[company].name);
+    const submissionBusy=useRef(false);
+    const searchSequence=useRef(0);
+    const todayDate = workspace?new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'}):new Date().toISOString().split('T')[0];
+
+    const [clientSearchTerm, setClientSearchTerm] = useState("");
     const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
     const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
@@ -26,22 +39,23 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
-    const [formData, setFormData] = useState({ 
-        date: todayDate, 
-        paymentMethod: "Cash", 
-        paymentPurpose: "Visa Payment", 
-        grossAmount: "", 
+    const [formData, setFormData] = useState({
+        date: todayDate,
+        paymentMethod: "Cash",
+        paymentPurpose: "Visa Payment",
+        grossAmount: "",
         chargeAmount: "",
         transactionId: "",
-        note: "" 
+        note: ""
     });
 
-    const basePrice = selectedPassportInfo ? parseFloat(selectedPassportInfo.amount || "0") : 0;
-    const totalPaid = selectedPassportInfo ? parseFloat(selectedPassportInfo.paid || "0") : 0;
-    const finalDue = Math.max(0, basePrice - totalPaid);
+    const balance = derivePassportBalance(selectedPassportInfo ?? {});
+    const basePrice = balance.amount;
+    const totalPaid = balance.paid;
+    const finalDue = balance.receivable;
     const currentNetAmount = (parseFloat(formData.grossAmount || "0") - parseFloat(formData.chargeAmount || "0"));
 
-    const isEligibleForPaymentPurpose = basePrice > 431500;
+    const isEligibleForPaymentPurpose = basePrice !== null && basePrice > 431500;
 
     useEffect(() => {
         if (!selectedPassportInfo || formData.paymentPurpose === "Visa Payment") {
@@ -50,13 +64,13 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         }
 
         let autoAmount = "";
-        
+
         if (formData.paymentPurpose === "Medical Fee") {
             autoAmount = selectedPassportInfo.is_medical_done ? "10000" : "20000";
         } else if (formData.paymentPurpose === "Takamol Fee") {
-            autoAmount = selectedPassportInfo.is_takamol_done ? "13000" : "20000"; 
+            autoAmount = selectedPassportInfo.is_takamol_done ? "13000" : "20000";
         } else if (formData.paymentPurpose === "Tasheer, Police Clearance & BMET Fee") {
-            autoAmount = selectedPassportInfo.is_other_done ? "8500" : "10000"; 
+            autoAmount = selectedPassportInfo.is_other_done ? "8500" : "10000";
         }
 
         const warningNote = "Non-Refundable: Once processed, this fee cannot be refunded under any circumstances.";
@@ -67,12 +81,13 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
     const isAmountLocked = formData.paymentPurpose !== "Visa Payment";
 
     const handleClientSearch = (e: any) => {
-        const term = e.target.value.toLowerCase(); 
-        setClientSearchTerm(e.target.value); 
+        const term = e.target.value.toLowerCase();
+        setClientSearchTerm(e.target.value);
         setShowDropdown(true);
-        
-        const filtered = passports.filter(p => 
-            (p.name && p.name.toLowerCase().includes(term)) || 
+
+        if(workspace){const sequence=++searchSequence.current;workspace.read('passport-search',undefined,e.target.value).then(v=>{if(searchSequence.current===sequence)setFilteredPassports(v.rows);}).catch(()=>{if(searchSequence.current===sequence)setFilteredPassports([]);});return;}
+        const filtered = passports.filter(p =>
+            (p.name && p.name.toLowerCase().includes(term)) ||
             (p.passport_no && p.passport_no.toLowerCase().includes(term)) ||
             (p.unique_id && String(p.unique_id).toLowerCase().includes(term)) ||
             (p.staff && p.staff.toLowerCase().includes(term))
@@ -100,50 +115,48 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
     const handleSubmit = async (e: any) => {
         e.preventDefault();
         if (!selectedPassportInfo) return;
-    
+        if (!balance.valid || finalDue === null) return alert('প্যাকেজ মূল্য ও জমার তথ্য যাচাই করা যায়নি। তথ্য ঠিক না হওয়া পর্যন্ত নতুন রসিদের আবেদন করা যাবে না।');
+        if (isolatedVisaReceipt && formData.paymentPurpose !== 'Visa Payment') return alert(feeReview);
+
         if(formData.date === todayDate && isLedgerClosed) {
             alert("Today's ledger is closed! You cannot process new receipts until the Admin rejects the closure.");
             return;
         }
-    
+
         const grossAmount = parseFloat(formData.grossAmount) || 0;
         const chargeAmount = parseFloat(formData.chargeAmount) || 0;
         const netAmount = grossAmount - chargeAmount;
-    
+
         if (netAmount <= 0) return alert("Net amount must be greater than 0.");
 
         if (netAmount > finalDue) {
-            alert(`SECURITY ALERT 🛑\nThe candidate's current due is ${finalDue.toLocaleString()} ৳. You cannot receive more than this amount!`);
+            alert(`SECURITY ALERT 🛑\nThe candidate's current due is ${finalDue?.toLocaleString() ?? '—'} ৳. You cannot receive more than this amount!`);
             return;
         }
-    
-        if (formData.paymentMethod !== "Cash" && formData.transactionId) {
+
+        if (!workspace && formData.paymentMethod !== "Cash" && formData.transactionId) {
             const { data: existingTrx } = await supabase.from('money_receipts').select('voucher_no').eq('transaction_id', formData.transactionId.trim()).maybeSingle();
             if (existingTrx) return alert(`Warning! This Transaction ID was already used in Voucher: ${existingTrx.voucher_no}.`);
         } else if (formData.paymentMethod !== "Cash" && !formData.transactionId) {
             return alert("Transaction ID or Slip Number is required for Bank/Online payments.");
         }
 
+        if(submissionBusy.current)return;submissionBusy.current=true;
         setLoading(true);
-    
         try {
+            if(workspace){const attachment=receiptFile&&formData.paymentMethod!=='Cash'?await workspace.upload(receiptFile,'receipt',selectedPassportInfo.id):null;
+              await workspace.save('receipt-create',{id:selectedPassportInfo.id,date:formData.date,method:formData.paymentMethod,purpose:formData.paymentPurpose,gross:grossAmount,charge:chargeAmount,transaction:formData.transactionId.trim(),note:formData.note,attachment});
+              alert('Receipt saved as Pending for Admin approval.');onSuccess();onClose();return;}
+
             let uploadedUrl = null;
             if (receiptFile && formData.paymentMethod !== "Cash") {
-                const fileExt = receiptFile.name.split('.').pop();
-                const fileName = `mr_slip_${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
-
-                const { error: uploadError } = await supabase.storage
-                    .from('receipts') 
-                    .upload(fileName, receiptFile);
-
-                if (uploadError) throw new Error("Payment Slip Upload Failed!");
-
-                const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
-                uploadedUrl = publicUrlData.publicUrl;
+                uploadedUrl = await uploadLegacyDocument(receiptFile, {
+                    bucket: 'receipts', recordType: 'passport', recordId: selectedPassportInfo.id, purpose: 'receipt'
+                });
             }
 
             const voucherNo = await generateVoucherNo();
-        
+
             // 🚀 শুধুমাত্র Pending স্ট্যাটাসে ডাটাবেজে সেভ হচ্ছে (পাসপোর্ট আপডেট হবে না)
             const { error: rError } = await supabase.from('money_receipts').insert([{
                 voucher_no: voucherNo,
@@ -152,33 +165,27 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                 passport_name: selectedPassportInfo.name,
                 passport_no: selectedPassportInfo.passport_no,
                 method: formData.paymentMethod,
-                purpose: formData.paymentPurpose, 
+                purpose: formData.paymentPurpose,
                 gross_amount: grossAmount,
                 charge_amount: chargeAmount,
-                amount: netAmount, 
+                amount: netAmount,
                 transaction_id: formData.transactionId.trim(),
                 note: formData.note,
-                attachment_url: uploadedUrl, 
+                attachment_url: uploadedUrl,
                 country: selectedCountry,
                 status: 'Pending' // 🚀 নতুন কলাম
             }]);
-        
+
             if (rError) throw rError;
-            
+
             await logActivity('ADD', 'Money Receipt', `Created Pending Receipt ${voucherNo} for ${selectedPassportInfo.name}. Waiting for Admin Approval.`);
-            
+
             // 🚀 Admin WhatsApp Message Logic
             try {
-                // এডমিনের নাম্বার দিন (উদাঃ 8801XXXXXXXXX)
-                const adminPhone = "8801XXXXXXXXX"; 
                 const messageBody = `🔔 *New Payment Alert*\n\nAccount Manager created a new Money Receipt which is pending your approval.\n\n👤 Candidate: ${selectedPassportInfo.name} (PP: ${selectedPassportInfo.passport_no})\n🧾 Voucher: ${voucherNo}\n💵 Net Amount: ${netAmount.toLocaleString()} ৳\n📍 Country: ${selectedCountry}\n\n✅ Please verify and APPROVE from the dashboard.`;
 
-                await fetch('/api/send-whatsapp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone: adminPhone, message: messageBody })
-                });
-            } catch (error) { console.error("Admin WhatsApp notification error:", error); }
+                await sendOfficialNotification({message:messageBody, eventKey:`receipt-pending:${voucherNo}`}, 'report');
+            } catch (error) { console.error("Admin WhatsApp notification error:", error); alert("Receipt saved; WhatsApp notification could not be queued."); }
 
             alert("Payment recorded successfully! It is now Pending for Admin Approval.");
             onSuccess();
@@ -186,14 +193,14 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         } catch (err: any) {
             alert(err.message);
         } finally {
-            setLoading(false);
+            submissionBusy.current=false;setLoading(false);
         }
     };
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm overflow-y-auto print:hidden">
-            <div className="bg-white w-full max-w-5xl rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row my-auto animate-in zoom-in duration-200">
-                
+            <div className="bg-surface-white w-full max-w-5xl rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row my-auto animate-in zoom-in duration-200">
+
                 {/* ================= LEFT SIDE: Form & Entry ================= */}
                 <div className="w-full md:w-[60%] flex flex-col max-h-[85vh] overflow-y-auto">
                     <div className={`${PRIMARY_COLOR_CLASS} p-6 text-white flex justify-between items-center sticky top-0 z-10`}>
@@ -203,19 +210,19 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
                     <form onSubmit={handleSubmit} className="p-6 space-y-5">
                         <div className="relative">
-                            <label className="text-xs font-black text-slate-400 uppercase mb-2 block flex justify-between">
-                                Search Client (ID/Name/Passport/Staff) <span className="text-red-500">*</span>
+                            <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 block flex justify-between">
+                                Search Client (ID/Name/Passport/Staff) <span className="text-ink-red-700">*</span>
                             </label>
-                            <input type="text" value={clientSearchTerm} onChange={handleClientSearch} required placeholder="Type to search..." className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800 outline-none focus:ring-2 focus:ring-teal-500 placeholder:font-medium placeholder:text-slate-300" />
+                            <input type="text" value={clientSearchTerm} onChange={handleClientSearch} required placeholder="Type to search..." className="w-full bg-surface-slate-50 border border-line-slate-200 p-4 rounded-xl text-lg font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-teal-500 placeholder:font-medium placeholder:text-slate-300" />
                             {showDropdown && filteredPassports.length > 0 && (
-                                <div className="absolute w-full mt-1 bg-white border rounded-xl shadow-xl z-20 max-h-56 overflow-y-auto">
+                                <div className="absolute w-full mt-1 bg-surface-white border rounded-xl shadow-xl z-20 max-h-56 overflow-y-auto">
                                     {filteredPassports.map(p => (
-                                        <div key={p.id} onClick={() => selectPassport(p)} className="p-4 hover:bg-slate-50 cursor-pointer border-b last:border-0 relative">
-                                            {p.is_free_medical && <span className="absolute right-4 top-4 text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-black border border-green-200">🎁 FREE GAMCA</span>}
+                                        <div key={p.id} onClick={() => selectPassport(p)} className="p-4 hover:bg-surface-slate-50 cursor-pointer border-b last:border-0 relative">
+                                            {p.is_free_medical && <span className="absolute right-4 top-4 text-xs print:text-[9px] bg-surface-green-100 text-ink-green-700 px-2 py-0.5 rounded font-black border border-line-green-200">🎁 FREE GAMCA</span>}
                                             <p className="font-bold text-sm uppercase">{p.name}</p>
                                             <div className="flex justify-between items-end mt-1">
-                                                <p className="text-[11px] text-slate-500 font-mono">PP: {p.passport_no}</p>
-                                                {p.staff && <p className="text-[11px] font-bold text-blue-600 uppercase bg-blue-50 px-2 py-0.5 rounded mx-2">Staff: {p.staff}</p>}
+                                                <p className="text-xs print:text-[11px] text-ink-slate-500 font-mono">PP: {p.passport_no}</p>
+                                                {p.staff && <p className="text-xs print:text-[11px] font-bold text-ink-blue-700 uppercase bg-surface-blue-50 px-2 py-0.5 rounded mx-2">Staff: {p.staff}</p>}
                                             </div>
                                         </div>
                                     ))}
@@ -223,22 +230,24 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                             )}
                         </div>
 
-                        {selectedPassportInfo && isEligibleForPaymentPurpose && (
-                            <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 animate-in fade-in">
-                                <label className="text-xs font-black text-blue-600 uppercase mb-2 block flex justify-between">
-                                    Payment Purpose <span className="text-red-500">*</span>
+                        {selectedPassportInfo && (isEligibleForPaymentPurpose || isolatedVisaReceipt) && (
+                            <div className="bg-surface-blue-50/50 p-4 rounded-xl border border-line-blue-100 animate-in fade-in">
+                                <label className="text-xs font-black text-ink-blue-700 uppercase mb-2 block flex justify-between">
+                                    Payment Purpose <span className="text-ink-red-700">*</span>
                                 </label>
-                                <select value={formData.paymentPurpose} onChange={(e) => setFormData({...formData, paymentPurpose: e.target.value})} className="w-full bg-white border border-blue-200 p-3.5 rounded-xl text-sm font-black text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                                <select value={formData.paymentPurpose} onChange={(e) => setFormData({...formData, paymentPurpose: e.target.value})} className="w-full bg-surface-white border border-line-blue-200 p-3.5 rounded-xl text-sm font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                                     <option value="Visa Payment">Visa Payment</option>
-                                    <option value="Medical Fee">Medical Fee</option>
-                                    <option value="Takamol Fee">Takamol Fee</option>
-                                    <option value="Tasheer, Police Clearance & BMET Fee">Tasheer, Police Clearance & BMET Fee</option>
+                                    <option value="Medical Fee" disabled={isolatedVisaReceipt}>Medical Fee</option>
+                                    <option value="Takamol Fee" disabled={isolatedVisaReceipt}>Takamol Fee</option>
+                                    <option value="Tasheer, Police Clearance & BMET Fee" disabled={isolatedVisaReceipt}>Tasheer, Police Clearance & BMET Fee</option>
                                 </select>
 
+                                {isolatedVisaReceipt && <p className="mt-3 text-xs text-ink-blue-700 leading-relaxed" role="note">{feeReview}</p>}
+
                                 {formData.paymentPurpose !== "Visa Payment" && (
-                                    <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl flex gap-2 items-start">
-                                        <AlertCircle className="text-red-600 shrink-0 mt-0.5" size={14}/>
-                                        <p className="text-[10px] font-black text-red-600 leading-relaxed uppercase">
+                                    <div className="mt-3 p-3 bg-surface-red-50 border border-line-red-200 rounded-xl flex gap-2 items-start">
+                                        <AlertCircle className="text-ink-red-700 shrink-0 mt-0.5" size={14}/>
+                                        <p className="text-xs print:text-[10px] font-black text-ink-red-700 leading-relaxed uppercase">
                                             Non-Refundable: Once processed, this fee cannot be refunded under any circumstances.
                                         </p>
                                     </div>
@@ -248,12 +257,12 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                 <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Date <span className="text-red-500">*</span></label>
-                                 <input type="date" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
+                                 <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 block">Date <span className="text-ink-red-700">*</span></label>
+                                 <input type="date" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} className="w-full bg-surface-slate-50 border border-line-slate-200 p-4 rounded-xl text-lg font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
                             </div>
                             <div>
-                                <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Method <span className="text-red-500">*</span></label>
-                                <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-lg font-black text-slate-800 outline-none focus:ring-2 focus:ring-teal-500">
+                                <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 block">Method <span className="text-ink-red-700">*</span></label>
+                                <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-surface-slate-50 border border-line-slate-200 p-4 rounded-xl text-lg font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-teal-500">
                                     <option>Cash</option>
                                     <option>Dutch Bangla Bank</option>
                                     <option>Islami Bank</option>
@@ -267,66 +276,67 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                         {formData.paymentMethod !== "Cash" && (
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-black text-slate-400 uppercase mb-2 flex items-center gap-1">Transaction ID / Slip No <span className="text-red-500">*</span></label>
-                                    <input type="text" required placeholder="e.g. TXN987654321" value={formData.transactionId} onChange={(e) => setFormData({...formData, transactionId: e.target.value})} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
+                                    <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 flex items-center gap-1">Transaction ID / Slip No <span className="text-ink-red-700">*</span></label>
+                                    <input type="text" required placeholder="e.g. TXN987654321" value={formData.transactionId} onChange={(e) => setFormData({...formData, transactionId: e.target.value})} className="w-full bg-surface-slate-50 border border-line-slate-200 p-3 rounded-xl text-sm font-bold text-ink-slate-800 outline-none focus:ring-2 focus:ring-teal-500" />
                                 </div>
-                                
-                                <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100">
-                                    <label className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-2 flex items-center gap-1">
+
+                                <div className="bg-surface-blue-50/50 p-4 rounded-xl border border-line-blue-100">
+                                    <label className="text-xs print:text-[10px] font-black text-ink-blue-700 uppercase tracking-widest mb-2 flex items-center gap-1">
                                         <Paperclip size={12}/> Upload Payment Slip / Screenshot
                                     </label>
-                                    <label className={`w-full flex items-center justify-center gap-2 border-2 border-dashed ${receiptFile ? 'border-blue-400 bg-white' : 'border-blue-200 hover:bg-white'} p-4 rounded-xl cursor-pointer transition-all`}>
-                                        <span className="text-xs font-bold text-blue-700">{receiptFile ? receiptFile.name : "Tap to select an image..."}</span>
-                                        <input type="file" accept="image/*" onChange={(e) => setReceiptFile(e.target.files?.[0] || null)} className="hidden" />
+                                    <label className={`w-full flex items-center justify-center gap-2 border-2 border-dashed ${receiptFile ? 'border-blue-400 bg-surface-white' : 'border-line-blue-200 hover:bg-surface-white'} p-4 rounded-xl cursor-pointer transition-all`}>
+                                        <span className="text-xs font-bold text-ink-blue-700">{receiptFile ? receiptFile.name : workspace?"Select a PDF or image (up to 5 MB)":"Select PDF, JPG or PNG (up to 4 MB)"}</span>
+                                        <input type="file" accept={workspace?"application/pdf,image/jpeg,image/png,image/webp":"application/pdf,image/jpeg,image/png"} onChange={(e) => setReceiptFile(e.target.files?.[0] || null)} className="hidden" />
                                     </label>
                                 </div>
                             </div>
                         )}
 
-                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 relative">
+                        <div className="bg-surface-slate-50 p-4 rounded-xl border border-line-slate-200 space-y-3 relative">
                             <div className="grid grid-cols-2 gap-4 items-center">
-                                <label className="text-xs font-black text-slate-500 uppercase flex flex-col">
+                                <label className="text-xs font-black text-ink-slate-500 uppercase flex flex-col">
                                     Gross Amount
-                                    {isAmountLocked && <span className="text-[9px] text-teal-600 mt-0.5 flex items-center gap-1"><Lock size={10}/> Auto Calculated</span>}
+                                    {isAmountLocked && <span className="text-xs print:text-[9px] text-ink-teal-700 mt-0.5 flex items-center gap-1"><Lock size={10}/> Auto Calculated</span>}
                                 </label>
                                 <div>
-                                    <input 
-                                        type="number" required placeholder="0.00" 
+                                    <input
+                                        type="number" required placeholder="0.00"
                                         readOnly={isAmountLocked}
-                                        value={formData.grossAmount} 
-                                        onChange={(e) => setFormData({...formData, grossAmount: e.target.value})} 
-                                        className={`w-full border p-2 rounded-lg text-sm font-black text-slate-900 outline-none text-right transition-all ${isAmountLocked ? 'bg-slate-200 border-slate-300 cursor-not-allowed shadow-inner text-slate-500' : 'bg-white border-slate-300 focus:border-teal-500 text-teal-700'}`} 
+                                        value={formData.grossAmount}
+                                        onChange={(e) => setFormData({...formData, grossAmount: e.target.value})}
+                                        className={`w-full border p-2 rounded-lg text-sm font-black text-ink-slate-900 outline-none text-right transition-all ${isAmountLocked ? 'bg-surface-slate-200 border-line-slate-300 cursor-not-allowed shadow-inner text-ink-slate-500' : 'bg-surface-white border-line-slate-300 focus:border-teal-500 text-ink-teal-700'}`}
                                     />
-                                    {selectedPassportInfo && currentNetAmount > finalDue && (
-                                        <p className="text-[10px] text-red-500 font-bold mt-1 text-right">⚠️ Exceeds Due: {finalDue} ৳</p>
+                                    {selectedPassportInfo && finalDue !== null && currentNetAmount > finalDue && (
+                                        <p className="text-xs print:text-[10px] text-ink-red-700 font-bold mt-1 text-right">⚠️ Exceeds Due: {finalDue} ৳</p>
                                     )}
                                 </div>
                             </div>
-                            
+
                             <div className="grid grid-cols-2 gap-4 items-center">
-                                <label className="text-xs font-black text-slate-500 uppercase">Bank/Online Charge</label>
-                                <input type="number" placeholder="0.00" value={formData.chargeAmount} onChange={(e) => setFormData({...formData, chargeAmount: e.target.value})} className="w-full bg-white border border-slate-300 p-2 rounded-lg text-sm font-bold text-red-500 outline-none focus:border-teal-500 text-right" />
+                                <label className="text-xs font-black text-ink-slate-500 uppercase">Bank/Online Charge</label>
+                                <input type="number" placeholder="0.00" value={formData.chargeAmount} onChange={(e) => setFormData({...formData, chargeAmount: e.target.value})} className="w-full bg-surface-white border border-line-slate-300 p-2 rounded-lg text-sm font-bold text-ink-red-700 outline-none focus:border-teal-500 text-right" />
                             </div>
-                            
-                            <div className="grid grid-cols-2 gap-4 items-center pt-2 border-t border-slate-200">
-                                <label className="text-xs font-black text-teal-600 uppercase">Net Amount Received</label>
-                                <div className={`w-full border p-2 rounded-lg text-lg font-black text-right transition-colors ${currentNetAmount > finalDue ? 'bg-red-50 border-red-300 text-red-600' : 'bg-teal-50 border-teal-200 text-teal-700'}`}>
+
+                            <div className="grid grid-cols-2 gap-4 items-center pt-2 border-t border-line-slate-200">
+                                <label className="text-xs font-black text-ink-teal-700 uppercase">Net Amount Received</label>
+                                <div className={`w-full border p-2 rounded-lg text-lg font-black text-right transition-colors ${finalDue !== null && currentNetAmount > finalDue ? 'bg-surface-red-50 border-line-red-300 text-ink-red-600' : 'bg-surface-teal-50 border-line-teal-200 text-ink-teal-700'}`}>
                                     {currentNetAmount.toLocaleString()} ৳
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <label className="text-xs font-black text-slate-400 uppercase mb-2 block">Note / Remarks</label>
-                            <textarea 
-                                placeholder="Write a note..." 
-                                value={formData.note} 
-                                onChange={(e) => setFormData({...formData, note: e.target.value})} 
-                                className={`w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold h-16 outline-none focus:ring-2 focus:ring-teal-500 transition-colors ${formData.note.includes('Non-Refundable') ? 'text-red-600' : 'text-slate-700'}`} 
+                            <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 block">Note / Remarks</label>
+                            <textarea
+                                placeholder="Write a note..."
+                                value={formData.note}
+                                onChange={(e) => setFormData({...formData, note: e.target.value})}
+                                className={`w-full bg-surface-slate-50 border border-line-slate-200 p-3 rounded-xl text-sm font-bold h-16 outline-none focus:ring-2 focus:ring-teal-500 transition-colors ${formData.note.includes('Non-Refundable') ? 'text-ink-red-600' : 'text-ink-slate-700'}`}
                             />
                         </div>
-                        
-                        <button disabled={currentNetAmount > finalDue || loading} type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} disabled:bg-slate-400 text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2`}>
+
+                        {selectedPassportInfo && !balance.valid && <p role="alert" className="text-sm font-bold text-ink-red-700">প্যাকেজ মূল্য ও জমার তথ্য যাচাই প্রয়োজন। নতুন রসিদের আবেদন এখন বন্ধ।</p>}
+                        <button disabled={!selectedPassportInfo || !balance.valid || finalDue === null || currentNetAmount > finalDue || loading} type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} disabled:bg-slate-600 text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2`}>
                             {loading ? <Loader2 className="animate-spin" size={18}/> : <><ShieldCheck size={18}/> Request Admin Approval</>}
                         </button>
                     </form>
@@ -334,23 +344,23 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
                 {/* ================= RIGHT SIDE: Anti-Corruption Breakdown ================= */}
                 <div className="w-full md:w-[40%] bg-slate-900 p-6 md:p-8 flex flex-col relative overflow-hidden">
-                    <button onClick={onClose} className="hidden md:block absolute top-6 right-6 text-slate-400 hover:text-white transition-colors"><X size={24}/></button>
+                    <button onClick={onClose} className="hidden md:block absolute top-6 right-6 text-ink-slate-400 hover:text-white transition-colors"><X size={24}/></button>
                     <div className="absolute -top-20 -right-20 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
                     <div className="flex items-center gap-2 mb-4 mt-8 md:mt-0">
-                        <Calculator className="text-teal-400" size={24}/>
+                        <Calculator className="text-ink-teal-400" size={24}/>
                         <h2 className="text-lg font-black text-white tracking-wider">Calculation Details</h2>
                     </div>
 
                     {selectedPassportInfo ? (
                         <div className="flex-1 flex flex-col justify-center space-y-4">
-                            
+
                             {formData.paymentPurpose !== "Visa Payment" ? (
                                 <div className="bg-teal-900/40 border border-teal-500/30 rounded-2xl p-5 space-y-3 animate-in fade-in">
-                                    <p className="text-[10px] font-bold text-teal-400 uppercase tracking-widest border-b border-teal-500/30 pb-2">
+                                    <p className="text-xs print:text-[10px] font-bold text-ink-teal-400 uppercase tracking-widest border-b border-teal-500/30 pb-2">
                                         {formData.paymentPurpose} Logic
                                     </p>
-                                    
+
                                     {formData.paymentPurpose === "Medical Fee" && (
                                         <>
                                             <div className="flex justify-between text-xs font-bold text-slate-300">
@@ -360,9 +370,9 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                             <div className="flex justify-between text-xs font-bold text-slate-300">
                                                 <span>Registration Status</span>
                                                 {selectedPassportInfo.is_medical_done ? (
-                                                    <span className="text-teal-400 bg-teal-400/10 px-2 py-0.5 rounded">- 10,000 ৳ (Done)</span>
+                                                    <span className="text-ink-teal-400 bg-teal-400/10 px-2 py-0.5 rounded">- 10,000 ৳ (Done)</span>
                                                 ) : (
-                                                    <span className="text-slate-500">- 0 ৳ (Not Done)</span>
+                                                    <span className="text-ink-slate-500">- 0 ৳ (Not Done)</span>
                                                 )}
                                             </div>
                                         </>
@@ -377,9 +387,9 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                             <div className="flex justify-between text-xs font-bold text-slate-300">
                                                 <span>Registration Status</span>
                                                 {selectedPassportInfo.is_takamol_done ? (
-                                                    <span className="text-teal-400 bg-teal-400/10 px-2 py-0.5 rounded">- 7,000 ৳ (Done)</span>
+                                                    <span className="text-ink-teal-400 bg-teal-400/10 px-2 py-0.5 rounded">- 7,000 ৳ (Done)</span>
                                                 ) : (
-                                                    <span className="text-slate-500">- 0 ৳ (Not Done)</span>
+                                                    <span className="text-ink-slate-500">- 0 ৳ (Not Done)</span>
                                                 )}
                                             </div>
                                         </>
@@ -394,9 +404,9 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                             <div className="flex justify-between text-xs font-bold text-slate-300">
                                                 <span>Registration Status</span>
                                                 {selectedPassportInfo.is_other_done ? (
-                                                    <span className="text-teal-400 bg-teal-400/10 px-2 py-0.5 rounded">- 1,500 ৳ (Done)</span>
+                                                    <span className="text-ink-teal-400 bg-teal-400/10 px-2 py-0.5 rounded">- 1,500 ৳ (Done)</span>
                                                 ) : (
-                                                    <span className="text-slate-500">- 0 ৳ (Not Done)</span>
+                                                    <span className="text-ink-slate-500">- 0 ৳ (Not Done)</span>
                                                 )}
                                             </div>
                                         </>
@@ -409,35 +419,35 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                 </div>
                             ) : (
                                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 text-center">
-                                    <p className="text-xs font-bold text-slate-400">Visa Payment Mode Active</p>
-                                    <p className="text-[10px] text-slate-500 mt-1">Manual amount entry is enabled.</p>
+                                    <p className="text-xs font-bold text-ink-slate-400">Visa Payment Mode Active</p>
+                                    <p className="text-xs print:text-[10px] text-ink-slate-500 mt-1">Manual amount entry is enabled.</p>
                                 </div>
                             )}
 
                             <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 space-y-3 mt-4">
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-700 pb-2">Overall Passport Status</p>
+                                <p className="text-xs print:text-[10px] font-bold text-ink-slate-400 uppercase tracking-widest border-b border-slate-700 pb-2">Overall Passport Status</p>
                                 <div className="flex justify-between items-center text-slate-300 text-sm">
-                                    <span className="font-semibold text-slate-400">Locked Package Price</span>
-                                    <span className="font-black text-white">{basePrice.toLocaleString()} ৳</span>
+                                    <span className="font-semibold text-ink-slate-400">Locked Package Price</span>
+                                    <span className="font-black text-white">{basePrice?.toLocaleString() ?? '—'} ৳</span>
                                 </div>
-                                <div className="flex justify-between items-center text-xs font-bold text-teal-400 pt-1">
+                                <div className="flex justify-between items-center text-xs font-bold text-ink-teal-400 pt-1">
                                     <span className="flex items-center gap-1"><CheckCircle2 size={12}/> Already Paid</span>
-                                    <span>{totalPaid.toLocaleString()} ৳</span>
+                                    <span>{totalPaid?.toLocaleString() ?? '—'} ৳</span>
                                 </div>
                             </div>
 
                             <div className="bg-red-500/10 border border-red-500/20 p-5 rounded-2xl text-center mt-4">
-                                <p className="text-[10px] font-bold text-red-400/80 uppercase tracking-widest mb-1">Total Current Due</p>
-                                <h1 className="text-4xl font-black text-red-400 tracking-tighter">
-                                    {finalDue.toLocaleString()} <span className="text-xl font-medium">৳</span>
+                                <p className="text-xs print:text-[10px] font-bold text-ink-red-400/80 uppercase tracking-widest mb-1">Total Current Due</p>
+                                <h1 className="text-4xl font-black text-ink-red-400 tracking-tighter">
+                                    {finalDue?.toLocaleString() ?? '—'} <span className="text-xl font-medium">৳</span>
                                 </h1>
                             </div>
 
                         </div>
                     ) : (
                         <div className="flex-1 flex flex-col items-center justify-center text-center">
-                            <Search size={48} className="text-slate-700 mb-4 opacity-50"/>
-                            <p className="text-slate-400 font-bold text-sm">Select a candidate to load auto-calculation logic.</p>
+                            <Search size={48} className="text-ink-slate-700 mb-4 opacity-50"/>
+                            <p className="text-ink-slate-400 font-bold text-sm">Select a candidate to load auto-calculation logic.</p>
                         </div>
                     )}
                 </div>

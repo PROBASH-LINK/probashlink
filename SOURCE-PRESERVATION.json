@@ -1,0 +1,23 @@
+{
+  "productionBaseline": "dpl_4y3qrB3fudQAtmo2x7QB7XoVFB5w",
+  "missing": [],
+  "changed": [
+    "components/passports/FreshWorkflowWorkspace.tsx",
+    "components/passports/connected-workflow.module.css"
+  ],
+  "added": [
+    "lib/takamol/account-crypto.ts",
+    "lib/takamol/template-manifest.json",
+    "lib/takamol/lifecycle.ts",
+    "lib/takamol/fit-messages.ts",
+    "lib/takamol/delivery-store.ts",
+    "lib/takamol/template-plan.ts",
+    "lib/takamol/delivery.ts",
+    "components/passports/TakamolWorkflowRow.tsx",
+    "app/api/takamol/jobs/route.ts",
+    "app/api/takamol/jobs/[id]/route.ts",
+    "app/api/takamol/jobs/[id]/documents/route.ts",
+    "app/api/takamol/accounts/[id]/route.ts"
+  ],
+  "notPublished": true
+}

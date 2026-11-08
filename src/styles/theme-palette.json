@@ -1,0 +1,1506 @@
+{
+  "surface-white": [
+    "var(--color-white)",
+    "#172230"
+  ],
+  "surface-slate-50": [
+    "var(--color-slate-50)",
+    "#0d1521"
+  ],
+  "surface-slate-100": [
+    "var(--color-slate-100)",
+    "#172230"
+  ],
+  "surface-slate-200": [
+    "var(--color-slate-200)",
+    "#223246"
+  ],
+  "surface-slate-300": [
+    "var(--color-slate-300)",
+    "#34465e"
+  ],
+  "surface-gray-50": [
+    "var(--color-gray-50)",
+    "#0d1521"
+  ],
+  "surface-gray-100": [
+    "var(--color-gray-100)",
+    "#172230"
+  ],
+  "surface-gray-200": [
+    "var(--color-gray-200)",
+    "#223246"
+  ],
+  "surface-gray-300": [
+    "var(--color-gray-300)",
+    "#34465e"
+  ],
+  "surface-zinc-50": [
+    "var(--color-zinc-50)",
+    "#0d1521"
+  ],
+  "surface-zinc-100": [
+    "var(--color-zinc-100)",
+    "#172230"
+  ],
+  "surface-zinc-200": [
+    "var(--color-zinc-200)",
+    "#223246"
+  ],
+  "surface-zinc-300": [
+    "var(--color-zinc-300)",
+    "#34465e"
+  ],
+  "surface-neutral-50": [
+    "var(--color-neutral-50)",
+    "#0d1521"
+  ],
+  "surface-neutral-100": [
+    "var(--color-neutral-100)",
+    "#172230"
+  ],
+  "surface-neutral-200": [
+    "var(--color-neutral-200)",
+    "#223246"
+  ],
+  "surface-neutral-300": [
+    "var(--color-neutral-300)",
+    "#34465e"
+  ],
+  "surface-stone-50": [
+    "var(--color-stone-50)",
+    "#0d1521"
+  ],
+  "surface-stone-100": [
+    "var(--color-stone-100)",
+    "#172230"
+  ],
+  "surface-stone-200": [
+    "var(--color-stone-200)",
+    "#223246"
+  ],
+  "surface-stone-300": [
+    "var(--color-stone-300)",
+    "#34465e"
+  ],
+  "surface-red-50": [
+    "var(--color-red-50)",
+    "var(--color-red-950)"
+  ],
+  "surface-red-100": [
+    "var(--color-red-100)",
+    "var(--color-red-950)"
+  ],
+  "surface-red-200": [
+    "var(--color-red-200)",
+    "var(--color-red-900)"
+  ],
+  "surface-red-300": [
+    "var(--color-red-300)",
+    "var(--color-red-900)"
+  ],
+  "surface-orange-50": [
+    "var(--color-orange-50)",
+    "var(--color-orange-950)"
+  ],
+  "surface-orange-100": [
+    "var(--color-orange-100)",
+    "var(--color-orange-950)"
+  ],
+  "surface-orange-200": [
+    "var(--color-orange-200)",
+    "var(--color-orange-900)"
+  ],
+  "surface-orange-300": [
+    "var(--color-orange-300)",
+    "var(--color-orange-900)"
+  ],
+  "surface-amber-50": [
+    "var(--color-amber-50)",
+    "var(--color-amber-950)"
+  ],
+  "surface-amber-100": [
+    "var(--color-amber-100)",
+    "var(--color-amber-950)"
+  ],
+  "surface-amber-200": [
+    "var(--color-amber-200)",
+    "var(--color-amber-900)"
+  ],
+  "surface-amber-300": [
+    "var(--color-amber-300)",
+    "var(--color-amber-900)"
+  ],
+  "surface-yellow-50": [
+    "var(--color-yellow-50)",
+    "var(--color-yellow-950)"
+  ],
+  "surface-yellow-100": [
+    "var(--color-yellow-100)",
+    "var(--color-yellow-950)"
+  ],
+  "surface-yellow-200": [
+    "var(--color-yellow-200)",
+    "var(--color-yellow-900)"
+  ],
+  "surface-yellow-300": [
+    "var(--color-yellow-300)",
+    "var(--color-yellow-900)"
+  ],
+  "surface-lime-50": [
+    "var(--color-lime-50)",
+    "var(--color-lime-950)"
+  ],
+  "surface-lime-100": [
+    "var(--color-lime-100)",
+    "var(--color-lime-950)"
+  ],
+  "surface-lime-200": [
+    "var(--color-lime-200)",
+    "var(--color-lime-900)"
+  ],
+  "surface-lime-300": [
+    "var(--color-lime-300)",
+    "var(--color-lime-900)"
+  ],
+  "surface-green-50": [
+    "var(--color-green-50)",
+    "var(--color-green-950)"
+  ],
+  "surface-green-100": [
+    "var(--color-green-100)",
+    "var(--color-green-950)"
+  ],
+  "surface-green-200": [
+    "var(--color-green-200)",
+    "var(--color-green-900)"
+  ],
+  "surface-green-300": [
+    "var(--color-green-300)",
+    "var(--color-green-900)"
+  ],
+  "surface-emerald-50": [
+    "var(--color-emerald-50)",
+    "var(--color-emerald-950)"
+  ],
+  "surface-emerald-100": [
+    "var(--color-emerald-100)",
+    "var(--color-emerald-950)"
+  ],
+  "surface-emerald-200": [
+    "var(--color-emerald-200)",
+    "var(--color-emerald-900)"
+  ],
+  "surface-emerald-300": [
+    "var(--color-emerald-300)",
+    "var(--color-emerald-900)"
+  ],
+  "surface-teal-50": [
+    "var(--color-teal-50)",
+    "var(--color-teal-950)"
+  ],
+  "surface-teal-100": [
+    "var(--color-teal-100)",
+    "var(--color-teal-950)"
+  ],
+  "surface-teal-200": [
+    "var(--color-teal-200)",
+    "var(--color-teal-900)"
+  ],
+  "surface-teal-300": [
+    "var(--color-teal-300)",
+    "var(--color-teal-900)"
+  ],
+  "surface-cyan-50": [
+    "var(--color-cyan-50)",
+    "var(--color-cyan-950)"
+  ],
+  "surface-cyan-100": [
+    "var(--color-cyan-100)",
+    "var(--color-cyan-950)"
+  ],
+  "surface-cyan-200": [
+    "var(--color-cyan-200)",
+    "var(--color-cyan-900)"
+  ],
+  "surface-cyan-300": [
+    "var(--color-cyan-300)",
+    "var(--color-cyan-900)"
+  ],
+  "surface-sky-50": [
+    "var(--color-sky-50)",
+    "var(--color-sky-950)"
+  ],
+  "surface-sky-100": [
+    "var(--color-sky-100)",
+    "var(--color-sky-950)"
+  ],
+  "surface-sky-200": [
+    "var(--color-sky-200)",
+    "var(--color-sky-900)"
+  ],
+  "surface-sky-300": [
+    "var(--color-sky-300)",
+    "var(--color-sky-900)"
+  ],
+  "surface-blue-50": [
+    "var(--color-blue-50)",
+    "var(--color-blue-950)"
+  ],
+  "surface-blue-100": [
+    "var(--color-blue-100)",
+    "var(--color-blue-950)"
+  ],
+  "surface-blue-200": [
+    "var(--color-blue-200)",
+    "var(--color-blue-900)"
+  ],
+  "surface-blue-300": [
+    "var(--color-blue-300)",
+    "var(--color-blue-900)"
+  ],
+  "surface-indigo-50": [
+    "var(--color-indigo-50)",
+    "var(--color-indigo-950)"
+  ],
+  "surface-indigo-100": [
+    "var(--color-indigo-100)",
+    "var(--color-indigo-950)"
+  ],
+  "surface-indigo-200": [
+    "var(--color-indigo-200)",
+    "var(--color-indigo-900)"
+  ],
+  "surface-indigo-300": [
+    "var(--color-indigo-300)",
+    "var(--color-indigo-900)"
+  ],
+  "surface-violet-50": [
+    "var(--color-violet-50)",
+    "var(--color-violet-950)"
+  ],
+  "surface-violet-100": [
+    "var(--color-violet-100)",
+    "var(--color-violet-950)"
+  ],
+  "surface-violet-200": [
+    "var(--color-violet-200)",
+    "var(--color-violet-900)"
+  ],
+  "surface-violet-300": [
+    "var(--color-violet-300)",
+    "var(--color-violet-900)"
+  ],
+  "surface-purple-50": [
+    "var(--color-purple-50)",
+    "var(--color-purple-950)"
+  ],
+  "surface-purple-100": [
+    "var(--color-purple-100)",
+    "var(--color-purple-950)"
+  ],
+  "surface-purple-200": [
+    "var(--color-purple-200)",
+    "var(--color-purple-900)"
+  ],
+  "surface-purple-300": [
+    "var(--color-purple-300)",
+    "var(--color-purple-900)"
+  ],
+  "surface-fuchsia-50": [
+    "var(--color-fuchsia-50)",
+    "var(--color-fuchsia-950)"
+  ],
+  "surface-fuchsia-100": [
+    "var(--color-fuchsia-100)",
+    "var(--color-fuchsia-950)"
+  ],
+  "surface-fuchsia-200": [
+    "var(--color-fuchsia-200)",
+    "var(--color-fuchsia-900)"
+  ],
+  "surface-fuchsia-300": [
+    "var(--color-fuchsia-300)",
+    "var(--color-fuchsia-900)"
+  ],
+  "surface-pink-50": [
+    "var(--color-pink-50)",
+    "var(--color-pink-950)"
+  ],
+  "surface-pink-100": [
+    "var(--color-pink-100)",
+    "var(--color-pink-950)"
+  ],
+  "surface-pink-200": [
+    "var(--color-pink-200)",
+    "var(--color-pink-900)"
+  ],
+  "surface-pink-300": [
+    "var(--color-pink-300)",
+    "var(--color-pink-900)"
+  ],
+  "surface-rose-50": [
+    "var(--color-rose-50)",
+    "var(--color-rose-950)"
+  ],
+  "surface-rose-100": [
+    "var(--color-rose-100)",
+    "var(--color-rose-950)"
+  ],
+  "surface-rose-200": [
+    "var(--color-rose-200)",
+    "var(--color-rose-900)"
+  ],
+  "surface-rose-300": [
+    "var(--color-rose-300)",
+    "var(--color-rose-900)"
+  ],
+  "ink-slate-400": [
+    "var(--color-slate-400)",
+    "#a1b2c7"
+  ],
+  "ink-slate-500": [
+    "var(--color-slate-600)",
+    "#adbbcd"
+  ],
+  "ink-slate-600": [
+    "var(--color-slate-600)",
+    "#bdcadb"
+  ],
+  "ink-slate-700": [
+    "var(--color-slate-700)",
+    "#d7e1ee"
+  ],
+  "ink-slate-800": [
+    "var(--color-slate-800)",
+    "#e3ebf7"
+  ],
+  "ink-slate-900": [
+    "var(--color-slate-900)",
+    "#edf3fb"
+  ],
+  "ink-slate-950": [
+    "var(--color-slate-950)",
+    "#f5f9ff"
+  ],
+  "ink-gray-400": [
+    "var(--color-gray-400)",
+    "#a1b2c7"
+  ],
+  "ink-gray-500": [
+    "var(--color-gray-600)",
+    "#adbbcd"
+  ],
+  "ink-gray-600": [
+    "var(--color-gray-600)",
+    "#bdcadb"
+  ],
+  "ink-gray-700": [
+    "var(--color-gray-700)",
+    "#d7e1ee"
+  ],
+  "ink-gray-800": [
+    "var(--color-gray-800)",
+    "#e3ebf7"
+  ],
+  "ink-gray-900": [
+    "var(--color-gray-900)",
+    "#edf3fb"
+  ],
+  "ink-gray-950": [
+    "var(--color-gray-950)",
+    "#f5f9ff"
+  ],
+  "ink-zinc-400": [
+    "var(--color-zinc-400)",
+    "#a1b2c7"
+  ],
+  "ink-zinc-500": [
+    "var(--color-zinc-600)",
+    "#adbbcd"
+  ],
+  "ink-zinc-600": [
+    "var(--color-zinc-600)",
+    "#bdcadb"
+  ],
+  "ink-zinc-700": [
+    "var(--color-zinc-700)",
+    "#d7e1ee"
+  ],
+  "ink-zinc-800": [
+    "var(--color-zinc-800)",
+    "#e3ebf7"
+  ],
+  "ink-zinc-900": [
+    "var(--color-zinc-900)",
+    "#edf3fb"
+  ],
+  "ink-zinc-950": [
+    "var(--color-zinc-950)",
+    "#f5f9ff"
+  ],
+  "ink-neutral-400": [
+    "var(--color-neutral-400)",
+    "#a1b2c7"
+  ],
+  "ink-neutral-500": [
+    "var(--color-neutral-600)",
+    "#adbbcd"
+  ],
+  "ink-neutral-600": [
+    "var(--color-neutral-600)",
+    "#bdcadb"
+  ],
+  "ink-neutral-700": [
+    "var(--color-neutral-700)",
+    "#d7e1ee"
+  ],
+  "ink-neutral-800": [
+    "var(--color-neutral-800)",
+    "#e3ebf7"
+  ],
+  "ink-neutral-900": [
+    "var(--color-neutral-900)",
+    "#edf3fb"
+  ],
+  "ink-neutral-950": [
+    "var(--color-neutral-950)",
+    "#f5f9ff"
+  ],
+  "ink-stone-400": [
+    "var(--color-stone-400)",
+    "#a1b2c7"
+  ],
+  "ink-stone-500": [
+    "var(--color-stone-600)",
+    "#adbbcd"
+  ],
+  "ink-stone-600": [
+    "var(--color-stone-600)",
+    "#bdcadb"
+  ],
+  "ink-stone-700": [
+    "var(--color-stone-700)",
+    "#d7e1ee"
+  ],
+  "ink-stone-800": [
+    "var(--color-stone-800)",
+    "#e3ebf7"
+  ],
+  "ink-stone-900": [
+    "var(--color-stone-900)",
+    "#edf3fb"
+  ],
+  "ink-stone-950": [
+    "var(--color-stone-950)",
+    "#f5f9ff"
+  ],
+  "ink-red-400": [
+    "var(--color-red-400)",
+    "var(--color-red-300)"
+  ],
+  "ink-red-500": [
+    "var(--color-red-700)",
+    "var(--color-red-300)"
+  ],
+  "ink-red-600": [
+    "var(--color-red-700)",
+    "var(--color-red-300)"
+  ],
+  "ink-red-700": [
+    "var(--color-red-700)",
+    "var(--color-red-200)"
+  ],
+  "ink-red-800": [
+    "var(--color-red-800)",
+    "var(--color-red-200)"
+  ],
+  "ink-red-900": [
+    "var(--color-red-900)",
+    "var(--color-red-100)"
+  ],
+  "ink-red-950": [
+    "var(--color-red-950)",
+    "var(--color-red-100)"
+  ],
+  "ink-orange-400": [
+    "var(--color-orange-400)",
+    "var(--color-orange-300)"
+  ],
+  "ink-orange-500": [
+    "var(--color-orange-700)",
+    "var(--color-orange-300)"
+  ],
+  "ink-orange-600": [
+    "var(--color-orange-700)",
+    "var(--color-orange-300)"
+  ],
+  "ink-orange-700": [
+    "var(--color-orange-700)",
+    "var(--color-orange-200)"
+  ],
+  "ink-orange-800": [
+    "var(--color-orange-800)",
+    "var(--color-orange-200)"
+  ],
+  "ink-orange-900": [
+    "var(--color-orange-900)",
+    "var(--color-orange-100)"
+  ],
+  "ink-orange-950": [
+    "var(--color-orange-950)",
+    "var(--color-orange-100)"
+  ],
+  "ink-amber-400": [
+    "var(--color-amber-400)",
+    "var(--color-amber-300)"
+  ],
+  "ink-amber-500": [
+    "var(--color-amber-700)",
+    "var(--color-amber-300)"
+  ],
+  "ink-amber-600": [
+    "var(--color-amber-700)",
+    "var(--color-amber-300)"
+  ],
+  "ink-amber-700": [
+    "var(--color-amber-700)",
+    "var(--color-amber-200)"
+  ],
+  "ink-amber-800": [
+    "var(--color-amber-800)",
+    "var(--color-amber-200)"
+  ],
+  "ink-amber-900": [
+    "var(--color-amber-900)",
+    "var(--color-amber-100)"
+  ],
+  "ink-amber-950": [
+    "var(--color-amber-950)",
+    "var(--color-amber-100)"
+  ],
+  "ink-yellow-400": [
+    "var(--color-yellow-400)",
+    "var(--color-yellow-300)"
+  ],
+  "ink-yellow-500": [
+    "var(--color-yellow-700)",
+    "var(--color-yellow-300)"
+  ],
+  "ink-yellow-600": [
+    "var(--color-yellow-700)",
+    "var(--color-yellow-300)"
+  ],
+  "ink-yellow-700": [
+    "var(--color-yellow-700)",
+    "var(--color-yellow-200)"
+  ],
+  "ink-yellow-800": [
+    "var(--color-yellow-800)",
+    "var(--color-yellow-200)"
+  ],
+  "ink-yellow-900": [
+    "var(--color-yellow-900)",
+    "var(--color-yellow-100)"
+  ],
+  "ink-yellow-950": [
+    "var(--color-yellow-950)",
+    "var(--color-yellow-100)"
+  ],
+  "ink-lime-400": [
+    "var(--color-lime-400)",
+    "var(--color-lime-300)"
+  ],
+  "ink-lime-500": [
+    "var(--color-lime-700)",
+    "var(--color-lime-300)"
+  ],
+  "ink-lime-600": [
+    "var(--color-lime-700)",
+    "var(--color-lime-300)"
+  ],
+  "ink-lime-700": [
+    "var(--color-lime-700)",
+    "var(--color-lime-200)"
+  ],
+  "ink-lime-800": [
+    "var(--color-lime-800)",
+    "var(--color-lime-200)"
+  ],
+  "ink-lime-900": [
+    "var(--color-lime-900)",
+    "var(--color-lime-100)"
+  ],
+  "ink-lime-950": [
+    "var(--color-lime-950)",
+    "var(--color-lime-100)"
+  ],
+  "ink-green-400": [
+    "var(--color-green-400)",
+    "var(--color-green-300)"
+  ],
+  "ink-green-500": [
+    "var(--color-green-700)",
+    "var(--color-green-300)"
+  ],
+  "ink-green-600": [
+    "var(--color-green-700)",
+    "var(--color-green-300)"
+  ],
+  "ink-green-700": [
+    "var(--color-green-700)",
+    "var(--color-green-200)"
+  ],
+  "ink-green-800": [
+    "var(--color-green-800)",
+    "var(--color-green-200)"
+  ],
+  "ink-green-900": [
+    "var(--color-green-900)",
+    "var(--color-green-100)"
+  ],
+  "ink-green-950": [
+    "var(--color-green-950)",
+    "var(--color-green-100)"
+  ],
+  "ink-emerald-400": [
+    "var(--color-emerald-400)",
+    "var(--color-emerald-300)"
+  ],
+  "ink-emerald-500": [
+    "var(--color-emerald-700)",
+    "var(--color-emerald-300)"
+  ],
+  "ink-emerald-600": [
+    "var(--color-emerald-700)",
+    "var(--color-emerald-300)"
+  ],
+  "ink-emerald-700": [
+    "var(--color-emerald-700)",
+    "var(--color-emerald-200)"
+  ],
+  "ink-emerald-800": [
+    "var(--color-emerald-800)",
+    "var(--color-emerald-200)"
+  ],
+  "ink-emerald-900": [
+    "var(--color-emerald-900)",
+    "var(--color-emerald-100)"
+  ],
+  "ink-emerald-950": [
+    "var(--color-emerald-950)",
+    "var(--color-emerald-100)"
+  ],
+  "ink-teal-400": [
+    "var(--color-teal-400)",
+    "var(--color-teal-300)"
+  ],
+  "ink-teal-500": [
+    "var(--color-teal-700)",
+    "var(--color-teal-300)"
+  ],
+  "ink-teal-600": [
+    "var(--color-teal-700)",
+    "var(--color-teal-300)"
+  ],
+  "ink-teal-700": [
+    "var(--color-teal-700)",
+    "var(--color-teal-200)"
+  ],
+  "ink-teal-800": [
+    "var(--color-teal-800)",
+    "var(--color-teal-200)"
+  ],
+  "ink-teal-900": [
+    "var(--color-teal-900)",
+    "var(--color-teal-100)"
+  ],
+  "ink-teal-950": [
+    "var(--color-teal-950)",
+    "var(--color-teal-100)"
+  ],
+  "ink-cyan-400": [
+    "var(--color-cyan-400)",
+    "var(--color-cyan-300)"
+  ],
+  "ink-cyan-500": [
+    "var(--color-cyan-700)",
+    "var(--color-cyan-300)"
+  ],
+  "ink-cyan-600": [
+    "var(--color-cyan-700)",
+    "var(--color-cyan-300)"
+  ],
+  "ink-cyan-700": [
+    "var(--color-cyan-700)",
+    "var(--color-cyan-200)"
+  ],
+  "ink-cyan-800": [
+    "var(--color-cyan-800)",
+    "var(--color-cyan-200)"
+  ],
+  "ink-cyan-900": [
+    "var(--color-cyan-900)",
+    "var(--color-cyan-100)"
+  ],
+  "ink-cyan-950": [
+    "var(--color-cyan-950)",
+    "var(--color-cyan-100)"
+  ],
+  "ink-sky-400": [
+    "var(--color-sky-400)",
+    "var(--color-sky-300)"
+  ],
+  "ink-sky-500": [
+    "var(--color-sky-700)",
+    "var(--color-sky-300)"
+  ],
+  "ink-sky-600": [
+    "var(--color-sky-700)",
+    "var(--color-sky-300)"
+  ],
+  "ink-sky-700": [
+    "var(--color-sky-700)",
+    "var(--color-sky-200)"
+  ],
+  "ink-sky-800": [
+    "var(--color-sky-800)",
+    "var(--color-sky-200)"
+  ],
+  "ink-sky-900": [
+    "var(--color-sky-900)",
+    "var(--color-sky-100)"
+  ],
+  "ink-sky-950": [
+    "var(--color-sky-950)",
+    "var(--color-sky-100)"
+  ],
+  "ink-blue-400": [
+    "var(--color-blue-400)",
+    "var(--color-blue-300)"
+  ],
+  "ink-blue-500": [
+    "var(--color-blue-700)",
+    "var(--color-blue-300)"
+  ],
+  "ink-blue-600": [
+    "var(--color-blue-700)",
+    "var(--color-blue-300)"
+  ],
+  "ink-blue-700": [
+    "var(--color-blue-700)",
+    "var(--color-blue-200)"
+  ],
+  "ink-blue-800": [
+    "var(--color-blue-800)",
+    "var(--color-blue-200)"
+  ],
+  "ink-blue-900": [
+    "var(--color-blue-900)",
+    "var(--color-blue-100)"
+  ],
+  "ink-blue-950": [
+    "var(--color-blue-950)",
+    "var(--color-blue-100)"
+  ],
+  "ink-indigo-400": [
+    "var(--color-indigo-400)",
+    "var(--color-indigo-300)"
+  ],
+  "ink-indigo-500": [
+    "var(--color-indigo-700)",
+    "var(--color-indigo-300)"
+  ],
+  "ink-indigo-600": [
+    "var(--color-indigo-700)",
+    "var(--color-indigo-300)"
+  ],
+  "ink-indigo-700": [
+    "var(--color-indigo-700)",
+    "var(--color-indigo-200)"
+  ],
+  "ink-indigo-800": [
+    "var(--color-indigo-800)",
+    "var(--color-indigo-200)"
+  ],
+  "ink-indigo-900": [
+    "var(--color-indigo-900)",
+    "var(--color-indigo-100)"
+  ],
+  "ink-indigo-950": [
+    "var(--color-indigo-950)",
+    "var(--color-indigo-100)"
+  ],
+  "ink-violet-400": [
+    "var(--color-violet-400)",
+    "var(--color-violet-300)"
+  ],
+  "ink-violet-500": [
+    "var(--color-violet-700)",
+    "var(--color-violet-300)"
+  ],
+  "ink-violet-600": [
+    "var(--color-violet-700)",
+    "var(--color-violet-300)"
+  ],
+  "ink-violet-700": [
+    "var(--color-violet-700)",
+    "var(--color-violet-200)"
+  ],
+  "ink-violet-800": [
+    "var(--color-violet-800)",
+    "var(--color-violet-200)"
+  ],
+  "ink-violet-900": [
+    "var(--color-violet-900)",
+    "var(--color-violet-100)"
+  ],
+  "ink-violet-950": [
+    "var(--color-violet-950)",
+    "var(--color-violet-100)"
+  ],
+  "ink-purple-400": [
+    "var(--color-purple-400)",
+    "var(--color-purple-300)"
+  ],
+  "ink-purple-500": [
+    "var(--color-purple-700)",
+    "var(--color-purple-300)"
+  ],
+  "ink-purple-600": [
+    "var(--color-purple-700)",
+    "var(--color-purple-300)"
+  ],
+  "ink-purple-700": [
+    "var(--color-purple-700)",
+    "var(--color-purple-200)"
+  ],
+  "ink-purple-800": [
+    "var(--color-purple-800)",
+    "var(--color-purple-200)"
+  ],
+  "ink-purple-900": [
+    "var(--color-purple-900)",
+    "var(--color-purple-100)"
+  ],
+  "ink-purple-950": [
+    "var(--color-purple-950)",
+    "var(--color-purple-100)"
+  ],
+  "ink-fuchsia-400": [
+    "var(--color-fuchsia-400)",
+    "var(--color-fuchsia-300)"
+  ],
+  "ink-fuchsia-500": [
+    "var(--color-fuchsia-700)",
+    "var(--color-fuchsia-300)"
+  ],
+  "ink-fuchsia-600": [
+    "var(--color-fuchsia-700)",
+    "var(--color-fuchsia-300)"
+  ],
+  "ink-fuchsia-700": [
+    "var(--color-fuchsia-700)",
+    "var(--color-fuchsia-200)"
+  ],
+  "ink-fuchsia-800": [
+    "var(--color-fuchsia-800)",
+    "var(--color-fuchsia-200)"
+  ],
+  "ink-fuchsia-900": [
+    "var(--color-fuchsia-900)",
+    "var(--color-fuchsia-100)"
+  ],
+  "ink-fuchsia-950": [
+    "var(--color-fuchsia-950)",
+    "var(--color-fuchsia-100)"
+  ],
+  "ink-pink-400": [
+    "var(--color-pink-400)",
+    "var(--color-pink-300)"
+  ],
+  "ink-pink-500": [
+    "var(--color-pink-700)",
+    "var(--color-pink-300)"
+  ],
+  "ink-pink-600": [
+    "var(--color-pink-700)",
+    "var(--color-pink-300)"
+  ],
+  "ink-pink-700": [
+    "var(--color-pink-700)",
+    "var(--color-pink-200)"
+  ],
+  "ink-pink-800": [
+    "var(--color-pink-800)",
+    "var(--color-pink-200)"
+  ],
+  "ink-pink-900": [
+    "var(--color-pink-900)",
+    "var(--color-pink-100)"
+  ],
+  "ink-pink-950": [
+    "var(--color-pink-950)",
+    "var(--color-pink-100)"
+  ],
+  "ink-rose-400": [
+    "var(--color-rose-400)",
+    "var(--color-rose-300)"
+  ],
+  "ink-rose-500": [
+    "var(--color-rose-700)",
+    "var(--color-rose-300)"
+  ],
+  "ink-rose-600": [
+    "var(--color-rose-700)",
+    "var(--color-rose-300)"
+  ],
+  "ink-rose-700": [
+    "var(--color-rose-700)",
+    "var(--color-rose-200)"
+  ],
+  "ink-rose-800": [
+    "var(--color-rose-800)",
+    "var(--color-rose-200)"
+  ],
+  "ink-rose-900": [
+    "var(--color-rose-900)",
+    "var(--color-rose-100)"
+  ],
+  "ink-rose-950": [
+    "var(--color-rose-950)",
+    "var(--color-rose-100)"
+  ],
+  "ink-black": [
+    "var(--color-black)",
+    "#edf3fb"
+  ],
+  "line-slate-50": [
+    "var(--color-slate-50)",
+    "#34465e"
+  ],
+  "line-slate-100": [
+    "var(--color-slate-100)",
+    "#34465e"
+  ],
+  "line-slate-200": [
+    "var(--color-slate-200)",
+    "#34465e"
+  ],
+  "line-slate-300": [
+    "var(--color-slate-300)",
+    "#34465e"
+  ],
+  "line-gray-50": [
+    "var(--color-gray-50)",
+    "#34465e"
+  ],
+  "line-gray-100": [
+    "var(--color-gray-100)",
+    "#34465e"
+  ],
+  "line-gray-200": [
+    "var(--color-gray-200)",
+    "#34465e"
+  ],
+  "line-gray-300": [
+    "var(--color-gray-300)",
+    "#34465e"
+  ],
+  "line-zinc-50": [
+    "var(--color-zinc-50)",
+    "#34465e"
+  ],
+  "line-zinc-100": [
+    "var(--color-zinc-100)",
+    "#34465e"
+  ],
+  "line-zinc-200": [
+    "var(--color-zinc-200)",
+    "#34465e"
+  ],
+  "line-zinc-300": [
+    "var(--color-zinc-300)",
+    "#34465e"
+  ],
+  "line-neutral-50": [
+    "var(--color-neutral-50)",
+    "#34465e"
+  ],
+  "line-neutral-100": [
+    "var(--color-neutral-100)",
+    "#34465e"
+  ],
+  "line-neutral-200": [
+    "var(--color-neutral-200)",
+    "#34465e"
+  ],
+  "line-neutral-300": [
+    "var(--color-neutral-300)",
+    "#34465e"
+  ],
+  "line-stone-50": [
+    "var(--color-stone-50)",
+    "#34465e"
+  ],
+  "line-stone-100": [
+    "var(--color-stone-100)",
+    "#34465e"
+  ],
+  "line-stone-200": [
+    "var(--color-stone-200)",
+    "#34465e"
+  ],
+  "line-stone-300": [
+    "var(--color-stone-300)",
+    "#34465e"
+  ],
+  "line-red-50": [
+    "var(--color-red-50)",
+    "var(--color-red-800)"
+  ],
+  "line-red-100": [
+    "var(--color-red-100)",
+    "var(--color-red-800)"
+  ],
+  "line-red-200": [
+    "var(--color-red-200)",
+    "var(--color-red-800)"
+  ],
+  "line-red-300": [
+    "var(--color-red-300)",
+    "var(--color-red-800)"
+  ],
+  "line-orange-50": [
+    "var(--color-orange-50)",
+    "var(--color-orange-800)"
+  ],
+  "line-orange-100": [
+    "var(--color-orange-100)",
+    "var(--color-orange-800)"
+  ],
+  "line-orange-200": [
+    "var(--color-orange-200)",
+    "var(--color-orange-800)"
+  ],
+  "line-orange-300": [
+    "var(--color-orange-300)",
+    "var(--color-orange-800)"
+  ],
+  "line-amber-50": [
+    "var(--color-amber-50)",
+    "var(--color-amber-800)"
+  ],
+  "line-amber-100": [
+    "var(--color-amber-100)",
+    "var(--color-amber-800)"
+  ],
+  "line-amber-200": [
+    "var(--color-amber-200)",
+    "var(--color-amber-800)"
+  ],
+  "line-amber-300": [
+    "var(--color-amber-300)",
+    "var(--color-amber-800)"
+  ],
+  "line-yellow-50": [
+    "var(--color-yellow-50)",
+    "var(--color-yellow-800)"
+  ],
+  "line-yellow-100": [
+    "var(--color-yellow-100)",
+    "var(--color-yellow-800)"
+  ],
+  "line-yellow-200": [
+    "var(--color-yellow-200)",
+    "var(--color-yellow-800)"
+  ],
+  "line-yellow-300": [
+    "var(--color-yellow-300)",
+    "var(--color-yellow-800)"
+  ],
+  "line-lime-50": [
+    "var(--color-lime-50)",
+    "var(--color-lime-800)"
+  ],
+  "line-lime-100": [
+    "var(--color-lime-100)",
+    "var(--color-lime-800)"
+  ],
+  "line-lime-200": [
+    "var(--color-lime-200)",
+    "var(--color-lime-800)"
+  ],
+  "line-lime-300": [
+    "var(--color-lime-300)",
+    "var(--color-lime-800)"
+  ],
+  "line-green-50": [
+    "var(--color-green-50)",
+    "var(--color-green-800)"
+  ],
+  "line-green-100": [
+    "var(--color-green-100)",
+    "var(--color-green-800)"
+  ],
+  "line-green-200": [
+    "var(--color-green-200)",
+    "var(--color-green-800)"
+  ],
+  "line-green-300": [
+    "var(--color-green-300)",
+    "var(--color-green-800)"
+  ],
+  "line-emerald-50": [
+    "var(--color-emerald-50)",
+    "var(--color-emerald-800)"
+  ],
+  "line-emerald-100": [
+    "var(--color-emerald-100)",
+    "var(--color-emerald-800)"
+  ],
+  "line-emerald-200": [
+    "var(--color-emerald-200)",
+    "var(--color-emerald-800)"
+  ],
+  "line-emerald-300": [
+    "var(--color-emerald-300)",
+    "var(--color-emerald-800)"
+  ],
+  "line-teal-50": [
+    "var(--color-teal-50)",
+    "var(--color-teal-800)"
+  ],
+  "line-teal-100": [
+    "var(--color-teal-100)",
+    "var(--color-teal-800)"
+  ],
+  "line-teal-200": [
+    "var(--color-teal-200)",
+    "var(--color-teal-800)"
+  ],
+  "line-teal-300": [
+    "var(--color-teal-300)",
+    "var(--color-teal-800)"
+  ],
+  "line-cyan-50": [
+    "var(--color-cyan-50)",
+    "var(--color-cyan-800)"
+  ],
+  "line-cyan-100": [
+    "var(--color-cyan-100)",
+    "var(--color-cyan-800)"
+  ],
+  "line-cyan-200": [
+    "var(--color-cyan-200)",
+    "var(--color-cyan-800)"
+  ],
+  "line-cyan-300": [
+    "var(--color-cyan-300)",
+    "var(--color-cyan-800)"
+  ],
+  "line-sky-50": [
+    "var(--color-sky-50)",
+    "var(--color-sky-800)"
+  ],
+  "line-sky-100": [
+    "var(--color-sky-100)",
+    "var(--color-sky-800)"
+  ],
+  "line-sky-200": [
+    "var(--color-sky-200)",
+    "var(--color-sky-800)"
+  ],
+  "line-sky-300": [
+    "var(--color-sky-300)",
+    "var(--color-sky-800)"
+  ],
+  "line-blue-50": [
+    "var(--color-blue-50)",
+    "var(--color-blue-800)"
+  ],
+  "line-blue-100": [
+    "var(--color-blue-100)",
+    "var(--color-blue-800)"
+  ],
+  "line-blue-200": [
+    "var(--color-blue-200)",
+    "var(--color-blue-800)"
+  ],
+  "line-blue-300": [
+    "var(--color-blue-300)",
+    "var(--color-blue-800)"
+  ],
+  "line-indigo-50": [
+    "var(--color-indigo-50)",
+    "var(--color-indigo-800)"
+  ],
+  "line-indigo-100": [
+    "var(--color-indigo-100)",
+    "var(--color-indigo-800)"
+  ],
+  "line-indigo-200": [
+    "var(--color-indigo-200)",
+    "var(--color-indigo-800)"
+  ],
+  "line-indigo-300": [
+    "var(--color-indigo-300)",
+    "var(--color-indigo-800)"
+  ],
+  "line-violet-50": [
+    "var(--color-violet-50)",
+    "var(--color-violet-800)"
+  ],
+  "line-violet-100": [
+    "var(--color-violet-100)",
+    "var(--color-violet-800)"
+  ],
+  "line-violet-200": [
+    "var(--color-violet-200)",
+    "var(--color-violet-800)"
+  ],
+  "line-violet-300": [
+    "var(--color-violet-300)",
+    "var(--color-violet-800)"
+  ],
+  "line-purple-50": [
+    "var(--color-purple-50)",
+    "var(--color-purple-800)"
+  ],
+  "line-purple-100": [
+    "var(--color-purple-100)",
+    "var(--color-purple-800)"
+  ],
+  "line-purple-200": [
+    "var(--color-purple-200)",
+    "var(--color-purple-800)"
+  ],
+  "line-purple-300": [
+    "var(--color-purple-300)",
+    "var(--color-purple-800)"
+  ],
+  "line-fuchsia-50": [
+    "var(--color-fuchsia-50)",
+    "var(--color-fuchsia-800)"
+  ],
+  "line-fuchsia-100": [
+    "var(--color-fuchsia-100)",
+    "var(--color-fuchsia-800)"
+  ],
+  "line-fuchsia-200": [
+    "var(--color-fuchsia-200)",
+    "var(--color-fuchsia-800)"
+  ],
+  "line-fuchsia-300": [
+    "var(--color-fuchsia-300)",
+    "var(--color-fuchsia-800)"
+  ],
+  "line-pink-50": [
+    "var(--color-pink-50)",
+    "var(--color-pink-800)"
+  ],
+  "line-pink-100": [
+    "var(--color-pink-100)",
+    "var(--color-pink-800)"
+  ],
+  "line-pink-200": [
+    "var(--color-pink-200)",
+    "var(--color-pink-800)"
+  ],
+  "line-pink-300": [
+    "var(--color-pink-300)",
+    "var(--color-pink-800)"
+  ],
+  "line-rose-50": [
+    "var(--color-rose-50)",
+    "var(--color-rose-800)"
+  ],
+  "line-rose-100": [
+    "var(--color-rose-100)",
+    "var(--color-rose-800)"
+  ],
+  "line-rose-200": [
+    "var(--color-rose-200)",
+    "var(--color-rose-800)"
+  ],
+  "line-rose-300": [
+    "var(--color-rose-300)",
+    "var(--color-rose-800)"
+  ],
+  "surface-f8f9fd": [
+    "#F8F9FD",
+    "#0d1521"
+  ],
+  "surface-f0f2f5": [
+    "#f0f2f5",
+    "#0d1521"
+  ],
+  "surface-f0f8ff": [
+    "#F0F8FF",
+    "#0d1521"
+  ],
+  "surface-f8fafc": [
+    "#F8FAFC",
+    "#0d1521"
+  ],
+  "surface-f4f7fe": [
+    "#F4F7FE",
+    "#0d1521"
+  ],
+  "surface-f8f9fa": [
+    "#f8f9fa",
+    "#0d1521"
+  ],
+  "ink-1877f2": [
+    "#1877F2",
+    "#93c5fd"
+  ],
+  "surface-f4f7f9": [
+    "#f4f7f9",
+    "#0d1521"
+  ],
+  "ink-333333": [
+    "#333",
+    "#d7e1ee"
+  ],
+  "ink-222222": [
+    "#222",
+    "#d7e1ee"
+  ],
+  "ink-444444": [
+    "#444",
+    "#d7e1ee"
+  ],
+  "line-dcdcdc": [
+    "#dcdcdc",
+    "#34465e"
+  ],
+  "line-e0e0e0": [
+    "#e0e0e0",
+    "#34465e"
+  ],
+  "surface-f9f9f9": [
+    "#f9f9f9",
+    "#0d1521"
+  ],
+  "ink-1f618d": [
+    "#1f618d",
+    "#93c5fd"
+  ],
+  "line-cccccc": [
+    "#ccc",
+    "#34465e"
+  ],
+  "surface-f0f0f0": [
+    "#f0f0f0",
+    "#0d1521"
+  ],
+  "ink-075e54": [
+    "#075E54",
+    "#d7e1ee"
+  ],
+  "line-f0f2f5": [
+    "#F0F2F5",
+    "#34465e"
+  ],
+  "surface-f4f7fb": [
+    "#F4F7FB",
+    "#0d1521"
+  ],
+  "surface-efeae2": [
+    "#EFEAE2",
+    "#0d1521"
+  ],
+  "ink-059669": [
+    "#059669",
+    "#69d9bc"
+  ],
+  "action-emerald-500": [
+    "var(--color-emerald-700)",
+    "var(--color-emerald-700)"
+  ],
+  "action-emerald-600": [
+    "var(--color-emerald-700)",
+    "var(--color-emerald-700)"
+  ],
+  "action-blue-600": [
+    "var(--color-blue-700)",
+    "var(--color-blue-700)"
+  ],
+  "action-cyan-500": [
+    "var(--color-cyan-700)",
+    "var(--color-cyan-700)"
+  ],
+  "action-blue-500": [
+    "var(--color-blue-700)",
+    "var(--color-blue-700)"
+  ],
+  "action-red-500": [
+    "var(--color-red-700)",
+    "var(--color-red-700)"
+  ],
+  "action-green-600": [
+    "var(--color-green-700)",
+    "var(--color-green-700)"
+  ],
+  "action-indigo-600": [
+    "var(--color-indigo-700)",
+    "var(--color-indigo-700)"
+  ],
+  "action-indigo-500": [
+    "var(--color-indigo-700)",
+    "var(--color-indigo-700)"
+  ],
+  "action-teal-600": [
+    "var(--color-teal-700)",
+    "var(--color-teal-700)"
+  ],
+  "action-purple-600": [
+    "var(--color-purple-700)",
+    "var(--color-purple-700)"
+  ],
+  "action-orange-600": [
+    "var(--color-orange-700)",
+    "var(--color-orange-700)"
+  ],
+  "action-cyan-600": [
+    "var(--color-cyan-700)",
+    "var(--color-cyan-700)"
+  ],
+  "action-amber-600": [
+    "var(--color-amber-700)",
+    "var(--color-amber-700)"
+  ],
+  "action-rose-600": [
+    "var(--color-rose-700)",
+    "var(--color-rose-700)"
+  ],
+  "action-green-500": [
+    "var(--color-green-700)",
+    "var(--color-green-700)"
+  ],
+  "action-red-600": [
+    "var(--color-red-700)",
+    "var(--color-red-700)"
+  ],
+  "action-orange-500": [
+    "var(--color-orange-700)",
+    "var(--color-orange-700)"
+  ],
+  "action-amber-500": [
+    "var(--color-amber-700)",
+    "var(--color-amber-700)"
+  ],
+  "action-rose-500": [
+    "var(--color-rose-700)",
+    "var(--color-rose-700)"
+  ],
+  "action-yellow-500": [
+    "var(--color-yellow-700)",
+    "var(--color-yellow-700)"
+  ],
+  "action-pink-600": [
+    "var(--color-pink-700)",
+    "var(--color-pink-700)"
+  ]
+}

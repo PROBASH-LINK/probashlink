@@ -1,0 +1,23 @@
+{
+  "name": "alislah_visa_issued",
+  "id": "1437850728527571",
+  "language": "bn",
+  "category": "UTILITY",
+  "status": "APPROVED",
+  "verifiedAt": "2026-11-04T12:48:32.417464Z",
+  "components": [
+    {
+      "format": "DOCUMENT",
+      "type": "HEADER"
+    },
+    {
+      "text": "ভিসা ইস্যু হয়েছে।\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\nইস্যুর তারিখ: {{3}}\nভিসার কপি সংযুক্ত আছে।",
+      "type": "BODY"
+    },
+    {
+      "text": "AL ISLAH INTERNATIONAL",
+      "type": "FOOTER"
+    }
+  ],
+  "componentsSha256": "f248f74ab8733fe4fc37d9d8979d32b5ac20975a80fd0bd640804b42bd154310"
+}

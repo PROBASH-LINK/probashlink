@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="bg-white min-h-screen font-sans">
+    <main className="bg-surface-white min-h-screen font-sans">
       <Navbar />
       <Hero />
       

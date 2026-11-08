@@ -1,0 +1,72 @@
+import {isCompanyId} from '@/lib/companies/catalog';
+import type {Metadata} from 'next';
+import {mahmudaMetadata} from '@/lib/companies/mahmuda-branding';
+import {aymanMetadata} from '@/lib/companies/ayman-branding';
+import {notFound,redirect} from 'next/navigation';
+import {AccessError} from '@/lib/security/access';
+import {requireMasterOwner} from '@/lib/security/master-owner';
+import {requireCompanyAccess} from '@/lib/companies/access';
+import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
+import {masterModules} from '@/lib/master-dashboard/menu-routes';
+import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
+import CompanyFinanceCenter from '@/components/company-finance/CompanyFinanceCenter';
+import CompanySavingsWorkspace from '@/components/company-finance/CompanySavingsWorkspace';
+import CompanyKsaWorkspace from '@/components/company-finance/CompanyKsaWorkspace';
+import CompanyPaidServices from '@/components/company-finance/CompanyPaidServices';
+import CompanyWorkspace from '@/components/companies/CompanyWorkspace';
+import LegacyWorkspace from '@/app/management/dashboard/LegacyWorkspace';
+import Finance from '@/app/management/dashboard/finance-center/page';
+import Visa from '@/app/management/dashboard/visa-apply/page';
+import Ksa from '@/app/management/dashboard/ksa-expenses/page';
+import Rider from '@/app/management/dashboard/rider-tasks/page';
+import Work from '@/app/management/dashboard/work-center/page';
+import Offices from '@/app/management/dashboard/office-categories/page';
+import Tools from '@/app/management/dashboard/tools/page';
+import FitCard from '@/app/management/dashboard/tools/fit-card/page';
+import Reports from '@/components/reports/MasterDailyReports';
+import Profile from '@/app/management/dashboard/profile/page';
+import MasterWorkflowWorkspace from '@/components/master-dashboard/MasterWorkflowWorkspace';
+
+export const dynamic='force-dynamic';
+export async function generateMetadata({params}:{params:Promise<{company:string}>}):Promise<Metadata>{
+ const {company}=await params;
+ return {...(company==='mahmuda'?mahmudaMetadata('Mahmuda Global · Master Dashboard'):company==='ayman'?aymanMetadata('AYMAN TOURS & TRAVELS · Master Dashboard'):{title:{absolute:'Company management · Master Dashboard'}}),robots:{index:false,follow:false}};
+}
+export default async function Page({params,searchParams}:{params:Promise<{company:string;module:string}>;searchParams:Promise<{tab?:string|string[];legacy?:string}>}){
+ try{await requireMasterOwner();}catch(error){
+  if(error instanceof AccessError&&error.status===401)redirect('/login');
+  if(error instanceof AccessError&&error.status===403)redirect('/management/dashboard');
+  throw error;
+ }
+ const {company,module}=await params;
+ if(!isCompanyId(company))notFound();
+ const spec=masterModules.find(item=>item.id===module);
+ if(!spec||spec[company]==null)notFound();
+ const query=await searchParams;
+ let content;
+ if(module==='paid-services'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyPaidServices company={company}/>;}
+ else if(module==='finance'&&query.tab==='savings'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanySavingsWorkspace company={company}/>;}
+ else if(module==='finance'&&query.tab!=='savings'&&query.legacy!=='1'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyFinanceCenter company={company}/>;}
+ else if(module==='ksa'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;}
+ else if(company!=='alislah'){
+  requireCompanyWorkspaces();
+  const actor=await requireCompanyAccess(company);
+  content=<CompanyWorkspace company={company} key={module} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
+ }else{
+  switch(module){
+   case 'workflow':content=<MasterWorkflowWorkspace/>;break;
+   case 'finance':content=<Finance searchParams={searchParams}/>;break;
+   case 'visa':content=<Visa/>;break;
+   case 'ksa':content=<Ksa searchParams={searchParams}/>;break;
+   case 'rider':content=<Rider/>;break;
+   case 'work':content=<Work searchParams={searchParams}/>;break;
+   case 'offices':content=<Offices searchParams={searchParams}/>;break;
+   case 'tools':content=<Tools/>;break;
+   case 'fit-card':content=<FitCard/>;break;
+   case 'reports':content=<Reports/>;break;
+   case 'profile':content=<Profile/>;break;
+   default:notFound();
+  }
+ }
+ return <MasterDashboard initialView={company==='alislah'&&module==='reports'?'reports':'overview'} moduleCompany={company} moduleId={module}>{company==='alislah'?<LegacyWorkspace embedded>{content}</LegacyWorkspace>:content}</MasterDashboard>;
+}

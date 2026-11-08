@@ -3,14 +3,10 @@
 
 import { useState, useTransition, memo } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import styles from "./apply.module.css";
+
 import * as fpixel from "@/lib/fpixel";
 import Navbar from "@/components/Navbar";
-
-// 🚀 UltraMsg লিড সার্ভিস ক্রেডেনশিয়াল
-const ULTRAMSG_INSTANCE_ID = 'instance165608';
-const ULTRAMSG_TOKEN = 'u5vg1nipbiuzwz34';
 
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: false });
 const FloatingUI = dynamic(() => import("@/components/FloatingUI"), { ssr: false });
@@ -24,13 +20,13 @@ const BackgroundDecorations = memo(() => (
 BackgroundDecorations.displayName = "BackgroundDecorations";
 
 export default function RegularApplyPage() {
-  const router = useRouter();
+  const [confirmation, setConfirmation] = useState<{id:number;staff?:string;url?:string;duplicate?:boolean}|null>(null);
   const [isPending, startTransition] = useTransition();
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
-  const [showFloating, setShowFloating] = useState(false);
+  const [showFloating] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,7 +36,7 @@ export default function RegularApplyPage() {
     const formData = new FormData(e.currentTarget);
     const name = (formData.get("name") as string || "").trim();
     const mobile = (formData.get("mobile") as string || "").trim();
-    
+
     // 🎯 কান্ট্রি ফিল্ড ফর্ম থেকে বাদ দেওয়া হয়েছে, তাই ডিফল্ট সেট করা হলো
     const targetCountry = "Saudi Arabia";
 
@@ -55,250 +51,114 @@ export default function RegularApplyPage() {
       }
 
       try {
-        const { data: existingLead } = await supabase
-            .from('leads')
-            .select('created_at')
-            .eq('mobile', cleanMobile)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (existingLead) {
-            const lastSubmittedAt = new Date(existingLead.created_at).getTime();
-            const hoursDiff = (Date.now() - lastSubmittedAt) / (1000 * 60 * 60);
-            if (hoursDiff < 12) {
-                setErrorMsg("এই নম্বরটি থেকে গত ১২ ঘণ্টার মধ্যে আবেদন করা হয়েছে। দয়া করে কিছুক্ষণ পর চেষ্টা করুন।");
-                setLoading(false);
-                return;
-            }
-        }
-
-        const dhakaDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
-        const utcStartIso = new Date(`${dhakaDateStr}T00:00:00+06:00`).toISOString();
-
-        const { data: todayLeads } = await supabase
-            .from('leads')
-            .select('id, assigned_to, status, created_at')
-            .gte('created_at', utcStartIso)
-            .order('created_at', { ascending: true });
-
-        const { data: allStaffs } = await supabase
-            .from('staff_list')
-            .select('id, name, username, phone, on_ad, admin, last_active_at')
-            .eq('on_ad', true)
-            .order('id', { ascending: true });
-
-        let regularStaffs = allStaffs || [];
-        if (regularStaffs.length === 0) {
-            const { data: fallbackStaffs } = await supabase
-              .from('staff_list')
-              .select('id, name, username, phone, on_ad, admin, last_active_at')
-              .limit(5);
-            regularStaffs = fallbackStaffs || [];
-        }
-
-        if (regularStaffs.length === 0) {
-            throw new Error("বর্তমানে কোনো সক্রিয় স্টাফ পাওয়া যায়নি।");
-        }
-
-        const nowTime = Date.now();
-
-        const evaluatedStaffs = regularStaffs.map((staff) => {
-            const uLower = (staff.username || '').toLowerCase();
-            const nLower = (staff.name || '').toLowerCase();
-
-            const myLeads = (todayLeads || []).filter(l => {
-                const aLower = (l.assigned_to || '').toLowerCase();
-                return aLower === uLower || aLower === nLower;
-            });
-
-            const uncalledLeads = myLeads.filter(l => l.status === 'New');
-            const uncalledCount = uncalledLeads.length;
-
-            const isCapExceeded = myLeads.length >= 150;
-
-            let isInactive = false;
-            if (staff.last_active_at) {
-                const minsSinceActive = (nowTime - new Date(staff.last_active_at).getTime()) / (1000 * 60);
-                if (minsSinceActive > 60) isInactive = true;
-            }
-
-            let isBlocked = uncalledCount >= 5;
-            if (!isBlocked && uncalledCount >= 4 && myLeads.length >= 4) {
-                const sortedUncalled = uncalledLeads.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-                if (sortedUncalled.length > 0) {
-                    const minsSinceRecent = (nowTime - new Date(sortedUncalled[0].created_at).getTime()) / (1000 * 60);
-                    if (minsSinceRecent < 60) {
-                        isBlocked = true;
-                    }
-                }
-            }
-
-            return {
-                ...staff,
-                uncalledCount,
-                myLeadsCount: myLeads.length,
-                isEligible: !isCapExceeded && !isInactive && !isBlocked
-            };
+        const response = await fetch('/api/apply', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({name,mobile:cleanMobile,whatsapp_opt_in:formData.get('whatsapp_opt_in')==='on',passport_ready:formData.get('passport_ready')==='yes',office_visit_intent:formData.get('office_visit_intent')==='on',preferred_job:String(formData.get('preferred_job')||'').trim(),city:String(formData.get('city')||'').trim(),attribution:Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','campaign_id','adset_id','ad_id'].map(k=>[k,new URLSearchParams(window.location.search).get(k)||'']))}), credentials: 'same-origin'
         });
-
-        let eligibleStaffs = evaluatedStaffs.filter(s => s.isEligible);
-        if (eligibleStaffs.length === 0) eligibleStaffs = evaluatedStaffs.filter(s => !s.isBlocked);
-        if (eligibleStaffs.length === 0) eligibleStaffs = evaluatedStaffs;
-
-        const minUncalled = Math.min(...eligibleStaffs.map(s => s.uncalledCount));
-        const primePool = eligibleStaffs.filter(s => s.uncalledCount === minUncalled);
-
-        const lastAssignedUsername = (todayLeads && todayLeads.length > 0)
-            ? (todayLeads[todayLeads.length - 1].assigned_to || '').toLowerCase()
-            : '';
-
-        const lastIndexInPool = primePool.findIndex(s => (s.username || '').toLowerCase() === lastAssignedUsername);
-
-        let assignedStaff: any;
-        if (lastIndexInPool !== -1 && lastIndexInPool < primePool.length - 1) {
-            assignedStaff = primePool[lastIndexInPool + 1];
-        } else {
-            assignedStaff = primePool[0];
+        const application = await response.json();
+        if(!response.ok || !application.success){
+          const errors:Record<string,string>={INVALID_APPLICATION:'সঠিক নাম ও মোবাইল নম্বর দিন।',DUPLICATE_APPLICATION:'এই নম্বরটি থেকে সম্প্রতি আবেদন করা হয়েছে।',RATE_LIMITED:'এখন আবেদন বেশি হচ্ছে। কিছুক্ষণ পরে চেষ্টা করুন।',NO_ELIGIBLE_STAFF:'এখন দায়িত্ব নেওয়ার মতো স্টাফ পাওয়া যাচ্ছে না। পরে চেষ্টা করুন।',STAFF_WHATSAPP_MISSING:'স্টাফের WhatsApp নম্বর পাওয়া যায়নি। পরে চেষ্টা করুন।'};
+          throw new Error(errors[application.error]||'আবেদনটি সম্পন্ন হয়নি। কিছুক্ষণ পর চেষ্টা করুন।');
         }
-
-        const assignedUsername = assignedStaff.username || "admin";
-        const assignedPhone = assignedStaff.phone || "01964716016"; 
-        const assignedName = assignedStaff.name || "Executive";
-        const staffWorkspace = (assignedStaff.admin && assignedStaff.admin !== "ALL") ? assignedStaff.admin : "AL ISLAH INT";
-
-        const { data: newLead, error: leadError } = await supabase.from('leads').insert({
-            name: name,
-            mobile: cleanMobile,
-            target_country: targetCountry, 
-            admin: staffWorkspace,
-            trade: "Visa Application",
-            source: "paid_leads", 
-            assigned_to: assignedUsername,
-            status: "New"
-        }).select().single(); 
-
-        if (leadError) throw leadError;
+        if(application.duplicate){setConfirmation({id:application.id,duplicate:true});setIsSuccess(true);setLoading(false);return;}
+        const assignedPhone = application.staff_phone;
+        const assignedName = application.staff_name || application.assigned_to;
+        if(!/^8801[3-9][0-9]{8}$/.test(assignedPhone||''))throw new Error('স্টাফের WhatsApp নম্বর পাওয়া যায়নি।');
 
         setTimeout(() => {
-            if (typeof window !== "undefined" && (window as any).fbq) {
+            if (typeof window !== "undefined" && 'fbq' in window) {
                 fpixel.event("Lead", { content_name: "Regular Visa Application", status: "Submitted", currency: "BDT", value: 0 });
             }
         }, 0);
 
-        setIsSuccess(true); 
+        setIsSuccess(true);
         setLoading(false);
 
-        const { count: dailyLeadCount } = await supabase
-            .from('leads')
-            .select('id', { count: 'exact' })
-            .eq('assigned_to', assignedUsername)
-            .gte('created_at', utcStartIso);
-            
-        const currentLeadNumber = (dailyLeadCount || 1).toString().padStart(2, '0'); 
-
-        let waRedirectPhone = assignedPhone.replace(/\D/g, "");
-        if (waRedirectPhone.startsWith("0")) waRedirectPhone = "88" + waRedirectPhone;
-        if (!waRedirectPhone.startsWith("880")) waRedirectPhone = "880" + waRedirectPhone;
+        const waRedirectPhone = assignedPhone;
 
         // 🎯 কাস্টমারকে পাঠানো মেসেজের লজিক সম্পূর্ণ রিমুভ করা হয়েছে
 
-        // ২. স্টাফের কাছে নতুন লিড অ্যালার্ট পাঠানো
-        if (assignedPhone) {
-            let staffPhoneForApi = assignedPhone.replace(/\D/g, "");
-            if (staffPhoneForApi.startsWith("01")) staffPhoneForApi = "88" + staffPhoneForApi;
-
-            const maskedMobile = cleanMobile.length === 11 
-                ? cleanMobile.slice(0, 5) + "***" + cleanMobile.slice(-3) 
-                : cleanMobile;
-
-            const isAlIslah = typeof window !== 'undefined' && window.location.hostname.includes('alislahint');
-            const siteDomain = isAlIslah ? 'https://www.alislahint.com' : 'https://thawabetra.com';
-            const authKey = isAlIslah ? 'alislah_auth_1628' : 'thawabet_auth_1439';
-            
-            const magicLink = `${siteDomain}/management/dashboard/my-leads?action=call&id=${newLead.id}&u=${assignedUsername}&key=${authKey}`;
-            const staffMessage = `🎯 *আজকের লিড নং: ${currentLeadNumber}*\n\n👤 *ক্লায়েন্টের নাম:* ${name}\n📱 *মোবাইল নম্বর:* ${maskedMobile}\n🌍 *গন্তব্য দেশ:* ${targetCountry}\n🏢 *অফিস:* ${staffWorkspace}\n\n🔗 *কল করতে ও আপডেট দিতে নিচের লিংকে ক্লিক করুন:*\n${magicLink}`;
-            
-            const waStaffParams = new URLSearchParams();
-            waStaffParams.append('token', ULTRAMSG_TOKEN);
-            waStaffParams.append('to', `${staffPhoneForApi}@c.us`);
-            waStaffParams.append('body', staffMessage);
-
-            fetch(`https://api.ultramsg.com/${ULTRAMSG_INSTANCE_ID}/messages/chat`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: waStaffParams.toString()
-            }).catch(err => console.error("Staff WA Alert Error:", err));
-        }
+        // The persisted lead event queues its staff alert on the server.
 
         // কাস্টমারকে সরাসরি স্টাফের WhatsApp চ্যাটে রিডাইরেক্ট
         const customerChatMsg = `আসসালামু আলাইকুম ${assignedName}, আমি আপনাদের ওয়েবসাইটে আবেদন করেছি।\nআমার তথ্য:\n👤 নাম: ${name}\n📱 মোবাইল: ${cleanMobile}\n🌍 গন্তব্য দেশ: ${targetCountry}\nআমি ভিসা সংক্রান্ত বিস্তারিত জানতে চাচ্ছি।`;
         const waUrl = `https://wa.me/${waRedirectPhone}?text=${encodeURIComponent(customerChatMsg)}`;
-        
-        window.location.href = waUrl;
 
-      } catch (error: any) {
-        console.error(error);
-        setErrorMsg(error.message || "আবেদনটি সম্পন্ন হতে সমস্যা হয়েছে। দয়া করে আবার চেষ্টা করুন।");
+        setConfirmation({id:application.id,staff:assignedName,url:waUrl});
+
+      } catch (error: unknown) {
+        setErrorMsg((error instanceof Error ? error.message : '') || "আবেদনটি সম্পন্ন হতে সমস্যা হয়েছে। দয়া করে আবার চেষ্টা করুন।");
         setLoading(false);
       }
     });
   };
 
   return (
-    <main className="min-h-screen bg-[#F0F2F5] font-sans relative flex flex-col justify-between">
+    <main lang="bn" className={`${styles.page} min-h-screen bg-surface-f0f2f5 relative flex flex-col justify-between`}>
       <Navbar />
 
       <section className="pt-28 pb-12 px-4 md:pt-40 md:pb-20 relative flex-grow flex items-center justify-center">
         <BackgroundDecorations />
 
-        <div className="w-full max-w-xl mx-auto relative z-10 px-2 md:px-0">
-          <div className="bg-white rounded-[2rem] shadow-2xl shadow-[#128C7E]/10 border border-white overflow-hidden transition-all duration-500">
-            
+        <div className="w-full max-w-2xl mx-auto relative z-10 min-w-0">
+          <div className="bg-surface-white rounded-[2rem] shadow-xl shadow-emerald-900/10 border border-emerald-100 overflow-hidden transition-all duration-500">
+
             {!isSuccess ? (
                 <>
-                    <div className="bg-gradient-to-br from-[#075E54] to-[#128C7E] p-8 md:p-10 text-center relative overflow-hidden">
-                      <h1 className="text-2xl md:text-3xl font-black text-white mb-2 relative z-10">
-                        Apply & Connect
+                    <div className="bg-gradient-to-br from-[#064e3b] via-[#075E54] to-[#128C7E] px-6 py-8 md:px-10 md:py-10 text-left relative overflow-hidden">
+                      <p className="mb-4 text-xs font-semibold tracking-[0.18em] text-emerald-100">AL ISLAH INTERNATIONAL</p>
+                      <h1 className="text-2xl md:text-3xl leading-relaxed font-bold text-white mb-2 relative z-10">
+                        আবেদন করুন, যুক্ত থাকুন
                       </h1>
-                      <p className="text-emerald-100 text-sm font-medium relative z-10">
-                        আপনার সঠিক তথ্য দিয়ে আমাদের WhatsApp-এ যুক্ত হোন
+                      <p className="text-emerald-50 text-sm leading-7 font-medium relative z-10 max-w-md">
+                        আপনার বিদেশযাত্রার পরিকল্পনা জানান। পরবর্তী ধাপে আমাদের প্রতিনিধি আপনাকে সহায়তা করবেন।
                       </p>
                     </div>
 
-                    <div className="p-6 md:p-10 bg-white">
-                      <form onSubmit={handleSubmit} className="space-y-5">
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
-                            Full Name <span className="text-red-500 ml-0.5 text-sm">*</span>
+                    <div className="p-4 sm:p-6 md:p-10 bg-surface-white">
+                      <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="space-y-2">
+                          <label htmlFor="apply-name" className="text-sm font-semibold text-ink-slate-800">
+                            পূর্ণ নাম <span className="text-ink-red-700 ml-0.5 text-sm">*</span>
                           </label>
                           <input
                             required
                             name="name"
+                            id="apply-name"
+                            autoComplete="name"
                             type="text"
-                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all placeholder-slate-400 text-slate-800 font-bold text-base"
-                            placeholder="e.g. Md. Rahim"
+                            className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-surface-white focus:ring-4 focus:ring-emerald-600/10 outline-none transition-all placeholder-slate-400 text-ink-slate-800 font-bold text-base"
+                            placeholder="যেমন: মোঃ রহিম"
                           />
                         </div>
 
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">
-                            Mobile Number <span className="text-red-500 ml-0.5 text-sm">*</span>
+                        <div className="space-y-2">
+                          <label htmlFor="apply-mobile" className="text-sm font-semibold text-ink-slate-800">
+                            মোবাইল নম্বর <span className="text-ink-red-700 ml-0.5 text-sm">*</span>
                           </label>
                           <input
                             required
                             name="mobile"
+                            id="apply-mobile"
+                            autoComplete="tel-national"
+                            inputMode="numeric"
                             type="tel"
                             maxLength={11}
-                            className="w-full px-5 py-4 rounded-2xl bg-[#F0F2F5] border border-transparent focus:border-[#25D366] focus:bg-white focus:ring-4 focus:ring-[#25D366]/10 outline-none transition-all font-mono font-bold tracking-wider text-base text-slate-800"
+                            className="w-full px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-surface-white focus:ring-4 focus:ring-emerald-600/10 outline-none transition-all font-mono font-medium tracking-wider text-base text-ink-slate-800"
                             placeholder="017XXXXXXXX"
                           />
                         </div>
 
-                        {/* 🎯 Country ফিল্ড রিমুভ করা হয়েছে */}
-                        
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <label className="text-sm font-semibold">পাসপোর্ট আছে?<select name="passport_ready" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-slate-800 font-normal outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition-shadow"><option value="">উল্লেখ করতে চাই না</option><option value="yes">হ্যাঁ, প্রস্তুত আছে</option><option value="no">এখনও নেই</option></select></label>
+                          <label className="text-sm font-semibold">আপনার জেলা<input name="city" maxLength={80} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-slate-800 font-normal outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition-shadow" placeholder="ঐচ্ছিক"/></label>
+                        </div>
+                        <label className="block text-sm font-semibold">পছন্দের কাজ<input name="preferred_job" maxLength={80} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-slate-800 font-normal outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition-shadow" placeholder="যেমন: ড্রাইভার — ঐচ্ছিক"/></label>
+                        <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-ink-slate-800"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-700" name="office_visit_intent"/>আমি অফিসে এসে বিস্তারিত জানতে আগ্রহী।</label>
+                        <label className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 text-sm leading-6 text-ink-slate-800"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-700" name="whatsapp_opt_in"/>আমার আবেদন, অ্যাপয়েন্টমেন্ট ও পরবর্তী যোগাযোগ সম্পর্কে AL ISLAH INTERNATIONAL থেকে WhatsApp বার্তা পেতে সম্মতি দিচ্ছি। STOP লিখে বন্ধ করা যাবে। এই সম্মতি ঐচ্ছিক।</label>
+
                         {errorMsg && (
-                          <div className="p-4 bg-red-50 text-red-600 text-sm font-bold rounded-2xl border border-red-100">
+                          <div role="alert" className="p-4 bg-surface-red-50 text-ink-red-700 text-sm font-bold rounded-2xl border border-line-red-100">
                               {errorMsg}
                           </div>
                         )}
@@ -307,18 +167,27 @@ export default function RegularApplyPage() {
                           <button
                             disabled={loading || isPending}
                             type="submit"
-                            className="w-full bg-[#25D366] text-white font-black py-4 md:py-5 rounded-2xl hover:bg-[#128C7E] transition-all shadow-xl shadow-[#25D366]/30 active:scale-[0.98] disabled:bg-slate-300 text-sm md:text-base flex items-center justify-center gap-3 uppercase tracking-wide cursor-pointer"
+                            className="w-full bg-[#087f5b] text-white font-black py-4 md:py-5 rounded-2xl hover:bg-[#075E54] transition-all shadow-lg shadow-emerald-800/15 active:scale-[0.98] disabled:bg-slate-600 text-sm md:text-base flex items-center justify-center gap-3 uppercase tracking-wide cursor-pointer"
                           >
-                            {loading || isPending ? "Connecting WhatsApp..." : "Submit & WA Message"}
+                            {loading || isPending ? "আবেদন জমা হচ্ছে…" : "আবেদন জমা দিন"}
                           </button>
                         </div>
                       </form>
                     </div>
                 </>
             ) : (
-                <div className="p-12 text-center min-h-[350px] flex flex-col items-center justify-center bg-white">
-                    <h2 className="text-2xl font-black text-slate-800 mb-2">Connecting to WhatsApp...</h2>
-                    <p className="text-slate-500 font-medium">Please wait while we transfer you to our executive.</p>
+                <div className="p-5 sm:p-8 md:p-12 text-center min-h-[350px] flex flex-col items-center justify-center bg-surface-white">
+                    <span className="mb-4 rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">AL ISLAH INTERNATIONAL</span>
+                    <h2 className="text-2xl font-black text-ink-slate-800 mb-2">আপনার আবেদন গ্রহণ করা হয়েছে</h2>
+                    <p className="text-sm text-ink-slate-500">রেফারেন্স #{confirmation?.id}</p>
+                    <ol className="my-6 w-full space-y-4 text-left">
+                      <li>✓ Application received — আবেদন সংরক্ষিত</li>
+                      <li>✓ Executive assigned — {confirmation?.staff||'দায়িত্বপ্রাপ্ত এক্সিকিউটিভ নির্ধারিত'}</li>
+                      <li>◷ Call expected — অফিস সময়ে যোগাযোগের অপেক্ষায়</li>
+                    </ol>
+                    <p className="text-sm text-ink-slate-500">অফিস সময়: সকাল ১০টা–সন্ধ্যা ৬টা, শুক্রবার বন্ধ। প্রথম যোগাযোগের লক্ষ্য ৩০ অফিস-মিনিট; এটি নিশ্চিত কলের প্রতিশ্রুতি নয়।</p>
+                    {confirmation?.duplicate&&<p className="mt-4 text-sm">আপনার আগের আবেদনটি পাওয়া গেছে। নতুন আবেদন বা দ্বিতীয় notification তৈরি হয়নি।</p>}
+                    {confirmation?.url&&<a href={confirmation.url} rel="noreferrer" className="mt-6 rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white">{confirmation.staff}-কে WhatsApp করুন →</a>}
                 </div>
             )}
           </div>

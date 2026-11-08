@@ -1,0 +1,40 @@
+.panel{margin:auto;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--chat-border);border-radius:14px;background:var(--chat-surface,#fff);color:var(--chat-ink,#111b21);box-shadow:0 20px 70px #0005;overflow:hidden}
+.panel[open]{display:flex;flex-direction:column}.panel::backdrop{background:#0b141aa8}
+.panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px;background:var(--chat-chrome,#f0f2f5)}
+.panel h2{font-size:19px;font-weight:600;margin:0}.panel header p{margin:4px 0 0;color:var(--chat-meta,#667781);font-size:13px}
+.panel button{color:inherit;cursor:pointer}.panel header button{display:grid;place-items:center;border:0;background:transparent;width:42px;height:42px;border-radius:50%}
+.panel nav{display:flex;gap:10px;padding:10px 20px;border-bottom:1px solid var(--chat-border,#e9edef)}
+.panel nav button{flex:1;padding:10px 6px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--chat-meta,#667781)}
+.panel nav button[aria-pressed=true]{color:var(--chat-accent,#008069);border-bottom-color:var(--chat-accent,#008069)}
+.panel nav span{font-size:11px;margin-left:5px;font-variant-numeric:tabular-nums}
+.content{min-height:200px;overflow:auto;overscroll-behavior:contain;padding:14px;max-height:60dvh}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid button{aspect-ratio:1;border:0;overflow:hidden;padding:0;background:var(--chat-chrome,#f0f2f5);border-radius:5px}.grid img{width:100%;height:100%;object-fit:cover}.video{display:grid;place-content:center;justify-items:center;gap:8px;height:100%;color:var(--chat-meta,#667781)}
+.row{display:flex;align-items:center;gap:14px;padding:16px 8px;text-decoration:none;color:inherit;border-bottom:1px solid var(--chat-border,#e9edef)}.row>svg{flex-shrink:0;color:var(--chat-accent,#008069)}.row span{flex:1;min-width:0}.row strong,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row strong{font-size:14px;font-weight:500}.row small{font-size:12px;color:var(--chat-meta,#667781);margin-top:4px}
+.empty{display:grid;place-content:center;justify-items:center;min-height:210px;gap:10px;color:var(--chat-meta,#667781);font-size:14px}
+.panel footer{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--chat-border,#e9edef);font-size:12px;color:var(--chat-meta,#667781)}.panel footer button{flex-shrink:0;border:0;border-radius:20px;padding:10px 14px;background:var(--chat-active,#d9fdd3);color:var(--chat-accent,#008069)}
+.panel :is(button,a):focus-visible{outline:2px solid var(--chat-accent,#008069);outline-offset:2px}
+@media(max-width:480px){.panel{width:100%;max-height:100dvh;height:100dvh;border:0;border-radius:0}.content{max-height:none;flex:1}.panel footer{flex-wrap:wrap;padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+
+.panel.compact{width:min(560px,calc(100vw - 32px));border-radius:16px;box-shadow:0 16px 48px #0003}
+.compact header{gap:12px;padding:16px 18px;background:var(--chat-surface,#fff);border-bottom:1px solid var(--chat-border,#e9edef)}
+.compact header>div{flex:1;min-width:0}.compact h2{font-size:18px;font-weight:650;line-height:1.4}.compact header p{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.compact header button{flex-shrink:0;width:38px;height:38px;background:var(--chat-chrome,#f0f2f5)}
+.compact header button:hover{background:var(--chat-hover,#e9edef)}
+.compact nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 14px 0;padding:4px;border:1px solid var(--chat-border,#e9edef);border-radius:12px;background:var(--chat-chrome,#f0f2f5)}
+.compact nav button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:7px 6px;border:0;border-radius:8px;font-size:12px;font-weight:600;line-height:1.3}
+.compact nav button[aria-pressed=true]{background:var(--chat-surface,#fff);color:var(--chat-accent,#008069);box-shadow:0 1px 3px #0001}
+.compact nav span{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:20px;min-height:20px;margin:0;padding:1px 5px;border-radius:10px;background:var(--chat-selected,#e9edef);color:var(--chat-meta,#667781);font-size:10px;line-height:1.3}
+.compact nav button[aria-pressed=true] span{background:var(--chat-active,#d9fdd3);color:var(--chat-accent,#008069)}
+.compact .content{padding:14px;scrollbar-width:thin;min-height:220px}
+.compact .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.compact .grid button{border:1px solid var(--chat-border,#e9edef);border-radius:10px}.compact .grid button:hover{box-shadow:inset 0 0 0 2px var(--chat-accent,#008069)}
+.compact .video{font-size:12px;gap:6px}
+.compact .row{gap:12px;margin-bottom:8px;padding:12px;border:1px solid var(--chat-border,#e9edef);border-radius:11px;background:var(--chat-surface,#fff)}
+.compact .row:last-child{margin-bottom:0}.compact .row:hover{background:var(--chat-chrome,#f0f2f5)}
+.compact .row>svg:first-child{width:36px;height:36px;padding:8px;border-radius:9px;background:var(--chat-chrome,#f0f2f5)}
+.compact .row strong{font-size:13px;font-weight:600;line-height:1.45}.compact .row small{font-size:11px;line-height:1.4;margin-top:3px}
+.compact .empty{min-height:220px;padding:24px 16px;text-align:center;gap:12px;font-size:13px;line-height:1.6}.compact .empty p{margin:0;max-width:240px}
+.compact footer{gap:8px;padding:12px 16px;font-size:11px;background:var(--chat-surface,#fff)}
+.compact footer button{min-height:38px;padding:8px 12px;border:1px solid var(--chat-border,#e9edef);border-radius:9px;background:var(--chat-chrome,#f0f2f5);font-size:12px;font-weight:600}
+.compact footer button:disabled{cursor:default;opacity:.55}
+@media(max-width:480px){.panel.compact{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}.compact header{padding:12px 14px}.compact nav{margin:10px 10px 0}.compact nav button{font-size:11px;gap:3px;padding:6px 4px}.compact .content{padding:12px;max-height:none;flex:1}.compact footer{padding:12px 14px max(14px,env(safe-area-inset-bottom))}}

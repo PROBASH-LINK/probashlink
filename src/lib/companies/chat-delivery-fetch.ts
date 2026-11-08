@@ -1,0 +1,41 @@
+import {isIsolatedCompanyId,type IsolatedCompanyId} from './catalog';
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+/** Route shared composer requests only through the company-authorized endpoint. */
+export function createCompanyDeliveryFetch(transport:typeof fetch=fetch,company:IsolatedCompanyId='thawabet'):typeof fetch {
+ if(!isIsolatedCompanyId(company))throw Error('Unsupported company messaging request');
+ return async(input,init)=>{
+ // This is a translation port for relative shared-composer calls, never a URL proxy.
+ if(typeof input!=='string'||!input.startsWith('/api/')||input.startsWith('//'))throw Error('Unsupported company messaging request');
+ const url=new URL(input,'https://company.invalid'),method=(init?.method||'GET').toUpperCase();let action:string;const query=new URLSearchParams();
+ if(url.origin!=='https://company.invalid'||url.hash||[...url.searchParams.keys()].some(key=>url.searchParams.getAll(key).length!==1))throw Error('Unsupported company messaging request');
+ if(url.pathname==='/api/whatsapp-official/send'){
+  if(method!=='POST'||url.search||typeof init?.body!=='string')throw Error('Unsupported company messaging request');
+  let data:Record<string,unknown>;try{data=JSON.parse(init.body);}catch{throw Error('Invalid company message');}
+  if(!data||Array.isArray(data)||Object.keys(data).sort().join(',')!=='conversation_id,message_text,request_id'||!uuid.test(String(data.conversation_id))||!uuid.test(String(data.request_id))||typeof data.message_text!=='string'||!data.message_text.trim()||data.message_text.length>1900)throw Error('Invalid company message');
+  const response=await transport(`/api/companies/${company}/send?channel=messenger`,{...init,body:JSON.stringify({conversationId:data.conversation_id,body:data.message_text,requestId:data.request_id})});
+  const result=await response.json();
+  if(result?.company!==company)return Response.json({success:false,error:'SEND_NEEDS_REVIEW'},{status:503});
+  return Response.json({success:response.ok&&['accepted','sent','delivered','read'].includes(result.state),error:result.state==='uncertain'?'SEND_NEEDS_REVIEW':result.error},{status:response.status});
+ }
+ if(url.pathname==='/api/live-chat/capabilities'){
+  if(method!=='GET'||[...url.searchParams.keys()].some(key=>key!=='conversation'))throw Error('Unsupported company messaging request');
+  action='capabilities';const id=url.searchParams.get('conversation')||'';if(!uuid.test(id))throw Error('Invalid company conversation');query.set('conversation',id);
+ }
+ else if(url.pathname==='/api/whatsapp-official/media'){
+  if(method!=='POST'||[...url.searchParams.keys()].some(key=>key!=='conversation_id')||!uuid.test(url.searchParams.get('conversation_id')||''))throw Error('Unsupported company messaging request');
+  action='upload';query.set('conversation',url.searchParams.get('conversation_id')!);
+ }
+ else if(url.pathname==='/api/whatsapp-official/agent'){if(method!=='POST'||url.search)throw Error('Unsupported company messaging request');action='attachment';}else throw Error('Unsupported company messaging request');
+ query.set('action',action);const response=await transport(`/api/companies/${company}/messaging?${query}`,init);
+ if(action!=='capabilities')return response;
+ if(!response.ok){
+  const error=await response.clone().json().catch(()=>null);
+  if([409,503].includes(response.status)&&(error?.code==='TEMPLATE_REQUIRED'||error?.error==='TEMPLATE_REQUIRED'))return Response.json({permissions:{attachments:false},attachmentReason:'RESPONSE_WINDOW_CLOSED',aiMedia:false},{headers:{'Cache-Control':'private, no-store'}});
+  if(response.status===409&&error?.error==='CHANNEL_NOT_READY')return Response.json({permissions:{attachments:false},attachmentReason:'CHANNEL_NOT_ENABLED',aiMedia:false});
+  return response;
+ }
+ const value=await response.json();
+ if(typeof value.composerMediaEnabled!=='boolean')return Response.json({error:'INVALID_CAPABILITIES'},{status:503});
+ return Response.json({...value,permissions:{attachments:value.composerMediaEnabled},aiMedia:value.aiMediaEnabled===true},{headers:{'Cache-Control':'private, no-store'}});
+};
+}

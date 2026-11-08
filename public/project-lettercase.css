@@ -1,0 +1,7 @@
+/* Presentation only: original text, copied values and submitted data keep their case. */
+body, body * { text-transform: uppercase !important; }
+/* Keep typed credentials, editing, technical snippets and icon ligatures exact. */
+body :is(input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *, pre, pre *, code, code *, kbd, kbd *, samp, samp *, .material-icons, .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp) {
+  text-transform: none !important;
+}
+body input::placeholder, body textarea::placeholder { text-transform: none !important; }

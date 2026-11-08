@@ -1,0 +1,73 @@
+.picker{color:var(--chat-ink,#111b21);font-size:13px;line-height:1.45;min-width:0}
+.intro{margin:0 0 12px!important;color:var(--chat-meta,#667781)}
+.mapShell{height:300px;position:relative;isolation:isolate;border-radius:16px;overflow:hidden;border:1px solid var(--chat-border,#dfe5e7);background:var(--chat-hover,#eef1f2)}
+.map{height:100%;width:100%;z-index:0;background:var(--chat-hover,#eef1f2)}
+.map :global(.leaflet-control-attribution){font-size:9px;line-height:1.5;color:#52616a;background:#ffffffe8}
+.map :global(.leaflet-control-attribution a){color:#157d65}
+.map :global(.leaflet-control-zoom){border:0!important;box-shadow:0 1px 7px #0b141a25}
+.map :global(.leaflet-control-zoom a){background:var(--chat-surface,#fff);color:var(--chat-ink,#111b21);border-color:var(--chat-border,#dfe5e7)}
+.mapLoading{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;background:var(--chat-hover,#eef1f2);color:var(--chat-meta,#667781)}
+.mapFailure{position:absolute;top:10px;left:10px;right:10px;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:9px 12px;font-size:12px;border-radius:8px;color:var(--chat-ink,#111b21);background:var(--chat-surface,#fff);box-shadow:0 2px 10px #0b141a20}
+.mapFailure button{display:inline-flex;align-items:center;gap:5px;color:var(--chat-accent,#008069);font-weight:600;cursor:pointer}
+.mapCenter{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:18px;white-space:nowrap;background:var(--chat-surface,#fff);color:var(--chat-ink,#111b21);box-shadow:0 1px 8px #0b141a25;font-size:11px;font-weight:600;cursor:pointer}
+.mapPin{background:transparent;border:0}
+.mapPin>span{display:block;position:relative;width:30px;height:30px;margin:1px 3px;background:#00a884;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 7px #003b2f55}
+.mapPin>span:after{content:'';position:absolute;inset:7px;border-radius:50%;background:white}
+.mapReadOnly{height:160px;border:0;border-radius:0}
+.currentLocation,.selection{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:16px 3px;background:transparent}
+.currentLocation{cursor:pointer;border-bottom:1px solid var(--chat-border,#dfe5e7);color:var(--chat-accent,#008069)}
+.currentLocation>span:last-child,.selection>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.currentLocation strong,.selection strong{font-size:14px;font-weight:600}
+.currentLocation small,.selection small{font-size:11px;color:var(--chat-meta,#667781);overflow-wrap:anywhere}
+.currentIcon,.selectedIcon{display:grid;place-items:center;width:39px;height:39px;flex-shrink:0;border-radius:50%;background:var(--chat-hover,#f0f2f5);color:var(--chat-accent,#008069)}
+.selectedIcon{color:var(--chat-meta,#667781)}
+.selection{padding:14px 12px;margin:12px 0;border:1px solid var(--chat-border,#dfe5e7);border-radius:12px;background:var(--chat-hover,#f0f2f5)}
+.fields{display:grid;gap:11px}
+.fields label,.coordinates label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500}
+.fields label span{display:contents;color:var(--chat-meta,#667781);font-weight:400}
+.fields input,.coordinates input{display:block;box-sizing:border-box;min-width:0;width:100%;height:40px;padding:9px 12px;border:1px solid var(--chat-border,#dfe5e7);border-radius:8px;outline:none;background:var(--chat-surface,#fff);color:var(--chat-ink,#111b21);font:inherit;font-size:13px}
+.fields input:focus,.coordinates input:focus{border-color:var(--chat-accent,#008069);box-shadow:0 0 0 2px #00a8841c}
+.fields input::placeholder,.coordinates input::placeholder{color:var(--chat-meta,#667781);opacity:.75}
+.coordinates{margin-top:13px}
+.coordinates summary{display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--chat-meta,#667781);font-size:12px;list-style:none}
+.coordinates summary::-webkit-details-marker{display:none}
+.coordinates[open] summary svg{transform:rotate(180deg)}
+.coordinates>div{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:8px;margin-top:11px}
+.coordinates>div>button{height:40px;padding:0 12px;border-radius:8px;background:var(--chat-hover,#f0f2f5);color:var(--chat-accent,#008069);font-size:12px;font-weight:600;cursor:pointer}
+.send{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:18px;border-radius:24px;background:var(--chat-accent,#008069);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.picker button:disabled{opacity:.48;cursor:not-allowed}
+.picker button:focus-visible,.coordinates summary:focus-visible{outline:2px solid var(--chat-accent,#008069);outline-offset:3px}
+.privacy{margin:10px 4px 0!important;font-size:10px;line-height:1.5;text-align:center;color:var(--chat-meta,#667781)}
+.error{margin:12px 0!important;border-radius:8px;padding:10px 12px;background:#e94c4c12;color:var(--chat-danger,#bc3030);font-size:12px}
+.spin{animation:location-spin 1s linear infinite}
+@keyframes location-spin{to{transform:rotate(360deg)}}
+@media(max-width:480px){.mapShell{height:250px}.mapReadOnly{height:155px}.coordinates>div{grid-template-columns:1fr 1fr}.coordinates>div>button{grid-column:1/-1}.currentLocation,.selection{padding-top:13px;padding-bottom:13px}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+
+.placeDetails{border-bottom:1px solid var(--chat-border,#dfe5e7);padding:2px 0 12px}
+.placeDetails summary{display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;font-weight:500;min-height:32px}
+.placeDetails summary::-webkit-details-marker{display:none}
+.placeDetails summary span{margin-left:auto;font-size:11px;font-weight:400;color:var(--chat-meta,#667781)}
+.placeDetails[open] summary svg{transform:rotate(180deg)}
+.placeDetails .fields{margin-top:10px;padding-bottom:3px}
+.placeDetails summary:focus-visible{outline:2px solid var(--chat-accent,#008069);outline-offset:3px}
+
+/* Location sheet: map, actions and a persistent confirmation footer. */
+.picker>.mapShell{border:0;border-radius:0;height:290px}
+.options{padding:0 20px 16px}
+.currentLocation{padding:20px 0;gap:16px}
+.currentIcon{background:var(--chat-accent,#008069);color:#fff;width:44px;height:44px}
+.currentLocation strong{font-size:16px;font-weight:500}
+.currentLocation small{font-size:12px}
+.selection{border:0;border-radius:0;background:transparent;margin:0;padding:17px 0;gap:16px}
+.selectedIcon{background:#ea4335;color:#fff;width:44px;height:44px}
+.selection strong{font-size:15px;font-weight:500}
+.placeDetails{padding-top:0}
+.sendBar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--chat-chrome,#f0f2f5);border-top:1px solid var(--chat-border,#dfe5e7)}
+.sendDescription{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sendDescription strong{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sendDescription small{font-size:11px;color:var(--chat-meta,#667781);font-variant-numeric:tabular-nums}
+.sendBar .send{width:50px;min-height:50px;margin:0;flex-shrink:0;border-radius:50%;box-shadow:0 2px 4px #0002}
+.sendLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mapPin>span{background:#ea4335}
+@media(max-width:600px){.picker>.mapShell{height:clamp(240px,38dvh,380px)}.sendBar{padding-bottom:max(14px,env(safe-area-inset-bottom))}}

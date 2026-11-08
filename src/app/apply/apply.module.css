@@ -1,0 +1,19 @@
+.page { min-width: 0; line-height: 1.75; }
+.page section { overflow-wrap: anywhere; }
+.page form, .page form label { min-width: 0; }
+.page form input:not([type="checkbox"]), .page form select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--ink-slate-800);
+  background-color: var(--surface-white);
+}
+.page form button { min-height: 52px; font-size: 1rem; line-height: 1.75; }
+.page form label { line-height: 1.8; }
+.page form input::placeholder { opacity: .65; }
+@media (prefers-reduced-motion: reduce) {
+  .page form * { transition: none; }
+}

@@ -1,11 +1,12 @@
 "use client";
+import ApplicationGateway, { ApplicationLink } from "@/components/ApplicationGateway";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useParams } from "next/navigation";
 import { useState, useTransition } from "react";
-import { supabase } from "@/lib/supabase"; 
+import { supabase } from "@/lib/supabase";
 import { createLeadWithStaffAssignment } from "@/app/actions"; // Server action import
 import { Loader2 } from "lucide-react"; // Icon
 
@@ -218,7 +219,7 @@ const countryData: any = {
       { name: "Amazon Fulfillment", industry: "Logistics", role: "Warehouse Associate" },
     ]
   },
-  
+
   // === DEFAULT DATA ===
   "default": {
     name: "Global Partners",
@@ -238,7 +239,7 @@ export default function CompanyListPage() {
   const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
   const[isSuccess, setIsSuccess] = useState(false); // To show WhatsApp redirect screen
-  
+
   // === সেফলি ডাটা লোড করা ===
   let data = countryData[slug];
 
@@ -250,12 +251,9 @@ export default function CompanyListPage() {
   }
 
   const[selectedCompany, setSelectedCompany] = useState<any>(null);
-  const[hiringCount, setHiringCount] = useState(0);
   const [showApplyForm, setShowApplyForm] = useState(false);
 
   const handleCheckEligibility = (company: any) => {
-    const randomCount = Math.floor(Math.random() * (50 - 10 + 1)) + 10;
-    setHiringCount(randomCount);
     setSelectedCompany(company);
     setShowApplyForm(false);
     setIsSuccess(false); // Reset success state when a new modal opens
@@ -268,137 +266,65 @@ export default function CompanyListPage() {
   };
 
   // === Updated Submit Handler (WhatsApp Auto Redirect Logic) ===
-  const handleFormSubmit = async (e: any) => {
-    e.preventDefault();
-    setLoading(true);
-    
-    const name = e.target.elements.name.value;
-    const mobile = e.target.elements.mobile.value;
-    const city = e.target.elements.address.value; // address field used as city
-
-    startTransition(async () => {
-      const cleanMobile = mobile.replace(/\D/g, "");
-      const phoneRegex = /^01[3-9][0-9]{8}$/;
-
-      if (!phoneRegex.test(cleanMobile)) {
-        alert("Please enter a valid 11-digit mobile number.");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        // ডুপ্লিকেট চেক
-        const { data: existingLead, error: checkError } = await supabase
-            .from('leads')
-            .select('mobile')
-            .eq('mobile', cleanMobile)
-            .maybeSingle();
-
-        if (existingLead) {
-            alert("This number is already registered.");
-            setLoading(false);
-            return;
-        }
-
-        // Server Action for Assignment (Web Leads / Country specific logic)
-        const tradeRole = selectedCompany.role.split('/')[0];
-        const result = await createLeadWithStaffAssignment({
-          name: name,
-          mobile: cleanMobile,
-          city: city,
-          country: data.name, 
-          trade: tradeRole,
-          source: "web", // This ensures it goes to Organic Web Leads Dashboard
-        });
-
-        if (!result.success) throw new Error(result.message);
-
-        // Show Redirecting Screen
-        setIsSuccess(true);
-        setLoading(false);
-
-        // WhatsApp Redirect Logic
-        const assignedName = result.staffName || "Consultant";
-        let assignedPhone = result.staffPhone || "01964716016";
-
-        // Format phone number
-        assignedPhone = assignedPhone.replace(/\D/g, "");
-        if (assignedPhone.startsWith("0")) assignedPhone = "88" + assignedPhone;
-        if (!assignedPhone.startsWith("880")) assignedPhone = "880" + assignedPhone;
-
-        const msg = `আসসালামু আলাইকুম ${assignedName}।\nআমি আপনাদের ওয়েবসাইটে ${selectedCompany.name} (${data.name}) এর জন্য আবেদন করেছি।\nআমার তথ্য:\n👤 নাম: ${name}\n📞 মোবাইল: ${cleanMobile}\n🏙️ জেলা: ${city}\nআমি এই কাজটির বিষয়ে বিস্তারিত জানতে চাচ্ছি।`;
-
-        const encodedMsg = encodeURIComponent(msg);
-        const waUrl = `https://wa.me/${assignedPhone}?text=${encodedMsg}`;
-        
-        // Open WhatsApp instantly
-        window.location.href = waUrl;
-
-      } catch (err: any) {
-        alert("Submission failed. Please check your connection.");
-        console.error(err);
-        setLoading(false);
-      }
-    });
-  };
+  
 
   return (
-    <main className="bg-slate-50 min-h-screen relative font-sans text-slate-800">
+    <main className="bg-surface-slate-50 min-h-screen relative font-sans text-ink-slate-800">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 pt-36 pb-24 px-6 text-center border-b border-slate-200">
+      <section className="bg-gradient-to-br from-surface-blue-50 to-surface-indigo-50 pt-36 pb-24 px-6 text-center border-b border-line-slate-200">
         <div className="text-7xl mb-6 animate-bounce inline-block">{data.flag}</div>
-        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6">
-          Top Employers in <span className="text-blue-600">{data.name}</span>
+        <h1 className="text-4xl md:text-5xl font-extrabold text-ink-slate-900 mb-6">
+          Top Employers in <span className="text-ink-blue-600">{data.name}</span>
         </h1>
-        <p className="text-lg md:text-xl text-slate-500 max-w-3xl mx-auto leading-relaxed">
+        <p className="text-lg md:text-xl text-ink-slate-500 max-w-3xl mx-auto leading-relaxed">
           {data.description}
         </p>
       </section>
 
       {/* Companies Grid */}
       <section className="max-w-7xl mx-auto px-6 py-20">
-        <div className="flex items-center justify-between mb-8 border-b border-slate-200 pb-4">
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+        <div className="flex items-center justify-between mb-8 border-b border-line-slate-200 pb-4">
+            <p className="text-sm font-bold text-ink-slate-600 uppercase tracking-widest">
                 Partner Network
             </p>
-            <span className="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">
+            <span className="bg-surface-blue-100 text-ink-blue-700 text-xs font-bold px-3 py-1 rounded-full">
                 {data.companies.length} Companies Listed
             </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {data.companies.map((company: any, index: number) => (
-            <div key={index} className="bg-white border border-slate-100 p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between h-full">
-              
+            <div key={index} className="bg-surface-white border border-line-slate-100 p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between h-full">
+
               <div>
                   <div className="flex items-center justify-between mb-6">
-                    <div className="w-14 h-14 bg-slate-50 rounded-xl flex items-center justify-center text-3xl group-hover:bg-blue-50 transition border border-slate-100">
+                    <div className="w-14 h-14 bg-surface-slate-50 rounded-xl flex items-center justify-center text-3xl group-hover:bg-surface-blue-50 transition border border-line-slate-100">
                       🏢
                     </div>
-                    <span className="flex items-center gap-1.5 text-[10px] font-bold bg-green-50 text-green-600 px-3 py-1.5 rounded-full border border-green-100 uppercase tracking-wide">
-                      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Hiring
+                    <span className="flex items-center gap-1.5 text-xs print:text-[10px] font-bold bg-surface-blue-50 text-ink-blue-700 px-3 py-1.5 rounded-full border border-line-blue-100 uppercase tracking-wide">
+                      Confirm availability
                     </span>
                   </div>
-                  
-                  <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-blue-600 transition">{company.name}</h3>
-                  
+
+                  <h3 className="text-xl font-bold text-ink-slate-900 mb-3 group-hover:text-ink-blue-600 transition">{company.name}</h3>
+
                   <div className="space-y-3 mb-6">
-                    <div className="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 p-2 rounded-lg">
+                    <div className="flex items-center gap-2 text-sm text-ink-slate-500 bg-surface-slate-50 p-2 rounded-lg">
                         <span className="text-lg">🏭</span>
                         <span className="font-medium">{company.industry}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 p-2 rounded-lg">
+                    <div className="flex items-center gap-2 text-sm text-ink-slate-500 bg-surface-slate-50 p-2 rounded-lg">
                         <span className="text-lg">👷</span>
                         <span className="font-medium">{company.role}</span>
                     </div>
                   </div>
               </div>
 
-              <button 
+              <button
                 onClick={() => handleCheckEligibility(company)}
-                className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold text-sm hover:bg-blue-600 transition shadow-lg active:scale-95 flex items-center justify-center gap-2"
+                className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold text-sm hover:bg-action-blue-600 transition shadow-lg active:scale-95 flex items-center justify-center gap-2"
               >
                 Apply for Jobs 🚀
               </button>
@@ -410,78 +336,52 @@ export default function CompanyListPage() {
       {/* === MODAL FORM & REDIRECT SCREEN === */}
       {selectedCompany && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden relative animate-in zoom-in-95 duration-300">
-            
-            <button onClick={handleClosePopup} className="absolute top-4 right-4 z-20 text-slate-400 hover:text-red-500 bg-slate-100 hover:bg-red-50 rounded-full w-8 h-8 flex items-center justify-center transition">✕</button>
+          <div className="bg-surface-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden relative animate-in zoom-in-95 duration-300">
+
+            <button onClick={handleClosePopup} className="absolute top-4 right-4 z-20 text-ink-slate-600 hover:text-ink-red-500 bg-surface-slate-100 hover:bg-surface-red-50 rounded-full w-8 h-8 flex items-center justify-center transition">✕</button>
 
             {!showApplyForm ? (
                 // --- STEP 1: Details & Proceed ---
                 <div className="p-10 text-center">
-                    <div className="w-20 h-20 bg-blue-50 rounded-full mx-auto flex items-center justify-center mb-6 border-4 border-white shadow-lg text-4xl">
-                        <span className="font-bold text-blue-600">{selectedCompany.name.charAt(0)}</span>
+                    <div className="w-20 h-20 bg-surface-blue-50 rounded-full mx-auto flex items-center justify-center mb-6 border-4 border-white shadow-lg text-4xl">
+                        <span className="font-bold text-ink-blue-700">{selectedCompany.name.charAt(0)}</span>
                     </div>
-                    <h2 className="text-2xl font-bold text-slate-900 mb-2">{selectedCompany.name}</h2>
-                    <p className="text-sm text-slate-500 mb-8 uppercase tracking-wide font-bold">{selectedCompany.industry}</p>
-                    
-                    <div className="bg-green-50 border border-green-100 rounded-xl p-5 mb-8">
-                        <p className="text-green-800 font-medium">
-                            Currently Hiring: <span className="font-black text-2xl ml-1">{hiringCount}</span> Roles
+                    <h2 className="text-2xl font-bold text-ink-slate-900 mb-2">{selectedCompany.name}</h2>
+                    <p className="text-sm text-ink-slate-500 mb-8 uppercase tracking-wide font-bold">{selectedCompany.industry}</p>
+
+                    <div className="bg-surface-blue-50 border border-line-blue-100 rounded-xl p-5 mb-8">
+                        <p className="text-ink-blue-800 font-semibold">
+                            Confirm availability
                         </p>
-                        <p className="text-xs text-green-600 mt-1 uppercase font-bold tracking-wider">Position: {selectedCompany.role}</p>
+                        <p className="text-sm text-ink-blue-800 mt-2 leading-relaxed" lang="bn">এই প্রতিষ্ঠানের বর্তমান শূন্যপদের সংখ্যা নিশ্চিত নয়। আবেদন করার আগে আমাদের প্রতিনিধির কাছ থেকে উপলব্ধ পদ ও সংখ্যা নিশ্চিত করুন।</p>
+                        <p className="text-xs text-ink-blue-700 mt-3 uppercase font-bold tracking-wider">Role of interest: {selectedCompany.role}</p>
                     </div>
-                    
+
                     <div className="flex gap-3">
-                        <button onClick={handleClosePopup} className="flex-1 bg-slate-100 text-slate-600 py-3.5 rounded-xl font-bold hover:bg-slate-200 transition">Cancel</button>
-                        <button onClick={() => setShowApplyForm(true)} className="flex-1 bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 shadow-lg transition transform active:scale-95">Proceed to Apply</button>
+                        <button onClick={handleClosePopup} className="flex-1 bg-surface-slate-100 text-ink-slate-600 py-3.5 rounded-xl font-bold hover:bg-surface-slate-200 transition">Cancel</button>
+                        <ApplicationLink className="flex-1 bg-action-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 shadow-lg transition transform active:scale-95">Proceed to Apply</ApplicationLink>
                     </div>
                 </div>
             ) : isSuccess ? (
                 // --- STEP 3: Redirecting to WhatsApp ---
-                <div className="p-12 text-center bg-white min-h-[400px] flex flex-col items-center justify-center">
+                <div className="p-12 text-center bg-surface-white min-h-[400px] flex flex-col items-center justify-center">
                     <div className="w-24 h-24 bg-[#25D366]/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">
                         <Loader2 className="absolute inset-0 m-auto text-[#25D366] animate-spin" size={96} strokeWidth={1} />
                         <svg className="w-12 h-12 fill-[#25D366] animate-pulse" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
                         </svg>
                     </div>
-                    <h2 className="text-2xl font-black text-slate-800 mb-2">Connecting to WhatsApp...</h2>
-                    <p className="text-slate-500 font-medium">Please wait while we transfer you to our executive.</p>
+                    <h2 className="text-2xl font-black text-ink-slate-800 mb-2">Connecting to WhatsApp...</h2>
+                    <p className="text-ink-slate-500 font-medium">Please wait while we transfer you to our executive.</p>
                 </div>
             ) : (
                 // --- STEP 2: The Application Form ---
-                <div className="flex flex-col h-full bg-white">
+                <div className="flex flex-col h-full bg-surface-white">
                     <div className="bg-gradient-to-br from-[#075E54] to-[#128C7E] p-8 text-white text-center">
                         <h2 className="text-xl font-bold">Apply for {selectedCompany.name}</h2>
                         <p className="text-xs text-emerald-100 uppercase tracking-widest mt-1">Submit your details to connect</p>
                     </div>
-                    <form onSubmit={handleFormSubmit} className="p-8 space-y-5">
-                        <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Full Name</label>
-                            <input required name="name" type="text" className="w-full px-5 py-4 bg-[#F0F2F5] border border-transparent rounded-2xl outline-none focus:bg-white focus:border-[#25D366] focus:ring-4 focus:ring-[#25D366]/10 transition text-sm font-bold text-slate-800" placeholder="e.g. Md. Rahim" />
-                        </div>
-                        <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">Mobile Number</label>
-                            <input required name="mobile" type="tel" maxLength={11} className="w-full px-5 py-4 bg-[#F0F2F5] border border-transparent rounded-2xl outline-none focus:bg-white focus:border-[#25D366] focus:ring-4 focus:ring-[#25D366]/10 transition text-sm font-bold font-mono text-slate-800" placeholder="017XXXXXXXX" />
-                        </div>
-                        <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">City / District</label>
-                            <input required name="address" type="text" className="w-full px-5 py-4 bg-[#F0F2F5] border border-transparent rounded-2xl outline-none focus:bg-white focus:border-[#25D366] focus:ring-4 focus:ring-[#25D366]/10 transition text-sm font-bold text-slate-800" placeholder="District / Thana" />
-                        </div>
-                        
-                        <div className="pt-4">
-                            <button type="submit" disabled={loading || isPending} className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white py-4 rounded-2xl font-black shadow-xl shadow-[#25D366]/30 transition transform active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 uppercase tracking-wide">
-                                {loading || isPending ? (
-                                    <><Loader2 className="animate-spin" size={18}/> Processing...</>
-                                ) : (
-                                    <>
-                                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.305-.883-.653-1.48-1.459-1.653-1.756-.173-.298-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-                                        Submit & Connect
-                                    </>
-                                )}
-                            </button>
-                            <button type="button" onClick={() => setShowApplyForm(false)} className="w-full mt-3 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest py-2">Cancel</button>
-                        </div>
-                    </form>
+                    <ApplicationGateway />
                 </div>
             )}
           </div>

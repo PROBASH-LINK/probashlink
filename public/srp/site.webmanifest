@@ -1,0 +1,16 @@
+{
+  "name": "S.R.P. International Ltd.",
+  "short_name": "SRP INT",
+  "start_url": "https://srprl33.com/",
+  "scope": "https://srprl33.com/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#004b32",
+  "icons": [
+    {
+      "src": "/images/srp-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png"
+    }
+  ]
+}

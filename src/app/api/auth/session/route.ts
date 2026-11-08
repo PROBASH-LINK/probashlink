@@ -1,15 +1,44 @@
-import { NextResponse } from "next/server";
-import { getStaffSession } from "@/lib/auth/server";
+import {isIsolatedCompanyId} from '@/lib/companies/catalog';
+import { NextResponse } from 'next/server';
+import { createServerSupabase } from '@/utils/supabase/server';
+import { accessFailure, AccessError, authenticationFailureStatus } from '@/lib/security/access';
+import { authConfiguration, configuredIdentityAllowed } from '@/lib/security/auth-config';
+import {isMasterOwner} from '@/lib/security/master-owner-policy';
+import { sessionCookieMaxAge } from '@/lib/security/session-persistence';
+import {employeeOnboardingStatus,OnboardingReadError} from '@/lib/security/onboarding';
 
-export const runtime = "nodejs";
-
-export async function GET() {
-  const user = await getStaffSession();
-  return NextResponse.json(
-    user ? { authenticated: true, user } : { authenticated: false },
-    {
-      status: user ? 200 : 401,
-      headers: { "Cache-Control": "no-store" },
-    },
-  );
+export async function GET(){
+ try{
+  const client=await createServerSupabase();
+  const {data:{user},error}=await client.auth.getUser();
+  if(error || !user){const status=authenticationFailureStatus(error);throw new AccessError(status,status===503?'AUTH_UNAVAILABLE':'SIGN_IN_REQUIRED');}
+  if(!await configuredIdentityAllowed(user))throw new AccessError(403,'PREVIEW_OWNER_REQUIRED');
+  const {data:claims,error:claimError}=await client.auth.getClaims();
+  if(claimError){const status=authenticationFailureStatus(claimError);throw new AccessError(status,status===503?'AUTH_UNAVAILABLE':'INVALID_SESSION');}
+  if(!['aal1','aal2'].includes(String(claims?.claims.aal)))throw new AccessError(401,'INVALID_SESSION');
+  if(await employeeOnboardingStatus(client)==='pending')return NextResponse.json({setupRequired:true},{headers:{'Cache-Control':'private, no-store'}});
+  const {data,error:mappingError}=await client.from('app_memberships').select('organization_id,portal,permissions,legacy_table,legacy_id,verified_at').eq('user_id',user.id).eq('active',true);
+  if(mappingError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
+  if(data?.length===0){
+    const {data:company,error:companyError}=await client.rpc('app_my_isolated_company_access');
+    if(companyError)throw new AccessError(companyError.code==='42501'?403:503,companyError.code==='42501'?'ACCESS_MAPPING_REQUIRED':'ACCESS_MAPPING_NOT_READY');
+    if(!isIsolatedCompanyId(company?.company))throw new AccessError(403,'ACCESS_MAPPING_REQUIRED');
+    return NextResponse.json({portal:'management',company:company.company,companyRole:company.role,masterDashboard:false},{headers:{'Cache-Control':'private, no-store'}});
+  }
+  if(data?.length!==1)throw new AccessError(403,data?.length?'ORGANIZATION_SELECTION_REQUIRED':'ACCESS_MAPPING_REQUIRED');
+  const membership=data[0];
+  const {data:organization,error:organizationError}=await client.from('app_organizations').select('id').eq('id',membership.organization_id).eq('active',true).maybeSingle();
+  if(organizationError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
+  if(!organization || !membership.permissions.includes(`portal.${membership.portal}`))throw new AccessError(403,'ACCESS_DENIED');
+  let masterDashboard=false;
+  if(membership.portal==='management' && membership.legacy_table==='staff_list' && String(membership.legacy_id)==='7'){
+    const {data:staff,error:staffError}=await client.from('staff_list').select('id,role').eq('id',7).maybeSingle();
+    if(staffError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
+    masterDashboard=isMasterOwner(membership,staff);
+  }
+  const response=NextResponse.json({portal:membership.portal,organizationId:membership.organization_id,masterDashboard},{headers:{'Cache-Control':'private, no-store'}});
+  const {organizationCookie}=await authConfiguration();
+  response.cookies.set(organizationCookie,membership.organization_id,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:sessionCookieMaxAge});
+  return response;
+ }catch(error){return accessFailure(error instanceof OnboardingReadError?new AccessError(error.status,error.message):error);}
 }

@@ -1,0 +1,10 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {useSearchParams} from 'next/navigation';
+import {isCompanyId,companies,type CompanyId} from '@/lib/companies/catalog';
+import {useFinanceLanguage} from '@/lib/company-finance/language';
+import CompanyFinanceCenter from './CompanyFinanceCenter';
+import CompanyKsaWorkspace from './CompanyKsaWorkspace';
+import CompanySavingsWorkspace from './CompanySavingsWorkspace';
+import CompanyPaidServices from './CompanyPaidServices';
+export default function CompanyFinancePreview(){const [ready,setReady]=useState(false);useEffect(()=>setReady(true),[]);const q=useSearchParams(),id=q.get('company'),company:CompanyId=isCompanyId(id)?id:'thawabet',view=q.get('view')||'finance';const {t,language,setLanguage}=useFinanceLanguage();return <div style={{padding:16}}><nav aria-label="Finance preview" style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16,fontSize:12}}><strong>{t('প্রিভিউ · নমুনা তথ্য · সংরক্ষণ ও পেমেন্ট বন্ধ','Preview · Sample data · Saving and payment disabled')}</strong>{(['alislah','thawabet','srp','mahmuda','ayman'] as const).map(c=><a key={c} href={`?company=${c}&view=${c==='alislah'&&['ksa','savings'].includes(view)?'finance':view}`}>{companies[c].name}</a>)}{['finance','paid-services',...(company==='alislah'?[]:['ksa','savings'])].map(v=><a key={v} aria-current={view===v?'page':undefined} href={`?company=${company}&view=${v}`}>{v}</a>)}<button disabled={!ready} aria-pressed={language==='bn'} onClick={()=>setLanguage('bn')}>বাংলা</button><button disabled={!ready} aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button></nav>{view==='paid-services'?<CompanyPaidServices key={company} company={company} preview/>:view==='ksa'&&company!=='alislah'?<CompanyKsaWorkspace key={company} company={company} tab={q.get('tab')==='work'?'work':'visa'} preview/>:view==='savings'&&company!=='alislah'?<CompanySavingsWorkspace key={company} company={company} preview/>:<CompanyFinanceCenter key={company} company={company} preview/>}</div>;}

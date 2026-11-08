@@ -23,12 +23,12 @@ export function HistoryTimelineModal({
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
+      <div className="bg-surface-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
         <div className="bg-slate-900 p-5 text-white flex justify-between items-center">
           <div>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Call Logs Timeline</p>
+            <p className="text-xs print:text-[10px] text-ink-slate-400 font-bold uppercase tracking-widest">Call Logs Timeline</p>
             <h3 className="font-black text-lg">{lead.name}</h3>
-            <p className="text-xs text-blue-400 font-mono">{lead.mobile}</p>
+            <p className="text-xs text-ink-blue-400 font-mono">{lead.mobile}</p>
           </div>
           <button onClick={onClose} className="p-2 bg-white/10 hover:bg-white/20 rounded-full cursor-pointer">
             <X size={18} />
@@ -37,23 +37,23 @@ export function HistoryTimelineModal({
         <div className="p-6 max-h-[400px] overflow-y-auto space-y-4">
           {loadingHistory ? (
             <div className="py-10 text-center">
-              <Loader2 className="animate-spin text-blue-600 mx-auto" />
+              <Loader2 className="animate-spin text-ink-blue-700 mx-auto" />
             </div>
           ) : historyLogs.length === 0 ? (
-            <p className="text-center text-gray-400 font-bold py-10">কোনো পূর্ববর্তী কল হিস্ট্রি পাওয়া যায়নি।</p>
+            <p className="text-center text-ink-gray-600 font-bold py-10">কোনো পূর্ববর্তী কল হিস্ট্রি পাওয়া যায়নি।</p>
           ) : (
             historyLogs.map((log, i) => (
               <div key={i} className="border-l-2 border-blue-500 pl-4 relative pb-2">
                 <div className="w-3 h-3 bg-blue-600 rounded-full absolute -left-[7px] top-1"></div>
                 <div className="flex justify-between items-start">
-                  <span className="font-black text-xs text-slate-800">{log.call_status}</span>
-                  <span className="text-[10px] text-gray-400 font-mono">{new Date(log.created_at).toLocaleString("en-GB")}</span>
+                  <span className="font-black text-xs text-ink-slate-800">{log.call_status}</span>
+                  <span className="text-xs print:text-[10px] text-ink-gray-600 font-mono">{new Date(log.created_at).toLocaleString("en-GB")}</span>
                 </div>
-                <p className="text-[11px] text-gray-500 mt-1">
+                <p className="text-xs print:text-[11px] text-ink-gray-500 mt-1">
                   ⏱️ Duration: {log.duration_seconds || 0}s • 👤 By: {log.staff_username}
                 </p>
                 {log.note && (
-                  <p className="text-xs bg-slate-50 p-2.5 rounded-xl mt-1.5 text-slate-700 font-medium border border-slate-100">
+                  <p className="text-xs bg-surface-slate-50 p-2.5 rounded-xl mt-1.5 text-ink-slate-700 font-medium border border-line-slate-100">
                     📝 {log.note}
                   </p>
                 )}
@@ -109,8 +109,8 @@ export function WhatsAppTemplateModal({
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
-        <div className="bg-[#25D366] p-5 text-white flex justify-between items-center">
+      <div className="bg-surface-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95">
+        <div className="bg-[#087f5b] p-5 text-white flex justify-between items-center">
           <div className="flex items-center gap-2">
             <MessageSquare size={20} />
             <div>
@@ -123,35 +123,35 @@ export function WhatsAppTemplateModal({
           </button>
         </div>
         <div className="p-6 space-y-3">
-          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Select a Quick Message Template:</p>
+          <p className="text-xs font-bold text-ink-gray-500 uppercase tracking-widest mb-2">Select a Quick Message Template:</p>
           <button
             onClick={() => sendWhatsAppTemplate("requirements")}
-            className="w-full text-left p-4 rounded-2xl border-2 border-emerald-100 hover:border-[#25D366] hover:bg-emerald-50/40 transition group cursor-pointer"
+            className="w-full text-left p-4 rounded-2xl border-2 border-line-emerald-100 hover:border-[#25D366] hover:bg-surface-emerald-50/40 transition group cursor-pointer"
           >
-            <div className="font-black text-sm text-slate-800 flex items-center gap-2 group-hover:text-emerald-700">
+            <div className="font-black text-sm text-ink-slate-800 flex items-center gap-2 group-hover:text-ink-emerald-700">
               <FileText size={16} className="text-[#25D366]" /> ১. প্রয়োজনীয় কাগজপত্র তালিকা
             </div>
-            <p className="text-xs text-gray-500 mt-1">পাসপোর্ট, ছবি, এনআইডি ও মেডিকেল রিকোয়ারমেন্টস মেসেজ।</p>
+            <p className="text-xs text-ink-gray-500 mt-1">পাসপোর্ট, ছবি, এনআইডি ও মেডিকেল রিকোয়ারমেন্টস মেসেজ।</p>
           </button>
 
           <button
             onClick={() => sendWhatsAppTemplate("location")}
-            className="w-full text-left p-4 rounded-2xl border-2 border-emerald-100 hover:border-[#25D366] hover:bg-emerald-50/40 transition group cursor-pointer"
+            className="w-full text-left p-4 rounded-2xl border-2 border-line-emerald-100 hover:border-[#25D366] hover:bg-surface-emerald-50/40 transition group cursor-pointer"
           >
-            <div className="font-black text-sm text-slate-800 flex items-center gap-2 group-hover:text-emerald-700">
+            <div className="font-black text-sm text-ink-slate-800 flex items-center gap-2 group-hover:text-ink-emerald-700">
               <MapPin size={16} className="text-[#25D366]" /> ২. অফিস লোকেশন ও আরএল লাইসেন্স
             </div>
-            <p className="text-xs text-gray-500 mt-1">পুরানা পল্টন অফিসের ঠিকানা, আরএল-১৬২৮ ও গুগল ম্যাপ লিংক।</p>
+            <p className="text-xs text-ink-gray-500 mt-1">পুরানা পল্টন অফিসের ঠিকানা, আরএল-১৬২৮ ও গুগল ম্যাপ লিংক।</p>
           </button>
 
           <button
             onClick={() => sendWhatsAppTemplate("offer")}
-            className="w-full text-left p-4 rounded-2xl border-2 border-emerald-100 hover:border-[#25D366] hover:bg-emerald-50/40 transition group cursor-pointer"
+            className="w-full text-left p-4 rounded-2xl border-2 border-line-emerald-100 hover:border-[#25D366] hover:bg-surface-emerald-50/40 transition group cursor-pointer"
           >
-            <div className="font-black text-sm text-slate-800 flex items-center gap-2 group-hover:text-emerald-700">
+            <div className="font-black text-sm text-ink-slate-800 flex items-center gap-2 group-hover:text-ink-emerald-700">
               <Sparkles size={16} className="text-[#25D366]" /> ৩. ভিসা অফার ও প্যাকেজ ইনফো
             </div>
-            <p className="text-xs text-gray-500 mt-1">সৌদি/মালয়েশিয়া কাজের ভিসা ও বেতনের আপডেট তথ্য।</p>
+            <p className="text-xs text-ink-gray-500 mt-1">সৌদি/মালয়েশিয়া কাজের ভিসা ও বেতনের আপডেট তথ্য।</p>
           </button>
         </div>
       </div>

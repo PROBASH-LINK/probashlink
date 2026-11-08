@@ -1,8 +1,11 @@
+import {uploadLegacyDocument} from '@/lib/documents/legacy-client';
+import {isPdfDocument} from '@/lib/documents/scan-preview';
+import { sendOfficialNotification } from '@/lib/operations/notification-client';
 // ফাইল পাথ: src/app/management/dashboard/passports/workflow/workflowUtils.ts
+import toast from "react-hot-toast";
 import { supabase } from "@/lib/supabase";
 
-const INSTANCE_ID = "instance165313";
-const TOKEN = "j4wmrhbthtv5m0w5";
+
 
 // 🚀 ১. স্টাফের ফোন নাম্বার বের করার ফাংশন
 export const getStaffPhone = async (staffName: string) => {
@@ -16,40 +19,22 @@ export const getStaffPhone = async (staffName: string) => {
 };
 
 // 🚀 ২. PDF ফাইল Supabase এ আপলোড করার ফাংশন
-export const uploadPdfToTickets = async (file: File, prefix: string, passportNo: string) => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${prefix}_${passportNo}_${Date.now()}.${fileExt}`;
-    
-    const { error } = await supabase.storage.from('tickets').upload(fileName, file);
-    if (error) throw new Error(`Failed to upload ${prefix} file.`);
-    
-    const { data } = supabase.storage.from('tickets').getPublicUrl(fileName);
-    return data.publicUrl;
+export const uploadPdfToTickets = async (file: File, purpose: string, passportId: string | number) => {
+    return uploadLegacyDocument(file, {bucket:'tickets', recordType:'passport', recordId:passportId, purpose});
 };
 
 // 🚀 ৩. WhatsApp এ PDF ডকুমেন্ট পাঠানোর ফাংশন
 export const sendWaDocument = async (phone: string, pdfUrl: string, filename: string, caption: string) => {
-    await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/document`, {
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: TOKEN, to: phone, document: pdfUrl, filename, caption })
-    });
+    await sendOfficialNotification({phone, document:pdfUrl, filename, message:caption}).catch(()=>toast.error("তথ্য সংরক্ষিত; WhatsApp notification queue-তে যোগ হয়নি।"));
 };
 
 // 🚀 ৪. WhatsApp এ ছবি পাঠানোর ফাংশন
 export const sendWaImage = async (phone: string, imageUrl: string, caption: string) => {
-    await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/image`, {
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: TOKEN, to: "+" + phone, image: imageUrl, caption })
-    });
+    const media=isPdfDocument(imageUrl)?{document:imageUrl,filename:'Passport.pdf'}:{image:imageUrl};
+    await sendOfficialNotification({phone, ...media, message:caption}).catch(()=>toast.error("তথ্য সংরক্ষিত; WhatsApp notification queue-তে যোগ হয়নি।"));
 };
 
 // 🚀 ৫. WhatsApp এ শুধু টেক্সট মেসেজ পাঠানোর ফাংশন
 export const sendWaText = async (phone: string, text: string) => {
-    await fetch(`https://api.ultramsg.com/${INSTANCE_ID}/messages/chat`, {
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: TOKEN, to: "+" + phone, body: text })
-    });
+    await sendOfficialNotification({phone, message:text}).catch(()=>toast.error("তথ্য সংরক্ষিত; WhatsApp notification queue-তে যোগ হয়নি।"));
 };

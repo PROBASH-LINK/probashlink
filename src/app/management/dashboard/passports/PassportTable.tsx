@@ -1,4 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/passports/PassportTable.tsx
+import { derivePassportBalance } from '@/lib/finance/passport-balance';
+import type {Dispatch,SetStateAction}from 'react';
+type PassportTableRow={id:number;name:string;passport_no:string;amount?:number|null;paid?:number|null;due?:number|null;category?:string|null;date?:string|null;staff?:string|null;status?:string|null;unique_id?:string|null;is_free_medical?:boolean|null;[key:string]:unknown};
+type PassportTableProps={passports:PassportTableRow[];totalCount:number;page:number;setPage:Dispatch<SetStateAction<number>>;ITEMS_PER_PAGE:number;currentUser?:{role?:string;name?:string};handleOpenCosting?:(passport:PassportTableRow)=>void;handleViewDetails?:(passport:PassportTableRow)=>void;handleViewScan:(id:number)=>void;handleOpenEdit:(passport:PassportTableRow)=>void;isNewEntry?:unknown};
 
 export default function PassportTable({
     passports,
@@ -9,20 +13,21 @@ export default function PassportTable({
     currentUser,
     handleOpenCosting,
     handleViewScan,
-    handleOpenEdit
-}: any) {
+    handleOpenEdit,
+    handleViewDetails
+}: PassportTableProps) {
 
     // 🚀 ফিক্সড লজিক: ১ জুন বা তার পরের এন্ট্রি এবং ID 1231 থেকে শুরু
-    const checkIsNew = (uniqueId: any, dateString: any) => {
+    const checkIsNew = (uniqueId: unknown, dateString: unknown) => {
         if (!uniqueId || !dateString) return false;
-        
-        const numOnly = String(uniqueId).replace(/\D/g, ''); 
+
+        const numOnly = String(uniqueId).replace(/\D/g, '');
         if (!numOnly) return false;
-        
+
         const numId = parseInt(numOnly, 10);
-        const entryDate = new Date(dateString);
+        const entryDate = new Date(String(dateString));
         const targetDate = new Date('2026-06-01'); // ১ জুন ২০২৬
-        
+
         // 🚀 শর্ত: তারিখ ১ জুন বা তার পর হতে হবে, এবং ID 1231 বা তার বেশি হতে হবে
         return entryDate >= targetDate && numId >= 1231;
     };
@@ -30,9 +35,9 @@ export default function PassportTable({
     return (
         <>
             {/* Desktop View Table */}
-            <div className="hidden md:block bg-white rounded-2xl shadow-sm border overflow-hidden">
+            <div className="hidden md:block bg-surface-white rounded-2xl shadow-sm border overflow-hidden">
                 <table className="w-full text-left text-sm whitespace-nowrap">
-                    <thead className="bg-gray-50 text-gray-400 font-bold border-b text-[10px] uppercase">
+                    <thead className="bg-surface-gray-50 text-ink-gray-600 font-bold border-b text-xs print:text-[10px] uppercase">
                         <tr>
                             <th className="px-6 py-4">ID & Category</th>
                             <th className="px-6 py-4">Name & Passport</th>
@@ -42,74 +47,73 @@ export default function PassportTable({
                             <th className="px-6 py-4 text-center">Action</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
-                        {passports.map((item: any) => {
-                            const amount = item.amount || 0;
-                            const due = item.due || 0;
-                            const paid = Math.max(0, amount - due);
+                    <tbody className="divide-y divide-line-gray-100">
+                        {passports.map(item => {
+                            const { amount, paid, receivable: due } = derivePassportBalance(item);
 
                             return (
-                                <tr key={item.id} className="hover:bg-blue-50/50 transition">
+                                <tr key={item.id} className="hover:bg-surface-blue-50/50 transition">
                                     <td className="px-6 py-4">
                                         <div className="flex flex-col">
-                                            <span className="font-bold text-blue-600 font-mono text-sm flex items-center">
+                                            <span className="font-bold text-ink-blue-700 font-mono text-sm flex items-center">
                                                 #{item.unique_id}
                                                 {/* 🚀 Updated NEW Logic with Date */}
-                                                {checkIsNew(item.unique_id, item.date) && <span className="text-red-500 text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
+                                                {checkIsNew(item.unique_id, item.date) && <span className="text-ink-red-700 text-xs print:text-[10px] ml-1 font-black tracking-wider">-NEW</span>}
                                             </span>
-                                            <span className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">{item.category}</span>
+                                            <span className="text-xs print:text-[10px] text-ink-gray-600 font-bold uppercase mt-0.5">{item.category}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex flex-col">
-                                            <span className="font-extrabold text-gray-800 uppercase flex items-center gap-2">
+                                            <span className="font-extrabold text-ink-gray-800 uppercase flex items-center gap-2">
                                                 {item.name}
-                                                {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200">🎁 Free GAMCA</span>}
+                                                {item.is_free_medical && <span className="text-xs print:text-[9px] bg-surface-green-100 text-ink-green-700 px-1.5 py-0.5 rounded border border-line-green-200">🎁 Free GAMCA</span>}
                                             </span>
-                                            <span className="text-xs text-gray-400 font-mono">🛂 {item.passport_no}</span>
+                                            <span className="text-xs text-ink-gray-600 font-mono">🛂 {item.passport_no}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex flex-col">
-                                            <span className="font-semibold text-gray-700">{item.date}</span>
-                                            <span className="text-[10px] text-gray-500 font-bold bg-gray-100 inline-block px-2 py-0.5 rounded mt-1 w-fit">{item.staff}</span>
+                                            <span className="font-semibold text-ink-gray-700">{item.date}</span>
+                                            <span className="text-xs print:text-[10px] text-ink-gray-500 font-bold bg-surface-gray-100 inline-block px-2 py-0.5 rounded mt-1 w-fit">{item.staff}</span>
                                         </div>
                                     </td>
 
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex flex-col items-center justify-center gap-1.5 w-full max-w-[130px] mx-auto">
-                                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase border w-full text-center ${
-                                                item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 
-                                                (item.status === 'Visa Issued' || item.status === 'Delivered') ? 'bg-green-100 text-green-700 border-green-200' :
-                                                item.status === 'Active' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-600 border-gray-200'
+                                            <span className={`text-xs print:text-[9px] font-bold px-2 py-0.5 rounded uppercase border w-full text-center ${
+                                                item.status === 'Visa Requested' ? 'bg-surface-orange-100 text-ink-orange-700 border-line-orange-200' :
+                                                (item.status === 'Visa Issued' || item.status === 'Delivered') ? 'bg-surface-green-100 text-ink-green-700 border-line-green-200' :
+                                                item.status === 'Active' ? 'bg-surface-blue-100 text-ink-blue-700 border-line-blue-200' : 'bg-surface-gray-100 text-ink-gray-600 border-line-gray-200'
                                             }`}>
                                                 {item.status}
                                             </span>
-                                            <span className="text-[10px] font-black text-slate-600 uppercase tracking-wider bg-slate-50 px-2 py-0.5 rounded border border-slate-100 w-full text-center">
-                                                T: {amount.toLocaleString()} ৳
+                                            <span className="text-xs print:text-[10px] font-black text-ink-slate-600 uppercase tracking-wider bg-surface-slate-50 px-2 py-0.5 rounded border border-line-slate-100 w-full text-center">
+                                                T: {amount?.toLocaleString() ?? '—'} ৳
                                             </span>
                                         </div>
                                     </td>
 
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex flex-col justify-center gap-1.5 w-full max-w-[120px] mx-auto">
-                                            <div className="flex justify-between items-center text-[10px] font-black uppercase">
-                                                <span className="text-gray-400">Paid:</span>
-                                                <span className="text-green-600">{paid.toLocaleString()} ৳</span>
+                                            <div className="flex justify-between items-center text-xs print:text-[10px] font-black uppercase">
+                                                <span className="text-ink-gray-600">Paid:</span>
+                                                <span className="text-ink-green-700">{paid?.toLocaleString() ?? '—'} ৳</span>
                                             </div>
-                                            <div className="flex justify-between items-center text-[10px] font-black uppercase border-t border-dashed border-gray-200 pt-1">
-                                                <span className="text-gray-400">Due:</span>
-                                                <span className={due > 0 ? "text-red-500" : "text-gray-400"}>{due > 0 ? `${due.toLocaleString()} ৳` : '0 ৳'}</span>
+                                            <div className="flex justify-between items-center text-xs print:text-[10px] font-black uppercase border-t border-dashed border-line-gray-200 pt-1">
+                                                <span className="text-ink-gray-600">Due:</span>
+                                                <span className={(due ?? 0) > 0 ? "text-ink-red-500" : "text-ink-gray-600"}>{(due ?? 0) > 0 ? `${due?.toLocaleString()} ৳` : due === null ? '—' : '0 ৳'}</span>
                                             </div>
                                         </div>
                                     </td>
 
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-2">
-                                            <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full hover:bg-gray-200 transition shadow-sm" title="View Scan">👁️</button>
+                                            <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-surface-gray-100 rounded-full hover:bg-surface-gray-200 transition shadow-sm" title="View Scan">👁️</button>
+                                            {handleViewDetails && <button type="button" onClick={() => handleViewDetails(item)} aria-label={`View registration details for ${item.name}`} className="px-2 h-8 text-xs font-bold bg-surface-blue-50 text-ink-blue-700 rounded-lg" title="Registration details">Details</button>}
 
-                                            {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') && (
-                                                <button onClick={() => handleOpenEdit(item)} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition shadow-sm" title="Edit">✏️</button>
+                                            {(currentUser?.role === 'Admin' || currentUser?.role === 'HR' || currentUser?.role === 'Operations') && (
+                                                <button onClick={() => handleOpenEdit(item)} aria-label={`Edit passport information for ${item.name}`} className="w-8 h-8 flex items-center justify-center bg-surface-blue-50 text-ink-blue-700 rounded-full hover:bg-surface-blue-100 transition shadow-sm" title="Edit">✏️</button>
                                             )}
                                         </div>
                                     </td>
@@ -118,74 +122,73 @@ export default function PassportTable({
                         })}
                     </tbody>
                 </table>
-                <div className="flex justify-between items-center bg-gray-50 p-4 border-t">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase">Records: {totalCount}</p>
+                <div className="flex justify-between items-center bg-surface-gray-50 p-4 border-t">
+                    <p className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase">Records: {totalCount}</p>
                     <div className="flex gap-2">
-                        <button disabled={page === 0} onClick={() => setPage((p: number) => p - 1)} className="px-4 py-1.5 bg-white border rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Prev</button>
-                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Next</button>
+                        <button disabled={page === 0} onClick={() => setPage((p: number) => p - 1)} className="px-4 py-1.5 bg-surface-white border rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Prev</button>
+                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-4 py-1.5 bg-action-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Next</button>
                     </div>
                 </div>
             </div>
 
             {/* Mobile View */}
             <div className="md:hidden space-y-4">
-                {passports.map((item: any) => {
-                    const amount = item.amount || 0;
-                    const due = item.due || 0;
-                    const paid = Math.max(0, amount - due);
+                {passports.map(item => {
+                    const { amount, paid, receivable: due } = derivePassportBalance(item);
 
                     return (
-                        <div key={item.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative">
+                        <div key={item.id} className="bg-surface-white p-5 rounded-2xl shadow-sm border border-line-gray-100 relative">
                             <div className="flex justify-between items-start mb-2">
-                                <span className="text-blue-600 font-mono font-bold text-[11px] bg-blue-50 px-2.5 py-1 rounded-md flex items-center">
+                                <span className="text-ink-blue-700 font-mono font-bold text-xs print:text-[11px] bg-surface-blue-50 px-2.5 py-1 rounded-md flex items-center">
                                     #{item.unique_id}
                                     {/* 🚀 Updated NEW Logic with Date */}
-                                    {checkIsNew(item.unique_id, item.date) && <span className="text-red-500 text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
+                                    {checkIsNew(item.unique_id, item.date) && <span className="text-ink-red-700 text-xs print:text-[8px] ml-1 font-black tracking-wider">-NEW</span>}
                                 </span>
                                 <div className="flex items-center gap-2">
-                                    {(currentUser?.role === 'Admin' || currentUser?.name === 'Shahin HR') && (
-                                        <button onClick={() => handleOpenCosting(item)} className="flex items-center gap-1 text-[9px] bg-green-50 text-green-700 font-bold px-2 py-1 rounded uppercase border border-green-200">
+                                    {typeof handleOpenCosting==='function'&&(currentUser?.role === 'Admin' || currentUser?.name === 'Shahin HR') && (
+                                        <button onClick={() => handleOpenCosting(item)} className="flex items-center gap-1 text-xs print:text-[9px] bg-surface-green-50 text-ink-green-700 font-bold px-2 py-1 rounded uppercase border border-line-green-200">
                                             💰 Cost
                                         </button>
                                     )}
-                                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase border ${
-                                        item.status === 'Visa Requested' ? 'bg-orange-100 text-orange-700 border-orange-200' : 
-                                        (item.status === 'Visa Issued' || item.status === 'Delivered') ? 'bg-green-100 text-green-700 border-green-200' :
-                                        item.status === 'Active' ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-600 border-gray-200'
+                                    <span className={`text-xs print:text-[9px] font-bold px-2 py-0.5 rounded uppercase border ${
+                                        item.status === 'Visa Requested' ? 'bg-surface-orange-100 text-ink-orange-700 border-line-orange-200' :
+                                        (item.status === 'Visa Issued' || item.status === 'Delivered') ? 'bg-surface-green-100 text-ink-green-700 border-line-green-200' :
+                                        item.status === 'Active' ? 'bg-surface-blue-100 text-ink-blue-700 border-line-blue-200' : 'bg-surface-gray-100 text-ink-gray-600 border-line-gray-200'
                                     }`}>
                                         {item.status}
                                     </span>
                                 </div>
                             </div>
-                            <h3 className="font-black text-gray-800 uppercase text-lg leading-tight mb-4 flex items-center gap-2 mt-2">
+                            <h3 className="font-black text-ink-gray-800 uppercase text-lg leading-tight mb-4 flex items-center gap-2 mt-2">
                                 {item.name}
-                                {item.is_free_medical && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200">🎁 Free GAMCA</span>}
+                                {item.is_free_medical && <span className="text-xs print:text-[9px] bg-surface-green-100 text-ink-green-700 px-1.5 py-0.5 rounded border border-line-green-200">🎁 Free GAMCA</span>}
                             </h3>
                             <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-xs border-t border-dashed pt-4">
                                 <div>
-                                    <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Passport No</p>
-                                    <p className="font-semibold text-gray-700">🛂 {item.passport_no}</p>
+                                    <p className="text-ink-gray-600 text-xs print:text-[9px] uppercase font-bold mb-1">Passport No</p>
+                                    <p className="font-semibold text-ink-gray-700">🛂 {item.passport_no}</p>
                                 </div>
                                 <div>
-                                    <p className="text-gray-400 text-[9px] uppercase font-bold mb-1">Category</p>
-                                    <p className="font-extrabold text-indigo-600 uppercase">{item.category}</p>
+                                    <p className="text-ink-gray-600 text-xs print:text-[9px] uppercase font-bold mb-1">Category</p>
+                                    <p className="font-extrabold text-ink-indigo-600 uppercase">{item.category}</p>
                                 </div>
                             </div>
-                            
-                            <div className="mt-4 p-3 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center">
-                                <span className="text-[11px] font-black px-2.5 py-1 rounded-md border text-green-700 bg-green-50 border-green-200 uppercase">
-                                    PAID: {paid.toLocaleString()} ৳
+
+                            <div className="mt-4 p-3 bg-surface-gray-50 rounded-xl border border-line-gray-100 flex justify-between items-center">
+                                <span className="text-xs print:text-[11px] font-black px-2.5 py-1 rounded-md border text-ink-green-700 bg-surface-green-50 border-line-green-200 uppercase">
+                                    PAID: {paid?.toLocaleString() ?? '—'} ৳
                                 </span>
-                                <span className={`text-[11px] font-black px-2.5 py-1 rounded-md border uppercase ${due > 0 ? "text-red-600 bg-red-50 border-red-100" : "text-gray-500 bg-gray-100 border-gray-200"}`}>
-                                    {due > 0 ? `DUE: ${due.toLocaleString()} ৳` : 'NO DUE'}
+                                <span className={`text-xs print:text-[11px] font-black px-2.5 py-1 rounded-md border uppercase ${(due ?? 0) > 0 ? "text-ink-red-600 bg-surface-red-50 border-line-red-100" : "text-ink-gray-500 bg-surface-gray-100 border-line-gray-200"}`}>
+                                    {(due ?? 0) > 0 ? `DUE: ${due?.toLocaleString()} ৳` : due === null ? '—' : 'NO DUE'}
                                 </span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 mt-4">
-                                <button onClick={() => handleViewScan(item.id)} className="col-span-1 py-3 bg-gray-100 rounded-xl text-[11px] font-bold text-gray-600 active:scale-95 transition">Scan 👁️</button>
-                                
-                                {(currentUser?.role === 'Admin' || currentUser?.role === 'HR') ? (
-                                    <button onClick={() => handleOpenEdit(item)} className="col-span-1 py-3 bg-blue-100 rounded-xl text-[11px] font-bold text-blue-700 active:scale-95 transition">Edit ✏️</button>
+                                <button onClick={() => handleViewScan(item.id)} className="col-span-1 py-3 bg-surface-gray-100 rounded-xl text-xs print:text-[11px] font-bold text-ink-gray-600 active:scale-95 transition">Scan 👁️</button>
+                                {handleViewDetails && <button type="button" onClick={() => handleViewDetails(item)} aria-label={`View registration details for ${item.name}`} className="py-3 bg-surface-blue-50 text-ink-blue-700 rounded-xl text-xs font-bold">Details</button>}
+
+                                {(currentUser?.role === 'Admin' || currentUser?.role === 'HR' || currentUser?.role === 'Operations') ? (
+                                    <button onClick={() => handleOpenEdit(item)} aria-label={`Edit passport information for ${item.name}`} className="col-span-1 py-3 bg-surface-blue-100 rounded-xl text-xs print:text-[11px] font-bold text-ink-blue-700 active:scale-95 transition">Edit ✏️</button>
                                 ) : (
                                     <div className="col-span-1"></div>
                                 )}
@@ -193,11 +196,11 @@ export default function PassportTable({
                         </div>
                     );
                 })}
-                
-                <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mt-4">
-                    <button disabled={page === 0} onClick={() => setPage((p: number) => p - 1)} className="px-5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold disabled:opacity-30">Prev</button>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase">Pg {page + 1}</p>
-                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">Next</button>
+
+                <div className="flex justify-between items-center bg-surface-white p-4 rounded-2xl border border-line-gray-100 shadow-sm mt-4">
+                    <button disabled={page === 0} onClick={() => setPage((p: number) => p - 1)} className="px-5 py-2 bg-surface-gray-50 border border-line-gray-200 rounded-xl text-xs font-bold disabled:opacity-30">Prev</button>
+                    <p className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase">Pg {page + 1}</p>
+                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-5 py-2 bg-action-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">Next</button>
                 </div>
             </div>
         </>

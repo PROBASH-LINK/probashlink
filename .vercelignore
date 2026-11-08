@@ -1,0 +1,15 @@
+/.git
+/.vercel
+.env*
+/node_modules
+/.next
+/output
+/services
+/supabase
+/tests
+*.tsbuildinfo
+*.private
+
+/edge-functions
+/database-candidates
+/chrome-extension

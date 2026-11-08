@@ -1,0 +1,73 @@
+'use client';
+
+import {useEffect,useState,type ReactNode} from 'react';
+import {useRouter} from 'next/navigation';
+import dynamic from 'next/dynamic';
+import MasterControlCenter from './MasterControlCenter';
+import {MasterModuleContent} from './MasterModuleNavigation';
+import {masterModules,masterModuleHref} from '@/lib/master-dashboard/menu-routes';
+import type {CompanyId} from '@/lib/master-dashboard/companies';
+import type {MasterSnapshot} from '@/lib/master-dashboard/model';
+import {isMasterSnapshot,type CompanyScope,type ControlView} from '@/lib/master-dashboard/control-center';
+import {ReadFailure,readJsonWithRetry} from '@/lib/dashboard/read-json';
+import {createClient} from '@/utils/supabase/client';
+import {useMasterLanguage} from './MasterDashboardPreferences';
+
+const MasterStaff=dynamic(()=>import('@/components/master-staff/MasterStaff'));
+
+/** Auth remains in the existing server pages and snapshot API. This container only presents their data. */
+export default function MasterDashboard({initialView='overview',initialCompany='alislah',initialScope,moduleCompany,moduleId,children,hourlyReport=false}:{
+ initialView?:ControlView;initialCompany?:CompanyId;initialScope?:CompanyScope;
+ moduleCompany?:CompanyId;moduleId?:string;children?:ReactNode;hourlyReport?:boolean;
+}) {
+ const router=useRouter();
+ const {language}=useMasterLanguage();
+ const embedded=Boolean(moduleCompany&&moduleId);
+ const activeCompany=moduleCompany??initialCompany;
+ const scope:CompanyScope=embedded?activeCompany:initialScope??activeCompany;
+ const activeModule=masterModules.find(item=>item.id===moduleId);
+ const [snapshot,setSnapshot]=useState<MasterSnapshot|null>(null);
+ const [loading,setLoading]=useState(true),[error,setError]=useState('');
+ const [revision,setRevision]=useState(0),[signingOut,setSigningOut]=useState(false);
+ const staffView=initialView==='staff'&&scope!=='all';
+ useEffect(()=>{
+  if(embedded||staffView||hourlyReport)return;
+  const abort=new AbortController();
+  readJsonWithRetry('/api/admin/overview',abort.signal).then((result:unknown)=>{
+   if(!isMasterSnapshot(result))throw Error('Invalid portfolio snapshot');
+   if(!abort.signal.aborted){setSnapshot(result);setError('');}
+  }).catch(error=>{
+   if(abort.signal.aborted)return;
+   if(error instanceof ReadFailure&&error.status===401){setSnapshot(null);window.location.replace('/login');return;}
+   if(error instanceof ReadFailure&&error.status===403){setSnapshot(null);window.location.replace('/management/dashboard');return;}
+   setError('refresh');
+  }).finally(()=>{if(!abort.signal.aborted)setLoading(false);});
+  return()=>abort.abort();
+ },[revision,embedded,staffView,hourlyReport]);
+ function navigate(view:ControlView,nextScope:CompanyScope){
+  if(view==='staff'&&nextScope!=='all'){router.push(`/admin/staff?company=${nextScope}`);return;}
+  const params=new URLSearchParams({view,...(nextScope==='all'?{scope:'all'}:{company:nextScope})});
+  router.push(`/admin?${params}`);
+ }
+ function changeScope(next:CompanyScope){
+  if(hourlyReport){router.push(`/admin/reports/hourly?company=${next}`);}
+  else if(embedded&&next!=='all'){
+   const nextModule=activeModule?.[next]!==null?moduleId:'reports';
+   router.push(masterModuleHref(next,nextModule??'reports'));
+  }else navigate(embedded?'overview':initialView,next);
+ }
+ function refresh(){if(loading)return;setLoading(true);setRevision(value=>value+1);}
+ async function signOut(){
+  if(signingOut)return;
+  setSigningOut(true);
+  try{const client=await createClient();const result=await client.auth.signOut();if(result.error)throw result.error;window.location.replace('/login');}
+  catch{setError('signout');setSigningOut(false);}
+ }
+ return <MasterControlCenter snapshot={snapshot} loading={!embedded&&!staffView&&!hourlyReport&&loading} error={error}
+  view={initialView} scope={scope} onScope={changeScope} onView={view=>navigate(view,staffView&&view==='staff'?'all':scope)}
+  onRefresh={refresh} onSignOut={signOut} signingOut={signingOut}
+  embeddedTitle={hourlyReport?(language==='bn'?'ঘণ্টাভিত্তিক স্টাফ বরাদ্দ':'Hourly staff assignments'):embedded?activeModule?.label:undefined} compactStaff={staffView}>
+  {hourlyReport?children:embedded?<MasterModuleContent key={`${activeCompany}:${moduleId}`} company={activeCompany}>{children}</MasterModuleContent>:
+   staffView?<MasterStaff key={activeCompany} initialCompany={activeCompany} lockCompany/>:undefined}
+ </MasterControlCenter>;
+}

@@ -11,7 +11,7 @@ export default function MyTeamPage() {
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  
+
   // Admin Filter States
   const [tlList, setTlList] = useState<string[]>([]);
   const [selectedTL, setSelectedTL] = useState("");
@@ -66,39 +66,39 @@ export default function MyTeamPage() {
   const isAdminOrHR = currentUser?.role === "Admin" || currentUser?.role === "HR";
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 pb-20 font-sans text-slate-800">
-      
+    <div className="w-full min-h-screen bg-surface-gray-50 pb-20 font-sans text-ink-slate-800">
+
       {/* Header */}
-      <div className="bg-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-6">
+      <div className="bg-surface-white shadow-sm border-b sticky top-0 z-20 px-4 py-4 mb-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
-                <p className="text-cyan-600 text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
+                <p className="text-ink-cyan-700 text-xs print:text-[10px] uppercase font-black tracking-widest leading-none mb-1.5 flex items-center gap-1">
                     <Users size={12}/> Staff Management
                 </p>
-                <h1 className="text-2xl font-black text-black tracking-tight">
+                <h1 className="text-2xl font-black text-ink-black tracking-tight">
                     {isAdminOrHR ? "All Teams Overview" : "My Assigned Team"}
                 </h1>
             </div>
-            
+
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                 {/* 🚀 এডমিনদের জন্য স্টাফ ফিল্টার ড্রপডাউন */}
                 {isAdminOrHR && (
-                    <select 
-                        value={selectedTL} 
+                    <select
+                        value={selectedTL}
                         onChange={(e) => setSelectedTL(e.target.value)}
-                        className="w-full sm:w-48 bg-white border border-gray-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-bold text-gray-700 cursor-pointer shadow-sm"
+                        className="w-full sm:w-48 bg-surface-white border border-line-gray-200 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-bold text-ink-gray-700 cursor-pointer shadow-sm"
                     >
                         <option value="">All Team Leaders</option>
                         {tlList.map(tl => <option key={tl} value={tl}>{tl}</option>)}
                     </select>
                 )}
-                
+
                 <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                    <input 
-                        type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} 
-                        placeholder="Search by name, phone..." 
-                        className="w-full pl-10 pr-4 py-2.5 bg-gray-100 border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-medium" 
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-gray-600" size={16} />
+                    <input
+                        type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Search by name, phone..."
+                        className="w-full pl-10 pr-4 py-2.5 bg-surface-gray-100 border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-medium"
                     />
                 </div>
             </div>
@@ -106,68 +106,68 @@ export default function MyTeamPage() {
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4">
-        
+
         {/* Tabs */}
-        <div className="flex gap-4 border-b border-gray-200 mb-6 overflow-x-auto whitespace-nowrap">
-            <button onClick={() => {setActiveTab('remote'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'remote' ? 'border-cyan-600 text-cyan-600' : 'border-transparent text-gray-400 hover:text-gray-600'}`}>
-                💻 Remote Staff <span className="ml-1 text-[10px] bg-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'remote' ? teamMembers.length : ""}</span>
+        <div className="flex gap-4 border-b border-line-gray-200 mb-6 overflow-x-auto whitespace-nowrap">
+            <button onClick={() => {setActiveTab('remote'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'remote' ? 'border-cyan-600 text-ink-cyan-600' : 'border-transparent text-ink-gray-600 hover:text-ink-gray-600'}`}>
+                💻 Remote Staff <span className="ml-1 text-xs print:text-[10px] bg-surface-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'remote' ? teamMembers.length : ""}</span>
             </button>
-            <button onClick={() => {setActiveTab('agent'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'agent' ? 'border-cyan-600 text-cyan-600' : 'border-transparent text-gray-400 hover:text-gray-600'}`}>
-                🤝 Official Agent <span className="ml-1 text-[10px] bg-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'agent' ? teamMembers.length : ""}</span>
+            <button onClick={() => {setActiveTab('agent'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'agent' ? 'border-cyan-600 text-ink-cyan-600' : 'border-transparent text-ink-gray-600 hover:text-ink-gray-600'}`}>
+                🤝 Official Agent <span className="ml-1 text-xs print:text-[10px] bg-surface-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'agent' ? teamMembers.length : ""}</span>
             </button>
         </div>
 
         {/* Content */}
         {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-cyan-600">
+            <div className="flex flex-col items-center justify-center py-20 text-ink-cyan-700">
                 <Loader2 className="animate-spin mb-2" size={32} />
                 <p className="text-xs font-bold uppercase tracking-widest">Loading Team Data...</p>
             </div>
         ) : teamMembers.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200 text-gray-400 font-bold uppercase tracking-widest">
+            <div className="text-center py-20 bg-surface-white rounded-3xl border border-dashed border-line-gray-200 text-ink-gray-600 font-bold uppercase tracking-widest">
                 No {activeTab === 'remote' ? 'Remote Staff' : 'Official Agent'} found.
             </div>
         ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {teamMembers.map(member => (
-                    <div key={member.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col relative overflow-hidden transition hover:shadow-md">
-                        
+                    <div key={member.id} className="bg-surface-white p-6 rounded-2xl shadow-sm border border-line-gray-100 flex flex-col relative overflow-hidden transition hover:shadow-md">
+
                         {/* Status Badge */}
                         <div className="absolute top-4 right-4">
-                            <span className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest shadow-sm border ${member.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-100' : member.status === 'Rejected' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
+                            <span className={`px-2.5 py-1 rounded-md text-xs print:text-[9px] font-black uppercase tracking-widest shadow-sm border ${member.status === 'Approved' ? 'bg-surface-green-50 text-ink-green-700 border-line-green-100' : member.status === 'Rejected' ? 'bg-surface-red-50 text-ink-red-700 border-line-red-100' : 'bg-surface-yellow-50 text-ink-yellow-700 border-line-yellow-100'}`}>
                                 {member.status}
                             </span>
                         </div>
-                        
+
                         {/* Name & Date */}
                         <div className="mb-4 pr-16">
-                            <h3 className="font-black text-gray-800 uppercase text-lg leading-tight">{member.full_name}</h3>
-                            <p className="text-[10px] text-gray-400 font-bold tracking-widest mt-1 uppercase">Joined: {new Date(member.created_at).toLocaleDateString()}</p>
+                            <h3 className="font-black text-ink-gray-800 uppercase text-lg leading-tight">{member.full_name}</h3>
+                            <p className="text-xs print:text-[10px] text-ink-gray-600 font-bold tracking-widest mt-1 uppercase">Joined: {new Date(member.created_at).toLocaleDateString()}</p>
                         </div>
-                        
+
                         {/* Info Section */}
                         <div className="space-y-2 mb-6">
-                            <div className="flex items-center gap-2 text-sm font-bold text-gray-600">
-                                <Phone size={14} className="text-cyan-500"/>
+                            <div className="flex items-center gap-2 text-sm font-bold text-ink-gray-600">
+                                <Phone size={14} className="text-ink-cyan-700"/>
                                 <span>{member.whatsapp_number || member.phone_number}</span>
                             </div>
-                            <div className="flex items-center gap-2 text-sm font-bold text-gray-600">
-                                <MapPin size={14} className="text-cyan-500"/>
+                            <div className="flex items-center gap-2 text-sm font-bold text-ink-gray-600">
+                                <MapPin size={14} className="text-ink-cyan-700"/>
                                 <span className="uppercase">{member.district || "N/A"}</span>
                             </div>
-                            
+
                             {/* 🚀 এডমিন হলে স্টাফের নাম শো করবে */}
                             {isAdminOrHR && member.team_leader && (
-                                <div className="flex items-center gap-2 text-sm font-bold text-gray-600 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                                    <User size={14} className="text-cyan-500"/>
-                                    <span className="uppercase text-xs tracking-wider">TL: <span className="font-black text-slate-800">{member.team_leader}</span></span>
+                                <div className="flex items-center gap-2 text-sm font-bold text-ink-gray-600 mt-2 bg-surface-slate-50 p-2 rounded-lg border border-line-slate-100">
+                                    <User size={14} className="text-ink-cyan-700"/>
+                                    <span className="uppercase text-xs tracking-wider">TL: <span className="font-black text-ink-slate-800">{member.team_leader}</span></span>
                                 </div>
                             )}
                         </div>
 
                         {/* WhatsApp Action */}
-                        <div className="mt-auto border-t border-gray-100 pt-4">
-                            <a href={`https://wa.me/${(member.whatsapp_number || member.phone_number || '').replace(/\D/g, '').startsWith('01') ? '88' + (member.whatsapp_number || member.phone_number || '').replace(/\D/g, '') : (member.whatsapp_number || member.phone_number || '').replace(/\D/g, '')}`} target="_blank" className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+                        <div className="mt-auto border-t border-line-gray-100 pt-4">
+                            <a href={`https://wa.me/${(member.whatsapp_number || member.phone_number || '').replace(/\D/g, '').startsWith('01') ? '88' + (member.whatsapp_number || member.phone_number || '').replace(/\D/g, '') : (member.whatsapp_number || member.phone_number || '').replace(/\D/g, '')}`} target="_blank" className="w-full bg-[#087f5b] hover:bg-[#128C7E] text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
                                 Message on WhatsApp
                             </a>
                         </div>

@@ -1,0 +1,28 @@
+import {legacyDocumentUrl,parseLegacyDocument} from './legacy-client';
+
+/** Format hints affect display only; document permission remains server-side. */
+export function isPdfDocument(value:unknown):boolean {
+ if(typeof value!=='string')return false;
+ if(/^data:application\/pdf;base64,JVBERi0/i.test(value))return true;
+ const legacy=parseLegacyDocument(value);
+ if(legacy)return /\.pdf$/i.test(legacy.name);
+ try{return /\.pdf$/i.test(new URL(value,'https://probashlink.com').pathname);}catch{return false;}
+}
+
+/** Preserve inline scans and private adapters without embedding executable URLs. */
+export function passportScanPreview(value:unknown):{url:string;kind:'pdf'|'image'}|null {
+ if(typeof value!=='string'||!value||/[\u0000-\u001f\u007f]/.test(value))return null;
+ if(value.startsWith('data:')){
+  if(!/^data:(?:image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,[A-Za-z0-9+/]+=*$/i.test(value))return null;
+  if(value.startsWith('data:application/pdf')&&!isPdfDocument(value))return null;
+  return {url:value,kind:isPdfDocument(value)?'pdf':'image'};
+ }
+ const legacy=parseLegacyDocument(value);
+ if(legacy)return {url:legacyDocumentUrl(value),kind:isPdfDocument(value)?'pdf':'image'};
+ try{
+  const url=new URL(value,'https://probashlink.com');
+  const relative=value.startsWith('/api/operations/document?');
+  if(url.protocol!=='https:'||url.username||url.password||url.hash||(!relative&&!value.startsWith('https://')))return null;
+  return {url:value,kind:isPdfDocument(value)?'pdf':'image'};
+ }catch{return null;}
+}

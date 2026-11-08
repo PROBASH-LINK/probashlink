@@ -1,15 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import WhatsAppEnrollment from "@/components/auth/WhatsAppEnrollment";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase"; 
+import { loadVerifiedProfile } from "@/lib/security/browser-session";
+import {ReadFailure} from '@/lib/dashboard/read-json';
+import AccessUnavailable from '@/components/auth/AccessUnavailable';
+import { PASSWORD_MIN_LENGTH, passwordSetupValidation } from '@/lib/security/password-setup';
 
 export default function ProfilePage() {
   const router = useRouter();
-  
+
   // === স্টেটস ===
   const [user, setUser] = useState<any>(null);
-  
+
   // প্রোফাইল ডাটা স্টেট
   const [formData, setFormData] = useState({ name: "", phone: "" });
   const [profilePic, setProfilePic] = useState<string | null>(null);
@@ -25,44 +29,31 @@ export default function ProfilePage() {
   // লোডিং স্টেটস
   const [loading, setLoading] = useState(true);
   const[saving, setSaving] = useState(false);
+  const [loadError,setLoadError]=useState(false),[revision,setRevision]=useState(0);
 
   // === ১. ডাটা ফেচিং ===
   useEffect(() => {
+    const controller=new AbortController();
     const fetchUserData = async () => {
-      const sessionData = localStorage.getItem("currentUser");
-      if (!sessionData) {
-        router.push("/management/login");
-        return;
-      }
-      
-      const parsedSession = JSON.parse(sessionData);
-
-      const { data, error } = await supabase
-        .from('staff_list')
-        .select('*')
-        .eq('username', parsedSession.username)
-        .single();
-
-      if (error) {
-        console.error("Error fetching profile:", error);
-        setUser(parsedSession);
-        setFormData({ name: parsedSession.name, phone: parsedSession.phone || "" });
-        setProfilePic(parsedSession.image || null);
-        setSignatureUrl(parsedSession.signature_url || null); // Load Signature
-        setSealUrl(parsedSession.seal_url || null); // Load Seal
-      } else {
+      try {
+        const data = await loadVerifiedProfile('management',{signal:controller.signal});
+        if(controller.signal.aborted)return;
         setUser(data);
-        setFormData({ name: data.name, phone: data.phone || "" });
+        setFormData({ name: data.name || '', phone: data.phone || '' });
         setProfilePic(data.image || null);
-        setSignatureUrl(data.signature_url || null); // Load Signature
-        setSealUrl(data.seal_url || null); // Load Seal
+        setSignatureUrl(data.signature_url || null);
+        setSealUrl(data.seal_url || null);
+      } catch(error) {
+        if(controller.signal.aborted)return;
+        if(error instanceof ReadFailure&&[401,403].includes(error.status))router.replace('/login');
+        else setLoadError(true);
       }
-      
-      setLoading(false);
+      if(!controller.signal.aborted)setLoading(false);
     };
 
-    fetchUserData();
-  }, [router]);
+    void fetchUserData();
+    return()=>controller.abort();
+  }, [router,revision]);
 
   // === ২. ইনপুট হ্যান্ডলার ===
   const handleInputChange = (e: any) => {
@@ -129,39 +120,34 @@ export default function ProfilePage() {
         setSaving(false); return;
       }
 
-      // ডাটাবেজ থেকে চেক করা
-      const { data: dbUser, error: fetchError } = await supabase
-        .from('staff_list')
-        .select('password')
-        .eq('username', user.username)
-        .single();
-
-      if (fetchError || !dbUser) {
-        alert("System Error: Verify failed.");
+      const passwordError = passwordSetupValidation(passData.new, passData.confirm);
+      if (passwordError) {
+        alert(passwordError);
         setSaving(false); return;
       }
 
-      if (dbUser.password !== passData.current) {
-        alert("❌ Current password incorrect!");
+      const response = await fetch('/api/auth/password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password: passData.current, password: passData.new }),
+      });
+      if (!response.ok) {
+        alert(`Password change was not verified. Check your current password and use at least ${PASSWORD_MIN_LENGTH} characters.`);
         setSaving(false); return;
       }
+      setPassData({ current: '', new: '', confirm: '' });
 
-      updates.password = passData.new;
     }
 
-    // ৫. ডাটাবেজ আপডেট
-    const { error } = await supabase
-      .from('staff_list')
-      .update(updates)
-      .eq('username', user.username);
-
-    if (error) {
-      alert("Failed: " + error.message);
+    const response = await fetch('/api/auth/profile', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates),
+    }).catch(() => null);
+    if (!response?.ok) {
+      alert('Profile could not be saved. Please retry.');
       setSaving(false); return;
     }
 
     // ৬. সেশন আপডেট
-    const updatedUserSession = { ...user, ...updates };
+    const updatedUserSession = { id: user.id, name: updates.name, phone: updates.phone, image: updates.image, username: user.username, role: user.role };
     localStorage.setItem("currentUser", JSON.stringify(updatedUserSession));
 
     setSaving(false);
@@ -169,51 +155,54 @@ export default function ProfilePage() {
     window.location.reload();
   };
 
+  if(loadError)return <AccessUnavailable onRetry={()=>{setLoading(true);setLoadError(false);setRevision(value=>value+1);}}/>;
   if (loading) {
-    return <div className="h-screen flex justify-center items-center text-blue-600 font-bold animate-pulse">Loading Profile...</div>;
+    return <div className="h-screen flex justify-center items-center text-ink-blue-600 font-bold animate-pulse">Loading Profile...</div>;
   }
 
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center py-6 px-3 md:py-10 md:px-4 font-sans">
-      
+    <div className="min-h-screen bg-surface-gray-50 flex flex-col items-center py-6 px-3 md:py-10 md:px-4 font-sans">
+
       {/* হেডার */}
       <div className="w-full max-w-3xl mb-4 md:mb-6 flex items-center justify-between">
          <div>
-            <p className="text-[10px] md:text-xs text-gray-500 font-bold uppercase tracking-widest">Dashboard</p>
-            <h1 className="text-xl md:text-2xl font-bold text-gray-800">My Profile</h1>
+            <p className="text-xs print:text-[10px] md:text-xs text-ink-gray-500 font-bold uppercase tracking-widest">Dashboard</p>
+            <h1 className="text-xl md:text-2xl font-bold text-ink-gray-800">My Profile</h1>
          </div>
       </div>
 
+      <div className="w-full max-w-3xl mb-6"><WhatsAppEnrollment /></div>
+
       {/* মেইন কার্ড */}
-      <div className="w-full max-w-3xl bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100 flex flex-col">
-        
+      <div className="w-full max-w-3xl bg-surface-white rounded-3xl shadow-xl overflow-hidden border border-line-gray-100 flex flex-col">
+
         {/* ব্যানার */}
         <div className="h-24 md:h-32 bg-gradient-to-r from-blue-600 to-indigo-600 relative"></div>
 
         <div className="px-5 pb-8 md:px-8">
             <form onSubmit={handleUpdate}>
-                
+
                 {/* প্রোফাইল ছবি সেকশন */}
                 <div className="relative flex flex-col md:flex-row items-center md:items-end -mt-10 md:-mt-12 mb-6 gap-4">
                     <div className="relative group">
-                        <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white shadow-lg overflow-hidden bg-gray-200">
-                            <img 
-                                src={profilePic || `https://ui-avatars.com/api/?name=${user.name}&background=0091ff&color=fff`} 
-                                alt="Profile" 
+                        <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white shadow-lg overflow-hidden bg-surface-gray-200">
+                            <img
+                                src={profilePic || `https://ui-avatars.com/api/?name=${user.name}&background=0091ff&color=fff`}
+                                alt="Profile"
                                 className="w-full h-full object-cover"
                             />
                         </div>
-                        <label className="absolute bottom-0 right-0 bg-blue-600 text-white p-1.5 md:p-2 rounded-full cursor-pointer shadow-md hover:bg-blue-700 transition border-2 border-white">
+                        <label className="absolute bottom-0 right-0 bg-action-blue-600 text-white p-1.5 md:p-2 rounded-full cursor-pointer shadow-md hover:bg-blue-700 transition border-2 border-white">
                             <span className="text-xs md:text-sm">📷</span>
                             <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
                         </label>
                     </div>
-                    
+
                     <div className="text-center md:text-left">
-                        <h2 className="text-xl md:text-2xl font-bold text-gray-800">{formData.name || "User Name"}</h2>
-                        <span className={`inline-block px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${user.role === 'Admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                        <h2 className="text-xl md:text-2xl font-bold text-ink-gray-800">{formData.name || "User Name"}</h2>
+                        <span className={`inline-block px-3 py-0.5 rounded-full text-xs print:text-[10px] font-bold uppercase tracking-wider ${user.role === 'Admin' ? 'bg-surface-purple-100 text-ink-purple-700' : 'bg-surface-blue-100 text-ink-blue-700'}`}>
                             {user.role}
                         </span>
                     </div>
@@ -222,46 +211,46 @@ export default function ProfilePage() {
                 {/* সাধারণ তথ্য (মোবাইলে স্ট্যাক হবে) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
                     <div className="space-y-4">
-                        <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Full Name</label>
-                            <input 
-                                type="text" 
-                                name="name" 
-                                value={formData.name} 
-                                onChange={handleInputChange} 
-                                required 
-                                className="w-full bg-transparent font-bold text-gray-700 outline-none text-sm" 
+                        <div className="bg-surface-gray-50 p-3 rounded-xl border border-line-gray-100">
+                            <label className="block text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase mb-1">Full Name</label>
+                            <input
+                                type="text"
+                                name="name"
+                                value={formData.name}
+                                onChange={handleInputChange}
+                                required
+                                className="w-full bg-transparent font-bold text-ink-gray-700 outline-none text-sm"
                             />
                         </div>
-                        <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Phone Number</label>
-                            <input 
-                                type="tel" 
-                                name="phone" 
-                                value={formData.phone} 
-                                onChange={handleInputChange} 
-                                className="w-full bg-transparent font-bold text-gray-700 outline-none text-sm" 
+                        <div className="bg-surface-gray-50 p-3 rounded-xl border border-line-gray-100">
+                            <label className="block text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase mb-1">Phone Number</label>
+                            <input
+                                type="tel"
+                                name="phone"
+                                value={formData.phone}
+                                onChange={handleInputChange}
+                                className="w-full bg-transparent font-bold text-ink-gray-700 outline-none text-sm"
                                 placeholder="Add phone number"
                             />
                         </div>
-                        <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 opacity-70">
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Username (Locked)</label>
-                            <p className="font-mono text-gray-500 font-bold text-sm">{user.username}</p>
+                        <div className="bg-surface-gray-50 p-3 rounded-xl border border-line-gray-100 opacity-70">
+                            <label className="block text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase mb-1">Username (Locked)</label>
+                            <p className="font-mono text-ink-gray-500 font-bold text-sm">{user.username}</p>
                         </div>
                     </div>
 
                     {/* Security Toggle Section */}
                     <div className="flex flex-col justify-end">
-                        <div className="bg-white border border-dashed border-gray-300 rounded-xl p-4">
+                        <div className="bg-surface-white border border-dashed border-line-gray-300 rounded-xl p-4">
                             <div className="flex justify-between items-center">
                                 <div>
-                                    <h3 className="text-sm font-bold text-gray-800">Security</h3>
-                                    <p className="text-[10px] text-gray-500">Update your password</p>
+                                    <h3 className="text-sm font-bold text-ink-gray-800">Security</h3>
+                                    <p className="text-xs print:text-[10px] text-ink-gray-500">Update your password</p>
                                 </div>
-                                <button 
+                                <button
                                     type="button"
                                     onClick={() => setShowPasswordSection(!showPasswordSection)}
-                                    className={`px-4 py-2 rounded-lg text-xs font-bold transition ${showPasswordSection ? 'bg-red-50 text-red-600' : 'bg-gray-800 text-white shadow-lg'}`}
+                                    className={`px-4 py-2 rounded-lg text-xs font-bold transition ${showPasswordSection ? 'bg-surface-red-50 text-ink-red-600' : 'bg-gray-800 text-white shadow-lg'}`}
                                 >
                                     {showPasswordSection ? "Close ✕" : "Change Password"}
                                 </button>
@@ -271,31 +260,31 @@ export default function ProfilePage() {
                             {showPasswordSection && (
                                 <div className="mt-4 space-y-3 pt-3 border-t border-dashed animate-in fade-in slide-in-from-top-2">
                                     <div>
-                                        <input 
-                                            type="password" 
-                                            name="current" 
-                                            value={passData.current} 
-                                            onChange={handlePassChange} 
+                                        <input
+                                            type="password"
+                                            name="current"
+                                            value={passData.current}
+                                            onChange={handlePassChange}
                                             placeholder="Current Password"
-                                            className="w-full px-3 py-2 bg-gray-50 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500" 
+                                            className="w-full px-3 py-2 bg-surface-gray-50 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500"
                                         />
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
-                                        <input 
-                                            type="password" 
-                                            name="new" 
-                                            value={passData.new} 
-                                            onChange={handlePassChange} 
+                                        <input
+                                            type="password"
+                                            name="new"
+                                            value={passData.new}
+                                            onChange={handlePassChange}
                                             placeholder="New Pass"
-                                            className="w-full px-3 py-2 bg-gray-50 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500" 
+                                            className="w-full px-3 py-2 bg-surface-gray-50 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500"
                                         />
-                                        <input 
-                                            type="password" 
-                                            name="confirm" 
-                                            value={passData.confirm} 
-                                            onChange={handlePassChange} 
+                                        <input
+                                            type="password"
+                                            name="confirm"
+                                            value={passData.confirm}
+                                            onChange={handlePassChange}
                                             placeholder="Confirm"
-                                            className="w-full px-3 py-2 bg-gray-50 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500" 
+                                            className="w-full px-3 py-2 bg-surface-gray-50 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500"
                                         />
                                     </div>
                                 </div>
@@ -305,13 +294,13 @@ export default function ProfilePage() {
                 </div>
 
                 {/* === NEW: Digital Assets Section (Signature & Seal) === */}
-                <div className="pt-6 mt-2 border-t border-gray-100 mb-8">
-                    <h3 className="text-sm font-bold text-gray-800 mb-4">Digital Assets (For Automated Ledger Stamping)</h3>
+                <div className="pt-6 mt-2 border-t border-line-gray-100 mb-8">
+                    <h3 className="text-sm font-bold text-ink-gray-800 mb-4">Digital Assets (For Automated Ledger Stamping)</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        
+
                         {/* Signature Upload */}
-                        <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 text-center hover:bg-gray-100 transition relative group">
-                            <h4 className="text-[10px] font-bold text-gray-400 uppercase mb-2">Digital Signature</h4>
+                        <div className="bg-surface-gray-50 border border-dashed border-line-gray-300 rounded-xl p-4 text-center hover:bg-surface-gray-100 transition relative group">
+                            <h4 className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase mb-2">Digital Signature</h4>
                             <div className="h-16 flex items-center justify-center">
                                 {signatureUrl ? (
                                     <img src={signatureUrl} alt="Signature" className="h-full object-contain mix-blend-multiply" />
@@ -320,13 +309,13 @@ export default function ProfilePage() {
                                 )}
                             </div>
                             <input type="file" accept="image/*" onChange={(e) => handleDigitalAssetChange(e, 'signature')} className="absolute inset-0 opacity-0 cursor-pointer" />
-                            <p className="text-[10px] text-blue-600 font-bold mt-2 group-hover:underline">Click to upload transparent PNG</p>
+                            <p className="text-xs print:text-[10px] text-ink-blue-700 font-bold mt-2 group-hover:underline">Click to upload transparent PNG</p>
                         </div>
 
                         {/* Seal Upload (Admin Only) */}
                         {user.role === 'Admin' && (
-                            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 text-center hover:bg-gray-100 transition relative group">
-                                <h4 className="text-[10px] font-bold text-gray-400 uppercase mb-2">Office Seal</h4>
+                            <div className="bg-surface-gray-50 border border-dashed border-line-gray-300 rounded-xl p-4 text-center hover:bg-surface-gray-100 transition relative group">
+                                <h4 className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase mb-2">Office Seal</h4>
                                 <div className="h-16 flex items-center justify-center">
                                     {sealUrl ? (
                                         <img src={sealUrl} alt="Seal" className="h-full object-contain mix-blend-multiply" />
@@ -335,7 +324,7 @@ export default function ProfilePage() {
                                     )}
                                 </div>
                                 <input type="file" accept="image/*" onChange={(e) => handleDigitalAssetChange(e, 'seal')} className="absolute inset-0 opacity-0 cursor-pointer" />
-                                <p className="text-[10px] text-blue-600 font-bold mt-2 group-hover:underline">Click to upload office seal</p>
+                                <p className="text-xs print:text-[10px] text-ink-blue-700 font-bold mt-2 group-hover:underline">Click to upload office seal</p>
                             </div>
                         )}
                     </div>
@@ -343,10 +332,10 @@ export default function ProfilePage() {
                 {/* === END NEW SECTION === */}
 
                 {/* সাবমিট বাটন */}
-                <button 
-                    type="submit" 
+                <button
+                    type="submit"
                     disabled={saving}
-                    className={`w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-200 flex items-center justify-center gap-2 transition transform active:scale-95 ${saving ? 'opacity-70 cursor-not-allowed' : 'hover:bg-blue-700'}`}
+                    className={`w-full bg-action-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-line-blue-200 flex items-center justify-center gap-2 transition transform active:scale-95 ${saving ? 'opacity-70 cursor-not-allowed' : 'hover:bg-blue-700'}`}
                 >
                     {saving ? (
                         <><span>🔄</span> Saving...</>

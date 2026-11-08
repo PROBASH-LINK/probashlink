@@ -1,8 +1,14 @@
 "use client";
+import {allowLegacyCentralAction} from '@/lib/central-services/legacy-client';
+import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
 import { useState, useEffect, useRef } from "react";
+import {flushSync} from "react-dom";
+import PassportReaderSavedDetails from "@/components/passport-reader/PassportReaderSavedDetails";
+import PassportReaderRegistration, {type RegisteredPassport, type RegistrationInput} from "@/components/passport-reader/PassportReaderRegistration";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
+import {isCommissionRate390000, openingCommissionAmount} from "@/lib/finance/commission-rate";
 import { Loader2, UploadCloud, Lock, AlertCircle, ShieldAlert } from "lucide-react";
 import { toPng } from 'html-to-image';
 import toast from "react-hot-toast";
@@ -12,26 +18,31 @@ const getDhakaDate = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export default function PassportFormModal({ 
-    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry 
+export default function PassportFormModal({
+    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry, workspace
 }: any) {
-  
+
   const [loading, setLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
+  const scanCache=useRef<{source:string;scope:string;ref:string}|null>(null);
+  const submissionBusy=useRef(false);
+  const savedPassport=useRef<string|null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
 
   const [rateType, setRateType] = useState("Normal");
 
   const [formData, setFormData] = useState({
-    name: "", passportNo: "", whatsapp_no: "", category: "", staff: "", 
+    name: "", passportNo: "", whatsapp_no: "", category: "", staff: "",
     amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
   });
 
   const isEditMode = Boolean(editData);
 
+  useEffect(() => { if (isOpen) savedPassport.current = null; }, [isOpen, editData?.id]);
+
   // অটো-ক্যালকুলেট রেট: ক্যাটাগরি ও রেট টাইপ সিলেক্ট অনুযায়ী ফিক্সড বসবে
   useEffect(() => {
-      if (isEditMode) {
+      if (isEditMode || savedPassport.current) {
           // এডিট মোডে থাকলে পূর্বের সেইভ করা এমাউন্ট বজায় থাকবে
           return;
       }
@@ -40,7 +51,7 @@ export default function PassportFormModal({
           (c: any) => c.trade === formData.category && (c.type || 'Normal') === rateType
       );
       let baseRate = 0;
-      
+
       if (selectedCategoryData && selectedCategoryData.rate) {
           baseRate = parseFloat(String(selectedCategoryData.rate).replace(/,/g, ''));
       }
@@ -53,26 +64,26 @@ export default function PassportFormModal({
         const existingCategory = categoriesList?.find((c: any) => c.trade === editData.category);
         setRateType(existingCategory?.type || "Normal");
 
-        setFormData({ 
-          ...editData, 
+        setFormData({
+          ...editData,
           passportNo: editData.passport_no,
-          whatsapp_no: editData.whatsapp_no || editData.mobile || "", 
+          whatsapp_no: editData.whatsapp_no || editData.mobile || "",
           medical_fee: editData.medical_fee || "",
           date: editData.date || getDhakaDate()
         });
-        setUploadedFile(editData.passport_scan || null); 
+        setUploadedFile(editData.passport_scan || null);
     } else {
         setRateType("Normal");
         setFormData({
-            name: "", passportNo: "", whatsapp_no: "", category: "", staff: "", 
+            name: "", passportNo: "", whatsapp_no: "", category: "", staff: "",
             amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
         });
         setUploadedFile(null);
     }
-  }, [editData, isOpen, categoriesList]);
+  }, [editData, isOpen, categoriesList, workspace?.operationsPassport]);
 
   const handleInputChange = (e: any) => {
-    if (isEditMode) return; // এডিট মোডে টেক্সট ইনপুট চেঞ্জ ব্লক
+    if (isEditMode) return;
     const { name, value } = e.target;
     const updatedValue = (name === 'name' || name === 'passportNo') ? value.toUpperCase() : value;
     setFormData({ ...formData, [name]: updatedValue });
@@ -105,46 +116,39 @@ export default function PassportFormModal({
       let digitsOnly = phone.replace(/\D/g, "");
       if (digitsOnly.startsWith("880")) return digitsOnly;
       if (digitsOnly.startsWith("01")) return "88" + digitsOnly;
-      return digitsOnly; 
+      return digitsOnly;
   };
 
-  const generateAndSendReceipt = async (uniqueId: string, staffName: string, staffPhone: string) => {
-      if (!receiptRef.current || !formData.whatsapp_no) return;
+  const generateAndSendReceipt = async (uniqueId: string, staffName: string, staffPhone: string, receiptData = formData, eventKey?: string) => {
+      if (!receiptRef.current || !receiptData.whatsapp_no) return false;
 
       try {
           const regNoEl = document.getElementById('receipt-dynamic-reg-no');
           if (regNoEl) regNoEl.innerText = uniqueId;
-          
+
           await new Promise(res => setTimeout(res, 100));
 
           const dataUrl = await toPng(receiptRef.current, { quality: 1, backgroundColor: "#ffffff", pixelRatio: 2 });
-          const response = await fetch(dataUrl);
-          const blob = await response.blob();
-          
-          const fileName = `registration_${formData.passportNo}_${Date.now()}.png`;
-          const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, blob, { contentType: 'image/png' });
-          if (uploadError) throw uploadError;
+          const imageUrl = dataUrl;
 
-          const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
-          const imageUrl = publicUrlData.publicUrl;
-
-          const waPhone = cleanPhone(formData.whatsapp_no);
+          const waPhone = cleanPhone(receiptData.whatsapp_no);
           const displayStaffPhone = staffPhone ? staffPhone : "09647-160160";
-          
-          const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার পাসপোর্ট সফলভাবে গ্রহণ করা হয়েছে。\n\n📄 Registration ID: ${uniqueId}\n🛂 Passport Number: ${formData.passportNo.toUpperCase()}\n🌍 Country: ${selectedCountry}\n💼 Trade: ${formData.category}\n💰 Visa Rate: ${formData.amount.toLocaleString()} ৳\n🩺 Medical Fee: ${formData.medical_fee || '0'} ৳\n📅 Registration Date: ${formData.date.split('-').reverse().join('/')}\n\nআপনার পরবর্তী ধাপ সম্পর্কে বিস্তারিত জানতে আমাদের অফিশিয়াল স্টাফ।\n${staffName} : ${displayStaffPhone}\n\nআপনার বিশ্বাস ও আস্থার জন্য আন্তরিক ধন্যবাদ。\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
+
+          const waMessage = `👋 সম্মানিত বিদেশগামী যাত্রী,\n\n✅ আপনার পাসপোর্ট সফলভাবে গ্রহণ করা হয়েছে。\n\n📄 Registration ID: ${uniqueId}\n🛂 Passport Number: ${receiptData.passportNo.toUpperCase()}\n🌍 Country: ${selectedCountry}\n💼 Trade: ${receiptData.category}\n💰 Visa Rate: ${receiptData.amount.toLocaleString()} ৳\n🩺 Medical Fee: ${receiptData.medical_fee || '0'} ৳\n📅 Registration Date: ${receiptData.date.split('-').reverse().join('/')}\n\nআপনার পরবর্তী ধাপ সম্পর্কে বিস্তারিত জানতে আমাদের অফিশিয়াল স্টাফ।\n${staffName} : ${displayStaffPhone}\n\nআপনার বিশ্বাস ও আস্থার জন্য আন্তরিক ধন্যবাদ。\n\n🏢 আল ইসলাহ ইন্টারন্যাশনাল\nRecruiting License: RL-1628`;
 
           const waParams = new URLSearchParams();
-          waParams.append('token', 'j4wmrhbthtv5m0w5'); 
+          void 0 /* Provider credentials belong only in server configuration. */;
           waParams.append('to', "+" + waPhone);
           waParams.append('image', imageUrl);
           waParams.append('caption', waMessage);
 
-          await fetch(`https://api.ultramsg.com/instance165313/messages/image`, {
-              method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: waParams.toString()
-          });
+          if (eventKey) waParams.append('eventKey', eventKey);
+          await sendOfficialNotification(waParams, 'receipt');
+          return true;
 
       } catch (err) {
-          console.error("Failed to generate/send WA receipt", err);
+          toast.error("রেকর্ড সংরক্ষিত; WhatsApp receipt queue-তে যোগ হয়নি।");
+          return false;
       }
   };
 
@@ -153,8 +157,8 @@ export default function PassportFormModal({
       try {
           const smsPhone = cleanPhoneForSms(formData.whatsapp_no);
           const smsText = `আল ইসলাহ ইন্টারন্যাশনাল (RL-1628) আপনার পাসপোর্ট সফলভাবে গ্রহণ করেছে এবং আপনার প্রসেস শুরু হয়েছে।\n\nRegistration ID: ${uniqueId}\nPassport No: ${formData.passportNo.toUpperCase()}\n\nআপনার আস্থার জন্য ধন্যবাদ।`;
-          
-          const API_KEY = "HQhy3vfn2LSgTHE8RSSw";
+
+          const API_KEY = "";
           const SENDER_ID = "8809648904790";
           const url = `https://bulksmsbd.net/api/smsapi?api_key=${API_KEY}&type=unicode&number=${smsPhone}&senderid=${SENDER_ID}&message=${encodeURIComponent(smsText)}`;
 
@@ -166,10 +170,25 @@ export default function PassportFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(submissionBusy.current)return;
+    if(!workspace && !isEditMode && savedPassport.current){
+      toast.error(`পাসপোর্ট ID ${savedPassport.current} ইতিমধ্যে সংরক্ষিত। একই পাসপোর্ট আবার রেজিস্ট্রেশন করবেন না।`);
+      return;
+    }
+    submissionBusy.current=true;
     setLoading(true);
 
     try {
-        // 🚀 ৩। Edit Passport ফর্মে শুধু Passport Scan আপডেট হবে
+        if(!isEditMode&&!await allowLegacyCentralAction(workspace?workspace.company:'alislah','passport_entry',formData.passportNo,!!workspace?.operationsPassport)){setLoading(false);return;}
+        if(workspace){
+          
+          let scan=editData?.scanRef??null;
+          if(uploadedFile?.startsWith('data:')){if(scanCache.current?.source===uploadedFile&&scanCache.current.scope===String(editData?.id??'new'))scan=scanCache.current.ref;else{const blob=await (await fetch(uploadedFile)).blob();scan=await workspace.upload(new File([blob],'passport-scan',{type:blob.type}),'scan',editData?.id);scanCache.current={source:uploadedFile,scope:String(editData?.id??'new'),ref:scan};}}
+          if(isEditMode){if(workspace.operationsPassport){if(!scan?.startsWith('data:')||scan===editData.passport_scan)throw Error('নতুন passport scan নির্বাচন করুন।');await workspace.save('passport-scan',{id:editData.id,expected:editData.editVersion,patch:{scan}});}else{if(!scan)throw Error('Choose a passport scan.');await workspace.save('passport-scan',{id:editData.id,scan,expectedScan:editData.scanRef??null});}}
+          else await workspace.save('passport-create',{name:formData.name.trim().toUpperCase(),passport_no:formData.passportNo.trim().toUpperCase(),mobile:formData.whatsapp_no,category:formData.category,rateType,staff:formData.staff,date:formData.date,medical_fee:formData.medical_fee||'0',scan});
+          toast.success(isEditMode?'Passport scan updated.':'Passport registered.');onSuccess();onClose();return;
+        }
+        // 🚀 ৩。 Edit Passport ফর্মে শুধু Passport Scan আপডেট হবে
         if (isEditMode) {
           if (!uploadedFile) {
             toast.error("অনুগ্রহ করে একটি পাসপোর্ট স্ক্যান ফাইল নির্বাচন করুন!");
@@ -179,8 +198,8 @@ export default function PassportFormModal({
 
           const { error: editErr } = await supabase
             .from('passport_list')
-            .update({ 
-              passport_scan: uploadedFile 
+            .update({
+              passport_scan: uploadedFile
             })
             .eq('id', editData.id);
 
@@ -194,20 +213,20 @@ export default function PassportFormModal({
         }
 
         // নতুন পাসপোর্ট রেজিস্ট্রেশন লজিক
-        const finalStaff = (currentUser?.role === "Admin" || currentUser?.role === "HR") ? formData.staff : currentUser?.name;
+        const finalStaff = (currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Operations") ? formData.staff : currentUser?.name;
         const dbData: any = {
-            name: formData.name.toUpperCase().trim(), 
-            passport_no: formData.passportNo.toUpperCase().trim(), 
-            mobile: formData.whatsapp_no, 
+            name: formData.name.toUpperCase().trim(),
+            passport_no: formData.passportNo.toUpperCase().trim(),
+            mobile: formData.whatsapp_no,
             whatsapp_no: formData.whatsapp_no,
             medical_fee: formData.medical_fee || "0",
-            category: formData.category, 
-            staff: finalStaff, 
+            category: formData.category,
+            staff: finalStaff,
             date: formData.date,
-            amount: formData.amount, 
-            due: formData.amount, 
-            status: "Active", 
-            passport_scan: uploadedFile, 
+            amount: formData.amount,
+            due: formData.amount,
+            status: "Active",
+            passport_scan: uploadedFile,
             country: selectedCountry
         };
 
@@ -218,9 +237,9 @@ export default function PassportFormModal({
             .order('id', { ascending: false })
             .limit(1)
             .maybeSingle();
-        
+
         if (lastEntry && lastEntry.unique_id) {
-            const numOnly = String(lastEntry.unique_id).replace(/\D/g, ''); 
+            const numOnly = String(lastEntry.unique_id).replace(/\D/g, '');
             if (numOnly) {
                 const lastIdNum = parseInt(numOnly, 10);
                 if (lastIdNum >= 1230) nextId = lastIdNum + 1;
@@ -229,42 +248,44 @@ export default function PassportFormModal({
 
         const uniqueId = String(nextId);
         dbData.unique_id = uniqueId;
-        
+
         const { data: newPassport, error: insErr } = await supabase.from('passport_list').insert([dbData]).select().single();
         if (insErr) throw insErr;
-        
+        if (!newPassport?.id) throw Error('পাসপোর্ট সংরক্ষণের ফল নিশ্চিত হয়নি। তালিকা যাচাই করে তারপর আবার চেষ্টা করুন।');
+        savedPassport.current=String(newPassport.id);
+
         let staffPhoneForReceipt = "";
 
         if(newPassport && dbData.staff) {
-            const isFreeVisa = formData.category && (formData.category.toLowerCase().includes("free visa") || formData.category.includes("ফ্রি ভিসা"));
-            const commAmount = isFreeVisa ? 10000 : 30000;
-            
-            await supabase.from('staff_commissions').insert([{
-                passport_id: newPassport.id,
-                staff_name: dbData.staff,
-                amount: commAmount,
-                status: 'LOCKED',
-                country: selectedCountry 
-            }]);
+            const commAmount = openingCommissionAmount(newPassport.amount, newPassport.category, 'alislah');
+
+            try {
+                const {error: commissionError} = await supabase.from('staff_commissions').insert([{
+                    passport_id: newPassport.id,
+                    staff_name: dbData.staff,
+                    amount: commAmount,
+                    status: 'LOCKED',
+                    country: selectedCountry
+                }]);
+                if (commissionError) throw commissionError;
+            } catch {
+                toast.error(`পাসপোর্ট ID ${newPassport.id} সংরক্ষিত হয়েছে, কিন্তু স্টাফ কমিশন সংরক্ষিত হয়েছে কি না নিশ্চিত করা যায়নি। কমিশনের তালিকা যাচাই করুন; একই পাসপোর্ট আবার রেজিস্ট্রেশন করবেন না।`, {duration: 12000});
+            }
 
             try {
                 const { data: staffData } = await supabase.from('staff_list').select('phone').eq('name', dbData.staff).maybeSingle();
                 staffPhoneForReceipt = staffData?.phone || "";
 
                 if (staffData?.phone) {
-                    let cleanPhone = staffData.phone.replace(/\D/g, ''); 
+                    let cleanPhone = staffData.phone.replace(/\D/g, '');
                     if (cleanPhone.length === 11 && cleanPhone.startsWith('01')) cleanPhone = '88' + cleanPhone;
 
                     const messageBody = `🎉 *নতুন ফাইল এন্ট্রি*\n\nপ্রিয় ${dbData.staff},\nআপনার প্যানেলে একটি নতুন ক্যান্ডিডেটের ফাইল এন্ট্রি করা হয়েছে।\n\n👤 নাম: ${dbData.name}\n🛂 পাসপোর্ট নং: ${dbData.passport_no}\n🗂️ ক্যাটাগরি: ${dbData.category || 'N/A'}\n🩺 মেডিক্যাল ফি: ${dbData.medical_fee || '0'} ৳\n💰 ভিসা রেট: ${dbData.amount?.toLocaleString() || '0'} ৳\n📍 দেশ: ${selectedCountry}\n\nAL ISLAH INTERNATIONAL (RL-1628)`;
 
-                    await fetch('/api/send-whatsapp', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ phone: cleanPhone, message: messageBody })
-                    });
+                    await sendOfficialNotification({phone:cleanPhone, message:messageBody, eventKey:`passport-created:${newPassport.id}`});
                 }
-            } catch (error) { 
-                console.error("WhatsApp notification error:", error); 
+            } catch (error) {
+                console.error("WhatsApp notification error:", error); toast.error("রেকর্ড সংরক্ষিত; staff notification queue-তে যোগ হয়নি।");
             }
         }
 
@@ -273,26 +294,64 @@ export default function PassportFormModal({
 
         toast.loading("Sending SMS & WhatsApp Receipt...", { duration: 4000 });
         sendSmsAlert(uniqueId);
-        
-        setTimeout(async () => {
-            await generateAndSendReceipt(uniqueId, dbData.staff, staffPhoneForReceipt);
-            setLoading(false);
-            onSuccess(); 
-        }, 500);
+
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await generateAndSendReceipt(uniqueId, dbData.staff, staffPhoneForReceipt);
+        onSuccess();
 
     } catch (err: any) {
-        toast.error(`এরর: ${err.message || "ডাটা সেভ করা যায়নি!"}`);
+        toast.error(workspace?(err.message||"Registration was not confirmed. Check before retrying."):savedPassport.current
+          ? `পাসপোর্ট ID ${savedPassport.current} সংরক্ষিত আছে; পরবর্তী কাজ সম্পূর্ণ করা যায়নি। তালিকা যাচাই করুন, একই পাসপোর্ট আবার রেজিস্ট্রেশন করবেন না।`
+          : `এরর: ${err.message || "ডাটা সেভ করা যায়নি!"}`);
         setLoading(false);
+    }finally{submissionBusy.current=false;setLoading(false);}
+  };
+
+  // The new medical flow issues its receipt only after Master confirmation.
+  // Legacy registration keeps its established follow-up outside that flow.
+  const onReaderRegistered = async (saved: RegisteredPassport, input: RegistrationInput, options?: {medicalPayment: boolean}) => {
+    if (options?.medicalPayment) {
+      if (savedPassport.current === String(saved.id)) return;
+      if (!workspace) await logActivity('ADD', 'Passport List', `Added new passport for ${saved.name || input.fields.firstName} (${selectedCountry})`);
+      savedPassport.current = String(saved.id);
+      return;
     }
+    if (workspace || savedPassport.current === String(saved.id)) return;
+    savedPassport.current = String(saved.id);
+    const receiptData = {
+      name: saved.name || `${input.fields.firstName} ${input.fields.lastName}`.trim(),
+      passportNo: input.fields.passportNo, whatsapp_no: input.business.mobile,
+      category: input.business.category, staff: saved.staff || input.business.staff,
+      amount: Number(saved.amount ?? input.business.amount), medical_fee: input.business.medical_fee,
+      date: input.business.date, status: 'Active',
+    };
+    flushSync(() => setFormData(receiptData));
+    let staffPhone = '';
+    let failed = false;
+    try {
+      const {data, error} = await supabase.from('staff_list').select('phone').eq('name', receiptData.staff).maybeSingle();
+      if (error) throw error;
+      staffPhone = data?.phone || '';
+      if (staffPhone) {
+        await sendOfficialNotification({
+          phone: cleanPhoneForSms(staffPhone), eventKey: `passport-created:${saved.id}`,
+          message: `🎉 *নতুন ফাইল এন্ট্রি*\n\nপ্রিয় ${receiptData.staff},\nআপনার প্যানেলে একটি নতুন ক্যান্ডিডেটের ফাইল এন্ট্রি করা হয়েছে।\n\n👤 নাম: ${receiptData.name}\n🛂 পাসপোর্ট নং: ${receiptData.passportNo}\n🗂️ ক্যাটাগরি: ${receiptData.category}\n🩺 মেডিক্যাল ফি: ${receiptData.medical_fee || '0'} ৳\n💰 ভিসা রেট: ${receiptData.amount.toLocaleString()} ৳\n📍 দেশ: ${selectedCountry}\n\nAL ISLAH INTERNATIONAL (RL-1628)`,
+        });
+      }
+    } catch { failed = true; }
+    try { await logActivity('ADD', 'Passport List', `Added new passport for ${receiptData.name} (${selectedCountry})`); }
+    catch { failed = true; }
+    if (!await generateAndSendReceipt(saved.unique_id, receiptData.staff, staffPhone, receiptData, `passport-receipt:${saved.id}`)) failed = true;
+    if (failed) throw Error('REGISTRATION_FOLLOWUP_UNCONFIRMED');
   };
 
   if (!isOpen) return null;
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto print:hidden">
-        <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto border-2 border-slate-300">
-          
+      {!isEditMode ? <PassportReaderRegistration company={workspace?.company || 'alislah'} currentUser={currentUser || {}} categoriesList={categoriesList} staffList={staffList} selectedCountry={selectedCountry} onClose={onClose} onSuccess={onSuccess} onRegistered={onReaderRegistered}/> : <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto print:hidden">
+        <div className="bg-surface-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto border-2 border-line-slate-300">
+
           {/* হেডার */}
           <div className="bg-slate-900 px-6 py-4.5 flex justify-between items-center text-white shrink-0">
             <div>
@@ -306,75 +365,77 @@ export default function PassportFormModal({
             <button onClick={onClose} className="text-slate-300 hover:text-white transition text-2xl cursor-pointer p-1">✕</button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4 max-h-[78vh] overflow-y-auto bg-slate-50 text-slate-950">
-            
+          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4 max-h-[78vh] overflow-y-auto bg-surface-slate-50 text-ink-slate-950">
+
             {/* ৩। Edit Mode সতর্কবার্তা */}
             {isEditMode && (
-              <div className="bg-amber-50 border-2 border-amber-300 p-3.5 rounded-2xl flex items-start gap-2.5 text-amber-950">
-                <ShieldAlert size={20} className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="bg-surface-amber-50 border-2 border-line-amber-300 p-3.5 rounded-2xl flex items-start gap-2.5 text-ink-amber-950">
+                <ShieldAlert size={20} className="text-ink-amber-800 shrink-0 mt-0.5" />
                 <p className="text-xs font-black leading-relaxed">
                   ⚠️ সতর্কতা: এডিট মোডে অন্য কোনো তথ্য পরিবর্তন করার পারমিশন নেই। আপনি শুধু পাসপোর্ট স্ক্যান কপিটি পরিবর্তন বা আপলোড করতে পারবেন।
                 </p>
               </div>
             )}
 
+            {isEditMode && <PassportReaderSavedDetails company={workspace?.company || 'alislah'} passportId={editData.id} role={currentUser?.role}/>}
+
             {/* নাম */}
             <div>
-                <label className="text-xs font-black text-slate-800 uppercase ml-1 block mb-1">
-                  Full Name {isEditMode && <span className="text-slate-500 text-[10px]">(Locked)</span>} <span className="text-red-600">*</span>
+                <label className="text-xs font-black text-ink-slate-800 uppercase ml-1 block mb-1">
+                  Full Name {isEditMode && <span className="text-ink-slate-500 text-xs print:text-[10px]">(Locked)</span>} <span className="text-ink-red-700">*</span>
                 </label>
-                <input 
-                  required 
+                <input
+                  required
                   disabled={isEditMode}
-                  name="name" 
-                  value={formData.name} 
-                  onChange={handleInputChange} 
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
                   className={`w-full border-2 p-3 rounded-xl text-sm font-black uppercase shadow-xs outline-none transition ${
-                    isEditMode 
-                      ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                      : "bg-white border-slate-300 text-slate-950 focus:border-blue-600 focus:bg-white"
-                  }`} 
-                  placeholder="e.g. MOHAMMAD HASAN" 
+                    isEditMode
+                      ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                      : "bg-surface-white border-line-slate-300 text-ink-slate-950 focus:border-blue-600 focus:bg-surface-white"
+                  }`}
+                  placeholder="e.g. MOHAMMAD HASAN"
                 />
             </div>
 
             {/* পাসপোর্ট ও হোয়াটসঅ্যাপ */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label className="text-xs font-black text-slate-800 uppercase ml-1 block mb-1">
-                      Passport No {isEditMode && <span className="text-slate-500 text-[10px]">(Locked)</span>} <span className="text-red-600">*</span>
+                    <label className="text-xs font-black text-ink-slate-800 uppercase ml-1 block mb-1">
+                      Passport No {isEditMode && <span className="text-ink-slate-500 text-xs print:text-[10px]">(Locked)</span>} <span className="text-ink-red-700">*</span>
                     </label>
-                    <input 
-                      required 
+                    <input
+                      required
                       disabled={isEditMode}
-                      name="passportNo" 
-                      value={formData.passportNo} 
-                      onChange={handleInputChange} 
+                      name="passportNo"
+                      value={formData.passportNo}
+                      onChange={handleInputChange}
                       className={`w-full border-2 p-3 rounded-xl text-sm font-mono font-black uppercase shadow-xs outline-none transition ${
-                        isEditMode 
-                          ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                          : "bg-white border-slate-300 text-slate-950 focus:border-blue-600 focus:bg-white"
-                      }`} 
-                      placeholder="A00000000" 
+                        isEditMode
+                          ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                          : "bg-surface-white border-line-slate-300 text-ink-slate-950 focus:border-blue-600 focus:bg-surface-white"
+                      }`}
+                      placeholder="A00000000"
                     />
                 </div>
                 <div>
-                    <label className="text-xs font-black text-emerald-800 uppercase tracking-wider block mb-1 ml-1">
-                      WhatsApp No {isEditMode && <span className="text-slate-500 text-[10px]">(Locked)</span>} <span className="text-red-600">*</span>
+                    <label className="text-xs font-black text-ink-emerald-800 uppercase tracking-wider block mb-1 ml-1">
+                      WhatsApp No {isEditMode && <span className="text-ink-slate-500 text-xs print:text-[10px]">(Locked)</span>} <span className="text-ink-red-700">*</span>
                     </label>
-                    <input 
-                      required 
+                    <input
+                      required
                       disabled={isEditMode}
-                      type="text" 
-                      name="whatsapp_no" 
-                      value={formData.whatsapp_no} 
-                      onChange={handleInputChange} 
+                      type="text"
+                      name="whatsapp_no"
+                      value={formData.whatsapp_no}
+                      onChange={handleInputChange}
                       className={`w-full border-2 p-3 rounded-xl text-sm font-mono font-black shadow-xs outline-none transition ${
-                        isEditMode 
-                          ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                          : "bg-white border-emerald-300 text-emerald-950 focus:border-emerald-600"
-                      }`} 
-                      placeholder="01XXXXXXXXX" 
+                        isEditMode
+                          ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                          : "bg-surface-white border-line-emerald-300 text-ink-emerald-950 focus:border-emerald-600"
+                      }`}
+                      placeholder="01XXXXXXXXX"
                     />
                 </div>
             </div>
@@ -382,21 +443,21 @@ export default function PassportFormModal({
             {/* ক্যাটাগরি, রেট টাইপ ও স্টাফ */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                    <label className="text-xs font-black text-slate-800 uppercase ml-1 block mb-1">
-                      Rate Type <span className="text-red-600">*</span>
+                    <label className="text-xs font-black text-ink-slate-800 uppercase ml-1 block mb-1">
+                      Rate Type <span className="text-ink-red-700">*</span>
                     </label>
-                    <select 
-                        required 
+                    <select
+                        required
                         disabled={isEditMode}
-                        value={rateType} 
-                        onChange={(e) => { 
-                            setRateType(e.target.value); 
+                        value={rateType}
+                        onChange={(e) => {
+                            setRateType(e.target.value);
                             setFormData({ ...formData, category: "" });
-                        }} 
+                        }}
                         className={`w-full border-2 p-3 rounded-xl text-xs font-black outline-none shadow-xs cursor-pointer ${
-                          isEditMode 
-                            ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                            : "bg-white border-slate-300 text-slate-900 focus:border-blue-600"
+                          isEditMode
+                            ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                            : "bg-surface-white border-line-slate-300 text-ink-slate-900 focus:border-blue-600"
                         }`}
                     >
                         <option value="Normal">Normal Rate</option>
@@ -404,19 +465,19 @@ export default function PassportFormModal({
                     </select>
                 </div>
                 <div>
-                    <label className="text-xs font-black text-slate-800 uppercase ml-1 block mb-1">
-                      Category <span className="text-red-600">*</span>
+                    <label className="text-xs font-black text-ink-slate-800 uppercase ml-1 block mb-1">
+                      Category <span className="text-ink-red-700">*</span>
                     </label>
-                    <select 
-                      required 
+                    <select
+                      required
                       disabled={isEditMode || !rateType}
-                      name="category" 
-                      value={formData.category} 
-                      onChange={handleInputChange} 
+                      name="category"
+                      value={formData.category}
+                      onChange={handleInputChange}
                       className={`w-full border-2 p-3 rounded-xl text-xs font-black outline-none shadow-xs uppercase cursor-pointer ${
-                        isEditMode 
-                          ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                          : "bg-white border-slate-300 text-slate-900 focus:border-blue-600"
+                        isEditMode
+                          ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                          : "bg-surface-white border-line-slate-300 text-ink-slate-900 focus:border-blue-600"
                       }`}
                     >
                         <option value="">Select Job</option>
@@ -426,19 +487,19 @@ export default function PassportFormModal({
                     </select>
                 </div>
                 <div>
-                    <label className="text-xs font-black text-slate-800 uppercase ml-1 block mb-1">
-                      Staff Reference <span className="text-red-600">*</span>
+                    <label className="text-xs font-black text-ink-slate-800 uppercase ml-1 block mb-1">
+                      Staff Reference <span className="text-ink-red-700">*</span>
                     </label>
-                    <select 
-                      required 
-                      disabled={isEditMode || (currentUser?.role !== 'Admin' && currentUser?.role !== 'HR')}
-                      name="staff" 
-                      value={formData.staff} 
-                      onChange={handleInputChange} 
+                    <select
+                      required
+                      disabled={isEditMode || (currentUser?.role !== 'Admin' && currentUser?.role !== 'HR' && currentUser?.role !== 'Operations')}
+                      name="staff"
+                      value={formData.staff}
+                      onChange={handleInputChange}
                       className={`w-full border-2 p-3 rounded-xl text-xs font-black outline-none shadow-xs uppercase cursor-pointer ${
-                        isEditMode || (currentUser?.role !== 'Admin' && currentUser?.role !== 'HR')
-                          ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                          : "bg-white border-slate-300 text-slate-900 focus:border-blue-600"
+                        isEditMode || (currentUser?.role !== 'Admin' && currentUser?.role !== 'HR' && currentUser?.role !== 'Operations')
+                          ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                          : "bg-surface-white border-line-slate-300 text-ink-slate-900 focus:border-blue-600"
                       }`}
                     >
                         <option value="">Select Staff</option>
@@ -450,112 +511,115 @@ export default function PassportFormModal({
             </div>
 
             {/* ২। Visa Rate (Package) লকড + মেডিক্যাল ফি */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-emerald-50/80 p-4 rounded-2xl border-2 border-emerald-300">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-surface-emerald-50/80 p-4 rounded-2xl border-2 border-line-emerald-300">
                 <div>
-                    <label className="text-xs font-black text-emerald-950 uppercase tracking-wide block mb-1">
-                      Medical Fee (মেডিক্যাল ফি) <span className="text-red-600">*</span>
+                    <label className="text-xs font-black text-ink-emerald-950 uppercase tracking-wide block mb-1">
+                      Medical Fee (মেডিক্যাল ফি) <span className="text-ink-red-700">*</span>
                     </label>
-                    <input 
-                      required 
+                    <input
+                      required
                       disabled={isEditMode}
-                      type="number" 
-                      name="medical_fee" 
-                      value={formData.medical_fee} 
-                      onChange={handleInputChange} 
+                      type="number"
+                      name="medical_fee"
+                      value={formData.medical_fee}
+                      onChange={handleInputChange}
                       className={`w-full border-2 p-3 rounded-xl text-sm font-black outline-none ${
-                        isEditMode 
-                          ? "bg-slate-200/80 border-slate-300 text-slate-600 cursor-not-allowed" 
-                          : "bg-white border-emerald-400 text-emerald-950 focus:border-emerald-600"
-                      }`} 
-                      placeholder="e.g. 8500" 
+                        isEditMode
+                          ? "bg-surface-slate-200/80 border-line-slate-300 text-ink-slate-600 cursor-not-allowed"
+                          : "bg-surface-white border-emerald-400 text-ink-emerald-950 focus:border-emerald-600"
+                      }`}
+                      placeholder="e.g. 8500"
                     />
                 </div>
 
                 {/* 🚀 ২। Visa Rate: চেঞ্জ বা এডিট করা যাবে না (Locked) */}
                 <div>
-                    <label className="text-xs font-black text-indigo-950 uppercase tracking-wide block mb-1 flex items-center justify-between">
+                    <label className="text-xs font-black text-ink-indigo-950 uppercase tracking-wide block mb-1 flex items-center justify-between">
                       <span className="flex items-center gap-1">
-                        <Lock size={13} className="text-indigo-700" /> Visa Rate (Package) *
+                        <Lock size={13} className="text-ink-indigo-700" /> Visa Rate (Package) *
                       </span>
-                      <span className="text-[10px] text-indigo-700 bg-indigo-100 border border-indigo-200 px-1.5 py-0.5 rounded font-black">
+                      <span className="text-xs print:text-[10px] text-ink-indigo-700 bg-surface-indigo-100 border border-line-indigo-200 px-1.5 py-0.5 rounded font-black">
                         Auto Fixed
                       </span>
                     </label>
-                    <input 
+                    <input
                       readOnly
-                      type="number" 
-                      name="amount" 
-                      value={formData.amount} 
-                      className="w-full border-2 border-slate-300 p-3 rounded-xl text-base font-black text-slate-700 bg-slate-200/90 outline-none cursor-not-allowed shadow-inner" 
-                      placeholder="0" 
+                      type="number"
+                      name="amount"
+                      value={formData.amount}
+                      className="w-full border-2 border-line-slate-300 p-3 rounded-xl text-base font-black text-ink-slate-700 bg-surface-slate-200/90 outline-none cursor-not-allowed shadow-inner"
+                      placeholder="0"
                       title="ভিসা প্যাকেজ রেট অটোমেটিক নির্ধারিত থাকে, ম্যানুয়ালি পরিবর্তন করা যাবে না"
                     />
-                    <span className="text-[10px] font-bold text-slate-500 mt-1 block">
+                    <span className="text-xs print:text-[10px] font-bold text-ink-slate-500 mt-1 block">
                       🔒 ক্যাটাগরি অনুযায়ী প্যাকেজ মূল্য লক করা আছে।
                     </span>
+                    {!workspace && !isEditMode && isCommissionRate390000(formData.amount) && (
+                      <p className="mt-2 text-xs font-bold text-ink-indigo-700">এই প্যাকেজে স্টাফ কমিশন স্বয়ংক্রিয়ভাবে ২০,০০০ টাকা হবে।</p>
+                    )}
                 </div>
             </div>
 
             {/* মোট প্যাকেজ হাইলাইট কার্ড */}
             <div className="bg-slate-900 border-2 border-slate-800 p-4 rounded-2xl shadow-sm text-center">
                 <p className="text-xs font-black text-slate-300 uppercase tracking-widest mb-0.5">Agreed Package Value</p>
-                <h2 className="text-3xl sm:text-4xl font-black text-emerald-400 tracking-tight">
+                <h2 className="text-3xl sm:text-4xl font-black text-ink-emerald-400 tracking-tight">
                     {Number(formData.amount || 0).toLocaleString()} <span className="text-base text-slate-300 font-bold">৳</span>
                 </h2>
             </div>
-            
+
             {/* ৩। পাসপোর্ট স্ক্যান ফাইল আপলোড এরিয়া (এডিট মোডে শুধুমাত্র এটি সক্রিয় থাকবে) */}
             <div className={`p-4 rounded-2xl border-2 transition-all ${
-              isEditMode 
-                ? "bg-blue-50/80 border-blue-400 shadow-md ring-2 ring-blue-200" 
-                : "bg-white border-dashed border-slate-300 hover:bg-slate-100"
+              isEditMode
+                ? "bg-surface-blue-50/80 border-blue-400 shadow-md ring-2 ring-line-blue-200"
+                : "bg-surface-white border-dashed border-line-slate-300 hover:bg-surface-slate-100"
             }`}>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                    <UploadCloud size={16} className={isEditMode ? "text-blue-600" : "text-slate-600"} />
+                  <label className="text-xs font-black uppercase tracking-wider text-ink-slate-900 flex items-center gap-1.5">
+                    <UploadCloud size={16} className={isEditMode ? "text-ink-blue-600" : "text-ink-slate-600"} />
                     Passport Scan Copy {isEditMode ? "(সক্রিয় / পরিবর্তনযোগ্য)" : "(ঐচ্ছিক)"}
                   </label>
                   {uploadedFile && (
-                    <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full">
+                    <span className="text-xs print:text-[10px] font-black bg-surface-emerald-100 text-ink-emerald-800 border border-line-emerald-300 px-2 py-0.5 rounded-full">
                       ✓ ফাইল সংযুক্ত
                     </span>
                   )}
                 </div>
 
-                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:border-blue-500 bg-white transition group">
+                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-line-slate-300 rounded-xl cursor-pointer hover:border-blue-500 bg-surface-white transition group">
                     <span className="text-3xl mb-1">{uploadedFile ? "📄" : "☁️"}</span>
-                    <span className="text-xs font-black text-slate-800 group-hover:text-blue-600">
-                      {uploadedFile ? "নতুন স্ক্যান ফাইল সিলেক্ট করুন" : "পাসপোর্টের ছবি বা PDF আপলোড করতে ক্লিক করুন"}
+                    <span className="text-xs font-black text-ink-slate-800 group-hover:text-ink-blue-600">
+                      {workspace?(uploadedFile?"Replace passport image":"Choose a passport image"):uploadedFile ? "নতুন স্ক্যান ফাইল সিলেক্ট করুন" : "পাসপোর্টের ছবি বা PDF আপলোড করতে ক্লিক করুন"}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-bold mt-0.5">JPG, PNG বা PDF (সর্বোচ্চ 5MB)</span>
-                    <input type="file" accept="image/*,application/pdf" onChange={handleFileChange} className="hidden" />
+                    <span className="text-xs print:text-[10px] text-ink-slate-500 font-bold mt-0.5">{workspace?"JPG, PNG or WebP · Up to 5 MB":"JPG, PNG বা PDF (সর্বোচ্চ 5MB)"}</span>
+                    <input type="file" accept={workspace?"image/jpeg,image/png,image/webp":"image/*,application/pdf"} onChange={handleFileChange} className="hidden" />
                 </label>
             </div>
 
             {/* সাবমিট বাটন */}
             <div className="pt-2">
-                <button 
-                  disabled={loading || (!isEditMode && !formData.category)} 
-                  type="submit" 
-                  className="w-full bg-blue-600 hover:bg-blue-700 active:scale-95 disabled:bg-slate-400 text-white py-4 rounded-2xl font-black uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+                <button
+                  disabled={loading || (!isEditMode && !formData.category)}
+                  type="submit"
+                  className="w-full bg-action-blue-600 hover:bg-blue-700 active:scale-95 disabled:bg-slate-600 text-white py-4 rounded-2xl font-black uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
                 >
                     {loading ? (
-                      <><Loader2 className="animate-spin" size={18}/> সংরক্ষণ করা হচ্ছে...</>
+                      <><Loader2 className="animate-spin" size={18}/>{workspace?"Saving…":"সংরক্ষণ করা হচ্ছে..."}</>
                     ) : isEditMode ? (
-                      "💾 শুধুমাত্র পাসপোর্ট স্ক্যান আপডেট করুন"
+                      workspace?"Update Passport Scan":"💾 শুধুমাত্র পাসপোর্ট স্ক্যান আপডেট করুন"
                     ) : (
-                      "🚀 রেজিস্টার ও রিসিট পাঠান"
+                      workspace?"Register Passport":"🚀 রেজিস্টার ও রিসিট পাঠান"
                     )}
                 </button>
             </div>
 
           </form>
         </div>
-      </div>
+      </div>}
 
       {/* 🌟 রিসিটের হিডেন টেমপ্লেট 🌟 */}
-      <div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
-          <div ref={receiptRef} className="w-[850px] bg-white relative p-12 font-sans text-black overflow-hidden">
+      {!workspace&&<div className="fixed top-[-9999px] left-[-9999px] pointer-events-none print:hidden">
+          <div ref={receiptRef} className="theme-paper w-[850px] bg-surface-white relative p-12 font-sans text-ink-black overflow-hidden">
               <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden">
                   <div className="w-4 h-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
                   <div className="h-4 w-[120px] bg-[#00AEEF] absolute left-0 top-0"></div>
@@ -566,17 +630,17 @@ export default function PassportFormModal({
 
               <div className="flex justify-between items-start mb-10 pl-6 relative z-10">
                   <div className="pt-4 flex flex-col items-center">
-                      <h1 className="text-5xl font-black tracking-tighter text-black leading-none">
+                      <h1 className="text-5xl font-black tracking-tighter text-ink-black leading-none">
                           <span className="text-[#00AEEF]">AL</span> <span className="text-[#ED1C24]">ISLAH</span>
                       </h1>
-                      <p className="text-xs font-bold tracking-widest uppercase text-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
+                      <p className="text-xs font-bold tracking-widest uppercase text-ink-black mt-1 text-center w-full">INTERNATIONAL RL-1628</p>
                   </div>
-                  <div className="text-right pt-2 text-sm leading-relaxed text-black">
+                  <div className="text-right pt-2 text-sm leading-relaxed text-ink-black">
                       <h2 className="text-2xl font-bold text-[#ED1C24] uppercase mb-1">AL ISLAH INT</h2>
-                      <p className="font-semibold text-black">KA-9, KURATOLI</p>
-                      <p className="font-semibold text-black">KHILKHET, DHAKA-1229</p>
-                      <p className="text-black underline font-semibold">info@alislahint.com</p>
-                      <p className="font-bold text-black">09647-160160</p>
+                      <p className="font-semibold text-ink-black">KA-9, KURATOLI</p>
+                      <p className="font-semibold text-ink-black">KHILKHET, DHAKA-1229</p>
+                      <p className="text-ink-black underline font-semibold">info@alislahint.com</p>
+                      <p className="font-bold text-ink-black">09647-160160</p>
                   </div>
               </div>
 
@@ -586,60 +650,60 @@ export default function PassportFormModal({
                   </div>
               </div>
 
-              <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-black">
+              <div className="space-y-6 px-4 relative z-10 text-lg font-medium text-ink-black">
                   <div className="flex justify-between items-end">
                       <div className="flex items-end gap-2 w-1/2">
-                          <span className="whitespace-nowrap font-bold text-black">Reg. No:</span>
-                          <div id="receipt-dynamic-reg-no" className="border-b-2 border-dotted border-black flex-1 text-center font-mono font-black text-blue-700 text-xl">
+                          <span className="whitespace-nowrap font-bold text-ink-black">Reg. No:</span>
+                          <div id="receipt-dynamic-reg-no" className="border-b-2 border-dotted border-black flex-1 text-center font-mono font-black text-ink-blue-700 text-xl">
                               PENDING
                           </div>
                       </div>
                       <div className="flex items-end gap-2 w-1/3 justify-end">
-                          <span className="whitespace-nowrap font-bold text-black">Date :</span>
-                          <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-black">{formData.date.split('-').reverse().join('/')}</div>
+                          <span className="whitespace-nowrap font-bold text-ink-black">Date :</span>
+                          <div className="border-b-2 border-dotted border-black w-36 text-center font-bold text-ink-black">{formData.date.split('-').reverse().join('/')}</div>
                       </div>
                   </div>
-                  
+
                   <div className="flex items-end gap-2">
-                      <span className="whitespace-nowrap font-bold text-black">Received with thanks from :</span>
-                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-black">{formData.name || "N/A"}</div>
-                  </div>
-                  
-                  <div className="flex items-end gap-2">
-                      <span className="whitespace-nowrap font-bold text-black">Passport No :</span>
-                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-black">{formData.passportNo.toUpperCase() || "N/A"}</div>
+                      <span className="whitespace-nowrap font-bold text-ink-black">Received with thanks from :</span>
+                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-black uppercase text-xl text-ink-black">{formData.name || "N/A"}</div>
                   </div>
 
                   <div className="flex items-end gap-2">
-                      <span className="whitespace-nowrap font-bold text-black">For the purpose of :</span>
-                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold text-black">Visa Processing ({selectedCountry}) - <span className="font-black uppercase">{formData.category || "N/A"}</span></div>
+                      <span className="whitespace-nowrap font-bold text-ink-black">Passport No :</span>
+                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold tracking-widest text-ink-black">{formData.passportNo.toUpperCase() || "N/A"}</div>
                   </div>
 
-                  <div className="mt-10 border-2 border-black p-6 bg-slate-50">
+                  <div className="flex items-end gap-2">
+                      <span className="whitespace-nowrap font-bold text-ink-black">For the purpose of :</span>
+                      <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold text-ink-black">Visa Processing ({selectedCountry}) - <span className="font-black uppercase">{formData.category || "N/A"}</span></div>
+                  </div>
+
+                  <div className="mt-10 border-2 border-black p-6 bg-surface-slate-50">
                       <div className="flex justify-between items-center border-b border-dotted border-gray-400 pb-4 mb-4">
-                          <span className="font-bold text-gray-700 text-lg">Total Agreed Package Value</span>
+                          <span className="font-bold text-ink-gray-700 text-lg">Total Agreed Package Value</span>
                           <span className="font-black text-2xl">{Number(formData.amount).toLocaleString()} ৳</span>
                       </div>
                       <div className="flex justify-between items-center">
-                          <span className="font-black uppercase text-emerald-700 text-xl">Medical Fee Received</span>
-                          <span className="font-black text-4xl text-emerald-700">{Number(formData.medical_fee || 0).toLocaleString()} ৳</span>
+                          <span className="font-black uppercase text-ink-emerald-700 text-xl">Medical Fee Received</span>
+                          <span className="font-black text-4xl text-ink-emerald-700">{Number(formData.medical_fee || 0).toLocaleString()} ৳</span>
                       </div>
                   </div>
               </div>
 
-              <div className="mt-8 px-4 text-sm font-bold text-red-600">
+              <div className="mt-8 px-4 text-sm font-bold text-ink-red-700">
                   * This is a system generated digital receipt for tracking registration and medical fee records.
               </div>
 
               <div className="mt-28 px-4 flex justify-between items-end relative z-10 pb-8">
                   <div className="text-center flex flex-col items-center">
                       <div className="w-60 border-t-2 border-black mt-1 mb-1"></div>
-                      <p className="text-sm font-bold text-black uppercase tracking-wider">Candidate Signature</p>
+                      <p className="text-sm font-bold text-ink-black uppercase tracking-wider">Candidate Signature</p>
                   </div>
                   <div className="text-center relative flex flex-col items-center">
                       <div className="w-60 border-t-2 border-black mb-1 relative z-10"></div>
-                      <p className="text-sm font-black text-black uppercase tracking-wider">Authorized Signature</p>
-                      <p className="text-xs font-semibold text-gray-600 uppercase mt-0.5">Al Islah International</p>
+                      <p className="text-sm font-black text-ink-black uppercase tracking-wider">Authorized Signature</p>
+                      <p className="text-xs font-semibold text-ink-gray-600 uppercase mt-0.5">Al Islah International</p>
                   </div>
               </div>
 
@@ -650,7 +714,7 @@ export default function PassportFormModal({
               </div>
               <div className="absolute bottom-4 left-0 w-0 h-0 border-l-[50px] border-l-[#00AEEF] border-t-[30px] border-t-transparent border-b-[0px] border-b-transparent"></div>
           </div>
-      </div>
+      </div>}
     </>
   );
 }
