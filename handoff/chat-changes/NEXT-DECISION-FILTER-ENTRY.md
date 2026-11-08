@@ -1,3 +1,5 @@
+> STATUS: APPROVED and implemented as Change18 (9 Nov 2026).
+
 # Next proposal — simplify AL More filters entry
 
 After approved changes11–17, AL admin has only the kept Staff dropdown in More filters. AL nonadmin has no remaining filter contents, yet More inbox filters opener and Settings Chat filters shortcut remain. Settings caption still says Channel, status and assigned staff.

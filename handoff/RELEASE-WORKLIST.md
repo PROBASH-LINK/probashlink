@@ -1,3 +1,6 @@
 # Current export release queue
 
-Published base: dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy. New pending:7, changes11–17. No test/build/deployment for those changes. Read AI-HANDOFF.md and per-change notes. Current request authorizes producing a source ZIP, not publication or database changes.
+Published base: dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy. New pending:8, changes11–18. No test/build/deployment for those changes. Read AI-HANDOFF.md and per-change notes. Release only on the user's explicit live instruction, all pending changes together.
+
+- 11–17: AL More filters removals (see CHANGE-11..17.md).
+- 18: Simplify AL More filters entry — admin-only "Staff filter", hidden for AL nonadmin (CHANGE-18.md). Status: implemented locally, not verified, not published.
