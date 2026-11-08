@@ -1,0 +1,11 @@
+--- a/src/components/live-chat/ChatWorkspace.tsx
++++ b/src/components/live-chat/ChatWorkspace.tsx
+@@ -754,7 +754,7 @@
+             </div>}
+             {!usesPagedInbox?<p className={chatTheme.caption}>Loaded {conversations.length} · Unread {summary.unread} · Unassigned {summary.unassigned} · Due{isReadOnlyPreview?' (local)':''} {summary.followup}</p>:<p className={chatTheme.caption}>Accessible chats {alInboxCurrent?alInboxState?.page?.authorizedTotal??'…':'…'} · Unread chats {alInboxCurrent?alInboxState?.page?.summary.unread??'…':'…'} · Unassigned {alInboxCurrent?alInboxState?.page?.summary.unassigned??'…':'…'} · Due {alInboxCurrent?alInboxState?.page?.summary.followup??'…':'…'}</p>}
+             {actor?.admin&&(!workspace||workspace.assignmentHealth)&&<ChatAssignmentHealth load={workspace?.assignmentHealth}/>}
+-            <div className={chatTheme.settingsRow}><button onClick={()=>void fetchConversations(true)} disabled={loading}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh</button>{workspace&&<button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}Theme</button>}</div>
++            {workspace&&<div className={chatTheme.settingsRow}><button onClick={()=>void fetchConversations(true)} disabled={loading}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh</button><button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}Theme</button></div>}
+           </div>}
+           {(channelFilter!=='all'||!['all','unread','mine'].includes(inboxFilter)||staffFilter!=='all'||stageFilter!=='all')&&<button className={chatTheme.activeFilter} onClick={()=>{setChannelFilter('all');setInboxFilter('all');setStaffFilter('all');setStageFilter('all');}}>{channelFilter!=='all'?channelFilter:inboxFilter} · {staffFilter!=='all'?staffFilter:stageFilter!=='all'?stageFilter:'Filtered'}<X size={14}/></button>}
+           {channelFilter==='staff'&&staffError&&<p role="alert" className="p-3 text-sm text-ink-red-700">Could not load staff. Please retry.</p>}
