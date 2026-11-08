@@ -4,7 +4,7 @@ Prepared 9 November 2026, Bangladesh time. Start with AI-HANDOFF.md.
 
 ## Included state
 
-Full website checkout based on the published 8 November production deployment dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy, plus seven approved LOCAL chat cleanup changes11–17. Those seven are NOT published, NOT runtime verified and NOT tested. Their exact scopes and per-step recovery patches are in handoff/chat-changes/.
+Full website checkout based on the published 8 November production deployment dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy, plus eleven approved LOCAL chat cleanup changes11–21. Those ten are NOT published, NOT runtime verified and NOT tested. Their exact scopes and per-step recovery patches are in handoff/chat-changes/. This v5 supersedes earlier exports and includes eleven pending changes.
 
 ## Run locally
 

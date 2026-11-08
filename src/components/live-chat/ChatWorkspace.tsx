@@ -31,7 +31,6 @@ const LeadInbox=dynamic(()=>loadLeadInbox().then(m=>m.LeadInbox),{loading:()=> <
 import {leadInboxHref,leadInboxPath} from '@/lib/leads/navigation';
 import { useState, useEffect, useLayoutEffect, useRef, useDeferredValue, useMemo, useCallback, Suspense } from "react";
 import { supabase, isReadOnlyPreview } from "@/lib/supabase";
-const WhatsAppAgentSend=dynamic(()=>import('@/components/ai-center/WhatsAppAgentSend').then(module=>module.WhatsAppAgentSend),{loading:()=> <p role="status">Loading AI tools…</p>});
 import { ChatAssignmentHealth } from '@/components/ai-center/ChatAssignmentHealth';
 import { DeliveryStatus } from '@/components/ai-center/DeliveryStatus';
 import chatTheme from '@/app/management/dashboard/whatsapp-chat/chat-theme.module.css';
@@ -161,7 +160,6 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
   const [sharedMediaOpen,setSharedMediaOpen]=useState(false);
   const [composerTools,setComposerTools]=useState(false);
   const [emojiOpen,setEmojiOpen]=useState(false);
-  const [aiComposerOpen,setAiComposerOpen]=useState(false);
   const [threadSearchOpen,setThreadSearchOpen]=useState(false);
   const [threadSearch,setThreadSearch]=useState('');
   const [searchMatchId,setSearchMatchId]=useState<string|null>(null);
@@ -313,7 +311,6 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
   const canUseManualMedia=mediaPermission.attachments;
   // The operator AI composer currently has only an AL ISLAH transport. A
   // company capability must not accidentally send its recipient to that route.
-  const canUseAiMedia=!workspace&&mediaPermission.aiMedia;
   const websiteVoiceOwner=activeConv?.phone_number.startsWith('web:')?voiceOwner:null;
   const [websiteVoicePermission,setWebsiteVoicePermission]=useState<{owner:VoiceCaptureOwner;status:'loading'|'ready'|'unavailable'|'temporary'|'signed_out'}|null>(null);
   useEffect(()=>{
@@ -455,7 +452,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
 
 
   useEffect(()=>{
-    setSharedMediaOpen(false);setVoiceActive(false);setActionsOpen(false);setComposerTools(false);setThreadSearchOpen(false);setThreadSearch('');setSearchMatchId(null);setAiComposerOpen(false);setEmojiOpen(false);
+    setSharedMediaOpen(false);setVoiceActive(false);setActionsOpen(false);setComposerTools(false);setThreadSearchOpen(false);setThreadSearch('');setSearchMatchId(null);setEmojiOpen(false);
   },[activeConv?.id]);
   const readScope=draftScopeKey(draftScope);
   useEffect(()=>{
@@ -625,7 +622,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
     const focused=document.activeElement;
     if(focused instanceof HTMLElement&&workspaceRoot.current?.contains(focused))focused.blur();
     setMobileThread(false);setShowDetails(false);setSharedMediaOpen(false);setActionsOpen(false);
-    setComposerTools(false);setEmojiOpen(false);setAiComposerOpen(false);setReactionMessage(null);
+    setComposerTools(false);setEmojiOpen(false);setReactionMessage(null);
     setThreadSearchOpen(false);setThreadSearch('');setSearchMatchId(null);setIsNewChatModal(false);
     setWorkMenuOpen(false);setSettingsOpen(false);setFiltersOpen(false);setStaffGroupOpen(false);
     consumedConversationLink.current=null;
@@ -639,7 +636,6 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
       ()=>{if(!sharedMediaOpen)return false;setSharedMediaOpen(false);return true;},
       ()=>{if(!showDetails)return false;setShowDetails(false);return true;},
       ()=>{if(!reactionMessage)return false;setReactionMessage(null);return true;},
-      ()=>{if(!aiComposerOpen)return false;setAiComposerOpen(false);return true;},
       ()=>{if(!composerTools&&!emojiOpen)return false;setComposerTools(false);setEmojiOpen(false);return true;},
       ()=>{if(!actionsOpen)return false;setActionsOpen(false);return true;},
       ()=>{if(!threadSearchOpen)return false;setThreadSearchOpen(false);setThreadSearch('');setSearchMatchId(null);return true;},
@@ -649,7 +645,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
     ]);
     window.addEventListener('probashlink-back',back);
     return()=>window.removeEventListener('probashlink-back',back);
-  },[isNewChatModal,sharedMediaOpen,showDetails,reactionMessage,aiComposerOpen,composerTools,emojiOpen,actionsOpen,threadSearchOpen,filtersOpen,mobileThread,staffGroupOpen,leadInboxOpen,leadId,workspacePanelOpen,returnToInbox]);
+  },[isNewChatModal,sharedMediaOpen,showDetails,reactionMessage,composerTools,emojiOpen,actionsOpen,threadSearchOpen,filtersOpen,mobileThread,staffGroupOpen,leadInboxOpen,leadId,workspacePanelOpen,returnToInbox]);
   const chooseConversation=useCallback((conversation:Conversation,push=false)=>{
     if(window.matchMedia('(max-width: 767px)').matches)inboxPosition.current=captureInboxScroll(inboxListRef.current,inboxScrollScope);
     // The previous deep link has been handled. Polling during navigation must
@@ -693,7 +689,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
   const searchIndex=searchMatchId?threadMatches.indexOf(searchMatchId):-1;
   const findInThread=(step=1)=>{if(!threadMatches.length)return;const index=searchIndex<0?0:(searchIndex+step+threadMatches.length)%threadMatches.length;const id=threadMatches[index];setSearchMatchId(id);followLatestRef.current=false;document.getElementById(`chat-message-${id}`)?.scrollIntoView({block:'center',behavior:'instant'});history.onScroll();};
   useEffect(()=>{
-    const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){setActionsOpen(false);setComposerTools(false);setEmojiOpen(false);setFiltersOpen(false);setShowDetails(false);setThreadSearchOpen(false);setIsNewChatModal(false);setAiComposerOpen(false);}};
+    const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){setActionsOpen(false);setComposerTools(false);setEmojiOpen(false);setFiltersOpen(false);setShowDetails(false);setThreadSearchOpen(false);setIsNewChatModal(false);}};
     window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);
   },[]);
 
@@ -743,9 +739,9 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
             <button aria-pressed={inboxFilter==='all'} onClick={()=>setInboxFilter('all')}>All</button>
             <button aria-pressed={inboxFilter==='unread'} onClick={()=>setInboxFilter('unread')}>Unread{!!unreadCount&&<small>{unreadCount>99?'99+':unreadCount}</small>}</button>
             {workspace&&<button aria-pressed={inboxFilter==='mine'} onClick={()=>setInboxFilter('mine')}>My chats</button>}
-            {(workspace||actor?.admin)&&<button aria-label={workspace?"More inbox filters":"Staff filter"} title={workspace?undefined:"Staff filter"} aria-expanded={filtersOpen} aria-pressed={filtersOpen||!['all','unread','mine'].includes(inboxFilter)} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={18}/></button>}
+            {(workspace||actor?.admin)&&<button aria-label={workspace?'More inbox filters':'Filter by staff'} aria-expanded={filtersOpen} aria-pressed={filtersOpen||(!workspace?staffFilter!=='all':!['all','unread','mine'].includes(inboxFilter))} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={18}/></button>}
           </div>
-          {filtersOpen&&(workspace||actor?.admin)&&<div className={chatTheme.filterPanel}>
+          {(workspace||actor?.admin)&&filtersOpen&&<div className={chatTheme.filterPanel}>
             {workspace&&<div className={chatTheme.filters}>{[...(actor?.admin?[['unassigned','Unassigned']]:[]),['followup','Follow-up'],['closed','Closed']].map(([value,label])=><button key={value} aria-pressed={inboxFilter===value} onClick={()=>setInboxFilter(value)}>{label}</button>)}</div>}
             {workspace&&<label>Channel<select aria-label="Conversation channel" value={channelFilter} onChange={e=>chooseChannel(e.target.value)}><option value="all">All conversations</option><option value="whatsapp">WhatsApp only</option><option value="messenger">Messenger only</option><option value="website">Website only</option><option value="instagram">Instagram only</option></select></label>}
             {(workspace||actor?.admin)&&<div className={chatTheme.filterGrid} style={!workspace?{gridTemplateColumns:'1fr'}:undefined}>
@@ -815,15 +811,14 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
           {history.away&&<button className={chatTheme.jumpLatest} aria-label="Jump to latest message" title="Jump to latest message" onClick={history.jump}>{history.newCount>0&&<span aria-label={`${history.newCount} new messages`} className={chatTheme.newMessageCount}>{history.newCount>99?'99+':history.newCount}</span>}<ChevronDown size={24}/></button>}
 
             {draft.entry?.submission&&<div className={chatTheme.outbox} role="status"><span>{draft.entry.submission.body}</span><DeliveryStatus compact status={draft.entry.submission.state}/><small>{draft.entry.submission.state==='sending'?'Sending…':draft.entry.submission.state==='needs_review'?'Status uncertain. Check this message before sending another reply.':'Not sent. Your draft is kept.'}</small>{draft.entry.submission.state==='needs_review'&&<button type="button" disabled={sending||!draft.online} onClick={e=>{void handleSendMessage(e,true);}}>Check message</button>}</div>}
-            <ComposerTools messengerLocationAsLink={!workspace||Boolean(workspace.deliveryFetch)} deliveryFetch={workspace?.deliveryFetch} websiteVoice={websiteVoiceOwner?{company:websiteVoiceOwner.company,enabled:canUseWebsiteVoice}:undefined} onPendingVoiceChange={pending=>{if(isCurrentVoiceOwner(voiceOwner))setVoicePending(pending);}} externalFile={voiceFile?.owner===voiceOwner?voiceFile?.file:null} autoSendExternalFile onExternalFileHandled={()=>setVoiceFile(previous=>previous===voiceFile?null:previous)} key={composerIdentity} open={composerTools} onClose={()=>setComposerTools(false)} to={activeConv.phone_number} conversationId={activeConv.id} userKey={actor?.username||''} canUseAi={canUseAiMedia} canSendMedia={canUseManualMedia&&['WhatsApp','Messenger'].includes(channelOf(activeConv.phone_number))} preview={isReadOnlyPreview||Boolean(workspace&&!workspace.deliveryFetch)} onError={message=>toast.error(message,{id:'voice-send-error'})} onDraft={text=>{const next=inputText?`${inputText}\n${text}`:text;if(next.length>1900){toast.error('Your reply can contain up to 1,900 characters. Please shorten the existing draft first.');return false;}setInputText(next);composerRef.current?.focus();return true;}} onAi={()=>setAiComposerOpen(true)} onSent={()=>{void history.refresh();void fetchConversations(false);}}/>
+            <ComposerTools allowCamera={Boolean(workspace)} messengerLocationAsLink={!workspace||Boolean(workspace.deliveryFetch)} deliveryFetch={workspace?.deliveryFetch} websiteVoice={websiteVoiceOwner?{company:websiteVoiceOwner.company,enabled:canUseWebsiteVoice}:undefined} onPendingVoiceChange={pending=>{if(isCurrentVoiceOwner(voiceOwner))setVoicePending(pending);}} externalFile={voiceFile?.owner===voiceOwner?voiceFile?.file:null} autoSendExternalFile onExternalFileHandled={()=>setVoiceFile(previous=>previous===voiceFile?null:previous)} key={composerIdentity} open={composerTools} onClose={()=>setComposerTools(false)} to={activeConv.phone_number} conversationId={activeConv.id} userKey={actor?.username||''} canSendMedia={canUseManualMedia&&['WhatsApp','Messenger'].includes(channelOf(activeConv.phone_number))} preview={isReadOnlyPreview||Boolean(workspace&&!workspace.deliveryFetch)} onError={message=>toast.error(message,{id:'voice-send-error'})} onDraft={text=>{const next=inputText?`${inputText}\n${text}`:text;if(next.length>1900){toast.error('Your reply can contain up to 1,900 characters. Please shorten the existing draft first.');return false;}setInputText(next);composerRef.current?.focus();return true;}} onSent={()=>{void history.refresh();void fetchConversations(false);}}/>
             {emojiOpen&&<div className={chatTheme.emojiPicker} aria-label="Emoji picker">{['😊','👋','👍','🙏','✅','📋','📍','🇸🇦','🤝','❤️','🎉','🙂','📞','🕐','✈️','🇧🇩'].map(emoji=><button key={emoji} aria-label={`Insert ${emoji}`} onClick={()=>insertEmoji(emoji)}>{emoji}</button>)}</div>}
-            {canUseAiMedia&&aiComposerOpen&&activeConv.id&&channelOf(activeConv.phone_number)==='WhatsApp'&&<div className={chatTheme.aiComposer}><button className={chatTheme.panelClose} aria-label="Close AI composer" onClick={()=>setAiComposerOpen(false)}><X size={18}/></button><WhatsAppAgentSend key={activeConv.id} to={activeConv.phone_number} conversationId={activeConv.id} defaultOpen/></div>}
             {assistanceCandidate&&activeConv.id&&<ChatReadingAssistant key={assistanceScope} conversationId={activeConv.id} messages={messages} isCurrent={()=>isCurrentVoiceOwner(voiceOwner)} readRequest={assistanceRead?.scope===assistanceScope?assistanceRead:null} disabled={voiceActive||voicePending||sending||!draft.online} onEligibility={enabled=>setAssistanceEligibility({scope:assistanceScope,enabled})} onStatus={assistancePlayback}/>}
             <form className={`${chatTheme.composer} ${voiceActive?chatTheme.recordingComposer:''}`} onSubmit={handleSendMessage}>
               <button type="button" className={chatTheme.icon} aria-label="Attachments and reply tools" aria-expanded={composerTools} onClick={()=>{setComposerTools(!composerTools);setEmojiOpen(false);}}>{composerTools?<X size={24}/>:<Plus size={26}/>}</button>
               <button type="button" className={chatTheme.icon} aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen} onClick={()=>{setEmojiOpen(!emojiOpen);setComposerTools(false);}}><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M14 3C6.5 3 3 6.5 3 14s3.5 11 11 11c2.2 0 3.5-.4 5-1.5L24 18c.7-1.4 1-2.4 1-4C25 6.5 21.5 3 14 3Z" stroke="currentColor" strokeWidth="2.8"/><circle cx="10" cy="10.5" r="1.7" fill="currentColor"/><circle cx="18" cy="10.5" r="1.7" fill="currentColor"/><path d="M8.5 16.5c1.7 2 4.1 2.8 7 2.1M16 24v-5c0-2.2 1.2-3.5 3.5-3.5H24" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/></svg></button>
               <textarea ref={composerRef} aria-label="Reply to customer" enterKeyHint="enter" rows={1} maxLength={1900} value={inputText} onChange={e=>setInputText(e.target.value)} onKeyDown={e=>{if(submitComposerOnEnter({key:e.key,shiftKey:e.shiftKey,isComposing:e.nativeEvent.isComposing},window.matchMedia('(max-width: 767px), (pointer: coarse)').matches)){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} placeholder="Type a message"/>
-              {inputText.trim()||sending?<button type="submit" className={chatTheme.send} disabled={sending||!draft.online} aria-label="Send reply" title="Send">{sending?<Loader2 size={23} className="animate-spin"/>:<svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M5 4.6a1 1 0 0 1 1.4-.9l19 9.4a1 1 0 0 1 0 1.8l-19 9.4a1 1 0 0 1-1.4-.9v-7l11-2.4L5 11.6Z"/></svg>}</button>:<VoiceRecorder onActiveChange={active=>{if(!isCurrentVoiceOwner(voiceOwner))return;setVoiceActive(active);if(active){setComposerTools(false);setEmojiOpen(false);setAiComposerOpen(false);}}} key={voiceOwner?.key||activeConv.id||activeConv.phone_number} disabled={voicePending||!canRecordManualVoice} onRecorded={file=>receiveRecordedVoice(voiceOwner,file)}/>}
+              {inputText.trim()||sending?<button type="submit" className={chatTheme.send} disabled={sending||!draft.online} aria-label="Send reply" title="Send">{sending?<Loader2 size={23} className="animate-spin"/>:<svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M5 4.6a1 1 0 0 1 1.4-.9l19 9.4a1 1 0 0 1 0 1.8l-19 9.4a1 1 0 0 1-1.4-.9v-7l11-2.4L5 11.6Z"/></svg>}</button>:<VoiceRecorder releaseOnly={!workspace} onActiveChange={active=>{if(!isCurrentVoiceOwner(voiceOwner))return;setVoiceActive(active);if(active){setComposerTools(false);setEmojiOpen(false);}}} key={voiceOwner?.key||activeConv.id||activeConv.phone_number} disabled={voicePending||!canRecordManualVoice} onRecorded={file=>receiveRecordedVoice(voiceOwner,file)}/>}
             </form>
             {draft.status&&<p className={chatTheme.draftStatus} role="status">{draft.status}</p>}
           </div>
@@ -850,7 +845,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
         <a href="/mobile/notification-settings"><Settings size={23}/><span><strong>App notifications</strong><small>Message, lead, notice and follow-up alerts</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></a>
         {workspace&&!workspace.callingCompany?<WhatsAppCallingInfo settingsEntry/>:<button onClick={()=>{setSettingsOpen(false);setTimeout(()=>window.dispatchEvent(new Event('alislah-call-open')),0);}}><Phone size={23}/><span><strong>WhatsApp calls</strong><small>{workspace?.callingCompany==='thawabet'?'THAWABET voice calling':workspace?.callingCompany==='ayman'?'Fly AYMAN voice calling':workspace?.callingCompany==='mahmuda'?'Mahmuda voice calling':'AL ISLAH voice calling'}</small></span></button>}
         <button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={23}/>:<Moon size={23}/>}<span><strong>Appearance</strong><small>{theme==='dark'?'Dark theme · switch to Light':'Light theme · switch to Dark'}</small></span></button>
-        {(workspace||actor?.admin)&&<button onClick={()=>{setSettingsOpen(false);showChats();setStaffGroupOpen(false);setMobileThread(false);setFiltersOpen(true);}}><SlidersHorizontal size={23}/><span><strong>{workspace?'Chat filters':'Staff filter'}</strong><small>{workspace?'Channel, status and assigned staff':'Filter chats by assigned staff'}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>}
+        {(workspace||actor?.admin)&&<button onClick={()=>{setSettingsOpen(false);showChats();setStaffGroupOpen(false);setMobileThread(false);setFiltersOpen(true);}}><SlidersHorizontal size={23}/><span><strong>{workspace?'Chat filters':'Staff filter'}</strong><small>{workspace?'Channel, status and assigned staff':'View chats by assigned staff'}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>}
         <Link href={workspace?.home??'/management/dashboard'} onClick={()=>setSettingsOpen(false)}><LayoutDashboard size={23}/><span><strong>Dashboard</strong><small>{workspace?.shortName??workspace?.name??'AL ISLAH'}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></Link>
       </ChatNavigationDialog>}
       {(!workspace||workspace.mediaSource)&&activeConv?.id&&sharedMediaOpen&&<SharedMediaPanel compact={!workspace} mediaSource={workspace?.mediaSource?message=>workspace.mediaSource!(activeConv.id!,message):undefined} key={activeConv.id||activeConv.phone_number} messages={messages} name={activeStaff?.name||activeConv.contact_name||activeConv.phone_number} hasMore={history.hasMore} loadingOlder={history.loadingOlder} onLoadOlder={history.loadOlder} onClose={()=>setSharedMediaOpen(false)}/>}

@@ -18,9 +18,9 @@ import styles from '@/app/management/dashboard/whatsapp-chat/chat-theme.module.c
 import mediaStyles from './ComposerTools.module.css';
 import {AudioMessage} from './AudioMessage';
 
-type Props={deliveryFetch?:typeof fetch;websiteVoice?:{company:CompanyId;enabled:boolean;fetcher?:typeof fetch};externalFile?:File|null;autoSendExternalFile?:boolean;onExternalFileHandled:()=>void;open:boolean;onClose:()=>void;to:string;conversationId:string|null;userKey:string;canSendMedia:boolean;canUseAi?:boolean;messengerLocationAsLink?:boolean;preview:boolean;onPendingVoiceChange?:(pending:boolean)=>void;onDraft:(text:string)=>boolean;onNote?:()=>void;onAi:()=>void;onSent:()=>void;onError?:(message:string)=>void};
+type Props={deliveryFetch?:typeof fetch;websiteVoice?:{company:CompanyId;enabled:boolean;fetcher?:typeof fetch};externalFile?:File|null;autoSendExternalFile?:boolean;onExternalFileHandled:()=>void;open:boolean;onClose:()=>void;to:string;conversationId:string|null;userKey:string;canSendMedia:boolean;allowCamera?:boolean;canUseAi?:boolean;messengerLocationAsLink?:boolean;preview:boolean;onPendingVoiceChange?:(pending:boolean)=>void;onDraft:(text:string)=>boolean;onNote?:()=>void;onAi?:()=>void;onSent:()=>void;onError?:(message:string)=>void};
 const sendErrors:Record<string,string>={SIGN_IN_REQUIRED:'Please sign in again. Your recording is kept here.',NOT_AUTHORIZED:'Your account is not enabled for API attachments.',MEDIA_RELEASE_REQUIRED:'This attachment feature is ready in preview. Production sending will be enabled with the joint release.',TEMPLATE_REQUIRED:'The 24-hour reply window has expired. An approved template is required.',RESPONSE_WINDOW_CLOSED:'Messenger reply window has expired. Wait for a new customer message.',MESSENGER_CAPTION_UNSUPPORTED:'Send the caption as a separate text reply.',RATE_LIMITED:'Please try again shortly.',INVALID_MEDIA:'Unsupported file. Choose a JPG, PNG, H.264 MP4 or PDF.',MEDIA_UPLOAD_FAILED:'The file could not be uploaded.',META_API_ERROR:'Meta did not accept this message.',SEND_OUTCOME_UNKNOWN:'The send result is uncertain. Check the chat before attempting another send.',AI_CHANNEL_UNAVAILABLE:'The media service could not accept this request. Check the connection or backend release.'};
-export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,autoSendExternalFile=false,onExternalFileHandled,open,onClose,to,conversationId,canSendMedia,canUseAi=false,messengerLocationAsLink=false,preview,onPendingVoiceChange,onNote,onAi,onSent,onError}:Props){
+export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,autoSendExternalFile=false,onExternalFileHandled,open,onClose,to,conversationId,canSendMedia,allowCamera=true,canUseAi=false,messengerLocationAsLink=false,preview,onPendingVoiceChange,onNote,onAi,onSent,onError}:Props){
  const online=useConnectivity();
  const [panel,setPanel]=useState<'attachment'|'camera'|'location'|null>(null),[file,setFile]=useState<File|null>(null),[url,setUrl]=useState(''),[caption,setCaption]=useState(''),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState(''),[complete,setComplete]=useState(false);
  const [inlineVoice,setInlineVoice]=useState(false),[stage,setStage]=useState(''),[checkingAttempt,setCheckingAttempt]=useState(false);
@@ -36,7 +36,7 @@ export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,aut
  function uncertainAttempt(){return attempt.current?.delivery.outcome==='unknown'||websiteAttempt.current?.uncertain===true||locationAttempt.current?.outcome==='unknown';}
  function blockReplacement(){if(!uncertainAttempt())return false;setFeedback('Check the previous send status first. Keep this conversation open; its request identity is kept here.');return true;}
  function close(){if(busy)return;dialog.current?.close();setPanel(null);setFeedback('');}
- function show(next:typeof panel){setFeedback('');setPanel(next);onClose();}
+ function show(next:typeof panel){if(next==='camera'&&!allowCamera)return;setFeedback('');setPanel(next);onClose();}
  function selectFile(selected?:File){
   if(!selected)return;
   if(lock.current||inlineVoice||blockReplacement())return;
@@ -144,21 +144,21 @@ export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,aut
   </section>}
 
   <input ref={photos} hidden type="file" aria-label="Select photo or video" accept="image/jpeg,image/png,video/mp4" onChange={e=>{selectFile(e.target.files?.[0]);e.target.value='';}}/>
-  <input ref={camera} hidden type="file" aria-label="Take a photo" accept="image/jpeg,image/png" capture="environment" onChange={e=>{selectFile(e.target.files?.[0]);e.target.value='';}}/>
+  {allowCamera&&<input ref={camera} hidden type="file" aria-label="Take a photo" accept="image/jpeg,image/png" capture="environment" onChange={e=>{selectFile(e.target.files?.[0]);e.target.value='';}}/>}
   <input ref={document} hidden type="file" aria-label="Select PDF document" accept="application/pdf" onChange={e=>{selectFile(e.target.files?.[0]);e.target.value='';}}/>
   {open&&<div className={styles.toolsMenu} role="group" aria-label="Attachment and reply options">
    <button disabled={!mediaAllowed||busy||inlineVoice||unresolved} title={!mediaAllowed?'Media sending is not enabled for this account or channel':undefined} onClick={()=>photos.current?.click()}><ImagePlus size={21} className={styles.toolPurple}/>Photos & videos</button>
-   <button disabled={!mediaAllowed||busy||inlineVoice||unresolved} onClick={()=>show('camera')}><Camera size={21} className={styles.toolPink}/>Camera</button>
+   {allowCamera&&<button disabled={!mediaAllowed||busy||inlineVoice||unresolved} onClick={()=>show('camera')}><Camera size={21} className={styles.toolPink}/>Camera</button>}
    <button disabled={!mediaAllowed||busy||inlineVoice||unresolved} onClick={()=>document.current?.click()}><FileText size={21} className={styles.toolBlue}/>Document <small>PDF</small></button>
    <button disabled={(messenger&&!messengerLocationAsLink)||!mediaAllowed||busy||inlineVoice||unresolved} title={messenger?(messengerLocationAsLink?'Send a Google Maps link':'Location sending is not available on Messenger'):undefined} onClick={()=>show('location')}><MapPin size={21} className={styles.toolGreen}/>Location{messenger&&messengerLocationAsLink&&<small>Maps link</small>}</button>
    {onNote&&<button disabled={!conversationId} onClick={()=>{onClose();onNote();}}><StickyNote size={21} className={styles.toolYellow}/>Internal Note</button>}
-   {canUseAi&&mediaAllowed&&<button className={styles.extraTool} onClick={()=>{onClose();onAi();}}><Bot size={19}/>AI assistant</button>}
+   {canUseAi&&onAi&&mediaAllowed&&<button className={styles.extraTool} onClick={()=>{onClose();onAi?.();}}><Bot size={19}/>AI assistant</button>}
    {!mediaAllowed&&<p className={styles.toolHint}>Attachments are unavailable in this conversation.</p>}
   </div>}
   <dialog ref={dialog} className={`${styles.toolDialog} ${mediaPanel?mediaStyles.mediaDialog:panel==='location'?mediaStyles.locationDialog:''}`} aria-labelledby="composer-tool-title" onCancel={e=>{e.preventDefault();close();}}>
    <header><h2 id="composer-tool-title">{panel==='camera'?'Camera':panel==='attachment'?attachmentTitle:'Send location'}</h2><button disabled={busy} aria-label="Close composer tool" onClick={close}><X size={22}/></button></header>
    <div className={`${styles.toolBody} ${mediaPanel?mediaStyles.mediaBody:panel==='location'?mediaStyles.locationBody:''}`}>
-    {panel==='camera'&&<CameraCapture onCapture={selectFile} onChooseFile={()=>{close();camera.current?.click();}}/>}
+    {allowCamera&&panel==='camera'&&<CameraCapture onCapture={selectFile} onChooseFile={()=>{close();camera.current?.click();}}/>}
     {panel==='attachment'&&<section className={mediaStyles.attachment} aria-label="Attachment preview">
      {complete?<div className={mediaStyles.complete}><CheckCircle2 size={48}/><strong>Attachment submitted</strong><p role="status">{feedback}</p><button type="button" onClick={close}>Done</button></div>:<>
       <div className={mediaStyles.recipient}>To <strong>{to}</strong></div>

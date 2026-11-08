@@ -1,7 +1,7 @@
 {
   "sourceCheckout": "releases/live-chat-cleanup-20261108",
   "publishedBase": "dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy",
-  "localPendingChatChanges": 7,
+  "localPendingChatChanges": 11,
   "files": {
     ".vercelignore": {
       "bytes": 157,
@@ -2412,8 +2412,8 @@
       "sha256": "376f39e202366af5b8463f8bbfa093800ba1c329357bbd59539b381e8d6787ac"
     },
     "src/app/management/dashboard/whatsapp-chat/chat-theme.module.css": {
-      "bytes": 52495,
-      "sha256": "5833f34f0beac7399fb76f36e91fb061aa68e6d364ff256d169289bfe33e954e"
+      "bytes": 52206,
+      "sha256": "f2d879c522a38ba1dbd286fb81378e4859ff4eaa6bf834dc34d40d2e6dfeaf99"
     },
     "src/app/management/dashboard/whatsapp-chat/layout.tsx": {
       "bytes": 412,
@@ -3464,8 +3464,8 @@
       "sha256": "02971c6b95d4badd74cd6c9ea273f273b31b1a8a20785bf8197a12e947e9d2fc"
     },
     "src/components/live-chat/ChatWorkspace.tsx": {
-      "bytes": 89799,
-      "sha256": "121d92f75d4f2fd5290af81fc6cd8feb828dd042b0b673b8c186af47ec7860f3"
+      "bytes": 89118,
+      "sha256": "1c5852d8b966ecc05cb9f5c49c7c45d14af0c497213e6532ae9a0ba2d73aa86f"
     },
     "src/components/live-chat/CompanyLeadTotal.tsx": {
       "bytes": 2132,
@@ -3476,8 +3476,8 @@
       "sha256": "18282a0b1c05a906d60f4badda2988d1a1ed3a42886a86d2cd15eed1edd38c35"
     },
     "src/components/live-chat/ComposerTools.tsx": {
-      "bytes": 21897,
-      "sha256": "4400208810ab60ef38ddd1f0377b46d950314162d4686a957657c2430a9eb85e"
+      "bytes": 22027,
+      "sha256": "181af719305743c1506a138a45bbcc266111ffbbead1715995c8a4ddfdbe5544"
     },
     "src/components/live-chat/CustomerPanel.tsx": {
       "bytes": 12398,
@@ -3584,8 +3584,8 @@
       "sha256": "05286b9a670e7d2b4989c6351e56418a9f8a78a65331b55499e0c8e7129d5c6e"
     },
     "src/components/live-chat/VoiceRecorder.tsx": {
-      "bytes": 18216,
-      "sha256": "a3813e761181e8db4a773fec1ba63c1f2a079b42b685899c78bd116361cffeb5"
+      "bytes": 20096,
+      "sha256": "1ce20e49fc4fc76b5a156e720e7f87939db7dae2ccf1cd91502881c9ea0f942f"
     },
     "src/components/live-chat/WhatsAppCallingCenter.module.css": {
       "bytes": 4554,
@@ -5596,16 +5596,16 @@
       "sha256": "5c11ab5db3bd05897be5480231c6498b62bf29433b13729fa1f7f1341bd1b56e"
     },
     "AI-HANDOFF.md": {
-      "bytes": 2414,
-      "sha256": "11f0abbb2327f5b962a4c6a9b563789d54d766e580e377a056d75a35ba9e8afc"
+      "bytes": 3112,
+      "sha256": "d8d75514ae115f1fd90a5d87210645ff2d350293bf3447db94be2372a9490dfb"
     },
     "README-START-HERE.md": {
-      "bytes": 2232,
-      "sha256": "f9d381693ac7c15a5b8ee8db9542314e2d014dec0d2abcbb3b3db87b0fda9c97"
+      "bytes": 2303,
+      "sha256": "ecd144651a06626706f4ab1b1589669eb60fef7f924a7f5ba2be9f816cd54918"
     },
     "handoff/RELEASE-WORKLIST.md": {
-      "bytes": 286,
-      "sha256": "00747f9524f7e8141e9ac0dc110237bd7f21603e6bc1d4eaeb3e2cfdbf196978"
+      "bytes": 287,
+      "sha256": "dd08de56658ea29e9a04e9e98b60338b57c0cfa85e2394bef234d97ba839e5bc"
     },
     "handoff/chat-changes/CHANGE-11.md": {
       "bytes": 1003,
@@ -5635,21 +5635,45 @@
       "bytes": 1083,
       "sha256": "c31755b65192ea7126fa01f102ec4f1d7d3b91d440ffedbfa11dd44334539db3"
     },
+    "handoff/chat-changes/CHANGE-18.md": {
+      "bytes": 957,
+      "sha256": "c9237e5ee6f34a8741965f8ab6823001db7c7d9ee22a53b4b4f690f0e15af0e7"
+    },
+    "handoff/chat-changes/CHANGE-19.md": {
+      "bytes": 1020,
+      "sha256": "0101588f7d815100baab202d2ffeedaf164589e834dba868036506379cd478e4"
+    },
+    "handoff/chat-changes/CHANGE-20.md": {
+      "bytes": 799,
+      "sha256": "1bdee0147e1cf0c8d9a9aae7fd14c5c44c8b3592e2e6a600340f095161e476ea"
+    },
+    "handoff/chat-changes/CHANGE-21.md": {
+      "bytes": 1654,
+      "sha256": "35900b39859d6f4c01ba30e6eb2aa61752cbdfe7e13634f8ed2a7e97666e5ea1"
+    },
     "handoff/chat-changes/KEPT-FEATURES.md": {
-      "bytes": 1062,
-      "sha256": "1c36fd92f276c77038b160a3f6aab6b49fc2c48e75ba02b3fbaeff09c93eeaa9"
+      "bytes": 2770,
+      "sha256": "03716957d92db0777c1bd024830cbaaa696802105b4151e2be0565fc90917065"
     },
     "handoff/chat-changes/NEXT-DECISION-FILTER-ENTRY.md": {
-      "bytes": 758,
-      "sha256": "00858bcb367521642c1f0c63d51df3e4f091487443e6e1f3d1451badd0e06596"
+      "bytes": 61,
+      "sha256": "650a383d3dbe5871a76a09ae047a189d37d1a85f87eb8e438ed9274227117291"
     },
     "handoff/chat-changes/current-change-record.json": {
-      "bytes": 4112,
-      "sha256": "5d9c31a5c694bf4ef4007b56346dba4de04fe49a4222d2676472f425e10904cf"
+      "bytes": 5026,
+      "sha256": "c0d8b80b54624beab3a67d0c14eea429e4752cd4b58303862dd5c3a7bf8edca3"
+    },
+    "handoff/chat-changes/remove-al-ai-send-panel.patch": {
+      "bytes": 19600,
+      "sha256": "310415a7cd3b4ec74b15fa87e7a4ba5f72f58489b03cc5607c8997dbc379a461"
     },
     "handoff/chat-changes/remove-al-assignment-health.patch": {
       "bytes": 2178,
       "sha256": "e2f128f13640e29b495e3d4abf313a248f41499c1c00ae062b490d0ba14d6ffa"
+    },
+    "handoff/chat-changes/remove-al-camera-option.patch": {
+      "bytes": 12175,
+      "sha256": "625dcc0242b9a489fa5a26f415af0c9d567d10194be28c22e32725c5d0fd009a"
     },
     "handoff/chat-changes/remove-al-channel-filter.patch": {
       "bytes": 2142,
@@ -5674,6 +5698,14 @@
     "handoff/chat-changes/remove-al-unassigned-filter.patch": {
       "bytes": 1872,
       "sha256": "f32740872b62d8b347d3ab6a47ff94721f41a74136c8587896e5c10da6686be1"
+    },
+    "handoff/chat-changes/simplify-al-filter-entry.patch": {
+      "bytes": 4732,
+      "sha256": "bb3f3d480ce5db15dc697032f9431d235c308ecbc158a5598a9e5a0ca8c64b21"
+    },
+    "handoff/chat-changes/simplify-al-voice-release-send.patch": {
+      "bytes": 19489,
+      "sha256": "97139c9b576196efac3d7239b078f5324ee58280b11ff25dcd35db6267162b3c"
     },
     "handoff/database/ALREADY-APPLIED-20261108145544_okala_processing_only_passports.sql": {
       "bytes": 92563,
