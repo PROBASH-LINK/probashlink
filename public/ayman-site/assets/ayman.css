@@ -1,0 +1,29 @@
+/* AYMAN's approved navy/gold/ivory identity; all overrides are company scoped. */
+html[data-company="ayman"] { --ayman-navy:#10263d; --ayman-gold:#c6a15b; --ayman-ivory:#f7f3ea; scroll-padding-top:6rem; }
+html[data-company="ayman"] body { background:var(--ayman-ivory); }
+[data-company="ayman"] .bg-brand-dark { background-color:var(--ayman-navy); }
+[data-company="ayman"] .text-brand-dark { color:var(--ayman-navy); }
+[data-company="ayman"] .gold-gradient { background:var(--ayman-gold); color:var(--ayman-navy); }
+[data-company="ayman"] .navy-gradient { background:linear-gradient(135deg,#10263d,#183b59); }
+[data-company="ayman"] .text-gold { color:var(--ayman-gold); }
+[data-company="ayman"] .bg-gold { background:var(--ayman-gold); }
+[data-company="ayman"] .border-gold { border-color:var(--ayman-gold); }
+[data-company="ayman"] .ayman-brand-link { display:flex; gap:.65rem; align-items:center; min-width:0; max-width:calc(100% - 110px); }
+[data-company="ayman"] .ayman-nav-logo { width:54px; height:54px; flex:none; object-fit:contain; border-radius:50%; }
+[data-company="ayman"] .ayman-brand-name { display:block; color:var(--ayman-navy); font-size:15px; font-weight:800; line-height:1.2; max-width:205px; }
+[data-company="ayman"] .ayman-brand-bn { display:block; color:#765824; font-size:11px; line-height:1.5; max-width:215px; margin-top:3px; }
+[data-company="ayman"] .ayman-tagline { color:var(--ayman-ivory); font-weight:600; margin:1rem 0; font-size:1.1rem; }
+[data-company="ayman"] .ayman-cover { display:block; width:100%; max-width:1050px; height:auto; margin:2rem auto 0; border-radius:1rem; }
+[data-company="ayman"] .ayman-offer-notice { max-width:80rem; padding:1rem 1.5rem; margin:auto; color:var(--ayman-navy); background:#eee5d2; font-size:.9rem; }
+[data-company="ayman"] .ayman-affiliation,[data-company="ayman"] .ayman-footer-contact { max-width:80rem; margin:.8rem auto 0; padding:0 1.5rem; font-size:.8rem; line-height:1.6; }
+[data-company="ayman"] .ayman-footer-contact a { color:var(--ayman-ivory); text-decoration:underline; text-underline-offset:3px; }
+[data-company="ayman"] img { max-width:100%; }
+[data-company="ayman"] [data-form-status] { overflow-wrap:anywhere; }
+@media(min-width:1024px) { [data-company="ayman"] .ayman-brand-link { max-width:300px; } }
+@media(max-width:380px) { [data-company="ayman"] .ayman-brand-name { font-size:12px; } [data-company="ayman"] .ayman-brand-bn { font-size:10px; } [data-company="ayman"] .ayman-nav-logo { width:43px; height:43px; } }
+@media(prefers-reduced-motion:reduce) { [data-company="ayman"] .animate-float { animation:none; } }
+
+[data-company="ayman"] .ayman-contact-link { display:inline-block; margin:.5rem 1rem .5rem 0; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+[data-company="ayman"] .text-amber-300,[data-company="ayman"] .text-amber-400 { color:var(--ayman-gold); }
+[data-company="ayman"] .ayman-primary-cta { color:var(--ayman-navy); background:var(--ayman-gold); }
+[data-company="ayman"] h1 .bg-clip-text { color:var(--ayman-gold); background:none; }

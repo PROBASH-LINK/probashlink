@@ -6,21 +6,39 @@ import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 
+type RemoteApplication = { id: number; full_name: string; agency_name: string; whatsapp_number: string; mobile_number: string; phone_number: string; status: string; created_at: string; team_leader: string; address: string; district: string; division: string; education: string; nid_number: string; nid_back_url: string; nid_front_url: string; photo_url: string; trade_license_url: string; available_hours: string; target_position: string; age: string | number; on_ad: boolean };
+
 export default function RemoteApplicationsPage() {
-  const[applications, setApplications] = useState<any[]>([]);
+  const[applications, setApplications] = useState<RemoteApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const[searchTerm, setSearchTerm] = useState("");
   
   // View Details Modal States
-  const[selectedStaff, setSelectedStaff] = useState<any>(null);
+  const[selectedStaff, setSelectedStaff] = useState<RemoteApplication | null>(null);
 
   // === Team Leader Assignment States ===
-  const[teamLeaders, setTeamLeaders] = useState<any[]>([]);
+  const[teamLeaders, setTeamLeaders] = useState<{name: string; count: number}[]>([]);
   const[selectedLeader, setSelectedLeader] = useState("");
 
   // ==========================================
   // ১. LOGIC & DATA FETCHING (Rejected Filtered Out & Custom Sorting)
   // ==========================================
+  const fetchTeamLeaders = async () => {
+    // মেইন স্টাফ লিস্ট আনা
+    const { data: staffData } = await supabase.from('staff_list').select('name');
+    // ইতিমধ্যে অ্যাসাইন হওয়া রিমোট স্টাফের ডাটা আনা
+    const { data: remoteData } = await supabase.from('remote_staff_list').select('team_leader').eq('status', 'Approved');
+
+    if (staffData) {
+        // কার আন্ডারে কতজন আছে তা কাউন্ট করা
+        const leaderCounts = staffData.map(staff => {
+            const count = remoteData ? remoteData.filter(r => r.team_leader === staff.name).length : 0;
+            return { name: staff.name, count };
+        });
+        setTeamLeaders(leaderCounts);
+    }
+  };
+
   const fetchApplications = useCallback(async () => {
     setLoading(true);
     
@@ -36,7 +54,7 @@ export default function RemoteApplicationsPage() {
     if (!error && data) {
         // ডেটা সর্ট করা হচ্ছে (Priority: 1. Approved & Lead ON, 2. Approved & Lead OFF, 3. Pending)
         const sortedData = data.sort((a, b) => {
-            const getPriority = (item: any) => {
+            const getPriority = (item: {status: string; on_ad?: boolean}) => {
                 if (item.status === 'Approved') {
                     return item.on_ad !== false ? 0 : 1; // 0 = Lead ON, 1 = Lead OFF
                 }
@@ -62,21 +80,6 @@ export default function RemoteApplicationsPage() {
     setLoading(false);
   },[searchTerm]);
 
-  const fetchTeamLeaders = async () => {
-    // মেইন স্টাফ লিস্ট আনা
-    const { data: staffData } = await supabase.from('staff_list').select('name');
-    // ইতিমধ্যে অ্যাসাইন হওয়া রিমোট স্টাফের ডাটা আনা
-    const { data: remoteData } = await supabase.from('remote_staff_list').select('team_leader').eq('status', 'Approved');
-
-    if (staffData) {
-        // কার আন্ডারে কতজন আছে তা কাউন্ট করা
-        const leaderCounts = staffData.map(staff => {
-            const count = remoteData ? remoteData.filter(r => r.team_leader === staff.name).length : 0;
-            return { name: staff.name, count };
-        });
-        setTeamLeaders(leaderCounts);
-    }
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -100,14 +103,14 @@ export default function RemoteApplicationsPage() {
       if (error) throw error;
       
       toast.success(`Remote lead distribution turned ${newStatus ? 'ON' : 'OFF'}!`);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error((err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
       fetchApplications(); 
     }
   };
 
   // === Approve Function (With Team Leader Assignment) ===
-  const handleApproveStaff = async (staff: any) => {
+  const handleApproveStaff = async (staff: RemoteApplication) => {
     if (!selectedLeader) {
         toast.error("Please select a Team Leader to assign this staff!");
         return;
@@ -146,8 +149,8 @@ export default function RemoteApplicationsPage() {
       setSelectedStaff(null);
       setSelectedLeader(""); // reset selection
       fetchApplications();
-    } catch (err: any) {
-      toast.error("Error: " + err.message);
+    } catch (err) {
+      toast.error("Error: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
     }
   };
 
@@ -162,8 +165,8 @@ export default function RemoteApplicationsPage() {
         toast.success("Application Permanently Deleted!");
         setSelectedStaff(null);
         fetchApplications();
-    } catch (err: any) {
-        toast.error("Delete Error: " + err.message);
+    } catch (err) {
+        toast.error("Delete Error: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
     }
   };
 

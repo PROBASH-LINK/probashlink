@@ -1,0 +1,100 @@
+import 'server-only';
+import {createClient} from '@supabase/supabase-js';
+import {createServerSupabase} from '@/utils/supabase/server';
+import {configuredIdentityAllowed} from '@/lib/security/auth-config';
+import {AccessError,authenticationFailureStatus} from '@/lib/security/access';
+import {workspaceSameOrigin} from '@/lib/security/workspace-origin';
+import {previewRuntime} from '@/lib/security/preview-write-policy';
+import {detectFile} from './format';
+import {legacyStorageOrigins,parseLegacyDocument,type LegacyReference} from './legacy-reference';
+import {LegacyDocumentError,type LegacyDependencies,type LegacyUpload} from './legacy-handler';
+
+export async function legacyDocumentActor(request:Request){
+ if(!['GET','HEAD'].includes(request.method)&&previewRuntime(process.env))throw new LegacyDocumentError(403,'PREVIEW_READ_ONLY');
+ if(!workspaceSameOrigin(request,process.env.APP_ORIGIN)||request.headers.get('sec-fetch-site')==='cross-site')throw new LegacyDocumentError(403,'INVALID_ORIGIN');
+ const supabase=await createServerSupabase();const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user||user.is_anonymous){const status=authenticationFailureStatus(error);throw new LegacyDocumentError(status,status===503?'AUTH_UNAVAILABLE':'SIGN_IN_REQUIRED');}
+ if(!await configuredIdentityAllowed(user))throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
+ return {supabase,user};
+}
+type Actor=Awaited<ReturnType<typeof legacyDocumentActor>>;
+function rpcError(error:{code?:string;message?:string}|null):never {
+ if(error?.code==='42501')throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
+ if(error?.code==='22023')throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
+ if(error?.code==='42883'||error?.code==='PGRST202')throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
+ if(error?.code==='54000'||error?.code==='P0001'&&error.message==='DOCUMENT_UPLOAD_LIMIT')throw new LegacyDocumentError(429,'DOCUMENT_UPLOAD_RATE_LIMITED');
+ throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
+}
+export async function authorizeLegacyDocument(actor:Actor,ref:LegacyReference){
+ // Database validates auth.sessions, current verified membership, record scope
+ // and original file binding; knowing an object URL does not grant access.
+ const {data,error}=await actor.supabase.rpc('app_legacy_document_access',{p_bucket:ref.bucket,p_name:ref.name});
+ if(error)rpcError(error);
+ if(!data||data.bucket!==ref.bucket||data.name!==ref.name)throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
+}
+async function reserve(actor:Actor,input:LegacyUpload):Promise<LegacyReference>{
+ const {data,error}=await actor.supabase.rpc('app_legacy_document_reserve',{p_bucket:input.bucket,p_record_type:input.recordType,p_record_id:input.recordId===null?null:Number(input.recordId),p_purpose:input.purpose,p_extension:input.extension});
+ if(error)rpcError(error);
+ if(!data||data.company!=='alislah')throw new LegacyDocumentError(503,'DOCUMENT_RESERVATION_INVALID');
+ return {bucket:data.bucket,name:data.name};
+}
+function storageConfig(){
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!url||!(legacyStorageOrigins as readonly string[]).includes(url)||!key||previewRuntime(process.env))throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
+ return {url,key};
+}
+/** Existing notification media keeps its 5 MB bound, independent of new uploads. */
+export async function downloadLegacyDocument(ref:LegacyReference):Promise<Uint8Array>{
+ const {url,key}=storageConfig(),objectPath=ref.name.split('/').map(encodeURIComponent).join('/');
+ const response=await fetch(`${url}/storage/v1/object/authenticated/${ref.bucket}/${objectPath}`,{headers:{Authorization:`Bearer ${key}`,apikey:key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});
+ if(!response.ok||!response.body){void response.body?.cancel();throw new LegacyDocumentError(response.status===404?404:503,'DOCUMENT_UNAVAILABLE');}
+ const notificationMaxBytes=5_000_000;
+ const declared=response.headers.get('content-length');
+ if(declared&&Number(declared)>notificationMaxBytes){await response.body.cancel();throw new LegacyDocumentError(413,'DOCUMENT_TOO_LARGE');}
+ const reader=response.body.getReader(),parts:Uint8Array[]=[];let length=0;
+ try{for(;;){const chunk=await reader.read();if(chunk.done)break;length+=chunk.value.length;if(length>notificationMaxBytes){await reader.cancel();throw new LegacyDocumentError(413,'DOCUMENT_TOO_LARGE');}parts.push(chunk.value);}}
+ finally{reader.releaseLock();}
+ const result=new Uint8Array(length);let at=0;for(const p of parts){result.set(p,at);at+=p.length;}return result;
+}
+async function inspect(bytes:Uint8Array){
+ const kind=detectFile(bytes);if(!kind)throw new LegacyDocumentError(415,'DOCUMENT_FORMAT_INVALID');
+ try{
+  if(kind.extension==='pdf'){
+   const {PDFDocument}=await import('pdf-lib');const pdf=await PDFDocument.load(bytes,{ignoreEncryption:false,updateMetadata:false,throwOnInvalidObject:true});
+   if(pdf.getPageCount()<1||pdf.getPageCount()>100)throw Error();
+  }else{
+   const sharp=(await import('sharp')).default;
+   await sharp(bytes,{limitInputPixels:24_000_000,failOn:'error'}).resize(1,1).raw().toBuffer();
+  }
+ }catch{throw new LegacyDocumentError(415,'DOCUMENT_FORMAT_INVALID');}
+ return kind;
+}
+async function upload(ref:LegacyReference,bytes:Uint8Array,mime:string){
+ const {url,key}=storageConfig();const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000)})}});
+ const {error}=await admin.storage.from(ref.bucket).upload(ref.name,bytes,{contentType:mime,upsert:false,cacheControl:'0'});
+ if(error)throw new LegacyDocumentError(503,'DOCUMENT_UPLOAD_NOT_CONFIRMED');
+}
+async function signedUrl(ref:LegacyReference){
+ const {url,key}=storageConfig();const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)})}});
+ const storage=admin.storage.from(ref.bucket),{data:info,error:infoError}=await storage.info(ref.name);
+ if(infoError||!info)throw new LegacyDocumentError(404,'DOCUMENT_UNAVAILABLE');
+ // Legacy files include large photos, HEIC and voice attachments. Preserve the
+ // files without proxy buffering or applying the new upload cap retroactively.
+ const inline=['application/pdf','image/jpeg','image/png','image/webp','audio/webm','video/webm'].includes(info.contentType||'');
+ const {data,error}=await storage.createSignedUrl(ref.name,60,{download:inline?false:'document'});
+ if(error||!data?.signedUrl)throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
+ return data.signedUrl;
+}
+export const legacyDocumentDependencies:LegacyDependencies<Actor>={authenticate:legacyDocumentActor,authorize:authorizeLegacyDocument,reserve,signedUrl,inspect,upload};
+
+/** Existing owner-only notification endpoint remains owner-only. No public file link is enqueued. */
+export async function legacyNotificationSource(request:Request,source:string):Promise<string>{
+ try{
+ const ref=parseLegacyDocument(source);if(!ref)return source;
+ const actor=await legacyDocumentActor(request);await authorizeLegacyDocument(actor,ref);
+ const bytes=await downloadLegacyDocument(ref),kind=detectFile(bytes);
+ if(!kind||bytes.length>5_000_000)throw new LegacyDocumentError(413,'NOTIFICATION_DOCUMENT_TOO_LARGE');
+ await authorizeLegacyDocument(actor,ref);
+ return `data:${kind.mime};base64,${Buffer.from(bytes).toString('base64')}`;
+ }catch(error){if(error instanceof LegacyDocumentError)throw new AccessError(error.status,error.code);throw error;}
+}

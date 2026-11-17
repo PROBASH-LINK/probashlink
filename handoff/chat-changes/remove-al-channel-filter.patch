@@ -1,0 +1,11 @@
+--- a/src/components/live-chat/ChatWorkspace.tsx
++++ b/src/components/live-chat/ChatWorkspace.tsx
+@@ -747,7 +747,7 @@
+           </div>
+           {filtersOpen&&<div className={chatTheme.filterPanel}>
+             <div className={chatTheme.filters}>{[...(actor?.admin?[['unassigned','Unassigned']]:[]),['followup','Follow-up'],['closed','Closed']].map(([value,label])=><button key={value} aria-pressed={inboxFilter===value} onClick={()=>setInboxFilter(value)}>{label}</button>)}</div>
+-            <label>Channel<select aria-label="Conversation channel" value={channelFilter} onChange={e=>chooseChannel(e.target.value)}><option value="all">All conversations</option><option value="whatsapp">WhatsApp only</option><option value="messenger">Messenger only</option><option value="website">Website only</option>{workspace&&<option value="instagram">Instagram only</option>}</select></label>
++            {workspace&&<label>Channel<select aria-label="Conversation channel" value={channelFilter} onChange={e=>chooseChannel(e.target.value)}><option value="all">All conversations</option><option value="whatsapp">WhatsApp only</option><option value="messenger">Messenger only</option><option value="website">Website only</option><option value="instagram">Instagram only</option></select></label>}
+             {(workspace||actor?.admin)&&<div className={chatTheme.filterGrid} style={!workspace?{gridTemplateColumns:'1fr'}:undefined}>
+               {workspace&&<label>Status<select aria-label="Filter by conversation status" value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option value="all">All statuses</option>{['New','Active','Waiting','Follow-up','Closed'].map(stage=><option key={stage}>{stage}</option>)}</select></label>}
+               {actor?.admin&&<label>Staff<select aria-label="Filter by assigned staff" value={staffFilter} onChange={e=>setStaffFilter(e.target.value)}><option value="all">All staff</option>{(usesPagedInbox?alInboxState?.page?.staffOptions||[]:[...new Set(conversations.map(c=>c.assigned_staff).filter(Boolean))].sort()).map(name=><option key={name!} value={name!}>{name}</option>)}</select></label>}

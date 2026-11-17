@@ -1,0 +1,87 @@
+{
+  "candidate": "releases/live-chat-cleanup-20261108",
+  "approvedChanges": 21,
+  "changedProductFiles": [
+    "src/components/live-chat/ChatWorkspace.tsx",
+    "src/components/live-chat/SharedMediaPanel.tsx",
+    "src/components/live-chat/SharedMediaPanel.module.css",
+    "src/app/management/dashboard/whatsapp-chat/chat-theme.module.css",
+    "src/components/live-chat/ComposerTools.tsx",
+    "src/components/live-chat/VoiceRecorder.tsx"
+  ],
+  "status": "changes11_21_local_pending_publication",
+  "testHold": true,
+  "productionAuthorized": false,
+  "sourceDeltaJsonScope": "historical changes01/02",
+  "currentCombinedPatch": "combined-source.patch",
+  "change07Verification": "not run by user instruction",
+  "change08Verification": "not run by user instruction",
+  "nextProposal": "No next feature selected after AL hold/release voice simplification.",
+  "keptFeatures": [
+    "New chat (+) header button",
+    "All and Unread basic inbox tabs",
+    "Chat-list Notifications bell, badge and on-demand center",
+    "Administrator Staff inbox filter",
+    "Search in conversation (loaded messages)",
+    "Attachment Location option",
+    "Document (PDF) attachment",
+    "Read message aloud under existing eligibility",
+    "Message emoji reactions under existing channel rules",
+    "Photos & videos attachment under existing limits"
+  ],
+  "change09Verification": "not run by user instruction",
+  "separatePendingWork": {
+    "workflowLoadError": "output/workflow-load-error-20261108/RESUME-HERE.md",
+    "additionalProductFile": "src/components/passports/OkalaVisaWorkspace.tsx",
+    "status": "Published with the combined processing release; no separate Workflow error-copy change remains pending.",
+    "resolvedInDeployment": "dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy"
+  },
+  "separateProductionRestoration": "dpl_9hn3AMGXunicVBuEmahMBXp5HKNZ; no cleanup candidate uploaded",
+  "change10Verification": "not run by user instruction",
+  "publicationHistory": [
+    {
+      "recordedAtUtc": "2026-11-08T15:13:25.737785+00:00",
+      "previousStatus": "local_only",
+      "previousProductionAuthorized": false,
+      "previousSeparateWorkStatus": "local error-copy change remains unpublished; production flag restoration complete in separate hosted redeploy",
+      "deploymentId": "dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy",
+      "publishedCleanupChanges": 10,
+      "pendingCleanupChanges": 0
+    }
+  ],
+  "publishedChanges": 10,
+  "pendingChanges": 11,
+  "productionAuthorizedScope": "Earlier authorization completed publication of changes01–10. Change11 is local only pending a new live instruction.",
+  "release": {
+    "deploymentId": "dpl_4e3T7gDf5QBAM2NKtsXe5NE276Dy",
+    "deploymentUrl": "https://al-islah-owtv1z9n5-al-islah-international.vercel.app",
+    "canonicalUrl": "https://probashlink.com",
+    "canonicalAliasConfirmed": true,
+    "buildStatus": "READY",
+    "buildResult": "Production build succeeded, as reported by root.",
+    "migration": {
+      "name": "okala_processing_only_passports",
+      "version": "20261108150804",
+      "applied": true
+    },
+    "evidence": {
+      "alias": "output/processing-live-release-20261108/alias-after.json",
+      "database": "output/processing-live-release-20261108/database-applied.json",
+      "sourceManifest": "output/processing-live-release-20261108/source-manifest.json"
+    },
+    "tests": "No test, lint or standalone typecheck suites run for this release per user instruction. Earlier source-review history is retained separately.",
+    "uiVerification": "Not established in this record. Root is handling read-only UI follow-up; do not infer UI behavior from build or alias status."
+  },
+  "change11Verification": "No tests, lint, standalone typecheck, build or browser actions per user instruction.",
+  "change12Verification": "No tests, lint, typecheck, build or browser validation per user instruction.",
+  "change13Verification": "No tests, lint, typecheck, build, browser or deployment per user instruction.",
+  "change14Verification": "No tests, lint, typecheck, build, browser or deployment per user instruction.",
+  "change15Verification": "No tests, lint, typecheck, build, browser or deployment per user instruction.",
+  "change16Verification": "No tests, lint, typecheck, build, browser or deployment per user instruction.",
+  "change17Verification": "No tests, lint, typecheck, build, browser or deployment per user instruction.",
+  "change18Verification": "No tests, lint, typecheck, build, browser or deployment per user instruction.",
+  "change19Verification": "No tests, lint, typecheck, build, browser, send or deployment per user instruction.",
+  "change20Verification": "No tests, lint, typecheck, build, browser, capture, send or deployment per user instruction.",
+  "change21Verification": "No tests, lint, typecheck, build, browser, microphone, capture, upload, send or deployment per user instruction.",
+  "voiceDecision": "KEEP with AL release-only recording: no pause/resume/lock/pre-send review; other-company defaults retained."
+}

@@ -1,0 +1,124 @@
+.content{padding:0 14px 12px;min-width:0}.toolbar{display:flex;justify-content:flex-end;padding:12px 0;gap:8px}.groups{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-bottom:14px}.group{position:relative;flex:0 0 212px;width:212px;max-width:100%;min-width:0;height:108px;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);background:var(--surface)}.group[data-active=true]{background:var(--purple-soft);border-color:var(--purple);box-shadow:inset 3px 0 0 var(--purple),var(--shadow)}.groupOpen{display:grid!important;grid-template-rows:22px repeat(4,15px);gap:2px!important;padding:8px 10px!important;text-align:left;min-width:0;width:100%;height:100%;box-sizing:border-box;border:0!important;background:transparent!important}.groupOpen>span{display:flex;gap:6px;align-items:center;font-size:10.5px;line-height:1.35;min-width:0}.groupOpen>span:first-child{font-size:11.5px}.groupOpen strong{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.groupOpen svg{flex:0 0 auto;color:var(--purple)}.groupOpen b{font-weight:500;color:var(--purple);background:var(--purple-soft);padding:3px 5px;border-radius:5px}.groupDelete{position:absolute;bottom:6px;right:7px;min-height:25px!important;padding:4px!important;color:#c33549!important}.group:has(>.groupDelete) .groupOpen>.groupDate{padding-right:24px}.register{border:1px solid var(--line);border-radius:9px;background:var(--surface);overflow:hidden}.register>header{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}.register h2{font-size:13px;font-weight:600;margin:0}.register header>div,.actions{display:flex;gap:6px;flex-wrap:wrap}.tableWrap{max-width:100%;overflow-x:auto}.tableWrap .ledger{min-width:1100px}.tableWrap .visaTable{min-width:1050px}.tableWrap .ledger,.tableWrap .visaTable{border-collapse:collapse;width:100%;display:table!important}.tableWrap table thead{display:table-header-group!important}.tableWrap table tbody{display:table-row-group!important}.tableWrap table tr{display:table-row!important}.tableWrap table th,.tableWrap table td{display:table-cell!important;padding:10px 9px!important;font-size:11px;vertical-align:middle;border-bottom:1px solid var(--line)}.tableWrap table td::before{display:none!important}.tableWrap table th{font-size:10px;font-weight:500;background:var(--soft);color:var(--muted);text-align:left}.tableWrap table td>small{display:block;margin-top:4px;color:var(--muted)}.tableWrap table strong{font-weight:600}.statusButton{font-size:10px!important;background:var(--purple-soft)!important;color:var(--purple)!important;min-height:28px!important;padding:4px 7px!important}.inline{display:flex;align-items:center;gap:5px}.inline select{max-width:150px}.register>footer{padding:10px 13px;color:var(--muted);font-size:11px}.history{border:1px solid var(--line);border-radius:8px;margin-top:10px;background:var(--surface)}.history>summary{display:flex;gap:7px;align-items:center;padding:11px 13px;font-size:12px;cursor:pointer}.archiveRow{padding:10px 13px;border-top:1px solid var(--line);font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.archiveRow time{color:var(--muted)}.empty{font-size:12px;padding:18px 14px;margin:0;color:var(--muted)}.error{font-size:12px;color:#b42332;padding:10px 14px;line-height:1.6}.error>button{margin-left:8px}.expired{display:inline-block;padding:5px 9px;border-radius:6px;background:#ffe8ed;color:#b42332;white-space:nowrap}.dialog{width:min(740px,calc(100vw - 24px));max-height:calc(100dvh - 36px);overflow:auto;border:1px solid var(--line,#d4ddeb);border-radius:12px;background:var(--surface,#f9fcff);color:var(--ink,#26344d);padding:0;font:inherit;box-shadow:0 24px 80px #10192b44}.dialog::backdrop{background:#0b122066}.dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}.dialog h2{font-size:16px;font-weight:600;margin:0}.dialog header button{min-height:32px;width:32px;padding:5px}.dialog h3{font-size:13px;margin:18px 0 8px}.dialog .body{padding:18px}.dialog footer{padding:13px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}.formGrid,.detailGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px;font-size:12px;min-width:0;margin-bottom:12px}.formGrid .field{margin-bottom:0}.field em{font-style:normal;color:#c52b43}.field input,.field select,.field textarea{width:100%;min-width:0;min-height:40px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);padding:9px 10px;box-sizing:border-box}.field textarea{min-height:70px;resize:vertical}.field input[readonly]{background:var(--soft);color:var(--muted)}.field small,.context{font-size:11px;color:var(--muted)}.context{margin:0 0 14px}.lookup{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}.lookup .field{flex:1;margin:0}.lookup button{min-height:40px!important}.identity{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--soft);margin-bottom:14px;font-size:12px}.identity span{color:var(--muted);font-size:11px}.detailGrid>div{padding:9px 11px;border:1px solid var(--line);background:var(--soft);border-radius:7px;min-width:0}.detailGrid small{display:block;color:var(--muted);font-size:10px;margin:0}.detailGrid strong{display:block;font-size:12px;font-weight:600;overflow-wrap:anywhere}.documents{list-style:none;padding:0;margin:0}.documents li{display:flex;gap:8px;align-items:center;padding:11px 13px;border-top:1px solid var(--line);font-size:12px}.documents li>span{flex:1;overflow-wrap:anywhere}.documents small{display:block;font-size:10px;color:var(--muted);margin:3px 0 0}.documents a,.pdfLink{font-size:11px;color:var(--purple);border:1px solid var(--line);background:var(--purple-soft);border-radius:6px;padding:6px 9px;white-space:nowrap;text-decoration:none}.history>.field{padding:10px 13px;margin:0}.primary{background:var(--purple)!important;color:white!important;border-color:var(--purple)!important}.danger{color:#b42332!important}.dialog button:disabled{opacity:.55}.dialog button:focus-visible,.dialog input:focus-visible,.groupOpen:focus-visible,.statusButton:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+@media(max-width:800px){.content{padding:0 9px 10px}.groups{gap:8px}.groupOpen{padding:8px 10px!important}.register>header{flex-wrap:wrap;padding:10px}.dialog .body,.dialog>header{padding:12px}.dialog input,.dialog select,.dialog textarea{font-size:16px}.tableWrap .ledger{min-width:1100px}.tableWrap .visaTable{min-width:1050px}.inline select{font-size:16px}}@media(max-width:500px){.formGrid,.detailGrid{grid-template-columns:1fr}.dialog footer{flex-wrap:wrap}.dialog footer button{flex:1}.lookup{flex-wrap:wrap}.lookup .field{flex-basis:100%}}
+
+/* Every OKALA/VISA popup shares the approved Medical/Takamol dialog. */
+.memberMode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}
+.entryDialog .memberMode>button{min-height:40px;padding:9px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;line-height:1.4;white-space:normal}
+.entryDialog .memberMode>button[aria-pressed=true]{border-color:color-mix(in srgb,var(--purple) 30%,var(--line));background:var(--surface);color:var(--purple);box-shadow:0 2px 6px #1725540b}
+.memberMode>button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.memberGroupContext{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+.memberGroupContext>span{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:10px;line-height:1.4}
+.memberGroupContext strong{color:var(--ink);font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.processingNote{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.wideField{grid-column:1/-1;min-width:0}
+.processingIdentity{display:grid;justify-items:start;gap:4px;min-width:0;max-width:100%;margin-top:7px;line-height:1.4}
+.processingIdentity>span{display:inline-flex;border:1px solid color-mix(in srgb,var(--purple) 24%,var(--line));border-radius:5px;padding:2px 6px;background:var(--purple-soft);color:var(--purple);font-size:9px;font-weight:600;white-space:normal}
+.processingIdentity>small{display:block;max-width:220px;color:var(--muted);font-size:10px;font-weight:400;overflow-wrap:anywhere}
+.entryDialog .processingIdentity{margin:0}
+.entryDialog .processingIdentity>small,.visaCardHeader .processingIdentity>small{max-width:100%}
+.transferAction{grid-column:1/-1}
+@media(max-width:500px){.memberGroupContext{grid-template-columns:1fr}.entryDialog .memberMode>button{font-size:11px;padding:8px 6px}}
+.entryDialog .field{margin-bottom:0}.entryDialog .groupTotal{grid-column:1/-1}.entryDialog .groupTotal input{font-weight:650;background:var(--soft)}.entryDialog .history{margin-top:0}.entryDialog .error{padding:0;margin:0}
+
+
+.entryDialog .field textarea{min-height:70px;padding:10px 12px;border-radius:9px;font-size:14px;font-weight:400}.entryDialog textarea:focus-visible{outline:2px solid var(--purple);outline-offset:3px}@media(max-width:480px){.entryDialog .field textarea{font-size:16px}}
+
+/* Preserve content-specific details inside the shared centered popup shell. */
+.entryDialog h3{font-size:13px;font-weight:600;line-height:1.5;margin:0}
+.entryDialog .pdfLink{justify-self:start}
+.entryDialog .required{font-style:normal;color:#c52b43}
+.entryDialog footer button.danger:last-child{background:linear-gradient(120deg,#a52236,#bd3548)!important;border-color:#a52236!important;color:#fff!important;box-shadow:inset 0 1px 0 #ffffff38,inset 0 -2px 0 #65111e38,0 3px 7px #a5223626}
+.entryDialog footer button.danger:not(:disabled):hover{background:#8e192b!important;border-color:#8e192b!important}
+
+/* Stable card metadata and the saved-group zero-visa adjustment. */
+.groupText{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.groupOpen>.groupSponsor{align-items:center}
+.groupSponsor .groupText{white-space:nowrap;text-overflow:ellipsis;line-height:1.35}
+.groupSerial{position:absolute;top:-7px;left:7px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;font-style:normal;font-size:10px;font-weight:600;line-height:1.2;color:var(--purple);background:var(--surface);box-shadow:0 1px 3px #273d6814;white-space:nowrap}
+.zeroVisaField{grid-column:2;min-width:0}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:500px){.zeroVisaField{grid-column:1}}
+
+/* Top-layer OKALA actions never resize a table row or column. */
+.statusControl{display:inline-block}
+.statusActions{position:fixed;inset:auto;margin:0;width:176px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);box-sizing:border-box;padding:6px;overflow-y:auto;border:1px solid color-mix(in srgb,var(--purple) 24%,var(--line));border-radius:11px;color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--purple-soft) 72%,var(--surface)),var(--surface));box-shadow:0 15px 34px #17255430,0 4px 9px #17255420,inset 0 1px 0 #ffffff88;backdrop-filter:blur(14px)}
+.statusActions:popover-open{display:flex;flex-direction:column;gap:4px}
+.statusActions::backdrop{background:transparent}
+.statusActions>button{width:100%;min-height:32px!important;padding:6px 10px!important;text-align:left;font-size:11px!important;line-height:1.25;border:1px solid var(--line)!important;border-radius:6px!important;font-weight:600;white-space:nowrap;color:var(--ink)!important;background:var(--soft)!important;box-shadow:inset 0 1px 0 #ffffff55,0 1px 2px #17255412}
+.statusActions>button[data-action=ready]{background:color-mix(in srgb,#46bd98 14%,var(--surface))!important}
+.statusActions>button[data-action=send]{background:color-mix(in srgb,#47a8db 15%,var(--surface))!important}
+.statusActions>button[data-action=submit]{background:color-mix(in srgb,#9673df 15%,var(--surface))!important}
+.statusActions>button[data-action="visa issue"]{background:color-mix(in srgb,#e5b34f 17%,var(--surface))!important}
+.statusActions>button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--purple);border-color:var(--purple)!important}
+.statusActions>button:hover:not(:disabled){filter:brightness(.97)}
+.statusActions>button:focus-visible{outline:2px solid var(--purple);outline-offset:1px}
+.statusActions>button:disabled{opacity:.55;cursor:wait}
+
+/* Each compact active group has an independent, read-only PNG download. */
+.groupDownload{position:absolute;bottom:6px;right:7px;width:25px;height:25px;min-width:25px;min-height:25px!important;padding:4px!important;color:var(--purple)!important;background:var(--surface)!important}
+.groupDownload:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.groupDownload:disabled{opacity:.55;cursor:wait}
+.groupDelete{right:35px}
+.groupOpen>.groupDate,.groupOpen>.groupSponsor{padding-right:24px}
+.group:has(>.groupDelete) .groupOpen>.groupDate,.group:has(>.groupDelete) .groupOpen>.groupSponsor{padding-right:52px}
+.downloadSpinner{animation:groupDownloadSpin .9s linear infinite}
+@keyframes groupDownloadSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.downloadSpinner{animation:none}}
+
+/* Desktop register and purpose-built mobile passenger cards share one row model. */
+.tableWrap .visaTable{min-width:1800px}
+.visaTable td:nth-child(n+8):nth-child(-n+11){min-width:140px;max-width:220px;overflow-wrap:anywhere}
+.visaCards{display:none}
+@media(max-width:800px){
+ .tableWrap.visaWrap{display:none}
+ .visaCards{display:grid;gap:14px;min-width:0;max-width:100%;padding:12px;box-sizing:border-box}
+ .visaPassengerCard{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 16px #1725540b;overflow:hidden}
+ .visaCardHeader{padding:14px 16px 16px;border-bottom:1px solid color-mix(in srgb,#6ccca7 25%,var(--line));background:linear-gradient(115deg,color-mix(in srgb,#6ccca7 15%,var(--surface)),color-mix(in srgb,#80bfe4 15%,var(--surface)));box-shadow:inset 0 1px 0 #ffffff88}
+ .visaCardTopline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+ .visaCardSerial{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:25px;padding:3px 8px;box-sizing:border-box;border:1px solid color-mix(in srgb,#69bca5 30%,var(--line));border-radius:7px;background:var(--surface);color:var(--muted);font-size:9px;font-weight:550;letter-spacing:.4px}
+ .visaCardSerial b{font-size:11px;font-weight:650;color:var(--ink)}
+ .visaCardTopline>span:last-child{max-width:70%;box-sizing:border-box;padding:4px 8px;font-size:10px;line-height:1.4;white-space:normal;text-align:right}
+ .visaCardHeader h3{margin:0;color:var(--ink);font-size:16px;font-weight:650;line-height:1.4;letter-spacing:-.2px;overflow-wrap:anywhere}
+ .visaCardPassport{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:7px;min-width:0}
+ .visaCardPassport>span{font-size:9px;font-weight:500;letter-spacing:.4px;color:var(--muted)}
+ .visaCardPassport strong{font-size:12px;font-weight:600;letter-spacing:.65px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+ .visaCardSummary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:13px 16px;border-bottom:1px solid var(--line)}
+ .visaCardSummary>div{display:grid;align-content:start;justify-items:start;gap:5px;min-width:0}
+ .visaCardSummary>div>span:first-child{color:var(--muted);font-size:10px;font-weight:500;line-height:1.4;letter-spacing:.35px}
+ .visaCardSummary strong{font-size:12px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+ .visaCardSummary>div>span:last-child:not(:first-child){max-width:100%;box-sizing:border-box;padding:3px 8px;font-size:10px;line-height:1.5;white-space:normal}
+ .visaCardMetadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px;margin:0;padding:15px 16px 16px}
+ .visaCardMetadata>div{min-width:0}
+ .visaCardMetadata dt{margin:0 0 4px;color:var(--muted);font-size:10px;font-weight:500;line-height:1.4;letter-spacing:.25px}
+ .visaCardMetadata dd{margin:0;color:var(--ink);font-size:12px;font-weight:550;line-height:1.5;overflow-wrap:anywhere}
+ .visaCardWideField{grid-column:1/-1}
+ .visaCardActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--soft) 45%,var(--surface))}
+ .visaCardActions :is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;width:100%;padding:9px 7px;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:600;line-height:1.4;text-decoration:none;white-space:normal;box-shadow:0 1px 2px #17255408}
+ .visaCardActions a{border-color:color-mix(in srgb,#69bca5 40%,var(--line));background:color-mix(in srgb,#6ccca7 16%,var(--surface))}
+ .visaCardActions svg{flex:none}
+ .visaCardActions :is(a,button):focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+ .manpowerEc{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 2px;color:var(--muted);font-size:10px;line-height:1.5}
+ .manpowerEc span:last-child{margin-left:auto;font-size:11px;color:var(--ink)}
+ .manpowerCardActions[data-has-ec=false]>button{grid-column:1/-1}
+ .manpowerCardActions button:disabled{opacity:.55}
+ .ecActionLabel{display:grid;gap:1px;text-align:left}
+ .ecActionLabel small{font-size:9px;font-weight:500;line-height:1.3;color:var(--muted)}
+ .ecActionLabel strong{font-size:11px;font-weight:600;line-height:1.4}
+}
+
+/* Manpower uses its own floating status actions; the register and cards keep their height. */
+.manpowerStatusButton{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;min-height:28px!important;padding:4px 8px!important;font-size:10px!important;line-height:1.4;white-space:nowrap;max-width:100%;cursor:pointer}
+.manpowerStatusButton svg{flex:none}
+.manpowerStatusButton:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.manpowerStatusButton:disabled{opacity:.55;cursor:wait}
+.manpowerStatusActions>button[data-action="Not Ready"]{background:color-mix(in srgb,#e5b34f 17%,var(--surface))!important}
+.manpowerStatusActions>button[data-action="Ready"]{background:color-mix(in srgb,#8cc655 16%,var(--surface))!important}
+.manpowerStatusActions>button[data-action="Processing"]{background:color-mix(in srgb,#47a8db 15%,var(--surface))!important}
+.manpowerStatusActions>button[data-action="Done"]{background:color-mix(in srgb,#46bd98 14%,var(--surface))!important}
+.manpowerStatusActions>button[aria-checked=true]{box-shadow:inset 0 0 0 1px var(--purple);border-color:var(--purple)!important}
+
+.medicalValidity{display:inline-flex;flex-direction:column;gap:4px;max-width:100%;font-size:11px;line-height:1.4}.medicalCountdown{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.medicalCountdown>span{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--muted);font-weight:600}.medicalCountdown>span[data-active=true]{background:var(--purple-soft);color:var(--purple);border-color:color-mix(in srgb,var(--purple) 25%,var(--line))}.medicalCountdown>b{font-size:12px;color:var(--muted);font-weight:500}.medicalValidity>small{color:var(--muted);font-size:10px;line-height:1.3;white-space:nowrap}.medicalValidity[data-expired=true] .medicalCountdown>span{color:#b42332;background:#fff1f3}.medicalValidity[data-expired=true]>small>strong{color:#b42332;font-weight:500}.medicalDateField{min-width:0}.medicalDatePreview{display:flex;align-items:flex-start;gap:10px;margin-top:8px}.medicalDatePreview>span{font-size:11px;color:var(--muted);padding-top:5px}.medicalDatePreview .medicalValidity{font-size:11px}
+
+.supplierAdd{display:flex;gap:8px;margin-top:7px;align-items:center}.supplierAdd input{min-width:0;flex:1}.supplierAdd button{flex-shrink:0;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:8px;padding:8px 10px;cursor:pointer}
+
+.supplierAccount{color:#6d28d9;text-decoration:none;font-weight:700;font-size:12px;margin-inline-end:12px;white-space:nowrap}

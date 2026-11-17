@@ -1,19 +1,22 @@
 "use client";
+import type {KsaServiceRequest} from '../../../../../types/ksa-service';
+import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
 
-import { useState, useEffect, useMemo, ChangeEvent } from "react";
+import { useState, useEffect, useMemo, useCallback, ChangeEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import toast, { Toaster } from "react-hot-toast";
-import { 
-  Loader2, 
-  Search, 
-  Plus, 
-  User, 
-  X, 
-  CheckCircle2, 
-  Eye, 
-  Edit3, 
-  UploadCloud, 
-  Phone, 
+import toast from "react-hot-toast";
+import { Toaster } from "@/components/theme/ThemedToaster";
+import {
+  Loader2,
+  Search,
+  Plus,
+  User,
+  X,
+  CheckCircle2,
+  Eye,
+  Edit3,
+  UploadCloud,
+  Phone,
   CreditCard,
   Lock,
   PhoneCall
@@ -31,9 +34,9 @@ interface ServiceCategoryItem {
 
 export default function CustomerPortalPage() {
   const [loading, setLoading] = useState(true);
-  const [dataList, setDataList] = useState<any[]>([]);
+  const [dataList, setDataList] = useState<KsaServiceRequest[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  
+
   // 🧑‍💼 KSA Staff List State (ksa_branch_staff_list টেবিল থেকে আসবে)
   const [staffList, setStaffList] = useState<{ name: string; role?: string }[]>([]);
   const [selectedStaffFilter, setSelectedStaffFilter] = useState("All");
@@ -43,14 +46,14 @@ export default function CustomerPortalPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<any>(null);
-  const [viewingItem, setViewingItem] = useState<any>(null);
+  const [editingItem, setEditingItem] = useState<KsaServiceRequest | null>(null);
+  const [viewingItem, setViewingItem] = useState<KsaServiceRequest | null>(null);
   const [saving, setSaving] = useState(false);
 
   // ফাইল আপলোড স্টেট
   const [passportFile, setPassportFile] = useState<string | null>(null);
   const [iqamaFile, setIqamaFile] = useState<string | null>(null);
-  
+
   const [formData, setFormData] = useState({
     name: "",
     passportNo: "",
@@ -68,63 +71,28 @@ export default function CustomerPortalPage() {
     status: "Pending"
   });
 
-  // 🔄 ডাটা ফেচ করা
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
+  const applySnapshot = useCallback((snapshot: Awaited<ReturnType<typeof readPortalSnapshot>>) => {
+    setDataList(snapshot.customers);
+    setStaffList(snapshot.staff);
+    setCategoriesList(snapshot.categories);
+    setLoadedAt(Date.now());
+    setLoading(false);
+  }, []);
   const fetchData = async () => {
     setLoading(true);
-    try {
-      // ১. ksa_customer_list টেবিল থেকে কাস্টমার ডাটা লোড
-      const { data, error } = await supabase
-        .from('ksa_customer_list')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) setDataList(data);
-
-      // ২. ksa_branch_staff_list টেবিল থেকে স্টাফ তালিকা লোড
-      const { data: staffData } = await supabase
-        .from('ksa_branch_staff_list')
-        .select('name, role')
-        .eq('status', 'Active')
-        .order('name', { ascending: true });
-
-      if (staffData && staffData.length > 0) {
-        setStaffList(staffData);
-      } else {
-        setStaffList([
-          { name: "Ahmed Al-Harbi", role: "BRANCH MANAGER" },
-          { name: "Tariqul Islam", role: "STAFF" },
-          { name: "Faisal Al-Otaibi", role: "HR" }
-        ]);
-      }
-
-      // ৩. ksa_service_categories টেবিল থেকে ক্যাটাগরি লোড
-      const { data: catData } = await supabase
-        .from('ksa_service_categories')
-        .select('*')
-        .eq('status', 'Active')
-        .order('created_at', { ascending: false });
-
-      if (catData && catData.length > 0) {
-        setCategoriesList(catData);
-      } else {
-        setCategoriesList([
-          { id: "1", name: "Sponsorship Transfer (1st Time) - نقل كفالة أولى", service_type: "Kafala Services", gov_fee: 2000, service_charge: 500 },
-          { id: "2", name: "Family Visit Visa Extension - تمديد تأشيرة زيارة", service_type: "Visa Services", gov_fee: 100, service_charge: 200 },
-          { id: "3", name: "Final Exit Visa (Khurooj Nihai) - خروج نهائي", service_type: "Exit Services", gov_fee: 0, service_charge: 350 },
-          { id: "4", name: "Profession Change (Ta'deel Mihna) - تعديل مهنة", service_type: "Jawazat Services", gov_fee: 1000, service_charge: 400 },
-        ]);
-      }
-
-    } catch (err) {
-      console.error("Fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
+    try { applySnapshot(await readPortalSnapshot()); }
+    catch { toast.error("Could not load customer records. Please retry."); setLoading(false); }
   };
-
-  useEffect(() => { 
-    fetchData(); 
-  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void readPortalSnapshot(controller.signal).then(snapshot => {
+      if (!controller.signal.aborted) applySnapshot(snapshot);
+    }).catch(() => {
+      if (!controller.signal.aborted) { toast.error("Could not load customer records. Please retry."); setLoading(false); }
+    });
+    return () => controller.abort();
+  }, [applySnapshot]);
 
   // ফাইল কনভার্সন
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>, type: 'passport' | 'iqama') => {
@@ -199,12 +167,14 @@ export default function CustomerPortalPage() {
     const paid = parseFloat(formData.paidAmount || "0");
     const due = Math.max(0, total - paid);
 
-    const payload: any = {
+    const submittedAt = new Date();
+    const payload = {
+      ...(editingItem ? {} : {custom_id: generateCustomId()}),
       customer_name: formData.name,
       passport_no: formData.passportNo || null,
       customer_phone: formData.mobile,
       whatsapp: formData.whatsapp || null,
-      iqama_or_cr: formData.iqamaNo || `TEMP-${Date.now().toString().slice(-5)}`,
+      iqama_or_cr: formData.iqamaNo || `TEMP-${submittedAt.getTime().toString().slice(-5)}`,
       iqama_expiry: formData.iqamaExpiry || null,
       category_name: formData.categoryName || "General Registration",
       service_type: formData.serviceType || "General",
@@ -226,11 +196,10 @@ export default function CustomerPortalPage() {
       const res = await supabase.from('ksa_customer_list').update(payload).eq('id', editingItem.id);
       error = res.error;
     } else {
-      payload.custom_id = generateCustomId();
       const res = await supabase.from('ksa_customer_list').insert([payload]);
       error = res.error;
     }
-    
+
     if (error) {
       toast.error(`Failed to save: ${error.message}`);
     } else {
@@ -241,9 +210,9 @@ export default function CustomerPortalPage() {
     setSaving(false);
   };
 
-  const openEditModal = (item: any) => {
+  const openEditModal = (item: KsaServiceRequest) => {
     setEditingItem(item);
-    
+
     // Remarks থেকে emergency mobile ফিল্টার করা
     let emPhone = "";
     if (item.remarks && item.remarks.includes("Emergency: ")) {
@@ -271,7 +240,7 @@ export default function CustomerPortalPage() {
     setIsModalOpen(true);
   };
 
-  const openViewModal = (item: any) => {
+  const openViewModal = (item: KsaServiceRequest) => {
     setViewingItem(item);
     setIsViewModalOpen(true);
   };
@@ -288,24 +257,23 @@ export default function CustomerPortalPage() {
     });
   };
 
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
-
   const stats = useMemo(() => {
+    const now = new Date(loadedAt);
+    const currentMonth = now.getMonth(), currentYear = now.getFullYear();
     let thisMonth = 0; let lastMonth = 0;
     dataList.forEach(item => {
-      const date = new Date(item.created_at || Date.now());
+      if (!item.created_at) return;
+      const date = new Date(item.created_at);
       if (date.getFullYear() === currentYear && date.getMonth() === currentMonth) thisMonth++;
       if (date.getFullYear() === currentYear && date.getMonth() === currentMonth - 1) lastMonth++;
     });
     return { total: dataList.length, thisMonth, lastMonth };
-  }, [dataList, currentMonth, currentYear]);
+  }, [dataList, loadedAt]);
 
   const filteredData = dataList.filter(item => {
-    const matchSearch = 
-      item.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      item.passport_no?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    const matchSearch =
+      item.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.passport_no?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.iqama_or_cr?.includes(searchTerm) ||
       item.custom_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.customer_phone?.includes(searchTerm);
@@ -319,26 +287,26 @@ export default function CustomerPortalPage() {
 
       {/* Stats Section */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-teal-50 border border-teal-200 p-5 rounded-2xl flex justify-between items-center shadow-sm">
-          <div><p className="text-[10px] font-black text-teal-600 uppercase">Total Customers</p><h3 className="text-2xl font-black text-teal-800">{stats.total}</h3></div>
+        <div className="bg-surface-teal-50 border border-line-teal-200 p-5 rounded-2xl flex justify-between items-center shadow-sm">
+          <div><p className="text-xs print:text-[10px] font-black text-ink-teal-700 uppercase">Total Customers</p><h3 className="text-2xl font-black text-ink-teal-800">{stats.total}</h3></div>
         </div>
-        <div className="bg-blue-50 border border-blue-200 p-5 rounded-2xl flex justify-between items-center shadow-sm">
-          <div><p className="text-[10px] font-black text-blue-600 uppercase">This Month</p><h3 className="text-2xl font-black text-blue-800">{stats.thisMonth}</h3></div>
+        <div className="bg-surface-blue-50 border border-line-blue-200 p-5 rounded-2xl flex justify-between items-center shadow-sm">
+          <div><p className="text-xs print:text-[10px] font-black text-ink-blue-700 uppercase">This Month</p><h3 className="text-2xl font-black text-ink-blue-800">{stats.thisMonth}</h3></div>
         </div>
-        <div className="bg-orange-50 border border-orange-200 p-5 rounded-2xl flex justify-between items-center shadow-sm">
-          <div><p className="text-[10px] font-black text-orange-600 uppercase">Last Month</p><h3 className="text-2xl font-black text-orange-800">{stats.lastMonth}</h3></div>
+        <div className="bg-surface-orange-50 border border-line-orange-200 p-5 rounded-2xl flex justify-between items-center shadow-sm">
+          <div><p className="text-xs print:text-[10px] font-black text-ink-orange-700 uppercase">Last Month</p><h3 className="text-2xl font-black text-ink-orange-800">{stats.lastMonth}</h3></div>
         </div>
       </div>
 
       {/* Header & Filters */}
-      <div className="bg-white shadow-sm border border-gray-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div className="bg-surface-white shadow-sm border border-line-gray-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-center gap-4">
         <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
-          
+
           {/* 🧑‍💼 KSA Staff Filter */}
-          <select 
-            value={selectedStaffFilter} 
-            onChange={(e) => setSelectedStaffFilter(e.target.value)} 
-            className="w-full sm:w-56 border border-gray-300 p-2.5 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50 cursor-pointer"
+          <select
+            value={selectedStaffFilter}
+            onChange={(e) => setSelectedStaffFilter(e.target.value)}
+            className="w-full sm:w-56 border border-line-gray-300 p-2.5 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-teal-500 bg-surface-gray-50 cursor-pointer"
           >
             <option value="All">All KSA Staff ({staffList.length})</option>
             {staffList.map((s, i) => (
@@ -349,22 +317,22 @@ export default function CustomerPortalPage() {
           </select>
 
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-            <input type="text" placeholder="Search ID, Name, Iqama..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-teal-500 font-bold bg-gray-50" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-gray-600" size={16} />
+            <input type="text" placeholder="Search ID, Name, Iqama..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3 py-2.5 border border-line-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-teal-500 font-bold bg-surface-gray-50" />
           </div>
         </div>
 
-        <button onClick={() => { closeModal(); setIsModalOpen(true); }} className="w-full md:w-auto bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest shadow-md transition flex items-center justify-center gap-2">
+        <button onClick={() => { closeModal(); setIsModalOpen(true); }} className="w-full md:w-auto bg-action-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest shadow-md transition flex items-center justify-center gap-2">
           <Plus size={18}/> New Registration
         </button>
       </div>
 
       {/* Table Area (Mobile Cards + Desktop Table View) */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-surface-white rounded-2xl shadow-sm border border-line-gray-200 overflow-hidden">
         {loading ? (
-          <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-teal-600" size={40}/></div>
+          <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-ink-teal-700" size={40}/></div>
         ) : filteredData.length === 0 ? (
-          <div className="py-16 text-center text-gray-400 text-sm">
+          <div className="py-16 text-center text-ink-gray-600 text-sm">
             No records found in <span className="font-mono font-bold">ksa_customer_list</span>.
           </div>
         ) : (
@@ -372,22 +340,22 @@ export default function CustomerPortalPage() {
             {/* 📱 Mobile Card View */}
             <div className="grid grid-cols-1 gap-3 p-3 md:hidden">
               {filteredData.map((item, index) => (
-                <div key={item.id} className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
+                <div key={item.id} className="p-4 bg-surface-gray-50 rounded-2xl border border-line-gray-200 space-y-3">
                   <div className="flex justify-between items-start">
                     <div>
-                      <span className="px-2 py-0.5 text-[10px] font-black font-mono bg-teal-100 text-teal-800 rounded">
+                      <span className="px-2 py-0.5 text-xs print:text-[10px] font-black font-mono bg-surface-teal-100 text-ink-teal-800 rounded">
                         {item.custom_id || `KSA-${String(filteredData.length - index).padStart(3, '0')}`}
                       </span>
-                      <p className="font-black text-gray-900 text-sm mt-1">{item.customer_name}</p>
+                      <p className="font-black text-ink-gray-900 text-sm mt-1">{item.customer_name}</p>
                     </div>
-                    
+
                     <select
                       value={item.status || "Pending"}
                       onChange={(e) => handleQuickStatusChange(item.id, e.target.value)}
-                      className={`text-[10px] font-black uppercase rounded-lg px-2 py-1 outline-none border cursor-pointer ${
-                        item.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' :
-                        item.status === 'Processing' ? 'bg-blue-50 text-blue-700 border-blue-300' :
-                        'bg-amber-50 text-amber-700 border-amber-300'
+                      className={`text-xs print:text-[10px] font-black uppercase rounded-lg px-2 py-1 outline-none border cursor-pointer ${
+                        item.status === 'Completed' ? 'bg-surface-emerald-50 text-ink-emerald-700 border-line-emerald-300' :
+                        item.status === 'Processing' ? 'bg-surface-blue-50 text-ink-blue-700 border-line-blue-300' :
+                        'bg-surface-amber-50 text-ink-amber-700 border-line-amber-300'
                       }`}
                     >
                       <option value="Pending">Pending</option>
@@ -396,31 +364,31 @@ export default function CustomerPortalPage() {
                     </select>
                   </div>
 
-                  <p className="text-xs font-bold text-teal-700 bg-white p-2 rounded-xl border border-gray-100">
+                  <p className="text-xs font-bold text-ink-teal-700 bg-surface-white p-2 rounded-xl border border-line-gray-100">
                     🏷️ {item.category_name || item.service_type}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-gray-600 bg-white p-2.5 rounded-xl border border-gray-100">
+                  <div className="grid grid-cols-2 gap-2 text-xs print:text-[11px] font-mono text-ink-gray-600 bg-surface-white p-2.5 rounded-xl border border-line-gray-100">
                     <div><strong>IQ:</strong> {item.iqama_or_cr || "N/A"}</div>
                     <div><strong>PP:</strong> {item.passport_no || "N/A"}</div>
                     <div><strong>📱:</strong> {item.customer_phone || "N/A"}</div>
                     <div><strong>👤 Staff:</strong> {item.assigned_staff || "N/A"}</div>
                   </div>
 
-                  <div className="flex justify-between items-center text-xs pt-1 border-t border-gray-200">
+                  <div className="flex justify-between items-center text-xs pt-1 border-t border-line-gray-200">
                     <div>
-                      <span className="font-black text-gray-900">{item.total_amount || 0} SAR</span>
-                      <div className="text-[10px]">
-                        <span className="text-emerald-600 font-bold">Paid: {item.paid_amount || 0}</span>
-                        {Number(item.due_amount) > 0 && <span className="text-rose-600 font-bold ml-2">Due: {item.due_amount}</span>}
+                      <span className="font-black text-ink-gray-900">{item.total_amount || 0} SAR</span>
+                      <div className="text-xs print:text-[10px]">
+                        <span className="text-ink-emerald-700 font-bold">Paid: {item.paid_amount || 0}</span>
+                        {Number(item.due_amount) > 0 && <span className="text-ink-rose-600 font-bold ml-2">Due: {item.due_amount}</span>}
                       </div>
                     </div>
 
                     <div className="flex gap-2">
-                      <button onClick={() => openViewModal(item)} className="p-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition">
+                      <button onClick={() => openViewModal(item)} className="p-2 bg-surface-blue-50 text-ink-blue-700 rounded-xl hover:bg-surface-blue-100 transition">
                         <Eye size={16}/>
                       </button>
-                      <button onClick={() => openEditModal(item)} className="p-2 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-100 transition">
+                      <button onClick={() => openEditModal(item)} className="p-2 bg-surface-amber-50 text-ink-amber-800 rounded-xl hover:bg-surface-amber-100 transition">
                         <Edit3 size={16}/>
                       </button>
                     </div>
@@ -432,7 +400,7 @@ export default function CustomerPortalPage() {
             {/* 💻 Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-gray-50 text-gray-500 font-black border-b border-gray-200 uppercase text-[10px] tracking-widest">
+                <thead className="bg-surface-gray-50 text-ink-gray-500 font-black border-b border-line-gray-200 uppercase text-xs print:text-[10px] tracking-widest">
                   <tr>
                     <th className="px-6 py-4">ID, Date & Category</th>
                     <th className="px-6 py-4">Client & Info</th>
@@ -442,49 +410,49 @@ export default function CustomerPortalPage() {
                     <th className="px-6 py-4 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-line-gray-100">
                   {filteredData.map((item, index) => (
-                    <tr key={item.id} className="hover:bg-teal-50/30 transition">
-                      
+                    <tr key={item.id} className="hover:bg-surface-teal-50/30 transition">
+
                       {/* ID, Date & Category */}
                       <td className="px-6 py-4">
-                        <span className="font-mono font-black text-xs bg-teal-100 text-teal-900 px-2 py-0.5 rounded border border-teal-200">
+                        <span className="font-mono font-black text-xs bg-surface-teal-100 text-ink-teal-900 px-2 py-0.5 rounded border border-line-teal-200">
                           {item.custom_id || `KSA-${String(filteredData.length - index).padStart(3, '0')}`}
                         </span>
-                        <p className="text-[10px] text-gray-400 font-semibold mt-1">
-                          📅 {new Date(item.created_at || Date.now()).toLocaleDateString()}
+                        <p className="text-xs print:text-[10px] text-ink-gray-600 font-semibold mt-1">
+                          📅 {item.created_at ? new Date(item.created_at).toLocaleDateString() : '—'}
                         </p>
-                        <p className="text-[11px] font-bold text-teal-700 mt-1 max-w-[200px] truncate" title={item.category_name}>
+                        <p className="text-xs print:text-[11px] font-bold text-ink-teal-700 mt-1 max-w-[200px] truncate" title={item.category_name}>
                           🏷️ {item.category_name || item.service_type}
                         </p>
                       </td>
 
                       {/* Client & Info */}
                       <td className="px-6 py-4">
-                        <p className="font-black text-gray-900 uppercase">{item.customer_name}</p>
-                        <div className="flex gap-2 mt-1 text-[11px] font-mono">
-                          <span className="text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">IQ: {item.iqama_or_cr || "N/A"}</span>
-                          {item.passport_no && <span className="text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">PP: {item.passport_no}</span>}
+                        <p className="font-black text-ink-gray-900 uppercase">{item.customer_name}</p>
+                        <div className="flex gap-2 mt-1 text-xs print:text-[11px] font-mono">
+                          <span className="text-ink-gray-600 bg-surface-gray-100 px-1.5 py-0.5 rounded">IQ: {item.iqama_or_cr || "N/A"}</span>
+                          {item.passport_no && <span className="text-ink-gray-600 bg-surface-gray-100 px-1.5 py-0.5 rounded">PP: {item.passport_no}</span>}
                         </div>
                       </td>
 
                       {/* Contact & Staff */}
                       <td className="px-6 py-4">
-                        <p className="text-xs font-bold text-gray-800 flex items-center gap-1">
-                          <Phone size={12} className="text-teal-600"/> {item.customer_phone || "N/A"}
+                        <p className="text-xs font-bold text-ink-gray-800 flex items-center gap-1">
+                          <Phone size={12} className="text-ink-teal-700"/> {item.customer_phone || "N/A"}
                         </p>
-                        <p className="text-xs font-bold text-blue-700 mt-1 flex items-center gap-1">
+                        <p className="text-xs font-bold text-ink-blue-700 mt-1 flex items-center gap-1">
                           <User size={12}/> {item.assigned_staff || "Unassigned"}
                         </p>
                       </td>
 
                       {/* Total / Paid / Due */}
                       <td className="px-6 py-4">
-                        <p className="font-black text-gray-900">{Number(item.total_amount || 0).toLocaleString()} SAR</p>
-                        <div className="flex gap-2 mt-1 text-[11px]">
-                          <span className="font-bold text-emerald-600">Paid: {Number(item.paid_amount || 0).toLocaleString()}</span>
+                        <p className="font-black text-ink-gray-900">{Number(item.total_amount || 0).toLocaleString()} SAR</p>
+                        <div className="flex gap-2 mt-1 text-xs print:text-[11px]">
+                          <span className="font-bold text-ink-emerald-700">Paid: {Number(item.paid_amount || 0).toLocaleString()}</span>
                           {Number(item.due_amount) > 0 && (
-                            <span className="font-bold text-rose-600">Due: {Number(item.due_amount).toLocaleString()}</span>
+                            <span className="font-bold text-ink-rose-600">Due: {Number(item.due_amount).toLocaleString()}</span>
                           )}
                         </div>
                       </td>
@@ -495,9 +463,9 @@ export default function CustomerPortalPage() {
                           value={item.status || "Pending"}
                           onChange={(e) => handleQuickStatusChange(item.id, e.target.value)}
                           className={`text-xs font-black uppercase rounded-xl px-3 py-1.5 outline-none border cursor-pointer ${
-                            item.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' :
-                            item.status === 'Processing' ? 'bg-blue-50 text-blue-700 border-blue-300' :
-                            'bg-amber-50 text-amber-700 border-amber-300'
+                            item.status === 'Completed' ? 'bg-surface-emerald-50 text-ink-emerald-700 border-line-emerald-300' :
+                            item.status === 'Processing' ? 'bg-surface-blue-50 text-ink-blue-700 border-line-blue-300' :
+                            'bg-surface-amber-50 text-ink-amber-700 border-line-amber-300'
                           }`}
                         >
                           <option value="Pending">Pending</option>
@@ -509,16 +477,16 @@ export default function CustomerPortalPage() {
                       {/* Actions */}
                       <td className="px-6 py-4 text-center">
                         <div className="flex items-center justify-center gap-2">
-                          <button 
-                            onClick={() => openViewModal(item)} 
-                            className="p-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl transition border border-blue-200" 
+                          <button
+                            onClick={() => openViewModal(item)}
+                            className="p-2 bg-surface-blue-50 hover:bg-surface-blue-100 text-ink-blue-700 rounded-xl transition border border-line-blue-200"
                             title="View Details"
                           >
                             <Eye size={16}/>
                           </button>
-                          <button 
-                            onClick={() => openEditModal(item)} 
-                            className="p-2 bg-amber-50 hover:bg-amber-100 text-amber-600 rounded-xl transition border border-amber-200" 
+                          <button
+                            onClick={() => openEditModal(item)}
+                            className="p-2 bg-surface-amber-50 hover:bg-surface-amber-100 text-ink-amber-800 rounded-xl transition border border-line-amber-200"
                             title="Edit Details"
                           >
                             <Edit3 size={16}/>
@@ -538,55 +506,55 @@ export default function CustomerPortalPage() {
       {/* 🚀 Modal Form */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl my-auto mt-10 mb-10 overflow-hidden animate-in zoom-in-95">
-            <div className="bg-teal-600 px-6 py-4 flex justify-between items-center text-white">
+          <div className="bg-surface-white w-full max-w-2xl rounded-3xl shadow-2xl my-auto mt-10 mb-10 overflow-hidden animate-in zoom-in-95">
+            <div className="bg-action-teal-600 px-6 py-4 flex justify-between items-center text-white">
               <h3 className="font-black text-lg uppercase tracking-wider">
                 {editingItem ? "Edit Customer Details" : "New Customer Registration"}
               </h3>
               <button onClick={closeModal} className="hover:opacity-70 transition"><X size={24}/></button>
             </div>
-            
+
             <form onSubmit={handleSave} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
-              
+
               {/* Name & Passport */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Name <span className="text-red-500">*</span></label>
-                  <input required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full border-2 p-3 rounded-xl text-sm font-bold outline-none focus:border-teal-500 bg-gray-50" placeholder="Full Name" />
+                  <label className="text-xs print:text-[10px] font-bold text-ink-gray-500 uppercase ml-1">Name <span className="text-ink-red-700">*</span></label>
+                  <input required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full border-2 p-3 rounded-xl text-sm font-bold outline-none focus:border-teal-500 bg-surface-gray-50" placeholder="Full Name" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Passport No</label>
-                  <input value={formData.passportNo} onChange={(e) => setFormData({...formData, passportNo: e.target.value.toUpperCase()})} className="w-full border-2 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-teal-500 bg-gray-50" placeholder="A12345678" />
+                  <label className="text-xs print:text-[10px] font-bold text-ink-gray-500 uppercase ml-1">Passport No</label>
+                  <input value={formData.passportNo} onChange={(e) => setFormData({...formData, passportNo: e.target.value.toUpperCase()})} className="w-full border-2 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-teal-500 bg-surface-gray-50" placeholder="A12345678" />
                 </div>
               </div>
 
               {/* Mobile & WhatsApp */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Mobile No <span className="text-red-500">*</span></label>
-                  <input required value={formData.mobile} onChange={(e) => setFormData({...formData, mobile: e.target.value})} className="w-full border-2 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-teal-500 bg-gray-50" placeholder="05XXXXXXXX" />
+                  <label className="text-xs print:text-[10px] font-bold text-ink-gray-500 uppercase ml-1">Mobile No <span className="text-ink-red-700">*</span></label>
+                  <input required value={formData.mobile} onChange={(e) => setFormData({...formData, mobile: e.target.value})} className="w-full border-2 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-teal-500 bg-surface-gray-50" placeholder="05XXXXXXXX" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-green-600 uppercase ml-1">WhatsApp <span className="text-red-500">*</span></label>
-                  <input required value={formData.whatsapp} onChange={(e) => setFormData({...formData, whatsapp: e.target.value})} className="w-full border-2 border-green-200 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-green-500 bg-green-50" placeholder="05XXXXXXXX" />
+                  <label className="text-xs print:text-[10px] font-bold text-ink-green-700 uppercase ml-1">WhatsApp <span className="text-ink-red-700">*</span></label>
+                  <input required value={formData.whatsapp} onChange={(e) => setFormData({...formData, whatsapp: e.target.value})} className="w-full border-2 border-line-green-200 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-green-500 bg-surface-green-50" placeholder="05XXXXXXXX" />
                 </div>
               </div>
 
               {/* 🎯 Iqama No (Optional) এর সাথে Emergency Mobile No (Optional) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Iqama No (Optional)</label>
-                  <input value={formData.iqamaNo} onChange={(e) => setFormData({...formData, iqamaNo: e.target.value})} className="w-full border-2 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-teal-500 bg-gray-50" placeholder="Iqama Number" />
+                  <label className="text-xs print:text-[10px] font-bold text-ink-gray-500 uppercase ml-1">Iqama No (Optional)</label>
+                  <input value={formData.iqamaNo} onChange={(e) => setFormData({...formData, iqamaNo: e.target.value})} className="w-full border-2 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-teal-500 bg-surface-gray-50" placeholder="Iqama Number" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-amber-700 uppercase ml-1 flex items-center gap-1">
+                  <label className="text-xs print:text-[10px] font-bold text-ink-amber-700 uppercase ml-1 flex items-center gap-1">
                     <PhoneCall size={10}/> Emergency Mobile No (Optional)
                   </label>
-                  <input 
-                    value={formData.emergencyMobile} 
-                    onChange={(e) => setFormData({...formData, emergencyMobile: e.target.value})} 
-                    className="w-full border-2 border-amber-200 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-amber-500 bg-amber-50/40" 
-                    placeholder="Emergency Contact" 
+                  <input
+                    value={formData.emergencyMobile}
+                    onChange={(e) => setFormData({...formData, emergencyMobile: e.target.value})}
+                    className="w-full border-2 border-line-amber-200 p-3 rounded-xl text-sm font-bold font-mono outline-none focus:border-amber-500 bg-surface-amber-50/40"
+                    placeholder="Emergency Contact"
                   />
                 </div>
               </div>
@@ -594,8 +562,8 @@ export default function CustomerPortalPage() {
               {/* Iqama Expiry (যদি ইকামা থাকে) */}
               {formData.iqamaNo && (
                 <div className="animate-in fade-in zoom-in">
-                  <label className="text-[10px] font-bold text-orange-600 uppercase ml-1">Iqama Expiry <span className="text-red-500">*</span></label>
-                  <select required value={formData.iqamaExpiry} onChange={(e) => setFormData({...formData, iqamaExpiry: e.target.value})} className="w-full border-2 border-orange-200 p-3 rounded-xl text-sm font-bold outline-none focus:border-orange-500 bg-orange-50 cursor-pointer">
+                  <label className="text-xs print:text-[10px] font-bold text-ink-orange-700 uppercase ml-1">Iqama Expiry <span className="text-ink-red-700">*</span></label>
+                  <select required value={formData.iqamaExpiry} onChange={(e) => setFormData({...formData, iqamaExpiry: e.target.value})} className="w-full border-2 border-line-orange-200 p-3 rounded-xl text-sm font-bold outline-none focus:border-orange-500 bg-surface-orange-50 cursor-pointer">
                     <option value="">Select Expiry</option>
                     <option value="Expired">Expired</option>
                     {Array.from({length: 11}, (_, i) => <option key={i+1} value={`${i+1} Month`}>{i+1} Month{i>0?'s':''}</option>)}
@@ -606,14 +574,14 @@ export default function CustomerPortalPage() {
               )}
 
               {/* 🏷️ Service Categories & Assigned Staff */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-line-gray-100 pt-4">
                 <div>
-                  <label className="text-[10px] font-black text-amber-700 uppercase ml-1">🏷️ Service Categories <span className="text-red-500">*</span></label>
-                  <select 
-                    required 
-                    value={formData.categoryName} 
-                    onChange={handleCategoryChange} 
-                    className="w-full border-2 border-amber-200 p-3 rounded-xl text-xs font-bold outline-none focus:border-amber-500 bg-amber-50 text-amber-900 cursor-pointer mt-1"
+                  <label className="text-xs print:text-[10px] font-black text-ink-amber-700 uppercase ml-1">🏷️ Service Categories <span className="text-ink-red-700">*</span></label>
+                  <select
+                    required
+                    value={formData.categoryName}
+                    onChange={handleCategoryChange}
+                    className="w-full border-2 border-line-amber-200 p-3 rounded-xl text-xs font-bold outline-none focus:border-amber-500 bg-surface-amber-50 text-ink-amber-900 cursor-pointer mt-1"
                   >
                     <option value="">-- Select Work Category --</option>
                     {categoriesList.map((cat) => {
@@ -629,12 +597,12 @@ export default function CustomerPortalPage() {
 
                 {/* 🧑‍💼 Assigned Staff Selection */}
                 <div>
-                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Assigned Staff <span className="text-red-500">*</span></label>
-                  <select 
-                    required 
-                    value={formData.staffName} 
-                    onChange={(e) => setFormData({...formData, staffName: e.target.value})} 
-                    className="w-full border-2 p-3 rounded-xl text-sm font-bold outline-none focus:border-teal-500 bg-gray-50 cursor-pointer mt-1"
+                  <label className="text-xs print:text-[10px] font-bold text-ink-gray-500 uppercase ml-1">Assigned Staff <span className="text-ink-red-700">*</span></label>
+                  <select
+                    required
+                    value={formData.staffName}
+                    onChange={(e) => setFormData({...formData, staffName: e.target.value})}
+                    className="w-full border-2 p-3 rounded-xl text-sm font-bold outline-none focus:border-teal-500 bg-surface-gray-50 cursor-pointer mt-1"
                   >
                     <option value="">Select KSA Staff</option>
                     {staffList.map((s, i) => (
@@ -647,100 +615,100 @@ export default function CustomerPortalPage() {
               </div>
 
               {/* 💰 Financial Section: Service Amount (Editable) + Service Charge (Non-editable) + Paid Amount */}
-              <div className="bg-gradient-to-br from-teal-50/80 to-emerald-50/60 p-4 rounded-2xl border border-teal-200/80 shadow-sm space-y-3">
+              <div className="bg-gradient-to-br from-surface-teal-50/80 to-surface-emerald-50/60 p-4 rounded-2xl border border-line-teal-200/80 shadow-sm space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  
+
                   {/* ১. Service Amount (ম্যানুয়ালি লেখা যাবে) */}
                   <div>
-                    <label className="text-[10px] font-black text-teal-800 uppercase ml-1 flex items-center gap-1">
-                      <CreditCard size={12}/> Service Amount (SAR) <span className="text-red-500">*</span>
+                    <label className="text-xs print:text-[10px] font-black text-ink-teal-800 uppercase ml-1 flex items-center gap-1">
+                      <CreditCard size={12}/> Service Amount (SAR) <span className="text-ink-red-500">*</span>
                     </label>
-                    <input 
-                      required 
-                      type="number" 
-                      value={formData.serviceAmount} 
-                      onChange={(e) => setFormData({...formData, serviceAmount: e.target.value})} 
-                      className="w-full border border-teal-200 p-2.5 rounded-xl text-sm font-black outline-none text-teal-950 bg-white focus:ring-2 focus:ring-teal-500 mt-1 shadow-inner" 
-                      placeholder="0 SAR" 
+                    <input
+                      required
+                      type="number"
+                      value={formData.serviceAmount}
+                      onChange={(e) => setFormData({...formData, serviceAmount: e.target.value})}
+                      className="w-full border border-line-teal-200 p-2.5 rounded-xl text-sm font-black outline-none text-ink-teal-950 bg-surface-white focus:ring-2 focus:ring-teal-500 mt-1 shadow-inner"
+                      placeholder="0 SAR"
                     />
-                    <span className="text-[9px] text-teal-600 font-semibold block mt-0.5">Editable base amount</span>
+                    <span className="text-xs print:text-[9px] text-ink-teal-600 font-semibold block mt-0.5">Editable base amount</span>
                   </div>
 
                   {/* ২. Service Charge (ফিক্সড - এডিট করা যাবে না) */}
                   <div>
-                    <label className="text-[10px] font-black text-gray-500 uppercase ml-1 flex items-center gap-1">
-                      <Lock size={11} className="text-amber-600"/> Service Charge (SAR)
+                    <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase ml-1 flex items-center gap-1">
+                      <Lock size={11} className="text-ink-amber-600"/> Service Charge (SAR)
                     </label>
-                    <input 
-                      readOnly 
+                    <input
+                      readOnly
                       disabled
-                      type="number" 
-                      value={formData.serviceCharge} 
-                      className="w-full border border-gray-200 p-2.5 rounded-xl text-sm font-black outline-none text-gray-500 bg-gray-100/90 mt-1 cursor-not-allowed" 
-                      placeholder="0 SAR" 
+                      type="number"
+                      value={formData.serviceCharge}
+                      className="w-full border border-line-gray-200 p-2.5 rounded-xl text-sm font-black outline-none text-ink-gray-500 bg-surface-gray-100/90 mt-1 cursor-not-allowed"
+                      placeholder="0 SAR"
                     />
-                    <span className="text-[9px] text-gray-400 font-semibold block mt-0.5">Fixed rate (Locked)</span>
+                    <span className="text-xs print:text-[9px] text-ink-gray-600 font-semibold block mt-0.5">Fixed rate (Locked)</span>
                   </div>
 
                   {/* ৩. Paid Amount (ম্যানুয়ালি লেখা যাবে) */}
                   <div>
-                    <label className="text-[10px] font-black text-teal-800 uppercase ml-1">
+                    <label className="text-xs print:text-[10px] font-black text-ink-teal-800 uppercase ml-1">
                       Paid Amount (Advance SAR)
                     </label>
-                    <input 
-                      type="number" 
-                      value={formData.paidAmount} 
-                      onChange={(e) => setFormData({...formData, paidAmount: e.target.value})} 
-                      className="w-full border border-teal-200 p-2.5 rounded-xl text-sm font-black outline-none text-emerald-700 bg-white focus:ring-2 focus:ring-emerald-500 mt-1 shadow-inner" 
-                      placeholder="0 SAR" 
+                    <input
+                      type="number"
+                      value={formData.paidAmount}
+                      onChange={(e) => setFormData({...formData, paidAmount: e.target.value})}
+                      className="w-full border border-line-teal-200 p-2.5 rounded-xl text-sm font-black outline-none text-ink-emerald-700 bg-surface-white focus:ring-2 focus:ring-emerald-500 mt-1 shadow-inner"
+                      placeholder="0 SAR"
                     />
-                    <span className="text-[9px] text-emerald-600 font-semibold block mt-0.5">Advance deposit</span>
+                    <span className="text-xs print:text-[9px] text-ink-emerald-600 font-semibold block mt-0.5">Advance deposit</span>
                   </div>
 
                 </div>
 
                 {/* ক্যালকুলেটেড Total এবং Due সামারি */}
-                <div className="pt-2 border-t border-teal-200/60 flex justify-between items-center text-xs font-black">
-                  <span className="text-teal-950">
+                <div className="pt-2 border-t border-line-teal-200/60 flex justify-between items-center text-xs font-black">
+                  <span className="text-ink-teal-950">
                     Total Package: {(Number(formData.serviceAmount || 0) + Number(formData.serviceCharge || 0)).toLocaleString()} SAR
                   </span>
-                  <span className="text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">
+                  <span className="text-ink-rose-600 bg-surface-rose-50 px-2.5 py-1 rounded-lg border border-line-rose-200">
                     Due: {Math.max(0, (Number(formData.serviceAmount || 0) + Number(formData.serviceCharge || 0)) - (Number(formData.paidAmount) || 0)).toLocaleString()} SAR
                   </span>
                 </div>
               </div>
 
               {/* 📂 Passport & Iqama Copy Upload Box */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50/90 p-4 rounded-2xl border border-gray-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-surface-gray-50/90 p-4 rounded-2xl border border-line-gray-200">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-teal-800 flex items-center gap-1">
+                  <label className="text-xs print:text-[10px] font-black uppercase text-ink-teal-800 flex items-center gap-1">
                     <UploadCloud size={14}/> Passport Copy Upload
                   </label>
-                  <input 
-                    type="file" 
-                    accept="image/*,.pdf" 
-                    onChange={(e) => handleFileUpload(e, 'passport')} 
-                    className="w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer bg-white border border-gray-200 p-1.5 rounded-xl"
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload(e, 'passport')}
+                    className="w-full text-xs text-ink-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-action-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer bg-surface-white border border-line-gray-200 p-1.5 rounded-xl"
                   />
-                  {passportFile && <span className="text-[10px] text-emerald-600 font-bold block">✓ Passport Copy Attached</span>}
+                  {passportFile && <span className="text-xs print:text-[10px] text-ink-emerald-700 font-bold block">✓ Passport Copy Attached</span>}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-teal-800 flex items-center gap-1">
+                  <label className="text-xs print:text-[10px] font-black uppercase text-ink-teal-800 flex items-center gap-1">
                     <UploadCloud size={14}/> Iqama Copy Upload
                   </label>
-                  <input 
-                    type="file" 
-                    accept="image/*,.pdf" 
-                    onChange={(e) => handleFileUpload(e, 'iqama')} 
-                    className="w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer bg-white border border-gray-200 p-1.5 rounded-xl"
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload(e, 'iqama')}
+                    className="w-full text-xs text-ink-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-action-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer bg-surface-white border border-line-gray-200 p-1.5 rounded-xl"
                   />
-                  {iqamaFile && <span className="text-[10px] text-emerald-600 font-bold block">✓ Iqama Copy Attached</span>}
+                  {iqamaFile && <span className="text-xs print:text-[10px] text-ink-emerald-700 font-bold block">✓ Iqama Copy Attached</span>}
                 </div>
               </div>
 
-              <button disabled={saving} type="submit" className="w-full mt-4 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-400 text-white py-4 rounded-xl font-black uppercase tracking-widest transition flex items-center justify-center gap-2 shadow-md">
-                {saving ? <Loader2 className="animate-spin" size={18}/> : <CheckCircle2 size={18}/>} 
+              <button disabled={saving} type="submit" className="w-full mt-4 bg-action-teal-600 hover:bg-teal-700 disabled:bg-gray-600 text-white py-4 rounded-xl font-black uppercase tracking-widest transition flex items-center justify-center gap-2 shadow-md">
+                {saving ? <Loader2 className="animate-spin" size={18}/> : <CheckCircle2 size={18}/>}
                 {editingItem ? "Update Customer" : "Save to ksa_customer_list"}
               </button>
             </form>
@@ -751,10 +719,10 @@ export default function CustomerPortalPage() {
       {/* 👁️ View Modal */}
       {isViewModalOpen && viewingItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 max-h-[90vh] flex flex-col">
+          <div className="bg-surface-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 max-h-[90vh] flex flex-col">
             <div className="bg-teal-700 px-6 py-4 flex justify-between items-center text-white">
               <div>
-                <span className="text-[10px] font-mono bg-white/20 text-white px-2 py-0.5 rounded font-bold">
+                <span className="text-xs print:text-[10px] font-mono bg-white/20 text-white px-2 py-0.5 rounded font-bold">
                   {viewingItem.custom_id || "KSA Record"}
                 </span>
                 <h3 className="font-black text-lg uppercase mt-1">{viewingItem.customer_name}</h3>
@@ -765,47 +733,47 @@ export default function CustomerPortalPage() {
             </div>
 
             <div className="p-6 space-y-4 overflow-y-auto custom-scrollbar">
-              <div className="grid grid-cols-2 gap-3 text-xs bg-gray-50 p-4 rounded-2xl">
-                <div><span className="text-gray-400 block font-bold">Iqama / CR:</span> <strong className="text-gray-900">{viewingItem.iqama_or_cr}</strong></div>
-                <div><span className="text-gray-400 block font-bold">Passport No:</span> <strong className="text-gray-900">{viewingItem.passport_no || "N/A"}</strong></div>
-                <div><span className="text-gray-400 block font-bold">Mobile Phone:</span> <strong className="text-gray-900">{viewingItem.customer_phone}</strong></div>
-                <div><span className="text-gray-400 block font-bold">WhatsApp:</span> <strong className="text-emerald-700">{viewingItem.whatsapp || "N/A"}</strong></div>
-                <div><span className="text-gray-400 block font-bold">Emergency Phone:</span> <strong className="text-amber-700">{viewingItem.remarks?.replace("Emergency: ", "") || "N/A"}</strong></div>
-                <div><span className="text-gray-400 block font-bold">Assigned Staff:</span> <strong className="text-blue-600">{viewingItem.assigned_staff}</strong></div>
-                <div className="col-span-2"><span className="text-gray-400 block font-bold">Category:</span> <strong className="text-teal-700">{viewingItem.category_name}</strong></div>
+              <div className="grid grid-cols-2 gap-3 text-xs bg-surface-gray-50 p-4 rounded-2xl">
+                <div><span className="text-ink-gray-600 block font-bold">Iqama / CR:</span> <strong className="text-ink-gray-900">{viewingItem.iqama_or_cr}</strong></div>
+                <div><span className="text-ink-gray-600 block font-bold">Passport No:</span> <strong className="text-ink-gray-900">{viewingItem.passport_no || "N/A"}</strong></div>
+                <div><span className="text-ink-gray-600 block font-bold">Mobile Phone:</span> <strong className="text-ink-gray-900">{viewingItem.customer_phone}</strong></div>
+                <div><span className="text-ink-gray-600 block font-bold">WhatsApp:</span> <strong className="text-ink-emerald-700">{viewingItem.whatsapp || "N/A"}</strong></div>
+                <div><span className="text-ink-gray-600 block font-bold">Emergency Phone:</span> <strong className="text-ink-amber-700">{viewingItem.remarks?.replace("Emergency: ", "") || "N/A"}</strong></div>
+                <div><span className="text-ink-gray-600 block font-bold">Assigned Staff:</span> <strong className="text-ink-blue-700">{viewingItem.assigned_staff}</strong></div>
+                <div className="col-span-2"><span className="text-ink-gray-600 block font-bold">Category:</span> <strong className="text-ink-teal-700">{viewingItem.category_name}</strong></div>
               </div>
 
               {/* Financial Box */}
-              <div className="grid grid-cols-4 gap-2 text-center bg-teal-50 border border-teal-200 text-teal-900 p-3.5 rounded-2xl">
-                <div><span className="text-[9px] text-gray-500 font-bold block">Service Amt</span><strong className="text-sm">{viewingItem.gov_fee || viewingItem.total_amount}</strong></div>
-                <div><span className="text-[9px] text-gray-500 font-bold block">Charge</span><strong className="text-sm">{viewingItem.service_charge || 0}</strong></div>
-                <div><span className="text-[9px] text-emerald-700 font-bold block">Paid</span><strong className="text-sm text-emerald-600">{viewingItem.paid_amount}</strong></div>
-                <div><span className="text-[9px] text-rose-700 font-bold block">Due</span><strong className="text-sm text-rose-600">{viewingItem.due_amount}</strong></div>
+              <div className="grid grid-cols-4 gap-2 text-center bg-surface-teal-50 border border-line-teal-200 text-ink-teal-900 p-3.5 rounded-2xl">
+                <div><span className="text-xs print:text-[9px] text-ink-gray-500 font-bold block">Service Amt</span><strong className="text-sm">{viewingItem.gov_fee || viewingItem.total_amount}</strong></div>
+                <div><span className="text-xs print:text-[9px] text-ink-gray-500 font-bold block">Charge</span><strong className="text-sm">{viewingItem.service_charge || 0}</strong></div>
+                <div><span className="text-xs print:text-[9px] text-ink-emerald-700 font-bold block">Paid</span><strong className="text-sm text-ink-emerald-700">{viewingItem.paid_amount}</strong></div>
+                <div><span className="text-xs print:text-[9px] text-ink-rose-700 font-bold block">Due</span><strong className="text-sm text-ink-rose-600">{viewingItem.due_amount}</strong></div>
               </div>
 
               {/* Documents Preview */}
               <div className="space-y-3 pt-2">
-                <h4 className="text-xs font-black uppercase text-gray-600">Attached Documents</h4>
+                <h4 className="text-xs font-black uppercase text-ink-gray-600">Attached Documents</h4>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="border border-gray-200 rounded-xl p-3 text-center bg-gray-50">
-                    <p className="text-[11px] font-bold text-gray-700 mb-2">Passport Copy</p>
+                  <div className="border border-line-gray-200 rounded-xl p-3 text-center bg-surface-gray-50">
+                    <p className="text-xs print:text-[11px] font-bold text-ink-gray-700 mb-2">Passport Copy</p>
                     {viewingItem.passport_copy_url ? (
-                      <a href={viewingItem.passport_copy_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-teal-600 underline">
+                      <a href={legacyDocumentUrl(viewingItem.passport_copy_url)} target="_blank" rel="noreferrer" className="text-xs font-bold text-ink-teal-700 underline">
                         📄 View Passport
                       </a>
                     ) : (
-                      <span className="text-[10px] text-gray-400">No Copy Uploaded</span>
+                      <span className="text-xs print:text-[10px] text-ink-gray-600">No Copy Uploaded</span>
                     )}
                   </div>
 
-                  <div className="border border-gray-200 rounded-xl p-3 text-center bg-gray-50">
-                    <p className="text-[11px] font-bold text-gray-700 mb-2">Iqama Copy</p>
+                  <div className="border border-line-gray-200 rounded-xl p-3 text-center bg-surface-gray-50">
+                    <p className="text-xs print:text-[11px] font-bold text-ink-gray-700 mb-2">Iqama Copy</p>
                     {viewingItem.iqama_copy_url ? (
-                      <a href={viewingItem.iqama_copy_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-teal-600 underline">
+                      <a href={legacyDocumentUrl(viewingItem.iqama_copy_url)} target="_blank" rel="noreferrer" className="text-xs font-bold text-ink-teal-700 underline">
                         📄 View Iqama
                       </a>
                     ) : (
-                      <span className="text-[10px] text-gray-400">No Copy Uploaded</span>
+                      <span className="text-xs print:text-[10px] text-ink-gray-600">No Copy Uploaded</span>
                     )}
                   </div>
                 </div>
@@ -818,4 +786,14 @@ export default function CustomerPortalPage() {
 
     </div>
   );
+}
+
+async function readPortalSnapshot(signal?: AbortSignal) {
+  let customersQuery = supabase.from('ksa_customer_list').select('*').order('created_at', {ascending: false});
+  let staffQuery = supabase.from('ksa_branch_staff_list').select('name,role').eq('status', 'Active').order('name', {ascending: true});
+  let categoryQuery = supabase.from('ksa_service_categories').select('*').eq('status', 'Active').order('created_at', {ascending: false});
+  if (signal) { customersQuery = customersQuery.abortSignal(signal); staffQuery = staffQuery.abortSignal(signal); categoryQuery = categoryQuery.abortSignal(signal); }
+  const [customers, staff, categories] = await Promise.all([customersQuery, staffQuery, categoryQuery]);
+  if (customers.error || staff.error || categories.error) throw Error('KSA_SNAPSHOT_UNAVAILABLE');
+  return {customers: (customers.data ?? []) as KsaServiceRequest[], staff: (staff.data ?? []) as {name: string; role?: string}[], categories: (categories.data ?? []) as ServiceCategoryItem[]};
 }

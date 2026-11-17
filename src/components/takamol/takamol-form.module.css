@@ -1,0 +1,18 @@
+.page{display:block!important;padding:28px 16px;background:var(--bg);color:var(--ink)}
+.card{max-width:760px;margin:0 auto;background:var(--aur-panel,var(--surface));border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--aur-shadow,var(--shadow))}
+.card header{padding:16px 22px;border-bottom:1px solid var(--line);background:var(--aur-control,var(--soft))}
+.brand{display:block;font-size:10px;font-weight:650;letter-spacing:1.1px;color:var(--muted);margin-bottom:5px}
+.card h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.3px;color:var(--ink)}
+.card p{margin:12px 22px;font-size:13px;color:var(--muted)}.card header p{margin:5px 0 0;font-size:12px}
+.card .identity{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:9px;background:var(--aur-control,var(--soft));font-size:12px;color:var(--muted)}.identity strong{font-size:13px;color:var(--ink)}
+.card form{padding:4px 22px 18px}.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.fields label{font-size:12px;font-weight:650;color:var(--ink)}.fields label span{color:var(--red)}
+.fields input{display:block;width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:6px;font-size:14px;font-weight:400;background:var(--surface);color:var(--ink);color-scheme:inherit}
+.card button{display:block;margin:16px auto 0;min-height:36px;padding:8px 24px;border:1px solid var(--primary-fill);border-radius:999px;background:var(--primary-fill);color:#fff;font-size:12px;font-weight:650;box-shadow:0 3px 9px var(--aur-icon,#5145f61a)}
+.card button:hover:not(:disabled){background:var(--primary-hover)}.card button:disabled{opacity:.55;cursor:wait}.card :is(input,button,a):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.card .error{color:var(--red)}.card .success{color:var(--green);padding:10px 12px;background:var(--green-soft);border-radius:9px;margin-bottom:18px}.card a{display:block;margin:14px 22px;color:var(--purple);text-decoration:underline}
+@media(max-width:460px){.fields{gap:10px}.page{padding:16px 8px}.card header{padding:14px}.card form{padding:4px 14px 16px}.card p{margin-left:14px;margin-right:14px}.fields input{padding:9px 7px;font-size:16px}.card .identity{flex-wrap:wrap;gap:4px}}
+
+.documents{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.documents span{display:flex;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aur-control)}.documents a{font-size:13px;color:var(--purple);text-decoration:none}.documents a:hover{text-decoration:underline}
+
+.paymentSubmit:disabled{background:#dbe8e8!important;border-color:#b8d3d4!important;color:#526d7b!important;opacity:1!important;cursor:not-allowed!important}

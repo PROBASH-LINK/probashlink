@@ -1,0 +1,8 @@
+{
+  "name": "alislah_flight_arrival_receipt_photo_v2",
+  "language": "bn",
+  "category": "UTILITY",
+  "body": "যাত্রী {{1}}-এর {{2}} বিমানবন্দরে পৌঁছানোর নির্ধারিত সময় ছিল {{3}} (সৌদি সময়)।\nআপনি যাত্রীকে রিসিভ করে থাকলে নিচের বাটনে নিশ্চিত করুন। ছবি জমা দিলেও রিসিভ নিশ্চিত হবে। ছবিটি AL ISLAH Staff Group-এ যাবে।",
+  "photoButton": "ছবি দিন",
+  "photoUrl": "https://probashlink.com/trip/alislah/pickup-photo/{{1}}"
+}

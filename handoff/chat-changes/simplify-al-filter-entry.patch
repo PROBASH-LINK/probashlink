@@ -1,0 +1,23 @@
+--- a/src/components/live-chat/ChatWorkspace.tsx
++++ b/src/components/live-chat/ChatWorkspace.tsx
+@@ -743,9 +743,9 @@
+             <button aria-pressed={inboxFilter==='all'} onClick={()=>setInboxFilter('all')}>All</button>
+             <button aria-pressed={inboxFilter==='unread'} onClick={()=>setInboxFilter('unread')}>Unread{!!unreadCount&&<small>{unreadCount>99?'99+':unreadCount}</small>}</button>
+             {workspace&&<button aria-pressed={inboxFilter==='mine'} onClick={()=>setInboxFilter('mine')}>My chats</button>}
+-            <button aria-label="More inbox filters" aria-expanded={filtersOpen} aria-pressed={filtersOpen||!['all','unread','mine'].includes(inboxFilter)} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={18}/></button>
++            {(workspace||actor?.admin)&&<button aria-label={workspace?'More inbox filters':'Filter by staff'} aria-expanded={filtersOpen} aria-pressed={filtersOpen||(!workspace?staffFilter!=='all':!['all','unread','mine'].includes(inboxFilter))} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={18}/></button>}
+           </div>
+-          {filtersOpen&&<div className={chatTheme.filterPanel}>
++          {(workspace||actor?.admin)&&filtersOpen&&<div className={chatTheme.filterPanel}>
+             {workspace&&<div className={chatTheme.filters}>{[...(actor?.admin?[['unassigned','Unassigned']]:[]),['followup','Follow-up'],['closed','Closed']].map(([value,label])=><button key={value} aria-pressed={inboxFilter===value} onClick={()=>setInboxFilter(value)}>{label}</button>)}</div>}
+             {workspace&&<label>Channel<select aria-label="Conversation channel" value={channelFilter} onChange={e=>chooseChannel(e.target.value)}><option value="all">All conversations</option><option value="whatsapp">WhatsApp only</option><option value="messenger">Messenger only</option><option value="website">Website only</option><option value="instagram">Instagram only</option></select></label>}
+             {(workspace||actor?.admin)&&<div className={chatTheme.filterGrid} style={!workspace?{gridTemplateColumns:'1fr'}:undefined}>
+@@ -850,7 +850,7 @@
+         <a href="/mobile/notification-settings"><Settings size={23}/><span><strong>App notifications</strong><small>Message, lead, notice and follow-up alerts</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></a>
+         {workspace&&!workspace.callingCompany?<WhatsAppCallingInfo settingsEntry/>:<button onClick={()=>{setSettingsOpen(false);setTimeout(()=>window.dispatchEvent(new Event('alislah-call-open')),0);}}><Phone size={23}/><span><strong>WhatsApp calls</strong><small>{workspace?.callingCompany==='thawabet'?'THAWABET voice calling':workspace?.callingCompany==='ayman'?'Fly AYMAN voice calling':workspace?.callingCompany==='mahmuda'?'Mahmuda voice calling':'AL ISLAH voice calling'}</small></span></button>}
+         <button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={23}/>:<Moon size={23}/>}<span><strong>Appearance</strong><small>{theme==='dark'?'Dark theme · switch to Light':'Light theme · switch to Dark'}</small></span></button>
+-        <button onClick={()=>{setSettingsOpen(false);showChats();setStaffGroupOpen(false);setMobileThread(false);setFiltersOpen(true);}}><SlidersHorizontal size={23}/><span><strong>Chat filters</strong><small>Channel, status and assigned staff</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>
++        {(workspace||actor?.admin)&&<button onClick={()=>{setSettingsOpen(false);showChats();setStaffGroupOpen(false);setMobileThread(false);setFiltersOpen(true);}}><SlidersHorizontal size={23}/><span><strong>{workspace?'Chat filters':'Staff filter'}</strong><small>{workspace?'Channel, status and assigned staff':'View chats by assigned staff'}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>}
+         <Link href={workspace?.home??'/management/dashboard'} onClick={()=>setSettingsOpen(false)}><LayoutDashboard size={23}/><span><strong>Dashboard</strong><small>{workspace?.shortName??workspace?.name??'AL ISLAH'}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></Link>
+       </ChatNavigationDialog>}
+       {(!workspace||workspace.mediaSource)&&activeConv?.id&&sharedMediaOpen&&<SharedMediaPanel compact={!workspace} mediaSource={workspace?.mediaSource?message=>workspace.mediaSource!(activeConv.id!,message):undefined} key={activeConv.id||activeConv.phone_number} messages={messages} name={activeStaff?.name||activeConv.contact_name||activeConv.phone_number} hasMore={history.hasMore} loadingOlder={history.loadingOlder} onLoadOlder={history.loadOlder} onClose={()=>setSharedMediaOpen(false)}/>}

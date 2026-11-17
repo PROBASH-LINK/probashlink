@@ -1,0 +1,15 @@
+# AL ISLAH flight notice templates
+
+The four Bengali Utility definitions live in `src/lib/ksa-flight-notices/templates.json`. Three ticket notices have a document header and a role-specific trip link. The arrival reminder contains a single receipt quick reply.
+
+Running `node scripts/ksa-flight/templates.mjs` prints the submission payloads offline. A header example needs a Meta Resumable Upload handle; the placeholder in offline output is for review only. The URL example is the public fictional `/trip/alislah/sample` page.
+
+To submit after approval, provide a management access token in `META_ACCESS_TOKEN` and the Meta application ID in `META_APP_ID` using the secure operator environment. `node scripts/ksa-flight/templates.mjs --submit` generates a fictional review PDF, obtains a header handle from Meta and registers missing names on the bound AL ISLAH business account. A valid manually obtained handle may instead be provided through `ALISLAH_FLIGHT_SAMPLE_HEADER_HANDLE`. Existing name/language pairs are reported without editing. The command submits templates for review; actual recipient messages are handled by the separate cron worker.
+
+The worker requires the production environment switch `ALISLAH_FLIGHT_NOTICES_ENABLED=true`, a valid Cron secret, the SQL flight notice gate, independently consented recipients, a verified sender, and an exact approved Bengali Utility version of each template. The SQL activation time defines eligible new assignments. Production callbacks continue to use the existing Supabase `ai-channel/meta` Edge endpoint. Its `ALISLAH_KSA_FLIGHT_BRIDGE_20261111` bridge runs after the existing original-byte Meta signature verification and calls `alislah_ksa_arrival_reply` / `alislah_ksa_notice_delivery` directly through the existing service database client. It does not forward to Vercel or require an additional forwarding secret. Verify that deployed Edge marker and its signature rejection before activation. An accepted Meta message ID, a delivery receipt and a representative's pickup confirmation are separate events.
+
+`/api/whatsapp-official/flight` is an unused alternative signed-event handler retained in this release, not the configured production callback. It verifies the existing `META_FACEBOOK_APP_SECRET` if explicitly called; that Vercel variable is not a dependency of the actual Edge ingress. Do not change the Meta callback, subscriptions or configure a relay to this alternative route for this rollout.
+
+The operator’s Flight contact panel can open the current original PDF and explicitly approve its disclosure. The authenticated review endpoint hashes the stored PDF, and the SQL guard binds the decision to its exact path and assignment version. The worker attaches this reviewed original while the matching permission remains active. Other notices attach the ID-free itinerary cover and offer the current original ticket through the private trip page.
+
+Focused checks run with `node --test tests/ksa-flight-notices/*.test.cjs tests/ksa-payment-slip/route.test.cjs`.

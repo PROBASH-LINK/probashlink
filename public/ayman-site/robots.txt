@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /management
+Disallow: /login
+Sitemap: https://flyayman.com/sitemap.xml

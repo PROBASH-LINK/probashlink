@@ -1,0 +1,218 @@
+{
+  "alislah_takamol_mofa_finger_request": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "fe420d300d63d299572f7ca8ef0997cb5082011c4e9e7b009a3405f086cbb072",
+    "components": [
+      {
+        "format": "DOCUMENT",
+        "type": "HEADER"
+      },
+      {
+        "text": "মোফা ও ফিঙ্গার শিডিউলের অনুরোধ।\n\nনিচে উল্লিখিত যাত্রী তাকামুল পরীক্ষায় পাস করেছেন।\n\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\n\nঅনুগ্রহ করে তাঁর মোফা ও ফিঙ্গার শিডিউলের ব্যবস্থা করুন।",
+        "type": "BODY"
+      },
+      {
+        "text": "কাজ সম্পন্ন হলে ওয়ার্কফ্লোতে তথ্য আপডেট করুন।",
+        "type": "FOOTER"
+      },
+      {
+        "buttons": [
+          {
+            "text": "ওয়ার্কফ্লো খুলুন",
+            "type": "URL",
+            "url": "https://probashlink.com/management/dashboard/passports/workflow"
+          }
+        ],
+        "type": "BUTTONS"
+      }
+    ]
+  },
+  "alislah_takamol_pass_certificate": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "9ef797e26957ab3bdf114423ab795b320d147fb12bf96e30552584429950592d",
+    "components": [
+      {
+        "format": "DOCUMENT",
+        "type": "HEADER"
+      },
+      {
+        "text": "নিচে উল্লিখিত যাত্রী তাকামুল পরীক্ষায় পাস করেছেন।\n\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\n\nতাকামুল পরীক্ষার সার্টিফিকেট পাঠানো হলো।",
+        "type": "BODY"
+      },
+      {
+        "text": "শিগগিরই মোফা ও তাসহিরের ফিঙ্গার শিডিউল জানানো হবে।",
+        "type": "FOOTER"
+      }
+    ]
+  },
+  "alislah_takamol_account_request": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "990d5f624dcbba46d221fe2902a34c0e6b1261c044278443c6a53edea61f33bc",
+    "components": [
+      {
+        "format": "IMAGE",
+        "type": "HEADER"
+      },
+      {
+        "text": "তাকামুল অ্যাকাউন্ট তৈরির অনুরোধ।\n\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\n\nঅনুগ্রহ করে এই যাত্রীর তাকামুল অ্যাকাউন্ট তৈরি করুন। এরপর নিচের বোতামে ক্লিক করে ইমেইল ও পাসওয়ার্ড জমা দিন।",
+        "type": "BODY"
+      },
+      {
+        "text": "অ্যাকাউন্টের তথ্য জমা দেওয়ার আগে যাচাই করুন।",
+        "type": "FOOTER"
+      },
+      {
+        "buttons": [
+          {
+            "text": "অ্যাকাউন্ট তথ্য দিন",
+            "type": "URL",
+            "url": "https://probashlink.com/{{1}}"
+          }
+        ],
+        "type": "BUTTONS"
+      }
+    ]
+  },
+  "alislah_takamol_schedule": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "dd14f1a96548469db45fab6a633e5751deb7fca3bf94014ce09f3fe02735f785",
+    "components": [
+      {
+        "format": "DOCUMENT",
+        "type": "HEADER"
+      },
+      {
+        "text": "তাকামুল পরীক্ষার শিডিউল হয়েছে।\n\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\nপরীক্ষার তারিখ: {{3}}\n\nসংযুক্ত শিডিউল অনুযায়ী নির্ধারিত সময়ে পরীক্ষার কেন্দ্রে যাত্রী উপস্থিত থাকবেন।",
+        "type": "BODY"
+      },
+      {
+        "text": "বিস্তারিত জানতে এই মেসেজে রিপ্লাই করুন অথবা কল করুন।",
+        "type": "FOOTER"
+      },
+      {
+        "buttons": [
+          {
+            "text": "Call on WhatsApp",
+            "ttl_minutes": 10080,
+            "type": "VOICE_CALL"
+          }
+        ],
+        "type": "BUTTONS"
+      }
+    ]
+  },
+  "alislah_takamol_payment_receipt": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "0ae17e4ea494e57d27a4c4b00ab6cea1e0def562a036e0bf60d48ef00a148dae",
+    "components": [
+      {
+        "format": "DOCUMENT",
+        "type": "HEADER"
+      },
+      {
+        "text": "পেমেন্ট সম্পন্ন হয়েছে।\n\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\n\nতাকামুলের পেমেন্ট গ্রহণ করা হয়েছে।",
+        "type": "BODY"
+      },
+      {
+        "text": "শিগগিরই তাকামুল পরীক্ষার শিডিউল জানিয়ে দেওয়া হবে।",
+        "type": "FOOTER"
+      }
+    ]
+  },
+  "alislah_takamol_staff_payment_request": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "8bffc3ba11a1d9bdec22955c477a024432b229005c25f58650003cc9db10726e",
+    "components": [
+      {
+        "text": "আপনার দায়িত্বে থাকা {{1}}-এর মেডিকেল রিপোর্ট FIT হয়েছে। এখন তাঁর তাকামুল করতে হবে।\n\nতাকামুল ফি: ২৫,০০০ টাকা।\n\nযাত্রীর পেমেন্ট সম্পন্ন করতে নিচের বোতাম ব্যবহার করুন।",
+        "type": "BODY"
+      },
+      {
+        "buttons": [
+          {
+            "text": "পেমেন্ট করুন",
+            "type": "URL",
+            "url": "https://probashlink.com/takamol-pay/{{1}}"
+          }
+        ],
+        "type": "BUTTONS"
+      }
+    ]
+  },
+  "alislah_takamol_payment_request": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "8fdcad63c82bbdae87bf308a4518ab1b770cba68fa87e6e58a279602a691c1bc",
+    "components": [
+      {
+        "text": "সম্মানিত {{1}}, আপনার মেডিকেল রিপোর্ট FIT হয়েছে। এখন আপনার তাকামুল করতে হবে।\n\nতাকামুল ফি: ২৫,০০০ টাকা।\n\nযেকোনো প্রয়োজনে মেসেজ করুন।",
+        "type": "BODY"
+      },
+      {
+        "buttons": [
+          {
+            "text": "পেমেন্ট করুন",
+            "type": "URL",
+            "url": "https://probashlink.com/takamol-pay/{{1}}"
+          }
+        ],
+        "type": "BUTTONS"
+      }
+    ]
+  },
+  "alislah_finger_schedule": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "9d876ee7c7227ece68c58e901db94bdaa7965344c644a8161fb89be191f06c01",
+    "components": [
+      {
+        "type": "HEADER",
+        "format": "DOCUMENT"
+      },
+      {
+        "text": "ফিঙ্গার শিডিউল নির্ধারিত হয়েছে।\n\nযাত্রীর নাম: {{1}}\nপাসপোর্ট নম্বর: {{2}}\nফিঙ্গারের তারিখ: {{3}}\n\nসংযুক্ত ফিঙ্গার স্লিপ অনুযায়ী যাত্রীকে নির্ধারিত সময়ে উপস্থিত থাকতে হবে।",
+        "type": "BODY"
+      },
+      {
+        "text": "বিস্তারিত জানতে এই মেসেজে রিপ্লাই করুন।",
+        "type": "FOOTER"
+      }
+    ]
+  },
+  "alislah_takamol_payment_reminder": {
+    "status": "APPROVED",
+    "language": "bn",
+    "category": "UTILITY",
+    "componentsSha256": "ff4fa3118ce9079bf604ecd3a14c12a4bdcefc0c09d3b034b9cf6c2af56d53b2",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "যাত্রী {{1}}-এর তাকামুলের পেমেন্ট এখনো বাকি আছে।\n\nতাকামুল প্রক্রিয়া এগিয়ে নিতে নিচের বোতামে চাপ দিয়ে পেমেন্ট সম্পন্ন করুন।"
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "URL",
+            "text": "পেমেন্ট করুন",
+            "url": "https://probashlink.com/takamol-pay/{{1}}"
+          }
+        ]
+      }
+    ]
+  }
+}

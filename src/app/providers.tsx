@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
+import {StaffCallingHost} from '@/components/live-chat/StaffCallingHost'
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   // Next.js এ প্রতি রিকোয়েস্টে যাতে নতুন ক্লায়েন্ট তৈরি না হয়, তাই useState ব্যবহার করা হয়
@@ -16,7 +17,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <StaffCallingHost>{children}</StaffCallingHost>
     </QueryClientProvider>
   )
 }

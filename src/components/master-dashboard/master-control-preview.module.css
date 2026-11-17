@@ -1,0 +1,9 @@
+.dialog{border:1px solid #e2e5ef;border-radius:22px;padding:36px;max-width:470px;width:calc(100% - 32px);margin:auto;background:#fff;color:#17223b;box-shadow:0 30px 90px #10213b38;line-height:1.8}.dialog::backdrop{background:#10213b66;backdrop-filter:blur(4px)}.dialog h2{font-size:24px;font-weight:700;line-height:1.4;margin:5px 0 14px}.dialog p{font-size:15px;color:#626c80}.dialog .eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;color:#6152d4;margin-top:22px}.close{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:44px;height:44px;border:0;background:#f4f5f9;border-radius:12px;color:#42506b;cursor:pointer}.icon{display:grid;place-items:center;width:56px;height:56px;background:#eeebff;color:#6450dc;border-radius:16px}.back{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:26px;padding:11px 18px;min-height:46px;border:0;border-radius:10px;background:#6150df;color:white;font-weight:600;width:100%;cursor:pointer}.back:focus-visible,.close:focus-visible{outline:3px solid #8d7bf4;outline-offset:3px}
+
+/* Keep the preview destination dialog in the same compact visual system. */
+.dialog{font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif;border-radius:12px;padding:28px;max-width:430px}
+.dialog h2{font-family:inherit;font-size:20px}.dialog p{font-family:inherit;font-size:12px}.dialog .eyebrow{font-size:10px}.dialog button{font-family:inherit;font-size:12px}.icon{width:44px;height:44px;border-radius:9px}.back{border-radius:7px;min-height:44px;margin-top:20px}
+:global(html[data-theme=dark]) .dialog{background:#151e30;border-color:#2a354c;color:#eef1fa}
+:global(html[data-theme=dark]) .dialog p{color:#aebbd0}
+:global(html[data-theme=dark]) .close{background:#202b41;color:#dce3f3}
+:global(html[data-theme=dark]) .icon{background:#292750;color:#b0a2ff}

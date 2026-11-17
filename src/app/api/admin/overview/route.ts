@@ -1,0 +1,17 @@
+import {AccessError,accessFailure} from '@/lib/security/access';
+import {requireMasterOwner} from '@/lib/security/master-owner';
+import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
+import {portfolioCsv} from '@/lib/master-dashboard/export';
+import {loadMasterSnapshot} from '@/lib/master-dashboard/load';
+export const dynamic='force-dynamic';
+export async function GET(request:Request){
+  try {
+    const actor=await requireMasterOwner(request);
+    requireCompanyWorkspaces();
+    const {data:{session}}=await actor.supabase.auth.getSession();
+    if(!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
+    const snapshot=await loadMasterSnapshot(request,session.access_token,{request,actor});
+    if(new URL(request.url).searchParams.get('format')==='csv')return new Response(portfolioCsv(snapshot),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename=company-portfolio-${snapshot.checkedAt.slice(0,10)}.csv`,'Cache-Control':'private, no-store','Vary':'Cookie'}});
+    return Response.json(snapshot,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
+  }catch(error){return accessFailure(error);}
+}

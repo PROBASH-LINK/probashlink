@@ -1,0 +1,5 @@
+.page{min-height:100dvh;padding:36px 18px;background:var(--surface-slate-50);color:var(--ink-slate-950);font-family:inherit;display:grid;place-items:start center}
+.frame{margin:0;box-shadow:0 6px 28px #10263f12}
+.title{margin:0;font-size:16px;font-weight:750;line-height:1.5}
+.page a{text-decoration:none}
+@media(max-width:640px){.page{padding:12px 10px}.title{font-size:14px}}

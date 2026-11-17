@@ -1,11 +1,24 @@
 // ফাইল পাথ: src/app/api/reports/daily-og/route.tsx
 import { ImageResponse } from 'next/og';
-import { supabase } from '@/lib/supabase';
+import { requirePermission, accessFailure } from '@/lib/security/access';
+import { projectReportFonts } from '@/lib/theme/report-fonts';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-export async function GET() {
+type StaffMetrics = {
+  username: string; totalAssigned: number; totalCalled: number; uncalledLeads: number;
+  updatedLeads: number; totalResponseTimeMins: number; totalInterested: number;
+};
+type LeaderboardRow = StaffMetrics & {
+  avgResponseTime: number; conversionRate: number; score: number; isBlocked: boolean;
+};
+type Lead = { id: number | string; assigned_to: string | null; status: string; created_at: string };
+type Call = { lead_id: number | string; created_at: string };
+
+export async function GET(request: Request) {
   try {
+    const { supabase } = await requirePermission('reports.read',request);
     // বাংলাদেশ সময় অনুযায়ী আজকের শুরু (00:00 BDT) বের করা
     const dhakaDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
     const startDateIso = new Date(`${dhakaDateStr}T00:00:00+06:00`).toISOString();
@@ -13,34 +26,34 @@ export async function GET() {
     // লিডস ও কল লগস ফেচ
     const { data: leads } = await supabase
       .from('leads')
-      .select('*')
+      .select('id,assigned_to,status,created_at')
       .gte('created_at', startDateIso);
 
     const { data: calls } = await supabase
       .from('lead_call_logs')
-      .select('*')
+      .select('lead_id,created_at')
       .gte('created_at', startDateIso)
       .order('created_at', { ascending: true });
 
-    const staffData: Record<string, any> = {};
+    const staffData: Record<string, StaffMetrics> = {};
 
     if (leads && leads.length > 0) {
-      leads.forEach((lead: any) => {
+      leads.forEach((lead: Lead) => {
         const staff = lead.assigned_to || "Unassigned";
         const staffKey = staff.toLowerCase().trim();
 
         if (!staffData[staffKey]) {
-          staffData[staffKey] = { 
-            username: staff, 
-            totalAssigned: 0, 
-            totalCalled: 0, 
+          staffData[staffKey] = {
+            username: staff,
+            totalAssigned: 0,
+            totalCalled: 0,
             uncalledLeads: 0,
             updatedLeads: 0,
             totalResponseTimeMins: 0,
-            totalInterested: 0 
+            totalInterested: 0
           };
         }
-        
+
         staffData[staffKey].totalAssigned += 1;
 
         if (lead.status === "New") {
@@ -53,11 +66,11 @@ export async function GET() {
           staffData[staffKey].totalInterested += 1;
         }
 
-        const firstCall = calls?.find((c: any) => String(c.lead_id) === String(lead.id));
+        const firstCall = calls?.find((c: Call) => String(c.lead_id) === String(lead.id));
         if (firstCall) {
           const leadTime = new Date(lead.created_at).getTime();
           const callTime = new Date(firstCall.created_at).getTime();
-          const diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60)); 
+          const diffMins = Math.max(0, (callTime - leadTime) / (1000 * 60));
 
           staffData[staffKey].totalCalled += 1;
           staffData[staffKey].totalResponseTimeMins += diffMins;
@@ -65,16 +78,16 @@ export async function GET() {
       });
     }
 
-    const formattedData = Object.values(staffData).map((s: any) => {
+    const formattedData = Object.values(staffData).map((s) => {
       const avgMins = s.totalCalled > 0 ? Math.round(s.totalResponseTimeMins / s.totalCalled) : 0;
       const convRate = s.totalAssigned > 0 ? Math.round((s.totalInterested / s.totalAssigned) * 100) : 0;
-      
+
       let score = 100 - (s.uncalledLeads * 30) + (s.updatedLeads * 25) + (s.totalCalled * 15);
       score = Math.max(1, score);
       const isBlocked = s.uncalledLeads >= 5;
 
-      return { 
-        ...s, 
+      return {
+        ...s,
         avgResponseTime: avgMins,
         conversionRate: convRate,
         score,
@@ -82,7 +95,7 @@ export async function GET() {
       };
     });
 
-    const sortedResult = formattedData.sort((a: any, b: any) => {
+    const sortedResult = formattedData.sort((a, b) => {
       if (a.isBlocked !== b.isBlocked) return a.isBlocked ? 1 : -1;
       if (a.uncalledLeads !== b.uncalledLeads) return a.uncalledLeads - b.uncalledLeads;
       if (b.score !== a.score) return b.score - a.score;
@@ -92,16 +105,29 @@ export async function GET() {
       return aTime - bTime;
     });
 
+    const todayDate = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka' });
+
+    return new ImageResponse(
+      renderLeaderboard(sortedResult, todayDate),
+      {
+        width: 1050,
+        height: 650,
+        fonts: await projectReportFonts(),
+      }
+    );
+  } catch (error) {
+    return accessFailure(error);
+  }
+}
+
+function renderLeaderboard(sortedResult: LeaderboardRow[], todayDate: string) {
     const formatMins = (mins: number) => {
       if (mins === 0) return "N/A";
       if (mins < 60) return `${mins} Min`;
       return `${Math.floor(mins / 60)}h ${mins % 60}m`;
     };
 
-    const todayDate = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka' });
-
-    return new ImageResponse(
-      (
+  return (
         <div
           style={{
             height: '100%',
@@ -110,7 +136,7 @@ export async function GET() {
             flexDirection: 'column',
             backgroundColor: '#ffffff',
             padding: '30px',
-            fontFamily: 'sans-serif',
+            fontFamily: 'Hind Siliguri',
           }}
         >
           {/* Header */}
@@ -143,7 +169,7 @@ export async function GET() {
                 No performance data found for today.
               </div>
             ) : (
-              sortedResult.slice(0, 10).map((staff: any, idx: number) => (
+              sortedResult.slice(0, 10).map((staff, idx) => (
                 <div
                   key={idx}
                   style={{
@@ -195,13 +221,5 @@ export async function GET() {
             )}
           </div>
         </div>
-      ),
-      {
-        width: 1050,
-        height: 650,
-      }
-    );
-  } catch (e: any) {
-    return new Response(`Failed to generate image: ${e.message}`, { status: 500 });
-  }
+      );
 }

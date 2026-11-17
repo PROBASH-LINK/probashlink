@@ -1,14 +1,15 @@
 "use client";
+import ApplicationGateway, { ApplicationLink } from "@/components/ApplicationGateway";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { supabase } from "@/lib/supabase"; 
+import { supabase } from "@/lib/supabase";
 
 // === ডাটাবেস: আগের মতোই সব ডাটা অপরিবর্তিত থাকবে ===
-const jobDetails: any = {
+const jobDetails: Record<string,{title:string;heroImage:string;description:string;salary:string;currency:string;dutyHours:string;requirements:string[];benefits:string[]}> = {
   // 1. Food Delivery Bike
   "food-delivery-bike": {
     title: "Food Delivery Bike Rider",
@@ -165,7 +166,7 @@ const jobDetails: any = {
   },
 
   // === LAOS JOBS (New Added) ===
-  
+
   // 15. Solar Installation (Laos)
   "solar-installation": {
     title: "Solar Installation Worker",
@@ -273,8 +274,8 @@ const jobDetails: any = {
 
 export default function JobDetailsPage() {
   const params = useParams();
-  const searchParams = useSearchParams(); 
-  const countryFromUrl = searchParams.get('country'); 
+  const searchParams = useSearchParams();
+  const countryFromUrl = searchParams.get('country');
 
   const slug = params.slug as string;
   const data = jobDetails[slug] || jobDetails["default"];
@@ -282,7 +283,7 @@ export default function JobDetailsPage() {
   // State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formError, setFormError] = useState(""); 
+  const [formError, setFormError] = useState("");
 
   // Country List
   const countryList = [
@@ -309,148 +310,39 @@ export default function JobDetailsPage() {
   /**
    * 🆕 লিড ডিস্ট্রিবিউশন লজিক (staff_list টেবিল ব্যবহার করে)
    */
-  const findAvailableStaff = async () => {
-    try {
-      console.log("Searching for available staff from staff_list...");
+  
 
-      // ১. ডাটাবেস থেকে staff_list টেবিল থেকে username আনা
-      const { data: staffMembers, error: staffError } = await supabase
-        .from('staff_list') 
-        .select('username');
-
-      // ডিবাগিং এর জন্য লগ
-      if (staffError) {
-        console.error("Staff fetch error:", staffError.message); 
-        return "Admin"; 
-      }
-
-      if (!staffMembers || staffMembers.length === 0) {
-        console.warn("No staff members found in 'staff_list' table.");
-        return "Admin";
-      }
-
-      // ২. স্টাফ লিস্ট র‍্যান্ডম করা
-      const shuffledStaff = staffMembers.sort(() => 0.5 - Math.random());
-
-      // ৩. চেক করা কার লিড ১০ এর কম
-      for (const staff of shuffledStaff) {
-        // এই ইউজারের বর্তমান একটিভ লিড সংখ্যা বের করা
-        const { count, error } = await supabase
-          .from('leads')
-          .select('id', { count: 'exact', head: true })
-          .eq('assigned_to', staff.username)
-          .neq('status', 'Not Interested'); 
-
-        if (error) {
-            console.error(`Error counting leads for ${staff.username}:`, error.message);
-            continue;
-        }
-
-        // যদি ১০ টির কম লিড থাকে, তাকে রিটার্ন করা
-        if (count !== null && count < 10) {
-          return staff.username;
-        }
-      }
-
-      console.log("All staff members are busy (10+ leads). Assigning to Admin.");
-      return "Admin";
-
-    } catch (error) {
-      console.error("Unexpected error in assignment:", error);
-      return "Admin"; 
-    }
-  };
-
-  const handleFormSubmit = async (e: any) => {
-    e.preventDefault();
-    setFormError(""); 
-    setIsSubmitting(true);
-
-    const form = e.target;
-    const mobileNumber = form.mobile.value;
-
-    // ১. মোবাইল নম্বর ভ্যালিডেশন
-    const cleanNumber = mobileNumber.replace(/\D/g, ""); 
-    
-    if (cleanNumber.length < 11) {
-        setFormError("Mobile number must be at least 11 digits.");
-        setIsSubmitting(false);
-        return;
-    }
-
-    try {
-      // ২. ডুপ্লিকেট চেক
-      const { data: existingLead } = await supabase
-        .from('leads')
-        .select('id')
-        .eq('mobile', mobileNumber)
-        .limit(1)
-        .maybeSingle();
-
-      if (existingLead) {
-        setFormError("This mobile number is already registered. A representative will contact you shortly.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      // ৩. অটোমেটিক স্টাফ অ্যাসাইনমেন্ট
-      const assignedUser = await findAvailableStaff();
-      console.log("Assigned To:", assignedUser); 
-
-      // ৪. ডাটা সাবমিট
-      const leadData = {
-        name: form.name.value,
-        mobile: mobileNumber,
-        city: form.address.value,
-        country: countryFromUrl || form.country.value, 
-        trade: data.title, 
-        status: "New",
-        source: "web",
-        assigned_to: assignedUser 
-      };
-
-      const { error } = await supabase.from('leads').insert([leadData]);
-      if (error) throw error;
-
-      alert(`Application Submitted Successfully! We will contact you soon.`);
-      setIsModalOpen(false);
-      setFormError("");
-    } catch (err: any) {
-      alert("Error: " + err.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  
 
   return (
-    <main className="bg-slate-50 min-h-screen relative font-sans text-slate-800">
+    <main className="bg-surface-slate-50 min-h-screen relative font-sans text-ink-slate-800">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-white pt-32 pb-20 px-6 border-b border-slate-100 relative overflow-hidden">
+      <section className="bg-surface-white pt-32 pb-20 px-6 border-b border-line-slate-100 relative overflow-hidden">
         {/* Decorative Blobs */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-50 rounded-full blur-3xl opacity-50 -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-green-50 rounded-full blur-3xl opacity-50 -ml-10 -mb-10"></div>
+        <div className="absolute top-0 right-0 w-96 h-96 bg-surface-blue-50 rounded-full blur-3xl opacity-50 -mr-20 -mt-20"></div>
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-surface-green-50 rounded-full blur-3xl opacity-50 -ml-10 -mb-10"></div>
 
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-10 relative z-10">
             <div className="flex-shrink-0">
-                <div className="w-32 h-32 md:w-40 md:h-40 bg-slate-50 rounded-3xl flex items-center justify-center text-7xl shadow-lg border border-slate-100 transform rotate-3 hover:rotate-0 transition-all duration-300">
+                <div className="w-32 h-32 md:w-40 md:h-40 bg-surface-slate-50 rounded-3xl flex items-center justify-center text-7xl shadow-lg border border-line-slate-100 transform rotate-3 hover:rotate-0 transition-all duration-300">
                     {data.heroImage}
                 </div>
             </div>
             <div className="flex-grow text-center md:text-left">
-                <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-3 inline-block">
+                <span className="bg-surface-blue-100 text-ink-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-3 inline-block">
                     Job Vacancy
                 </span>
-                <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4 leading-tight">
+                <h1 className="text-3xl md:text-5xl font-extrabold text-ink-slate-900 mb-4 leading-tight">
                     {data.title}
                 </h1>
-                <p className="text-lg text-slate-500 max-w-2xl leading-relaxed">
+                <p className="text-lg text-ink-slate-500 max-w-2xl leading-relaxed">
                     {data.description}
                 </p>
             </div>
             {/* Salary Card */}
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-6 rounded-2xl shadow-xl min-w-[250px] text-center transform hover:-translate-y-1 transition-transform">
+            <div className="bg-gradient-to-br from-action-blue-600 to-indigo-700 text-white p-6 rounded-2xl shadow-xl min-w-[250px] text-center transform hover:-translate-y-1 transition-transform">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-2">Monthly Salary</p>
                 <p className="text-3xl font-black mb-1">{data.salary}</p>
                 <p className="text-sm font-medium opacity-90 bg-white/20 inline-block px-2 py-0.5 rounded">{data.currency}</p>
@@ -461,17 +353,17 @@ export default function JobDetailsPage() {
       {/* Details Grid */}
       <section className="max-w-6xl mx-auto px-6 py-20">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
+
             {/* Left: Requirements */}
             <div className="lg:col-span-2 space-y-8">
-                <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
-                    <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
+                <div className="bg-surface-white p-8 rounded-2xl shadow-sm border border-line-slate-200">
+                    <h3 className="text-xl font-bold text-ink-slate-900 mb-6 flex items-center gap-2 border-b border-line-slate-100 pb-4">
                         <span className="text-2xl">📋</span> Job Requirements
                     </h3>
                     <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {data.requirements.map((req: string, index: number) => (
-                            <li key={index} className="flex items-start gap-3 text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                                <span className="text-green-500 font-bold">✔</span>
+                            <li key={index} className="flex items-start gap-3 text-ink-slate-600 bg-surface-slate-50 p-3 rounded-lg border border-line-slate-100">
+                                <span className="text-ink-green-700 font-bold">✔</span>
                                 <span className="text-sm font-medium">{req}</span>
                             </li>
                         ))}
@@ -479,34 +371,34 @@ export default function JobDetailsPage() {
                 </div>
 
                 {/* Job Description (Extra Context) */}
-                <div className="bg-blue-50 p-8 rounded-2xl border border-blue-100">
-                    <h3 className="text-lg font-bold text-blue-800 mb-3">Why Apply?</h3>
-                    <p className="text-slate-600 leading-relaxed text-sm">
-                        This is a verified job opportunity processed through <b>Al Islah International (RL-1628)</b>. 
-                        We ensure legal visa processing, transparent costs, and full support until you join your workplace. 
-                        Don't miss this chance to build a better future abroad.
+                <div className="bg-surface-blue-50 p-8 rounded-2xl border border-line-blue-100">
+                    <h3 className="text-lg font-bold text-ink-blue-800 mb-3">Why Apply?</h3>
+                    <p className="text-ink-slate-600 leading-relaxed text-sm">
+                        This is a verified job opportunity processed through <b>Al Islah International (RL-1628)</b>.
+                        We ensure legal visa processing, transparent costs, and full support until you join your workplace.
+                        Don&apos;t miss this chance to build a better future abroad.
                     </p>
                 </div>
             </div>
 
             {/* Right: Benefits & Perks */}
             <div className="lg:col-span-1">
-                <div className="bg-white p-8 rounded-2xl shadow-lg border border-slate-100 sticky top-24">
-                    <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                <div className="bg-surface-white p-8 rounded-2xl shadow-lg border border-line-slate-100 sticky top-24">
+                    <h3 className="text-xl font-bold text-ink-slate-900 mb-6 flex items-center gap-2">
                         <span className="text-2xl">🎁</span> Benefits
                     </h3>
-                    
-                    <div className="mb-6 pb-6 border-b border-slate-100">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Duty Hours</p>
-                        <div className="flex items-center gap-2 text-slate-700 font-bold text-lg">
+
+                    <div className="mb-6 pb-6 border-b border-line-slate-100">
+                        <p className="text-xs font-bold text-ink-slate-600 uppercase tracking-wider mb-2">Duty Hours</p>
+                        <div className="flex items-center gap-2 text-ink-slate-700 font-bold text-lg">
                             <span className="text-xl">⏰</span> {data.dutyHours}
                         </div>
                     </div>
 
                     <ul className="space-y-4">
                         {data.benefits.map((ben: string, index: number) => (
-                            <li key={index} className="flex items-center gap-3 text-slate-600">
-                                <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center text-green-600 shadow-sm flex-shrink-0">
+                            <li key={index} className="flex items-center gap-3 text-ink-slate-600">
+                                <div className="w-8 h-8 rounded-full bg-surface-green-50 flex items-center justify-center text-ink-green-700 shadow-sm flex-shrink-0">
                                     ★
                                 </div>
                                 <span className="text-sm font-medium">{ben}</span>
@@ -514,12 +406,11 @@ export default function JobDetailsPage() {
                         ))}
                     </ul>
 
-                    <button 
-                        onClick={() => { setIsModalOpen(true); setFormError(""); }}
-                        className="w-full mt-8 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 active:scale-95"
+                    <ApplicationLink
+                        className="w-full mt-8 bg-action-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-line-blue-200 active:scale-95"
                     >
                         Apply Now
-                    </button>
+                    </ApplicationLink>
                 </div>
             </div>
         </div>
@@ -528,12 +419,12 @@ export default function JobDetailsPage() {
       {/* CTA Section */}
       <section className="bg-slate-900 text-white py-16 px-6 text-center">
         <h2 className="text-2xl md:text-3xl font-bold mb-4">Have questions about this job?</h2>
-        <p className="text-slate-400 mb-8 max-w-xl mx-auto">
+        <p className="text-ink-slate-400 mb-8 max-w-xl mx-auto">
             Our consultants are ready to answer your queries regarding salary, visa cost, and processing time.
         </p>
-        <button 
+        <button
             onClick={handleWhatsAppChat}
-            className="bg-green-500 text-white px-8 py-3.5 rounded-xl text-base font-bold hover:bg-green-600 transition shadow-lg flex items-center justify-center gap-2 mx-auto active:scale-95"
+            className="bg-green-700 text-white px-8 py-3.5 rounded-xl text-base font-bold hover:bg-green-800 transition shadow-lg flex items-center justify-center gap-2 mx-auto active:scale-95"
         >
             <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
             Ask on WhatsApp
@@ -543,98 +434,23 @@ export default function JobDetailsPage() {
       {/* === MODAL FORM === */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-300">
-            
-            <button 
+          <div className="bg-surface-white w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-300">
+
+            <button
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 z-20 text-slate-400 hover:text-red-500 bg-white/50 hover:bg-red-50 rounded-full w-8 h-8 flex items-center justify-center transition"
+              className="absolute top-4 right-4 z-20 text-ink-slate-600 hover:text-ink-red-500 bg-surface-white/50 hover:bg-surface-red-50 rounded-full w-8 h-8 flex items-center justify-center transition"
             >
               ✕
             </button>
 
             {/* Header */}
-            <div className="bg-blue-600 p-6 text-white text-center">
+            <div className="bg-action-blue-600 p-6 text-white text-center">
                 <h2 className="text-xl font-bold">Apply for {data.title}</h2>
                 <p className="text-sm opacity-90 mt-1">Start your career journey with us</p>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleFormSubmit} className="p-8 space-y-5 bg-white">
-                
-                <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
-                        Full Name <span className="text-red-500">*</span>
-                    </label>
-                    <input required name="name" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="Your Name" />
-                </div>
-
-                <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
-                        Mobile Number <span className="text-red-500">*</span>
-                    </label>
-                    <input required name="mobile" type="tel" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium font-mono" placeholder="01xxxxxxxxx" />
-                </div>
-
-                <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
-                        Address <span className="text-red-500">*</span>
-                    </label>
-                    <input required name="address" type="text" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium" placeholder="District / Thana" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">
-                            Country <span className="text-red-500">*</span>
-                        </label>
-                        {countryFromUrl ? (
-                          <input 
-                            readOnly 
-                            name="country"
-                            value={countryFromUrl} 
-                            className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-bold outline-none cursor-not-allowed text-sm"
-                          />
-                        ) : (
-                          <select required name="country" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm font-medium cursor-pointer">
-                              <option value="">Select</option>
-                              {countryList.map((c, i) => (
-                                  <option key={i} value={c}>{c}</option>
-                              ))}
-                          </select>
-                        )}
-                    </div>
-
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Position</label>
-                        <input readOnly type="text" value={data.title} className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 text-xs font-bold cursor-not-allowed truncate" />
-                    </div>
-                </div>
-
-                {/* Error Message Display */}
-                {formError && (
-                  <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs font-bold rounded-lg text-center animate-pulse">
-                      {formError}
-                  </div>
-                )}
-
-                {/* Submit Actions */}
-                <div className="flex gap-3 pt-4">
-                    <button 
-                        type="button"
-                        onClick={() => setIsModalOpen(false)}
-                        className="flex-1 bg-slate-100 text-slate-600 py-3.5 rounded-xl font-bold hover:bg-slate-200 transition text-sm"
-                    >
-                        Cancel
-                    </button>
-                    <button 
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="flex-1 bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {isSubmitting ? "Processing..." : "Submit Request"}
-                    </button>
-                </div>
-            </form>
+            <ApplicationGateway />
 
           </div>
         </div>

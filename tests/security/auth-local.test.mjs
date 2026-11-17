@@ -1,0 +1,281 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {publicAuthConfiguration} from '../../src/lib/security/public-auth-config.ts';
+import {googleLoginRollout, googleProviderReady, passwordSignInError, oauthCallbackCode} from '../../src/lib/security/google-login.ts';
+import {ownerPilotOrigin, ownerPilotEmail, validPilotConfig} from '../../src/lib/security/owner-pilot.ts';
+
+const url = 'https://fixtureproject.supabase.co';
+const publishableKey = 'sb_publishable_0123456789abcdefghijklmnopqrstuv';
+const anon = claims => `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.fixture_signature`;
+
+function serverModule(relativePath, dependencies, globals = {}) {
+  const source = readFileSync(new URL(relativePath, import.meta.url), 'utf8');
+  const compiled = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+  const sandboxModule = {exports: {}};
+  vm.runInNewContext(compiled, {
+    exports: sandboxModule.exports, module: sandboxModule,
+    require(name) {
+      assert.ok(Object.hasOwn(dependencies, name), `Unexpected dependency: ${name}`);
+      return dependencies[name];
+    },
+    ...globals,
+  }, {filename: relativePath});
+  return sandboxModule.exports;
+}
+
+test('public configuration accepts a publishable key and prefers it to a legacy key', () => {
+  assert.deepEqual(publicAuthConfiguration({url: `${url}/`, publishableKey, anonKey: 'obsolete'}), {url, key: publishableKey});
+});
+
+test('legacy anon key must belong to the configured hosted project', () => {
+  const key = anon({role: 'anon', ref: 'fixtureproject'});
+  assert.deepEqual(publicAuthConfiguration({url, anonKey: key}), {url, key});
+  assert.throws(() => publicAuthConfiguration({url, anonKey: anon({role: 'anon', ref: 'anotherproject'})}), /AUTH_NOT_CONFIGURED/);
+  assert.throws(() => publicAuthConfiguration({url, anonKey: anon({role: 'anon'})}), /AUTH_NOT_CONFIGURED/);
+});
+
+test('public configuration rejects missing, placeholder, malformed and privileged keys', () => {
+  for (const key of [undefined, '', 'YOUR_SUPABASE_ANON_KEY_HERE', 'sb_publishable_YOUR_PUBLIC_KEY_HERE',
+    'sb_publishable_short', 'sb_secret_0123456789abcdefghijklmnopqrstuv',
+    anon({role: 'service_role', ref: 'fixtureproject'}), anon({role: 'authenticated', ref: 'fixtureproject'}),
+    'invalid.jwt.value', 'a.b.c.d']) {
+    assert.throws(() => publicAuthConfiguration({url, anonKey: key}), /AUTH_NOT_CONFIGURED/);
+  }
+});
+
+test('public configuration rejects unsafe URLs and normalizes only an origin', () => {
+  for (const invalid of ['', 'not-a-url', 'http://fixtureproject.supabase.co', `${url}/auth/v1`, `${url}?x=1`, `${url}#fragment`, 'https://user:pass@example.com']) {
+    assert.throws(() => publicAuthConfiguration({url: invalid, publishableKey}), /AUTH_NOT_CONFIGURED/);
+  }
+  assert.equal(publicAuthConfiguration({url: 'http://localhost:54321', anonKey: anon({role: 'anon'})}).url, 'http://localhost:54321');
+});
+
+test('server auth configuration preserves the separate isolated owner Auth transport', async () => {
+  let reads = 0;
+  const env = {NODE_ENV: 'development', APP_ENV: 'isolated', OWNER_AUTH_CONFIG: '/fixture/owner.json',
+    NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54329', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'isolated-data-placeholder'};
+  const {authConfiguration, configuredIdentityAllowed} = serverModule('../../src/lib/security/auth-config.ts', {
+    'server-only': {},
+    'node:fs/promises': {readFile: async path => {assert.equal(path, '/fixture/owner.json'); reads++; return JSON.stringify({publishableKey});}},
+    'next/headers': {headers: async () => ({get: () => '127.0.0.1:3385'})},
+    './owner-pilot': {ownerPilotOrigin, ownerPilotEmail, validPilotConfig},
+    './public-auth-config': {publicAuthConfiguration},
+  }, {process: {env}});
+  const config = await authConfiguration();
+  assert.equal(config.preview, true);
+  assert.equal(config.url, ownerPilotOrigin);
+  assert.equal(config.key, publishableKey);
+  assert.equal(config.cookieName, 'alislah-preview-3385-auth');
+  assert.equal(await configuredIdentityAllowed({email: 'unapproved@example.invalid', email_confirmed_at: 'fixture'}), false);
+  assert.equal(await configuredIdentityAllowed({email: ownerPilotEmail, email_confirmed_at: 'fixture'}), true);
+  assert.equal(reads, 3);
+});
+
+test('normal localhost auth rejects the original placeholder instead of returning it to a browser', async () => {
+  const env = {NODE_ENV: 'development', NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY_HERE'};
+  const {authConfiguration} = serverModule('../../src/lib/security/auth-config.ts', {
+    'server-only': {}, 'node:fs/promises': {},
+    'next/headers': {headers: async () => ({get: () => 'localhost:3000'})},
+    './owner-pilot': {ownerPilotOrigin, ownerPilotEmail, validPilotConfig},
+    './public-auth-config': {publicAuthConfiguration},
+  }, {process: {env}});
+  await assert.rejects(authConfiguration(), /AUTH_NOT_CONFIGURED/);
+  env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = publishableKey;
+  const config = await authConfiguration();
+  assert.equal(config.preview, false);
+  assert.equal(config.key, publishableKey);
+  assert.equal(config.organizationCookie, 'organization_id');
+});
+
+test('only explicit provider credential errors are shown as an incorrect password', () => {
+  assert.equal(passwordSignInError({status: 400, code: 'invalid_credentials'}), 'INVALID_LOGIN');
+  assert.equal(passwordSignInError({status: 401, code: 'invalid_credentials'}), 'INVALID_LOGIN');
+  for (const error of [{status: 401}, {status: 401, code: 'invalid_api_key'}, {status: 400, code: 'email_not_confirmed'},
+    {name: 'AuthRetryableFetchError', status: 0}, {name: 'TypeError'}, {status: 429}, {status: 503},
+    {status: 503, code: 'invalid_credentials'}]) {
+    assert.equal(passwordSignInError(error), 'AUTH_UNAVAILABLE');
+  }
+});
+
+test('Google can require precreated provider identities separately from workspace approval', () => {
+  assert.equal(googleProviderReady({external: {google: true}, disable_signup: true}, true), true);
+  for (const settings of [null, {}, {external: {google: true}}, {external: {google: true}, disable_signup: false},
+    {external: {google: false}, disable_signup: true}]) {
+    assert.equal(googleProviderReady(settings, true), false);
+  }
+  assert.equal(googleProviderReady({external: {google: true}, disable_signup: false}, false), true);
+});
+
+test('open provider signup does not disable Google when application invitations are required', async () => {
+  const env = {NODE_ENV: 'development', GOOGLE_AUTH_ENABLED: 'true', GOOGLE_AUTH_REQUIRE_INVITATION: 'true'};
+  const {googleSignInAvailable} = serverModule('../../src/lib/security/google-provider.ts', {
+    'server-only': {}, './google-login': {googleLoginRollout, googleProviderReady},
+  }, {process: {env}, AbortSignal, fetch: async () => ({ok: true, json: async () => ({external: {google: true}, disable_signup: false})})});
+  const config = {url, key: publishableKey, preview: false};
+  assert.equal(await googleSignInAvailable(config), true);
+  env.GOOGLE_AUTH_REQUIRE_PRECREATED_ACCOUNT = 'true';
+  assert.equal(await googleSignInAvailable(config), false);
+  env.GOOGLE_AUTH_ENABLED = 'false';
+  assert.equal(await googleSignInAvailable(config), false);
+});
+
+test('Google rollout does not enable isolated previews or bypass the existing opt-in', () => {
+  assert.equal(googleLoginRollout({GOOGLE_AUTH_ENABLED: 'true'}, false), true);
+  assert.equal(googleLoginRollout({}, false), false);
+  assert.equal(googleLoginRollout({GOOGLE_AUTH_ENABLED: 'true'}, true), false);
+  assert.equal(googleLoginRollout({GOOGLE_AUTH_ENABLED: 'true', APP_ENV: 'isolated'}, false), false);
+  assert.equal(googleLoginRollout({GOOGLE_AUTH_ENABLED: 'true', UPGRADE_PREVIEW: 'true'}, false), false);
+});
+
+test('OAuth callback rejects provider errors, duplicate codes and malformed codes', () => {
+  assert.equal(oauthCallbackCode('http://localhost:3000/auth/callback?code=valid-code'), 'valid-code');
+  for (const query of ['', '?error=access_denied&code=one', '?code=one&code=two', '?code=', '?code=a%20b', '?code=%00', `?code=${'a'.repeat(2049)}`]) {
+    assert.equal(oauthCallbackCode(`http://localhost:3000/auth/callback${query}`), null);
+  }
+});
+
+function googleCallbackFixture(options = {}) {
+  const email = 'approved@example.invalid';
+  const user = options.user ?? {id: 'fixture-user', email, email_confirmed_at: 'fixture-confirmed',
+    identities: [{provider: 'google', identity_data: {email, email_verified: true}}],
+    user_metadata: {role: 'Admin', master: true}};
+  const approved = {organization_id: 'fixture-organization', portal: 'management', permissions: ['portal.management'], verified_at: 'fixture-approved'};
+  const memberships = options.memberships ?? [approved];
+  const calls = {created: 0, exchanged: 0, signOut: [], queries: [], rpc: [], expired: []};
+  const authName = 'sb-fixtureproject-auth-token';
+  const jar = {
+    getAll: () => [authName, `${authName}.0`, `${authName}.1`, `${authName}-code-verifier`, 'organization_id', 'unrelated-preference', 'sb-anotherproject-auth-token'].map(name => ({name, value: 'fixture'})),
+    set: (name, value, cookieOptions) => {assert.equal(value, ''); assert.equal(cookieOptions.maxAge, 0); calls.expired.push(name);},
+  };
+  const client = {
+    auth: {
+      exchangeCodeForSession: async code => {calls.exchanged++; assert.equal(code, 'fixture-code'); return {error: options.exchangeError ?? null};},
+      getUser: async () => ({data: {user}, error: options.userError ?? null}),
+      signOut: async input => {calls.signOut.push(input.scope); if(options.signOutThrows)throw Error('fixture-provider-outage');return {error: options.signOutError ?? null};},
+    },
+    from: table => {
+      assert.ok(['app_memberships', 'app_organizations'].includes(table));
+      const filters = [];
+      const response = async () => {
+        calls.queries.push({table, filters});
+        assert.ok(filters.some(([field, value]) => field === 'active' && value === true));
+        if (table === 'app_memberships') {
+          assert.ok(filters.some(([field, value]) => field === 'user_id' && value === user.id));
+          if(options.membershipThrows)throw Error('fixture-read-failed');
+          return {data: memberships, error: options.membershipError ?? null};
+        }
+        assert.ok(filters.some(([field, value]) => field === 'id' && value === 'fixture-organization'));
+        return {data: options.organizationMissing ? null : {id: 'fixture-organization'}, error: options.organizationError ?? null};
+      };
+      const builder = {select: () => builder, eq: (field, value) => {filters.push([field, value]);return builder;},
+        maybeSingle: response, then: (resolve, reject) => response().then(resolve, reject)};
+      return builder;
+    },
+    rpc: async name => {assert.equal(name, 'app_my_isolated_company_access');calls.rpc.push(name);return {data: options.company ?? null, error: options.companyError ?? null};},
+  };
+  const {GET} = serverModule('../../src/app/auth/callback/route.ts', {
+    '@/utils/supabase/server': {createServerSupabase: async () => {calls.created++; return client;}},
+    '@/lib/security/auth-config': {authConfiguration: async () => ({url, key: publishableKey, preview: false, organizationCookie: 'organization_id'})},
+    '@/lib/security/google-provider': {googleSignInAvailable: async () => options.providerReady !== false},
+    '@/lib/security/google-login': {oauthCallbackCode},
+    '@/lib/companies/catalog': {isIsolatedCompanyId: value => ['thawabet', 'srp', 'mahmuda', 'ayman'].includes(value)},
+    'next/headers': {cookies: async () => jar},
+  }, {URL, Response, process: {env: {NODE_ENV: 'development', GOOGLE_AUTH_REQUIRE_INVITATION: 'false'}}});
+  return {GET, calls, approved, authName};
+}
+
+const callbackRequest = () => new Request('http://localhost:3000/auth/callback?code=fixture-code&next=https://untrusted.invalid');
+
+test('Google callback accepts an existing approved active organization and keeps its fixed redirect', async () => {
+  const {GET, calls} = googleCallbackFixture();
+  const response = await GET(callbackRequest());
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/login');
+  assert.deepEqual(calls.signOut, []);
+  assert.equal(calls.queries.length, 2);
+  assert.deepEqual(calls.rpc, []);
+});
+
+test('Google callback recognizes existing SRP membership through the same selector as session resume', async () => {
+  const {GET, calls} = googleCallbackFixture({memberships: [], company: {company: 'srp', role: 'admin'}});
+  const response = await GET(callbackRequest());
+  assert.equal(response.headers.get('location'), '/login');
+  assert.deepEqual(calls.rpc, ['app_my_isolated_company_access']);
+  assert.deepEqual(calls.signOut, []);
+});
+
+test('existing Operations company membership can sign in without gaining Master access', async () => {
+  const {GET, calls} = googleCallbackFixture({memberships: [], company: {company: 'srp', role: 'operations'}});
+  assert.equal((await GET(callbackRequest())).headers.get('location'), '/login');
+  assert.deepEqual(calls.signOut, []);
+  const {verifiedDashboardPath} = serverModule('../../src/lib/security/session-persistence.ts', {
+    '@/lib/companies/catalog': {isIsolatedCompanyId: value => ['thawabet', 'srp', 'mahmuda', 'ayman'].includes(value)},
+  });
+  assert.equal(verifiedDashboardPath({portal: 'management', company: 'srp', companyRole: 'operations', masterDashboard: false}), '/management/companies/srp');
+  assert.equal(verifiedDashboardPath({portal: 'management', company: 'srp', companyRole: 'invented', masterDashboard: false}), null);
+});
+
+test('new Google identity and self-claimed Admin metadata never create workspace access', async () => {
+  const {GET, calls, authName} = googleCallbackFixture({memberships: [], companyError: {code: '42501'}});
+  const response = await GET(callbackRequest());
+  assert.equal(response.headers.get('location'), '/login?error=GOOGLE_ACCOUNT_NOT_REGISTERED');
+  assert.deepEqual(calls.signOut, ['local']);
+  for(const name of [authName, `${authName}.0`, `${authName}.1`, `${authName}-code-verifier`, 'organization_id'])assert.ok(calls.expired.includes(name));
+  assert.ok(!calls.expired.includes('unrelated-preference'));
+  assert.ok(!calls.expired.includes('sb-anotherproject-auth-token'));
+});
+
+test('unapproved or ambiguous standard membership cannot fall through to another company', async () => {
+  const approved = googleCallbackFixture().approved;
+  for (const memberships of [[{...approved, verified_at: null}], [{...approved, permissions: []}], [approved, approved]]) {
+    const {GET, calls} = googleCallbackFixture({memberships, company: {company: 'srp', role: 'owner'}});
+    const response = await GET(callbackRequest());
+    assert.match(response.headers.get('location'), /^\/login\?error=/);
+    assert.deepEqual(calls.signOut, ['local']);
+    assert.deepEqual(calls.rpc, []);
+  }
+});
+
+test('inactive organization, unknown company or unknown role cannot gain Google workspace access', async () => {
+  for (const options of [{organizationMissing: true}, {memberships: [], company: {company: 'invented', role: 'owner'}},
+    {memberships: [], company: {company: 'srp', role: 'invented'}}]) {
+    const {GET, calls} = googleCallbackFixture(options);
+    const response = await GET(callbackRequest());
+    assert.equal(response.headers.get('location'), '/login?error=GOOGLE_ACCOUNT_NOT_REGISTERED');
+    assert.deepEqual(calls.signOut, ['local']);
+  }
+});
+
+test('post-exchange failure clears the new session even if provider revocation throws or returns an error', async () => {
+  for (const options of [{membershipThrows: true}, {membershipError: {code: 'fixture'}},
+    {membershipThrows: true, signOutThrows: true}, {membershipThrows: true, signOutError: {code: 'fixture'}}]) {
+    const {GET, calls} = googleCallbackFixture(options);
+    const response = await GET(callbackRequest());
+    assert.match(response.headers.get('location'), /^\/login\?error=(GOOGLE_FAILED|ACCESS_MAPPING_NOT_READY)$/);
+    assert.deepEqual(calls.signOut, ['local']);
+    assert.ok(calls.expired.includes('sb-fixtureproject-auth-token.0'));
+  }
+});
+
+test('unverified Google email is rejected before membership lookup', async () => {
+  const user = {id: 'fixture-user', email: 'approved@example.invalid', email_confirmed_at: 'fixture',
+    identities: [{provider: 'google', identity_data: {email: 'different@example.invalid', email_verified: true}}]};
+  const {GET, calls} = googleCallbackFixture({user});
+  const response = await GET(callbackRequest());
+  assert.equal(response.headers.get('location'), '/login?error=GOOGLE_ACCOUNT_NOT_REGISTERED');
+  assert.deepEqual(calls.queries, []);
+  assert.deepEqual(calls.signOut, ['local']);
+});
+
+test('invalid PKCE exchange or provider denial does not revoke a pre-existing unrelated session', async () => {
+  for (const options of [{exchangeError: {code: 'bad_code_verifier'}}, {providerReady: false}]) {
+    const {GET, calls} = googleCallbackFixture(options);
+    const response = await GET(callbackRequest());
+    assert.match(response.headers.get('location'), /^\/login\?error=GOOGLE_/);
+    assert.deepEqual(calls.signOut, []);
+    assert.deepEqual(calls.expired, []);
+  }
+});

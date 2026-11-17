@@ -1,12 +1,13 @@
+import { requirePermission, requireRecord, accessFailure } from '@/lib/security/access';
 // ফাইল পাথ: src/app/api/lead/recycle/route.ts
 import { NextResponse } from 'next/server';
 import { distributeLead } from '@/lib/leadDistribution';
-import { supabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
+    const {supabase} = await requirePermission('leads.reassign',req);
     const body = await req.json();
     const { lead_id, name, mobile, city, targetCountry } = body;
 
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
 
     // যদি বিদ্যমান কোনো পুরনো লিডের ID পাঠানো হয়
     if (lead_id) {
+      await requireRecord('leads.reassign','leads',String(lead_id),req);
       const { data: oldLead, error } = await supabase
         .from('leads')
         .select('*')
@@ -52,8 +54,7 @@ export async function POST(req: Request) {
       message: 'Recycled lead successfully distributed via /apply logic.',
       data: result,
     });
-  } catch (error: any) {
-    console.error('Recycle distribution error:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error) {
+    return accessFailure(error);
   }
 }

@@ -1,38 +1,76 @@
-// ফাইল পাথ: next.config.ts
-import type { NextConfig } from "next";
-import withPWAInit from "@ducanh2912/next-pwa";
-
-const withPWA = withPWAInit({
-  dest: "public",
-  cacheOnFrontEndNav: true,
-  aggressiveFrontEndNavCaching: true,
-  reloadOnOnline: true,
-  disable: process.env.NODE_ENV === "development", 
-  workboxOptions: {
-    disableDevLogs: true,
-  },
-});
+import type { NextConfig } from 'next';
+import {aymanPublicPaths} from './src/lib/companies/ayman-public-paths';
 
 const nextConfig: NextConfig = {
-  // ১. টাইপস্ক্রিপ্ট বিল্ড এরর ইগনোর
-  typescript: {
-    ignoreBuildErrors: true,
+  outputFileTracingRoot: process.cwd(),
+  devIndicators: process.env.APP_ENV === 'isolated' ? false : undefined,
+  typescript: { ignoreBuildErrors: false },
+  poweredByHeader: false,
+  // The bounded PDF-inspection worker resolves this package with native Node.js.
+  serverExternalPackages: ['pdf-lib', '@napi-rs/canvas'],
+  outputFileTracingIncludes: {
+    '/api/cron/medical-*': ['./src/lib/central-services/fonts/HindSiliguri-Regular.ttf', './src/lib/central-services/fonts/HindSiliguri-Bold.ttf', './src/lib/central-services/fonts/HindSiliguri-OFL.txt', './public/images/master-dashboard/alislah-logo-20261018.jpg'],
+    '/api/medical-payments/*': ['./src/lib/central-services/fonts/HindSiliguri-Regular.ttf', './src/lib/central-services/fonts/HindSiliguri-Bold.ttf', './src/lib/central-services/fonts/HindSiliguri-OFL.txt', './public/images/master-dashboard/alislah-logo-20261018.jpg'],
+    '/api/admin/medical-browser/worker': ['./src/lib/central-services/fonts/NotoSansBengali.ttf', './src/lib/central-services/fonts/OFL.txt', './public/images/master-dashboard/alislah-logo-20261018.jpg', './public/images/thawabet-logo.png', './public/images/srp-logo.png', './public/images/mahmuda-global-logo-20261021.png', './public/company-logos/ayman.png'],
+    '/api/reports/daily-og': ['./public/mahmuda-site/assets/eff4a411c6e1.ttf', './public/mahmuda-site/assets/10371d0a26ad.ttf'],
+    '/api/central-services': ['./src/lib/central-services/fonts/*.ttf', './src/lib/central-services/fonts/OFL.txt'],
   },
-
-  // ২. Vercel লগ খরচ কমানোর জন্য প্রোডাকশনে console.log রিমুভ
   compiler: {
-    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false,
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
-
-  // ৩. ইমেজ কনফিগারেশন
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
+    // Private documents use authenticated delivery, never this optimizer.
+    remotePatterns: [],
+  },
+  async redirects() {
+    const hosts = ['srprl33.com', 'www.srprl33.com', 'flyayman.com', 'www.flyayman.com'];
+    const workspacePaths = ['/login', '/reset-password', '/auth/:path*', '/admin/:path*', '/management/:path*', '/mobile/:path*'];
+    return [
+      { source: '/:path*', has: [{ type: 'host' as const, value: 'www.flyayman.com' }], destination: 'https://flyayman.com/:path*', permanent: true },
+      { source: '/:path*', has: [{ type: 'host' as const, value: 'www.srprl33.com' }], destination: 'https://srprl33.com/:path*', permanent: true },
+      ...hosts.flatMap(host => workspacePaths.map(source => ({ source, has: [{ type: 'host' as const, value: host }], destination: `https://probashlink.com${source}`, permanent: false }))),
+      { source: '/srp', has: [{ type: 'host' as const, value: 'srprl33.com' }], destination: 'https://srprl33.com/', permanent: true },
+    ];
+  },
+  async rewrites() {
+    const hosts = ['thawabetra.com', 'www.thawabetra.com'];
+    return { beforeFiles: aymanPublicPaths.map(source => ({source:String(source),has:[{type:'host' as const,value:'flyayman.com'}],destination:source==='/'?'/ayman':`/ayman${source}`})).concat([
+      {source:'/robots.txt',has:[{type:'host' as const,value:'flyayman.com'}],destination:'/ayman-site/robots.txt'},
+      {source:'/sitemap.xml',has:[{type:'host' as const,value:'flyayman.com'}],destination:'/ayman-site/sitemap.xml'},
+    ]).concat(hosts.flatMap(host => [
+      { source: '/', has: [{ type: 'host' as const, value: host }], destination: '/thawabet-site/index.html' },
+      { source: '/robots.txt', has: [{ type: 'host' as const, value: host }], destination: '/thawabet-site/robots.txt' },
+      { source: '/sitemap.xml', has: [{ type: 'host' as const, value: host }], destination: '/thawabet-site/sitemap.xml' },
+    ])).concat(['srprl33.com', 'www.srprl33.com'].flatMap(host => [
+      { source: '/', has: [{ type: 'host' as const, value: host }], destination: '/srp' },
+      { source: '/robots.txt', has: [{ type: 'host' as const, value: host }], destination: '/srp/robots.txt' },
+      { source: '/sitemap.xml', has: [{ type: 'host' as const, value: host }], destination: '/srp/sitemap.xml' },
+    ])), afterFiles: [], fallback: [] };
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'Content-Security-Policy', value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'" },
+    ] }, { source: '/upgrade-preview/owner-setup', headers: [
+      { key: 'Cache-Control', value: 'private, no-store' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+    ] }, { source: '/downloads/ProbashLink-1.0.14.apk', headers: [
+      { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+      { key: 'Content-Disposition', value: 'attachment; filename="ProbashLink-1.0.14.apk"' },
+      { key: 'Cache-Control', value: 'public, max-age=3600' },
+    ] }, { source: '/company-logos/company-marks-7672e3f22523.webp', headers: [
+      { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+    ] }, { source: '/downloads/ProbashLink-1.0.15.apk', headers: [
+      { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+      { key: 'Content-Disposition', value: 'attachment; filename="ProbashLink-1.0.15.apk"' },
+      { key: 'Cache-Control', value: 'public, max-age=3600' },
+    ] }, { source: '/sw.js', headers: [
+      { key: 'Cache-Control', value: 'no-store' },
+      { key: 'Service-Worker-Allowed', value: '/' },
+    ] }];
   },
 };
-
-export default withPWA(nextConfig);
+export default nextConfig;

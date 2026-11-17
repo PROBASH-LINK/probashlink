@@ -2,27 +2,28 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import type {InterviewCandidate} from '../remote-types';
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 
 export default function RemoteWithdrawalsPage() {
-  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<InterviewCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   
   // 🚀 Team Leader Map State
   const [teamLeaderMap, setTeamLeaderMap] = useState<Record<string, string>>({});
 
   // === Modal & Upload States ===
-  const [paymentModalData, setPaymentModalData] = useState<any>(null);
+  const [paymentModalData, setPaymentModalData] = useState<InterviewCandidate | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [staffBkash, setStaffBkash] = useState("Not Provided"); // 🚀 বিকাশ নাম্বার স্টেট
 
-  const fetchWithdrawals = useCallback(async () => {
+  const fetchWithdrawals = useCallback(() => {
+    return loadVerifiedProfile('management').then(async sessionUser => {
     setLoading(true);
-
-    const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
     const sessionUserName = sessionUser.name || sessionUser.username;
 
@@ -30,7 +31,7 @@ export default function RemoteWithdrawalsPage() {
     const { data: allStaffData } = await supabase.from('remote_staff_list').select('full_name, team_leader');
     const tMap: Record<string, string> = {};
     if (allStaffData) {
-        allStaffData.forEach((s: any) => {
+        allStaffData.forEach((s) => {
             tMap[s.full_name] = s.team_leader || 'N/A';
         });
     }
@@ -57,13 +58,13 @@ export default function RemoteWithdrawalsPage() {
         setWithdrawals([]); 
     }
 
-    setLoading(false);
+    }).catch(() => setWithdrawals([])).finally(() => setLoading(false));
   },[]);
 
   useEffect(() => { fetchWithdrawals(); }, [fetchWithdrawals]);
 
   // 🚀 Open Modal & Fetch Staff bKash Number
-  const openPaymentModal = async (item: any) => {
+  const openPaymentModal = async (item: InterviewCandidate) => {
       setPaymentModalData(item);
       setProofFile(null);
       setStaffBkash("Loading...");
@@ -74,6 +75,7 @@ export default function RemoteWithdrawalsPage() {
   };
 
   const confirmAndUploadPayment = async () => {
+    if (!paymentModalData) return;
     if (!proofFile) return toast.error("Please upload a payment screenshot first!");
 
     setUploading(true);
@@ -124,8 +126,8 @@ export default function RemoteWithdrawalsPage() {
         setProofFile(null);
         fetchWithdrawals();
 
-    } catch (err: any) {
-        toast.error(err.message);
+    } catch (err) {
+        toast.error((err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
     } finally {
         setUploading(false);
     }
@@ -250,7 +252,7 @@ export default function RemoteWithdrawalsPage() {
                     <div className="mb-8">
                         <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">Upload Screenshot <span className="text-red-500">*</span></label>
                         <label className={`border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition ${proofFile ? 'border-blue-500 bg-blue-50/50' : 'border-slate-300'}`}>
-                            {proofFile ? <img src={URL.createObjectURL(proofFile)} className="h-32 rounded-lg" /> : <div className="text-4xl text-center py-4">📸</div>}
+                            {proofFile ? <img src={URL.createObjectURL(proofFile)} alt="Payment proof preview" className="h-32 rounded-lg" /> : <div className="text-4xl text-center py-4">📸</div>}
                             <input type="file" className="hidden" accept="image/*" onChange={(e) => setProofFile(e.target.files?.[0] || null)} disabled={uploading} />
                         </label>
                     </div>
