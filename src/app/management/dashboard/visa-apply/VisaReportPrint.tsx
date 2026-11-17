@@ -1,3 +1,4 @@
+import type { VisaPassport } from './useVisaApplyLogic';
 import React from 'react';
 
 export default function VisaReportPrint({
@@ -7,9 +8,9 @@ export default function VisaReportPrint({
     selectedCountry,
     renderMedicalValidity,
     activeTab = 'APPLY'
-}: any) {
+}: {reportRef: React.RefObject<HTMLDivElement | null>; filteredAndSortedPassports?: VisaPassport[]; filterStatus: string; selectedCountry: string; renderMedicalValidity?: (date: string | null) => React.ReactNode; activeTab?: "APPLY" | "ISSUED" | "IQAMA"}) {
 
-  const calculateFlightDays = (flightDate: string) => {
+  const calculateFlightDays = (flightDate: string | null) => {
       if (!flightDate) return <span className="text-ink-gray-600">N/A</span>;
 
       const flight = new Date(flightDate);
@@ -70,7 +71,7 @@ export default function VisaReportPrint({
                     )}
                 </thead>
                 <tbody>
-                    {(filteredAndSortedPassports || []).map((item: any, index: number) => {
+                    {(filteredAndSortedPassports || []).map((item, index) => {
                         const rowBg = item.is_important ? 'bg-surface-red-50' : (index % 2 === 0 ? 'bg-surface-white' : 'bg-surface-gray-50');
 
                         return activeTab === 'IQAMA' ? (
@@ -99,7 +100,7 @@ export default function VisaReportPrint({
 
                                 {activeTab === 'APPLY' && (
                                     <td className="border border-line-gray-300 p-4 text-center font-bold">
-                                        {renderMedicalValidity(item.medical_date)}
+                                        {renderMedicalValidity?.(item.medical_date)}
                                     </td>
                                 )}
                                 {activeTab === 'ISSUED' && (

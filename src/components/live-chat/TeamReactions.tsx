@@ -14,6 +14,9 @@ export function useTeamReactions(kind:'group'|'conversation',ids:string[],previe
  const pending=useRef<{scope:string;id:string;emoji:string|null;request:string}|null>(null);
  const [local,setLocal]=useState<{scope:string;values:Record<string,string|null>}>({scope,values:{}});
  const key=ids.slice(-200).join(',');
+ const resetKey=JSON.stringify([key,kind,preview,scope,whatsapp,isolated]);
+ const [previous,setPrevious]=useState({resetKey,adapter});
+ if(previous.resetKey!==resetKey||previous.adapter!==adapter){setPrevious({resetKey,adapter});setRows([]);setError('');setEnabled(preview);}
  useEffect(()=>{
   const version=++generation.current;let active=true;
   async function refresh(){
@@ -21,7 +24,6 @@ export function useTeamReactions(kind:'group'|'conversation',ids:string[],previe
    if(!key){setRows([]);return;}
    try{const value=adapter?await adapter.read(key.split(',')):whatsapp?await fetch(`/api/live-chat/reactions?${new URLSearchParams({conversation:scope,ids:key})}`,{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();return r.json();}):await teamRequest('reactions',{kind,ids:key.split(',')});if(active&&version===generation.current&&!lock.current){setRows(old=>JSON.stringify(old)===JSON.stringify(value.rows||[])?old:value.rows||[]);setEnabled(preview||value.enabled===true);setError('');}return true;}catch{if(active)setError('Team reactions could not sync.');return false;}
   }
-  setRows([]);setError('');
   const scheduler=createRefreshScheduler(refresh,{visible:()=>panelActiveRef.current&&document.visibilityState==='visible',fallbackMs:30000});
   schedulerRef.current=scheduler;
   const unbind=bindRefreshVisibility(scheduler);scheduler.start();

@@ -53,8 +53,8 @@ export default function SmartCallModal({
 
   const [callStatus, setCallStatus] = useState("");
   const [callNote, setCallNote] = useState("");
-  const [followupDate, setFollowupDate] = useState("");
-  const [visitDate, setVisitDate] = useState("");
+  const [followupDate, setFollowupDate] = useState(lead?.next_followup_date||"");
+  const [visitDate, setVisitDate] = useState(lead?.visit_date||"");
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
   useEffect(()=>{
@@ -67,7 +67,9 @@ export default function SmartCallModal({
     });
   },[isOpen,lead,isSavingFeedback,callStatus,callNote,callTimer,isTimerRunning,followupDate,visitDate,onClose]);
 
-  useEffect(() => {
+  const [previousLead,setPreviousLead]=useState(lead);
+  if(previousLead!==lead){
+    setPreviousLead(lead);
     if (lead) {
       setCallTimer(0);
       setIsTimerRunning(false);
@@ -77,7 +79,7 @@ export default function SmartCallModal({
       setFollowupDate(lead.next_followup_date || "");
       setVisitDate(lead.visit_date || "");
     }
-  }, [lead]);
+  }
 
   // কল টাইমার হ্যান্ডলার
   useEffect(() => {

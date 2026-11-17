@@ -4,10 +4,13 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Users, Wallet, CheckCircle, Clock, Search, ArrowRightCircle, DollarSign } from "lucide-react";
 
+type WalletHolder = {id: number; name: string; passport_no: string; wallet_balance: string | number; staff: string};
+type ReferralTracker = {id: number; name: string; passport_no: string; paid: string | number; referred_by: number; referral_discount_applied: boolean; referrer_name: string; referrer_passport: string; referrer_staff: string};
+type TargetPassport = {id: number; name: string; passport_no: string; due: string | number; amount: string | number};
 export default function ReferralTrackerPage() {
   const [activeTab, setActiveTab] = useState("tracker");
-  const [trackers, setTrackers] = useState<any[]>([]);
-  const [wallets, setWallets] = useState<any[]>([]);
+  const [trackers, setTrackers] = useState<ReferralTracker[]>([]);
+  const [wallets, setWallets] = useState<WalletHolder[]>([]);
   const [loading, setLoading] = useState(true);
 
   const walletRequest = useRef<{ signature: string; key: string } | null>(null);
@@ -15,26 +18,22 @@ export default function ReferralTrackerPage() {
 
   // === NEW: Settlement Modal State ===
   const [isSettleModalOpen, setIsSettleModalOpen] = useState(false);
-  const [selectedWalletUser, setSelectedWalletUser] = useState<any>(null);
+  const [selectedWalletUser, setSelectedWalletUser] = useState<WalletHolder | null>(null);
   const [settleType, setSettleType] = useState<"CASH_OUT" | "ADJUST_TO_PASSPORT">("CASH_OUT");
   const [settleAmount, setSettleAmount] = useState<string>("");
   const [targetPassportSearch, setTargetPassportSearch] = useState("");
-  const [targetPassports, setTargetPassports] = useState<any[]>([]);
-  const [selectedTargetPassport, setSelectedTargetPassport] = useState<any>(null);
+  const [targetPassports, setTargetPassports] = useState<TargetPassport[]>([]);
+  const [selectedTargetPassport, setSelectedTargetPassport] = useState<TargetPassport | null>(null);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = () => {
 
     // 1. Fetch Referees
-    const { data: referees } = await supabase
+    return Promise.resolve(supabase
       .from('passport_list')
       .select('id, name, passport_no, paid, referred_by, referral_discount_applied')
       .not('referred_by', 'is', null)
-      .order('id', { ascending: false });
+      .order('id', { ascending: false })).then(async ({data: referees}) => {
+    setLoading(true);
 
     // 2. Fetch Referrers & Wallet Holders
     const { data: referrers } = await supabase
@@ -59,13 +58,15 @@ export default function ReferralTrackerPage() {
       const walletData = referrers.filter(r => parseFloat(r.wallet_balance) > 0);
       setWallets(walletData);
     }
-    setLoading(false);
+    }).finally(() => setLoading(false));
   };
 
+  useEffect(() => { void fetchData(); }, []);
+
   // === NEW: Settlement Functions ===
-  const openSettleModal = (user: any) => {
+  const openSettleModal = (user: WalletHolder) => {
     setSelectedWalletUser(user);
-    setSettleAmount(user.wallet_balance); // Default to full amount
+    setSettleAmount(String(user.wallet_balance)); // Default to full amount
     setSettleType("CASH_OUT");
     setSelectedTargetPassport(null);
     setTargetPassportSearch("");
@@ -89,7 +90,7 @@ export default function ReferralTrackerPage() {
     if (!selectedWalletUser || !settleAmount) return;
 
     const amount = parseFloat(settleAmount);
-    const currentBalance = parseFloat(selectedWalletUser.wallet_balance);
+    const currentBalance = Number(selectedWalletUser.wallet_balance);
 
     if (amount <= 0 || amount > currentBalance) {
         alert("Invalid Amount! Cannot exceed wallet balance.");
@@ -108,7 +109,7 @@ export default function ReferralTrackerPage() {
     if (!window.confirm(confirmMsg)) return;
 
     if (walletBusy.current) return;
-    const target = settleType === 'ADJUST_TO_PASSPORT' ? selectedTargetPassport.id : null;
+    const target = settleType === 'ADJUST_TO_PASSPORT' ? selectedTargetPassport?.id ?? null : null;
     const payload = { source_id: selectedWalletUser.id, target_id: target, amount };
     const signature = JSON.stringify(payload);
     if (walletRequest.current?.signature !== signature) {
@@ -174,7 +175,7 @@ export default function ReferralTrackerPage() {
                 {trackers.length === 0 && <p className="col-span-3 text-center py-10 text-ink-gray-600 font-bold">No referrals found in the system yet.</p>}
 
                 {trackers.map((item, i) => {
-                  const paid = parseFloat(item.paid || 0);
+                  const paid = Number(item.paid || 0);
                   const target = 100000;
                   const progress = Math.min(100, (paid / target) * 100);
                   const isDone = item.referral_discount_applied;
@@ -224,7 +225,7 @@ export default function ReferralTrackerPage() {
                     <p className="text-xs text-ink-gray-500 font-medium">Excess discount money stored for future use or cash out.</p>
                   </div>
                   <div className="bg-surface-green-100 text-ink-green-800 px-4 py-2 rounded-xl border border-line-green-200 font-black">
-                    Total In System: {wallets.reduce((sum, w) => sum + parseFloat(w.wallet_balance), 0).toLocaleString()} ৳
+                    Total In System: {wallets.reduce((sum, w) => sum + Number(w.wallet_balance), 0).toLocaleString()} ৳
                   </div>
                 </div>
 
@@ -254,7 +255,7 @@ export default function ReferralTrackerPage() {
                             <span className="bg-surface-gray-100 px-2 py-1 rounded text-xs font-bold text-ink-gray-600 uppercase">{w.staff}</span>
                           </td>
                           <td className="px-6 py-4 text-right">
-                            <span className="text-lg font-black text-ink-green-700 bg-surface-green-50 px-3 py-1 rounded-lg">{parseFloat(w.wallet_balance).toLocaleString()} ৳</span>
+                            <span className="text-lg font-black text-ink-green-700 bg-surface-green-50 px-3 py-1 rounded-lg">{Number(w.wallet_balance).toLocaleString()} ৳</span>
                           </td>
                           <td className="px-6 py-4 text-center">
                             <button
@@ -290,7 +291,7 @@ export default function ReferralTrackerPage() {
                 <div className="p-6 space-y-4">
                     <div className="bg-surface-green-50 border border-line-green-200 p-4 rounded-xl text-center">
                         <p className="text-xs font-bold text-ink-green-700 uppercase">Current Balance</p>
-                        <p className="text-3xl font-black text-ink-green-700">{parseFloat(selectedWalletUser.wallet_balance).toLocaleString()} ৳</p>
+                        <p className="text-3xl font-black text-ink-green-700">{Number(selectedWalletUser.wallet_balance).toLocaleString()} ৳</p>
                     </div>
 
                     <div>

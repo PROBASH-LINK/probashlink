@@ -1,11 +1,18 @@
 .asset {
- display:block;
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
  width:152px;
  height:auto;
  max-width:100%;
  flex:none;
- object-fit:contain;
+ color:#213c35;
 }
+.asset[data-theme=dark] {color:#edf5f4}
+.symbol {display:block;width:32px;height:32px;flex:none;object-fit:contain}
+.wordmark {font-size:14px;font-weight:750;letter-spacing:-.45px;line-height:1;white-space:nowrap}
 .asset[data-compact=true] {width:132px}
+.asset[data-compact=true] .symbol {width:28px;height:28px}
+.asset[data-compact=true] .wordmark {font-size:12px}
 .asset[data-mode=mark] {width:32px}
 .asset[data-mode=mark][data-compact=true] {width:28px}

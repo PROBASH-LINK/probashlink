@@ -138,3 +138,17 @@
 .dialog[data-company=alislah][data-role=Staff]{--pr-accent-hover:var(--st-accent-hover,#28583b)}
 .dialog[data-company=alislah][data-role=Operations]{--pr-accent-hover:var(--io-accent-hover,#cc8512)}
 .primary:hover:not(:disabled){background:var(--pr-accent-hover);border-color:var(--pr-accent-hover)}
+
+/* Existing-medical choice stays inside the approved registration form. */
+.medicalOption{display:flex;align-items:center;justify-content:space-between;gap:7px 12px;flex-wrap:wrap;margin-top:10px;padding:9px 10px;border:1px solid var(--line-slate-200);border-radius:9px;background:var(--surface-slate-50)}
+.medicalOption>label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:11px;font-weight:700;color:var(--ink-slate-800)}
+.medicalOption input{width:16px;height:16px;margin:0;accent-color:var(--pr-accent)}
+.medicalOption input:disabled{cursor:not-allowed}
+.medicalOption>small{width:100%;font-size:10px;line-height:1.6;color:var(--ink-slate-600)}
+.medicalOption>.medicalLimit{color:var(--ink-red-700)}
+.medicalQuota{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1.6;color:var(--ink-slate-600)}
+.medicalQuota button{display:grid;place-items:center;width:25px;height:25px;padding:0;border:1px solid var(--line-slate-300);border-radius:6px;background:var(--surface-white);color:var(--ink-blue-700);cursor:pointer}
+.medicalQuota button:disabled{opacity:.5;cursor:not-allowed}
+.medicalQuota button:focus-visible,.medicalOption input:focus-visible{outline:2px solid var(--pr-accent);outline-offset:3px}
+.fees[data-exempt=true]{grid-template-columns:minmax(0,1fr)}
+@media(pointer:coarse){.medicalOption>label{min-height:40px}.medicalQuota button{min-width:40px;min-height:40px}}

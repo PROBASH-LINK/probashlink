@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import {loadVerifiedProfile} from "@/lib/security/browser-session";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
@@ -23,12 +23,15 @@ import {
   ShieldCheck
 } from "lucide-react";
 
-export default function KsaMyLeadsPage() {
-  const router = useRouter();
+type CallLog = {lead_id:number;duration_seconds:number;call_status:string;note:string;created_at:string};
+type KsaLead = {id:number;created_at:string;name:string;mobile:string;service_category:string;service_type:string;source:string;assigned_to:string;status:string;next_followup_date:string|null;latestLog?:CallLog|null;responseTimeMins?:number|null};
+type KsaStaff = {name:string;role:string;phone?:string};
 
-  const [leads, setLeads] = useState<any[]>([]);
+export default function KsaMyLeadsPage() {
+
+  const [leads, setLeads] = useState<KsaLead[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{name?:string;role?:string}|null>(null);
 
   // 🟢 Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -38,11 +41,11 @@ export default function KsaMyLeadsPage() {
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
 
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<KsaStaff[]>([]);
 
   // 🚀 Smart Call Tracker States
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
-  const [activeCallLead, setActiveCallLead] = useState<any>(null);
+  const [activeCallLead, setActiveCallLead] = useState<KsaLead|null>(null);
   const [callTimer, setCallTimer] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [callStartTime, setCallStartTime] = useState<number | null>(null);
@@ -55,23 +58,24 @@ export default function KsaMyLeadsPage() {
   const limit = 50;
 
   useEffect(() => {
-    const session = localStorage.getItem("ksaUser") || localStorage.getItem("currentUser");
-    if (session) {
-      setCurrentUser(JSON.parse(session));
-    }
-
-    // স্টাফ লিস্ট ফেচ
-    const fetchStaffs = async () => {
-      const { data } = await supabase.from('ksa_branch_staff_list').select('name, role, phone').eq('status', 'Active');
-      if (data) setStaffList(data);
+    const controller = new AbortController();
+    const load = async () => {
+      const profile = await loadVerifiedProfile("ksa", {signal:controller.signal});
+      const {data,error} = await supabase.from('ksa_branch_staff_list').select('name, role, phone').eq('status','Active').abortSignal(controller.signal);
+      if(error) throw error;
+      return {profile,staff:data ?? []};
     };
-    fetchStaffs();
+    load().then(({profile,staff}) => { if(!controller.signal.aborted) {setCurrentUser(profile); setStaffList(staff);} })
+      .catch(() => { if(!controller.signal.aborted) toast.error("Unable to load your verified profile."); });
+    return () => controller.abort();
   }, []);
 
   // 🔄 ksa_leads টেবিল থেকে ডাটা এবং লেটেস্ট কল হিস্ট্রি ফেচ
-  const fetchLeads = useCallback(async () => {
+  const fetchLeads = useCallback(async (signal?:AbortSignal) => {
+    try {
     setLoading(true);
-    const sessionUser = JSON.parse(localStorage.getItem("ksaUser") || localStorage.getItem("currentUser") || "{}");
+    const sessionUser = await loadVerifiedProfile("ksa", {signal});
+    if(signal?.aborted) return;
 
     const from = page * limit;
     const to = from + limit - 1;
@@ -82,7 +86,8 @@ export default function KsaMyLeadsPage() {
 
     // সাধারণ স্টাফ হলে শুধু তার লিড দেখাবে (এডমিন/ম্যানেজার সব দেখতে পারবে)
     const role = sessionUser?.role?.toUpperCase();
-    if (role !== "ADMIN" && role !== "BRANCH MANAGER" && sessionUser?.name) {
+    if (role !== "ADMIN" && role !== "BRANCH MANAGER") {
+      if(!sessionUser?.name) throw new Error('ACCESS_DENIED');
       query = query.eq('assigned_to', sessionUser.name);
     }
 
@@ -98,18 +103,22 @@ export default function KsaMyLeadsPage() {
       query = query.eq('source', filterSource);
     }
 
-    const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, to);
+    query = query.order('created_at', { ascending: false }).range(from, to);
+    const {data,count,error} = await (signal ? query.abortSignal(signal) : query);
+    if(signal?.aborted) return;
+    if(error) throw error;
 
     if (!error && data && data.length > 0) {
       const leadIds = data.map(l => l.id);
-      const { data: callLogs } = await supabase
+      const { data: callLogs, error: callError } = await supabase
         .from('ksa_lead_call_logs')
         .select('lead_id, duration_seconds, call_status, note, created_at')
         .in('lead_id', leadIds)
         .order('created_at', { ascending: false });
 
-      const enrichedData = data.map((lead: any) => {
-        const latestLog = callLogs?.find((log: any) => log.lead_id === lead.id);
+      if(callError) throw callError;
+      const enrichedData = data.map((lead: KsaLead) => {
+        const latestLog = callLogs?.find((log: CallLog) => log.lead_id === lead.id);
 
         let responseTimeMins = null;
         if (latestLog) {
@@ -121,18 +130,21 @@ export default function KsaMyLeadsPage() {
         return { ...lead, latestLog: latestLog || null, responseTimeMins };
       });
 
+      if(signal?.aborted) return;
       setLeads(enrichedData);
       setTotalCount(count || 0);
     } else {
       setLeads([]);
       setTotalCount(0);
     }
-    setLoading(false);
+    } catch { if(!signal?.aborted) {setLeads([]); setTotalCount(0); toast.error("Unable to load leads.");} }
+    finally { if(!signal?.aborted) setLoading(false); }
   }, [page, searchTerm, filterStatus, filterSource]);
 
   useEffect(() => {
-    const timer = setTimeout(() => { fetchLeads(); }, 300);
-    return () => clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = setTimeout(() => { void fetchLeads(controller.signal); }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [fetchLeads]);
 
   // 🚀 Smart Call Timer Engine (ট্যাব পরিবর্তন হলে অটো এন্ড হবে)
@@ -190,7 +202,7 @@ export default function KsaMyLeadsPage() {
     return "text-ink-red-500 bg-surface-red-50 px-1 rounded font-bold";
   };
 
-  const cleanPhone = (phone: any) => {
+  const cleanPhone = (phone: string | number | null | undefined) => {
     if (!phone) return "";
     const digitsOnly = String(phone).replace(/\D/g, "");
     if (digitsOnly.startsWith("88")) return "+" + digitsOnly;
@@ -198,7 +210,7 @@ export default function KsaMyLeadsPage() {
   };
 
   // 🚀 Smart Call Modal
-  const openCallModal = (lead: any) => {
+  const openCallModal = (lead: KsaLead) => {
     setActiveCallLead(lead);
     setCallTimer(0);
     setIsTimerRunning(false);
@@ -210,6 +222,7 @@ export default function KsaMyLeadsPage() {
   };
 
   const handleStartCall = () => {
+    if(!activeCallLead) return;
     setIsTimerRunning(true);
     setCallStartTime(Date.now());
     window.location.href = `tel:${cleanPhone(activeCallLead.mobile)}`;
@@ -222,6 +235,7 @@ export default function KsaMyLeadsPage() {
 
   const handleSaveFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(!activeCallLead) return;
     setIsSavingFeedback(true);
     try {
       await supabase.from('ksa_lead_call_logs').insert({
@@ -233,7 +247,7 @@ export default function KsaMyLeadsPage() {
         next_followup_date: followupDate || null
       });
 
-      let leadUpdate: any = {};
+      const leadUpdate: {next_followup_date?:string;status?:string} = {};
       if (followupDate) leadUpdate.next_followup_date = followupDate;
 
       if (callStatus === "Interested" || callStatus === "Will Visit Office") leadUpdate.status = "Interested";
@@ -245,7 +259,7 @@ export default function KsaMyLeadsPage() {
       toast.success("Feedback Saved Successfully!");
       setIsCallModalOpen(false);
       fetchLeads();
-    } catch (err) {
+    } catch {
       toast.error("Failed to save feedback.");
     } finally {
       setIsSavingFeedback(false);
@@ -301,7 +315,8 @@ export default function KsaMyLeadsPage() {
     }
   };
 
-  const isAdmin = currentUser?.role === "ADMIN" || currentUser?.role === "BRANCH MANAGER" || false /* username exceptions removed */;
+  const role = currentUser?.role?.toUpperCase();
+  const isAdmin = role === "ADMIN" || role === "BRANCH MANAGER";
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-gray-50 pb-20 font-sans relative">
@@ -359,7 +374,7 @@ export default function KsaMyLeadsPage() {
               <option value="Converted">✅ Converted</option>
             </select>
 
-            <button onClick={fetchLeads} className="bg-action-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition whitespace-nowrap">
+            <button onClick={() => void fetchLeads()} className="bg-action-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition whitespace-nowrap">
               🔄 Refresh
             </button>
           </div>
@@ -501,7 +516,7 @@ export default function KsaMyLeadsPage() {
                             <span className="font-bold text-ink-slate-800">Response: {item.latestLog.call_status}</span>
                             <span className="text-ink-slate-500 text-xs print:text-[11px]">⏱️ Duration: {formatDurationStr(item.latestLog.duration_seconds)}</span>
                             <span className="text-ink-slate-500 text-xs print:text-[11px]">
-                              ⚡ Speed: <span className={getResponseColor(item.responseTimeMins)}>{formatResponseTime(item.responseTimeMins)}</span>
+                              ⚡ Speed: <span className={getResponseColor(item.responseTimeMins ?? 0)}>{formatResponseTime(item.responseTimeMins ?? 0)}</span>
                             </span>
                             {item.next_followup_date && (
                               <span className="text-ink-orange-700 font-bold text-xs print:text-[10px]">

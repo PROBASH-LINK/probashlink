@@ -254,3 +254,5 @@
  .mobileCompany{padding-block:6px}
  .topbar{min-height:61px;padding-block:7px}
 }
+
+.accountsSubmenu{display:grid;gap:3px;padding:4px 0 7px 15px;margin-left:10px;border-left:1px solid var(--line)}.accountsSubmenu .navLink{font-size:12px;min-height:38px;padding-block:8px}

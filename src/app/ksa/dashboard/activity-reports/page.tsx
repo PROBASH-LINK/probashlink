@@ -38,33 +38,22 @@ export default function ActivityReportsPage() {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("ALL");
 
-  // 🔄 ksa_activity_logs টেবিল থেকে ডাটা ফেচ করা
-  const fetchLogs = async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('ksa_activity_logs')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        setLogs(data as ActivityLog[]);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
   useEffect(() => {
-    fetchLogs();
+    const controller = new AbortController();
+    void readActivityLogs(controller.signal).then(data => {
+      if (!controller.signal.aborted) { setLogs(data); setLoading(false); }
+    }).catch(() => {
+      if (!controller.signal.aborted) { toast.error("Could not load activity logs."); setLoading(false); }
+    });
+    return () => controller.abort();
   }, []);
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
+    setLoading(true);
     setRefreshing(true);
-    fetchLogs();
+    try { setLogs(await readActivityLogs()); }
+    catch { toast.error("Could not refresh activity logs."); }
+    finally { setLoading(false); setRefreshing(false); }
   };
 
   // 📥 ওয়ার্কিং CSV এক্সপোর্ট ফাংশন
@@ -375,4 +364,12 @@ export default function ActivityReportsPage() {
 
     </div>
   );
+}
+
+async function readActivityLogs(signal?: AbortSignal): Promise<ActivityLog[]> {
+  let query = supabase.from('ksa_activity_logs').select('*').order('created_at', {ascending: false});
+  if (signal) query = query.abortSignal(signal);
+  const {data, error} = await query;
+  if (error) throw error;
+  return (data ?? []) as ActivityLog[];
 }

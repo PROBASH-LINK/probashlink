@@ -5,7 +5,7 @@ import {AccessError} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'Master Dashboard · Miraj'},robots:{index:false,follow:false},alternates:{canonical:'https://probashlink.com/admin'}};
+export const metadata={title:{absolute:'Master Dashboard · PROBASHLINK'},robots:{index:false,follow:false},alternates:{canonical:'https://probashlink.com/admin'}};
 export default async function Page({searchParams}:{searchParams:Promise<{view?:string;company?:string;scope?:string;app?:string|string[]}>}){
   let enterThroughLogin=false;
   try {await requireMasterOwner();}

@@ -2,13 +2,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import { Loader2, Search, MapPin, Phone, User, Users } from "lucide-react";
 
 export default function MyTeamPage() {
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{role?: string; name?: string; username?: string} | null>(null);
   const [activeTab, setActiveTab] = useState<'remote' | 'agent'>('remote');
-  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [teamMembers, setTeamMembers] = useState<{id: number; created_at: string; district: string; full_name: string; phone_number: string; status: string; team_leader: string; whatsapp_number: string}[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -25,9 +26,10 @@ export default function MyTeamPage() {
     fetchTLs();
   }, []);
 
-  const fetchTeam = useCallback(async () => {
+  const fetchTeam = useCallback((signal?: AbortSignal) => {
+    return loadVerifiedProfile('management', {signal}).then(async sessionUser => {
+    if (signal?.aborted) return;
     setLoading(true);
-    const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
     setCurrentUser(sessionUser);
 
     const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
@@ -50,17 +52,21 @@ export default function MyTeamPage() {
       query = query.or(`full_name.ilike.%${searchTerm}%,phone_number.ilike.%${searchTerm}%,whatsapp_number.ilike.%${searchTerm}%`);
     }
 
+    if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
+    if (signal?.aborted) return;
     if (!error && data) {
       setTeamMembers(data);
     } else {
       setTeamMembers([]);
     }
-    setLoading(false);
+    }).catch(() => { if (!signal?.aborted) setTeamMembers([]); }).finally(() => { if (!signal?.aborted) setLoading(false); });
   }, [activeTab, searchTerm, selectedTL]);
 
   useEffect(() => {
-    fetchTeam();
+    const controller = new AbortController();
+    void fetchTeam(controller.signal);
+    return () => controller.abort();
   }, [fetchTeam]);
 
   const isAdminOrHR = currentUser?.role === "Admin" || currentUser?.role === "HR";

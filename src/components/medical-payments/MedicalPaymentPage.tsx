@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {useEffect, useState} from 'react';
+import {usePathname} from 'next/navigation';
+import {useStoredLanguage} from '@/components/passport-reader/useStoredLanguage';
 import {ArrowLeft, HeartPulse, Languages} from 'lucide-react';
 import type {CompanyId} from '@/lib/companies/catalog';
 import {PassportMedicalPaymentPanel, passportRegistrationLanguageKey} from '@/components/passport-reader/PassportReaderRegistration';
@@ -10,8 +11,8 @@ import s from './medical-payment-page.module.css';
 
 /** Resume a saved payment without reopening registration or creating a new passport. */
 export default function MedicalPaymentPage({company, passportId, appearanceRole}: {company: CompanyId; passportId: number; appearanceRole?: string}) {
-  const [language, setLanguage] = useState<'bn' | 'en'>('bn');
-  useEffect(() => {try {setLanguage(localStorage.getItem(passportRegistrationLanguageKey(appearanceRole, window.location.pathname)) === 'en' ? 'en' : 'bn');} catch {}}, [appearanceRole]);
+  const pathname=usePathname();
+  const {language,setLanguage}=useStoredLanguage(passportRegistrationLanguageKey(appearanceRole,pathname));
   const bn = language === 'bn';
   const back = company === 'alislah' ? '/management/dashboard/passports' : `/management/companies/${company}?module=passports`;
   return <main className={s.page}>

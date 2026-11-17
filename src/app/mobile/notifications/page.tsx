@@ -4,7 +4,7 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import {NotificationCenter} from '@/components/notifications/NotificationCenter';
 import css from '@/components/notifications/notifications.module.css';
 
-export const metadata={title:{absolute:'নোটিফিকেশন · ProbashLink'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'নোটিফিকেশন · PROBASHLINK'},robots:{index:false,follow:false}};
 export const dynamic='force-dynamic';
 export default async function NotificationsPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const query=await searchParams,company=isCompanyId(query.company)?query.company:undefined;

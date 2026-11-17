@@ -1,9 +1,10 @@
+import { loadVerifiedProfile } from '@/lib/security/browser-session';
 import {allowLegacyCentralAction} from '@/lib/central-services/legacy-client';
 import {protectedWorkflowFields} from '@/lib/central-services/legacy-control';
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
 import { escapeHtml } from "@/lib/security/html";
-import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
+import { useState, useEffect, useCallback, useDeferredValue, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -32,10 +33,23 @@ export const sendOfficialImage = async (phone: string, imageUrl: string, caption
     } catch(e) { throw e; }
 };
 
+export type VisaPassport = {
+    id: number; name: string; passport_no: string;
+    staff: string | null; amount: number | null; due: number | null;
+    takamol_status: string | null; processing_office: string | null;
+    visa_submission_status: string | null; is_pp_received: boolean | null;
+    visa_issued_date: string | null; medical_date: string | null;
+    is_important: boolean | null; is_delivered: boolean | null; status: string | null;
+    flight_date: string | null; iqama_no: string | null; ksa_status_note: string | null;
+    visa_pdf?: string | null; visa_copy?: string | null;
+    office?: string | null; admin?: string | null;
+};
+export type VisaTableHandlers = ReturnType<typeof useVisaApplyLogic>['handlers'];
+
 export function useVisaApplyLogic(selectedCountry: string) {
     const router = useRouter();
-    const [passports, setPassports] = useState<any[]>([]);
-    const [currentUser, setCurrentUser] = useState<any>(null);
+    const [passports, setPassports] = useState<VisaPassport[]>([]);
+    const [currentUser, setCurrentUser] = useState<{role?: string} | null>(null);
     const [loading, setLoading] = useState(true);
 
     const [searchPp, setSearchPp] = useState("");
@@ -51,12 +65,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
     const reportRef = useRef<HTMLDivElement>(null);
 
-    const fetchPassports = useCallback(async () => {
-        setLoading(true);
-        const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-        if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
-
-        try {
+    const fetchPassports = useCallback((signal?: AbortSignal) => {
+        return loadVerifiedProfile('management', {signal}).then(async (sessionUser) => {
+            if (signal?.aborted) return;
+            if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
+            setCurrentUser(sessionUser);
+            setLoading(true);
             let query = supabase
                 .from('passport_list')
                 .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note, visa_pdf')
@@ -66,32 +80,36 @@ export function useVisaApplyLogic(selectedCountry: string) {
                 query = query.eq('country', selectedCountry);
             }
 
+            if (signal) query = query.abortSignal(signal);
             const { data, error } = await query;
+            if (signal?.aborted) return;
 
             if (error) {
                 console.error("fetchPassports error:", error.message || error);
-                const fallback = await supabase
+                let fallbackQuery = supabase
                     .from('passport_list')
                     .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note')
                     .eq('is_in_visa_excel', true);
-                if (fallback.data) setPassports(fallback.data);
+                if (selectedCountry && selectedCountry !== 'All') fallbackQuery = fallbackQuery.eq('country', selectedCountry);
+                if (signal) fallbackQuery = fallbackQuery.abortSignal(signal);
+                const fallback = await fallbackQuery;
+                if (fallback.data && !signal?.aborted) setPassports(fallback.data);
             } else if (data) {
                 setPassports(data);
             }
-        } catch (err: any) {
+        }).catch((err: unknown) => {
+            if (signal?.aborted) return;
             console.error("fetchPassports catch error:", err);
             setPassports([]);
-        } finally {
-            setLoading(false);
-        }
+        }).finally(() => {
+            if (!signal?.aborted) setLoading(false);
+        });
     }, [router, selectedCountry]);
 
     useEffect(() => {
-        const session = localStorage.getItem("currentUser");
-        if (session) {
-            setCurrentUser(JSON.parse(session));
-            fetchPassports();
-        }
+        const controller = new AbortController();
+        void fetchPassports(controller.signal);
+        return () => controller.abort();
     }, [fetchPassports]);
 
     const handleAddPassport = async (e: React.FormEvent) => {
@@ -113,7 +131,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
             if (!ppData) { toast.error("এই পাসপোর্টটি পাওয়া যায়নি!"); setIsAdding(false); return; }
             if (ppData.is_in_visa_excel) { toast.error("আগেই লিস্টে অ্যাড করা হয়েছে!"); setIsAdding(false); setSearchPp(""); return; }
 
-            const updatePayload: any = {
+            const updatePayload: {is_in_visa_excel: boolean; visa_submission_status: string; is_pp_received: boolean; processing_office?: string} = {
                 is_in_visa_excel: true,
                 visa_submission_status: 'SEND TO OFFICE',
                 is_pp_received: false
@@ -128,7 +146,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
             if (updateError) throw updateError;
             toast.success(`${ppData.name} লিস্টে অ্যাড হয়েছে!`);
             setSearchPp(""); fetchPassports();
-        } catch (error: any) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
+        } catch (error) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
     };
 
     const handleAddIqamaPassport = async (e: React.FormEvent) => {
@@ -179,14 +197,14 @@ export function useVisaApplyLogic(selectedCountry: string) {
                 setSearchPp("");
                 fetchPassports();
             }
-        } catch (error: any) {
+        } catch (error) {
             toast.error("সার্ভার এরর!");
         } finally {
             setIsAdding(false);
         }
     };
 
-    const handleInlineUpdate = async (id: number, field: string, value: any) => {
+    const handleInlineUpdate = async (id: number, field: string, value: string | number | boolean | null) => {
         if(protectedWorkflowFields.has(field)&&!await allowLegacyCentralAction('alislah','workflow'))return;
         if (field === 'visa_submission_status' && value === 'ISSUE VISA') {
             const { value: selectedDate, isConfirmed } = await Swal.fire({
@@ -223,7 +241,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         else { toast.success("Updated!", { duration: 1000, position: 'bottom-right' }); }
     };
 
-    const handleSaveIqamaWithWA = async (item: any, iqamaNo: string) => {
+    const handleSaveIqamaWithWA = async (item: VisaPassport, iqamaNo: string) => {
         const { error } = await supabase.from('passport_list').update({ iqama_no: iqamaNo }).eq('id', item.id);
 
         if (error) {
@@ -271,7 +289,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
-    const handleReceivePP = async (item: any) => {
+    const handleReceivePP = async (item: VisaPassport) => {
         setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_pp_received: true } : p));
         const { error } = await supabase.from('passport_list').update({ is_pp_received: true }).eq('id', item.id);
 
@@ -283,7 +301,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         } else { toast.error("আপডেট ফেইল হয়েছে!"); fetchPassports(); }
     };
 
-    const handleImportantToggle = async (item: any) => {
+    const handleImportantToggle = async (item: VisaPassport) => {
         const newValue = !item.is_important;
         setPassports(prev => prev.map(p => p.id === item.id ? { ...p, is_important: newValue } : p));
         const { error } = await supabase.from('passport_list').update({ is_important: newValue }).eq('id', item.id);
@@ -310,7 +328,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
     };
 
     const handleSendIqamaReminder = async () => {
-        const targetPassports = iqamaPassports.filter((p: any) => {
+        const targetPassports = iqamaPassports.filter((p) => {
             if (filterOffice === "ALL") return true;
             const pOffice = (p.processing_office || p.office || p.admin || "").toUpperCase();
             return pOffice.includes(filterOffice.toUpperCase());
@@ -330,14 +348,14 @@ export function useVisaApplyLogic(selectedCountry: string) {
         };
 
         try {
-            const ids = targetPassports.map((p: any) => p.id);
+            const ids = targetPassports.map((p) => p.id);
             const { data: dbRows } = await supabase
                 .from('passport_list')
                 .select('id, passport_no, name, visa_pdf, visa_copy, processing_office')
                 .in('id', ids);
 
-            const passportMap = new Map((dbRows || []).map((r: any) => [r.id, r]));
-            const readyToSend: { item: any; fileUrl: string; targetPhone: string; fileName: string }[] = [];
+            const passportMap = new Map((dbRows || []).map((r) => [r.id, r]));
+            const readyToSend: { item: VisaPassport; fileUrl: string; targetPhone: string; fileName: string }[] = [];
 
             for (const item of targetPassports) {
                 const dbItem = passportMap.get(item.id) || item;
@@ -400,7 +418,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
 
             const missingCount = targetPassports.length - readyToSend.length;
             toast.success(`${sentCount}টি ভিসা ফাইল queue-তে যোগ হয়েছে।${missingCount ? ` ${missingCount}টি পাসপোর্টে অনুমোদিত ভিসা নথি সংযুক্ত নেই; সেগুলো পাঠানো হয়নি।` : ''}`, { id: toastId, duration: 5000 });
-        } catch (err: any) {
+        } catch (err) {
             console.error("WA Send Error:", err);
             toast.error("ফাইল পাঠাতে সমস্যা হয়েছে!", { id: toastId });
         } finally {
@@ -439,7 +457,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
-    const handleSendApplyReminder = async (filteredData: any[]) => {
+    const handleSendApplyReminder = async (filteredData: VisaPassport[]) => {
         if (!reportRef.current) return;
 
         if (filterOffice !== 'AL ISLAH INT' || filterStatus !== 'SEND TO OFFICE') {
@@ -491,7 +509,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
-    const handleSendApplyStaffReminder = async (filteredData: any[]) => {
+    const handleSendApplyStaffReminder = async (filteredData: VisaPassport[]) => {
         if (!reportRef.current || filteredData.length === 0) return;
 
         setIsSendingWA(true);
@@ -500,7 +518,7 @@ export function useVisaApplyLogic(selectedCountry: string) {
         try {
             const htmlToImage = await import('html-to-image');
 
-            const staffGroups: Record<string, any[]> = {};
+            const staffGroups: Record<string, VisaPassport[]> = {};
             filteredData.forEach(p => {
                 if (p.staff) {
                     if (!staffGroups[p.staff]) staffGroups[p.staff] = [];
@@ -558,28 +576,28 @@ export function useVisaApplyLogic(selectedCountry: string) {
         }
     };
 
-    const filteredApplyPassports = useMemo(() => {
+    const filteredApplyPassports = (() => {
         let result = passports.filter(p => p.visa_submission_status !== 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true && p.status !== 'Delivered');
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
         if (filterStatus === 'IMPORTANT') return result.filter(p => p.is_important === true);
         if (filterStatus !== 'ALL') result = result.filter(p => p.visa_submission_status === filterStatus);
-        return result.sort((a, b) => a.id - b.id);
-    }, [passports, deferredSearchPp, filterStatus, filterOffice]);
+        return result.toSorted((a, b) => a.id - b.id);
+    })();
 
-    const issuedPassports = useMemo(() => {
+    const issuedPassports = (() => {
         let result = passports.filter(p => p.visa_submission_status === 'ISSUE VISA' && p.is_pp_received === false && p.is_delivered !== true && p.status !== 'Delivered');
         if (deferredSearchPp) result = result.filter(p => p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) || p.name.toLowerCase().includes(deferredSearchPp.toLowerCase()));
         if (filterOffice !== 'ALL') result = result.filter(p => p.processing_office === filterOffice || (filterOffice === 'THAWABET' && p.processing_office === 'REZA VAI'));
 
-        return result.sort((a, b) => {
+        return result.toSorted((a, b) => {
             const dateA = a.visa_issued_date ? new Date(a.visa_issued_date).getTime() : 0;
             const dateB = b.visa_issued_date ? new Date(b.visa_issued_date).getTime() : 0;
             return dateB - dateA;
         });
-    }, [passports, deferredSearchPp, filterOffice]);
+    })();
 
-    const iqamaPassports = useMemo(() => {
+    const iqamaPassports = (() => {
         let result = passports.filter(p => {
             const isDelivered = p.is_delivered === true || p.status === 'Delivered';
             if (!isDelivered) return false;
@@ -608,12 +626,12 @@ export function useVisaApplyLogic(selectedCountry: string) {
             });
         }
 
-        return result.sort((a, b) => {
+        return result.toSorted((a, b) => {
             const dateA = a.flight_date ? new Date(a.flight_date).getTime() : 0;
             const dateB = b.flight_date ? new Date(b.flight_date).getTime() : 0;
             return dateA - dateB;
         });
-    }, [passports, deferredSearchPp, filterOffice]);
+    })();
 
     return {
         states: { passports, currentUser, loading, searchPp, deferredSearchPp, isAdding, isDownloading, isSendingWA, filterOffice, filterStatus, reportRef, activeTab, filteredApplyPassports, issuedPassports, iqamaPassports },

@@ -28,6 +28,7 @@ const Footer = () => {
                 height={70}
                 className="h-12 w-auto object-contain"
               />
+              <span className="mt-2 block text-xs font-bold tracking-wider text-ink-slate-700">PROBASHLINK</span>
             </Link>
 
             {/* Social Media Links */}

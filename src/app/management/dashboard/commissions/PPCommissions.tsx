@@ -3,7 +3,7 @@ import { useCommissionPayout } from '@/components/finance-center/useCommissionPa
 
 
 import { escapeHtml } from "@/lib/security/html";
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useLayoutEffect, useMemo, useCallback, useRef, useId } from "react";
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { resolveStaffIdentity } from "@/lib/finance/staff-identity";
 import { readAllFinanceRows } from "@/lib/finance/read-all-rows";
@@ -16,12 +16,14 @@ import {
   CheckCircle2, AlertCircle, RefreshCw, ArrowLeft, Search
 } from "lucide-react";
 
+import {useQuery} from '@tanstack/react-query';
+import {commissionRow, type CommissionUser,type CommissionRow,type CommissionStaff} from './types';
 interface PPCommissionsProps {
-  currentUser: any;
+  currentUser: CommissionUser;
   workspace?:CompanyPreviewReader;
   selectedStaffForAdmin: string | null;
   selectedCountry: string;
-  staffSummary: any[];
+  staffSummary: CommissionStaff[];
   setViewMode: (mode: "ADMIN_VIEW" | "PP_COMMISSIONS") => void;
   setSelectedStaffForAdmin: (staff: string | null) => void;
   onRefreshParent: () => void;
@@ -45,16 +47,16 @@ export default function PPCommissions({
     selectedStaffForAdmin || (isAdmin ? "ALL" : String(currentUser?.id ?? ""))
   );
 
-  const [commissions, setCommissions] = useState<any[]>([]);
+  const [commissions, setCommissions] = useState<CommissionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [loadedScope, setLoadedScope] = useState<{key:string;workspace?:CompanyPreviewReader;directory:any[]}|null>(null);
+  const [loadedScope, setLoadedScope] = useState<{key:string;workspace?:CompanyPreviewReader;directory:CommissionStaff[]}|null>(null);
   const [reviewCount, setReviewCount] = useState(0);
   const loadVersion = useRef(0);
   const mounted = useRef(false);
   const scopeKey = JSON.stringify([workspace?.company ?? 'alislah',activeStaff,selectedCountry,currentUser?.id,currentUser?.role]);
   const scopeRef = useRef({key:scopeKey,workspace,directory:staffSummary});
-  scopeRef.current = {key:scopeKey,workspace,directory:staffSummary};
+  useLayoutEffect(()=>{scopeRef.current={key:scopeKey,workspace,directory:staffSummary};},[scopeKey,workspace,staffSummary]);
   const isCurrentScope = useCallback(() => mounted.current && scopeRef.current.key === scopeKey && scopeRef.current.workspace === workspace && scopeRef.current.directory === staffSummary, [scopeKey,workspace,staffSummary]);
   const scopeReady = !loading && !loadError && loadedScope?.key === scopeKey && loadedScope.workspace === workspace && loadedScope.directory === staffSummary;
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -62,11 +64,12 @@ export default function PPCommissions({
   const [searchTerm, setSearchTerm] = useState("");
 
 
-  useEffect(() => {
-    setActiveStaff(selectedStaffForAdmin || (isAdmin ? "ALL" : String(currentUser?.id ?? "")));
-    setSelectedIds([]);
-    setSearchTerm('');
-  }, [selectedStaffForAdmin, isAdmin, currentUser?.id, selectedCountry, workspace]);
+  const selectionKey=JSON.stringify([selectedStaffForAdmin,isAdmin,currentUser?.id,selectedCountry]);
+  const [selectionScope,setSelectionScope]=useState({key:selectionKey,workspace});
+  if(selectionScope.key!==selectionKey||selectionScope.workspace!==workspace){
+    setSelectionScope({key:selectionKey,workspace});setActiveStaff(selectedStaffForAdmin||(isAdmin?'ALL':String(currentUser?.id??'')));setSelectedIds([]);setSearchTerm('');
+  }
+
 
   const fetchStaffCommissions = useCallback(async () => {
     if (!isCurrentScope()) return;
@@ -80,12 +83,12 @@ export default function PPCommissions({
     try {
       if (!activeStaff || (!isAdmin && activeStaff !== String(currentUser?.id ?? "")) ||
           (activeStaff !== 'ALL' && !staffSummary.some(s => s.id === activeStaff))) throw Error('STAFF_IDENTITY_UNAVAILABLE');
-      const rows = workspace ? await workspace.load('staff_commissions') : await readAllFinanceRows<any>((from, to) => supabase
+      const rows = workspace ? (await workspace.load('staff_commissions')).map(commissionRow) : await readAllFinanceRows<CommissionRow>((from, to) => supabase
         .from("staff_commissions")
         .select(`id, passport_id, staff_name, amount, status, is_paid_to_staff, created_at,
           passport_list!inner(name, passport_no, category, country, status)`, {count:'exact'})
         .eq("passport_list.country", selectedCountry)
-        .order("id", {ascending:true}).range(from, to));
+        .order("id", {ascending:true}).range(from, to).overrideTypes<CommissionRow[],{merge:false}>());
       let unresolved = 0;
       const matchingRows = rows.filter(row => {
         if (row.passport_list?.country !== selectedCountry) return false;
@@ -106,13 +109,13 @@ export default function PPCommissions({
     } finally {
       if (isCurrentScope() && version === loadVersion.current) setLoading(false);
     }
-  }, [activeStaff, selectedCountry, workspace, staffSummary, isAdmin, currentUser?.id, scopeKey, isCurrentScope]);
+  }, [activeStaff, selectedCountry, workspace, staffSummary, isAdmin, currentUser, scopeKey, isCurrentScope]);
 
-  useEffect(() => {
-    mounted.current = true;
-    void fetchStaffCommissions();
-    return () => { mounted.current = false; loadVersion.current += 1; };
-  }, [fetchStaffCommissions]);
+  useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;loadVersion.current+=1;};},[]);
+  const [readSource,setReadSource]=useState({workspace,directory:staffSummary,revision:0});
+  if(readSource.workspace!==workspace||readSource.directory!==staffSummary)setReadSource({workspace,directory:staffSummary,revision:readSource.revision+1});
+  const queryInstance=useId();
+  useQuery({queryKey:['passport-commissions',queryInstance,scopeKey,readSource.revision],queryFn:async()=>{await fetchStaffCommissions();return true;},retry:false,refetchOnWindowFocus:false});
 
   const activeStaffName = staffSummary.find(s => s.id === activeStaff)?.name ?? 'পরিচয় যাচাই প্রয়োজন';
 
@@ -156,7 +159,7 @@ export default function PPCommissions({
   const selectedTotalAmount = useMemo(() => {
     return commissions
       .filter((c) => selectedIds.includes(c.id))
-      .reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+      .reduce((sum, c) => sum + (parseFloat(String(c.amount)) || 0), 0);
   }, [selectedIds, commissions]);
 
   const payout = useCommissionPayout(String(currentUser?.id ?? currentUser?.username ?? 'unknown'), () => {
@@ -232,7 +235,7 @@ export default function PPCommissions({
               className="w-full sm:w-64 px-3.5 py-2.5 bg-surface-slate-50 border border-line-slate-200 rounded-xl text-xs font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer shadow-xs"
             >
               <option value="ALL">👥 সকল স্টাফ (All Staffs)</option>
-              {staffSummary.map((s, i) => (
+              {staffSummary.map(s => (
                 <option key={s.id} value={s.id}>
                   👤 {s.name} (ID: {s.id}) (Due: {s.advances || 0} ৳)
                 </option>
@@ -400,7 +403,7 @@ export default function PPCommissions({
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          disabled={isPaid}
+                          disabled={Boolean(isPaid)}
                           onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleSelect(item.id)}
                           className="w-4 h-4 rounded text-ink-purple-600 focus:ring-purple-500 cursor-pointer disabled:opacity-30"

@@ -1,7 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/takamol-categories/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import { Briefcase, Search, Edit2, Plus, X, Loader2, Tag } from "lucide-react";
@@ -16,10 +17,9 @@ interface TakamolCategory {
   status: string;
 }
 
+function categoryRow(row:Record<string,unknown>):TakamolCategory{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1)throw Error('INVALID_CATEGORY');return {id,name:String(row.name??''),normal_cost:Number(row.normal_cost??0),contact_cost:Number(row.contact_cost??0),is_non_takamol:row.is_non_takamol===true,status:String(row.status??'')};}
+
 export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
-  const [categories, setCategories] = useState<TakamolCategory[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -33,23 +33,14 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
     status: "Active"
   });
 
-  const fetchCategories = useCallback(async () => {
-    setLoading(true);
-    if(workspace){try{setLoadError('');const rows=await workspace.load('takamol_categories');setCategories(rows);}catch{setLoadError('Could not load records. Please retry.');}finally{setLoading(false);}return;}
-    const { data, error } = await supabase
-      .from("takamol_categories")
-      .select("*")
-      .order("id", { ascending: true });
-
-    if (!error && data) {
-      setCategories(data as TakamolCategory[]);
-    }
-    setLoading(false);
-  }, [workspace]);
-
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+  const instance=useId();
+  const query=useQuery({queryKey:['takamol_categories',instance,workspace?.company??null,!!workspace],retry:false,refetchOnWindowFocus:false,queryFn:async({signal}):Promise<TakamolCategory[]>=>{
+    if(workspace){const rows=await workspace.load('takamol_categories');return rows.map(categoryRow);}
+    const {data,error}=await supabase.from('takamol_categories').select('*').order('id',{ascending:true}).abortSignal(signal);
+    if(error)throw error;return (data??[]).map(categoryRow);
+  }});
+  const categories=query.data??[],loading=query.isFetching,loadError=query.isError?'Could not load records. Please retry.':'';
+  const fetchCategories=()=>query.refetch();
 
   const openAddModal = () => {
     if(workspace?.readOnly)return;

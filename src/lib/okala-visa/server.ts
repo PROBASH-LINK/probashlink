@@ -36,6 +36,7 @@ export async function okalaCommand(actor:OkalaActor,request:Request){
   // Preserve an already-set price exactly, including historical noncanonical values.
   // Only a previously empty price may be normalized and entered for the first time.
   if(data.extras&&(!group||!okalaPriceHasBeenSet(group.extras.perVisaPrice))){const extras=data.extras as Record<string,unknown>;if(Object.hasOwn(extras,'perVisaPrice')){try{const price=normalizeOkalaUnitPrice(extras.perVisaPrice);if(price===null)delete extras.perVisaPrice;else extras.perVisaPrice=price;}catch{throw new AccessError(400,'INVALID_OKALA_INPUT');}}if(JSON.stringify(extras).length>4096)throw new AccessError(400,'INVALID_OKALA_INPUT');}
+  if(!group&&country==='Saudi Arabia'&&(!data.extras||!isUuid((data.extras as Record<string,unknown>).visaSupplierId)))throw new AccessError(400,'INVALID_OKALA_INPUT');
   if(group)assertOkalaInitialPriceAndZeroOnly(group,data);else if(data.zeroVisaCount!==0)throw new AccessError(400,'INVALID_OKALA_ZERO_COUNT');
  }else if(['group_archive','group_restore','member_archive','member_restore'].includes(body.action)){onlyKeys(d,['id','revision']);data.id=okalaId(d.id);data.revision=revision(d.revision);if(body.action.startsWith('group_')){const group=await groupEditContext(actor,country,String(data.id));if(group.hasIssuedVisa)throw new AccessError(409,'OKALA_GROUP_ISSUED_LOCKED');}
  }else if(body.action==='processing_member_add'){

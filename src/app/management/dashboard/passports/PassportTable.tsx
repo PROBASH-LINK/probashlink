@@ -1,7 +1,7 @@
 // ফাইল পাথ: src/app/management/dashboard/passports/PassportTable.tsx
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import type {Dispatch,SetStateAction}from 'react';
-type PassportTableRow={id:number;name:string;passport_no:string;amount?:number|null;paid?:number|null;due?:number|null;category?:string|null;date?:string|null;staff?:string|null;status?:string|null;unique_id?:string|null;is_free_medical?:boolean|null;[key:string]:unknown};
+import type {PassportRecord as PassportTableRow} from '@/components/passports/passport-types';
 type PassportTableProps={passports:PassportTableRow[];totalCount:number;page:number;setPage:Dispatch<SetStateAction<number>>;ITEMS_PER_PAGE:number;currentUser?:{role?:string;name?:string};handleOpenCosting?:(passport:PassportTableRow)=>void;handleViewDetails?:(passport:PassportTableRow)=>void;handleViewScan:(id:number)=>void;handleOpenEdit:(passport:PassportTableRow)=>void;isNewEntry?:unknown};
 
 export default function PassportTable({

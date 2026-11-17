@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import { Search, Plus, Save, X, Loader2, CheckCircle, User, Wallet, FileText, Phone, Users } from "lucide-react";
 import { logActivity } from "@/lib/activityLogger";
@@ -40,7 +41,7 @@ export default function PassportReturnPage() {
       return new Date(utc + (3600000 * 6));
   };
 
-  const[currentUser, setCurrentUser] = useState<any>(null);
+  const[currentUser, setCurrentUser] = useState<{role: string; username: string; name: string} | null>(null);
   const [dataList, setDataList] = useState<PassportReturnItem[]>([]);
   const [loading, setLoading] = useState(true);
   const[page, setPage] = useState(0);
@@ -57,7 +58,7 @@ export default function PassportReturnPage() {
 
   // Import State
   const [importSearch, setImportSearch] = useState("");
-  const [importResult, setImportResult] = useState<any>(null);
+  const [importResult, setImportResult] = useState<{id: number; name: string; passport_no: string; staff: string | null} | null>(null);
   const [importLoading, setImportLoading] = useState(false);
 
   // Manual Add State
@@ -74,10 +75,10 @@ export default function PassportReturnPage() {
 
   // === Access & Permission Logic ===
   const allowedUsers = ["Naz25"];
-  const hasEditAccess = currentUser?.role === "Admin" || allowedUsers.includes(currentUser?.username);
+  const hasEditAccess = currentUser?.role === "Admin" || allowedUsers.includes(currentUser?.username ?? "");
 
   // --- Configuration ---
-  const columns =[
+  const columns: {key: keyof PassportReturnItem; label: string; type: "text" | "select" | "number"; options?: string[]; icon: typeof CheckCircle}[] =[
     { key: "mofa_status", label: "Mofa Status", type: "select", options:["YES", "NO"], icon: CheckCircle },
     { key: "mofa_fee", label: "Mofa Fee (BDT)", type: "number", icon: Wallet },
     { key: "return_by", label: "Return By (Staff)", type: "text", icon: User },
@@ -127,11 +128,14 @@ export default function PassportReturnPage() {
   }, [page, searchTerm, selectedCountry]); // 🚀 দেশ পরিবর্তন হলে রিফ্রেশ হবে
 
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (!user) { router.push("/management/login"); return; }
-    setCurrentUser(user);
-    fetchData();
-    fetchKPIs();
+    const controller = new AbortController();
+    loadVerifiedProfile('management', {signal: controller.signal}).then(user => {
+      if (controller.signal.aborted) return;
+      setCurrentUser(user);
+      void fetchData();
+      void fetchKPIs();
+    }).catch(() => { if (!controller.signal.aborted) router.push('/management/login'); });
+    return () => controller.abort();
   }, [fetchData, fetchKPIs, router]);
 
   // --- Search & Add Logic ---
@@ -204,18 +208,18 @@ export default function PassportReturnPage() {
   };
 
   // --- Edit Logic & Auto Date Time ---
-  const openEditModal = (item: PassportReturnItem, col: any) => {
+  const openEditModal = (item: PassportReturnItem, col: (typeof columns)[number]) => {
     if (!hasEditAccess) return;
     setEditingId(item.id); setEditingField(col.key); setFieldLabel(col.label); setFieldType(col.type);
     setFieldOptions(col.options ||[]); setEditValue(String(item[col.key as keyof PassportReturnItem] || ""));
     setIsEditModalOpen(true);
   };
 
-  const handleSaveUpdate = async (e?: any) => {
+  const handleSaveUpdate = async (e?: React.SyntheticEvent) => {
     if(e) e.preventDefault();
     if (!editingId || !editingField) return;
 
-    let updatePayload: any = { [editingField]: editValue };
+    const updatePayload: Partial<PassportReturnItem> = { [editingField]: editValue };
 
     // === AUTO DATE & TIME LOGIC ===
     if (['return_by', 'return_person_name', 'return_person_phone'].includes(editingField) && editValue.trim() !== "") {

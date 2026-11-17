@@ -24,29 +24,19 @@ export function CameraCapture({onCapture, onChooseFile}: Props) {
   const [capturing, setCapturing] = useState(false);
   const [canSwitch, setCanSwitch] = useState(false);
   const [error, setError] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [photoUrl, setPhotoUrl] = useState('');
+  const [capturePreview, setCapturePreview] = useState<{file:File;url:string}|null>(null);
+  const photo=capturePreview?.file,photoUrl=capturePreview?.url;
 
   useEffect(() => {mounted.current = true; return () => {mounted.current = false;};}, []);
-  useEffect(() => {
-    if (!photo) {setPhotoUrl(''); return;}
-    const url = URL.createObjectURL(photo);
-    setPhotoUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  useEffect(() => () => {if(photoUrl)URL.revokeObjectURL(photoUrl);}, [photoUrl]);
 
   useEffect(() => {
     if (photo) return;
     let cancelled = false;
     let tracks: MediaStreamTrack[] = [];
     const ended = () => {if(!cancelled){setReady(false);setStarting(false);setError("Camera disconnected. Reconnect it and try again.");}};
-    setReady(false); setError(''); setStarting(true);
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      setStarting(false);
-      setError('Live camera is unavailable in this browser. Use your device camera or choose a photo below.');
-      return;
-    }
-    const camera = createCameraSession(navigator.mediaDevices);
+    const supported=window.isSecureContext&&Boolean(navigator.mediaDevices?.getUserMedia);
+    const camera = createCameraSession(supported?navigator.mediaDevices:{getUserMedia:()=>Promise.reject(new Error('CAMERA_UNSUPPORTED'))});
     session.current = camera;
     const player = video.current;
     void (async () => {
@@ -72,7 +62,7 @@ export function CameraCapture({onCapture, onChooseFile}: Props) {
         }
       } catch (cause) {
         camera.close();
-        if (!cancelled) {setError(cameraErrorMessage(cause)); setStarting(false);}
+        if (!cancelled) {setError(supported?cameraErrorMessage(cause):'Live camera is unavailable in this browser. Use your device camera or choose a photo below.'); setStarting(false);}
       }
     })();
     return () => {
@@ -86,7 +76,7 @@ export function CameraCapture({onCapture, onChooseFile}: Props) {
 
   function switchCamera() {
     if (!canSwitch || starting || capturing) return;
-    setReady(false);
+    setReady(false);setStarting(true);setError('');
     const devices = availableDevices.current;
     const next = devices[(devices.indexOf(activeDeviceId.current) + 1) % devices.length];
     if (next) setDeviceId(next);
@@ -108,7 +98,7 @@ export function CameraCapture({onCapture, onChooseFile}: Props) {
       if (!mounted.current) return;
       const file = new File([blob], `Photo-${new Date().toISOString().replace(/[:.]/g, '-')}.jpg`, {type: 'image/jpeg'});
       attachmentType(file);
-      setPhoto(file);
+      setCapturePreview({file,url:URL.createObjectURL(file)});
     } catch (cause) {
       if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not capture the photo. Try again.');
     } finally {if (mounted.current) setCapturing(false);}
@@ -123,12 +113,12 @@ export function CameraCapture({onCapture, onChooseFile}: Props) {
     {error && <p role="alert" className={styles.cameraError}>{error}</p>}
     <div className={styles.cameraControls}>
       {photo ? <>
-        <button type="button" onClick={() => {setPhoto(null); setReady(false);}}><RotateCcw size={19}/>Retake</button>
+        <button type="button" onClick={() => {setCapturePreview(null);setReady(false);setStarting(true);setError('');}}><RotateCcw size={19}/>Retake</button>
         <button type="button" className={styles.cameraUse} onClick={() => onCapture(photo)}><Check size={20}/>Use photo</button>
       </> : <>
         <button type="button" disabled={capturing} onClick={() => {session.current?.close(); onChooseFile();}} className={styles.cameraFile}><ImagePlus size={21}/><span>Choose photo</span></button>
         <button type="button" className={styles.shutter} disabled={!ready || starting || capturing || Boolean(error)} onClick={() => void capture()} aria-label="Take photo">{capturing ? <Loader2 size={26} className="animate-spin"/> : <span/>}</button>
-        {error ? <button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={21}/><span>Try again</span></button> : <button type="button" disabled={!canSwitch || starting || capturing} onClick={switchCamera} aria-label="Switch camera"><RefreshCw size={23}/><span>Flip</span></button>}
+        {error ? <button type="button" onClick={() => {setReady(false);setStarting(true);setError('');setRetry(value => value + 1);}}><RefreshCw size={21}/><span>Try again</span></button> : <button type="button" disabled={!canSwitch || starting || capturing} onClick={switchCamera} aria-label="Switch camera"><RefreshCw size={23}/><span>Flip</span></button>}
       </>}
     </div>
     <p className={styles.cameraPrivacy}>Your camera is used only while this window is open. Review the photo before sending.</p>

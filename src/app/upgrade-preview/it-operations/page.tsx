@@ -3,7 +3,7 @@ import {notFound} from 'next/navigation';
 import {isCompanyId} from '@/lib/companies/catalog';
 import OperationsPreview,{type OperationsScenario} from '@/components/it-operations/OperationsPreview';
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'ProbashLink · IT & Operations Preview'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'PROBASHLINK · IT & Operations Preview'},robots:{index:false,follow:false}};
 const scenarios:OperationsScenario[]=['normal','empty','loading','error','denied'];
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const host=(await headers()).get('host')??'';

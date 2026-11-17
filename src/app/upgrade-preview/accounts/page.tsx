@@ -4,7 +4,7 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import AccountsPreview,{type AccountsScenario} from '@/components/accounts/AccountsPreview';
 
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'ProbashLink · Accounts Preview'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'PROBASHLINK · Accounts Preview'},robots:{index:false,follow:false}};
 const scenarios:AccountsScenario[]=['normal','empty','loading','error','denied'];
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const host=(await headers()).get('host')??'';

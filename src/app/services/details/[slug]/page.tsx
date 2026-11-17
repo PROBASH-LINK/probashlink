@@ -9,7 +9,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 // === ডাটাবেস: আগের মতোই সব ডাটা অপরিবর্তিত থাকবে ===
-const jobDetails: any = {
+const jobDetails: Record<string,{title:string;heroImage:string;description:string;salary:string;currency:string;dutyHours:string;requirements:string[];benefits:string[]}> = {
   // 1. Food Delivery Bike
   "food-delivery-bike": {
     title: "Food Delivery Bike Rider",
@@ -376,7 +376,7 @@ export default function JobDetailsPage() {
                     <p className="text-ink-slate-600 leading-relaxed text-sm">
                         This is a verified job opportunity processed through <b>Al Islah International (RL-1628)</b>.
                         We ensure legal visa processing, transparent costs, and full support until you join your workplace.
-                        Don't miss this chance to build a better future abroad.
+                        Don&apos;t miss this chance to build a better future abroad.
                     </p>
                 </div>
             </div>

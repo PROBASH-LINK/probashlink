@@ -42,7 +42,7 @@ export function menuSearchItems(company:CompanyId):MenuSearchItem[] {
  if(!isCompanyId(company))return [];
  const companyKeywords=[company,companies[company].name];
  return [
-  {id:'master:hourly-assignments',label:'Hourly staff assignments',group:'Master reports',href:`/admin/reports/hourly?company=${company}`,keywords:['hourly','assignments','staff','chats','replies','awaiting','ঘণ্টা','ঘণ্টাভিত্তিক','বরাদ্দ','স্টাফ','চ্যাট','উত্তর','বাকি','রিপোর্ট',...companyKeywords],kind:'master'},
+  {id:'master:hourly-assignments',label:'Daily staff assignments',group:'Master reports',href:`/admin/reports/hourly?company=${company}`,keywords:['daily','24 hours','দিন','দৈনিক','hourly','assignments','staff','chats','replies','awaiting','ঘণ্টা','ঘণ্টাভিত্তিক','বরাদ্দ','স্টাফ','চ্যাট','উত্তর','বাকি','রিপোর্ট',...companyKeywords],kind:'master'},
   ...masterNavigation.map(item=>({
    id:`master:${item.id}`,label:item.label,group:item.group,
    href:item.id==='staff'?`/admin/staff?company=${company}`:`/admin?view=${item.id}&company=${company}`,

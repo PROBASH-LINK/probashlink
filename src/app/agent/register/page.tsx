@@ -233,7 +233,7 @@ export default function AgentRegisterPage() {
 }
 
 // === রি-ইউজেবল টেক্সট ইনপুট ===
-function FormField({ name, label, placeholder, type, icon, optional }: any) {
+function FormField({ name, label, placeholder, type, icon, optional }: {name:string;label:string;placeholder?:string;type?:string;icon:React.ReactNode;optional?:boolean}) {
   return (
     <div className="space-y-1.5 group">
       <label className="text-xs print:text-[10px] font-black text-ink-black uppercase tracking-widest ml-1 transition-colors group-focus-within:text-ink-blue-600">
@@ -255,7 +255,7 @@ function FormField({ name, label, placeholder, type, icon, optional }: any) {
 }
 
 // === ফাইল আপলোড ===
-function FileUploadField({ label, icon, accept, file, setFile, optional }: any) {
+function FileUploadField({ label, icon, accept, file, setFile, optional }: {label:string;icon:React.ReactNode;accept:string;file:File|null;setFile:(file:File)=>void;optional?:boolean}) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files.length > 0) {
           setFile(e.target.files[0]);

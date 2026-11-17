@@ -20,7 +20,7 @@ const toWords = (num: number): string => {
     return first[Math.floor(n / 100)] + ' Hundred ' + helper(n % 100);
   };
   if (num === 0) return 'Zero';
-  let chunks =[];
+  const chunks =[];
   chunks.push(num % 1000);
   num = Math.floor(num / 1000);
   chunks.push(num % 100);
@@ -29,7 +29,7 @@ const toWords = (num: number): string => {
   num = Math.floor(num / 100);
   chunks.push(num % 100);
   for (let j = 0; j < chunks.length; j++) {
-    let part = helper(chunks[j]);
+    const part = helper(chunks[j]);
     if (part) word = part + mad[j] + ' ' + word;
   }
   return word.trim() + " Taka Only";
@@ -40,7 +40,13 @@ const PRIMARY_COLOR_CLASS = "bg-[oklch(0.63_0.19_147.2)]";
 const PRIMARY_HEX = "oklch(0.63 0.19 147.2)";
 
 export type ReceiptBrand={name:string;license:string;address:string;phone:string;logo:string;affiliation?:string};
-export default function PrintReceipt({ printReceipt, onClose,brand }: { printReceipt: any, onClose: () => void;brand?:ReceiptBrand }) {
+export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }: { printReceipt: Record<string, unknown>, onClose: () => void;brand?:ReceiptBrand }) {
+  const printReceipt = {
+    voucher_no: String(rawReceipt.voucher_no ?? ''), passport_name: String(rawReceipt.passport_name ?? ''),
+    date: String(rawReceipt.date ?? ''), admin: String(rawReceipt.admin ?? ''), method: String(rawReceipt.method ?? ''),
+    note: String(rawReceipt.note ?? ''), status: String(rawReceipt.status ?? ''), transaction_id: String(rawReceipt.transaction_id ?? ''),
+    amount: Number(rawReceipt.amount ?? 0), gross_amount: Number(rawReceipt.gross_amount ?? 0), charge_amount: Number(rawReceipt.charge_amount ?? 0),
+  };
   const receiptRef = useRef<HTMLDivElement>(null);
   const signatureUrl = "/sing.png";
 

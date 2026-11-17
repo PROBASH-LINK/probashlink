@@ -181,7 +181,7 @@ export default function ReviewsPage() {
 
                   {/* Feedback Quote */}
                   <p className="text-ink-slate-600 text-xs sm:text-sm leading-relaxed italic relative pl-3 border-l-2 border-blue-400">
-                    "{review.feedback}"
+                    &quot;{review.feedback}&quot;
                   </p>
                 </div>
 

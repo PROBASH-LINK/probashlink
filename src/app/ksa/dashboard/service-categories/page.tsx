@@ -48,24 +48,19 @@ export default function ServiceCategoriesPage() {
   // 🔄 ksa_service_categories টেবিল থেকে ক্যাটাগরি ফেচ করা
   const fetchCategories = async () => {
     setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('ksa_service_categories')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        setCategories(data as Category[]);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+    try { setCategories(await readRecords()); }
+    catch { toast.error("Could not load records. Please retry."); }
+    finally { setLoading(false); }
   };
 
   useEffect(() => {
-    fetchCategories();
+    const controller = new AbortController();
+    void readRecords(controller.signal).then(rows => {
+      if (!controller.signal.aborted) { setCategories(rows); setLoading(false); }
+    }).catch(() => {
+      if (!controller.signal.aborted) { toast.error("Could not load records. Please retry."); setLoading(false); }
+    });
+    return () => controller.abort();
   }, []);
 
   // 💾 নতুন ক্যাটাগরি তৈরি বা আপডেট করা
@@ -467,4 +462,12 @@ export default function ServiceCategoriesPage() {
       )}
     </div>
   );
+}
+
+async function readRecords(signal?: AbortSignal): Promise<Category[]> {
+  let query = supabase.from('ksa_service_categories').select('*').order('created_at', {ascending: false});
+  if (signal) query = query.abortSignal(signal);
+  const {data, error} = await query;
+  if (error) throw error;
+  return (data ?? []) as Category[];
 }

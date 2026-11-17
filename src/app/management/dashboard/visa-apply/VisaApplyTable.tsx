@@ -1,6 +1,7 @@
 // ফাইল পাথ: src/app/management/dashboard/visa-apply/VisaApplyTable.tsx
 "use client";
 
+import type { VisaPassport, VisaTableHandlers } from './useVisaApplyLogic';
 import { useState, useEffect } from "react";
 import { User, Activity } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -11,17 +12,17 @@ export default function VisaApplyTable({
     renderMedicalValidity,
     availableOffices = [],
     takamolOptions = []
-}: any) {
+}: {data: VisaPassport[]; handlers: VisaTableHandlers; renderMedicalValidity: (date: string | null) => React.ReactNode; availableOffices?: string[]; takamolOptions?: string[]}) {
     const { handleInlineUpdate, handleImportantToggle, } = handlers;
 
-    const [officeList, setOfficeList] = useState<string[]>(availableOffices);
-    const [takamolList, setTakamolList] = useState<string[]>(takamolOptions);
+    const [fetchedOffices, setOfficeList] = useState<string[]>([]);
+    const officeList = availableOffices.length ? availableOffices : fetchedOffices;
+    const [fetchedTakamol, setTakamolList] = useState<string[]>([]);
+    const takamolList = takamolOptions.length ? takamolOptions : fetchedTakamol;
 
     // 🚀 প্রপ্স আপডেট হলে কিংবা না থাকলে ডাটাবেজ থেকে স্বয়ংক্রিয়ভাবে লোড করা
     useEffect(() => {
-        if (availableOffices && availableOffices.length > 0) {
-            setOfficeList(availableOffices);
-        } else {
+        if (!availableOffices.length) {
             supabase
                 .from("processing_offices")
                 .select("name")
@@ -35,9 +36,7 @@ export default function VisaApplyTable({
     }, [availableOffices]);
 
     useEffect(() => {
-        if (takamolOptions && takamolOptions.length > 0) {
-            setTakamolList(takamolOptions);
-        } else {
+        if (!takamolOptions.length) {
             supabase
                 .from("takamol_categories")
                 .select("name")
@@ -57,7 +56,7 @@ export default function VisaApplyTable({
 
     if (data.length === 0) return <div className="text-center py-20 text-ink-gray-600 font-bold mx-4 md:mx-0 bg-surface-white md:bg-transparent rounded-xl md:border-0 border mt-4">এই ফিল্টারে কোনো ডাটা নেই।</div>;
 
-    const getOfficeValue = (officeName: string) => {
+    const getOfficeValue = (officeName: string | null) => {
         if (!officeName) return officeList[0] || "AL ISLAH INT";
         const matched = officeList.find(o => o.toLowerCase() === officeName.toLowerCase());
         return matched || officeName.toUpperCase();
@@ -83,7 +82,7 @@ export default function VisaApplyTable({
                         </tr>
                     </thead>
                     <tbody>
-                        {data.map((item: any, index: number) => (
+                        {data.map((item, index) => (
                             <tr key={item.id} className={`${item.is_important ? 'bg-surface-red-50 border-line-red-200' : 'bg-surface-white border-line-gray-200'} hover:brightness-95 transition-colors border-b`}>
                                 <td className="border border-line-gray-300 px-2 py-2 text-center font-bold text-ink-gray-500">{index + 1}</td>
                                 <td className="border border-line-gray-300 px-4 py-2 font-bold text-ink-gray-800 uppercase">{item.name}</td>
@@ -147,7 +146,7 @@ export default function VisaApplyTable({
 
             {/* 📱 MOBILE VIEW */}
             <div className="md:hidden flex flex-col gap-4 mt-4 animate-in fade-in duration-300">
-                {data.map((item: any, index: number) => (
+                {data.map((item, index) => (
                     <div key={`mob-apply-${item.id}`} className={`p-5 rounded-2xl shadow-sm border ${item.is_important ? 'bg-surface-red-50 border-line-red-300' : 'bg-surface-white border-line-gray-200'} relative transition-colors`}>
 
                         {/* Header: SL, Name, Passport */}

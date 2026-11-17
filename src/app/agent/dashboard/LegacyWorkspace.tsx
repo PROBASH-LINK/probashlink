@@ -14,7 +14,7 @@ export default function AgentDashboardLayout({ children }: { children: React.Rea
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{name?:string;username?:string;role?:string;photo?:string;image?:string}|null>(null);
 
   useEffect(() => {
     let active=true;
@@ -138,7 +138,7 @@ export default function AgentDashboardLayout({ children }: { children: React.Rea
 }
 
 // 🎯 Sidebar Item Component
-function SidebarItem({ icon, label, isActive, href, onClick }: any) {
+function SidebarItem({ icon, label, isActive, href, onClick }: {icon:React.ReactNode;label:string;isActive:boolean;href:string;onClick:()=>void}) {
   return (
     <Link href={href} onClick={onClick} className="block">
       <div className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${

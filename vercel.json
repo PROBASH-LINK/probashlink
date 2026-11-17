@@ -19,6 +19,22 @@
     {
       "path": "/api/cron/takamol",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/assignment-handoff",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/thawabet-assignment-handoff",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/alislah-flight-notices",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/police-clearance",
+      "schedule": "* * * * *"
     }
   ]
 }

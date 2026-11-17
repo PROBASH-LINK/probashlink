@@ -1,5 +1,5 @@
 import 'server-only';
-import {googleLoginRollout} from './google-login';
+import {googleLoginRollout, googleProviderReady} from './google-login';
 export async function googleSignInAvailable(config: {url: string; key: string; preview: boolean}) {
   if (!googleLoginRollout(process.env, config.preview)) return false;
   try {
@@ -8,6 +8,11 @@ export async function googleSignInAvailable(config: {url: string; key: string; p
     });
     if (!response.ok) return false;
     const settings = await response.json();
-    return settings.external?.google === true;
+    // An Auth identity never grants application access. Every callback separately
+    // requires an existing approved workspace membership, regardless of flags.
+    // Projects may additionally require identities to exist before OAuth; this
+    // optional provider policy must not change the shared project's signup setting.
+    const requirePrecreatedAccount = process.env.GOOGLE_AUTH_REQUIRE_PRECREATED_ACCOUNT === 'true';
+    return googleProviderReady(settings, requirePrecreatedAccount);
   } catch { return false; }
 }

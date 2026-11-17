@@ -1,4 +1,5 @@
 "use client";
+import {passportRecord, workCategory, type PassportRecord, type WorkCategory, type StaffIdentity, type PassportReference, type PassportUser} from '@/components/passports/passport-types';
 import OperationsRoleWorkspace from '@/components/operations/OperationsRoleWorkspace';
 
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -16,15 +17,15 @@ function LegacyPassportListPage() {
   const router = useRouter();
   const selectedCountry = "Saudi Arabia";
 
-  const [passports, setPassports] = useState<any[]>([]);
+  const [passports, setPassports] = useState<PassportRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedStaff, setSelectedStaff] = useState("");
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [categoriesList, setCategoriesList] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
-  const [allPassportsForRef, setAllPassportsForRef] = useState<any[]>([]);
+  const [currentUser, setCurrentUser] = useState<PassportUser | null>(null);
+  const [categoriesList, setCategoriesList] = useState<WorkCategory[]>([]);
+  const [staffList, setStaffList] = useState<StaffIdentity[]>([]);
+  const [allPassportsForRef, setAllPassportsForRef] = useState<PassportReference[]>([]);
 
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
@@ -38,7 +39,7 @@ function LegacyPassportListPage() {
   });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editData, setEditData] = useState<any>(null);
+  const [editData, setEditData] = useState<PassportRecord | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedScan, setSelectedScan] = useState<string | null>(null);
   const [loadingScan, setLoadingScan] = useState(false);
@@ -48,7 +49,7 @@ function LegacyPassportListPage() {
       return parseInt(uniqueId) >= 1201;
   };
 
-  const fetchStats = useCallback(async (user: any, signal?:AbortSignal) => {
+  const fetchStats = useCallback(async (user: PassportUser, signal?:AbortSignal) => {
     let query = supabase
         .from('passport_list')
         .select('date, status, takamol_status')
@@ -75,7 +76,7 @@ function LegacyPassportListPage() {
         let currMonthCount = 0, prevMonthCount = 0;
         let active = 0, processing = 0, issued = 0, locked = 0;
 
-        data.forEach((item: any) => {
+        data.forEach((item) => {
             if (item.date) {
                 const d = new Date(item.date);
                 if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) currMonthCount++;
@@ -121,7 +122,7 @@ function LegacyPassportListPage() {
             ownPassportQuery.abortSignal(controller.signal)
         ]);
         if(controller.signal.aborted)return;
-        setCategoriesList(catRes.data || []);
+        setCategoriesList((catRes.data || []).map(workCategory));
         setStaffList(staffRes.data || []);
         setAllPassportsForRef(allPassRes.data || []);
     };
@@ -160,16 +161,17 @@ function LegacyPassportListPage() {
         const identities = passportStaffIdentities(sessionUser);
         query = query.in('staff', identities.length ? identities : ['__NO_STAFF_IDENTITY__']);
     } else if (selectedStaff) {
-        const staffDataObj = staffList.find((s:any) => s.name === selectedStaff);
+        const staffDataObj = staffList.find((s) => s.name === selectedStaff);
         const u = staffDataObj?.username || selectedStaff;
         query = query.or(`staff.ilike.%${selectedStaff}%,staff.ilike.%${u}%`);
     }
 
-    const { data, count,error } = await query.order('id', { ascending: false }).range(from, to).abortSignal(controller.signal);
+    return query.order('id', { ascending: false }).range(from, to).abortSignal(controller.signal).then(({data, count, error}) => {
     if(controller.signal.aborted)return;
     if(error||!data){setReadError('Could not load passports. Please try again.');return;}
-    setPassports(data);
+    setPassports(data.map(passportRecord));
     setTotalCount(count || 0);setTableReady(true);
+    });
   }, [page, debouncedSearchTerm, selectedStaff, selectedCountry, staffList, statusFilter, currentUser]);
 
   useEffect(()=>()=>dataRequest.current?.abort(),[]);
@@ -194,13 +196,13 @@ function LegacyPassportListPage() {
     setLoadingScan(false);
   };
 
-  const handleOpenEdit = async (item: any) => {
+  const handleOpenEdit = async (item: PassportRecord) => {
     const { data } = await supabase.from('passport_list').select('*').eq('id', item.id).single();
     if (data) {
-        setEditData(data);
+        setEditData(passportRecord(data));
         setIsModalOpen(true);
     }
   };
 
-  return <PassportListView loading={!currentUser||!statsReady||!tableReady} error={readError} onRetry={()=>{setReadError("");setCurrentUser(null);setStatsReady(false);setTableReady(false);setRevision(value=>value+1);}} {...{statusFilter,setStatusFilter,setPage,currentUser,selectedStaff,setSelectedStaff,staffList,searchTerm,setSearchTerm,setEditData,setIsModalOpen,stats,passports,totalCount,page,isNewEntry,handleViewScan,handleOpenEdit,isModalOpen,fetchData,fetchStats,editData,categoriesList,allPassportsForRef,selectedCountry,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan}}/>;
+  return <PassportListView loading={!currentUser||!statsReady||!tableReady} error={readError} fetchStats={() => { if (currentUser) void fetchStats(currentUser); }} onRetry={()=>{setReadError("");setCurrentUser(null);setStatsReady(false);setTableReady(false);setRevision(value=>value+1);}} {...{statusFilter,setStatusFilter,setPage,currentUser,selectedStaff,setSelectedStaff,staffList,searchTerm,setSearchTerm,setEditData,setIsModalOpen,stats,passports,totalCount,page,isNewEntry,handleViewScan,handleOpenEdit,isModalOpen,fetchData,editData,categoriesList,allPassportsForRef,selectedCountry,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan}}/>;
 }

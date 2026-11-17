@@ -8,13 +8,22 @@ import {verifiedThawabetInbox} from '@/lib/companies/thawabet-inbox';
 import {readCompanyInboxPage,readCompanyChatReceipts,requireCompanyRead} from '@/lib/companies/chat-inbox';
 import {createCompanyInternalReactions} from '@/lib/companies/chat-reactions';
 import Providers from '@/app/providers';
-import ChatWorkspace,{type ChatCompanyAdapter} from '@/components/live-chat/ChatWorkspace';
+import ChatWorkspace,{type ChatCompanyAdapter,type Conversation,type ChatInboxData} from '@/components/live-chat/ChatWorkspace';
 import {createCompanyLeadAdapter} from './ThawabetLeadInbox';
 import {createCompanyFollowUps} from './ThawabetFollowUps';
 import {createCompanyReaders} from '@/lib/companies/preview-reader';
 import {mahmudaDashboardFontClass} from './mahmuda-dashboard-fonts';
 import dynamic from 'next/dynamic';
 const LeadReports=dynamic(()=>import('@/components/live-chat/LeadReports'),{loading:()=> <p role="status" className="p-6">Loading reports…</p>});
+function chatConversation(value:unknown):Conversation{
+ if(!value||typeof value!=='object')throw Error('Invalid company conversation.');
+ const row=value as Record<string,unknown>;
+ if(typeof row.id!=='string'||typeof row.phone_number!=='string')throw Error('Invalid company conversation.');
+ return {...row,id:row.id,phone_number:row.phone_number,contact_name:typeof row.contact_name==='string'?row.contact_name:null,last_message:typeof row.last_message==='string'?row.last_message:null,last_message_at:typeof row.last_message_at==='string'?row.last_message_at:null,is_ai_active:row.is_ai_active===true};
+}
+function chatEligible(rows:Record<string,unknown>[]){
+ return rows.map(row=>{if(typeof row.username!=='string'||typeof row.name!=='string')throw Error('Invalid company staff.');return {username:row.username,name:row.name};});
+}
 export function createCompanyChatAdapter(company:IsolatedCompanyId):ChatCompanyAdapter{
 const {adapter:thawabetLeadAdapter,openLeadConversation}=createCompanyLeadAdapter(company);
 const followUpsAdapter=createCompanyFollowUps(company);const {readCompanyRows}=createCompanyReaders(company);
@@ -23,9 +32,9 @@ async function chatRead(query:URLSearchParams,signal?:AbortSignal){
  requireCompanyRead(response);const data=await response.json();if(data.company!==company)throw Error('Could not verify company chats.');return data;
 }
 async function listChats(){
- const rows:Record<string,unknown>[]=[];let total:number|undefined;const query=new URLSearchParams({view:'chat'});
+ const rows:Conversation[]=[];let total:number|undefined;const query=new URLSearchParams({view:'chat'});
  do{const data=await chatRead(query);if(!Array.isArray(data.conversations)||!Number.isSafeInteger(data.total)||data.total<0||data.total>100000||(total!==undefined&&total!==data.total))throw Error('Invalid company inbox.');total=data.total;
- if(!data.conversations.length&&rows.length<total!)throw Error('Incomplete company inbox.');rows.push(...data.conversations);const last=data.conversations.at(-1);if(last){query.set('before',last.last_message_at||last.created_at);query.set('before_id',last.id);}
+ if(!data.conversations.length&&rows.length<total!)throw Error('Incomplete company inbox.');rows.push(...data.conversations.map(chatConversation));const last=data.conversations.at(-1);if(last){query.set('before',last.last_message_at||last.created_at);query.set('before_id',last.id);}
  }while(rows.length<total!);return rows;
 }
 async function groupList(before?:number){const query=new URLSearchParams({view:'group'});if(before!==undefined)query.set('before',String(before));const data=await chatRead(query);if(!Array.isArray(data.rows)||!Number.isSafeInteger(data.unread)||data.unread<0||typeof data.user_id!=='string')throw Error('Could not verify team messages.');return data;}
@@ -39,7 +48,7 @@ const companyDeliveryFetch=createCompanyDeliveryFetch(fetch,company);
 const customerRequest:typeof fetch=(input,init)=>{const source=new URL(String(input),'https://company.invalid');return fetch(`/api/companies/${company}/customer${source.search}`,init);};
 function companyReactions(conversation:string){
  let pending:{id:string;emoji:string|null;request_id:string}|null=null;
- return {read:async(_ids:string[])=>{const response=await fetch(`/api/companies/${company}/messaging?${new URLSearchParams({action:'reactions',conversation})}`,{cache:'no-store'});if(!response.ok)throw Error('Reactions unavailable');return response.json();},react:async(id:string,emoji:string|null)=>{
+ return {read:async()=>{const response=await fetch(`/api/companies/${company}/messaging?${new URLSearchParams({action:'reactions',conversation})}`,{cache:'no-store'});if(!response.ok)throw Error('Reactions unavailable');return response.json();},react:async(id:string,emoji:string|null)=>{
   if(pending&&(pending.id!==id||pending.emoji!==emoji))throw Error('Retry the unconfirmed reaction first.');
   pending??={id,emoji,request_id:crypto.randomUUID()};
   const response=await fetch(`/api/companies/${company}/messaging?action=reactions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({conversation,...pending})});const value=await response.json();
@@ -59,14 +68,15 @@ const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||co
   if(company==='thawabet'){
    const response=await fetch('/api/companies/thawabet/chat-inbox',{cache:'no-store',signal:AbortSignal.timeout(15000)});
    requireCompanyRead(response);
-   return {...verifiedThawabetInbox(await response.json()),actor:{name:'',username:'',admin:false}};
+   const value=verifiedThawabetInbox(await response.json());
+   return {...value,rows:value.rows.map(chatConversation),eligible:chatEligible(value.eligible),counts:value.counts as ChatInboxData['counts'],actor:{name:'',username:'',admin:false}};
   }
   const [chats,leads,overdue,group,controls]=await Promise.allSettled([listChats(),thawabetLeadAdapter.read<{total:number}>('/api/lead-center?status=new'),thawabetLeadAdapter.read<{total:number}>('/api/lead-center?status=overdue'),groupList(),readCompanyLeadCenter('controls',{},undefined,company)]);
   if(chats.status==='rejected')throw chats.reason;
   const rows=chats.value,unread=rows.reduce((sum,row)=>sum+Number(row.unread_count||0),0),newLeads=leads.status==='fulfilled'?leads.value.total:null,overdueCount=overdue.status==='fulfilled'?overdue.value.total:null,groupUnread=group.status==='fulfilled'?group.value.unread:null;
   return {rows,counts:{unread,newLeads,overdue:overdueCount,groupUnread,total:newLeads===null||overdueCount===null||groupUnread===null?null:unread+newLeads+overdueCount+groupUnread},actor:{name:'',username:'',admin:false},eligible:controls.status==='fulfilled'?controls.value.eligible:[],controlsAvailable:controls.status==='fulfilled'};
  },
- staff:()=>readCompanyRows('staff','module').then(rows=>rows.map(row=>({id:row.id,name:row.name,phone:row.phone,image:null}))),
+ staff:()=>readCompanyRows('staff','module').then(rows=>rows.map(row=>{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1||typeof row.name!=='string'||(row.phone!=null&&typeof row.phone!=='string'))throw Error('Company staff contact could not be verified.');return {id,name:row.name,phone:typeof row.phone==='string'?row.phone:null,image:null};})),
  messages,
  leads:{...thawabetLeadAdapter,href:path=>path==='overview'?`/management/companies/${company}`:`/management/companies/${company}?module=leads&view=${encodeURIComponent(path)}`,openConversation:openLeadConversation},followups:followUpsAdapter,reports:<LeadReports workspace={reports}/>,
 };

@@ -74,7 +74,7 @@ export default function ApplySheetPage() {
   }, []);
 
   // তাকামুল ক্যাটাগরি দিয়ে ফিল্টারিং
-  const finalApplyPassports = filteredApplyPassports.filter((p: any) => {
+  const finalApplyPassports = filteredApplyPassports.filter((p) => {
       if (takamolFilter === "ALL") return true;
       if (p.takamol_status && typeof p.takamol_status === 'string') {
           return p.takamol_status.toUpperCase().includes(takamolFilter.toUpperCase());
@@ -82,7 +82,7 @@ export default function ApplySheetPage() {
       return false;
   });
 
-  const renderMedicalValidity = (medicalDate: string) => {
+  const renderMedicalValidity = (medicalDate: string | null) => {
       if (!medicalDate) return <span className="text-xs print:text-[10px] text-ink-gray-600 font-bold">N/A</span>;
       const medDate = new Date(medicalDate);
       const expiryDate = new Date(medDate.getTime() + 88 * 24 * 60 * 60 * 1000);

@@ -2,7 +2,7 @@ export type ManagementRole = 'Admin' | 'HR' | 'Staff' | 'Operations';
 
 const leadCenter = ['/lead-center', '/my-leads', '/whatsapp-chat', '/whatsapp-calls', '/follow-ups'];
 const passportCenter = ['/passports', '/passports/workflow'];
-const managementModules = ['', ...leadCenter, ...passportCenter, '/visa-apply', '/money-receipt', '/paid-services', '/finance-center', '/ksa-expenses', '/staff-list', '/rider-tasks', '/office-categories', '/work-center', '/reports', '/profile', '/ai-center', '/tools'];
+const managementModules = ['', ...leadCenter, ...passportCenter, '/visa-apply', '/money-receipt', '/send-to-clearance', '/paid-services', '/finance-center', '/ksa-expenses', '/staff-list', '/rider-tasks', '/office-categories', '/work-center', '/reports', '/profile', '/ai-center', '/tools'];
 
 export function normalizeManagementRole(role?: string): ManagementRole | null {
   if (role === 'Admin' || role === 'HR' || role === 'Staff' || role === 'Operations') return role;
@@ -13,7 +13,7 @@ export function allowedManagementModules(role?: string) {
   const normalized = normalizeManagementRole(role);
   if (normalized === 'Admin') return null;
   if (normalized === 'Operations') return new Set(['', ...leadCenter, ...passportCenter, '/paid-services', '/work-center', '/tools']);
-  if (normalized === 'HR') return new Set(['', ...leadCenter, ...passportCenter, '/money-receipt', '/paid-services', '/tools']);
+  if (normalized === 'HR') return new Set(['', ...leadCenter, ...passportCenter, '/money-receipt', '/send-to-clearance', '/paid-services', '/tools']);
   if (normalized === 'Staff') return new Set(['', ...leadCenter, '/passports', '/paid-services', '/tools']);
   return new Set<string>();
 }

@@ -2,7 +2,8 @@ import 'server-only';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {centralCompany,centralUUID,centralDocumentBucket,centralDocumentMaxBytes,verifyCentralOrder,type CentralOrderRecord} from './contracts';
 
-type RpcResult={data:any;error:{message?:string}|null};
+type RpcResult={data:unknown;error:{message?:string}|null};
+const isRecord = (value: unknown): value is Record<string,unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 export type CentralDeliveryStore={
  rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<RpcResult>;
  storage:{from:(bucket:string)=>{download:(path:string)=>PromiseLike<{data:Blob|null;error:unknown}>}};
@@ -35,7 +36,7 @@ export async function resolveCentralMetaConfig(store:CentralDeliveryStore,select
  if(selection.source==='dedicated')return selection.config;
  if(Object.keys(designatedSender).some(key=>selection[key as keyof CentralBoundSender]!==designatedSender[key as keyof CentralBoundSender]))return null;
  const {data,error}=await store.rpc('app_central_service_sender',{p_source:selection.source,p_phone_id:selection.phoneId,p_waba_id:selection.wabaId,p_version:selection.version,p_template:selection.template,p_language:selection.language});
- if(error||!data||data.enabled!==true||data.verified!==true||typeof data.token!=='string'||data.token.length<20||data.token.length>4096||/\s/.test(data.token)||
+ if(error||!isRecord(data)||data.enabled!==true||data.verified!==true||typeof data.token!=='string'||data.token.length<20||data.token.length>4096||/\s/.test(data.token)||
   Object.keys(designatedSender).some(key=>data[key]!==designatedSender[key as keyof CentralBoundSender]))return null;
  return {token:data.token,phoneId:selection.phoneId,version:selection.version,template:selection.template,language:selection.language,binding:{source:'alislah',wabaId:selection.wabaId}};
 }
@@ -68,11 +69,11 @@ async function recheckCentralSender(store:CentralDeliveryStore,config:CentralMet
  if(!fresh)throw new DeliveryStepError('CENTRAL_SENDER_NOT_READY');
  return fresh;
 }
-async function metaJson(response:Response){
+async function metaJson(response:Response):Promise<Record<string,unknown>>{
  // Provider errors can contain phone numbers or credential details; never log or
  // persist their raw text. A successful HTTP response still needs its ID checked.
  if(!response.ok)throw new DeliveryStepError('PROVIDER_REQUEST_NOT_CONFIRMED');
- try{return await response.json();}catch{throw new DeliveryStepError('PROVIDER_RESPONSE_UNREADABLE');}
+ try{const value:unknown=await response.json();if(!isRecord(value))throw Error('Invalid provider object');return value;}catch{throw new DeliveryStepError('PROVIDER_RESPONSE_UNREADABLE');}
 }
 export function centralTemplatePayload(config:CentralMetaConfig,claim:Claim,mediaId:string){
  return {messaging_product:'whatsapp',recipient_type:'individual',to:claim.destination,type:'template',biz_opaque_callback_data:`central-medical:${claim.jobId}`,
@@ -93,18 +94,19 @@ export async function runCentralMedicalDelivery(store:CentralDeliveryStore,confi
  if(error||!Array.isArray(candidates)||candidates.length>1)throw new DeliveryStepError('DELIVERY_QUEUE_UNAVAILABLE');
  if(!candidates.length)return {state:'idle'};
  const next=candidates[0];
- if(!next||!centralUUID(next.jobId)||!centralCompany(next.company)||!centralUUID(next.requestId)||!Number.isSafeInteger(next.revision)||next.revision<1)throw new DeliveryStepError('DELIVERY_QUEUE_NOT_VERIFIED');
+ if(!isRecord(next)||!centralUUID(next.jobId)||!centralCompany(next.company)||!centralUUID(next.requestId)||typeof next.revision!=='number'||!Number.isSafeInteger(next.revision)||next.revision<1)throw new DeliveryStepError('DELIVERY_QUEUE_NOT_VERIFIED');
  const claimed=await store.rpc('app_central_service_delivery_claim',{p_company:next.company,p_request_id:next.requestId,p_expected_revision:next.revision});
  if(claimed.error)return {state:'deferred'};
- if(claimed.data?.send===false)return {state:'deferred'};
- if(!claimVerified(claimed.data,next))throw new DeliveryStepError('DELIVERY_CLAIM_NOT_VERIFIED');
+ if(isRecord(claimed.data)&&claimed.data.send===false)return {state:'deferred'};
+ if(!claimVerified(claimed.data,{jobId:next.jobId,company:next.company,requestId:next.requestId,revision:next.revision}))throw new DeliveryStepError('DELIVERY_CLAIM_NOT_VERIFIED');
  const claim=claimed.data,endpoint=`https://graph.facebook.com/${config.version}/${config.phoneId}`;
  let messagePostStarted=false;
  const finish=async(status:'sent'|'failed'|'uncertain',providerId:string|null,reason:string|null)=>{
   try{
    const result=await store.rpc('app_central_service_delivery_result',{p_job_id:claim.jobId,p_claim_id:claim.claimId,p_status:status,p_provider_message_id:providerId,p_reason:reason});
-   const order=result.data?.order;
-   if(result.error||result.data?.state!==status||!verifyCentralOrder(order)||order.company!==claim.order.company||order.id!==claim.order.id||order.revision<claim.order.revision+1||
+   const outcome=isRecord(result.data)?result.data:null;
+   const order=outcome?.order;
+   if(result.error||outcome?.state!==status||!verifyCentralOrder(order)||order.company!==claim.order.company||order.id!==claim.order.id||order.revision<claim.order.revision+1||
     order.delivery?.id!==claim.jobId||order.delivery.state!==status||order.delivery.providerMessageId!==providerId)return {state:'pending_reconciliation'};
    return {state:status};
   }catch{
@@ -128,7 +130,7 @@ export async function runCentralMedicalDelivery(store:CentralDeliveryStore,confi
   // file uploaded invalidates this attempt before any message is requested.
   const check=await store.rpc('app_central_service_delivery_recheck',{p_job_id:claim.jobId,p_claim_id:claim.claimId});
   if(check.error)throw new DeliveryStepError('DELIVERY_GATE_UNAVAILABLE');
-  if(check.data?.send!==true)return {state:'deferred'};
+  if(!isRecord(check.data)||check.data.send!==true)return {state:'deferred'};
   const checkedOrder=check.data.order;
   if(!verifyCentralOrder(checkedOrder)||checkedOrder.id!==claim.order.id||checkedOrder.company!==claim.order.company||checkedOrder.revision!==claim.order.revision||
    checkedOrder.service!=='medical'||checkedOrder.work.held||!['submitted','approved'].includes(checkedOrder.fee.state)||checkedOrder.delivery?.id!==claim.jobId||checkedOrder.delivery.state!=='sending'||
@@ -136,7 +138,8 @@ export async function runCentralMedicalDelivery(store:CentralDeliveryStore,confi
   config=await recheckCentralSender(store,config);
   messagePostStarted=true;
   const sent=await metaJson(await transport(`${endpoint}/messages`,{method:'POST',headers:{Authorization:`Bearer ${config.token}`,'Content-Type':'application/json'},body:JSON.stringify(centralTemplatePayload(config,claim,uploaded.id)),redirect:'error',signal:AbortSignal.timeout(15000)}));
-  const id=sent?.messages?.length===1?sent.messages[0]?.id:null;
+  const messages=sent.messages;
+  const id=Array.isArray(messages)&&messages.length===1&&isRecord(messages[0])?messages[0].id:null;
   if(typeof id!=='string'||!/^wamid\.[A-Za-z0-9+/=_-]{1,190}$/.test(id))throw new DeliveryStepError('MESSAGE_ACCEPTANCE_NOT_VERIFIED');
   return await finish('sent',id,null);
  }catch(error){

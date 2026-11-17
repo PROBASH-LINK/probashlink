@@ -35,7 +35,7 @@ export default function MalaysiaLandingPage() {
                     Start Your Global Career in <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Malaysia</span>
                 </h1>
                 <p className="text-ink-slate-400 text-lg mb-8 leading-relaxed max-w-xl mx-auto md:mx-0">
-                    Join thousands of successful candidates working in Malaysia's top Plantations and Construction sectors. Processed directly via Govt. Approved RL-1628.
+                    Join thousands of successful candidates working in Malaysia&apos;s top Plantations and Construction sectors. Processed directly via Govt. Approved RL-1628.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start">

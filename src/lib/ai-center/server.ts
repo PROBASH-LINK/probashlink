@@ -1,20 +1,16 @@
 import 'server-only';
+import {requireMasterOwner} from '@/lib/security/master-owner';
 import { createClient } from '@supabase/supabase-js';
-import { AccessError, requirePermission } from '@/lib/security/access';
+import { AccessError } from '@/lib/security/access';
 import { authConfiguration } from '@/lib/security/auth-config';
-import { ownerPilotEmail, ownerPilotOrigin } from '@/lib/security/owner-pilot';
+import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 
 /** These legacy AI tables are global. Limit them to the existing verified owner,
  * not every management member or an unrelated organization administrator. */
 export async function requireAiOwner(request?: Request) {
-  const actor = await requirePermission('portal.management', request);
+  const actor = await requireMasterOwner(request);
   const config = await authConfiguration();
-  if (config.url !== ownerPilotOrigin || actor.membership.portal !== 'management' || actor.user.email?.toLowerCase() !== ownerPilotEmail || !actor.user.email_confirmed_at) throw new AccessError(403, 'AI_OWNER_REQUIRED');
-  const { data: mapping, error } = await actor.supabase.from('app_memberships').select('legacy_table,legacy_id')
-    .eq('user_id', actor.user.id).eq('organization_id', actor.organizationId).maybeSingle();
-  if (error || mapping?.legacy_table !== 'staff_list' || String(mapping.legacy_id) !== '7') throw new AccessError(403, 'AI_OWNER_REQUIRED');
-  const { data: profile } = await actor.supabase.from('staff_list').select('id,role').eq('id', 7).maybeSingle();
-  if (profile?.role !== 'Admin') throw new AccessError(403, 'AI_OWNER_REQUIRED');
+  if (config.url !== ownerPilotOrigin || actor.membership.portal !== 'management' || !actor.user.email_confirmed_at) throw new AccessError(403, 'AI_OWNER_REQUIRED');
   const { data: { session } } = await actor.supabase.auth.getSession();
   if (!session || session.user.id !== actor.user.id) throw new AccessError(401, 'SIGN_IN_REQUIRED');
   // A separate request-scoped client is restricted to six inspected AI tables.

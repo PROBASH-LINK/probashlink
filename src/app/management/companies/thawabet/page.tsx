@@ -20,11 +20,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{module?
   if(!(error instanceof AccessError)||error.status>=500)return <AccessUnavailable/>;
   redirect(error.code==='ACCOUNT_SETUP_REQUIRED'?'/reset-password':'/login');
  }
- try{
-  const allowed=canOpenCompanySection('thawabet',companyRole,initialSection);
+ let allowed=false;
+ let accessCheckFailed=false;
+ try{allowed=canOpenCompanySection('thawabet',companyRole,initialSection);}catch{accessCheckFailed=true;}
+ if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your Thawabet access. Please try again.</p><Link href="/management/companies/thawabet">Try again</Link> · <Link href="/management/dashboard">Return to AL ISLAH</Link></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><Link href="/management/companies/thawabet">Return to your dashboard</Link></main>;
   return <CompanyWorkspace key={initialSection} profile={profile!} initialSection={initialSection}/>;
- }catch{
-  return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your Thawabet access. Please try again.</p><Link href="/management/companies/thawabet">Try again</Link> · <Link href="/management/dashboard">Return to AL ISLAH</Link></main>;
- }
 }

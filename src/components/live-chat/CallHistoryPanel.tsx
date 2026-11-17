@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, Phone, Search, UserRound, X } from 'lucide-react';
-import type { VoiceCall } from '@/lib/live-chat/calling';
+import { callEnded, type VoiceCall } from '@/lib/live-chat/calling';
 import s from './CallHistoryPanel.module.css';
 
 export type CallHistoryPanelProps = {
@@ -21,7 +21,6 @@ export type CallHistoryPanelProps = {
   children?: ReactNode;
 };
 
-const terminalStates = new Set(['ended', 'rejected', 'failed', 'missed']);
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' });
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
 const dayFormat = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Dhaka' });
@@ -118,7 +117,7 @@ export function CallHistoryPanel({ history, activeCalls, loading, error, onRetry
     if (filter === 'missed' && call.state !== 'missed') return false;
     return !search || displayName(call).toLocaleLowerCase().includes(search) || call.peer.toLocaleLowerCase().includes(search) || (searchDigits.length > 0 && call.peer.replace(/[^0-9]/g, '').includes(searchDigits));
   });
-  const ongoing = visible.filter(call => !terminalStates.has(call.state) && activeCalls.some(active => active.id === call.id));
+  const ongoing = visible.filter(call => !callEnded(call.state) && activeCalls.some(active => active.id === call.id));
   const recent = visible.filter(call => !ongoing.some(active => active.id === call.id));
   const contactCalls = selected ? calls.filter(call => selected.conversation ? call.conversation === selected.conversation : !call.conversation && call.peer === selected.peer) : [];
   const detailGroups = new Map<string, VoiceCall[]>();
@@ -206,7 +205,7 @@ export function CallHistoryPanel({ history, activeCalls, loading, error, onRetry
               <h4>{day}</h4>
               <ul>{records.map(call => {
                 const missed = call.state === 'missed';
-                const active = !terminalStates.has(call.state) && activeCalls.some(item => item.id === call.id);
+                const active = !callEnded(call.state) && activeCalls.some(item => item.id === call.id);
                 return <li key={call.id} className={`${s.detailRecord} ${selected.id === call.id ? s.detailRecordSelected : ''}`}>
                   <CallDirection call={call} className={missed ? s.missed : s.directionIcon} />
                   <div className={s.recordBody}><span className={missed ? s.missed : undefined}>{missed ? 'Missed voice call' : `${directionLabel(call)} voice call`}</span><span className={s.recordTime}>{timeLabel(call)} · {callStatus(call)}</span></div>

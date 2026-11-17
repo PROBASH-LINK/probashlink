@@ -1,8 +1,9 @@
 "use client";
+import type {KsaServiceRequest} from '../../../../../types/ksa-service';
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
@@ -10,42 +11,43 @@ import { Toaster } from "@/components/theme/ThemedToaster";
 import { Loader2, Search, CheckCircle2, Globe, User, DollarSign, Wallet, Lock, CalendarDays, Eye, X, TrendingUp } from "lucide-react";
 
 export default function GeneralServicesPage() {
-  const router = useRouter();
 
   const [loading, setLoading] = useState(true);
-  const [requests, setRequests] = useState<any[]>([]);
+  const [requests, setRequests] = useState<KsaServiceRequest[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
   const [editingCostId, setEditingCostId] = useState<string | null>(null);
   const [tempCost, setTempCost] = useState("");
 
-  const [viewingItem, setViewingItem] = useState<any>(null);
+  const [viewingItem, setViewingItem] = useState<KsaServiceRequest | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{role?: string} | null>(null);
 
   // 🔄 ksa_customer_list থেকে General Services ডাটা ফেচ করা
-  const fetchRequests = useCallback(async () => {
-    setLoading(true);
-    const session = JSON.parse(localStorage.getItem("ksaUser") || localStorage.getItem("currentUser") || "{}");
-    setCurrentUser(session);
-
-    const { data, error } = await supabase
-      .from('ksa_customer_list')
-      .select('*')
-      .in('service_type', ['General Services', 'General'])
-      .order('created_at', { ascending: false });
-
-    if (!error && data) {
-      setRequests(data.filter(r => r.is_hidden_general !== true));
-    }
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    const controller = new AbortController();
+    async function readRequests() {
+      const session = await loadVerifiedProfile("ksa", {signal: controller.signal});
+      const {data, error} = await supabase.from('ksa_customer_list').select('*')
+        .eq('service_type', 'General Services').order('created_at', {ascending: false})
+        .abortSignal(controller.signal);
+      if (error) throw error;
+      return {session, rows: ((data ?? []) as KsaServiceRequest[]).filter(row => row.is_hidden_general !== true)};
+    }
+    void readRequests().then(({session, rows}) => {
+      if (controller.signal.aborted) return;
+      setCurrentUser(session);
+      setRequests(rows);
+      setLoading(false);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      toast.error("Could not load service records. Please retry.");
+      setLoading(false);
+    });
+    return () => controller.abort();
+  }, []);
 
   // 🔒 অ্যাডমিন চেক
   const isAdmin = useMemo(() => {
@@ -119,7 +121,7 @@ export default function GeneralServicesPage() {
 
   // 📅 তারিখ অনুযায়ী গ্রুপিং
   const groupedRequests = useMemo(() => {
-    const groups: Record<string, any[]> = {};
+    const groups: Record<string, KsaServiceRequest[]> = {};
     filteredRequests.forEach(req => {
       const dateStr = req.created_at ? req.created_at.split('T')[0] : "N/A";
       if (!groups[dateStr]) groups[dateStr] = [];
@@ -137,9 +139,9 @@ export default function GeneralServicesPage() {
   }, [filteredRequests]);
 
   // 📊 ফাইন্যান্সিয়াল হিসাব (Company Profit = Total Amount - Update Cost)
-  const totalReceived = filteredRequests.reduce((sum, r) => sum + parseFloat(r.paid_amount || 0), 0);
-  const totalCost = filteredRequests.reduce((sum, r) => sum + parseFloat(r.gov_fee || 0), 0);
-  const totalPackageAmount = filteredRequests.reduce((sum, r) => sum + parseFloat(r.total_amount || 0), 0);
+  const totalReceived = filteredRequests.reduce((sum, r) => sum + parseFloat(String(r.paid_amount || 0)), 0);
+  const totalCost = filteredRequests.reduce((sum, r) => sum + parseFloat(String(r.gov_fee || 0)), 0);
+  const totalPackageAmount = filteredRequests.reduce((sum, r) => sum + parseFloat(String(r.total_amount || 0)), 0);
   const totalCompanyProfit = totalPackageAmount - totalCost;
 
   const getStatusColor = (status: string) => {
@@ -265,8 +267,8 @@ export default function GeneralServicesPage() {
                     </thead>
                     <tbody className="divide-y divide-line-gray-100">
                       {group.items.map((req, index) => {
-                        const total = parseFloat(req.total_amount || 0);
-                        const cost = parseFloat(req.gov_fee || 0);
+                        const total = parseFloat(String(req.total_amount || 0));
+                        const cost = parseFloat(String(req.gov_fee || 0));
                         const companyProfit = total - cost;
                         const progress = req.status || "Pending";
                         const isLocked = progress === 'Completed';
@@ -368,8 +370,8 @@ export default function GeneralServicesPage() {
                 {/* 📱 Mobile Card View */}
                 <div className="md:hidden flex flex-col gap-4">
                   {group.items.map((req, index) => {
-                    const total = parseFloat(req.total_amount || 0);
-                    const cost = parseFloat(req.gov_fee || 0);
+                    const total = parseFloat(String(req.total_amount || 0));
+                    const cost = parseFloat(String(req.gov_fee || 0));
                     const companyProfit = total - cost;
                     const progress = req.status || "Pending";
                     const isLocked = progress === 'Completed';

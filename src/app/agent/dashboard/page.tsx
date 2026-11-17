@@ -1,5 +1,6 @@
 "use client";
 
+import {loadVerifiedProfile, signOut} from "@/lib/security/browser-session";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -14,9 +15,9 @@ import Swal from "sweetalert2";
 export default function AgentDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{name:string;username?:string;role?:string}|null>(null);
 
-  const [candidates, setCandidates] = useState<any[]>([]);
+  const [candidates, setCandidates] = useState<{id:number;name:string;passport_no:string;category:string;status:string;ksa_status:string;amount:number}[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
 
   const [stats, setStats] = useState({
@@ -27,59 +28,29 @@ export default function AgentDashboard() {
   });
 
   useEffect(() => {
-    const session = localStorage.getItem("currentUser");
-    if (!session) {
-      router.replace("/login");
-      return;
-    }
-    const user = JSON.parse(session);
-    if (user.role !== "Agent") {
-        router.replace("/login");
-        return;
-    }
-    setCurrentUser(user);
-    fetchAgentData(user.name);
+    const controller = new AbortController();
+    const load = async () => {
+      const user = await loadVerifiedProfile("agent", {signal:controller.signal});
+      if(typeof user.name !== 'string' || !user.name) throw Error('ACCESS_DENIED');
+      const {data,error} = await supabase.from('passport_list')
+        .select('id, name, passport_no, category, status, ksa_status, amount')
+        .eq('referred_by',user.name).order('id',{ascending:false}).abortSignal(controller.signal);
+      if(error) throw error;
+      return {user,data:data ?? []};
+    };
+    load().then(({user,data}) => {
+      if(controller.signal.aborted) return;
+      setCurrentUser(user); setCandidates(data);
+      const processing = data.filter(d => d.status === 'Active' || d.status === 'Visa Requested').length;
+      const completed = data.filter(d => d.status === 'Visa Issued' || d.status === 'Delivered').length;
+      setStats({total:data.length,processing,completed,commission:completed * 10000});
+    }).catch(() => {if(!controller.signal.aborted) router.replace('/login');})
+      .finally(() => {if(!controller.signal.aborted) setLoading(false);});
+    return () => controller.abort();
   }, [router]);
 
-  const fetchAgentData = async (agentName: string) => {
-    setLoading(true);
-    try {
-        // 🎯 পাসপোর্ট লিস্ট থেকে এজেন্টের রেফার করা ক্যান্ডিডেটদের আনা হচ্ছে
-        // (ধরে নিচ্ছি 'referred_by' কলামে এজেন্টের নাম সেভ থাকে)
-        const { data, error } = await supabase
-            .from('passport_list')
-            .select('id, name, passport_no, category, status, ksa_status, amount')
-            .eq('referred_by', agentName)
-            .order('id', { ascending: false });
-
-        if (error) throw error;
-
-        if (data) {
-            setCandidates(data);
-
-            // Stats Calculation
-            const processing = data.filter(d => d.status === 'Active' || d.status === 'Visa Requested').length;
-            const completed = data.filter(d => d.status === 'Visa Issued' || d.status === 'Delivered').length;
-
-            // 🎯 ডেমো কমিশন ক্যালকুলেশন (প্রতি ডেলিভারি ফাইলে ধরুন ১০,০০০ টাকা)
-            const estCommission = completed * 10000;
-
-            setStats({
-                total: data.length,
-                processing,
-                completed,
-                commission: estCommission
-            });
-        }
-    } catch (err) {
-        console.error("Error fetching agent data:", err);
-    }
-    setLoading(false);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("currentUser");
-    router.replace("/login");
+  const handleLogout = async () => {
+    try { await signOut(); } catch { await Swal.fire({icon:"error",text:"Sign out could not be verified. Please retry."}); }
   };
 
   const handleAddCandidate = () => {
@@ -198,7 +169,7 @@ export default function AgentDashboard() {
                       <div className="bg-surface-white rounded-3xl border border-dashed border-line-gray-200 p-12 text-center flex flex-col items-center">
                           <div className="w-16 h-16 bg-surface-gray-50 rounded-full flex items-center justify-center text-gray-300 mb-4"><Users size={32}/></div>
                           <h3 className="text-lg font-bold text-ink-gray-800 mb-1">No candidates found</h3>
-                          <p className="text-sm text-ink-gray-500">You haven't referred any candidates yet or no match found.</p>
+                          <p className="text-sm text-ink-gray-500">You haven&apos;t referred any candidates yet or no match found.</p>
                           <button onClick={handleAddCandidate} className="mt-6 bg-action-blue-600 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-line-blue-200 active:scale-95 transition">
                               Add First Candidate
                           </button>

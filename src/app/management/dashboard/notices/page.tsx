@@ -1,31 +1,38 @@
 // ফাইল পাথ: src/app/management/dashboard/notices/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
+import { loadVerifiedProfile } from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { Megaphone, PlusCircle } from "lucide-react";
 
 export default function NoticeBoardPage() {
-  const[notices, setNotices] = useState<any[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const[notices, setNotices] = useState<{id:number;title:string;message:string;created_by:string;created_at:string}[]>([]);
+  const [currentUser, setCurrentUser] = useState<{name?:string;role?:string}|null>(null);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    setCurrentUser(user);
-    fetchNotices();
-  },[]);
 
   const fetchNotices = async () => {
     const { data } = await supabase.from('notices').select('*').order('id', { ascending: false });
     if (data) setNotices(data);
   };
 
-  const handlePostNotice = async (e: any) => {
+  useEffect(() => {
+    const controller = new AbortController();
+    loadVerifiedProfile('management', {signal: controller.signal}).then(async user => {
+      if (controller.signal.aborted) return;
+      setCurrentUser(user);
+      const {data} = await supabase.from('notices').select('*').order('id', {ascending: false}).abortSignal(controller.signal);
+      if (!controller.signal.aborted && data) setNotices(data);
+    }).catch(() => { if (!controller.signal.aborted) setCurrentUser(null); });
+    return () => controller.abort();
+  }, []);
+
+  const handlePostNotice = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!currentUser || !["Admin", "HR"].includes(currentUser.role || "")) return;
     setLoading(true);
     const { error } = await supabase.from('notices').insert([{
         title,
@@ -45,7 +52,7 @@ export default function NoticeBoardPage() {
 
 
   // Only Admin and HR can access this page
-  if (currentUser?.role === "Staff") {
+  if (!currentUser || !["Admin", "HR"].includes(currentUser.role || "")) {
     return <div className="p-10 text-center text-ink-red-500 font-bold">⛔ Access Denied!</div>;
   }
 

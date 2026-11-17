@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import { Building2, Search, Edit2, Plus, X, Loader2 } from "lucide-react";
@@ -19,6 +20,8 @@ interface ProcessingOffice {
   status: string;
 }
 
+function officeRow(row:Record<string,unknown>):ProcessingOffice{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1)throw Error('INVALID_OFFICE');return {id,serial_no:Number(row.serial_no??0),name:String(row.name??''),license_no:String(row.license_no??''),contact_person:String(row.contact_person??''),contact_phone:String(row.contact_phone??''),processing_fee:Number(row.processing_fee??0),embassy_day:String(row.embassy_day??''),country:String(row.country??''),status:String(row.status??'')};}
+
 const DAYS_OF_WEEK = [
   "Sunday",
   "Monday",
@@ -30,9 +33,6 @@ const DAYS_OF_WEEK = [
 ];
 
 export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
-  const [offices, setOffices] = useState<ProcessingOffice[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -49,24 +49,14 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
     status: "Active"
   });
 
-  const fetchOffices = useCallback(async () => {
-    setLoading(true);
-    if(workspace){try{setLoadError('');const rows=await workspace.load('processing_offices');setOffices(rows);}catch{setLoadError('Could not load records. Please retry.');}finally{setLoading(false);}return;}
-    const { data, error } = await supabase
-      .from("processing_offices")
-      .select("*")
-      .order("serial_no", { ascending: true })
-      .order("id", { ascending: true });
-
-    if (!error && data) {
-      setOffices(data as ProcessingOffice[]);
-    }
-    setLoading(false);
-  }, [workspace]);
-
-  useEffect(() => {
-    fetchOffices();
-  }, [fetchOffices]);
+  const instance=useId();
+  const query=useQuery({queryKey:['processing_offices',instance,workspace?.company??null,!!workspace],retry:false,refetchOnWindowFocus:false,queryFn:async({signal}):Promise<ProcessingOffice[]>=>{
+    if(workspace){const rows=await workspace.load('processing_offices');return rows.map(officeRow);}
+    const {data,error}=await supabase.from('processing_offices').select('*').order('serial_no',{ascending:true}).order('id',{ascending:true}).abortSignal(signal);
+    if(error)throw error;return (data??[]).map(officeRow);
+  }});
+  const offices=query.data??[],loading=query.isFetching,loadError=query.isError?'Could not load records. Please retry.':'';
+  const fetchOffices=()=>query.refetch();
 
   const openAddModal = () => {
     if(workspace?.readOnly)return;

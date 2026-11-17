@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation"; 
 
 export default function KsaDashboardLayout({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{name?: string; username?: string; role?: string} | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
   const router = useRouter();
@@ -29,9 +29,11 @@ export default function KsaDashboardLayout({ children }: { children: React.React
     return ()=>{active=false;};
   },[router]);
 
-  useEffect(() => {
-    setIsSidebarOpen(false); 
-  }, [pathname]);
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setIsSidebarOpen(false);
+  }
 
   const handleLogout = async () => {
     try { await signOut(); } catch { alert("Sign out could not be verified. Please retry."); }

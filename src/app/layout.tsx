@@ -12,18 +12,19 @@ import { CountryProvider } from "@/context/CountryContext"; // 🚀 গ্লো
 
 // === SEO Metadata Setup ===
 export const metadata: Metadata = {
-  metadataBase: new URL('https://alislahint.com'),
+  metadataBase: new URL('https://probashlink.com'),
 
-  // 🎯 UPDATE: মেইন এবং ফিক্সড আকর্ষণীয় টাইটেল (ক্যাশ ইস্যু সলভড)
+  // Shared application identity; company pages keep their own legal attribution.
   title: {
-    default: "🚀 ১ মাসেই ভিসা + নিশ্চিত ফ্লাইট | RL-1628",
-    template: "%s | RL-1628",
+    default: "PROBASHLINK | Team operations",
+    template: "%s | PROBASHLINK",
   },
 
   verification: {
     google: "AbLJNwkMADhQYczwsZNjN--dKvvBr5Lxo81PzNSYThU",
   },
-  description: "Government approved recruiting agency (RL-1628) providing visa solutions for Middle East, Asia & Europe. Trusted manpower exporter from Bangladesh.",
+  applicationName: "PROBASHLINK",
+  description: "PROBASHLINK connects approved company teams, recruitment workflows and daily business operations.",
 
   // ১. SEO Keywords
   keywords: [
@@ -63,10 +64,10 @@ export const metadata: Metadata = {
 
   // ৪. OpenGraph
   openGraph: {
-    title: "🚀 ১ মাসেই ভিসা + নিশ্চিত ফ্লাইট | RL-1628",
-    description: "Government approved recruiting agency (RL-1628) providing visa solutions.",
-    url: "https://alislahint.com",
-    siteName: "AL ISLAH INT.",
+    title: "PROBASHLINK | Team operations",
+    description: "Secure company workspaces for recruitment and daily operations.",
+    url: "https://probashlink.com",
+    siteName: "PROBASHLINK",
     images: [
       {
         url: "/images/logo.png",
@@ -82,8 +83,8 @@ export const metadata: Metadata = {
   // ৫. Twitter Card
   twitter: {
     card: "summary_large_image",
-    title: "🚀 ১ মাসেই ভিসা + নিশ্চিত ফ্লাইট | RL-1628",
-    description: "Government approved recruiting agency (RL-1628).",
+    title: "PROBASHLINK | Team operations",
+    description: "Secure company workspaces for recruitment and daily operations.",
     images: ["/images/logo.png"],
   },
 
@@ -91,7 +92,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Al Islah",
+    title: "PROBASHLINK",
   },
   other: {
     "facebook-domain-verification": "u74get9ni02hskg86k8lz662xp3k5p",

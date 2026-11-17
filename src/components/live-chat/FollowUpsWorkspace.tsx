@@ -38,13 +38,14 @@ function saveFailureMessage(error: unknown) {
 // 🎯 নতুন ও আপডেটেড কুইক-নোট ট্যাগ
 
 
-export type FollowUpsAdapter={readOnly:boolean;name:string;save?:(input:Record<string,unknown>)=>Promise<any>;send?:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:any[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
+type FollowupLead={id:number;name:string;mobile:string;assigned_to?:string|null;target_country?:string|null;next_followup_date?:string|null;visit_date?:string|null;latestLog?:{id:number;call_status?:string|null;note?:string|null}|null};
+export type FollowUpsAdapter={readOnly:boolean;name:string;save?:(input:Record<string,unknown>)=>Promise<Record<string,unknown>>;send?:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:FollowupLead[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
 export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}={}) {
 
   const { selectedCountry } = useCountry();
   const persistFollowup=workspace?.save??saveFollowup;
 
-  const [leads, setLeads] = useState<any[]>([]);
+  const [leads, setLeads] = useState<FollowupLead[]>([]);
   const [loading, setLoading] = useState(true);
 
 
@@ -60,7 +61,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
   const [updatingFollowups, setUpdatingFollowups] = useState<number[]>([]);
 
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
-  const [activeCallLead, setActiveCallLead] = useState<any>(null);
+  const [activeCallLead, setActiveCallLead] = useState<FollowupLead|null>(null);
   const [callTimer, setCallTimer] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [callStartTime, setCallStartTime] = useState<number | null>(null);
@@ -147,7 +148,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
     }catch(error){setMessageError((error as Error).message);}finally{messageLock.current=false;setMessageBusy(false);}
   }
 
-  const openCallModal = (lead: any) => {
+  const openCallModal = (lead: FollowupLead) => {
       activeCallId.current = lead.id;
       setActiveCallLead(lead);
       setCallTimer(0);
@@ -160,17 +161,19 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
       setIsCallModalOpen(true);
   };
 
-  const acknowledgeOverdue = async (lead: any) => {
+  const acknowledgeOverdue = async (lead: Pick<FollowupLead,'id'|'next_followup_date'>) => {
       if(workspace?.readOnly)return;
       if (!lead.next_followup_date || lead.next_followup_date >= getTodayStr() || pendingActions.current.has(lead.id)) return;
       pendingActions.current.add(lead.id);
       setUpdatingFollowups(current => [...current, lead.id]);
       try {
           const result = await persistFollowup({ action: 'acknowledge', lead_id: lead.id, expected_date: lead.next_followup_date });
-          setActiveCallLead((current: any) => current?.id === lead.id ? { ...current, next_followup_date: result.next_followup_date } : current);
+          if(typeof result.next_followup_date!=='string')throw Error('FOLLOWUP_NOT_SAVED');
+          const savedDate=result.next_followup_date;
+          setActiveCallLead((current) => current?.id === lead.id ? { ...current, next_followup_date: savedDate } : current);
           // Saving call feedback must not restore the old overdue date.
           if (activeCallId.current === lead.id) {
-              setFollowupDate(current => current === lead.next_followup_date ? result.next_followup_date : current);
+              setFollowupDate(current => current === lead.next_followup_date ? savedDate : current);
           }
           toast.success('Moved to Today.');
           await fetchFollowUps();
@@ -183,6 +186,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
   };
 
   const handleStartCall = () => {
+      if(!activeCallLead)return;
       if(workspace?.readOnly)return;
       setCallStatus("");
       setCallTimer(0);
@@ -202,7 +206,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
   const handleSaveFeedback = async (e: React.FormEvent) => {
       if(workspace?.readOnly){e.preventDefault();return;}
       e.preventDefault();
-      if (!callStatus || isTimerRunning || isSavingFeedback) return;
+      if (!activeCallLead || !callStatus || isTimerRunning || isSavingFeedback) return;
       if (pendingActions.current.has(activeCallLead.id)) return;
       setIsSavingFeedback(true);
       try {
@@ -225,7 +229,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
       }
   };
 
-  const startEditing = (item: any) => {
+  const startEditing = (item: FollowupLead) => {
       setEditingId(item.id);
       setEditDate(item.next_followup_date || "");
       setEditStatus(item.latestLog?.call_status || "");
@@ -458,9 +462,9 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
                                     ) : (
                                         <div className="flex flex-col gap-1 items-start">
                                             <span className="font-black text-ink-slate-800">
-                                                📅 {new Date(item.next_followup_date).toLocaleDateString('en-GB')}
+                                                📅 {new Date(item.next_followup_date||'').toLocaleDateString('en-GB')}
                                             </span>
-                                            {getFollowupBadge(item.next_followup_date)}
+                                            {getFollowupBadge(item.next_followup_date||'')}
                                         </div>
                                     )}
                                 </td>
@@ -531,7 +535,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
                                 <h3 className="font-black text-ink-gray-800 uppercase text-base">{item.name}</h3>
                                 <p className="text-ink-blue-700 font-mono font-bold text-xs mt-0.5">{item.mobile}</p>
                             </div>
-                            <div>{getFollowupBadge(item.next_followup_date)}</div>
+                            <div>{getFollowupBadge(item.next_followup_date||'')}</div>
                         </div>
 
                         {item.latestLog && (

@@ -1,4 +1,5 @@
 "use client";
+import type { VisaPassport, VisaTableHandlers } from './useVisaApplyLogic';
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 
 
@@ -7,10 +8,10 @@ import { escapeHtml } from "@/lib/security/html";
 import { CheckCircle2, Send, User, Calendar } from "lucide-react";
 import Swal from "sweetalert2";
 
-export default function IssuedVisaTable({ data, handlers }: any) {
+export default function IssuedVisaTable({ data, handlers }: {data: VisaPassport[]; handlers: VisaTableHandlers}) {
     const { handleReceivePP, handleInlineUpdate } = handlers;
 
-    const handleMarkDelivered = async (item: any) => {
+    const handleMarkDelivered = async (item: VisaPassport) => {
         const { value: selectedDate, isConfirmed } = await Swal.fire({
             title: 'ফ্লাইটের তারিখ নিশ্চিত করুন',
             html: `
@@ -51,7 +52,7 @@ export default function IssuedVisaTable({ data, handlers }: any) {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-line-gray-100 bg-surface-white">
-                        {data.map((item: any, index: number) => {
+                        {data.map((item, index) => {
                             const { paid: paidAmount } = derivePassportBalance(item);
                             const age = visaAge(item.visa_issued_date);
 
@@ -112,7 +113,7 @@ export default function IssuedVisaTable({ data, handlers }: any) {
 
             {/* 📱 MOBILE VIEW */}
             <div className="md:hidden flex flex-col gap-4 mt-4 animate-in fade-in duration-300">
-                {data.map((item: any, index: number) => {
+                {data.map((item, index) => {
                     const { paid: paidAmount } = derivePassportBalance(item);
                     const age = visaAge(item.visa_issued_date);
 

@@ -1,6 +1,8 @@
 'use client';
 
 import {useEffect, useState} from 'react';
+import {usePathname} from 'next/navigation';
+import {useStoredLanguage} from './useStoredLanguage';
 import {BookOpen, ChevronDown, ExternalLink, ImageIcon, Loader2, RefreshCw} from 'lucide-react';
 import type {CompanyId} from '@/lib/companies/catalog';
 import css from './passport-reader-saved-details.module.css';
@@ -19,13 +21,6 @@ const fields: [Field, string, string][] = [
   ['father', 'পিতার নাম', 'Father’s Name'], ['emergencyPhone', 'জরুরি যোগাযোগ নম্বর', 'Emergency Phone'],
 ];
 const languageKeys = ['probashlink-master-language', 'probashlink-operations-language', 'probashlink-company-admin-language'];
-function savedLanguage(role?: string):'bn'|'en' {
-  try {
-    const path = window.location.pathname;
-    const key = role === 'Operations' ? languageKeys[1] : path.startsWith('/management/companies/') ? languageKeys[2] : languageKeys[0];
-    return localStorage.getItem(key) === 'en' ? 'en' : 'bn';
-  } catch {return 'bn';}
-}
 function documentPath(value: unknown, company: CompanyId): string | null {
   if (typeof value !== 'string') return null;
   try {
@@ -67,31 +62,26 @@ function showValue(key: Field, value: string, bn: boolean) {
 
 /** Read-only identity review. Existing passport scan editing keeps its separate permissions. */
 export default function PassportReaderSavedDetails({company, passportId, language: preferredLanguage, role}: Props) {
-  const [language, setLanguage] = useState<'bn' | 'en'>('bn');
+  const pathname=usePathname();
+  const {language}=useStoredLanguage(role==='Operations'?languageKeys[1]:pathname.startsWith('/management/companies/')?languageKeys[2]:languageKeys[0]);
   const [openedKey, setOpenedKey] = useState<string | null>(null), [snapshot, setSnapshot] = useState<Snapshot | null>(null), [revision, setRevision] = useState(0);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const key = `${company}:${passportId}`, open = openedKey === key;
-  const state = snapshot?.key === key ? snapshot : null;
+  const requestKey=`${key}:${revision}`;
+  const state = snapshot?.key === requestKey ? snapshot : null;
   const loading = open && !state;
   const bn = (preferredLanguage ?? language) === 'bn', t = (b: string, e: string) => bn ? b : e;
-  useEffect(() => {
-    const sync = () => setLanguage(savedLanguage(role)); sync();
-    const events = [...languageKeys, 'probashlink-operations-language-changed', 'probashlink-company-admin-language-changed', 'storage'];
-    events.forEach(event => window.addEventListener(event, sync));
-    return () => events.forEach(event => window.removeEventListener(event, sync));
-  }, [role]);
-  useEffect(() => {
-    setOpenedKey(null); setSnapshot(null); setFailedPhoto(null);
-  }, [company, passportId]);
+  const [previousKey,setPreviousKey]=useState(key);
+  if(previousKey!==key){setPreviousKey(key);setOpenedKey(null);setSnapshot(null);setFailedPhoto(null);}
   useEffect(() => {
     if (!open) return;
-    const abort = new AbortController(); setSnapshot(null);
+    const abort = new AbortController();
     fetch(`/api/passport-reader/record?${new URLSearchParams({company, id: String(passportId)})}`, {cache: 'no-store', credentials: 'same-origin', signal: abort.signal})
       .then(async response => {if (!response.ok) throw Error('READ_FAILED'); return parseRecord(await response.json(), company, passportId);})
-      .then(value => {if (!abort.signal.aborted) setSnapshot({key, value});})
-      .catch(() => {if (!abort.signal.aborted) setSnapshot({key, error: true});});
+      .then(value => {if (!abort.signal.aborted) setSnapshot({key:requestKey, value});})
+      .catch(() => {if (!abort.signal.aborted) setSnapshot({key:requestKey, error: true});});
     return () => abort.abort();
-  }, [company, passportId, key, open, revision]);
+  }, [company, passportId, requestKey, open]);
   const photo = state?.value?.documents.find(file => file.kind === 'photo');
   const passport = state?.value?.documents.find(file => file.kind === 'passport');
   return <details className={css.root} open={open} onToggle={event => {const next = event.currentTarget.open; if (next !== open) setSnapshot(null); setOpenedKey(next ? key : null);}}>

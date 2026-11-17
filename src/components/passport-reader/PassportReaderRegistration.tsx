@@ -1,7 +1,9 @@
 'use client';
+import {usePathname} from 'next/navigation';
+import {useStoredLanguage} from './useStoredLanguage';
 import PaymentPassengerPhoto from '@/components/medical-payments/PaymentPassengerPhoto';
 
-import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
 import {ArrowLeft, ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronDown, FileText, ImagePlus, LockKeyhole, ScanText, Trash2, Upload, X, Loader2, AlertCircle, Save, HeartPulse, Phone, ScanLine, Clock3, ReceiptText, RefreshCw} from 'lucide-react';
 import {companies, type CompanyId} from '@/lib/companies/catalog';
 import {MEDICAL_PROOF_MAX_BYTES, MEDICAL_PROOF_MIMES, medicalFeeMinor, type MedicalPayment, type MedicalPaymentConfiguration} from '@/lib/medical-payments/model';
@@ -17,7 +19,7 @@ export type RegistrationInput = {
   fields: PassportReaderFields;
   business: {mobile: string; category: string; rateType: string; date: string; medical_fee: string; staff: string; staffId?: string; country: string; amount: number};
 };
-export type RegisteredPassport = {company: CompanyId; id: number | string; unique_id: string; status: 'saved'; name?: string; amount?: number; staff?: string};
+export type RegisteredPassport = {company: CompanyId; id: number | string; unique_id: string; status: 'saved'; name?: string; amount?: number; staff?: string; medicalMode?: 'new' | 'already_completed'; medicalExemption?: {registeredMonth: string}};
 export type PassportReaderRegistrationProps = {
   company: CompanyId;
   currentUser: {id?: string | number; name?: string; username?: string; role?: string};
@@ -26,7 +28,7 @@ export type PassportReaderRegistrationProps = {
   selectedCountry?: string;
   onClose: () => void;
   onSuccess: () => void;
-  onRegistered?: (result: RegisteredPassport, input: RegistrationInput, options?: {medicalPayment: true}) => Promise<void>;
+  onRegistered?: (result: RegisteredPassport, input: RegistrationInput, options?: {medicalPayment?: true; medicalAlreadyCompleted?: true}) => Promise<void>;
 };
 const labels: Record<PassportField, [string, string]> = {
   passportNo: ['পাসপোর্ট নম্বর', 'Passport No'], firstName: ['প্রথম নাম', 'First Name'], lastName: ['শেষ / পারিবারিক নাম', 'Last / Family Name'],
@@ -56,6 +58,20 @@ export function parseMedicalFee(value: string): string | null {
 function paymentConfiguration(value: unknown): MedicalPaymentConfiguration {
   if (!value || typeof value !== 'object' || typeof (value as MedicalPaymentConfiguration).enabled !== 'boolean') throw Error('PAYMENT_CONFIGURATION_UNAVAILABLE');
   return value as MedicalPaymentConfiguration;
+}
+type MedicalEntryQuota = {company: 'alislah'; scope: 'company'; timezone: 'Asia/Dhaka'; month: string; limit: 10; used: number; remaining: number; canRegister: boolean};
+function medicalEntryQuota(value: Record<string, unknown>): MedicalEntryQuota {
+  if (value.company !== 'alislah' || value.scope !== 'company' || value.timezone !== 'Asia/Dhaka' ||
+    typeof value.month !== 'string' || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(value.month) || value.limit !== 10 ||
+    !Number.isSafeInteger(value.used) || Number(value.used) < 0 || Number(value.used) > 10 ||
+    value.remaining !== 10 - Number(value.used) || value.canRegister !== (Number(value.remaining) > 0)) throw Error('MEDICAL_ENTRY_UNAVAILABLE');
+  return value as MedicalEntryQuota;
+}
+async function savedMedicalMode(company: CompanyId, passportId: number | string, signal: AbortSignal) {
+  if (company !== 'alislah') return null;
+  const result = await paymentRequest(`/api/passport-reader/medical-entry?${new URLSearchParams({company, passportId: String(passportId)})}`, signal);
+  if (result.company !== company || String(result.passportId) !== String(passportId) || ![null, 'new', 'already_completed'].includes(result.medicalMode as string | null)) throw Error('MEDICAL_ENTRY_UNAVAILABLE');
+  return result.medicalMode as 'new' | 'already_completed' | null;
 }
 function confirmedPayment(value: unknown, company: CompanyId, passportId: number): MedicalPayment {
   const payment = value as MedicalPayment | null;
@@ -119,6 +135,9 @@ function errorText(code: string) {
     SELECT_COMPANY_STAFF: ['এই কোম্পানির অনুমোদিত স্টাফ নির্বাচন করুন।', 'Select an approved staff member from this company.'],
     UNAUTHORIZED: ['আবার লগইন করে চেষ্টা করুন।', 'Please sign in again and retry.'],
     FORBIDDEN: ['এই কাজের অনুমতি নেই।', 'You do not have permission for this action.'],
+    MEDICAL_EXEMPTION_MONTHLY_LIMIT: ['এই মাসে AL ISLAH-এর মেডিকেল ছাড়া ১০টি এন্ট্রির সীমা পূর্ণ হয়েছে।', 'AL ISLAH has reached this month’s limit of 10 entries without a new medical.'],
+    INVALID_MEDICAL_ENTRY_MODE: ['মেডিকেলের অপশনটি সঠিকভাবে নির্বাচন করুন।', 'Select a valid medical entry option.'],
+    MEDICAL_ENTRY_UNAVAILABLE: ['মেডিকেল এন্ট্রির তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।', 'Medical entry information is unavailable. Please retry.'],
   };
   return (messages[code] ?? ['কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।', 'The request could not be completed. Please retry.']) as [string, string];
 }
@@ -131,19 +150,14 @@ async function jsonRequest(path: string, body: unknown, signal: AbortSignal): Pr
 }
 
 function UploadCard({kind, file, onChange, disabled, language}: {kind: 'passport' | 'photo'; file: File | null; onChange: (file: File | null) => void; disabled: boolean; language: Language}) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!file || file.type === 'application/pdf') { setUrl(null); return; }
-    const next = URL.createObjectURL(file); setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [file]);
+  const previewImage=useCallback((node:HTMLImageElement|null)=>{if(!node||!file)return;const url=URL.createObjectURL(file);node.src=url;return()=>URL.revokeObjectURL(url);},[file]);
   const bn = language === 'bn';
   const title = kind === 'passport' ? (bn ? 'পাসপোর্ট কপি' : 'Passport Copy') : (bn ? 'যাত্রীর ছবি' : 'Passenger Photo');
   const Icon = kind === 'passport' ? BookOpen : ImagePlus;
   return <section className={s.uploadCard}>
     <h3><Icon size={15}/>{title}<b className={s.required}>*</b></h3>
     <div className={s.uploadArt} data-kind={kind}>
-      {url ? <img src={url} alt={title}/> : file?.type === 'application/pdf' ? <span className={s.fileIllustration}><FileText size={38}/><b>PDF</b></span> : <span className={s.fileIllustration}><Icon size={38}/></span>}
+      {file && file.type !== 'application/pdf' ? <img ref={previewImage} alt={title}/> : file?.type === 'application/pdf' ? <span className={s.fileIllustration}><FileText size={38}/><b>PDF</b></span> : <span className={s.fileIllustration}><Icon size={38}/></span>}
     </div>
     <div className={s.fileMeta}><strong title={file?.name}>{file?.name || (bn ? 'ফাইল নির্বাচন করুন' : 'Choose a file')}</strong><small>{kind === 'passport' ? 'JPG, PNG, WebP, PDF' : 'JPG, PNG, WebP'} · {bn ? '৫ এমবি' : '5 MB'}</small></div>
     <div className={s.uploadActions}><label className={s.button} aria-disabled={disabled}><Upload size={13}/>{file ? (bn ? 'পরিবর্তন' : 'Replace') : (bn ? 'আপলোড' : 'Upload')}<input type="file" aria-label={title} disabled={disabled} accept={kind === 'passport' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => {onChange(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = '';}}/></label>{file && <button className={s.iconButton} type="button" disabled={disabled} onClick={() => onChange(null)} aria-label={bn ? `${title} সরান` : `Remove ${title}`}><Trash2 size={14}/></button>}</div>
@@ -167,6 +181,7 @@ export function PassportMedicalPaymentPanel(props: PassportMedicalPaymentPanelPr
 }
 function PassportMedicalPaymentContent({company, passportId, language = 'bn', initialPhotoUrl}: PassportMedicalPaymentPanelProps) {
   const [payment, setPayment] = useState<MedicalPayment | null>(null);
+  const [medicalAlreadyCompleted, setMedicalAlreadyCompleted] = useState(false);
   const [configuration, setConfiguration] = useState<MedicalPaymentConfiguration | null>(null);
   const [confirmedAmount, setConfirmedAmount] = useState('');
   const [reference, setReference] = useState(''), [proof, setProof] = useState<File | null>(null);
@@ -191,6 +206,7 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
   const ready = amountMatches && payment?.state === 'awaiting_proof' && configured && qrLoaded && !qrFailed && !!reference.trim() && !!proof && proof.size > 0 && proof.size <= MEDICAL_PROOF_MAX_BYTES && (MEDICAL_PROOF_MIMES as readonly string[]).includes(proof.type) && !busy && !evidenceRejected;
 
   const load = async (signal: AbortSignal) => {
+      if (await savedMedicalMode(company, passportId, signal) === 'already_completed') return {medicalAlreadyCompleted: true, payment: null, configuration: null};
       let result = await paymentRequest(`/api/medical-payments?company=${encodeURIComponent(company)}&passportId=${passportId}`, signal);
       const config = paymentConfiguration(result.configuration);
       if (!config.enabled && !result.payment) throw Error('PAYMENT_NOT_CONFIGURED');
@@ -200,7 +216,10 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
       }
       return {payment: confirmedPayment(result.payment, company, passportId), configuration: paymentConfiguration(result.configuration)};
   };
-  const applyLoad = (result: {payment: MedicalPayment; configuration: MedicalPaymentConfiguration}) => {
+  const applyLoad = (result: {payment: MedicalPayment | null; configuration: MedicalPaymentConfiguration | null; medicalAlreadyCompleted?: boolean}) => {
+    if (result.medicalAlreadyCompleted) {setMedicalAlreadyCompleted(true); setPayment(null); setConfiguration(null); return;}
+    if (!result.payment || !result.configuration) throw Error('PAYMENT_UNCONFIRMED');
+    setMedicalAlreadyCompleted(false);
     if (result.configuration.qrImageUrl !== configuration?.qrImageUrl) setQrLoaded(false);
     setConfiguration(result.configuration); setPayment(result.payment);
     if (result.payment.state !== 'awaiting_proof') {setProof(null); setRejectedEvidence(null); if (fileInput.current) fileInput.current.value = '';}
@@ -284,6 +303,7 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
     PAYMENT_PROOF_UPLOAD_INCOMPLETE: ['আপলোড করা স্ক্রিনশট নিশ্চিত করা যায়নি। একই পেমেন্টে আবার চেষ্টা করুন; আবার টাকা পাঠাবেন না।', 'The uploaded screenshot could not be confirmed. Retry this existing payment; do not pay again.'],
     UNAUTHORIZED: ['লগইনের মেয়াদ শেষ হয়েছে। আবার লগইন করে এই যাত্রীর পেমেন্ট খুলুন; নতুন রেজিস্ট্রেশন করবেন না।', 'Your session has expired. Sign in again and open this passenger’s payment; do not register again.'],
     FORBIDDEN: ['এই পেমেন্ট জমা দেওয়ার অনুমতি নেই। অনুমোদিত অ্যাকাউন্ট দিয়ে খুলুন।', 'You do not have permission to submit this payment. Open it with an authorized account.'],
+    MEDICAL_ALREADY_COMPLETED: ['এই যাত্রীর মেডিকেল আগে সম্পন্ন হিসেবে এন্ট্রি করা হয়েছে। নতুন মেডিকেল পেমেন্ট প্রয়োজন নেই।', 'This passenger was registered with medical already completed. No new medical payment is required.'],
     MEDICAL_PAYMENT_ACCESS_DENIED: ['এই পেমেন্ট জমা দেওয়ার অনুমতি নেই। অনুমোদিত অ্যাকাউন্ট দিয়ে খুলুন।', 'You do not have permission to submit this payment. Open it with an authorized account.'],
   };
   const errorAliases: Record<string, string> = {SIGN_IN_REQUIRED: 'UNAUTHORIZED', INVALID_SESSION: 'UNAUTHORIZED', ACCESS_DENIED: 'FORBIDDEN'};
@@ -295,6 +315,7 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
       : specificError ? t(...specificError) : t('পেমেন্টের সর্বশেষ অবস্থা পাওয়া যায়নি। অবস্থা হালনাগাদ করে আবার চেষ্টা করুন; আবার টাকা পাঠাবেন না বা রেজিস্ট্রেশন করবেন না।', 'The latest payment status could not be retrieved. Refresh the status and retry; do not pay or register again.');
   const documentUrl = (kind: 'slip' | 'receipt') => paymentDocumentUrl(payment!, kind);
   const photo = payment?.photoUrl || initialPhotoUrl;
+  if (medicalAlreadyCompleted) return <section className={s.paymentState} role="status"><span className={s.paymentStateIcon}><Check size={23}/></span><h3>{t('মেডিকেল আগে সম্পন্ন', 'Medical already completed')}</h3><p>{t('নতুন মেডিকেল পেমেন্ট বা স্লিপ প্রয়োজন নেই।', 'No new medical payment or referral slip is required.')}</p></section>;
   return <section className={s.payment} aria-label={t('মেডিক্যাল পেমেন্ট', 'Medical payment')} aria-busy={!!busy}>
     {!payment && busy === 'load' && <div className={s.paymentState} role="status"><Loader2 className={s.spinner} size={24}/><p>{t('সংরক্ষিত পেমেন্টের তথ্য আনা হচ্ছে…', 'Loading saved payment details…')}</p></div>}
     {payment && <>
@@ -323,9 +344,21 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
 }
 
 export default function PassportReaderRegistration({company, currentUser, categoriesList = [], staffList = [], selectedCountry = 'Saudi Arabia', onClose, onSuccess, onRegistered}: PassportReaderRegistrationProps) {
-  const [language, setLanguage] = useState<Language>('bn');
+  const pathname=usePathname();
+  const {language,setLanguage}=useStoredLanguage(passportRegistrationLanguageKey(currentUser.role,pathname));
   const [step, setStep] = useState<'upload' | 'review' | 'payment' | 'saved'>('upload');
   const [medicalConfiguration, setMedicalConfiguration] = useState<MedicalPaymentConfiguration | null>(null);
+  const [medicalAlreadyCompleted, setMedicalAlreadyCompleted] = useState(false);
+  const [medicalEntryCompany, setMedicalEntryCompany] = useState(company);
+  const [medicalQuotaRevision, setMedicalQuotaRevision] = useState(0);
+  const [medicalQuotaResult, setMedicalQuotaResult] = useState<{company: string; revision: number; quota: MedicalEntryQuota | null; error: boolean} | null>(null);
+  const currentMedicalQuota = medicalQuotaResult?.company === company && medicalQuotaResult.revision === medicalQuotaRevision ? medicalQuotaResult : null;
+  const medicalQuota = company === 'alislah' ? currentMedicalQuota?.quota ?? null : null;
+  const medicalQuotaError = currentMedicalQuota?.error ?? false;
+  if (medicalEntryCompany !== company) {
+    setMedicalEntryCompany(company);
+    setMedicalAlreadyCompleted(false);
+  }
   const [registeredRecord, setRegisteredRecord] = useState<RegisteredPassport | null>(null);
   const [passportFile, setPassportFile] = useState<File | null>(null), [photoFile, setPhotoFile] = useState<File | null>(null);
   const [fields, setFields] = useState<PassportReaderFields>(blankFields);
@@ -342,12 +375,12 @@ export default function PassportReaderRegistration({company, currentUser, catego
   const parsedRate = Number(String(selectedCategory?.rate ?? '0').replace(/,/g, ''));
   const amount = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate : 0;
   const canSelectStaff = ['Admin', 'HR', 'Operations'].includes(currentUser.role ?? '');
-  const showPaymentStep = medicalConfiguration?.enabled ?? company === 'alislah';
+  const alreadyCompleted = company === 'alislah' && medicalAlreadyCompleted;
+  const showPaymentStep = !alreadyCompleted && (medicalConfiguration?.enabled ?? company === 'alislah');
+  const exemptionUnavailable = alreadyCompleted && (!medicalQuota || !medicalQuota.canRegister);
 
   useEffect(() => {
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const key = passportRegistrationLanguageKey(currentUser.role, window.location.pathname);
-    try { setLanguage(localStorage.getItem(key) === 'en' ? 'en' : 'bn'); } catch { /* Default remains Bengali. */ }
     const previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     dialog.current?.focus();
     return () => {pending.current?.abort(); document.body.style.overflow = previousOverflow; previousFocus.current?.focus();};
@@ -360,6 +393,15 @@ export default function PassportReaderRegistration({company, currentUser, catego
       .catch(() => { /* Registration retries configuration before any save. */ });
     return () => abort.abort();
   }, [company]);
+
+  useEffect(() => {
+    if (company !== 'alislah') return;
+    const abort = new AbortController();
+    void paymentRequest(`/api/passport-reader/medical-entry?company=${encodeURIComponent(company)}`, abort.signal)
+      .then(result => {if (!abort.signal.aborted) setMedicalQuotaResult({company, revision: medicalQuotaRevision, quota: medicalEntryQuota(result), error: false});})
+      .catch(() => {if (!abort.signal.aborted) setMedicalQuotaResult({company, revision: medicalQuotaRevision, quota: null, error: true});});
+    return () => abort.abort();
+  }, [company, medicalQuotaRevision]);
 
   const changeFile = (kind: 'passport' | 'photo', file: File | null) => {
     setError(null);
@@ -413,6 +455,7 @@ export default function PassportReaderRegistration({company, currentUser, catego
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault(); if (busyRef.current || saved.current || !uploaded.current) return;
+    if (exemptionUnavailable) {setError(errorText(medicalQuota?.remaining === 0 ? 'MEDICAL_EXEMPTION_MONTHLY_LIMIT' : 'MEDICAL_ENTRY_UNAVAILABLE')); return;}
     const reviewedFields = Object.fromEntries(passportFieldKeys.map(key => [key, normalize(key, restoredValue(fields[key]))])) as PassportReaderFields;
     const missing = invalidFields(reviewedFields); setInvalid(missing); setError(null);
     if (missing.length) {
@@ -423,13 +466,14 @@ export default function PassportReaderRegistration({company, currentUser, catego
     }
     if (!form.current?.reportValidity()) return;
     const selectedStaff = !canSelectStaff ? {id: currentUser.id, name: currentUser.name} : staffList.find(staff => staff.name === business.staff || staff.username === business.staff);
-    const input: RegistrationInput = {fields: reviewedFields, business: {...business, ...(!canSelectStaff ? {staff: currentUser.name ?? ''} : {}), staffId: selectedStaff?.id === undefined ? undefined : String(selectedStaff.id), country: selectedCountry, amount}};
+    const input: RegistrationInput = {fields: reviewedFields, business: {...business, ...(alreadyCompleted ? {medical_fee: '0'} : {}), ...(!canSelectStaff ? {staff: currentUser.name ?? ''} : {}), staffId: selectedStaff?.id === undefined ? undefined : String(selectedStaff.id), country: selectedCountry, amount}};
     busyRef.current = true; setBusy('save'); const abort = new AbortController(); pending.current = abort;
     requestId.current ??= crypto.randomUUID();
     try {
-      const configuration = medicalConfiguration ?? paymentConfiguration((await paymentRequest(`/api/medical-payments?company=${encodeURIComponent(company)}&action=config`, abort.signal)).configuration);
-      setMedicalConfiguration(configuration);
-      if (configuration.enabled) {
+      const configuration = alreadyCompleted ? medicalConfiguration : medicalConfiguration ?? paymentConfiguration((await paymentRequest(`/api/medical-payments?company=${encodeURIComponent(company)}&action=config`, abort.signal)).configuration);
+      if (configuration) setMedicalConfiguration(configuration);
+      const needsMedicalPayment = !alreadyCompleted && configuration?.enabled === true;
+      if (needsMedicalPayment) {
         const fee = parseMedicalFee(input.business.medical_fee);
         if (!fee) {
           setError(['শূন্যের বেশি সঠিক মেডিক্যাল ফি দিন; সর্বোচ্চ ১০,০০,০০০ টাকা ও দশমিকের পরে ২ ঘর।', 'Enter a medical fee above zero, up to 1,000,000 with at most two decimal places.']);
@@ -438,12 +482,14 @@ export default function PassportReaderRegistration({company, currentUser, catego
         input.business.medical_fee = fee;
       }
       const {amount: _amount, ...registrationBusiness} = input.business;
-      const response = await jsonRequest('/api/passport-reader/register', {company, requestId: requestId.current, ...uploaded.current, extractionId: extractionId.current, fields: input.fields, input: registrationBusiness}, abort.signal);
+      const response = await jsonRequest('/api/passport-reader/register', {company, requestId: requestId.current, ...uploaded.current, extractionId: extractionId.current, fields: input.fields, input: registrationBusiness, ...(company === 'alislah' ? {medicalMode: alreadyCompleted ? 'already_completed' : 'new'} : {})}, abort.signal);
       if (response.company !== company || response.status !== 'saved' || !response.id || typeof response.unique_id !== 'string') throw Error('SAVE_UNCONFIRMED');
-      const record = response as RegisteredPassport; saved.current = record; setRegisteredRecord(record); setStep(configuration.enabled ? 'payment' : 'saved');
-      try {await onRegistered?.(record, input, configuration.enabled ? {medicalPayment: true} : undefined);} catch {setFollowupFailed(true); return;}
-      if (!configuration.enabled) {onSuccess(); onClose();}
-    } catch (cause) {if (!abort.signal.aborted) setError(errorText(cause instanceof Error ? cause.message : ''));}
+      if (alreadyCompleted && response.medicalMode !== 'already_completed' || !alreadyCompleted && response.medicalMode === 'already_completed') throw Error('SAVE_UNCONFIRMED');
+      const record = response as RegisteredPassport; saved.current = record; setRegisteredRecord(record); setStep(needsMedicalPayment ? 'payment' : 'saved');
+      if (alreadyCompleted) setMedicalQuotaRevision(value => value + 1);
+      try {await onRegistered?.(record, input, alreadyCompleted ? {medicalAlreadyCompleted: true} : needsMedicalPayment ? {medicalPayment: true} : undefined);} catch {setFollowupFailed(true); return;}
+      if (!needsMedicalPayment && !alreadyCompleted) {onSuccess(); onClose();}
+    } catch (cause) {if (!abort.signal.aborted) {const code = cause instanceof Error ? cause.message : ''; setError(errorText(code)); if (code === 'MEDICAL_EXEMPTION_MONTHLY_LIMIT') setMedicalQuotaRevision(value => value + 1);}}
     finally {if (!abort.signal.aborted) {busyRef.current = false; setBusy(null);}}
   };
   const field = (key: PassportField) => <label className={s.field} key={key} data-review={reviewFields.includes(key) || undefined} data-invalid={invalid.includes(key) || undefined}>
@@ -476,18 +522,27 @@ export default function PassportReaderRegistration({company, currentUser, catego
                 <label className={s.field}><span>{t('ক্যাটাগরি', 'Category')}<b className={s.required}>*</b></span><select required value={business.category} disabled={!!busy} onChange={event => setBusiness(value => ({...value, category: event.target.value}))}><option value="">{t('কাজ নির্বাচন', 'Select Job')}</option>{categoriesList.filter(category => (category.type || 'Normal') === business.rateType).map((category, i) => <option key={`${category.trade}-${i}`} value={category.trade}>{category.trade}</option>)}</select></label>
                 <label className={s.field}><span>{t('স্টাফ রেফারেন্স', 'Staff Reference')}<b className={s.required}>*</b></span><select required value={business.staff} disabled={!!busy || !canSelectStaff} onChange={event => setBusiness(value => ({...value, staff: event.target.value}))}><option value="">{t('স্টাফ নির্বাচন', 'Select Staff')}</option>{(canSelectStaff ? staffList : staffList.filter(staff => currentUser.id !== undefined ? String(staff.id) === String(currentUser.id) : staff.name === currentUser.name)).map((staff, i) => <option key={staff.id ?? staff.username ?? `${staff.name}-${i}`} value={staff.name}>{staff.name}</option>)}{!canSelectStaff && currentUser.name && !staffList.some(staff => currentUser.id !== undefined ? String(staff.id) === String(currentUser.id) : staff.name === currentUser.name) && <option value={currentUser.name}>{currentUser.name}</option>}</select></label>
               </div>
-              <div className={s.fees}><label className={s.field}><span>{t('মেডিক্যাল ফি', 'Medical Fee')}<b className={s.required}>*</b></span><input required type={showPaymentStep ? 'text' : 'number'} inputMode="decimal" min="0" max="1000000" step="1" name="medical_fee" disabled={!!busy} value={business.medical_fee} onChange={event => setBusiness(value => ({...value, medical_fee: event.target.value}))}/></label><label className={s.field}><span><LockKeyhole size={12}/>{t('ভিসা রেট (প্যাকেজ)', 'Visa Rate (Package)')}<b className={s.required}>*</b></span><input readOnly value={amount.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB')} aria-readonly="true"/></label></div>
+              {company === 'alislah' && <div className={s.medicalOption}>
+                <label><input type="checkbox" name="medical_already_completed" checked={alreadyCompleted} disabled={!!busy || (!alreadyCompleted && !medicalQuota?.canRegister)} onChange={event => {setMedicalAlreadyCompleted(event.target.checked); setError(null);}}/><span>{t('মেডিকেল আগে সম্পন্ন', 'Medical already completed')}</span></label>
+                <div className={s.medicalQuota} aria-live="polite">
+                  <span>{medicalQuota ? t(`এই মাসে ${medicalQuota.remaining.toLocaleString('bn-BD')}টি বাকি / মোট ১০টি · AL ISLAH`, `${medicalQuota.remaining} left this month / 10 total · AL ISLAH`) : medicalQuotaError ? t('মাসের হিসাব পাওয়া যায়নি', 'Monthly balance unavailable') : t('মাসের হিসাব আসছে…', 'Loading monthly balance…')}</span>
+                  <button type="button" disabled={!!busy} onClick={() => setMedicalQuotaRevision(value => value + 1)} aria-label={t('মাসের হিসাব হালনাগাদ', 'Refresh monthly balance')}><RefreshCw size={12}/></button>
+                </div>
+                {alreadyCompleted && <small>{t('নতুন মেডিকেল পেমেন্ট ও স্লিপ হবে না।', 'No new medical payment or referral slip.')}</small>}
+                {medicalQuota?.remaining === 0 && <small className={s.medicalLimit}>{t('এই মাসের ১০টি এন্ট্রির সীমা পূর্ণ।', 'This month’s limit of 10 entries has been reached.')}</small>}
+              </div>}
+              <div className={s.fees} data-exempt={alreadyCompleted || undefined}>{!alreadyCompleted && <label className={s.field}><span>{t('মেডিক্যাল ফি', 'Medical Fee')}<b className={s.required}>*</b></span><input required type={showPaymentStep ? 'text' : 'number'} inputMode="decimal" min="0" max="1000000" step="1" name="medical_fee" disabled={!!busy} value={business.medical_fee} onChange={event => setBusiness(value => ({...value, medical_fee: event.target.value}))}/></label>}<label className={s.field}><span><LockKeyhole size={12}/>{t('ভিসা রেট (প্যাকেজ)', 'Visa Rate (Package)')}<b className={s.required}>*</b></span><input readOnly value={amount.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB')} aria-readonly="true"/></label></div>
               <div className={s.total}><span>{t('নির্ধারিত প্যাকেজ মূল্য', 'Agreed Package Value')}</span><strong>{amount.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB')} <small>৳</small></strong></div>
             </section>
           </>}
           {step === 'payment' && registeredRecord && <><PassportMedicalPaymentPanel company={company} passportId={Number(registeredRecord.id)} language={language}/>{followupFailed && <p className={s.paymentNotice} role="alert">{t('রেজিস্ট্রেশন সংরক্ষিত আছে; কার্যক্রমের লগ নিশ্চিত করা যায়নি। নতুন করে রেজিস্ট্রেশন করবেন না।', 'Registration is saved; the activity log was not confirmed. Do not register again.')}</p>}</>}
-          {step === 'saved' && <div className={s.saved}><span><Check size={28}/></span><h3>{t('পাসপোর্ট সংরক্ষিত হয়েছে', 'Passport registered')}</h3><p>{registeredRecord?.unique_id}</p>{followupFailed && <p role="alert">{t('রেকর্ড সংরক্ষিত আছে; রিসিট বা নোটিফিকেশনের কাজ সম্পূর্ণ হয়নি। আবার রেজিস্ট্রেশন করবেন না।', 'The record is saved; receipt or notification follow-up did not finish. Do not register again.')}</p>}</div>}
+          {step === 'saved' && <div className={s.saved}><span><Check size={28}/></span><h3>{t('পাসপোর্ট সংরক্ষিত হয়েছে', 'Passport registered')}</h3><p>{registeredRecord?.unique_id}</p>{registeredRecord?.medicalMode === 'already_completed' && <p>{t('মেডিকেল আগে সম্পন্ন — নতুন পেমেন্ট বা স্লিপ নেই।', 'Medical already completed — no new payment or referral slip.')}</p>}{followupFailed && <p role="alert">{t('রেকর্ড সংরক্ষিত আছে; রিসিট বা নোটিফিকেশনের কাজ সম্পূর্ণ হয়নি। আবার রেজিস্ট্রেশন করবেন না।', 'The record is saved; receipt or notification follow-up did not finish. Do not register again.')}</p>}</div>}
           {error && <p className={s.error} role="alert"><AlertCircle size={15}/>{error[language === 'bn' ? 0 : 1]}</p>}
         </div>
         <footer className={s.footer}>
           {step === 'review' ? <button className={s.button} type="button" disabled={!!busy} onClick={() => setStep('upload')}><ArrowLeft size={14}/>{t('পেছনে', 'Back')}</button> : step === 'payment' ? <span className={s.paymentNotice}>{t('রেজিস্ট্রেশন সংরক্ষিত আছে', 'Registration saved')}</span> : <span/>}
           {step === 'upload' && <div className={s.footerActions}>{canEnterManually && <button className={s.button} type="button" disabled={!!busy} onClick={() => {readCompleted.current = true; setStep('review'); setError(null);}}>{t('নিজে পূরণ করুন', 'Enter manually')}</button>}<button className={`${s.button} ${s.primary}`} type="button" disabled={!!busy || !passportFile || !photoFile} onClick={readPassport}>{busy ? <Loader2 className={s.spinner} size={15}/> : <ScanText size={15}/>}<span>{busy === 'upload' ? t('আপলোড হচ্ছে…', 'Uploading…') : busy === 'read' ? t('পড়া হচ্ছে…', 'Reading…') : t('পরবর্তী', 'Next')}</span>{!busy && <ArrowRight size={14}/>}</button></div>}
-          {step === 'review' && <button className={`${s.button} ${s.primary}`} type="submit" disabled={!!busy || !business.category}>{busy ? <Loader2 className={s.spinner} size={15}/> : showPaymentStep ? <ArrowRight size={15}/> : <Save size={15}/>}<span>{busy ? t('সংরক্ষণ হচ্ছে…', 'Saving…') : showPaymentStep ? t('পরবর্তী: পেমেন্ট', 'Next Payment') : t('সংরক্ষণ', 'Save')}</span></button>}
+          {step === 'review' && <button className={`${s.button} ${s.primary}`} type="submit" disabled={!!busy || !business.category || exemptionUnavailable}>{busy ? <Loader2 className={s.spinner} size={15}/> : showPaymentStep ? <ArrowRight size={15}/> : <Save size={15}/>}<span>{busy ? t('সংরক্ষণ হচ্ছে…', 'Saving…') : showPaymentStep ? t('পরবর্তী: পেমেন্ট', 'Next Payment') : t('সংরক্ষণ', 'Save')}</span></button>}
           {step === 'payment' && <button className={s.button} type="button" disabled={!!busy} onClick={close}>{t('বন্ধ করুন', 'Close')}</button>}
           {step === 'saved' && <button className={`${s.button} ${s.primary}`} type="button" disabled={!!busy} onClick={() => {onSuccess(); onClose();}}>{busy ? <Loader2 className={s.spinner} size={15}/> : <Check size={15}/>} {t('সম্পন্ন', 'Done')}</button>}
         </footer>

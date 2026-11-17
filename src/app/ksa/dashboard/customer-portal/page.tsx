@@ -1,7 +1,8 @@
 "use client";
+import type {KsaServiceRequest} from '../../../../../types/ksa-service';
 import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
 
-import { useState, useEffect, useMemo, ChangeEvent } from "react";
+import { useState, useEffect, useMemo, useCallback, ChangeEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
@@ -33,7 +34,7 @@ interface ServiceCategoryItem {
 
 export default function CustomerPortalPage() {
   const [loading, setLoading] = useState(true);
-  const [dataList, setDataList] = useState<any[]>([]);
+  const [dataList, setDataList] = useState<KsaServiceRequest[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
 
   // 🧑‍💼 KSA Staff List State (ksa_branch_staff_list টেবিল থেকে আসবে)
@@ -45,8 +46,8 @@ export default function CustomerPortalPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<any>(null);
-  const [viewingItem, setViewingItem] = useState<any>(null);
+  const [editingItem, setEditingItem] = useState<KsaServiceRequest | null>(null);
+  const [viewingItem, setViewingItem] = useState<KsaServiceRequest | null>(null);
   const [saving, setSaving] = useState(false);
 
   // ফাইল আপলোড স্টেট
@@ -70,63 +71,28 @@ export default function CustomerPortalPage() {
     status: "Pending"
   });
 
-  // 🔄 ডাটা ফেচ করা
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
+  const applySnapshot = useCallback((snapshot: Awaited<ReturnType<typeof readPortalSnapshot>>) => {
+    setDataList(snapshot.customers);
+    setStaffList(snapshot.staff);
+    setCategoriesList(snapshot.categories);
+    setLoadedAt(Date.now());
+    setLoading(false);
+  }, []);
   const fetchData = async () => {
     setLoading(true);
-    try {
-      // ১. ksa_customer_list টেবিল থেকে কাস্টমার ডাটা লোড
-      const { data, error } = await supabase
-        .from('ksa_customer_list')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) setDataList(data);
-
-      // ২. ksa_branch_staff_list টেবিল থেকে স্টাফ তালিকা লোড
-      const { data: staffData } = await supabase
-        .from('ksa_branch_staff_list')
-        .select('name, role')
-        .eq('status', 'Active')
-        .order('name', { ascending: true });
-
-      if (staffData && staffData.length > 0) {
-        setStaffList(staffData);
-      } else {
-        setStaffList([
-          { name: "Ahmed Al-Harbi", role: "BRANCH MANAGER" },
-          { name: "Tariqul Islam", role: "STAFF" },
-          { name: "Faisal Al-Otaibi", role: "HR" }
-        ]);
-      }
-
-      // ৩. ksa_service_categories টেবিল থেকে ক্যাটাগরি লোড
-      const { data: catData } = await supabase
-        .from('ksa_service_categories')
-        .select('*')
-        .eq('status', 'Active')
-        .order('created_at', { ascending: false });
-
-      if (catData && catData.length > 0) {
-        setCategoriesList(catData);
-      } else {
-        setCategoriesList([
-          { id: "1", name: "Sponsorship Transfer (1st Time) - نقل كفالة أولى", service_type: "Kafala Services", gov_fee: 2000, service_charge: 500 },
-          { id: "2", name: "Family Visit Visa Extension - تمديد تأشيرة زيارة", service_type: "Visa Services", gov_fee: 100, service_charge: 200 },
-          { id: "3", name: "Final Exit Visa (Khurooj Nihai) - خروج نهائي", service_type: "Exit Services", gov_fee: 0, service_charge: 350 },
-          { id: "4", name: "Profession Change (Ta'deel Mihna) - تعديل مهنة", service_type: "Jawazat Services", gov_fee: 1000, service_charge: 400 },
-        ]);
-      }
-
-    } catch (err) {
-      console.error("Fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
+    try { applySnapshot(await readPortalSnapshot()); }
+    catch { toast.error("Could not load customer records. Please retry."); setLoading(false); }
   };
-
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    void readPortalSnapshot(controller.signal).then(snapshot => {
+      if (!controller.signal.aborted) applySnapshot(snapshot);
+    }).catch(() => {
+      if (!controller.signal.aborted) { toast.error("Could not load customer records. Please retry."); setLoading(false); }
+    });
+    return () => controller.abort();
+  }, [applySnapshot]);
 
   // ফাইল কনভার্সন
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>, type: 'passport' | 'iqama') => {
@@ -201,12 +167,14 @@ export default function CustomerPortalPage() {
     const paid = parseFloat(formData.paidAmount || "0");
     const due = Math.max(0, total - paid);
 
-    const payload: any = {
+    const submittedAt = new Date();
+    const payload = {
+      ...(editingItem ? {} : {custom_id: generateCustomId()}),
       customer_name: formData.name,
       passport_no: formData.passportNo || null,
       customer_phone: formData.mobile,
       whatsapp: formData.whatsapp || null,
-      iqama_or_cr: formData.iqamaNo || `TEMP-${Date.now().toString().slice(-5)}`,
+      iqama_or_cr: formData.iqamaNo || `TEMP-${submittedAt.getTime().toString().slice(-5)}`,
       iqama_expiry: formData.iqamaExpiry || null,
       category_name: formData.categoryName || "General Registration",
       service_type: formData.serviceType || "General",
@@ -228,7 +196,6 @@ export default function CustomerPortalPage() {
       const res = await supabase.from('ksa_customer_list').update(payload).eq('id', editingItem.id);
       error = res.error;
     } else {
-      payload.custom_id = generateCustomId();
       const res = await supabase.from('ksa_customer_list').insert([payload]);
       error = res.error;
     }
@@ -243,7 +210,7 @@ export default function CustomerPortalPage() {
     setSaving(false);
   };
 
-  const openEditModal = (item: any) => {
+  const openEditModal = (item: KsaServiceRequest) => {
     setEditingItem(item);
 
     // Remarks থেকে emergency mobile ফিল্টার করা
@@ -273,7 +240,7 @@ export default function CustomerPortalPage() {
     setIsModalOpen(true);
   };
 
-  const openViewModal = (item: any) => {
+  const openViewModal = (item: KsaServiceRequest) => {
     setViewingItem(item);
     setIsViewModalOpen(true);
   };
@@ -290,19 +257,18 @@ export default function CustomerPortalPage() {
     });
   };
 
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
-
   const stats = useMemo(() => {
+    const now = new Date(loadedAt);
+    const currentMonth = now.getMonth(), currentYear = now.getFullYear();
     let thisMonth = 0; let lastMonth = 0;
     dataList.forEach(item => {
-      const date = new Date(item.created_at || Date.now());
+      if (!item.created_at) return;
+      const date = new Date(item.created_at);
       if (date.getFullYear() === currentYear && date.getMonth() === currentMonth) thisMonth++;
       if (date.getFullYear() === currentYear && date.getMonth() === currentMonth - 1) lastMonth++;
     });
     return { total: dataList.length, thisMonth, lastMonth };
-  }, [dataList, currentMonth, currentYear]);
+  }, [dataList, loadedAt]);
 
   const filteredData = dataList.filter(item => {
     const matchSearch =
@@ -454,7 +420,7 @@ export default function CustomerPortalPage() {
                           {item.custom_id || `KSA-${String(filteredData.length - index).padStart(3, '0')}`}
                         </span>
                         <p className="text-xs print:text-[10px] text-ink-gray-600 font-semibold mt-1">
-                          📅 {new Date(item.created_at || Date.now()).toLocaleDateString()}
+                          📅 {item.created_at ? new Date(item.created_at).toLocaleDateString() : '—'}
                         </p>
                         <p className="text-xs print:text-[11px] font-bold text-ink-teal-700 mt-1 max-w-[200px] truncate" title={item.category_name}>
                           🏷️ {item.category_name || item.service_type}
@@ -820,4 +786,14 @@ export default function CustomerPortalPage() {
 
     </div>
   );
+}
+
+async function readPortalSnapshot(signal?: AbortSignal) {
+  let customersQuery = supabase.from('ksa_customer_list').select('*').order('created_at', {ascending: false});
+  let staffQuery = supabase.from('ksa_branch_staff_list').select('name,role').eq('status', 'Active').order('name', {ascending: true});
+  let categoryQuery = supabase.from('ksa_service_categories').select('*').eq('status', 'Active').order('created_at', {ascending: false});
+  if (signal) { customersQuery = customersQuery.abortSignal(signal); staffQuery = staffQuery.abortSignal(signal); categoryQuery = categoryQuery.abortSignal(signal); }
+  const [customers, staff, categories] = await Promise.all([customersQuery, staffQuery, categoryQuery]);
+  if (customers.error || staff.error || categories.error) throw Error('KSA_SNAPSHOT_UNAVAILABLE');
+  return {customers: (customers.data ?? []) as KsaServiceRequest[], staff: (staff.data ?? []) as {name: string; role?: string}[], categories: (categories.data ?? []) as ServiceCategoryItem[]};
 }

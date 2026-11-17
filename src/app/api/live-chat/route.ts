@@ -14,7 +14,7 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  try{
   const body=await readJson(request,2000);
-  if(!['read','takeover','reassign'].includes(String(body.action))||!body.data||typeof body.data!=='object'||Array.isArray(body.data))throw new AccessError(400,'INVALID_ACTION');
+  if(!['read','takeover','reassign','rename'].includes(String(body.action))||!body.data||typeof body.data!=='object'||Array.isArray(body.data))throw new AccessError(400,'INVALID_ACTION');
   const data=await workspace(request,String(body.action),body.data);
   return Response.json(data,{headers:privateHeaders});
  }catch(error){return accessFailure(error);}

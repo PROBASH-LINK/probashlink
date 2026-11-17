@@ -1,18 +1,16 @@
+import {requireMasterOwner} from '@/lib/security/master-owner';
 import { createClient } from '@supabase/supabase-js';
-import { requirePermission, AccessError, accessFailure } from '@/lib/security/access';
+import { AccessError, accessFailure } from '@/lib/security/access';
 import { authConfiguration } from '@/lib/security/auth-config';
-import { ownerPilotEmail, ownerPilotOrigin } from '@/lib/security/owner-pilot';
+import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 import { privateHeaders, readJson } from '@/lib/security/http';
 
 export async function POST(request: Request) {
   try {
     const input = await readJson(request);
-    const actor = await requirePermission('portal.management', request);
+    const actor = await requireMasterOwner(request);
     const config = await authConfiguration();
-    if (config.url !== ownerPilotOrigin || actor.membership.portal !== 'management' || actor.user.email?.toLowerCase() !== ownerPilotEmail || !actor.user.email_confirmed_at) throw new AccessError(403, 'ASSIGNMENT_OWNER_REQUIRED');
-    const { data: mapping, error: mappingError } = await actor.supabase.from('app_memberships').select('legacy_table,legacy_id')
-      .eq('user_id', actor.user.id).eq('organization_id', actor.organizationId).maybeSingle();
-    if (mappingError || mapping?.legacy_table !== 'staff_list' || String(mapping.legacy_id) !== '7') throw new AccessError(403, 'ASSIGNMENT_OWNER_REQUIRED');
+    if (config.url !== ownerPilotOrigin || actor.membership.portal !== 'management' || !actor.user.email_confirmed_at) throw new AccessError(403, 'ASSIGNMENT_OWNER_REQUIRED');
     const { data: { session } } = await actor.supabase.auth.getSession();
     if (!session || session.user.id !== actor.user.id) throw new AccessError(401, 'SIGN_IN_REQUIRED');
     const db = createClient(config.url, config.key, {

@@ -1,0 +1,35 @@
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 0 12px;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 13px;
+  color: var(--cc-ink, light-dark(#24324b, #e8eafb));
+  background: var(--cc-card, light-dark(#fff, #243047));
+  border: 1px solid var(--cc-line, light-dark(#d8deed, #48546a));
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-selected='true'] {
+  color: #fff;
+  background: #503cc3;
+  border-color: #503cc3;
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--cc-focus, #7865e4);
+  outline-offset: 2px;
+}
+
+@media print { .tabs { display: none; } }

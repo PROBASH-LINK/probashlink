@@ -16,7 +16,7 @@ export default function Workspace({section='overview',data,preview=false,childre
   return <div className={`${styles.workspace} ${dark?styles.dark:''} ${collapsed?styles.collapsed:''}`}>
     {drawer&&<button className={styles.backdrop} aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
     <aside className={`${styles.sidebar} ${drawer?styles.drawerOpen:''}`} aria-label="Workspace navigation">
-      <Link href={href('overview')} className={styles.brand}><span className={styles.brandIcon}><Image src="/images/logo.png" alt="AL ISLAH" width={46} height={40}/></span><span className={styles.brandText}>AL ISLAH<span>BUSINESS WORKSPACE</span></span></Link>
+      <Link href={href('overview')} className={styles.brand}><span className={styles.brandIcon}><Image src="/images/logo.png" alt="AL ISLAH" width={46} height={40}/></span><span className={styles.brandText}>PROBASHLINK<span>AL ISLAH WORKSPACE</span></span></Link>
       <div className={styles.organization}><span className={styles.orgInitial}>AI</span><span className={styles.brandText}><strong>AL ISLAH International</strong><small>বাংলাদেশ ও KSA শাখা</small></span><ChevronDown size={14}/></div>
       <div className={styles.navCaption}>WORKSPACE</div>
       <nav>{sections.map(([key,label])=>{const Icon=icons[key];return <Link key={key} href={href(key)} className={`${styles.navItem} ${section===key?styles.active:''}`} onClick={()=>setDrawer(false)} aria-current={section===key?'page':undefined} title={collapsed?label:undefined}><Icon size={18}/><span>{label}</span>{key==='command'&&<i>AI</i>}</Link>;})}</nav>

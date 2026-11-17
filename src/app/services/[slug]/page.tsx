@@ -9,7 +9,7 @@ import Link from "next/link";
 
 // ... (countryJobData অবজেক্টটি আগের মতোই থাকবে, এখানে জায়গা বাঁচানোর জন্য স্কিপ করলাম। আপনার আগের ডাটাই ব্যবহার করবেন) ...
 // আপনার আগের countryJobData কোডটি এখানে বসবে...
-const countryJobData: any = {
+const countryJobData: Record<string, {name:string;flag:string;description:string;bgColor:string;accentColor?:string;jobs:{title:string;icon:string;color:string;slug:string}[]}> = {
   // 1. Saudi Arabia
   "saudi-arabia": {
     name: "Saudi Arabia",
@@ -278,11 +278,10 @@ export default function VisaCountryPage() {
   const params = useParams();
   const slug = params.slug as string;
 
-  const data = countryJobData[slug] || countryJobData["default"];
-
-  if (!countryJobData[slug]) {
-     data.name = slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List";
-  }
+  const data = countryJobData[slug] ?? {
+    ...countryJobData.default,
+    name: slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List",
+  };
 
   return (
     <main className="bg-surface-slate-50 min-h-screen font-sans text-ink-slate-800">
@@ -320,7 +319,7 @@ export default function VisaCountryPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
-          {data.jobs.map((job: any, index: number) => (
+          {data.jobs.map((job, index) => (
             // UPDATE: Link এখন দেশের নাম query parameter হিসেবে পাঠাবে
             <Link
               key={index}

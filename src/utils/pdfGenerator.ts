@@ -3,8 +3,11 @@ import autoTable from "jspdf-autotable";
 import Papa from "papaparse";
 import { supabase } from "@/lib/supabase";
 
+type ExportUser = {name:string;role?:string};
+type InterviewRecord = {id:string|number;name:string;mobile:string;passport:string;country:string;job:string;appointment_date:string;appointment_time?:string;staff_ref:string;result?:string};
+
 // === CSV জেনারেটর ===
-export const generateCSV = async (filterType: 'all' | 'today', currentUser: any) => {
+export const generateCSV = async (filterType: 'all' | 'today', currentUser: ExportUser) => {
   let dataToExport =[];
 
   if (filterType === 'today') {
@@ -51,7 +54,7 @@ export const generateCSV = async (filterType: 'all' | 'today', currentUser: any)
 };
 
 // === List PDF জেনারেটর ===
-export const generateListPDF = (filterType: 'all' | 'today', currentUser: any, interviews: any[]) => {
+export const generateListPDF = (filterType: 'all' | 'today', currentUser: ExportUser, interviews: InterviewRecord[]) => {
   if (currentUser?.role === "Admin" || currentUser?.role === "HR") {
       generateCSV(filterType, currentUser);
       return;
@@ -90,11 +93,11 @@ export const generateListPDF = (filterType: 'all' | 'today', currentUser: any, i
 };
 
 // === Single PDF (Entry Pass) জেনারেটর ===
-export const generateSinglePDF = (data: any) => {
+export const generateSinglePDF = (data: InterviewRecord) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.width;
   const pageHeight = doc.internal.pageSize.height;
-  const toUpper = (str: any) => (str ? String(str).toUpperCase() : "");
+  const toUpper = (str: unknown) => (str ? String(str).toUpperCase() : "");
 
   const imgBn = new Image();
   const imgEn = new Image();
@@ -150,7 +153,7 @@ export const generateSinglePDF = (data: any) => {
       },
   });
 
-  const finalY = (doc as any).lastAutoTable.finalY + 10;
+  const finalY = (doc as jsPDF & {lastAutoTable:{finalY:number}}).lastAutoTable.finalY + 10;
   doc.setFillColor(231, 243, 255); 
   doc.setDrawColor(24, 119, 242);  
   doc.roundedRect(15, finalY, pageWidth - 30, 25, 3, 3, "FD");

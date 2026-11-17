@@ -1,20 +1,21 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useId, type ChangeEvent } from "react";
+import {useQuery} from '@tanstack/react-query';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import { useCountry } from "@/context/CountryContext";
 // 🚀 FIXED: Added Loader2 to the import
 import { Settings, Search, Edit2, Plus, X, Globe, Tag, Loader2 } from "lucide-react";
 
+type Category={id:number;country:string;trade:string;rate:string|number;type?:string};
+function categoryRow(row:Record<string,unknown>):Category{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1)throw Error('INVALID_CATEGORY');return {id,country:String(row.country??''),trade:String(row.trade??''),rate:typeof row.rate==='string'||typeof row.rate==='number'?row.rate:'',type:typeof row.type==='string'?row.type:undefined};}
+
 export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
   const { selectedCountry } = useCountry();
 
   const masterCountryList = ["Saudi Arabia", "Malaysia"];
 
-  const [categories, setCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [currentEditId, setCurrentEditId] = useState<number | null>(null);
@@ -30,26 +31,16 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
     type: "Normal" // 🚀 New field to distinguish Normal / B2B
   });
 
-  const fetchCategories = useCallback(async () => {
-    setLoading(true);
-    if(workspace){try{setLoadError('');const rows=await workspace.load('work_categories');setCategories(rows.filter(row=>row.country===selectedCountry));}catch{setLoadError('Could not load records. Please retry.');}finally{setLoading(false);}return;}
-    const { data, error } = await supabase
-      .from('work_categories')
-      .select('*')
-      .eq('country', selectedCountry)
-      .order('id', { ascending: true });
+  const instance=useId();
+  const query=useQuery({queryKey:['work_categories',instance,workspace?.company??null,!!workspace,selectedCountry],retry:false,refetchOnWindowFocus:false,queryFn:async({signal}):Promise<Category[]>=>{
+    if(workspace){const rows=await workspace.load('work_categories');return rows.filter(row=>row.country===selectedCountry).map(categoryRow);}
+    const {data,error}=await supabase.from('work_categories').select('*').eq('country',selectedCountry).order('id',{ascending:true}).abortSignal(signal);
+    if(error)throw error;return (data??[]).map(categoryRow);
+  }});
+  const categories=query.data??[],loading=query.isFetching,loadError=query.isError?'Could not load records. Please retry.':'';
+  const fetchCategories=()=>query.refetch();
 
-    if (!error) {
-      setCategories(data || []);
-    }
-    setLoading(false);
-  }, [selectedCountry,workspace]);
-
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
-
-  const handleInputChange = (e: any) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement|HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
@@ -62,12 +53,12 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
     setIsModalOpen(true);
   };
 
-  const openEditModal = (item: any) => {
+  const openEditModal = (item: Category) => {
     if(workspace?.readOnly)return;
     setFormData({
         country: item.country,
         trade: item.trade,
-        rate: item.rate,
+        rate: String(item.rate),
         type: item.type || "Normal"
     });
     setIsEditMode(true);
@@ -206,7 +197,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
                                             </span>
                                         </td>
                                         <td className={`px-6 py-4 text-right font-black text-lg tracking-tight ${item.type === 'B2B' ? 'text-ink-purple-700' : 'text-ink-blue-700'}`}>
-                                            {parseFloat(item.rate.replace(/,/g, '')).toLocaleString()} <span className="text-sm">৳</span>
+                                            {parseFloat(String(item.rate).replace(/,/g, '')).toLocaleString()} <span className="text-sm">৳</span>
                                         </td>
                                         <td className="px-6 py-4 text-center">
                                             <div className="flex justify-center gap-2">
@@ -250,7 +241,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
                             <div className="flex justify-between items-end mb-4">
                                 <p className="text-xs print:text-[10px] text-ink-gray-600 uppercase font-bold tracking-widest">Rate (BDT)</p>
                                 <span className={`font-black text-2xl tracking-tight ${item.type === 'B2B' ? 'text-ink-purple-700' : 'text-ink-blue-700'}`}>
-                                    {parseFloat(item.rate.replace(/,/g, '')).toLocaleString()} ৳
+                                    {parseFloat(String(item.rate).replace(/,/g, '')).toLocaleString()} ৳
                                 </span>
                             </div>
 

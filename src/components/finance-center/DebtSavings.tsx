@@ -1,5 +1,6 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useRef,useState,useId} from 'react';
+import {useQuery} from '@tanstack/react-query';
 import ReadySavings from './ReadySavings';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import css from './debt-savings.module.css';
@@ -10,13 +11,15 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'num
 const errors:Record<string,string>={EXCEEDS_DEBT:'বাকি দেনার চেয়ে বেশি পরিশোধ দেওয়া যাবে না।',INSUFFICIENT_SAVINGS:'সঞ্চয়ের অবশিষ্ট টাকা যথেষ্ট নয়। অন্য উৎস হলে সেটি নির্বাচন করুন।',FUTURE_DATE:'ভবিষ্যতের তারিখে পরিশোধ রেকর্ড করা যাবে না।',OWNER_REQUIRED:'এই হিসাব দেখার জন্য মালিকের লগইন প্রয়োজন।',INVALID_AMOUNT:'সঠিক টাকার পরিমাণ দিন।',INVALID_DATE:'সঠিক তারিখ দিন।',SIGN_IN_REQUIRED:'আবার লগইন করুন।',IDEMPOTENCY_CONFLICT:'এই অনুরোধটি আগেই অন্য তথ্য দিয়ে সেভ হয়েছে। রিফ্রেশ করে দেখুন।'};
 export type DebtWorkspace={readOnly:true;companyName:string;load:(page:number)=>Promise<{configured:boolean;summary:Summary|null;payments:Payment[];count:number}>;reader:CompanyPreviewReader};
 export default function DebtSavings({workspace}:{workspace?:DebtWorkspace}={}){
- const [configured,setConfigured]=useState(true);
- const [summary,setSummary]=useState<Summary|null>(null),[payments,setPayments]=useState<Payment[]>([]),[count,setCount]=useState(0),[page,setPage]=useState(0);
- const [loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[saving,setSaving]=useState(false);
+ const [page,setPage]=useState(0);
+ const [saveError,setError]=useState(''),[message,setMessage]=useState(''),[saving,setSaving]=useState(false);
  const [amount,setAmount]=useState(''),[paidOn,setPaidOn]=useState(today),[source,setSource]=useState<'savings'|'other'>('savings'),[note,setNote]=useState('');
  const requestKey=useRef<{payload:string;id:string}|null>(null);const inFlight=useRef(false);
- const load=useCallback(async()=>{setLoading(true);setError('');try{if(workspace){const data=await workspace.load(page);setConfigured(data.configured);setSummary(data.summary);setPayments(data.payments);setCount(data.count);return;}const r=await fetch(`/api/finance/debt?page=${page}`,{cache:'no-store'});const data=await r.json();if(!r.ok)throw new Error(data.error);setSummary(data.summary);setPayments(data.payments);setCount(data.count);}catch(e){setSummary(null);setError(errors[e instanceof Error?e.message:'']||'হিসাব লোড হয়নি। আবার চেষ্টা করুন; এটি শূন্য হিসাব নয়।');}finally{setLoading(false);}},[page,workspace]);
- useEffect(()=>{void load();},[load]);
+ const instance=useId();
+ const query=useQuery({queryKey:['debt-savings',instance,page,workspace?.companyName??null,!!workspace],retry:false,refetchOnWindowFocus:false,queryFn:async({signal}):Promise<{configured:boolean;summary:Summary|null;payments:Payment[];count:number}>=>{if(workspace)return workspace.load(page);const response=await fetch(`/api/finance/debt?page=${page}`,{cache:'no-store',signal});const data=await response.json();if(!response.ok)throw Error(data.error);return {...data,configured:true};}});
+ const {configured=true,summary=null,payments=[],count=0}=query.data??{};
+ const loading=query.isFetching,error=saveError||(query.isError?(errors[query.error.message]||'হিসাব লোড হয়নি। আবার চেষ্টা করুন; এটি শূন্য হিসাব নয়।'):'');
+ const load=()=>{setError('');return query.refetch();};
  async function record(e:React.FormEvent){e.preventDefault();if(workspace?.readOnly)return;if(inFlight.current)return;inFlight.current=true;setSaving(true);setError('');setMessage('');
  const payload=JSON.stringify({amount,paidOn,source,note});if(requestKey.current?.payload!==payload)requestKey.current={payload,id:crypto.randomUUID()};
  try{const r=await fetch('/api/finance/debt',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey.current.id},body:payload});const data=await r.json();if(!r.ok)throw new Error(data.error);setAmount('');setNote('');requestKey.current=null;setMessage('পরিশোধের রেকর্ড সংরক্ষিত হয়েছে।');await load();}

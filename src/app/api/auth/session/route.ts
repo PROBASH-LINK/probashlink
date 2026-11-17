@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { accessFailure, AccessError, authenticationFailureStatus } from '@/lib/security/access';
 import { authConfiguration, configuredIdentityAllowed } from '@/lib/security/auth-config';
-import {isMasterOwner} from '@/lib/security/master-owner-policy';
+import {verifiedMasterAccess} from '@/lib/security/master-access';
 import { sessionCookieMaxAge } from '@/lib/security/session-persistence';
 import {employeeOnboardingStatus,OnboardingReadError} from '@/lib/security/onboarding';
 
@@ -30,12 +30,7 @@ export async function GET(){
   const {data:organization,error:organizationError}=await client.from('app_organizations').select('id').eq('id',membership.organization_id).eq('active',true).maybeSingle();
   if(organizationError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
   if(!organization || !membership.permissions.includes(`portal.${membership.portal}`))throw new AccessError(403,'ACCESS_DENIED');
-  let masterDashboard=false;
-  if(membership.portal==='management' && membership.legacy_table==='staff_list' && String(membership.legacy_id)==='7'){
-    const {data:staff,error:staffError}=await client.from('staff_list').select('id,role').eq('id',7).maybeSingle();
-    if(staffError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
-    masterDashboard=isMasterOwner(membership,staff);
-  }
+  const masterDashboard=membership.portal==='management'&&await verifiedMasterAccess(client,user.id,membership.organization_id,membership);
   const response=NextResponse.json({portal:membership.portal,organizationId:membership.organization_id,masterDashboard},{headers:{'Cache-Control':'private, no-store'}});
   const {organizationCookie}=await authConfiguration();
   response.cookies.set(organizationCookie,membership.organization_id,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:sessionCookieMaxAge});

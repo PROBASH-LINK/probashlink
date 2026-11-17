@@ -45,6 +45,7 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
   const moreDialog=useRef<HTMLDialogElement>(null),accountDialog=useRef<HTMLDialogElement>(null),searchDialog=useRef<HTMLDialogElement>(null);
   const searchInput=useRef<HTMLInputElement>(null);
   const [search,setSearch]=useState('');
+  const [accountsOpen,setAccountsOpen]=useState(true);
   const closeDialogs=useCallback(()=>{moreDialog.current?.close();accountDialog.current?.close();searchDialog.current?.close();},[]);
   const openDialog=(dialog:RefObject<HTMLDialogElement|null>)=>{
     closeDialogs();
@@ -74,6 +75,12 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
     const Icon=icons[entry.icon];
     return <Link key={entry.id} href={entry.href} prefetch={false} className={s.navLink} aria-current={entry.id===active?'page':undefined} onClick={closeDialogs}><Icon size={19} aria-hidden="true"/><span>{entry[language]}</span>{badge(entry)}</Link>;
   };
+  const coreNavigation=()=>navigation.core.map(entry=>{
+    if(company!=='alislah')return navLink(entry);
+    if(entry.id==='clearance')return null;
+    if(entry.id!=='receipts')return navLink(entry);
+    return <div key="accounts"><button type="button" className={s.navLink} aria-expanded={accountsOpen} onClick={()=>setAccountsOpen(value=>!value)}><Receipt size={19}/><span>ACCOUNTS</span><ChevronDown size={15}/></button>{accountsOpen&&<div className={s.accountsSubmenu}>{navigation.core.filter(item=>item.id==='receipts'||item.id==='clearance').map(navLink)}</div>}</div>;
+  });
   const companyCard=<div className={s.companyCard}><span className={s.companyLogo}><Image src={logo} alt="" width={36} height={36}/></span><div><strong>{companyName}</strong><small>{t('admin')}</small></div></div>;
   const dialogHeader=(title:string,id:string,ref:RefObject<HTMLDialogElement|null>)=><header className={s.dialogHeader}><h2 id={id}>{title}</h2><button type="button" className={s.iconButton} aria-label={t('close')} onClick={()=>ref.current?.close()}><X size={20}/></button></header>;
   const matches=allEntries.filter(entry=>`${entry.bn} ${entry.en}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
@@ -85,7 +92,7 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
       <Link href={homeHref} prefetch={false} className={s.brand}><div><ProbashLinkBrand role="company-admin" theme={theme}/><small>{t('workspace')}</small></div></Link>
       {companyCard}
       <p className={s.caption}>{t('nav')}</p>
-      <nav className={s.navigation} aria-label={t('nav')}>{navigation.core.map(navLink)}</nav>
+      <nav className={s.navigation} aria-label={t('nav')}>{coreNavigation()}</nav>
       <p className={s.caption}>{t('extra')}</p>
       <button type="button" className={`${s.navLink} ${moreActive?s.moreActive:''}`} aria-haspopup="dialog" aria-controls="company-admin-more" onClick={()=>openDialog(moreDialog)}><MoreHorizontal size={19}/><span>{t('more')}</span></button>
       <div className={s.sideBottom}><div className={s.scopeNote}><ShieldCheck size={17} aria-hidden="true"/><span>{t('scope')}</span></div><button type="button" className={s.accountButton} aria-haspopup="dialog" aria-label={t('account')} onClick={()=>openDialog(accountDialog)}><span className={s.avatar}>{profile.name?.charAt(0)||'A'}</span><span className={s.accountName}><strong>{profile.name}</strong><small>{t('admin')}</small></span><ChevronDown size={15}/></button></div>
@@ -116,7 +123,7 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
 
     <dialog id="company-admin-more" ref={moreDialog} className={s.dialog} aria-labelledby="company-admin-more-title" onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
       {dialogHeader(t('menu'),'company-admin-more-title',moreDialog)}
-      <div className={s.dialogBody}>{companyCard}<p className={s.caption}>{t('nav')}</p><nav className={s.dialogNavigation} aria-label={t('nav')}>{navigation.core.map(navLink)}</nav><p className={s.caption}>{t('extra')}</p><nav className={s.dialogNavigation} aria-label={t('extra')}>{navigation.extra.map(navLink)}</nav>{navigation.extra.some(entry=>entry.id==='staff')&&<p className={s.directoryNote}>{t('staffNote')}</p>}</div>
+      <div className={s.dialogBody}>{companyCard}<p className={s.caption}>{t('nav')}</p><nav className={s.dialogNavigation} aria-label={t('nav')}>{coreNavigation()}</nav><p className={s.caption}>{t('extra')}</p><nav className={s.dialogNavigation} aria-label={t('extra')}>{navigation.extra.map(navLink)}</nav>{navigation.extra.some(entry=>entry.id==='staff')&&<p className={s.directoryNote}>{t('staffNote')}</p>}</div>
     </dialog>
     <dialog ref={accountDialog} className={`${s.dialog} ${s.accountDialog}`} aria-labelledby="company-admin-account-title" onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
       {dialogHeader(t('account'),'company-admin-account-title',accountDialog)}

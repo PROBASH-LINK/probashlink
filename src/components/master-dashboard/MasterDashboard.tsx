@@ -66,7 +66,7 @@ export default function MasterDashboard({initialView='overview',initialCompany='
  return <MasterControlCenter snapshot={snapshot} loading={!embedded&&!staffView&&!hourlyReport&&loading} error={error}
   view={initialView} scope={scope} onScope={changeScope} onView={view=>navigate(view,staffView&&view==='staff'?'all':scope)}
   onRefresh={refresh} onSignOut={signOut} signingOut={signingOut}
-  embeddedTitle={hourlyReport?(language==='bn'?'ঘণ্টাভিত্তিক স্টাফ বরাদ্দ':'Hourly staff assignments'):embedded?activeModule?.label:undefined} compactStaff={staffView}>
+  embeddedTitle={hourlyReport?(language==='bn'?'দৈনিক স্টাফ বরাদ্দ':'Daily staff assignments'):embedded?activeModule?.label:undefined} compactStaff={staffView}>
   {hourlyReport?children:embedded?<MasterModuleContent key={`${activeCompany}:${moduleId}`} company={activeCompany}>{children}</MasterModuleContent>:
    staffView?<MasterStaff key={activeCompany} initialCompany={activeCompany} lockCompany/>:undefined}
  </MasterControlCenter>;

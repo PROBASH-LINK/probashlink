@@ -2,7 +2,7 @@ import {isCompanyId, hasCompanyFinance, type CompanyId} from '@/lib/companies/ca
 import type {NavigationCounts} from '@/components/command-center/ManagementNavigation';
 
 export type CompanyAdminPage = 'today' | 'leads' | 'passports' | 'workflow' | 'receipts' | 'services'
-  | 'lead-list' | 'followups' | 'lead-reports' | 'reports' | 'finance' | 'tools' | 'profile'
+  | 'clearance' | 'lead-list' | 'followups' | 'lead-reports' | 'reports' | 'finance' | 'tools' | 'profile'
   | 'categories' | 'staff' | 'office' | 'settlements' | 'commissions' | 'central' | 'operations' | 'all-tools';
 export type CompanyAdminIcon = 'overview' | 'leads' | 'passports' | 'workflow' | 'receipts' | 'services'
   | 'reports' | 'staff' | 'categories' | 'office' | 'tools' | 'profile' | 'followups';
@@ -15,6 +15,7 @@ const core:Definition[] = [
   {id:'passports',bn:'পাসপোর্ট তালিকা',en:'Passport List',icon:'passports'},
   {id:'workflow',bn:'ওয়ার্কফ্লো',en:'Workflow',icon:'workflow'},
   {id:'receipts',bn:'মানি রিসিপ্ট',en:'Money Receipts',icon:'receipts'},
+  {id:'clearance',bn:'ক্লিয়ারেন্সে জমা',en:'SEND TO CLEARANCE',icon:'receipts'},
   {id:'services',bn:'পেইড সার্ভিস',en:'Paid Services',icon:'services'},
 ];
 const extra:Definition[] = [
@@ -36,7 +37,7 @@ const extra:Definition[] = [
 ];
 const legacy:Partial<Record<CompanyAdminPage,string>> = {
   today:'',leads:'/whatsapp-chat',passports:'/passports',workflow:'/passports/workflow',receipts:'/money-receipt',
-  services:'/paid-services',reports:'/reports',finance:'/finance-center',tools:'/tools',profile:'/profile',
+  clearance:'/send-to-clearance',services:'/paid-services',reports:'/reports',finance:'/finance-center',tools:'/tools',profile:'/profile',
 };
 const isolated:Partial<Record<CompanyAdminPage,string>> = {
   today:'',leads:'leads',passports:'passports',workflow:'workflow',receipts:'receipts',services:'paid-services',

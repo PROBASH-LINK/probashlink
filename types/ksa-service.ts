@@ -1,0 +1,28 @@
+export type KsaServiceRequest = {
+  id: string;
+  customer_name: string;
+  category_name?: string;
+  assigned_staff?: string;
+  created_at?: string;
+  custom_id?: string;
+  customer_phone?: string;
+  whatsapp?: string;
+  iqama_or_cr?: string;
+  passport_no?: string;
+  iqama_copy_url?: string;
+  passport_copy_url?: string;
+  status?: string;
+  service_type?: string;
+  service_charge?: string | number;
+  due_amount?: string | number;
+  iqama_expiry?: string;
+  remarks?: string;
+  gov_fee?: string | number;
+  total_amount?: string | number;
+  paid_amount?: string | number;
+  is_hidden_exit?: boolean;
+  is_hidden_general?: boolean;
+  is_hidden_jawazat?: boolean;
+  is_hidden_kafala?: boolean;
+  is_hidden_visa?: boolean;
+};

@@ -4,7 +4,7 @@ import {workspaceReadOrigin} from './workspace-origin';
 import { AccessError, requirePermission } from './access';
 import { previewReadHeaders, previewReadQuery } from './preview-data-policy';
 import { requireConversationRead } from '@/lib/live-chat/conversation-access';
-import type {requireMasterOwner} from './master-owner';
+import {requireMasterOwner} from './master-owner';
 
 /** Internal actor from this exact request's completed Master guard. Never persisted. */
 export type VerifiedOwnerRequest={request:Request;actor:Awaited<ReturnType<typeof requireMasterOwner>>};
@@ -46,11 +46,8 @@ export async function createOwnerReader(request: Request, verifiedOwner?: Verifi
   const config = await authConfiguration();
   if (!workspaceReadOrigin(request, process.env.APP_ORIGIN)) throw new AccessError(403, 'INVALID_ORIGIN');
   if (verifiedOwner && verifiedOwner.request !== request) throw new AccessError(403, 'INVALID_AUTH_CONTEXT');
-  const actor = verifiedOwner?.actor ?? await requirePermission('portal.management', request);
+  const actor = verifiedOwner?.actor ?? await requireMasterOwner(request);
   if (actor.membership.portal !== 'management') throw new AccessError(403, 'ACCESS_DENIED');
-  const { data: mapping, error: mappingError } = await actor.supabase.from('app_memberships')
-    .select('legacy_table,legacy_id').eq('user_id', actor.user.id).eq('organization_id', actor.organizationId).maybeSingle();
-  if (mappingError || mapping?.legacy_table !== 'staff_list' || String(mapping?.legacy_id) !== '7') throw new AccessError(403, 'PREVIEW_OWNER_REQUIRED');
   // getSession is used only after getUser, signed claims/MFA and live membership.
   const { data: { session }, error } = await actor.supabase.auth.getSession();
   if (error || !session || session.user.id !== actor.user.id) throw new AccessError(401, 'SIGN_IN_REQUIRED');

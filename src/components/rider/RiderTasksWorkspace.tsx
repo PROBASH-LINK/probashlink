@@ -3,7 +3,9 @@ import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
 
 import { escapeHtml } from "@/lib/security/html";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
+import {useCachedDisplayUser} from '@/components/session/useCachedDisplayUser';
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -15,16 +17,18 @@ import { Bike, Loader2, CheckCircle2, CreditCard, CheckSquare, Square, Clipboard
 import RiderReports from '@/app/management/dashboard/rider-tasks/RiderReports';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 
+type RiderTask={id:number;staff_name:string;task_type:string;description:string;amount:string|number;status:string;created_at:string;payment_method:string};
+type FitCard={id:number;name:string;passport_no:string;staff:string;country:string;tasheer_status:string;fit_card_status:string};
+function taskRow(row:Record<string,unknown>):RiderTask{return {id:Number(row.id),staff_name:String(row.staff_name??''),task_type:String(row.task_type??''),description:String(row.description??''),amount:typeof row.amount==='number'||typeof row.amount==='string'?row.amount:0,status:String(row.status??''),created_at:String(row.created_at??''),payment_method:String(row.payment_method??'')};}
+function fitCard(row:Record<string,unknown>):FitCard{return {id:Number(row.id),name:String(row.name??''),passport_no:String(row.passport_no??''),staff:String(row.staff??''),country:String(row.country??''),tasheer_status:String(row.tasheer_status??''),fit_card_status:String(row.fit_card_status??'')};}
+
 export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPreviewReader}={}) {
- const [loadError,setLoadError]=useState('');
   const router = useRouter();
   const { selectedCountry } = useCountry();
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [tasks, setTasks] = useState<any[]>([]);
-
-  const [pendingFitCards, setPendingFitCards] = useState<any[]>([]);
+  const cached=useCachedDisplayUser();
+  const currentUser=workspace?{name:'Miraj',username:'Miraj',role:'Admin'}:cached.user;
+  const canRead=!!workspace||cached.ready&&!!cached.user?.username;
   const [visitLocation, setVisitLocation] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -41,69 +45,35 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
   const [manualFitCardPp, setManualFitCardPp] = useState("");
   const [isAddingFitCard, setIsAddingFitCard] = useState(false);
 
-  const fetchTasks = useCallback(async () => {
-    setLoading(true);
-    if(workspace){setLoadError('');try{setTasks(await workspace.load('rider_tasks'));}catch{setLoadError('Could not load rider tasks. Please retry.');}finally{setLoading(false);}return;}
-    const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (!session?.username) return;
-
-    const isMjalam =
-        false /* username exceptions removed */ ||
-        (session.name || '').toLowerCase().includes('mjalam') ||
-        (session.name || '').toLowerCase().includes('jahangir');
-
-    let query = supabase.from('rider_tasks').select('*').eq('country', selectedCountry).order('created_at', { ascending: false });
-
-    if (session.role !== "Admin" && session.role !== "HR" && session.username !== "Shahin") {
-        if (isMjalam) {
-            query = query.in('staff_name', [session.name, 'Mjalam', 'MD JAHANGIR ALAM']);
-        } else {
-            query = query.eq('staff_name', session.name);
-        }
-    }
-
-    const { data, error } = await query;
-    if (!error && data) setTasks(data);
-    setLoading(false);
-  }, [selectedCountry,workspace]);
-
-  const fetchPendingFitCards = useCallback(async () => {
-      if(workspace){try{const rows=await workspace.load('passport_list');setPendingFitCards(rows.filter(p=>p.country===selectedCountry&&p.tasheer_status?.startsWith('DONE')&&p.fit_card_status!=='UPDATED'));}catch{setLoadError('Could not load fit-card records. Please retry.');}return;}
-      const { data } = await supabase.from('passport_list')
-          .select('id, name, passport_no, staff, tasheer_status, fit_card_status')
-          .eq('country', selectedCountry);
-
-      if (data) {
-          const filtered = data.filter(p =>
-              p.tasheer_status &&
-              p.tasheer_status.startsWith('DONE') &&
-              p.fit_card_status !== 'UPDATED'
-          );
-          setPendingFitCards(filtered);
-      }
-  }, [selectedCountry,workspace]);
-
-  useEffect(() => {
-    if(workspace){setCurrentUser({name:'Miraj',username:'Miraj',role:'Admin'});void fetchTasks();void fetchPendingFitCards();return;}
-    const session = localStorage.getItem("currentUser");
-    if (session) {
-        setCurrentUser(JSON.parse(session));
-        fetchTasks();
-        fetchPendingFitCards();
-    } else {
-        router.push("/management/login");
-    }
-  }, [fetchTasks, fetchPendingFitCards]);
+  const instance=useId();
+  const tasksQuery=useQuery({queryKey:['rider-tasks',instance,selectedCountry,workspace?.company??null,!!workspace,currentUser?.username,currentUser?.role],enabled:canRead,retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{
+    if(workspace)return (await workspace.load('rider_tasks')).map(taskRow);
+    if(!currentUser?.username)throw Error('SIGN_IN_REQUIRED');
+    const isMjalam=(currentUser?.name||'').toLowerCase().includes('mjalam')||(currentUser?.name||'').toLowerCase().includes('jahangir');
+    let query=supabase.from('rider_tasks').select('*').eq('country',selectedCountry).order('created_at',{ascending:false});
+    if(currentUser.role!=='Admin'&&currentUser.role!=='HR'&&currentUser.username!=='Shahin')query=isMjalam?query.in('staff_name',[currentUser?.name??'','Mjalam','MD JAHANGIR ALAM']):query.eq('staff_name',currentUser?.name??'');
+    const {data,error}=await query.abortSignal(signal);if(error)throw error;return (data??[]).map(taskRow);
+  }});
+  const fitQuery=useQuery({queryKey:['rider-fit-cards',instance,selectedCountry,workspace?.company??null,!!workspace,currentUser?.username],enabled:canRead,retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{
+    let rows:FitCard[];
+    if(workspace)rows=(await workspace.load('passport_list')).map(fitCard);
+    else{const {data,error}=await supabase.from('passport_list').select('id,name,passport_no,staff,country,tasheer_status,fit_card_status').eq('country',selectedCountry).abortSignal(signal);if(error)throw error;rows=(data??[]).map(fitCard);}
+    return rows.filter(row=>row.country===selectedCountry&&row.tasheer_status.startsWith('DONE')&&row.fit_card_status!=='UPDATED');
+  }});
+  const tasks=useMemo(()=>tasksQuery.data??[],[tasksQuery.data]),pendingFitCards=useMemo(()=>fitQuery.data??[],[fitQuery.data]);
+  const loading=tasksQuery.isFetching,loadError=tasksQuery.isError||fitQuery.isError?'Could not load rider tasks or fit-card records. Please retry.':'';
+  const fetchTasks=()=>tasksQuery.refetch(),fetchPendingFitCards=()=>fitQuery.refetch();
+  useEffect(()=>{if(!workspace&&cached.ready&&!cached.user?.username)router.push('/management/login');},[workspace,cached.ready,cached.user?.username,router]);
 
   const handleSubmitVisit = async (e: React.FormEvent) => {
       if(workspace?.readOnly){e.preventDefault();return;}
       e.preventDefault();
-      if (!visitLocation || isSubmitting) return;
+      if (!visitLocation || isSubmitting || !currentUser) return;
 
       setIsSubmitting(true);
       try {
           const { error } = await supabase.from('rider_tasks').insert({
-              staff_name: currentUser.name,
+              staff_name: currentUser?.name??'',
               task_type: 'Office Visit',
               description: `Visited: ${visitLocation}`,
               amount: 500,
@@ -114,11 +84,11 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
           toast.success("Office Visit successfully added to Pending Tasks!");
           setVisitLocation("");
           fetchTasks();
-      } catch (err: any) { toast.error("Failed to add trip."); }
+      } catch { toast.error("Failed to add trip."); }
       finally { setIsSubmitting(false); }
   };
 
-  const handleUpdateFitCard = async (passport: any) => {
+  const handleUpdateFitCard = async (passport: FitCard) => {
       if(workspace?.readOnly)return;
       if (submittingIds.includes(passport.id)) return;
       setSubmittingIds(prev => [...prev, passport.id]);
@@ -144,7 +114,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
           if (ppError) throw ppError;
 
           const { error: taskError } = await supabase.from('rider_tasks').insert({
-              staff_name: currentUser.name,
+              staff_name: currentUser?.name??'',
               task_type: 'Fit Card Update',
               description: noteText,
               amount: 500,
@@ -156,7 +126,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
           toast.success("Fit Card Updated & 500৳ Claimed Successfully!");
           fetchTasks();
           fetchPendingFitCards();
-      } catch (err: any) { toast.error("Failed to update Fit Card."); }
+      } catch { toast.error("Failed to update Fit Card."); }
       finally { setSubmittingIds(prev => prev.filter(id => id !== passport.id)); }
   };
 
@@ -215,7 +185,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
           setManualFitCardPp("");
           fetchPendingFitCards();
 
-      } catch (error: any) {
+      } catch {
           toast.error("সার্ভার এরর!");
       } finally {
           setIsAddingFitCard(false);
@@ -226,7 +196,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
       setSelectedTaskIds(prev => prev.includes(id) ? prev.filter(taskId => taskId !== id) : [...prev, id]);
   };
 
-  const selectAllTasks = (staffTasks: any[]) => {
+  const selectAllTasks = (staffTasks: RiderTask[]) => {
       const pendingIds = staffTasks.filter(t => t.status === 'Pending').map(t => t.id);
       setSelectedTaskIds(selectedTaskIds.length === pendingIds.length ? [] : pendingIds);
   };
@@ -236,7 +206,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
       if (selectedTaskIds.length === 0) return toast.error("Please select at least one task to settle!");
 
       const selectedTasks = tasks.filter(t => selectedTaskIds.includes(t.id));
-      const totalAmount = selectedTasks.reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+      const totalAmount = selectedTasks.reduce((sum, t) => sum + parseFloat(String(t.amount || 0)), 0);
       const fitCardCount = selectedTasks.filter(t => t.task_type === 'Fit Card Update').length;
       const visitCount = selectedTasks.filter(t => t.task_type === 'Office Visit').length;
 
@@ -338,19 +308,15 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
       return tasks.filter(t => t.staff_name?.toLowerCase().includes(term) || t.description?.toLowerCase().includes(term));
   }, [tasks, searchTerm]);
 
-  const filteredFitCards = useMemo(() => {
-      if (!searchTerm) return pendingFitCards;
-      const term = searchTerm.toLowerCase();
-      return pendingFitCards.filter(p => p.name?.toLowerCase().includes(term) || p.passport_no?.toLowerCase().includes(term));
-  }, [pendingFitCards, searchTerm]);
+  const filteredFitCards=searchTerm?pendingFitCards.filter(passport=>passport.name.toLowerCase().includes(searchTerm.toLowerCase())||passport.passport_no.toLowerCase().includes(searchTerm.toLowerCase())):pendingFitCards;
 
   const staffGroups = filteredTasks.reduce<Record<string, (typeof tasks)[number][]>>((acc, task) => {
       if (!acc[task.staff_name]) acc[task.staff_name] = [];
       acc[task.staff_name].push(task);
       return acc;
-  }, {} as Record<string, any[]>);
+  }, {} as Record<string, RiderTask[]>);
 
-  const displayTasks = filteredTasks.filter(t => t.status === activeTab);
+  const displayTasks=filteredTasks.filter(task=>task.status===activeTab);
   const pendingFitCardValue = filteredFitCards.length * 500;
 
   if(loadError)return <div role="alert"><p>{loadError}</p><button onClick={()=>{void fetchTasks();void fetchPendingFitCards();}}>Retry</button></div>;
@@ -508,7 +474,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
                       const currentTabTasks = staffTasks.filter(t => t.status === activeTab);
                       if (currentTabTasks.length === 0) return null;
 
-                      const totalPendingAmount = currentTabTasks.filter(t => selectedTaskIds.includes(t.id)).reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+                      const totalPendingAmount = currentTabTasks.filter(t => selectedTaskIds.includes(t.id)).reduce((sum, t) => sum + parseFloat(String(t.amount || 0)), 0);
 
                       return (
                           <div key={staffName} className="bg-surface-white rounded-[2rem] shadow-sm border border-line-gray-200 overflow-hidden mb-8">
@@ -526,7 +492,7 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
                               </div>
 
                               <div className="divide-y divide-line-gray-100">
-                                  {currentTabTasks.map((t: any) => (
+                                  {currentTabTasks.map((t) => (
                                       <div key={t.id} onClick={() => activeTab === 'Pending' && toggleTaskSelection(t.id)} className={`p-5 flex justify-between items-center transition cursor-pointer ${activeTab === 'Pending' ? 'hover:bg-surface-blue-50/50' : ''} ${selectedTaskIds.includes(t.id) ? 'bg-surface-blue-50' : 'bg-surface-white'}`}>
                                           <div className="flex items-center gap-4">
                                               {activeTab === 'Pending' && (
@@ -604,8 +570,6 @@ export default function RiderTasksWorkspace({workspace}:{workspace?:CompanyPrevi
           filteredFitCards={filteredFitCards}
           pendingFitCardValue={pendingFitCardValue}
           selectedCountry={selectedCountry}
-          displayTasks={displayTasks}
-          activeTab={activeTab}
       />
     </>
   );

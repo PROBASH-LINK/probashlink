@@ -1,7 +1,8 @@
 // ফাইল পাথ: src/components/dashboard/my-leads/LeadActionModals.tsx
 "use client";
 
-import { Loader2, X, MessageSquare, History, Sparkles, MapPin, FileText } from "lucide-react";
+import type {LeadListRecord,LeadHistory,LeadUser} from './lead-types';
+import { Loader2, X, MessageSquare, Sparkles, MapPin, FileText } from "lucide-react";
 
 // ==========================================
 // ১. কল হিস্ট্রি টাইমলাইন মডাল
@@ -15,8 +16,8 @@ export function HistoryTimelineModal({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  lead: any;
-  historyLogs: any[];
+  lead: Pick<LeadListRecord,'name'|'mobile'|'target_country'> | null;
+  historyLogs: LeadHistory[];
   loadingHistory: boolean;
 }) {
   if (!isOpen || !lead) return null;
@@ -77,12 +78,12 @@ export function WhatsAppTemplateModal({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  lead: any;
-  currentUser: any;
+  lead: Pick<LeadListRecord,'name'|'mobile'|'target_country'> | null;
+  currentUser: LeadUser | null;
 }) {
   if (!isOpen || !lead) return null;
 
-  const cleanPhone = (phone: any) => {
+  const cleanPhone = (phone: unknown) => {
     if (!phone) return "";
     const digitsOnly = String(phone).replace(/\D/g, "");
     if (digitsOnly.startsWith("88")) return "+" + digitsOnly;

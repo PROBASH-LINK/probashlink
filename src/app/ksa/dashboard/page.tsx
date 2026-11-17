@@ -18,6 +18,33 @@ import {
   Loader2
 } from "lucide-react";
 
+async function readDashboardCounts() {
+      const [custRes, recRes, staffRes, catRes, actRes] = await Promise.all([
+        supabase.from('ksa_customer_list').select('service_type'),
+        supabase.from('ksa_money_receipts').select('id', { count: 'exact', head: true }),
+        supabase.from('ksa_branch_staff_list').select('id', { count: 'exact', head: true }).eq('status', 'Active'),
+        supabase.from('ksa_service_categories').select('id', { count: 'exact', head: true }).eq('status', 'Active'),
+        supabase.from('ksa_activity_logs').select('id', { count: 'exact', head: true })
+      ]);
+
+      for (const result of [custRes, recRes, staffRes, catRes, actRes]) { if (result.error) throw result.error; }
+      const customersData = custRes.data || [];
+
+      return {
+        customers: customersData.length,
+        kafala: customersData.filter(d => d.service_type === 'Kafala Services').length,
+        visa: customersData.filter(d => d.service_type === 'Visa Services').length,
+        exit: customersData.filter(d => d.service_type === 'Exit Services').length,
+        jawazat: customersData.filter(d => d.service_type === 'Jawazat Services').length,
+        general: customersData.filter(d => d.service_type === 'General Services' || d.service_type === 'General').length,
+        receipts: recRes.count || 0,
+        staff: staffRes.count || 0,
+        categories: catRes.count || 0,
+        activities: actRes.count || 0,
+      };
+
+}
+
 export default function KsaDashboardHome() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -35,42 +62,18 @@ export default function KsaDashboardHome() {
     activities: 0,
   });
 
-  // 🔄 সকল ডেডিকেটেড ডাটাবেজ টেবিল থেকে রিয়েল-টাইম কাউন্ট ফেচ করা
+  const [loadError, setLoadError] = useState(false);
   const fetchCounts = async () => {
-    try {
-      const [custRes, recRes, staffRes, catRes, actRes] = await Promise.all([
-        supabase.from('ksa_customer_list').select('service_type'),
-        supabase.from('ksa_money_receipts').select('id', { count: 'exact', head: true }),
-        supabase.from('ksa_branch_staff_list').select('id', { count: 'exact', head: true }).eq('status', 'Active'),
-        supabase.from('ksa_service_categories').select('id', { count: 'exact', head: true }).eq('status', 'Active'),
-        supabase.from('ksa_activity_logs').select('id', { count: 'exact', head: true })
-      ]);
-
-      const customersData = custRes.data || [];
-
-      setCounts({
-        customers: customersData.length,
-        kafala: customersData.filter(d => d.service_type === 'Kafala Services').length,
-        visa: customersData.filter(d => d.service_type === 'Visa Services').length,
-        exit: customersData.filter(d => d.service_type === 'Exit Services').length,
-        jawazat: customersData.filter(d => d.service_type === 'Jawazat Services').length,
-        general: customersData.filter(d => d.service_type === 'General Services' || d.service_type === 'General').length,
-        receipts: recRes.count || 0,
-        staff: staffRes.count || 0,
-        categories: catRes.count || 0,
-        activities: actRes.count || 0,
-      });
-
-    } catch (err) {
-      console.error("Dashboard count error:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+    try { setCounts(await readDashboardCounts()); setLoadError(false); }
+    catch { setLoadError(true); }
+    finally { setLoading(false); setRefreshing(false); }
   };
-
   useEffect(() => {
-    fetchCounts();
+    let active = true;
+    readDashboardCounts().then(value => { if(active) setCounts(value); })
+      .catch(() => { if(active) setLoadError(true); })
+      .finally(() => { if(active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const handleRefresh = () => {
@@ -135,6 +138,7 @@ export default function KsaDashboardHome() {
         </div>
       </div>
 
+      {loadError && <p role="alert" className="text-ink-red-600">Unable to load branch metrics. Please refresh.</p>}
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3">
           <Loader2 className="animate-spin text-ink-emerald-600" size={40}/>

@@ -1,9 +1,10 @@
 "use client";
 
+import type { VisaPassport, VisaTableHandlers } from './useVisaApplyLogic';
 import { useState } from "react";
 import { CheckCircle2, Loader2, User } from "lucide-react";
 
-export default function IqamaTable({ data = [], handlers }: any) {
+export default function IqamaTable({ data = [], handlers }: {data: VisaPassport[]; handlers: VisaTableHandlers}) {
     // 🚀 Extracted handleInlineUpdate to manually update flight date
     const { handleSaveIqamaWithWA, handleInlineUpdate } = handlers;
 
@@ -11,7 +12,7 @@ export default function IqamaTable({ data = [], handlers }: any) {
     const [loadingId, setLoadingId] = useState<number | null>(null);
 
     // 🚀 Accurate Color Coded Flight Days Logic
-    const calculateFlightDays = (flightDate: string) => {
+    const calculateFlightDays = (flightDate: string | null) => {
         if (!flightDate) return <span className="text-ink-gray-600 font-bold text-xs print:text-[10px] bg-surface-gray-100 px-2 py-1 rounded">N/A</span>;
 
         const flight = new Date(flightDate);
@@ -34,7 +35,7 @@ export default function IqamaTable({ data = [], handlers }: any) {
         }
     };
 
-    const handleSaveIqama = async (item: any) => {
+    const handleSaveIqama = async (item: VisaPassport) => {
         const iqamaNo = iqamaInputs[item.id]?.trim();
         if (!iqamaNo) return alert("দয়া করে ইকামা নাম্বার লিখুন!");
 
@@ -61,7 +62,7 @@ export default function IqamaTable({ data = [], handlers }: any) {
                         </tr>
                     </thead>
                     <tbody>
-                        {data.map((item: any, index: number) => (
+                        {data.map((item, index) => (
                             <tr key={item.id} className="hover:bg-surface-red-50/30 transition-colors border-b border-line-gray-100">
                                 <td className="border border-line-gray-200 px-4 py-3 text-center font-bold text-ink-gray-500">{index + 1}</td>
                                 <td className="border border-line-gray-200 px-4 py-3 font-bold text-ink-gray-900 uppercase">{item.name}</td>
@@ -109,7 +110,7 @@ export default function IqamaTable({ data = [], handlers }: any) {
 
             {/* 📱 MOBILE VIEW */}
             <div className="md:hidden flex flex-col gap-4 mt-4 animate-in fade-in duration-300">
-                {data.map((item: any, index: number) => (
+                {data.map((item, index) => (
                     <div key={`mob-iqama-${item.id}`} className="bg-surface-white p-5 rounded-2xl shadow-sm border border-line-red-200 relative transition-colors">
 
                         <div className="flex justify-between items-start mb-4 border-b border-line-gray-100 pb-3">

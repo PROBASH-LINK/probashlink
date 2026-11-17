@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, ArrowUpRight, BarChart3, CalendarDays, CheckCircle2, Clock3, RefreshCw, Send, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Toaster } from '@/components/theme/ThemedToaster';
@@ -33,7 +33,7 @@ export function useLeadPerformance(filters: LeadReportFilters, hourly = false, o
   const gate = useRef(createReportScopeGate());
   const exportBusy = useRef(false);
   const flight = useRef<Flight>({ scope: '', controller: null, failed: false, nextAutoAt: 0 });
-  gate.current.setScope(scope);
+  useLayoutEffect(()=>{gate.current.setScope(scope);},[scope]);
   useEffect(() => {
     let active = true, unsubscribe: (() => void) | undefined;
     const scopeGate = gate.current;
@@ -130,9 +130,18 @@ export function useLeadPerformance(filters: LeadReportFilters, hourly = false, o
     }, 15000);
     return () => { clearTimeout(first); clearInterval(timer); flight.current.controller?.abort(); scopeGate.invalidate(); };
   }, [refresh, fixedSnapshot, hourly, autoRefreshMs, onAutoRefresh]);
-  const data = snapshot?.scope === scope && !loading && !error && gate.current.canExport(gate.current.capture()) ? snapshot.data : null;
+  const data = snapshot?.scope === scope && !loading && !error ? snapshot.data : null;
   const retry = () => { if (!auth?.signedIn) setAuthAttempt(attempt => attempt + 1); else void refresh(); };
-  return { data, loading, error, refresh, retry, gate, exportBusy };
+  const beginExport = () => {
+    if (exportBusy.current) return null;
+    const token = gate.current.capture();
+    if (!gate.current.canExport(token)) return null;
+    exportBusy.current = true;
+    return token;
+  };
+  const canExport = (token: ReturnType<ReturnType<typeof createReportScopeGate>['capture']>) => gate.current.canExport(token);
+  const finishExport = () => { exportBusy.current = false; };
+  return { data, loading, error, refresh, retry, beginExport, canExport, finishExport };
 }
 
 type SortKey = 'uniqueContacted' | 'attempts' | 'connectedCalls' | 'leads' | 'currentOwned' | 'assigned' | 'accepted' | 'followupsOverdue' | 'medianResponseMinutes';
@@ -242,7 +251,7 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
   const report = useLeadPerformance(filters, daily, refreshOverview);
   const body = useRef<HTMLDivElement>(null);
   const draftScope = leadReportSearch(draft).toString();
-  const currentDraft = useRef(draftScope); currentDraft.current = draftScope;
+  const currentDraft = useRef(draftScope); useLayoutEffect(()=>{currentDraft.current=draftScope;},[draftScope]);
   const dirty = draftScope !== leadReportSearch(filters).toString();
   const data = dirty ? null : report.data;
   const options = report.data?.filters;
@@ -272,21 +281,23 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
     else report.retry();
   };
   const exportReport = async (kind: 'download' | 'notify') => {
-    const token = report.gate.current.capture(), node = body.current;
-    if (!data || !node || dirty || report.exportBusy.current || !report.gate.current.canExport(token)) return;
+    const node = body.current;
+    if (!data || !node || dirty) return;
+    const token = report.beginExport();
+    if (!token) return;
     const capturedScope = draftScope;
     let capture: ReturnType<typeof prepareDailyReportCapture> | undefined;
-    report.exportBusy.current = true; setExporting(kind);
+    setExporting(kind);
     try {
       const {toPng}=await import('html-to-image');
-      if (!report.gate.current.canExport(token) || currentDraft.current !== capturedScope || (daily&&currentLanguage.current!==language)) throw Error('রিপোর্টের ফিল্টার বা সেশন বদলেছে। নতুন রিপোর্ট থেকে আবার ডাউনলোড করুন।');
+      if (!report.canExport(token) || currentDraft.current !== capturedScope || (daily&&currentLanguage.current!==language)) throw Error('রিপোর্টের ফিল্টার বা সেশন বদলেছে। নতুন রিপোর্ট থেকে আবার ডাউনলোড করুন।');
       await document.fonts?.ready;
-      if (!report.gate.current.canExport(token) || currentDraft.current !== capturedScope || (daily&&currentLanguage.current!==language)) throw Error('রিপোর্টের ফিল্টার বা সেশন বদলেছে। নতুন রিপোর্ট থেকে আবার ডাউনলোড করুন।');
+      if (!report.canExport(token) || currentDraft.current !== capturedScope || (daily&&currentLanguage.current!==language)) throw Error('রিপোর্টের ফিল্টার বা সেশন বদলেছে। নতুন রিপোর্ট থেকে আবার ডাউনলোড করুন।');
       if (daily) capture = prepareDailyReportCapture(node);
       const captureNode = capture?.node || node;
       const size = capture?.size || reportImageSize(node);
       const image = await toPng(captureNode, { ...size, cacheBust: true, backgroundColor: daily?getComputedStyle(captureNode).backgroundColor:'#f5f8fc', style: { width: `${size.width}px`, maxWidth: 'none', height: 'auto', overflow: 'visible' }, filter: element => !(element.nodeType === 1 && (element as Element).hasAttribute('data-no-export')) });
-      if (!report.gate.current.canExport(token) || currentDraft.current !== capturedScope || (daily&&currentLanguage.current!==language)) throw Error('রিপোর্টের ফিল্টার বা সেশন বদলেছে। নতুন রিপোর্ট থেকে আবার ডাউনলোড করুন।');
+      if (!report.canExport(token) || currentDraft.current !== capturedScope || (daily&&currentLanguage.current!==language)) throw Error('রিপোর্টের ফিল্টার বা সেশন বদলেছে। নতুন রিপোর্ট থেকে আবার ডাউনলোড করুন।');
       if (kind === 'notify') {
         const staff = reportStaffLabel(data.scope.staff, data.filters.staffOptions,daily?language:undefined);
         const caption=daily?`AL ISLAH • ${t('লিডের কাজের রিপোর্ট','Lead performance')}\n${day(data.window.from)} — ${day(data.window.to)} (${t('ঢাকা','Dhaka')})\n${countryLabel(data.scope.country || 'All countries')} | ${staff} | ${data.scope.source?valueLabel(data.scope.source):copy('All sources')}\n${t('লিড','Leads')}: ${number(data.cohort.leads)} | ${t('কল প্রচেষ্টা','Attempts')}: ${number(data.activity.attempts)} | ${t('স্বতন্ত্র যোগাযোগ','Unique contacted')}: ${number(data.activity.uniqueContacted)}\n${t('হিসাবের সময়','Snapshot')}: ${timestamp(data.window.asOf)} (${t('ঢাকা','Dhaka')})`:`AL ISLAH • Lead performance\n${data.window.from} — ${data.window.to} (Dhaka)\n${data.scope.country || 'All countries'} | ${staff} | ${data.scope.source || 'All sources'}\nLeads: ${data.cohort.leads} | Attempts: ${data.activity.attempts} | Unique contacted: ${data.activity.uniqueContacted}\nSnapshot: ${timestamp(data.window.asOf)} (Dhaka)`;
@@ -296,7 +307,7 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
         const link = document.createElement('a'); link.download = `AL_ISLAH_Lead_Report_${data.scope.country || 'All'}_${data.window.from}_${data.window.to}.png`; link.href = image; link.click();
       }
     } catch (error) { const message=error instanceof Error ? error.message : 'রিপোর্টের ছবি তৈরি করা যায়নি।';toast.error(daily?reportErrorText(message,currentLanguage.current):message); }
-    finally { capture?.cleanup(); report.exportBusy.current = false; setExporting(null); }
+    finally { capture?.cleanup(); report.finishExport(); setExporting(null); }
   };
   const staffLabel = reportStaffLabel(draft.staff, options?.staffOptions,daily?language:undefined);
   return <div className={`${daily?`${masterTheme.shell} ${css.daily} `:''}${css.root}`} data-theme={daily?theme:undefined} lang={daily?language:undefined}>
@@ -324,7 +335,7 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
     {!dirty && report.loading && <div className={css.loading} role="status"><RefreshCw className={css.spinning} size={23} /><strong>{copy("সম্পূর্ণ রিপোর্ট তৈরি হচ্ছে…")}</strong><span>{copy("সব মিলিয়ে হিসাব নিশ্চিত হওয়ার পর ফলাফল দেখানো হবে।")}</span></div>}
     {!dirty&&renderOverview?.(filters,overviewRevision)}
     {data && <div className={css.reportBody} ref={body}>
-      <div className={css.snapshotHeader}><div><span className={css.eyebrow}>{copy("ProbashLink · AL ISLAH")}</span><h2>{daily?t('লিড ও স্টাফের কাজ','Leads and staff activity'):`${day(data.window.from)} — ${day(data.window.to)}`}</h2>{daily&&<p>{day(data.window.from)} — {day(data.window.to)}</p>}<p>{countryLabel(data.scope.country || 'All countries')} · {reportStaffLabel(data.scope.staff, data.filters.staffOptions,daily?language:undefined)} · {data.scope.source?valueLabel(data.scope.source):copy('All sources')}</p></div><div><span className={css.complete}><CheckCircle2 size={14} />{copy("সম্পূর্ণ রিপোর্ট")}</span><p>{copy("Snapshot:")} {timestamp(data.window.asOf)} {copy("· Dhaka")}</p></div></div>
+      <div className={css.snapshotHeader}><div><span className={css.eyebrow}>{copy("PROBASHLINK · AL ISLAH")}</span><h2>{daily?t('লিড ও স্টাফের কাজ','Leads and staff activity'):`${day(data.window.from)} — ${day(data.window.to)}`}</h2>{daily&&<p>{day(data.window.from)} — {day(data.window.to)}</p>}<p>{countryLabel(data.scope.country || 'All countries')} · {reportStaffLabel(data.scope.staff, data.filters.staffOptions,daily?language:undefined)} · {data.scope.source?valueLabel(data.scope.source):copy('All sources')}</p></div><div><span className={css.complete}><CheckCircle2 size={14} />{copy("সম্পূর্ণ রিপোর্ট")}</span><p>{copy("Snapshot:")} {timestamp(data.window.asOf)} {copy("· Dhaka")}</p></div></div>
       {daily&&<section className={css.overview} aria-label={t('লিড বিভাগের সারসংক্ষেপ','Lead department summary')}>
        <Metric label={copy('নতুন লিড')} value={number(data.cohort.leads)} href={href('leads')} detail={t('নতুন লিডের দল','New-lead cohort')}/>
        <Metric label={copy('সফল যোগাযোগ হয়েছে')} value={number(data.cohort.contacted)} href={href('contacted_leads')} detail={t('নতুন লিডের দল','New-lead cohort')} tone="green"/>
@@ -371,7 +382,7 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
         <p className={css.note}>{copy("কলের কৃতিত্ব recorded caller-এর; নতুন লিড, সেই লিডের প্রথম সাড়ার মধ্যম সময় ও বর্তমান দায়িত্ব বর্তমান owner-এর হিসাবে। একই লিডে একাধিক স্টাফ যোগাযোগ করলে প্রতিটি স্টাফের হিসাবে আসতে পারে, কিন্তু উপরের মোটে একবার। এই ক্রম থেকে লিড বণ্টন বা অনুমতি পরিবর্তন হয় না।")}</p>
         <div className={css.limitations}><strong>{copy("ইতিহাস ও পরিচয়ের coverage")}</strong><p>{t(`নতুন লিডের মধ্যে দায়িত্ব অর্পণের ইতিহাস আছে ${number(data.coverage.trackedLeads)}টির; নেই ${number(data.coverage.untrackedLeads)}টির। ইতিহাস নেই মানেই দায়িত্ব গ্রহণ করেনি নয়। ${number(data.coverage.excludedSystemEvents)}টি SYSTEM/SLA ঘটনা কলের কাজ থেকে বাদ; ${number(data.coverage.unresolvedStaff)}টি পরিচয় পর্যালোচনাযোগ্য। ফলো-আপ শুধু সক্রিয় লিডের; গ্রহণ ও যোগাযোগের সময়-পেরোনো হিসাব ইতিহাসযুক্ত কাজের।`,`${number(data.coverage.trackedLeads)} new leads have assignment history; ${number(data.coverage.untrackedLeads)} do not. Missing history does not mean an assignment was not accepted. ${number(data.coverage.excludedSystemEvents)} SYSTEM/SLA events are excluded from call activity; ${number(data.coverage.unresolvedStaff)} identities need review. Follow-ups cover active lead statuses only; overdue acceptance and contact cover tracked work.`)}</p>{daily&&<p>{t(`নথিভুক্ত ভিজিটের রেকর্ড: ${number(data.coverage.visitRecords)}।`,`Recorded visit records: ${number(data.coverage.visitRecords)}.`)}</p>}</div>
       </section>
-      <footer className={css.footer}><strong>{copy("ProbashLink")}</strong><span>{t('AL ISLAH · সব সময় Asia/Dhaka · হিসাবের সময়','AL ISLAH · All times Asia/Dhaka · Snapshot')} {timestamp(data.window.asOf)}</span></footer>
+      <footer className={css.footer}><strong>{copy("PROBASHLINK")}</strong><span>{t('AL ISLAH · সব সময় Asia/Dhaka · হিসাবের সময়','AL ISLAH · All times Asia/Dhaka · Snapshot')} {timestamp(data.window.asOf)}</span></footer>
     </div>}
   </div>;
 }

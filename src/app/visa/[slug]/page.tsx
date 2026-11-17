@@ -8,7 +8,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 
 // === ডাটাবেস: ১৪টি দেশের আলাদা আলাদা কাজের তালিকা ===
-const countryJobData: any = {
+const countryJobData: Record<string, {name:string;flag:string;description:string;bgColor:string;accentColor?:string;jobs:{title:string;icon:string;color:string;slug:string}[]}> = {
 
   // 1. Saudi Arabia
   "saudi-arabia": {
@@ -264,11 +264,10 @@ export default function VisaCountryPage() {
   const params = useParams();
   const slug = params.slug as string;
 
-  const data = countryJobData[slug] || countryJobData["default"];
-
-  if (!countryJobData[slug]) {
-     data.name = slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List";
-  }
+  const data = countryJobData[slug] ?? {
+    ...countryJobData.default,
+    name: slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List",
+  };
 
   return (
     <main className="bg-surface-white min-h-screen">
@@ -288,7 +287,7 @@ export default function VisaCountryPage() {
       {/* Job Cards Section */}
       <section className="max-w-7xl mx-auto px-6 mb-20 mt-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {data.jobs.map((job: any, index: number) => (
+          {data.jobs.map((job, index) => (
             <Link
               key={index}
               href={`/services/details/${job.slug}`}

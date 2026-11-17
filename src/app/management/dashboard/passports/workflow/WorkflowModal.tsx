@@ -1,5 +1,6 @@
 "use client";
 
+import {workflowPassport, type WorkflowPassport} from './workflow-types';
 import {useState} from "react";
 import {useCompanyAdminLanguage} from "@/components/company-admin/CompanyAdminPreferences";
 import { X } from "lucide-react";
@@ -13,20 +14,27 @@ interface WorkflowModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (id: number, field: string, value: string) => void;
-  passport: any;
+  passport: Record<string, unknown> | null;
   editingField: string;
   currentStatus: string;
   selectedCountry: string;
-  workflowColumns: any[];
+  workflowColumns: {key: string; label: string; options: string[]}[];
 }
 
-export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, editingField, currentStatus, selectedCountry, workflowColumns,workspace,mofaRequest=false }: WorkflowModalProps) {
+export default function WorkflowModal(props: WorkflowModalProps) {
+  const [mofaStage,setMofaStage]=useState<'takamol_status'|'tasheer_status'>('takamol_status');
+  if (!props.isOpen || !props.passport) return null;
+  return <OpenWorkflowModal key={`${props.workspace?.company??'alislah'}:${props.passport.id}:${props.editingField}:${props.currentStatus}:${mofaStage}`} {...props} mofaStage={mofaStage} setMofaStage={setMofaStage} passport={workflowPassport(props.passport)} />;
+}
+function OpenWorkflowModal({ isOpen, onClose, onSuccess, passport, editingField, currentStatus, selectedCountry, workflowColumns,workspace,mofaRequest=false,mofaStage,setMofaStage }: Omit<WorkflowModalProps, 'passport'> & {passport: WorkflowPassport; mofaStage: 'takamol_status'|'tasheer_status'; setMofaStage: (stage: 'takamol_status'|'tasheer_status') => void}) {
 
   const {language}=useCompanyAdminLanguage(),t=(bn:string,en:string)=>language==='bn'?bn:en;
-  const [mofaStage,setMofaStage]=useState<'takamol_status'|'tasheer_status'>('takamol_status');
+
   const activeField=mofaRequest?mofaStage:editingField;
   const activeStatus=mofaRequest?(typeof passport?.[activeField]==='string'?passport[activeField]:''):currentStatus;
-  const logic = useWorkflowLogic({ isOpen, passport, editingField:activeField, currentStatus:activeStatus, selectedCountry, onSuccess, onClose, workspace });
+
+
+  const logic = useWorkflowLogic({isOpen, passport, editingField:activeField, currentStatus:activeStatus, selectedCountry, onSuccess, onClose, workspace});
 
   const columnData = workflowColumns.find(col => col.key === editingField);
   const currentOptions = columnData ? columnData.options : [];
@@ -50,18 +58,7 @@ export default function WorkflowModal({ isOpen, onClose, onSuccess, passport, ed
               <button type="button" disabled={logic.states.uploading} aria-pressed={mofaStage==='takamol_status'} onClick={()=>setMofaStage('takamol_status')} className="rounded-xl border border-line-gray-200 p-3 text-xs font-bold aria-pressed:bg-emerald-700 aria-pressed:text-white">{t('তাকামুল পাস ও মোফা রিকোয়েস্ট','Takamol pass & MOFA request')}</button>
               <button type="button" disabled={logic.states.uploading} aria-pressed={mofaStage==='tasheer_status'} onClick={()=>setMofaStage('tasheer_status')} className="rounded-xl border border-line-gray-200 p-3 text-xs font-bold aria-pressed:bg-emerald-700 aria-pressed:text-white">{t('ফিঙ্গার শিডিউল','Finger schedule')}</button>
             </div>}
-            <WorkflowStepViews
-                key={activeField}
-                workspace={workspace}
-                states={logic.states}
-                setters={logic.setters}
-                handlers={logic.handlers}
-                calculations={logic.calculations}
-                passport={passport}
-                editingField={activeField}
-                currentStatus={activeStatus}
-                currentOptions={currentOptions}
-            />
+            <WorkflowStepViews states={logic.states} setters={logic.setters} handlers={logic.handlers} calculations={logic.calculations} passport={passport} editingField={activeField} currentStatus={activeStatus} currentOptions={currentOptions} workspace={workspace} />
             {workspace&&passport.documents?.length>0&&<div className="mt-4 border-t pt-3"><p className="text-xs font-semibold mb-2">Saved documents</p>{passport.documents.map((d:import('@/lib/companies/srp-operations').OperationDocument)=><a key={d.id} href={d.url} target="_blank" rel="noopener noreferrer" className="block text-sm text-emerald-700 py-1">{d.purpose} document</a>)}</div>}
         </div>
 

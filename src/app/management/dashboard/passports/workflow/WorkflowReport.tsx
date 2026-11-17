@@ -1,3 +1,4 @@
+import {workflowPassport} from './workflow-types';
 // ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowReport.tsx
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import { visaAge, visaAgeLabel, visaAgeNeedsReview } from '@/lib/passports/visa-age';
@@ -15,7 +16,7 @@ const getCalendarDays = (dateStr: string) => {
     return days > 0 ? days : 0;
 };
 
-export default function WorkflowReport({ displayPassports, issuedFilter, assignedFilter, selectedCountry, reportRef, brand, page = 0, totalCount, searchTerm = '' }: any) {
+export default function WorkflowReport({ displayPassports, issuedFilter, assignedFilter, selectedCountry, reportRef, brand, page = 0, totalCount, searchTerm = '' }: {displayPassports: Record<string, unknown>[]; issuedFilter: string; assignedFilter?: string; selectedCountry: string; reportRef: React.RefObject<HTMLDivElement | null>; brand?: {logo?: string; name: string; affiliation?: string; license?: string}; page?: number; totalCount?: number; searchTerm?: string}) {
   return (
     <div className="absolute left-[-9999px] top-0 pointer-events-none">
         <div ref={reportRef} className="theme-paper w-[1200px] bg-surface-white p-12 font-sans" style={{ width: '1200px', backgroundColor: '#ffffff' }}>
@@ -62,7 +63,7 @@ export default function WorkflowReport({ displayPassports, issuedFilter, assigne
                     </tr>
                 </thead>
                 <tbody>
-                    {displayPassports.map((item: any, index: number) => {
+                    {displayPassports.map(workflowPassport).map((item, index) => {
                         const balance = derivePassportBalance(item);
                       const paidAmount = balance.paid;
                         const age = visaAge(item.visa_issued_date);

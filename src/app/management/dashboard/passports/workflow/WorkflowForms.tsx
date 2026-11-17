@@ -1,6 +1,6 @@
 import { Calendar, FileText, Clock, CheckCircle } from "lucide-react";
 
-export function UploadField({ label, file, setFile, accept = "application/pdf", iconColor = "text-ink-blue-500" }: any) {
+export function UploadField({ label, file, setFile, accept = "application/pdf", iconColor = "text-ink-blue-500" }: {label: string; file: File | null; setFile: (file: File | null) => void; accept?: string; iconColor?: string}) {
   return (
     <div className="space-y-1.5">
         <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase tracking-widest ml-1">{label}</label>
@@ -15,7 +15,7 @@ export function UploadField({ label, file, setFile, accept = "application/pdf", 
   );
 }
 
-export function DateField({ label, value, setValue }: any) {
+export function DateField({ label, value, setValue }: {label: string; value: string; setValue: (value: string) => void}) {
   return (
     <div className="space-y-1.5">
         <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase tracking-widest ml-1">{label}</label>
@@ -27,7 +27,7 @@ export function DateField({ label, value, setValue }: any) {
   );
 }
 
-export function TimeField({ label, value, setValue }: any) {
+export function TimeField({ label, value, setValue }: {label: string; value: string; setValue: (value: string) => void}) {
   return (
     <div className="space-y-1.5">
         <label className="text-xs print:text-[10px] font-black text-ink-gray-500 uppercase tracking-widest ml-1">{label}</label>
@@ -39,7 +39,7 @@ export function TimeField({ label, value, setValue }: any) {
   );
 }
 
-export function StatusButtons({ options, selectedStatus, setSelectedStatus, isMedical = false }: any) {
+export function StatusButtons({ options = [], selectedStatus, setSelectedStatus, isMedical = false }: {options?: string[]; selectedStatus: string; setSelectedStatus: (value: string) => void; isMedical?: boolean}) {
     if (isMedical) {
         return (
             <button onClick={() => setSelectedStatus("FIT")} className={`w-full p-4 rounded-2xl text-xs print:text-[10px] font-black uppercase tracking-wider transition-all border-2 ${selectedStatus === "FIT" ? 'bg-action-green-600 text-white border-green-700 shadow-md' : 'bg-surface-white text-ink-black border-line-gray-200 hover:border-black'}`}>

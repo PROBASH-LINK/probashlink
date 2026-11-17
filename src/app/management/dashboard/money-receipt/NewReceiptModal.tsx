@@ -1,9 +1,11 @@
 "use client";
+import {passportRecord, type PassportRecord} from '@/components/passports/passport-types';
+import {accountLabel,moneyMinor,type AccountView} from '@/lib/receipt-accounts/model';
 import {uploadLegacyDocument} from '@/lib/documents/legacy-client';
 import {derivePassportBalance} from '@/lib/finance/passport-balance';
 import { sendOfficialNotification } from "@/lib/operations/notification-client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useCallback, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Paperclip, Loader2 } from "lucide-react";
@@ -16,25 +18,62 @@ import {useWorkspaceCompany} from '@/components/companies/CompanyRuntime';
 const companyFeeReview = (name:string)=>`${name}-এর এই receipt-এ শুধু Visa Payment নেওয়া যাবে। Medical Fee, Takamol Fee এবং Tasheer, Police Clearance & BMET Fee-এর আলাদা হিসাবের জন্য HR/Admin-এর পর্যালোচনা প্রয়োজন। এগুলো ভিসার balance-এ যোগ করবেন না। Standalone Paid Services-এর হিসাব আলাদা।`;
 interface NewReceiptModalProps {
     workspace?:OperationsAdapter;
+    postingAccounts?:AccountView[];
+    postingActorId?:string;
     onClose: () => void;
     onSuccess: () => void;
-    passports: any[];
+    passports: Record<string, unknown>[];
     isLedgerClosed: boolean;
     selectedCountry: string;
 }
 
-export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed, selectedCountry,workspace }: NewReceiptModalProps) {
+export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed, selectedCountry,workspace,postingAccounts,postingActorId }: NewReceiptModalProps) {
     const company=useWorkspaceCompany();
     const isolatedVisaReceipt=Boolean(workspace)&&(hasCompanyFinance(company)||company==='thawabet');
     const feeReview=companyFeeReview(companies[company].name);
     const submissionBusy=useRef(false);
+    const posting=postingAccounts!==undefined;
+    const attempt=useRef<{id:string;payload:string}|null>(null);
+    const proofRef=useRef<{requestId:string;file:File;id:string}|null>(null);
+    const [uncertain,setUncertain]=useState(false);
+    const pendingKey=postingActorId?`probashlink:receipt-pending:${postingActorId}`:null;
+    const readPending = useCallback(() => {
+        if (!posting || !pendingKey) return null;
+        try { return localStorage.getItem(pendingKey); } catch { return 'unavailable'; }
+    }, [posting, pendingKey]);
+    const subscribePending = useCallback((notify: () => void) => {
+        window.addEventListener('storage', notify);
+        window.addEventListener('probashlink:receipt-pending-change', notify);
+        return () => {window.removeEventListener('storage', notify);window.removeEventListener('probashlink:receipt-pending-change', notify);};
+    }, []);
+    const pendingRequest = useSyncExternalStore(subscribePending, readPending, () => null);
+    const notifyPending = () => window.dispatchEvent(new Event('probashlink:receipt-pending-change'));
+    const clearPending=()=>{if(pendingKey)localStorage.removeItem(pendingKey);notifyPending();setUncertain(false);};
+    const recoverPending=async()=>{
+        if(!pendingRequest||submissionBusy.current)return;
+        submissionBusy.current=true;setLoading(true);
+        try{
+            const body=JSON.parse(pendingRequest);
+            if(body.company!=='alislah'||typeof body.requestId!=='string'||!body.receipt)throw Error('সংরক্ষণের তথ্য পড়া যাচ্ছে না। নতুন রিসিপ্টের আগে Master-কে হিসাব মিলিয়ে দিতে বলুন।');
+            const check=await fetch(`/api/receipt-accounts/receipts?requestId=${encodeURIComponent(body.requestId)}`,{cache:'no-store'}),known=await check.json();
+            if(!check.ok)throw Error('আগের সংরক্ষণ যাচাই হয়নি। নতুন রিসিপ্ট না করে আবার চেষ্টা করুন।');
+            if(!known.receipt){
+                const retry=await fetch('/api/receipt-accounts/receipts',{method:'POST',headers:{'Content-Type':'application/json'},body:pendingRequest});
+                const result=await retry.json().catch(()=>null);
+                if(!retry.ok||!result?.receipt)throw Error('সংরক্ষণ নিশ্চিত হয়নি। একই রিসিপ্ট নিরাপদে আবার যাচাই করা যাবে।');
+            }
+            clearPending();alert('রিসিপ্ট কার্যকর হয়েছে; হিসাবে একবারই যোগ হয়েছে।');onSuccess();onClose();
+        }catch(error){alert(error instanceof Error?error.message:'সংরক্ষণ যাচাই হয়নি।');}
+        finally{submissionBusy.current=false;setLoading(false);}
+    };
+    const [selectedAccountId,setSelectedAccountId]=useState(postingAccounts?.[0]?.id??'');
     const searchSequence=useRef(0);
-    const todayDate = workspace?new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'}):new Date().toISOString().split('T')[0];
+    const todayDate = workspace||posting?new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'}):new Date().toISOString().split('T')[0];
 
     const [clientSearchTerm, setClientSearchTerm] = useState("");
-    const [filteredPassports, setFilteredPassports] = useState<any[]>([]);
+    const [filteredPassports, setFilteredPassports] = useState<PassportRecord[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
-    const [selectedPassportInfo, setSelectedPassportInfo] = useState<any>(null);
+    const [selectedPassportInfo, setSelectedPassportInfo] = useState<PassportRecord | null>(null);
     const [loading, setLoading] = useState(false);
 
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -49,6 +88,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         note: ""
     });
 
+    const paymentIsCash=posting?postingAccounts?.find(account=>account.id===selectedAccountId)?.kind==='CASH':formData.paymentMethod==='Cash';
     const balance = derivePassportBalance(selectedPassportInfo ?? {});
     const basePrice = balance.amount;
     const totalPaid = balance.paid;
@@ -57,36 +97,26 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
     const isEligibleForPaymentPurpose = basePrice !== null && basePrice > 431500;
 
-    useEffect(() => {
-        if (!selectedPassportInfo || formData.paymentPurpose === "Visa Payment") {
-            setFormData(prev => ({ ...prev, note: "" }));
+    const selectPaymentPurpose = (paymentPurpose: string) => {
+        if (!selectedPassportInfo || paymentPurpose === 'Visa Payment') {
+            setFormData(previous => ({...previous, paymentPurpose, note: ''}));
             return;
         }
-
-        let autoAmount = "";
-
-        if (formData.paymentPurpose === "Medical Fee") {
-            autoAmount = selectedPassportInfo.is_medical_done ? "10000" : "20000";
-        } else if (formData.paymentPurpose === "Takamol Fee") {
-            autoAmount = selectedPassportInfo.is_takamol_done ? "13000" : "20000";
-        } else if (formData.paymentPurpose === "Tasheer, Police Clearance & BMET Fee") {
-            autoAmount = selectedPassportInfo.is_other_done ? "8500" : "10000";
-        }
-
-        const warningNote = "Non-Refundable: Once processed, this fee cannot be refunded under any circumstances.";
-
-        setFormData(prev => ({ ...prev, grossAmount: autoAmount, chargeAmount: "", note: warningNote }));
-    },[formData.paymentPurpose, selectedPassportInfo]);
+        const autoAmount = paymentPurpose === 'Medical Fee' ? (selectedPassportInfo.is_medical_done ? '10000' : '20000')
+            : paymentPurpose === 'Takamol Fee' ? (selectedPassportInfo.is_takamol_done ? '13000' : '20000')
+            : paymentPurpose === 'Tasheer, Police Clearance & BMET Fee' ? (selectedPassportInfo.is_other_done ? '8500' : '10000') : '';
+        setFormData(previous => ({...previous, paymentPurpose, grossAmount: autoAmount, chargeAmount: '', note: 'Non-Refundable: Once processed, this fee cannot be refunded under any circumstances.'}));
+    };
 
     const isAmountLocked = formData.paymentPurpose !== "Visa Payment";
 
-    const handleClientSearch = (e: any) => {
+    const handleClientSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
         const term = e.target.value.toLowerCase();
         setClientSearchTerm(e.target.value);
         setShowDropdown(true);
 
-        if(workspace){const sequence=++searchSequence.current;workspace.read('passport-search',undefined,e.target.value).then(v=>{if(searchSequence.current===sequence)setFilteredPassports(v.rows);}).catch(()=>{if(searchSequence.current===sequence)setFilteredPassports([]);});return;}
-        const filtered = passports.filter(p =>
+        if(workspace){const sequence=++searchSequence.current;workspace.read('passport-search',undefined,e.target.value).then(v=>{if(searchSequence.current===sequence)setFilteredPassports(v.rows.map(passportRecord));}).catch(()=>{if(searchSequence.current===sequence)setFilteredPassports([]);});return;}
+        const filtered = passports.map(passportRecord).filter(p =>
             (p.name && p.name.toLowerCase().includes(term)) ||
             (p.passport_no && p.passport_no.toLowerCase().includes(term)) ||
             (p.unique_id && String(p.unique_id).toLowerCase().includes(term)) ||
@@ -95,7 +125,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         setFilteredPassports(filtered);
     };
 
-    const selectPassport = (passport: any) => {
+    const selectPassport = (passport: PassportRecord) => {
         setSelectedPassportInfo(passport);
         setClientSearchTerm(`${passport.name} (ID: ${passport.unique_id || 'N/A'})`);
         setShowDropdown(false);
@@ -112,13 +142,14 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
         return `MR-${nextId}`;
     };
 
-    const handleSubmit = async (e: any) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if(posting&&pendingRequest)return;
         if (!selectedPassportInfo) return;
         if (!balance.valid || finalDue === null) return alert('প্যাকেজ মূল্য ও জমার তথ্য যাচাই করা যায়নি। তথ্য ঠিক না হওয়া পর্যন্ত নতুন রসিদের আবেদন করা যাবে না।');
         if (isolatedVisaReceipt && formData.paymentPurpose !== 'Visa Payment') return alert(feeReview);
 
-        if(formData.date === todayDate && isLedgerClosed) {
+        if(!posting && formData.date === todayDate && isLedgerClosed) {
             alert("Today's ledger is closed! You cannot process new receipts until the Admin rejects the closure.");
             return;
         }
@@ -134,16 +165,52 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
             return;
         }
 
-        if (!workspace && formData.paymentMethod !== "Cash" && formData.transactionId) {
+        if (!posting && !workspace && formData.paymentMethod !== "Cash" && formData.transactionId) {
             const { data: existingTrx } = await supabase.from('money_receipts').select('voucher_no').eq('transaction_id', formData.transactionId.trim()).maybeSingle();
             if (existingTrx) return alert(`Warning! This Transaction ID was already used in Voucher: ${existingTrx.voucher_no}.`);
-        } else if (formData.paymentMethod !== "Cash" && !formData.transactionId) {
+        } else if (!paymentIsCash && !formData.transactionId) {
             return alert("Transaction ID or Slip Number is required for Bank/Online payments.");
         }
 
+        if(posting){
+            if(!selectedAccountId||!postingAccounts.some(account=>account.id===selectedAccountId&&account.active))return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+            try{moneyMinor(formData.grossAmount);moneyMinor(formData.chargeAmount||'0',true);}catch{return alert('টাকার অঙ্ক সর্বোচ্চ দুই দশমিক পর্যন্ত লিখুন।');}
+        }
         if(submissionBusy.current)return;submissionBusy.current=true;
         setLoading(true);
         try {
+            if(posting){
+                const payload=JSON.stringify({passportId:selectedPassportInfo.id,date:formData.date,gross:grossAmount,charge:chargeAmount,purpose:formData.paymentPurpose,reference:formData.transactionId.trim(),note:formData.note,accountId:selectedAccountId,file:receiptFile?{name:receiptFile.name,size:receiptFile.size,type:receiptFile.type,lastModified:receiptFile.lastModified}:null});
+                if(uncertain&&attempt.current?.payload!==payload)throw Error('আগের রিসিপ্টের ফল যাচাই না হওয়া পর্যন্ত তথ্য বদলাবেন না। তালিকা রিফ্রেশ করে মিলিয়ে নিন।');
+                if(!attempt.current||attempt.current.payload!==payload)attempt.current={id:crypto.randomUUID(),payload};
+                const requestId=attempt.current.id;
+                if(uncertain){
+                    const check=await fetch(`/api/receipt-accounts/receipts?requestId=${requestId}`,{cache:'no-store'}),checked=await check.json();
+                    if(!check.ok)throw Error('আগের রিসিপ্টের ফল যাচাই হয়নি। আবার নতুন রিসিপ্ট করবেন না; তালিকা রিফ্রেশ করে মিলিয়ে নিন।');
+                    if(checked.receipt){alert('রিসিপ্ট আগেই কার্যকর হয়েছে।');onSuccess();onClose();return;}
+                    // Keep the exact request frozen until an authoritative result is known.
+                }
+                let attachment:string|null=null;
+                if(receiptFile){
+                    if(proofRef.current?.requestId===requestId&&proofRef.current.file===receiptFile)attachment=proofRef.current.id;
+                    else{const body=new FormData();body.set('company','alislah');body.set('purpose','receipt');body.set('passportId',String(selectedPassportInfo.id));body.set('requestId',requestId);body.set('index','1');body.set('file',receiptFile);
+                        const upload=await fetch('/api/receipt-accounts/proofs',{method:'POST',body}),uploaded=await upload.json();
+                        if(!upload.ok||typeof uploaded?.proof?.id!=='string')throw Error('পেমেন্ট স্লিপ সংরক্ষণ নিশ্চিত হয়নি। ফাইলটি রেখে আবার চেষ্টা করুন।');
+                        attachment=uploaded.proof.id;proofRef.current={requestId,file:receiptFile,id:attachment!};}
+                }
+                const requestBody=JSON.stringify({company:'alislah',accountId:selectedAccountId,requestId,receipt:{passportId:selectedPassportInfo.id,date:formData.date,gross:grossAmount,charge:chargeAmount,purpose:formData.paymentPurpose,reference:formData.transactionId.trim(),note:formData.note,attachment}});
+                if(!pendingKey)throw Error('অ্যাকাউন্টের পরিচয় যাচাই হয়নি। আবার পেজ খুলুন।');
+                if(localStorage.getItem(pendingKey))throw Error('আগের রিসিপ্টের ফল যাচাই বাকি। আবার পেজ খুলে যাচাই করুন।');
+                localStorage.setItem(pendingKey,requestBody);notifyPending();
+                let response:Response;
+                try{response=await fetch('/api/receipt-accounts/receipts',{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody});}catch{setUncertain(true);throw Error('রিসিপ্টের ফল নিশ্চিত হয়নি। আগের সংরক্ষণ যাচাই বোতাম দিয়ে মিলিয়ে নিন।');}
+                const result=await response.json().catch(()=>null);
+                if(!response.ok||!result?.receipt){
+                    if(response.status>=400&&response.status<500&&!uncertain)clearPending();else setUncertain(true);
+                    throw Error(['INSUFFICIENT_DUE','OVERPAYMENT'].includes(result?.error)?'বর্তমান বকেয়ার চেয়ে বেশি টাকা দেওয়া হয়েছে। তালিকা রিফ্রেশ করুন।':'রিসিপ্ট কার্যকর হওয়া নিশ্চিত হয়নি। একই তথ্য রেখে আবার যাচাই করুন।');
+                }
+                clearPending();alert('রিসিপ্ট কার্যকর হয়েছে; পাসপোর্ট ও নির্বাচিত অ্যাকাউন্টের হিসাবে একবার যোগ হয়েছে।');onSuccess();onClose();return;
+            }
             if(workspace){const attachment=receiptFile&&formData.paymentMethod!=='Cash'?await workspace.upload(receiptFile,'receipt',selectedPassportInfo.id):null;
               await workspace.save('receipt-create',{id:selectedPassportInfo.id,date:formData.date,method:formData.paymentMethod,purpose:formData.paymentPurpose,gross:grossAmount,charge:chargeAmount,transaction:formData.transactionId.trim(),note:formData.note,attachment});
               alert('Receipt saved as Pending for Admin approval.');onSuccess();onClose();return;}
@@ -190,8 +257,8 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
             alert("Payment recorded successfully! It is now Pending for Admin Approval.");
             onSuccess();
             onClose();
-        } catch (err: any) {
-            alert(err.message);
+        } catch (err) {
+            alert((err instanceof Error ? err.message : 'The receipt could not be confirmed. Verify it before retrying.'));
         } finally {
             submissionBusy.current=false;setLoading(false);
         }
@@ -205,10 +272,13 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                 <div className="w-full md:w-[60%] flex flex-col max-h-[85vh] overflow-y-auto">
                     <div className={`${PRIMARY_COLOR_CLASS} p-6 text-white flex justify-between items-center sticky top-0 z-10`}>
                         <span className="font-bold uppercase text-xs tracking-[0.2em]">New Money Receipt ({selectedCountry})</span>
-                        <button onClick={onClose} className="md:hidden text-white/70 hover:text-white transition"><X size={20}/></button>
+                        <button disabled={loading} onClick={onClose} className="md:hidden text-white/70 hover:text-white transition"><X size={20}/></button>
                     </div>
 
+                    {pendingRequest&&<div role="alert" className="p-4 text-sm font-bold text-ink-orange-700">আগের রিসিপ্টের সংরক্ষণ যাচাই প্রয়োজন। নতুন রিসিপ্টের আগে সেটি মিলিয়ে নিন। <button type="button" disabled={loading} onClick={()=>void recoverPending()} className="border rounded p-2 ml-2">আগের সংরক্ষণ যাচাই</button></div>}
                     <form onSubmit={handleSubmit} className="p-6 space-y-5">
+                        {uncertain&&<p role="alert" className="text-sm text-ink-orange-700">আগের সংরক্ষণের ফল যাচাই প্রয়োজন। তথ্য অপরিবর্তিত রেখে আবার বোতাম চাপুন।</p>}
+                        <fieldset disabled={loading||Boolean(pendingRequest)} className="min-w-0 space-y-5 border-0 p-0 m-0">
                         <div className="relative">
                             <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 block flex justify-between">
                                 Search Client (ID/Name/Passport/Staff) <span className="text-ink-red-700">*</span>
@@ -235,7 +305,7 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                                 <label className="text-xs font-black text-ink-blue-700 uppercase mb-2 block flex justify-between">
                                     Payment Purpose <span className="text-ink-red-700">*</span>
                                 </label>
-                                <select value={formData.paymentPurpose} onChange={(e) => setFormData({...formData, paymentPurpose: e.target.value})} className="w-full bg-surface-white border border-line-blue-200 p-3.5 rounded-xl text-sm font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                                <select value={formData.paymentPurpose} onChange={(e) => selectPaymentPurpose(e.target.value)} className="w-full bg-surface-white border border-line-blue-200 p-3.5 rounded-xl text-sm font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                                     <option value="Visa Payment">Visa Payment</option>
                                     <option value="Medical Fee" disabled={isolatedVisaReceipt}>Medical Fee</option>
                                     <option value="Takamol Fee" disabled={isolatedVisaReceipt}>Takamol Fee</option>
@@ -262,18 +332,19 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
                             </div>
                             <div>
                                 <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 block">Method <span className="text-ink-red-700">*</span></label>
-                                <select value={formData.paymentMethod} onChange={(e) => setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-surface-slate-50 border border-line-slate-200 p-4 rounded-xl text-lg font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-teal-500">
+                                <select value={posting?selectedAccountId:formData.paymentMethod} disabled={loading||uncertain} onChange={(e) => posting?setSelectedAccountId(e.target.value):setFormData({...formData, paymentMethod: e.target.value})} className="w-full bg-surface-slate-50 border border-line-slate-200 p-4 rounded-xl text-lg font-black text-ink-slate-800 outline-none focus:ring-2 focus:ring-teal-500">
+                                    {posting?postingAccounts.map(account=><option key={account.id} value={account.id}>{accountLabel(account)}</option>):<>
                                     <option>Cash</option>
                                     <option>Dutch Bangla Bank</option>
                                     <option>Islami Bank</option>
                                     <option>BRAC Bank</option>
                                     <option>Sonali Bank</option>
-                                    <option>Nagad/Bkash</option>
+                                    <option>Nagad/Bkash</option></>}
                                 </select>
                             </div>
                         </div>
 
-                        {formData.paymentMethod !== "Cash" && (
+                        {!paymentIsCash && (
                             <div className="space-y-4">
                                 <div>
                                     <label className="text-xs font-black text-ink-slate-600 uppercase mb-2 flex items-center gap-1">Transaction ID / Slip No <span className="text-ink-red-700">*</span></label>
@@ -337,14 +408,15 @@ export default function NewReceiptModal({ onClose, onSuccess, passports, isLedge
 
                         {selectedPassportInfo && !balance.valid && <p role="alert" className="text-sm font-bold text-ink-red-700">প্যাকেজ মূল্য ও জমার তথ্য যাচাই প্রয়োজন। নতুন রসিদের আবেদন এখন বন্ধ।</p>}
                         <button disabled={!selectedPassportInfo || !balance.valid || finalDue === null || currentNetAmount > finalDue || loading} type="submit" className={`w-full mt-2 ${PRIMARY_COLOR_CLASS} disabled:bg-slate-600 text-white py-4 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2`}>
-                            {loading ? <Loader2 className="animate-spin" size={18}/> : <><ShieldCheck size={18}/> Request Admin Approval</>}
+                            {loading ? <Loader2 className="animate-spin" size={18}/> : <><ShieldCheck size={18}/> {posting?(uncertain?'CHECK SAVED RECEIPT':'SAVE RECEIPT'):'Request Admin Approval'}</>}
                         </button>
+                        </fieldset>
                     </form>
                 </div>
 
                 {/* ================= RIGHT SIDE: Anti-Corruption Breakdown ================= */}
                 <div className="w-full md:w-[40%] bg-slate-900 p-6 md:p-8 flex flex-col relative overflow-hidden">
-                    <button onClick={onClose} className="hidden md:block absolute top-6 right-6 text-ink-slate-400 hover:text-white transition-colors"><X size={24}/></button>
+                    <button disabled={loading} onClick={onClose} className="hidden md:block absolute top-6 right-6 text-ink-slate-400 hover:text-white transition-colors"><X size={24}/></button>
                     <div className="absolute -top-20 -right-20 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
                     <div className="flex items-center gap-2 mb-4 mt-8 md:mt-0">

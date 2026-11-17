@@ -1,6 +1,6 @@
 export function normalizePhone(rawPhone: string): string {
   if (!rawPhone) return '';
-  let digits = rawPhone.replace(/\D/g, '');
+  const digits = rawPhone.replace(/\D/g, '');
 
   // Legacy staff rows may store BD mobile numbers without the leading zero.
   if (/^1[3-9][0-9]{8}$/.test(digits)) return '880' + digits;

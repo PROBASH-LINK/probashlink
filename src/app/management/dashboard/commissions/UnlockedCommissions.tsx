@@ -1,10 +1,11 @@
 "use client";
+import {commissionRow,commissionPassport} from './types';
 import {derivePassportBalance} from '@/lib/finance/passport-balance';
 import { useCommissionPayout } from '@/components/finance-center/useCommissionPayout';
 
 
 import { escapeHtml } from "@/lib/security/html";
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useLayoutEffect, useMemo, useCallback, useRef, useId } from "react";
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import {displayedCommissionAmount} from "@/lib/finance/commission-rate";
@@ -15,14 +16,15 @@ import { Toaster } from "@/components/theme/ThemedToaster";
 import Swal from "sweetalert2";
 import {
   CheckSquare, Square, Send, Loader2, User, Search,
-  RefreshCw, CheckCircle2, AlertCircle, Filter, DollarSign,
-  PackageCheck, FileText, Check
+  RefreshCw, CheckCircle2, Check
 } from "lucide-react";
 
+import {useQuery} from '@tanstack/react-query';
+import type {CommissionUser,CommissionRow,CommissionPassport,EligibleCommission} from './types';
 interface UnlockedCommissionsProps {
   mode: "UNLOCKED" | "PAID_PP";
   selectedCountry: string;
-  currentUser: any;
+  currentUser: CommissionUser;
   workspace?:CompanyPreviewReader;
   onRefreshParent: () => void;
 }
@@ -36,7 +38,7 @@ export default function UnlockedCommissions({
 }: UnlockedCommissionsProps) {
   const countryAllowsNewPayout = Boolean(workspace) || isFinanceCountry(selectedCountry);
   const [loading, setLoading] = useState(true);
-  const [passportsWithComms, setPassportsWithComms] = useState<any[]>([]);
+  const [passportsWithComms, setPassportsWithComms] = useState<EligibleCommission[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]); // commission IDs or passport IDs
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStaffFilter, setSelectedStaffFilter] = useState("ALL");
@@ -47,7 +49,7 @@ export default function UnlockedCommissions({
   const mounted = useRef(false);
   const scopeKey = JSON.stringify([selectedCountry, mode, currentUser?.id, currentUser?.username, currentUser?.role]);
   const scopeRef = useRef({key:scopeKey,workspace});
-  scopeRef.current = {key:scopeKey,workspace};
+  useLayoutEffect(()=>{scopeRef.current={key:scopeKey,workspace};},[scopeKey,workspace]);
   const isCurrentScope = useCallback(() => mounted.current && scopeRef.current.key === scopeKey && scopeRef.current.workspace === workspace, [scopeKey,workspace]);
   const scopeReady = !loading && !loadError && loadedScope?.key === scopeKey && loadedScope.workspace === workspace;
 
@@ -63,10 +65,10 @@ export default function UnlockedCommissions({
     setSelectedIds([]);
     try {
       // ১. passport_list থেকে প্রয়োজনীয় সব পাসপোর্ট আনা
-      let ppList:any[],commList:any[];
-      if(workspace){[ppList,commList]=await Promise.all([workspace.load('passport_list'),workspace.load('staff_commissions')]);ppList=ppList.filter(row=>row.country===selectedCountry);}
+      let ppList:CommissionPassport[],commList:CommissionRow[];
+      if(workspace){const [passportRows,commissionRows]=await Promise.all([workspace.load('passport_list'),workspace.load('staff_commissions')]);ppList=passportRows.map(commissionPassport).filter(row=>row.country===selectedCountry);commList=commissionRows.map(commissionRow);}
       else{
-      ppList = await readAllFinanceRows<any>((from,to) => supabase
+      ppList = await readAllFinanceRows<CommissionPassport>((from,to) => supabase
         .from("passport_list")
         .select(`
           id, name, passport_no, staff, category, amount, paid, due,
@@ -76,14 +78,14 @@ export default function UnlockedCommissions({
         .order("id", { ascending: true }).range(from,to));
 
       // ২. staff_commissions টেবিল থেকে সব কমিশন ডাটা আনা
-      commList = await readAllFinanceRows<any>((from,to) => supabase
+      commList = await readAllFinanceRows<CommissionRow>((from,to) => supabase
         .from("staff_commissions")
         .select("id, passport_id, staff_name, amount, status, is_paid_to_staff, created_at, passport_list!inner(country)", {count:'exact'})
         .eq("passport_list.country", selectedCountry)
-        .order("id", { ascending: true }).range(from,to));
+        .order("id", { ascending: true }).range(from,to).overrideTypes<CommissionRow[],{merge:false}>());
       }
       const passportIds = new Set(ppList.map(p => String(p.id)));
-      const commMap = new Map();
+      const commMap = new Map<string,CommissionRow>();
       (commList || []).forEach((c) => {
         // Only commissions belonging to this country's passports affect this view.
         if (!passportIds.has(String(c.passport_id))) return;
@@ -136,7 +138,7 @@ export default function UnlockedCommissions({
       setLoadedScope({key:scopeKey,workspace});
       setPassportsWithComms(enriched.sort((a,b) => Number(b.id) - Number(a.id)));
       setSelectedIds([]);
-    } catch (err: any) {
+    } catch {
       if (!isCurrentScope() || version !== loadVersion.current) return;
       setLoadedScope({key:scopeKey,workspace});
       setPassportsWithComms([]);
@@ -147,14 +149,13 @@ export default function UnlockedCommissions({
     }
   }, [selectedCountry,workspace,scopeKey,isCurrentScope]);
 
-  useEffect(() => {
-    mounted.current = true;
-    setSearchTerm('');
-    setSelectedStaffFilter('ALL');
-    setConditionFilter('ALL');
-    void fetchData();
-    return () => { mounted.current = false; loadVersion.current += 1; };
-  }, [fetchData]);
+  const [filterScope,setFilterScope]=useState({key:scopeKey,workspace});
+  if(filterScope.key!==scopeKey||filterScope.workspace!==workspace){setFilterScope({key:scopeKey,workspace});setSearchTerm('');setSelectedStaffFilter('ALL');setConditionFilter('ALL');}
+  useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;loadVersion.current+=1;};},[]);
+  const [readSource,setReadSource]=useState({workspace,revision:0});
+  if(readSource.workspace!==workspace)setReadSource({workspace,revision:readSource.revision+1});
+  const queryInstance=useId();
+  useQuery({queryKey:['eligible-commissions',queryInstance,scopeKey,readSource.revision],queryFn:async()=>{await fetchData();return true;},retry:false,refetchOnWindowFocus:false});
 
   // ফিল্টার করা ডাটা (UNLOCKED বনাম PAID_PP)
   const displayedItems = useMemo(() => {

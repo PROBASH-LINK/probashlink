@@ -1,10 +1,11 @@
 // ফাইল পাথ: src/app/management/dashboard/work-management/page.tsx
 "use client";
+import {ksaLegacyGuidance} from '@/lib/alislah-ksa-work/legacy';
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
-import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useDeferredValue, useRef, useSyncExternalStore, useId } from "react";
 import { supabase } from "@/lib/supabase";
-import { createWorkReadGate, readWorkManagement, readWorkPassportScan } from '@/lib/work-management/read-data';
+import { createWorkReadGate, readWorkManagement, readWorkPassportScan, type WorkPassport } from '@/lib/work-management/read-data';
 import {isPdfDocument} from '@/lib/documents/scan-preview';
 import { assertWorkCostCountry, readWorkCosts, saveWorkCosts } from "@/lib/finance/work-costs";
 import { Loader2, Search, Briefcase, X, Wallet, CheckCircle2, IdCard } from "lucide-react";
@@ -57,35 +58,12 @@ const sendOfficialImage = async (phone: string, imageUrl: string, caption: strin
     } catch(e) { throw e; }
 };
 
-export default function WorkManagementPage() {
-  const { selectedCountry } = useCountry();
-
-  const [loading, setLoading] = useState(true);
-  const [readError, setReadError] = useState<string | null>(null);
-  const [failedCountry, setFailedCountry] = useState<string | null>(null);
-  const [loadedCountry, setLoadedCountry] = useState<string | null>(null);
-  const readGate = useRef(createWorkReadGate());
-  readGate.current.setScope(selectedCountry);
-  const dataToken = readGate.current.capture();
-  const dataReady = !loading && !readError && loadedCountry === selectedCountry && readGate.current.canUse(dataToken, selectedCountry);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-
-  const [deliveredPassports, setDeliveredPassports] = useState<any[]>([]);
-  const [costsData, setCostsData] = useState<any>({});
-
-  // ⚡ Search Optimization States
-  const [searchTerm, setSearchTerm] = useState("");
-  const deferredSearchTerm = useDeferredValue(searchTerm);
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const costSaveInFlight = useRef(false);
-
-  const [jobCost, setJobCost] = useState<number | string>("");
-  const [otherCost, setOtherCost] = useState<number | string>("");
-
-  const notifyManagerWithDocument = async (phone: string, item: any, message: string) => {
+import {useQuery} from '@tanstack/react-query';
+const subscribeDisplayIdentity=(callback:()=>void)=>{window.addEventListener('storage',callback);return()=>window.removeEventListener('storage',callback);};
+const readDisplayIdentity=()=>localStorage.getItem('currentUser');
+const serverDisplayIdentity=()=>null;
+type WorkCosts=Awaited<ReturnType<typeof readWorkManagement>>['costs'];
+const notifyManagerWithDocument = async (phone: string, item: WorkPassport, message: string) => {
       try {
       const passportScan = await readWorkPassportScan(supabase, item.id, item.country);
       const isPdf = isPdfDocument(passportScan);
@@ -107,10 +85,41 @@ export default function WorkManagementPage() {
       }
   };
 
+export default function WorkManagementPage() {
+  const { selectedCountry } = useCountry();
+
+  const [loading, setLoading] = useState(true);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [failedCountry, setFailedCountry] = useState<string | null>(null);
+  const [loadedCountry, setLoadedCountry] = useState<string | null>(null);
+  const readGate = useRef(createWorkReadGate());
+  useLayoutEffect(()=>{const gate=readGate.current;gate.setScope(selectedCountry);return()=>gate.invalidate();},[selectedCountry]);
+  const [dataToken,setDataToken]=useState<ReturnType<ReturnType<typeof createWorkReadGate>['capture']>>(null);
+  const dataReady = !loading && !readError && loadedCountry === selectedCountry && dataToken!==null;
+  const identityJson=useSyncExternalStore(subscribeDisplayIdentity,readDisplayIdentity,serverDisplayIdentity);
+  const currentUser=useMemo(()=>{try{const value=identityJson?JSON.parse(identityJson):null;return value&&typeof value==='object'&&!Array.isArray(value)?{name:typeof value.name==='string'?value.name:undefined}:null;}catch{return null;}},[identityJson]);
+
+  const [deliveredPassports, setDeliveredPassports] = useState<WorkPassport[]>([]);
+  const [costsData, setCostsData] = useState<WorkCosts>({});
+
+  // ⚡ Search Optimization States
+  const [searchTerm, setSearchTerm] = useState("");
+  const deferredSearchTerm = useDeferredValue(searchTerm);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState<WorkPassport|null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const costSaveInFlight = useRef(false);
+
+  const [jobCost, setJobCost] = useState<number | string>("");
+  const [otherCost, setOtherCost] = useState<number | string>("");
+
+
+
   const fetchData = useCallback(async () => {
     if (!readGate.current.inScope(selectedCountry)) return;
     const token = readGate.current.begin(selectedCountry);
-    setLoading(true);
+    setLoading(true);setDataToken(null);
     setReadError(null);
     setFailedCountry(null);
     setLoadedCountry(null);
@@ -124,7 +133,7 @@ export default function WorkManagementPage() {
         setDeliveredPassports(result.passports);
         setCostsData(result.costs);
         setLoadedCountry(selectedCountry);
-        readGate.current.complete(token);
+        readGate.current.complete(token);setDataToken(token);
     } catch (error) {
         if (!readGate.current.accepts(token)) return;
         setFailedCountry(selectedCountry);
@@ -134,14 +143,10 @@ export default function WorkManagementPage() {
     }
   }, [selectedCountry]);
 
-  useEffect(() => {
-    const gate = readGate.current;
-    const session = localStorage.getItem("currentUser");
-    if (!session) return window.location.replace("/management/login");
-    setCurrentUser(JSON.parse(session));
-    void fetchData();
-    return () => gate.invalidate();
-  }, [fetchData]);
+  useEffect(()=>{if(!localStorage.getItem('currentUser'))window.location.replace('/management/login');},[]);
+  const queryInstance=useId();
+  useQuery({queryKey:['work-management',queryInstance,selectedCountry],enabled:Boolean(currentUser),queryFn:async()=>{await fetchData();return true;},retry:false,refetchOnWindowFocus:false});
+
 
   // =======================================================
   // 🚀 Daily "In Room" > 3 Days Reminder (11:00 AM)
@@ -160,7 +165,7 @@ export default function WorkManagementPage() {
                 const trackingStr = localStorage.getItem('inroom_tracking') || '{}';
                 const tracking = JSON.parse(trackingStr);
 
-                for (let p of deliveredPassports) {
+                for (const p of deliveredPassports) {
                     if (p.ksa_status === 'In Room' && p.ksa_status_note) {
                         const assignedTime = tracking[p.id];
                         if (assignedTime) {
@@ -195,7 +200,7 @@ export default function WorkManagementPage() {
   }, [deliveredPassports, costsData, selectedCountry, dataToken]);
 
 
-  const handleQuickUpdate = async (id: number, field: string, value: string, passportData?: any) => {
+  const handleQuickUpdate = useCallback(async (id: number, field: string, value: string, passportData?: WorkPassport) => {
       if (!readGate.current.canUse(dataToken, selectedCountry)) return;
       setDeliveredPassports(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
 
@@ -233,13 +238,13 @@ export default function WorkManagementPage() {
               }
           }
       } else {
-          toast.error("Failed to update.");
+          toast.error(ksaLegacyGuidance(error.message) || "Failed to update.");
           fetchData();
       }
-  };
+  },[dataToken,selectedCountry,fetchData]);
 
   // ⚡ Super Fast Iqama Update Logic (Uncontrolled DOM)
-  const handleIqamaSubmit = async (item: any) => {
+  const handleIqamaSubmit = async (item: WorkPassport) => {
       if (!readGate.current.canUse(dataToken, selectedCountry)) return;
       const inputEl = document.getElementById(`iqama-${item.id}`) as HTMLInputElement;
       const newVal = inputEl?.value;
@@ -265,7 +270,7 @@ export default function WorkManagementPage() {
 
 
 
-  const handleOpenModal = async (candidate: any) => {
+  const handleOpenModal = async (candidate: WorkPassport) => {
       const token = dataToken;
       if (!readGate.current.canUse(token, selectedCountry)) return;
       toast.loading("Fetching cost data...", { id: 'workCostLoad' });
@@ -327,7 +332,7 @@ export default function WorkManagementPage() {
           (p.iqama_no && p.iqama_no.toLowerCase().includes(lowerSearch))
       );
 
-      const getStatusWeight = (status: string) => {
+      const getStatusWeight = (status: string|null) => {
           if (status === "Kafela Done") return 3;
           if (status === "In Work") return 2;
           return 1;
@@ -415,16 +420,12 @@ export default function WorkManagementPage() {
                                                     status === "Kafela Done" ? "bg-green-700 text-white border-green-800 focus:ring-green-700 font-bold shadow-md" :
                                                     "bg-surface-indigo-50 text-ink-indigo-800 border-line-indigo-100 focus:ring-line-indigo-200";
 
-                                const iconColor = status === "In Work" ? "text-ink-blue-500" :
-                                                  status === "Kafela Done" ? "text-green-200" :
-                                                  "text-ink-indigo-500";
-
                                 return (
                                     <tr key={item.id} className={`transition-colors duration-300 group ${rowClass}`}>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-surface-white flex items-center justify-center font-black text-lg border border-line-gray-200 shrink-0 shadow-sm" style={{ color: status === 'In Work' ? 'var(--ink-blue-500)' : status === 'Kafela Done' ? 'var(--ink-green-700)' : 'var(--ink-indigo-600)' }}>
-                                                    {item.name.charAt(0)}
+                                                    {(item.name||'').charAt(0)}
                                                 </div>
                                                 <div>
                                                     <p className="font-black text-ink-gray-800 uppercase text-sm">{item.name}</p>
@@ -523,7 +524,7 @@ export default function WorkManagementPage() {
                             <div className="flex justify-between items-start mb-4 border-b border-line-gray-100/50 pb-4">
                                 <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-full bg-surface-white flex items-center justify-center font-black text-lg border border-line-gray-200 shrink-0 shadow-sm" style={{ color: status === 'In Work' ? 'var(--ink-blue-500)' : status === 'Kafela Done' ? 'var(--ink-green-700)' : 'var(--ink-indigo-600)' }}>
-                                        {item.name.charAt(0)}
+                                        {(item.name||'').charAt(0)}
                                     </div>
                                     <div>
                                         <h3 className="font-black text-ink-gray-800 uppercase text-base leading-tight">{item.name}</h3>

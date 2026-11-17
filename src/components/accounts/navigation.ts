@@ -9,6 +9,7 @@ const entries:readonly Definition[] = [
   {id:'today',bn:'আজকের হিসাব',en:'Today',icon:'today',legacy:'',isolated:'overview'},
   {id:'profile',bn:'আমার অ্যাকাউন্ট',en:'My account',icon:'tools',legacy:'/profile',isolated:'account'},
   {id:'receipts',bn:'মানি রিসিপ্ট',en:'Money receipts',icon:'receipts',legacy:'/money-receipt',isolated:'receipts'},
+  {id:'clearance',bn:'ক্লিয়ারেন্সে জমা',en:'SEND TO CLEARANCE',icon:'settlements',legacy:'/send-to-clearance'},
   {id:'services',bn:'সেবা ও পেমেন্ট',en:'Service payments',icon:'services',legacy:'/paid-services',isolated:'paid-services'},
   {id:'expenses',bn:'অফিসের হিসাব',en:'Office accounts',icon:'expenses',isolated:'expenses',financeOnly:true},
   {id:'settlements',bn:'অফিসের পাওনা ও পরিশোধ',en:'Office dues & settlements',icon:'settlements',isolated:'settlements',financeOnly:true},

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import type {LeadListRecord,LeadUser,EscalatedLead} from './lead-types';
 import ApplyLeadDetails from "./ApplyLeadDetails";
 import toast from "react-hot-toast";
 import {
@@ -9,23 +10,23 @@ import {
 } from "lucide-react";
 
 interface LeadsListViewProps {
-  leads: any[];
+  leads: LeadListRecord[];
   loading: boolean;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   limit: number;
   totalCount: number;
-  currentUser: any;
+  currentUser: LeadUser | null;
   revealedPhones: Record<number, boolean>;
   togglePhoneReveal: (id: number) => void;
   triggerAutoReassignSLA: () => void;
   isReassigningSLA: boolean;
-  onOpenCall: (lead: any) => void;
-  onOpenHistory: (lead: any) => void;
+  onOpenCall: (lead: LeadListRecord) => void;
+  onOpenHistory: (lead: LeadListRecord) => void;
   onStatusChange: (id: number, status: string) => void;
-  escalatedLeads: any[];
-  staffList: any[];
-  onAssignMissedLead: (lead: any, staffUsername: string) => void;
+  escalatedLeads: EscalatedLead[];
+  staffList: {name:string;username:string}[];
+  onAssignMissedLead: (lead: EscalatedLead, staffUsername: string) => void;
 }
 
 export default function LeadsListView({
@@ -47,6 +48,8 @@ export default function LeadsListView({
   staffList,
   onAssignMissedLead
 }: LeadsListViewProps) {
+  const [asOf,setAsOf]=useState(()=>Date.now());
+  useEffect(()=>{const timer=setInterval(()=>setAsOf(Date.now()),30000);return()=>clearInterval(timer);},[]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const isSuperOrAdmin =
@@ -57,7 +60,7 @@ export default function LeadsListView({
     false /* username exceptions removed */ ||
     false /* username exceptions removed */;
 
-  const cleanPhone = (phone: any) => {
+  const cleanPhone = (phone: unknown) => {
     if (!phone) return "";
     const digitsOnly = String(phone).replace(/\D/g, "");
     if (digitsOnly.startsWith("88")) return digitsOnly;
@@ -65,7 +68,7 @@ export default function LeadsListView({
   };
 
   // 🎯 ১. সরাসরি সংক্ষিপ্ত মেসেজ সহ WhatsApp রি-ডাইরেক্ট (কোনো টেমপ্লেট পপআপ ছাড়া)
-  const handleDirectWhatsApp = (lead: any) => {
+  const handleDirectWhatsApp = (lead: LeadListRecord) => {
     const phone = cleanPhone(lead.mobile);
     if (!phone) {
       toast.error("মোবাইল নম্বর পাওয়া যায়নি!");
@@ -87,7 +90,7 @@ export default function LeadsListView({
   };
 
   // ১-ক্লিক শুধু নম্বর কপি
-  const handleQuickCopy = (lead: any) => {
+  const handleQuickCopy = (lead: LeadListRecord) => {
     const mobileToCopy = (lead.mobile || "").trim();
     if (!mobileToCopy) return;
 
@@ -142,10 +145,10 @@ export default function LeadsListView({
     }
   };
 
-  const renderSLACountdown = (createdAt: string, status: string, leadId: number) => {
+  const renderSLACountdown = (createdAt: string, status: string) => {
     if (status !== "New") return null;
 
-    const elapsedMins = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60);
+    const elapsedMins = (asOf - new Date(createdAt).getTime()) / (1000 * 60);
     // 🚀 আপডেট: ২০ মিনিট থেকে বাড়িয়ে ৩০ মিনিট করা হয়েছে
     const remainingMins = Math.max(0, Math.round(30 - elapsedMins));
 
@@ -262,7 +265,7 @@ export default function LeadsListView({
                           </button>
                         </div>
 
-                        {renderSLACountdown(item.created_at, item.status, item.id)}
+                        {renderSLACountdown(item.created_at, item.status)}
                         <ApplyLeadDetails lead={item} />
 
                         <span className="text-xs text-ink-gray-600 font-semibold">
@@ -399,7 +402,7 @@ export default function LeadsListView({
                     </button>
                   </div>
 
-                  <div className="mt-2">{renderSLACountdown(item.created_at, item.status, item.id)}</div>
+                  <div className="mt-2">{renderSLACountdown(item.created_at, item.status)}</div>
 
                   <p className="text-ink-gray-600 text-xs print:text-[10px] font-medium mt-1">
                     📅 {new Date(item.created_at).toLocaleDateString()}

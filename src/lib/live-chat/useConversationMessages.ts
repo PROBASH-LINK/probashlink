@@ -14,9 +14,14 @@ export function useConversationMessages(conversationId:string|null,enabled=true,
   const schedulerRef=useRef<ReturnType<typeof createRefreshScheduler>|null>(null);
   const syncSubscriptionRef=useRef<(()=>void)|null>(null);
   useLayoutEffect(()=>{enabledRef.current=enabled;syncSubscriptionRef.current?.();if(enabled)schedulerRef.current?.wake();},[enabled]);
-  const [history,setHistory]=useState<History>({id:null,rows:[],hasMore:false,loading:false,older:false,error:false});
+  const [history,setHistory]=useState<History>({id:conversationId,rows:[],hasMore:false,loading:Boolean(conversationId),older:false,error:false});
   const [away,setAway]=useState(false),[connected,setConnected]=useState(true);
   const [newCount,setNewCount]=useState(0);
+  const [source,setSource]=useState({conversationId,companyRead});
+  if(source.conversationId!==conversationId||source.companyRead!==companyRead){
+    setSource({conversationId,companyRead});setHistory({id:conversationId,rows:[],loading:Boolean(conversationId),hasMore:false,older:false,error:false});
+    setAway(false);setConnected(true);setNewCount(0);
+  }
   const unseen=useRef(new Set<string>());
   const scrollerRef=useRef<HTMLDivElement>(null),contentRef=useRef<HTMLDivElement>(null);
   const following=useRef(true),anchor=useRef<Anchor>(null),firstLayout=useRef(true);
@@ -39,8 +44,7 @@ export function useConversationMessages(conversationId:string|null,enabled=true,
   useEffect(()=>{
     let live=true,busy=false,olderBusy=false,initialized=false,current:ChatMessage[]=[],scanned:ChatMessage|undefined;
     const controller=new AbortController();
-    following.current=true;anchor.current=null;firstLayout.current=true;setAway(false);setConnected(true);unseen.current.clear();setNewCount(0);
-    setHistory({id:conversationId,rows:[],loading:Boolean(conversationId),hasMore:false,older:false,error:false});
+    following.current=true;anchor.current=null;firstLayout.current=true;unseen.current.clear();
     if(!conversationId){refreshRef.current=async()=>{};olderRef.current=async()=>{};return;}
     if(companyRead){
       const read=async(older=false)=>{
@@ -141,5 +145,5 @@ export function useConversationMessages(conversationId:string|null,enabled=true,
   useEffect(()=>{
     const observer=new ResizeObserver(restore);if(scrollerRef.current)observer.observe(scrollerRef.current);if(contentRef.current)observer.observe(contentRef.current);return()=>observer.disconnect();
   },[conversationId,restore]);
-  return {messages:rows,loading:history.loading,error:history.error,hasMore:history.hasMore,loadingOlder:history.older,connected,away,newCount,scrollerRef,contentRef,following,onScroll,jump,refresh:useCallback(()=>refreshRef.current(),[]),loadOlder:useCallback(()=>olderRef.current(),[])};
+  return {messages:rows,loading:history.loading,error:history.error,hasMore:history.hasMore,loadingOlder:history.older,connected,away,newCount,scrollerRef,contentRef,stopFollowing:useCallback(()=>{following.current=false;},[]),onScroll,jump,refresh:useCallback(()=>refreshRef.current(),[]),loadOlder:useCallback(()=>olderRef.current(),[])};
 }

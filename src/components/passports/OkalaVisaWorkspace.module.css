@@ -118,3 +118,7 @@
 .manpowerStatusActions>button[aria-checked=true]{box-shadow:inset 0 0 0 1px var(--purple);border-color:var(--purple)!important}
 
 .medicalValidity{display:inline-flex;flex-direction:column;gap:4px;max-width:100%;font-size:11px;line-height:1.4}.medicalCountdown{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.medicalCountdown>span{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--muted);font-weight:600}.medicalCountdown>span[data-active=true]{background:var(--purple-soft);color:var(--purple);border-color:color-mix(in srgb,var(--purple) 25%,var(--line))}.medicalCountdown>b{font-size:12px;color:var(--muted);font-weight:500}.medicalValidity>small{color:var(--muted);font-size:10px;line-height:1.3;white-space:nowrap}.medicalValidity[data-expired=true] .medicalCountdown>span{color:#b42332;background:#fff1f3}.medicalValidity[data-expired=true]>small>strong{color:#b42332;font-weight:500}.medicalDateField{min-width:0}.medicalDatePreview{display:flex;align-items:flex-start;gap:10px;margin-top:8px}.medicalDatePreview>span{font-size:11px;color:var(--muted);padding-top:5px}.medicalDatePreview .medicalValidity{font-size:11px}
+
+.supplierAdd{display:flex;gap:8px;margin-top:7px;align-items:center}.supplierAdd input{min-width:0;flex:1}.supplierAdd button{flex-shrink:0;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:8px;padding:8px 10px;cursor:pointer}
+
+.supplierAccount{color:#6d28d9;text-decoration:none;font-weight:700;font-size:12px;margin-inline-end:12px;white-space:nowrap}

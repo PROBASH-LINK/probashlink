@@ -17,7 +17,7 @@ import CompanyWorkspace from '@/components/companies/CompanyWorkspace';
 import LegacyWorkspace from '@/app/management/dashboard/LegacyWorkspace';
 import Finance from '@/app/management/dashboard/finance-center/page';
 import Visa from '@/app/management/dashboard/visa-apply/page';
-import Ksa from '@/app/management/dashboard/ksa-expenses/page';
+import KsaExpenses from '@/components/ksa-expenses/KsaExpenses';
 import Rider from '@/app/management/dashboard/rider-tasks/page';
 import Work from '@/app/management/dashboard/work-center/page';
 import Offices from '@/app/management/dashboard/office-categories/page';
@@ -57,7 +57,7 @@ export default async function Page({params,searchParams}:{params:Promise<{compan
    case 'workflow':content=<MasterWorkflowWorkspace/>;break;
    case 'finance':content=<Finance searchParams={searchParams}/>;break;
    case 'visa':content=<Visa/>;break;
-   case 'ksa':content=<Ksa searchParams={searchParams}/>;break;
+   case 'ksa':content=<KsaExpenses masterAlIslah activeTab={query.tab==='work'?'work':'visa'}/>;break;
    case 'rider':content=<Rider/>;break;
    case 'work':content=<Work searchParams={searchParams}/>;break;
    case 'offices':content=<Offices searchParams={searchParams}/>;break;

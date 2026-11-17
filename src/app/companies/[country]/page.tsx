@@ -11,7 +11,8 @@ import { createLeadWithStaffAssignment } from "@/app/actions"; // Server action 
 import { Loader2 } from "lucide-react"; // Icon
 
 // === ডাটাবেস: দেশ অনুযায়ী কোম্পানিগুলোর তালিকা ===
-const countryData: any = {
+type CompanyCard = {name:string;industry:string;role:string};
+const countryData: Record<string,{name:string;flag:string;description:string;companies:CompanyCard[]}> = {
   // 1. Saudi Arabia
   "saudi-arabia": {
     name: "Saudi Arabia",
@@ -250,10 +251,10 @@ export default function CompanyListPage() {
     }
   }
 
-  const[selectedCompany, setSelectedCompany] = useState<any>(null);
+  const[selectedCompany, setSelectedCompany] = useState<CompanyCard|null>(null);
   const [showApplyForm, setShowApplyForm] = useState(false);
 
-  const handleCheckEligibility = (company: any) => {
+  const handleCheckEligibility = (company: CompanyCard) => {
     setSelectedCompany(company);
     setShowApplyForm(false);
     setIsSuccess(false); // Reset success state when a new modal opens
@@ -295,7 +296,7 @@ export default function CompanyListPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {data.companies.map((company: any, index: number) => (
+          {data.companies.map((company, index) => (
             <div key={index} className="bg-surface-white border border-line-slate-100 p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between h-full">
 
               <div>

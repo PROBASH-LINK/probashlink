@@ -5,7 +5,7 @@ export const sessionCookieMaxAge = 400 * 24 * 60 * 60;
 
 export function verifiedDashboardPath(session: { portal?: unknown; organizationId?: unknown; masterDashboard?: unknown;company?:unknown;companyRole?:unknown;setupRequired?:unknown }) {
   if(session.setupRequired===true)return '/reset-password';
-  if(session.portal==='management'&&isIsolatedCompanyId(session.company)&&['owner','admin','hr','staff'].includes(String(session.companyRole)))return `/management/companies/${session.company}`;
+  if(session.portal==='management'&&isIsolatedCompanyId(session.company)&&['owner','admin','hr','staff','operations'].includes(String(session.companyRole)))return `/management/companies/${session.company}`;
   if (typeof session.portal !== 'string' || !['management','ksa','agent','remote'].includes(session.portal)
     || typeof session.organizationId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(session.organizationId)) return null;
   return session.portal === 'management' && session.masterDashboard === true ? '/admin' : `/${session.portal}/dashboard`;

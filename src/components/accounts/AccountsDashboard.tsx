@@ -42,7 +42,8 @@ export function AccountsContent({company,rows,total,loading,error,onRefresh,page
  const visible=receiptView(rows,filter,order,withSlip);
  const selected=visible.find(row=>row.id===selectedId)??visible.find(row=>row.status==='pending')??visible[0]??null;
  useEffect(()=>{modal.current?.close();},[page,query,company,filter,withSlip,loading,error,canReadReceipts]);
- useEffect(()=>{setDraft(query);},[query]);
+ const [draftQuery,setDraftQuery]=useState(query);
+ if(draftQuery!==query){setDraftQuery(query);setDraft(query);}
  function resetView(){setFilter('all');setOrder('record');setWithSlip(false);setSelectedId(null);setDraft('');onQuery('');}
  function choose(receipt:AccountReceipt){setSelectedId(receipt.id);if(window.matchMedia('(max-width: 1179px)').matches){returnFocus.current=document.activeElement as HTMLElement;modal.current?.showModal();}}
  const metrics=[

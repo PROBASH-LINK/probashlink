@@ -1,4 +1,5 @@
 "use client";
+import {loadVerifiedProfile} from "@/lib/security/browser-session";
 import {uploadLegacyDocument} from '@/lib/documents/legacy-client';
 import PassportScanPreview from '@/components/passports/PassportScanPreview';
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
@@ -15,16 +16,16 @@ const ITEMS_PER_PAGE = 10;
 export default function AgentPassportsPage() {
   const router = useRouter();
 
-  const [passports, setPassports] = useState<any[]>([]);
+  const [passports, setPassports] = useState<{id:number;unique_id:string;name:string;passport_no:string;country:string;category:string;status:string;amount:number;paid:number;due:number;date:string;passport_scan:string}[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{name:string;username?:string}|null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
 
   // 🚀 Work Categories Data
-  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [categoriesList, setCategoriesList] = useState<{id:number;country:string;trade:string;rate:string|number}[]>([]);
 
   // View Scan Modal States
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -42,30 +43,19 @@ export default function AgentPassportsPage() {
   const [passportFile, setPassportFile] = useState<File | null>(null);
 
   useEffect(() => {
-    // এজেন্ট লগইন চেক
-    const session = localStorage.getItem("currentUser");
-    if (!session) {
-      router.replace("/agent/login");
-      return;
-    }
-    const user = JSON.parse(session);
-    setCurrentUser(user);
-
-    // 🚀 ফেচ ক্যাটাগরি ডাটা
-    const fetchCategories = async () => {
-        const { data } = await supabase.from('work_categories').select('*');
-        if (data && data.length > 0) {
-            setCategoriesList(data);
-            // ডিফল্ট ভ্যালু সেট করা
-            setFormData(prev => ({
-                ...prev,
-                country: data[0].country,
-                category: ""
-            }));
-        }
+    const controller = new AbortController();
+    const load = async () => {
+      const user = await loadVerifiedProfile("agent", {signal:controller.signal});
+      const {data,error} = await supabase.from('work_categories').select('*').abortSignal(controller.signal);
+      if(error) throw error;
+      return {user,data:data ?? []};
     };
-    fetchCategories();
-
+    load().then(({user,data}) => {
+      if(controller.signal.aborted) return;
+      setCurrentUser(user); setCategoriesList(data);
+      if(data.length) setFormData(prev=>({...prev,country:data[0].country,category:''}));
+    }).catch(() => {if(!controller.signal.aborted) router.replace('/agent/login');});
+    return () => controller.abort();
   }, [router]);
 
   const fetchPassports = useCallback(async () => {
@@ -120,7 +110,7 @@ export default function AgentPassportsPage() {
   // Handle Candidate Submission
   const handleSubmitCandidate = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!formData.name || !formData.passport_no || !formData.country || !formData.category || !passportFile) {
+      if (!currentUser || !formData.name || !formData.passport_no || !formData.country || !formData.category || !passportFile) {
           toast.error("অনুগ্রহ করে সব তথ্য দিন এবং পাসপোর্ট ফাইল আপলোড করুন!");
           return;
       }
@@ -158,8 +148,8 @@ export default function AgentPassportsPage() {
           setPassportFile(null);
           fetchPassports();
 
-      } catch (error: any) {
-          toast.error(error.message || "কোনো একটি সমস্যা হয়েছে, আবার চেষ্টা করুন।");
+      } catch (error: unknown) {
+          toast.error(error instanceof Error ? error.message : "কোনো একটি সমস্যা হয়েছে, আবার চেষ্টা করুন।");
       } finally {
           setIsSubmitting(false);
       }
@@ -223,7 +213,7 @@ export default function AgentPassportsPage() {
                     <FileText className="w-8 h-8 text-gray-300" />
                 </div>
                 <h3 className="text-lg font-black text-ink-gray-800 uppercase mb-1">No Passports Found</h3>
-                <p className="text-sm text-ink-gray-500 font-medium max-w-md">You haven't submitted any candidates yet, or no records match your search criteria.</p>
+                <p className="text-sm text-ink-gray-500 font-medium max-w-md">You haven&apos;t submitted any candidates yet, or no records match your search criteria.</p>
                 <button onClick={() => setIsAddModalOpen(true)} className="mt-6 bg-surface-blue-50 text-ink-blue-700 font-bold px-6 py-3 rounded-xl border border-line-blue-100 hover:bg-surface-blue-100 transition flex items-center gap-2">
                     <Plus size={18}/> Submit First Candidate
                 </button>

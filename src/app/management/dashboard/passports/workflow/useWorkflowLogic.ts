@@ -1,6 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/passports/workflow/useWorkflowLogic.ts
 "use client";
 
+import {workflowSource, type WorkflowPassport} from './workflow-types';
+import type {OperationsAdapter} from '@/lib/companies/srp-operations';
 import {allowLegacyCentralAction} from '@/lib/central-services/legacy-client';
 import {protectedWorkflowFields} from '@/lib/central-services/legacy-control';
 import { useState, useEffect, useRef } from "react";
@@ -21,39 +23,39 @@ const toBnNum = (num: number | string) => {
   return num.toString().replace(/\d/g, (d) => bnDigits[parseInt(d)]);
 };
 
-export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus, onSuccess, onClose, workspace }: any) {
-  const [selectedStatus, setSelectedStatus] = useState("");
+export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus, onSuccess, onClose, workspace }: {isOpen: boolean; passport: WorkflowPassport; editingField: string; currentStatus: string; selectedCountry: string; onSuccess: (id: number, field: string, value: string) => void; onClose: () => void; workspace?: OperationsAdapter}) {
+  const [selectedStatus, setSelectedStatus] = useState(currentStatus?.startsWith('SCHEDULED|') || currentStatus?.startsWith('DONE|') ? '' : currentStatus || '');
   const [uploading, setUploading] = useState(false);
 
   const takamolReceiptRef = useRef<HTMLDivElement>(null);
   const manpowerReceiptRef = useRef<HTMLDivElement>(null);
   const srpSaving=useRef(false);
 
-  const [medicalDate, setMedicalDate] = useState("");
-  const [flightDate, setFlightDate] = useState("");
+  const [medicalDate, setMedicalDate] = useState(editingField === 'medical_status' ? passport.medical_date.split('T')[0] : '');
+  const [flightDate, setFlightDate] = useState(passport.flight_date);
   const [ticketPdf, setTicketPdf] = useState<File | null>(null);
   const [assignedPersonKey, setAssignedPersonKey] = useState("");
 
-  const [tasheerDate, setTasheerDate] = useState("");
-  const [tasheerTime, setTasheerTime] = useState("");
+  const [tasheerDate, setTasheerDate] = useState(editingField === 'tasheer_status' ? currentStatus.split('|')[1]?.split('T')[0] || '' : '');
+  const [tasheerTime, setTasheerTime] = useState(editingField === 'tasheer_status' ? currentStatus.split('|')[1]?.split('T')[1]?.slice(0, 5) || '' : '');
   const [tasheerPdf, setTasheerPdf] = useState<File | null>(null);
 
-  const [takamolFee, setTakamolFee] = useState("");
-  const [takamolType, setTakamolType] = useState("Normal");
+  const [takamolFee, setTakamolFee] = useState(passport.takamol_fee);
+  const [takamolType, setTakamolType] = useState(passport.takamol_type || "Normal");
   const [takamolPdf, setTakamolPdf] = useState<File | null>(null);
 
   const [manpowerType, setManpowerType] = useState("Contact");
-  const [manpowerFee, setManpowerFee] = useState("");
+  const [manpowerFee, setManpowerFee] = useState(passport.manpower_fee);
   const [trainingFile, setTrainingFile] = useState<File | null>(null);
   const [fingerFile, setFingerFile] = useState<File | null>(null);
 
   const [manpowerDate, setManpowerDate] = useState("");
   const [manpowerPdf, setManpowerPdf] = useState<File | null>(null);
-  const [visaDate, setVisaDate] = useState("");
+  const [visaDate, setVisaDate] = useState(editingField === 'visa_status' ? passport.visa_issued_date.split('T')[0] : '');
   const [visaPdf, setVisaPdf] = useState<File | null>(null);
 
   const [requestMofa, setRequestMofa] = useState(true);
-  const [mofaOffice, setMofaOffice] = useState("AL ISLAH INT");
+  const [mofaOffice, setMofaOffice] = useState(passport.processing_office || (workspace ? "SRP INT" : "AL ISLAH INT"));
 
   const getSafeFileName = (baseName: string) => {
       const safeName = passport?.name ? passport.name.replace(/[^a-zA-Z0-9]/g, '_') : 'Client';
@@ -61,69 +63,16 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
   };
 
   useEffect(() => {
-    if (isOpen && passport) {
-      setFlightDate(passport?.flight_date || "");
-      setTicketPdf(null);
-      setAssignedPersonKey("");
-      setTakamolPdf(null);
-      setManpowerDate("");
-      setManpowerPdf(null);
-      setTrainingFile(null);
-      setFingerFile(null);
-
-      if (editingField === 'visa_status' && passport?.visa_issued_date) {
-          setVisaDate(passport.visa_issued_date.split('T')[0]);
-      } else {
-          setVisaDate("");
-      }
-      setVisaPdf(null);
-
-      setRequestMofa(true);
-      setMofaOffice(passport?.processing_office || (workspace?"SRP INT":"AL ISLAH INT"));
-
-      setTakamolFee(passport?.takamol_fee || "");
-      setTakamolType(passport?.takamol_type || "Normal");
-
-      if (passport?.id && !workspace) {
-        supabase.from('passport_list')
-          .select('takamol_type, takamol_fee')
-          .eq('id', passport.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.takamol_type) {
-              setTakamolType(data.takamol_type);
-              passport.takamol_type = data.takamol_type;
-            }
-          });
-      }
-
-      setManpowerType("Contact");
-      setManpowerFee(passport?.manpower_fee || "");
-
-      if (editingField === 'medical_status' && passport?.medical_date) {
-          setMedicalDate(passport.medical_date.split('T')[0]);
-      } else {
-          setMedicalDate("");
-      }
-
-      if (editingField === 'tasheer_status' && currentStatus?.includes('|')) {
-          const dtStr = currentStatus.split('|')[1];
-          if (dtStr) {
-              const [d, t] = dtStr.split('T');
-              setTasheerDate(d);
-              setTasheerTime(t ? t.substring(0, 5) : "");
-          }
-      } else {
-          setTasheerDate("");
-          setTasheerTime("");
-      }
-      setTasheerPdf(null);
-      setSelectedStatus(currentStatus?.startsWith('SCHEDULED|') || currentStatus?.startsWith('DONE|') ? "" : (currentStatus || ""));
-    }
-  }, [isOpen, editingField, currentStatus, passport]);
+    if (!isOpen || !passport.id || workspace) return;
+    const controller = new AbortController();
+    supabase.from('passport_list').select('takamol_type').eq('id', passport.id).abortSignal(controller.signal).maybeSingle().then(({data}) => {
+      if (!controller.signal.aborted && data?.takamol_type) setTakamolType(data.takamol_type);
+    });
+    return () => controller.abort();
+  }, [isOpen, passport.id, workspace]);
 
   const savePassport = async (payload: Record<string, unknown>) => {
-    if(workspace){await workspace.workflow(passport,payload);return;}
+    if(workspace){await workspace.workflow(passport[workflowSource],payload);return;}
     const { data, error } = await supabase.from('passport_list').update(payload).eq('id', passport.id).select('id').single();
     if (error || !data) throw new Error("Status could not be saved. Check your access and try again.");
   };
@@ -135,7 +84,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Status Updated!");
         onSuccess(passport.id, editingField, status);
         onClose();
-    } catch (err: any) {
+    } catch (err) {
         toast.error("System Error!");
     } finally {
         setUploading(false);
@@ -163,7 +112,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     try {
         const isPreviousNormalFail = passport?.takamol_status?.includes("FAILED");
 
-        const updatePayload: any = {
+        const updatePayload: Record<string, unknown> = {
             takamol_ticket_status: selectedStatus,
             takamol_fee: takamolFee || "0",
             takamol_type: takamolType
@@ -201,8 +150,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             onSuccess(passport.id, 'takamol_status', 'NON-TAKAMOL (CONTACT PAID)');
         }
         onClose();
-    } catch (err: any) {
-        toast.error(err.message);
+    } catch (err) {
+        toast.error((err instanceof Error ? err.message : 'The workflow change could not be confirmed.'));
     } finally {
         setUploading(false);
     }
@@ -220,7 +169,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
               pdfUrl = await uploadPdfToTickets(takamolPdf, "Takamol", passport.id);
           }
 
-          const updatePayload: any = {
+          const updatePayload: Record<string, unknown> = {
               takamol_status: selectedStatus,
               processing_office: finalOffice
           };
@@ -231,7 +180,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
               // 🏢 MOFA Office এ মেসেজ পাঠানো
               const { data: offRecord } = await supabase.from('processing_offices').select('contact_phone').eq('name', finalOffice).maybeSingle();
 
-              let mofaPhone = offRecord?.contact_phone || "8801979492515";
+              const mofaPhone = offRecord?.contact_phone || "8801979492515";
               let cleanMofaPhone = mofaPhone.replace(/\D/g, "");
               if (cleanMofaPhone.startsWith("01")) cleanMofaPhone = "88" + cleanMofaPhone;
 
@@ -253,7 +202,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
 
           if (pdfUrl) {
               // 👤 Staff কে মেসেজ পাঠানো
-              const staffPhone = await getStaffPhone(passport.staff);
+              const staffPhone = await getStaffPhone(passport.staff || "");
               if (staffPhone) {
                   const staffMsg = `✅ *তাকামুল সম্পন্ন!*\n\nআপনার ক্লায়েন্ট *${passport.name}* (PP: *${passport.passport_no}*)-এর তাকামুল সফলভাবে সম্পন্ন হয়েছে।`;
                   await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Takamol"), staffMsg);
@@ -264,8 +213,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           onSuccess(passport.id, 'takamol_status', selectedStatus);
           if (requestMofa) onSuccess(passport.id, 'processing_office', finalOffice);
           onClose();
-      } catch (err: any) {
-          toast.error(err.message || "Failed to save Takamol.");
+      } catch (err) {
+          toast.error((err instanceof Error ? err.message : 'The workflow change could not be confirmed.') || "Failed to save Takamol.");
       } finally {
           setUploading(false);
       }
@@ -299,7 +248,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
                 targetCategory = nonTakCat?.name || "CLEANER";
             }
 
-            const updatePayload: any = {
+            const updatePayload: Record<string, unknown> = {
                 takamol_status: `NON-TAKAMOL (MOFA READY)`,
                 takamol_ticket_status: `SWITCHED TO ${targetCategory}`,
                 processing_office: targetMofaOffice
@@ -309,7 +258,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
 
             // 🏢 MOFA Office এ মেসেজ পাঠানো
             const { data: offRecord } = await supabase.from('processing_offices').select('contact_phone').eq('name', targetMofaOffice).maybeSingle();
-            let mofaPhone = offRecord?.contact_phone || "8801979492515";
+            const mofaPhone = offRecord?.contact_phone || "8801979492515";
             let cleanMofaPhone = mofaPhone.replace(/\D/g, "");
             if (cleanMofaPhone.startsWith("01")) cleanMofaPhone = "88" + cleanMofaPhone;
 
@@ -320,7 +269,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             else await sendWaText(cleanMofaPhone, msgMofa);
 
             // 👤 Staff কে মেসেজ পাঠানো
-            const staffPhone = await getStaffPhone(passport.staff);
+            const staffPhone = await getStaffPhone(passport.staff || "");
             if (staffPhone) {
                 const staffMsg = `⚠️ *তাকামুল আপডেট!*\n\nআপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no}) তাকামুল পরীক্ষায় অকৃতকার্য হয়েছেন।\nযেহেতু Contact ফি প্রদান করা আছে, তাই স্বয়ংক্রিয়ভাবে উনার পেশা *${targetCategory}* তে পরিবর্তন করে মোফা (MOFA) রিকোয়েস্ট পাঠানো হয়েছে।`;
                 await sendWaText(staffPhone, staffMsg);
@@ -342,7 +291,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             await savePassport(updatePayload);
 
             // 👤 Staff কে মেসেজ পাঠানো
-            const staffPhone = await getStaffPhone(passport.staff);
+            const staffPhone = await getStaffPhone(passport.staff || "");
             if (staffPhone) {
                 const staffMsg = `🚨 *তাকামুল অকৃতকার্য!*\n\nআপনার ক্যান্ডিডেট *${passport.name}* (PP: ${passport.passport_no}) তাকামুল পরীক্ষায় অকৃতকার্য হয়েছেন (Normal Type)।\nউনার MOFA রিকোয়েস্ট সাময়িকভাবে ব্লক করা হয়েছে। অনুগ্রহ করে ড্যাশবোর্ড থেকে পুনরায় রিকোয়েস্ট করুন।`;
                 await sendWaText(staffPhone, staffMsg);
@@ -353,8 +302,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             onSuccess(passport.id, 'takamol_ticket_status', 'PENDING');
             onClose();
         }
-    } catch (err: any) {
-        toast.error("ফেল স্ট্যাটাস সেভ করতে সমস্যা হয়েছে: " + err.message);
+    } catch (err) {
+        toast.error("ফেল স্ট্যাটাস সেভ করতে সমস্যা হয়েছে: " + (err instanceof Error ? err.message : 'The workflow change could not be confirmed.'));
     } finally {
         setUploading(false);
     }
@@ -368,7 +317,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         const finalStatus = `SCHEDULED|${tasheerDate}T${tasheerTime}:00`;
 
         await savePassport({ tasheer_status: finalStatus, mofa_status: finalStatus });
-        const staffPhone = await getStaffPhone(passport.staff);
+        const staffPhone = await getStaffPhone(passport.staff || "");
         if (staffPhone) {
             await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Tasheer"), `🗓️ *তাসির ফিঙ্গার শিডিউল*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${tasheerDate}\n⏰ সময়: ${tasheerTime}\n\n📌 অনুগ্রহ করে ক্লায়েন্টকে নির্ধারিত সময়ে 'Jamuna Future Park'-এ উপস্থিত থাকতে নির্দেশ দিন।`);
         }
@@ -377,8 +326,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Tasheer Scheduled!");
         onSuccess(passport.id, 'tasheer_status', finalStatus);
         onClose();
-    } catch (err: any) {
-        toast.error(err.message);
+    } catch (err) {
+        toast.error((err instanceof Error ? err.message : 'The workflow change could not be confirmed.'));
     } finally {
         setUploading(false);
     }
@@ -403,7 +352,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
             status: 'Visa Issued',
             visa_pdf: pdfUrl
         });
-        const staffPhone = await getStaffPhone(passport.staff);
+        const staffPhone = await getStaffPhone(passport.staff || "");
         if (staffPhone) {
             await sendWaDocument(
                 staffPhone,
@@ -419,8 +368,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         onSuccess(passport.id, 'visa_status', 'DONE');
         onSuccess(passport.id, 'status', 'Visa Issued');
         onClose();
-    } catch (err: any) {
-        toast.error(err.message || "Failed to save Visa");
+    } catch (err) {
+        toast.error((err instanceof Error ? err.message : 'The workflow change could not be confirmed.') || "Failed to save Visa");
     } finally {
         setUploading(false);
     }
@@ -448,7 +397,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       const fingerUrl = fingerFile ? await uploadPdfToTickets(fingerFile, "Finger", passport.id) : null;
       await savePassport({ bmet_training_status: 'DONE', manpower_type: manpowerType, manpower_fee: Number(manpowerFee || 0) });
       onSuccess(passport.id, 'bmet_training_status', 'DONE');
-      const staffPhone = await getStaffPhone(passport.staff);
+      const staffPhone = await getStaffPhone(passport.staff || "");
       if (staffPhone && trainingUrl) await sendWaDocument(staffPhone, trainingUrl, trainingFile!.name, "Manpower training document");
       if (staffPhone && fingerUrl) await sendWaDocument(staffPhone, fingerUrl, fingerFile!.name, "Manpower fingerprint document");
       toast.success("Manpower request saved.");
@@ -462,7 +411,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       try {
           const pdfUrl = await uploadPdfToTickets(manpowerPdf, "Manpower", passport.id);
           await savePassport({ bmet_status: 'COMPLETE' });
-          const staffPhone = await getStaffPhone(passport.staff);
+          const staffPhone = await getStaffPhone(passport.staff || "");
           if (staffPhone) {
               await sendWaDocument(staffPhone, pdfUrl, getSafeFileName("Manpower"), `✅ *ম্যানপাওয়ার সম্পন্ন!*\n\n👤 নাম: ${passport.name}\n🛂 পাসপোর্ট নং: ${passport.passport_no}\n📅 তারিখ: ${manpowerDate}\n\n📌 ক্লায়েন্টের ম্যানপাওয়ার সম্পন্ন হয়েছে। ফ্লাইটের প্রস্তুতির জন্য দ্রুত পদক্ষেপ নিন। ধন্যবাদ।`);
           }
@@ -470,8 +419,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
           toast.success("Manpower Completed!");
           onSuccess(passport.id, 'bmet_status', 'COMPLETE');
           onClose();
-      } catch (err: any) {
-          toast.error(err.message);
+      } catch (err) {
+          toast.error((err instanceof Error ? err.message : 'The workflow change could not be confirmed.'));
       } finally {
           setUploading(false);
       }
@@ -482,7 +431,7 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
     setUploading(true);
     try {
         const pdfUrl = await uploadPdfToTickets(ticketPdf, "Ticket", passport.id);
-        const staffPhone = await getStaffPhone(passport.staff);
+        const staffPhone = await getStaffPhone(passport.staff || "");
         const assignedData = ASSIGNED_PERSONS[assignedPersonKey];
 
         await savePassport({ ticket_status: 'ISSUE', flight_date: flightDate, ksa_status_note: assignedData.name });
@@ -506,8 +455,8 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
         toast.success("Ticket saved.");
         onSuccess(passport.id, 'ticket_status', 'ISSUE');
         onClose();
-    } catch (err: any) {
-        toast.error(err.message);
+    } catch (err) {
+        toast.error((err instanceof Error ? err.message : 'The workflow change could not be confirmed.'));
     } finally {
         setUploading(false);
     }
@@ -515,9 +464,10 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
 
 
   const srpSave=async(patch:Record<string,unknown>,files:Record<string,File|null>={})=>{
+      if (!workspace) return;
       if(srpSaving.current)return;srpSaving.current=true;setUploading(true);
       try{for(const [purpose,file] of Object.entries(files))if(file)patch[`${purpose}_pdf`]=await workspace.upload(file,purpose,passport.id);
-          await workspace.workflow(passport,patch);toast.success('Workflow saved.');onSuccess(passport.id,editingField,String(patch[editingField]??''));onClose();
+          await workspace.workflow(passport[workflowSource],patch);toast.success('Workflow saved.');onSuccess(passport.id,editingField,String(patch[editingField]??''));onClose();
       }catch(e){toast.error(e instanceof Error?e.message:'The save could not be confirmed. Refresh before retrying.');}finally{srpSaving.current=false;setUploading(false);}
   };
   const srpHandlers=workspace?{
@@ -534,11 +484,23 @@ export function useWorkflowLogic({ isOpen, passport, editingField, currentStatus
       handleSaveTicket:()=>!flightDate||!ticketPdf||!assignedPersonKey?toast.error('Select the flight date, PDF and assigned staff.'):srpSave({ticket_status:'ISSUE',flight_date:`${flightDate}T00:00:00+06:00`,ksa_status_note:assignedPersonKey},{ticket:ticketPdf})
   }:{};
   const rawHandlers={updateDB,handleSaveMedical,handleSaveTakamolTicket,handleSaveTakamol,handleSaveTasheer,handleSaveVisa,handleDelivered,handleSaveTrainingFinger,handleSaveManpower,handleSaveTicket,handleFailTakamol,...srpHandlers};
-  const controlledHandlers=Object.fromEntries(Object.entries(rawHandlers).map(([name,handler])=>[name,async(...args:any[])=>{
+  const canSave = async (name: string) => {
     const protectedChange=name!=='handleDelivered'&&(name!=='updateDB'||protectedWorkflowFields.has(editingField)||editingField==='status');
-    if(protectedChange&&!await allowLegacyCentralAction(workspace?workspace.company:'alislah','workflow'))return;
-    return (handler as (...values:any[])=>unknown)(...args);
-  }])) as typeof rawHandlers;
+    return !protectedChange || await allowLegacyCentralAction(workspace ? workspace.company : 'alislah','workflow');
+  };
+  const controlledHandlers = {
+    updateDB: async (status: string) => { if (await canSave('updateDB')) return rawHandlers.updateDB(status); },
+    handleSaveMedical: async () => { if (await canSave('handleSaveMedical')) return rawHandlers.handleSaveMedical(); },
+    handleSaveTakamolTicket: async () => { if (await canSave('handleSaveTakamolTicket')) return rawHandlers.handleSaveTakamolTicket(); },
+    handleSaveTakamol: async () => { if (await canSave('handleSaveTakamol')) return rawHandlers.handleSaveTakamol(); },
+    handleSaveTasheer: async () => { if (await canSave('handleSaveTasheer')) return rawHandlers.handleSaveTasheer(); },
+    handleSaveVisa: async () => { if (await canSave('handleSaveVisa')) return rawHandlers.handleSaveVisa(); },
+    handleDelivered: async () => { if (await canSave('handleDelivered')) return rawHandlers.handleDelivered(); },
+    handleSaveTrainingFinger: async () => { if (await canSave('handleSaveTrainingFinger')) return rawHandlers.handleSaveTrainingFinger(); },
+    handleSaveManpower: async () => { if (await canSave('handleSaveManpower')) return rawHandlers.handleSaveManpower(); },
+    handleSaveTicket: async () => { if (await canSave('handleSaveTicket')) return rawHandlers.handleSaveTicket(); },
+    handleFailTakamol: async (type?: string, category?: string, send?: boolean, office?: string) => { if (await canSave('handleFailTakamol')) return rawHandlers.handleFailTakamol(type, category, send, office); },
+  };
   return {
       states: {
           selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey,

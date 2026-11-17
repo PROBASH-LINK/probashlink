@@ -1,8 +1,9 @@
+import {workflowPassport, type WorkflowPassport} from './workflow-types';
 import {readCompleteWorkflow, filterWorkflowRows, workflowPage} from '@/lib/passports/complete-workflow';
 import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import {confirmWorkflowDelivery} from '@/lib/passports/delivery-confirmation';
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { assertWorkCostCountry, readWorkCosts, saveWorkCosts } from "@/lib/finance/work-costs";
 import toast from "react-hot-toast";
@@ -21,8 +22,8 @@ const MANAGER_PHONES: Record<string, string> = {
 export function useWorkflowPageLogic() {
   const { selectedCountry } = useCountry();
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [passports, setPassports] = useState<any[]>([]);
+  const [currentUser, setCurrentUser] = useState<{name: string; role: string} | null>(null);
+  const [passports, setPassports] = useState<WorkflowPassport[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -36,34 +37,36 @@ export function useWorkflowPageLogic() {
   const [loadError, setLoadError] = useState("");
   const [loadedScope, setLoadedScope] = useState<string|null>(null);
   const scopeKey = JSON.stringify([selectedCountry, selectedStaff]);
+  const [pageScope, setPageScope] = useState(scopeKey);
+  if (pageScope !== scopeKey) { setPageScope(scopeKey); setPage(0); }
   const requestVersion = useRef(0);
   const readController = useRef<AbortController|null>(null);
   const exportScope = useRef("");
   const passportsRef = useRef(passports);
-  passportsRef.current = passports;
+  useLayoutEffect(() => { passportsRef.current = passports; }, [passports]);
   const [canEdit, setCanEdit] = useState(false);
 
-  const [modalConfig, setModalConfig] = useState({ isOpen: false, passport: null as any, editingField: "", currentStatus: "" });
+  const [modalConfig, setModalConfig] = useState({ isOpen: false, passport: null as WorkflowPassport | null, editingField: "", currentStatus: "" });
 
   const [isDownloading, setIsDownloading] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
-  const [costModalConfig, setCostModalConfig] = useState({ isOpen: false, item: null as any });
+  const [costModalConfig, setCostModalConfig] = useState({ isOpen: false, item: null as WorkflowPassport | null });
   const [jobCost, setJobCost] = useState<number | string>("");
   const [otherCost, setOtherCost] = useState<number | string>("");
   const [savingCost, setSavingCost] = useState(false);
   const costSaveInFlight = useRef(false);
   const deliveryInFlight = useRef(new Set<number>());
 
-  const fetchWorkflows = useCallback(async () => {
+  const fetchWorkflows = useCallback(() => {
     readController.current?.abort();
     const controller = new AbortController();
     readController.current = controller;
     const version = ++requestVersion.current;
     const active = () => version === requestVersion.current && !controller.signal.aborted;
-    setLoading(true);setLoadError("");setLoadedScope(null);setPassports([]);
-    try {
-      const user = await loadVerifiedProfile('management', {signal: controller.signal});
+    return loadVerifiedProfile('management', {signal: controller.signal}).then(async user => {
+      if (!active()) return;
+      setLoading(true);setLoadError("");setLoadedScope(null);setPassports([]);
       if (!active()) return;
       setCurrentUser(user);
       setCanEdit(user.role === 'Admin' || user.role === 'HR');
@@ -72,23 +75,22 @@ export function useWorkflowPageLogic() {
         actor: {role: user.role, name: user.name},
       }, controller.signal);
       if (!active()) return;
-      setPassports(rows);setLoadedScope(scopeKey);
+      setPassports(rows.map(workflowPassport));setLoadedScope(scopeKey);
       if (user.role === 'Admin' || user.role === 'HR') {
         void supabase.from('staff_list').select('name').abortSignal(controller.signal).then(({data}) => {
           if (active() && data) setStaffList(data.map(s => s.name));
         });
       } else setStaffList([]);
-    } catch (error) {
+    }).catch((error: unknown) => {
       if (!active()) return;
       setPassports([]);setLoadedScope(scopeKey);
       setLoadError(error instanceof Error ? error.message : 'ওয়ার্কফ্লোর সম্পূর্ণ তালিকা পড়া যায়নি। আবার চেষ্টা করুন।');
-    } finally {
+    }).finally(() => {
       if (active()) setLoading(false);
-    }
+    });
   }, [selectedCountry, selectedStaff, scopeKey]);
 
   useEffect(() => {
-    setPage(0);
     void fetchWorkflows();
     return () => { requestVersion.current += 1; readController.current?.abort(); };
   }, [fetchWorkflows]);
@@ -123,7 +125,7 @@ export function useWorkflowPageLogic() {
           return p;
       }));
 
-      const updateData: any = { ksa_status: val };
+      const updateData: {ksa_status: string; in_room_date?: string; in_work_date?: string} = { ksa_status: val };
       if (shouldUpdateRoomDate) updateData.in_room_date = nowIso;
       if (shouldUpdateWorkDate) updateData.in_work_date = nowIso;
 
@@ -138,7 +140,7 @@ export function useWorkflowPageLogic() {
       }
   };
 
-  const handleOpenCostModal = async (item: any) => {
+  const handleOpenCostModal = async (item: WorkflowPassport) => {
       toast.loading("Fetching cost data...", { id: 'costLoad' });
       try {
           assertWorkCostCountry(item.country, selectedCountry);
@@ -158,6 +160,7 @@ export function useWorkflowPageLogic() {
       costSaveInFlight.current = true;
       setSavingCost(true);
       const item = costModalConfig.item;
+      if (!item) {costSaveInFlight.current = false; setSavingCost(false); return;}
 
       try {
           const saved = await saveWorkCosts(supabase, {
@@ -198,7 +201,7 @@ export function useWorkflowPageLogic() {
       const result = await Swal.fire({ title: 'পাসপোর্ট ডেলিভারি?', text: `${name} এর পাসপোর্ট কি ডেলিভারি করা হয়েছে?`, icon: 'info', showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'হ্যাঁ, ডেলিভারি সম্পন্ন', cancelButtonText: 'বাতিল' });
       if (!result.isConfirmed) return;
       if (!item || version !== requestVersion.current || item.country !== selectedCountry) throw new Error('তালিকা বদলেছে। বর্তমান রেকর্ডটি আবার খুলুন।');
-      await confirmWorkflowDelivery(supabase, {id, country: item.country, status: item.status});
+      await confirmWorkflowDelivery(supabase, {id, country: item.country, status: item.status ?? null});
       if (version !== requestVersion.current) return;
       setPassports(prev => prev.map(p => p.id === id ? { ...p, status: 'Delivered' } : p));
       toast.success("ডেলিভারি সম্পন্ন!");
@@ -228,12 +231,14 @@ export function useWorkflowPageLogic() {
   };
 
   const visibleLoading = loading || loadedScope !== scopeKey;
-  const filteredRows = useMemo(() => visibleLoading || loadError ? [] : filterWorkflowRows(passports, issuedFilter, searchTerm), [visibleLoading, loadError, passports, issuedFilter, searchTerm]);
+  const filteredRows = visibleLoading || loadError ? [] : filterWorkflowRows(passports, issuedFilter, searchTerm);
   const snapshot = workflowPage(filteredRows, page);
   const displayPassports = snapshot.rows;
   const totalCount = snapshot.totalCount;
-  exportScope.current = JSON.stringify([scopeKey, requestVersion.current, visibleLoading, loadError, issuedFilter, searchTerm, snapshot.page]);
-  useEffect(() => { if (page !== snapshot.page) setPage(snapshot.page); }, [page, snapshot.page]);
+  useLayoutEffect(() => {
+    exportScope.current = JSON.stringify([scopeKey, requestVersion.current, visibleLoading, loadError, issuedFilter, searchTerm, snapshot.page]);
+  }, [scopeKey, visibleLoading, loadError, issuedFilter, searchTerm, snapshot.page]);
+  if (page !== snapshot.page) setPage(snapshot.page);
 
   return {
     states: { currentUser, loading: visibleLoading, ...(loadError ? {loadError} : {}), searchTerm, selectedStaff, staffList, issuedFilter, page: snapshot.page, totalCount, canEdit, modalConfig, displayPassports, selectedCountry, isDownloading, reportRef, costModalConfig, jobCost, otherCost, savingCost },

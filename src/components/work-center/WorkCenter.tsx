@@ -3,7 +3,7 @@ import {useMasterHref} from '@/components/master-dashboard/MasterModuleNavigatio
 import dynamic from 'next/dynamic';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import Link from 'next/link';
-import {useEffect,useRef,useState} from 'react';
+import {useRef,useState} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {Activity,BriefcaseBusiness,ClipboardCheck,Building2} from 'lucide-react';
 import {Toaster} from '@/components/theme/ThemedToaster';
@@ -19,7 +19,7 @@ export default function WorkCenter({activeTab,workspace}:{activeTab:Tab;workspac
  const masterHref=useMasterHref();
  const {selectedCountry}=useCountry(),router=useRouter(),params=useSearchParams();
  const [visited,setVisited]=useState<Tab[]>([activeTab]);const tablist=useRef<HTMLDivElement>(null);
- useEffect(()=>{setVisited(previous=>previous.includes(activeTab)?previous:[...previous,activeTab]);},[activeTab]);
+ if(!visited.includes(activeTab))setVisited(previous=>[...previous,activeTab]);
  function href(tab:Tab){if(workspace?.href)return masterHref(workspace.href(tab));const query=new URLSearchParams(params.toString());query.set('tab',tab);return masterHref(`/management/dashboard/work-center?${query}`);}
  return <section className={css.workspace} aria-labelledby="work-center-title">
  <Toaster position="top-center"/>

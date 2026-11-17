@@ -2,7 +2,7 @@ import 'server-only';
 import {createHash} from 'node:crypto';
 import {isUuid} from '@/lib/security/policy';
 import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation';
-import {medicalPaymentConfiguration} from './server';
+import {deliveryMedicalCenter} from './assigned-center';
 import {savedMedicalReceipt} from './receipt-artifact';
 import type {MedicalPaymentDocumentData} from './pdf';
 
@@ -52,7 +52,8 @@ export async function runMedicalReceiptDelivery(store:Store,transport:typeof fet
    const photo=await store.storage.from(job.photo.bucket).download(job.photo.path);if(photo.error||!photo.data)throw Error('PHOTO_UNAVAILABLE');
    const bytes=new Uint8Array(await photo.data.arrayBuffer());await validatePassportReaderBytes(bytes,{mime_type:job.photo.mimeType,byte_size:job.photo.byteSize});
    if(createHash('sha256').update(bytes).digest('hex')!==job.photo.sha256)throw Error('PHOTO_CHANGED');
-   return {language:job.language,company:{nameEn:'AL ISLAH INTERNATIONAL',nameBn:'আল ইসলাহ ইন্টারন্যাশনাল',rl:'1628'},clinic:medicalPaymentConfiguration('alislah').clinic!,passenger:{...job.passenger,photoBytes:bytes},document:job.document,receipt:job.receipt};
+   const center=await deliveryMedicalCenter(store,job.paymentId,job.leaseToken,'receipt');
+   return {language:job.language,company:{nameEn:'AL ISLAH INTERNATIONAL',nameBn:'আল ইসলাহ ইন্টারন্যাশনাল',rl:'1628'},clinic:center.clinic,passenger:{...job.passenger,photoBytes:bytes},document:job.document,receipt:job.receipt};
   });
   const form=new FormData();form.set('messaging_product','whatsapp');form.set('type','application/pdf');form.set('file',new Blob([new Uint8Array(pdf.bytes)],{type:'application/pdf'}),'medical-receipt.pdf');
   const media=await json(await transport(`https://graph.facebook.com/v25.0/${config.phoneId}/media`,{...options,signal:AbortSignal.timeout(15000),method:'POST',body:form}));

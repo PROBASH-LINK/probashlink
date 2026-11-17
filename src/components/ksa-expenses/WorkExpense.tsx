@@ -1,46 +1,43 @@
 // ফাইল পাথ: src/app/management/dashboard/ksa-work-expense/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
+import {ksaCandidate,assigneeRate,paymentRecord,type KsaCandidate,type AssigneeRate,type PaymentRecord} from './expense-records';
 import { useRouter } from "next/navigation";
 import { supabase as legacySupabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 
-import { useCountry } from "@/context/CountryContext";
 import { toPng } from 'html-to-image';
 import { Wallet, DollarSign, Settings, Plus, Search, CheckCircle2, RefreshCw, UserCheck, Building2, X, Printer, Loader2, UserPlus, Download } from "lucide-react";
 
-interface AssigneeRate {
-  id?: number;
-  assignee_name: string;
-  work_amount: number;
-  kafala_amount: number;
-}
-
-interface PaymentRecord {
-  id: number;
-  assignee_name: string;
-  amount: number;
-  payment_method: string;
-  date: string;
-  note?: string;
-  created_at: string;
-}
-
+import {checkedLegacyBalances, ksaLegacyGuidance, legacyWorkStatus, type LegacyBalances} from '@/lib/alislah-ksa-work/legacy';
 import type {KsaWorkspace} from '@/lib/company-finance/ksa-client';
-export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}={}) {
+export default function KsaWorkExpensePage(props:{workspace?:KsaWorkspace;canOpenMaster?:boolean}={}) {
+  return <WorkExpenseContent key={props.workspace?.company??'alislah'} {...props}/>;
+}
+function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorkspace;canOpenMaster?:boolean}) {
+  const queryInstance=useId();
   const supabase=workspace?.client??legacySupabase;
   const router = useRouter();
-  const { selectedCountry:contextCountry } = useCountry();
-  const selectedCountry=workspace?"Saudi Arabia":contextCountry;
+  const selectedCountry = "Saudi Arabia";
 
+  const canonical = !workspace;
+  const [balances, setBalances] = useState<LegacyBalances | null>(null);
+  const [balanceError, setBalanceError] = useState(false);
+  const loadNumber = useRef(0);
+  const posting = useRef(false);
+  const paymentAttempts = useRef(new Map<string,string>());
+  const rateRequests = useRef(new Map<string,string>());
+  const rateBase = useRef<LegacyBalances['representatives']>([]);
+  const workflowLink = '/admin/companies/alislah/workflow';
+  const masterLedger = '/admin/companies/alislah/ksa?tab=work';
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
 
   // Data States
   const [rates, setRates] = useState<AssigneeRate[]>([]);
   const [selectedAssignee, setSelectedAssignee] = useState<string>(workspace?"":"MEHEDI");
-  const [candidates, setCandidates] = useState<any[]>([]);
+  const [candidates, setCandidates] = useState<KsaCandidate[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [assigneeCounts, setAssigneeCounts] = useState<Record<string, number>>({});
 
@@ -68,7 +65,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
   // Quick Assign Modal
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [searchPassportInput, setSearchPassportInput] = useState("");
-  const [searchedPassports, setSearchedPassports] = useState<any[]>([]);
+  const [searchedPassports, setSearchedPassports] = useState<KsaCandidate[]>([]);
   const [isSearchingPassport, setIsSearchingPassport] = useState(false);
 
   // PNG Export State
@@ -76,7 +73,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
   const [isDownloading, setIsDownloading] = useState(false);
 
   // Helper to determine the actual Office Name
-  const getOfficeName = (item: any) => {
+  const getOfficeName = useCallback((item: KsaCandidate) => {
     const raw = (item.processing_office || item.office || item.admin || "").trim();
     if (!raw) return workspace?.name??"AL ISLAH INT";
     if (raw.toUpperCase().includes("THAWABET") || raw.toUpperCase().includes("REZA")) {
@@ -86,26 +83,12 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       return "AL ISLAH INT";
     }
     return raw.toUpperCase();
-  };
+  }, [workspace]);
 
-  // 1. Session Verification
-  useEffect(() => {
-    if(workspace){setCurrentUser({role:"Admin"});return;}
-    const session = localStorage.getItem("currentUser");
-    if (!session) {
-      router.replace("/management/login");
-      return;
-    }
-    const user = JSON.parse(session);
-    if (user.role !== "Admin" && user.username !== "Shahin" && user.username !== "AI_Admin") {
-      router.replace("/management/dashboard");
-      return;
-    }
-    setCurrentUser(user);
-  }, [router]);
-
+  // The legacy Management layout and authenticated balance RPC check the current user.
   // 2. Fetch Rates Configuration
   const fetchRates = useCallback(async () => {
+    if (canonical) return;
     try {
       const { data, error } = await supabase
         .from("ksa_assignee_rates")
@@ -113,7 +96,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
         .order("assignee_name", { ascending: true });
 
       if (!error && data && data.length > 0) {
-        setRates(data as AssigneeRate[]);if(workspace)setSelectedAssignee(current=>data.some(r=>r.assignee_name===current)?current:data[0].assignee_name);
+        const checkedRates=data.map(assigneeRate);setRates(checkedRates);if(workspace)setSelectedAssignee(current=>checkedRates.some(r=>r.assignee_name===current)?current:checkedRates[0].assignee_name);
       } else if(workspace){setRates([]);setLoading(false);if(error)toast.error("KSA rates could not be loaded.");} else {
         const defaults: AssigneeRate[] = [
           { assignee_name: "MEHEDI", work_amount: 20000, kafala_amount: 29500 },
@@ -126,15 +109,54 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
     } catch (err) {
       console.error(err);
     }
-  }, []);
+  }, [canonical, supabase, workspace]);
 
   // 3. Ultra-Fast Data Fetching (Lightweight columns, eliminating timeout)
   const fetchData = useCallback(async () => {
-    if (!selectedAssignee) return;
+    if (!selectedAssignee && !canonical) return;
+    const generation = ++loadNumber.current;
     workspace?.client.refresh();
     setLoading(true);
 
     try {
+      if (canonical) {
+        const {data, error} = await legacySupabase.rpc('alislah_ksa_legacy_balances');
+        if (error) throw Error('Cannot verify the current ledger. Please refresh.');
+        const current = checkedLegacyBalances(data);
+        if (generation !== loadNumber.current) return;
+        const representatives = current.representatives;
+        const name = representatives.find(r => r.name === selectedAssignee)?.name ?? representatives[0]?.name ?? '';
+        const charges = new Map(current.passengers.filter(p => p.representative === name).map(p => [p.passportId, p]));
+        const ids = [...charges.keys()];
+        const chunks = Array.from({length: Math.ceil(ids.length / 150)}, (_, i) => ids.slice(150*i, 150*(i+1)));
+        const loadPaymentRows = async () => {
+          const entries: PaymentRecord[] = [];
+          for (let offset = 0; generation === loadNumber.current; offset += 250) {
+            const result = await legacySupabase.from('ksa_assignee_payments').select('*').eq('assignee_name',name)
+              .order('date',{ascending:false}).order('id',{ascending:false}).range(offset,offset+249);
+            if (result.error) throw Error('Could not load the payment history.');
+            entries.push(...(result.data ?? []).filter(p => !p.country || p.country === 'Saudi Arabia').map(paymentRecord));
+            if (!result.data || result.data.length < 250) break;
+          }
+          return entries;
+        };
+        const [pages, paymentRows] = await Promise.all([
+          Promise.all(chunks.map(chunk => legacySupabase.from('passport_list')
+            .select('id,name,passport_no,category,status,ksa_status,ksa_status_note,flight_date,iqama_no,staff,date,processing_office')
+            .eq('country','Saudi Arabia').in('id',chunk))),
+          loadPaymentRows(),
+        ]);
+        if (pages.some(page => page.error)) throw Error('Could not load the ledger. Please refresh.');
+        if (generation !== loadNumber.current) return;
+        setBalances(current); setBalanceError(false);
+        setRates(representatives.map(r => ({assignee_name:r.name,work_amount:r.workRate,kafala_amount:r.kafalaRate})));
+        setAssigneeCounts(Object.fromEntries(representatives.map(r => [r.name,r.total])));
+        setCandidates(pages.flatMap(page => page.data ?? []).sort((a,b) => a.id-b.id)
+          .map(p => ({...ksaCandidate(p), canonicalCharge:charges.get(p.id)})));
+        setPayments(paymentRows);
+        if (name !== selectedAssignee) setSelectedAssignee(name);
+        return;
+      }
       // 🚀 Fetch lightweight passport list for accurate counter and table mapping
       const { data: allPassports, error: ppErr } = await supabase
         .from("passport_list")
@@ -150,7 +172,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
         return;
       }
 
-      const validList = allPassports || [];
+      const validList = (allPassports || []).map(ksaCandidate);
 
       // Calculate tab count badges
       const counts: Record<string, number> = {};
@@ -166,7 +188,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
 
       // Filter candidates for selected assignee
       const targetName = selectedAssignee.toUpperCase().trim();
-      const myCandidates = validList.filter((item: any) => {
+      const myCandidates = validList.filter((item: KsaCandidate) => {
         const note = (item.ksa_status_note || "").toUpperCase().trim();
         if(workspace)return note===targetName;
         if (targetName === "SAWON") return note.includes("SAWON") || note.includes("SHAWON");
@@ -183,23 +205,22 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
         .eq("assignee_name", selectedAssignee)
         .order("date", { ascending: false });
 
-      setPayments(payData || []);
+      setPayments((payData || []).map(paymentRecord));
 
-    } catch (err: any) {
-      console.error(err);
-      toast.error(err.message || "Failed to load database records!");
+    } catch (err) {
+      if (generation !== loadNumber.current) return;
+      if (canonical) { setBalanceError(true); setBalances(null); setCandidates([]); setPayments([]); setRates([]); }
+      toast.error((err instanceof Error ? err.message : 'The ledger could not be verified.') || "Failed to load database records!");
     } finally {
-      setLoading(false);
+      if (generation === loadNumber.current) setLoading(false);
     }
-  }, [selectedAssignee]);
+  }, [selectedAssignee,canonical,supabase,workspace]);
 
-  useEffect(() => {
-    fetchRates();
-  }, [fetchRates]);
+  useQuery({queryKey:['ksa-work-rates',queryInstance,workspace?.company??'alislah'],queryFn:async()=>{await fetchRates();return true;},enabled:!canonical,retry:false,refetchOnWindowFocus:false});
+  useQuery({queryKey:['ksa-work-ledger',queryInstance,workspace?.company??'alislah',selectedAssignee],queryFn:async()=>{await fetchData();return true;},enabled:canonical||!!selectedAssignee,retry:false,refetchOnWindowFocus:false});
+  useEffect(()=>()=>{loadNumber.current++;},[]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const currentBalance = canonical ? balances?.representatives.find(r => r.name === selectedAssignee) : undefined;
 
   // 4. Current Rate Configuration
   const currentPersonRate = useMemo(() => {
@@ -210,10 +231,20 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
         kafala_amount: workspace?0:49500
       }
     );
-  }, [rates, selectedAssignee]);
+  }, [rates, selectedAssignee, workspace]);
 
   // 5. Costing & FIFO Payment Deduction Calculation
   const { processedCandidates, totalBill, totalPaid, netDue } = useMemo(() => {
+    if (canonical) {
+      const processed = candidates.flatMap(candidate => {
+        const line = candidate.canonicalCharge;
+        if (!line || line.representative !== selectedAssignee) return [];
+        const ksaStatus = legacyWorkStatus(line);
+        return [{...candidate, ksaStatus, officeName:getOfficeName(candidate), workCost:line.workCost,
+          kafalaCost:line.kafalaCost, candidateTotalBill:line.totalBill, paidForThisCandidate:0, dueForThisCandidate:0}];
+      });
+      return {processedCandidates:processed, totalBill:currentBalance?.bill ?? 0, totalPaid:currentBalance?.paid ?? 0, netDue:currentBalance?.due ?? 0};
+    }
     const totalPaidAmount = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     let remainingPaymentPool = totalPaidAmount;
     let grossBill = 0;
@@ -269,7 +300,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       totalPaid: totalPaidAmount,
       netDue: grossBill - totalPaidAmount
     };
-  }, [candidates, payments, currentPersonRate]);
+  }, [candidates, payments, currentPersonRate, canonical, currentBalance, selectedAssignee, getOfficeName]);
 
   // Search & Multi-Filters (Office & Status)
   const filteredCandidates = useMemo(() => {
@@ -305,7 +336,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       prevList.map((c) => (c.id === candidateId ? { ...c, ksa_status: newStatus } : c))
     );
 
-    const updatePayload: any = { ksa_status: newStatus };
+    const updatePayload: {ksa_status: string; in_room_date?: string; in_work_date?: string} = { ksa_status: newStatus };
     if (newStatus === "In Room") updatePayload.in_room_date = new Date().toISOString();
     if (newStatus === "In Work") updatePayload.in_work_date = new Date().toISOString();
 
@@ -315,7 +346,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       .eq("id", candidateId);
 
     if (error) {
-      toast.error("Failed to update status!");
+      toast.error(ksaLegacyGuidance(error.message) || "Failed to update status!");
       fetchData();
     } else {
       toast.success(`Status updated to '${newStatus}'!`);
@@ -335,7 +366,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       .limit(6);
 
     if (!error && data) {
-      setSearchedPassports(data);
+      setSearchedPassports(data.map(ksaCandidate));
     } else {
       setSearchedPassports([]);
     }
@@ -368,9 +399,24 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       return;
     }
 
+    if (posting.current) return;
+    if (canonical && (loading || !currentBalance || balanceError || amountNum > currentBalance.due || !/^\d+(?:\.\d{1,2})?$/.test(paymentAmount.trim()))) {
+      toast.error('Check the amount against the current balance.'); return;
+    }
+    posting.current = true;
     setIsSubmittingPayment(true);
     try {
-      const { error } = await supabase.from("ksa_assignee_payments").insert({
+      if (canonical && currentBalance) {
+        const input = {name:selectedAssignee,amount:amountNum,date:paymentDate,method:paymentMethod,
+          note:paymentNote.trim(),expectedDue:currentBalance.due};
+        const signature = JSON.stringify(input);
+        const requestId = paymentAttempts.current.get(signature) ?? crypto.randomUUID();
+        paymentAttempts.current.set(signature,requestId);
+        const {data,error} = await legacySupabase.rpc('alislah_ksa_legacy_payment_save',{p_request_id:requestId,p_input:input});
+        if (error || data?.ok !== true) throw Error(error?.message ?? 'Payment not confirmed');
+        paymentAttempts.current.delete(signature);
+      } else {
+        const { error } = await supabase.from("ksa_assignee_payments").insert({
         assignee_name: selectedAssignee,
         amount: amountNum,
         payment_method: paymentMethod,
@@ -379,16 +425,19 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
         country: "Saudi Arabia"
       });
 
-      if (error) throw error;
+        if (error) throw error;
+      }
 
       toast.success(`Payment of ${amountNum.toLocaleString()} BDT recorded!`);
       setIsPaymentModalOpen(false);
       setPaymentAmount("");
       setPaymentNote("");
       fetchData();
-    } catch (err: any) {
-      toast.error("Failed to save payment: " + err.message);
+    } catch (err) {
+      toast.error(ksaLegacyGuidance((err instanceof Error ? err.message : 'The ledger could not be verified.')) || "Payment was not confirmed. Refresh the payment records before retrying.");
+      if (canonical) {setIsPaymentModalOpen(false); setPaymentAmount(''); setPaymentNote(''); void fetchData();}
     } finally {
+      posting.current = false;
       setIsSubmittingPayment(false);
     }
   };
@@ -397,6 +446,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
 
   // Save Rate Configuration
   const handleOpenRateModal = () => {
+    rateBase.current = balances?.representatives ?? [];
     setEditingRates([...rates]);
     setIsRateModalOpen(true);
   };
@@ -404,6 +454,37 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
   const handleSaveRates = async () => {
     setIsSavingRates(true);
     try {
+      if (canonical) {
+        const changes: {action:'rep_add'|'rep_rates'; input:Record<string,unknown>}[] = [];
+        for (const entry of editingRates) {
+          const original = rateBase.current.find(r => r.name === entry.assignee_name);
+          if (!original) throw Error('Representative rates changed. Reopen Rate Settings.');
+          if (entry.work_amount !== original.workRate || entry.kafala_amount !== original.kafalaRate) {
+            changes.push({action:'rep_rates', input:{name:original.name,revision:original.revision,
+              workRate:entry.work_amount,kafalaRate:entry.kafala_amount}});
+          }
+        }
+        if (newAssigneeName.trim()) changes.push({action:'rep_add',input:{
+          name:newAssigneeName.trim().replace(/\s+/g,' '),workRate:Number(newWorkAmount),kafalaRate:Number(newKafalaAmount),
+        }});
+        if (changes.some(({input}) => [input.workRate,input.kafalaRate].some(value =>
+          typeof value !== 'number' || !Number.isFinite(value) || value < 0 || !/^\d+(?:\.\d{1,2})?$/.test(String(value))
+        )) || (newAssigneeName.trim() && (!newWorkAmount.trim() || !newKafalaAmount.trim()))) {
+          toast.error('Enter both non-negative rates with up to two decimal places.'); return;
+        }
+        for (const {action,input} of changes) {
+          const signature = JSON.stringify([action,input]);
+          const requestId = rateRequests.current.get(signature) ?? crypto.randomUUID();
+          rateRequests.current.set(signature,requestId);
+          const {data,error} = await legacySupabase.rpc('alislah_ksa_legacy_rate_save',{
+            p_request_id:requestId,p_action:action,p_input:input,
+          });
+          if (error || data?.ok !== true) throw Error('Rate change not confirmed. Reopen the rates to check current values.');
+        }
+        rateRequests.current.clear();setIsRateModalOpen(false);
+        setNewAssigneeName('');setNewWorkAmount('');setNewKafalaAmount('');
+        await fetchData();toast.success('Rates saved for future assignments.');return;
+      }
       for (const r of editingRates) {
         const result=await supabase
           .from("ksa_assignee_rates")
@@ -434,8 +515,9 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
       setIsRateModalOpen(false);
       fetchRates();
       fetchData();
-    } catch {
-      toast.error("Failed to update rates!");
+    } catch (error) {
+      if (canonical) {void fetchData();setIsRateModalOpen(false);}
+      toast.error(error instanceof Error && canonical ? error.message : "Failed to update rates!");
     } finally {
       setIsSavingRates(false);
     }
@@ -487,6 +569,15 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
     };
   };
 
+  if (canonical && (!balances || balanceError)) return <div className="p-6" role="status">
+    {balanceError ? <>Could not verify the AL ISLAH work ledger. <button type="button" onClick={() => void fetchData()}>Retry</button></> : 'Loading ledger…'}
+  </div>;
+
+  function openAssignment() {
+    if (!canonical) setIsAssignModalOpen(true);
+    else if (canOpenMaster) router.push(workflowLink);
+    else toast('Master Workflow → Flight / Ticket: ask the Master owner to assign the passenger.');
+  }
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-f8fafc pb-24 font-sans text-ink-slate-800">
 
@@ -505,22 +596,23 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            {canonical && canOpenMaster && <a href={masterLedger + '&rep=' + encodeURIComponent(selectedAssignee)} className="font-bold text-ink-indigo-700">Master Work Expense ↗</a>}
             <button
-              disabled={!!workspace&&!selectedAssignee} onClick={() => setIsAssignModalOpen(true)}
+              disabled={!!workspace&&!selectedAssignee} onClick={openAssignment}
               className="bg-surface-indigo-50 hover:bg-surface-indigo-100 text-ink-indigo-700 border border-line-indigo-200 font-bold text-xs md:text-sm px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
-              <UserPlus size={16} /> + Assign Passport
+              <UserPlus size={16} /> {canonical ? "Flight / Ticket" : "+ Assign Passport"}
             </button>
 
             <button
-              disabled={!!workspace&&!selectedAssignee} onClick={() => setIsPaymentModalOpen(true)}
+              disabled={!!workspace&&!selectedAssignee || canonical && (loading || !currentBalance || currentBalance.due <= 0)} onClick={() => setIsPaymentModalOpen(true)}
               className="bg-action-emerald-600 hover:bg-emerald-700 text-white font-black text-xs md:text-sm px-4 py-2 rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <Plus size={16} /> Pay to {selectedAssignee}
             </button>
 
             <button
-              onClick={handleOpenRateModal}
+              onClick={handleOpenRateModal} disabled={canonical && (loading || balanceError)}
               className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs md:text-sm px-3.5 py-2 rounded-xl shadow-xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <Settings size={16} /> Rate Settings
@@ -559,7 +651,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
             return (
               <button
                 key={r.assignee_name}
-                onClick={() => setSelectedAssignee(r.assignee_name)}
+                onClick={() => {if(canonical && r.assignee_name !== selectedAssignee){setBalances(null);setLoading(true);}setSelectedAssignee(r.assignee_name);setIsPaymentModalOpen(false);setPaymentAmount('');setPaymentNote('');}}
                 className={`flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-between gap-3 cursor-pointer ${
                   isSelected
                     ? "bg-action-indigo-600 text-white shadow-md shadow-line-indigo-200 scale-100"
@@ -588,7 +680,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-xs print:text-[10px] md:text-xs font-bold uppercase tracking-wider text-ink-slate-600">Total Candidates</p>
-                <h3 className="text-2xl md:text-3xl font-black text-ink-slate-900 mt-1">{candidates.length}</h3>
+                <h3 className="text-2xl md:text-3xl font-black text-ink-slate-900 mt-1">{canonical ? (currentBalance?.total ?? 0) : candidates.length}</h3>
               </div>
               <span className="p-2.5 bg-surface-blue-50 text-ink-blue-700 rounded-xl">
                 <UserCheck size={20} />
@@ -629,7 +721,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
               </span>
             </div>
             <p className="text-xs print:text-[10px] text-ink-slate-500 font-semibold mt-2">
-              Across {payments.length} Payment Transactions
+              {canonical ? "All recorded payments" : <>Across {payments.length} Payment Transactions</>}
             </p>
           </div>
 
@@ -688,9 +780,9 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
               <option value="ALL">All Statuses ({processedCandidates.length})</option>
               <option value="In Room">In Room (0 BDT)</option>
               <option value="In Work">In Work (Work Cost)</option>
-              <option value="Kafela Done">Kafela Done (Full Package)</option>
-              <option value="PAID">Payment Completed</option>
-              <option value="DUE">Due Remaining</option>
+              <option value="Kafela Done">{canonical ? "Kafala confirmed" : "Kafela Done (Full Package)"}</option>
+              {!canonical && <option value="PAID">Payment Completed</option>}
+              {!canonical && <option value="DUE">Due Remaining</option>}
             </select>
 
             <button
@@ -708,7 +800,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
           <div className="p-4 bg-surface-slate-50 border-b border-line-slate-200 flex justify-between items-center">
             <div>
               <h3 className="font-black text-ink-slate-800 uppercase text-xs tracking-wider">
-                Candidates Under {selectedAssignee} ({filteredCandidates.length})
+                {canonical ? "Registered passengers" : "Candidates"} under {selectedAssignee} ({filteredCandidates.length})
               </h3>
               <p className="text-xs print:text-[10px] text-ink-slate-600 font-bold">
                 Rates: Work = {currentPersonRate.work_amount || 0} BDT | Kafala = {currentPersonRate.kafala_amount || 0} BDT
@@ -725,10 +817,10 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
             <div className="py-16 text-center text-ink-slate-600 text-sm font-bold flex flex-col items-center justify-center gap-3">
               <p>No candidates found under {selectedAssignee}.</p>
               <button
-                disabled={!!workspace&&!selectedAssignee} onClick={() => setIsAssignModalOpen(true)}
+                disabled={!!workspace&&!selectedAssignee} onClick={openAssignment}
                 className="bg-action-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
-                <Plus size={14} /> + Assign Passport Now
+                <Plus size={14} /> {canonical ? "Flight / Ticket" : "+ Assign Passport Now"}
               </button>
             </div>
           ) : (
@@ -798,13 +890,17 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
                           <td className="px-4 py-2.5 text-center">
                             <select
                               value={c.ksaStatus}
+                              disabled={canonical && (c.canonicalCharge?.managedTicket || !c.canonicalCharge?.legacy || c.canonicalCharge?.left || c.canonicalCharge?.completed)}
                               onChange={(e) => handleUpdateStatus(c.id, e.target.value)}
+                              title={canonical && c.canonicalCharge?.managedTicket ? "Managed in Master Work Expense" : undefined}
                               className={`px-3 py-1.5 rounded-xl font-black text-xs uppercase border outline-none cursor-pointer shadow-xs transition-all ${style.selectBg}`}
                             >
                               <option value="In Room">In Room (0 BDT)</option>
+                              {canonical && !["In Room","In Work","Kafela Done"].includes(c.ksaStatus) && <option value={c.ksaStatus}>{c.ksaStatus}</option>}
                               <option value="In Work">In Work</option>
                               <option value="Kafela Done">Kafela Done</option>
                             </select>
+                            {canonical && c.canonicalCharge?.legacyKafalaUnbilled && <small className="block">Confirmed · no historical Kafala bill</small>}
                           </td>
 
                           {/* Cost Breakdowns */}
@@ -820,7 +916,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
 
                           {/* FIFO Payment Status */}
                           <td className="px-4 py-2.5 text-center">
-                            {c.candidateTotalBill === 0 ? (
+                            {canonical ? <span>Representative account</span> : c.candidateTotalBill === 0 ? (
                               <span className="text-xs print:text-[10px] font-bold text-ink-slate-600 bg-surface-white/80 border border-line-slate-200 px-2.5 py-1 rounded-lg">
                                 No Cost (In Room)
                               </span>
@@ -913,11 +1009,14 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
                           <span className="text-xs print:text-[10px] font-bold text-ink-slate-500 uppercase">Work Status</span>
                           <select
                             value={c.ksaStatus}
+                              disabled={canonical && (c.canonicalCharge?.managedTicket || !c.canonicalCharge?.legacy || c.canonicalCharge?.left || c.canonicalCharge?.completed)}
                             onChange={(e) => handleUpdateStatus(c.id, e.target.value)}
+                              title={canonical && c.canonicalCharge?.managedTicket ? "Managed in Master Work Expense" : undefined}
                             className={`px-2.5 py-1 rounded-lg font-black text-xs print:text-[11px] uppercase border outline-none ${style.selectBg}`}
                           >
                             <option value="In Room">In Room</option>
-                            <option value="In Work">In Work</option>
+                            {canonical && !["In Room","In Work","Kafela Done"].includes(c.ksaStatus) && <option value={c.ksaStatus}>{c.ksaStatus}</option>}
+                              <option value="In Work">In Work</option>
                             <option value="Kafela Done">Kafela Done</option>
                           </select>
                         </div>
@@ -941,7 +1040,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
                       {/* Footer: Payment Status & Unassign Action */}
                       <div className="flex justify-between items-center pt-1">
                         <div>
-                          {c.candidateTotalBill === 0 ? (
+                          {canonical ? <span>Representative account</span> : c.candidateTotalBill === 0 ? (
                             <span className="text-xs print:text-[10px] font-bold text-ink-slate-600">In Room (No Cost)</span>
                           ) : isFullyPaid ? (
                             <span className="text-xs print:text-[11px] font-black text-ink-emerald-700 flex items-center gap-1">
@@ -971,7 +1070,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
           <div className="p-4 bg-surface-slate-50 border-b border-line-slate-200 flex justify-between items-center">
             <h3 className="font-black text-ink-slate-800 uppercase text-xs tracking-wider flex items-center gap-1.5">
               <DollarSign size={16} className="text-ink-emerald-700" />
-              Payment Records to {selectedAssignee}
+              Payment records to {selectedAssignee}
             </h3>
             <span className="text-xs font-black text-ink-emerald-700 bg-surface-emerald-50 px-2.5 py-1 rounded-lg border border-line-emerald-200">
               Total Paid: {totalPaid.toLocaleString()} BDT
@@ -1055,13 +1154,13 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
                           <td className="border border-line-gray-300 p-3 text-right font-bold text-ink-gray-700">{c.workCost.toLocaleString()}</td>
                           <td className="border border-line-gray-300 p-3 text-right font-bold text-ink-gray-700">{c.kafalaCost.toLocaleString()}</td>
                           <td className="border border-line-gray-300 p-3 text-right font-black text-ink-indigo-700">{c.candidateTotalBill.toLocaleString()}</td>
-                          <td className="border border-line-gray-300 p-3 text-right font-black text-ink-red-600">{c.dueForThisCandidate.toLocaleString()}</td>
+                          <td className="border border-line-gray-300 p-3 text-right font-black text-ink-red-600">{canonical ? "—" : c.dueForThisCandidate.toLocaleString()}</td>
                       </tr>
                   ))}
               </tbody>
               <tfoot className="bg-surface-gray-100 font-black text-sm uppercase">
                   <tr>
-                      <td colSpan={6} className="border border-gray-400 p-3 text-right">Total:</td>
+                      <td colSpan={6} className="border border-gray-400 p-3 text-right">{canonical ? "Representative total:" : "Total:"}</td>
                       <td className="border border-gray-400 p-3 text-right text-ink-indigo-700">{totalBill.toLocaleString()} ৳</td>
                       <td className="border border-gray-400 p-3 text-right text-ink-red-700">{netDue.toLocaleString()} ৳</td>
                   </tr>
@@ -1224,7 +1323,7 @@ export default function KsaWorkExpensePage({workspace}:{workspace?:KsaWorkspace}
                 <label className="block mb-1 text-xs print:text-[11px] font-black uppercase text-ink-slate-500">Remarks / Note</label>
                 <input
                   type="text"
-                  placeholder="e.g. Advance for 3 candidates"
+                  placeholder={canonical ? "Payment reference" : "e.g. Advance for 3 candidates"}
                   value={paymentNote}
                   onChange={(e) => setPaymentNote(e.target.value)}
                   className="w-full p-3 bg-surface-slate-50 border border-line-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-bold"

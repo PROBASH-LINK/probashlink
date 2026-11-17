@@ -8,7 +8,7 @@ let memoryLanguage:Language|undefined;
 
 function readLanguage():Language{
  if(memoryLanguage)return memoryLanguage;
- try{return localStorage.getItem(languageKey)==='en'?'en':'bn';}catch{return 'bn';}
+ try{return localStorage.getItem(languageKey)==='bn'?'bn':'en';}catch{return 'en';}
 }
 function subscribeLanguage(callback:()=>void){
  const storage=(event:StorageEvent)=>{if(event.key===languageKey||event.key===null){memoryLanguage=undefined;callback();}};
@@ -21,7 +21,7 @@ function setLanguage(next:Language){
  try{localStorage.setItem(languageKey,next);memoryLanguage=undefined;}catch{/* Keep this tab's preference when storage is unavailable. */}
  window.dispatchEvent(new Event(languageKey));
 }
-const serverLanguage=():Language=>'bn';
+const serverLanguage=():Language=>'en';
 
 /** The Master shell and its embedded workflows share one existing preference. */
 export function useMasterLanguage(){

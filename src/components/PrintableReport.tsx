@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 
 interface PrintableReportProps {
-    passports: any[];
+    passports: {id: string | number; name?: string | null; passport_no?: string | null; takamol_status?: string | null; visa_submission_status?: string | null}[];
     filterStatus: string;
     selectedCountry: string;
 }

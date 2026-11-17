@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import {useCachedDisplayUser} from '@/components/session/useCachedDisplayUser';
 import Image from 'next/image';
 import { useState, useEffect, useCallback, useId, useRef, type FocusEvent } from "react";
 import { usePathname } from 'next/navigation';
@@ -16,7 +17,7 @@ const Navbar = () => {
   const[mobileVisaOpen, setMobileVisaOpen] = useState(false);
   const[mobileAIOpen, setMobileAIOpen] = useState(false);
   const[mobileBranchOpen, setMobileBranchOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const {user:currentUser}=useCachedDisplayUser();
   const[isScrolled, setIsScrolled] = useState(false);
   const [desktopOffset, setDesktopOffset] = useState(0);
   const pathname = usePathname();
@@ -124,16 +125,9 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   },[]);
 
-  // === ইউজার লোড ===
-  useEffect(() => {
-    const storedUser = localStorage.getItem("currentUser");
-    if (storedUser) setCurrentUser(JSON.parse(storedUser));
-  },[]);
-
-  // === রাউট চেইঞ্জ হলে মেনু বন্ধ হবে ===
-  useEffect(() => {
-    closeMenus();
-  }, [pathname, closeMenus]);
+  const [previousPath,setPreviousPath]=useState(pathname);
+  if(previousPath!==pathname){setPreviousPath(pathname);setIsAIOpen(false);setIsVisaOpen(false);setIsBranchOpen(false);setMobileMenuOpen(false);setMobileAIOpen(false);setMobileVisaOpen(false);setMobileBranchOpen(false);}
+  useEffect(()=>{activatedDesktop.current=null;},[pathname]);
 
   // 🚀 ডাইনামিক ড্যাশবোর্ড রাউটিং লজিক (Main Staff vs Remote/Agent Staff)
   const getDashboardUrl = () => {
@@ -209,7 +203,7 @@ const Navbar = () => {
 
           {/* === ১. লোগো === */}
           <div className="flex-shrink-0 flex items-center">
-            <Link ref={brandRef} href="/" className="flex items-center gap-2 cursor-pointer group">
+            <Link ref={brandRef} href="/" className="flex flex-col items-start gap-1 cursor-pointer group">
               <Image
                 src="/images/logo.png"
                 alt="AL ISLAH Logo"
@@ -218,6 +212,7 @@ const Navbar = () => {
                 className="h-10 w-auto sm:h-12 object-contain transition-transform group-hover:scale-105"
                 priority
               />
+              <span className="text-[10px] font-bold tracking-wider text-ink-slate-700">PROBASHLINK</span>
             </Link>
           </div>
 

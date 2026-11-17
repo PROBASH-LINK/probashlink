@@ -1,8 +1,11 @@
 "use client";
+import type {ReceiptAccountsSnapshot} from '@/lib/receipt-accounts/model';
 import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
 import {hasCompanyFinance} from '@/lib/companies/catalog';
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
+import {useCachedDisplayUser} from '@/components/session/useCachedDisplayUser';
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PrintReceipt,{type ReceiptBrand} from "@/app/management/dashboard/money-receipt/PrintReceipt";
@@ -61,26 +64,21 @@ function receiptRows(rows:Record<string,unknown>[]):ReceiptRecord[]{
 }
 export type ReceiptWorkspaceAdapter={name:string;brand:ReceiptBrand;load:()=>Promise<Record<string,unknown>[]>;readOnly:boolean;profile?:OperationsProfile;operations?:OperationsAdapter};
 export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWorkspaceAdapter}={}) {
-  const [companyError,setCompanyError]=useState('');
-  const [ledgerError,setLedgerError]=useState('');
-  const [passportOptionsError,setPassportOptionsError]=useState('');
+  const instance=useId();
+  const accountQuery=useQuery({queryKey:['receipt-account-setup',instance,!!workspace],enabled:!workspace,retry:false,queryFn:async({signal}):Promise<ReceiptAccountsSnapshot>=>{const response=await fetch('/api/receipt-accounts?company=alislah',{cache:'no-store',signal}),data=await response.json();if(!response.ok||data.company!=='alislah'||typeof data.enabled!=='boolean'||!Array.isArray(data.accounts))throw Error();return data;}});
+  const accountSetup=accountQuery.data??null,accountPosting=Boolean(!workspace&&accountSetup?.enabled);
+  const accountSetupError=accountQuery.isError?'অ্যাকাউন্ট সেটআপ যাচাই হয়নি। নতুন রিসিপ্টের আগে আবার লোড করুন।':'';
+  const loadAccountSetup=()=>accountQuery.refetch();
   const actionBusy=useRef(false);
   const [savingAction,setSavingAction]=useState(false);
   const router = useRouter();
   const { selectedCountry:contextCountry } = useCountry();
   const selectedCountry=hasCompanyFinance(workspace?.operations?.company)?'Saudi Arabia':contextCountry;
 
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [userRole, setUserRole] = useState("");
-
-  // States for General Receipts
-  const [receipts, setReceipts] = useState<ReceiptRecord[]>([]);
-  const [passports, setPassports] = useState<OperationRecord[]>([]);
+  const cached=useCachedDisplayUser(),userRole=workspace?(workspace.profile?.role??'Admin'):(cached.user?.role??'');
+  const isAuthorized=!!workspace||cached.ready&&!!cached.user&&canOpenManagementPath(userRole,'/management/dashboard/money-receipt');
   const [page, setPage] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
 
-  const [loading, setLoading] = useState(true);
-  const [isLedgerClosed, setIsLedgerClosed] = useState(false);
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -89,82 +87,24 @@ export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWor
   const [listSearchTerm, setListSearchTerm] = useState("");
   const todayDate = new Date().toISOString().split('T')[0];
 
-  useEffect(() => {
-    if(workspace){const user=workspace.profile??{name:'Miraj',role:'Admin'};setUserRole(user.role);setIsAuthorized(true);return;}
-    const session = localStorage.getItem("currentUser");
-    if (!session) {
-      router.replace("/management/login");
-      return;
-    }
-    const user = JSON.parse(session);
-    setUserRole(user.role);
-
-    if (canOpenManagementPath(user.role, "/management/dashboard/money-receipt")) {
-        setIsAuthorized(true);
-    } else {
-        router.push("/management/dashboard");
-    }
-  }, [router,workspace]);
-
-  const checkLedgerStatus = useCallback(async () => {
-      if(workspace){if(workspace.operations){try{setIsLedgerClosed((await workspace.operations.config()).ledgerClosed);setLedgerError('');}catch{setIsLedgerClosed(true);setLedgerError('আজকের ledger যাচাই করা যায়নি। নতুন রসিদ তৈরির আগে আবার চেষ্টা করুন।');}}return;}
-      const { data } = await supabase.from('daily_settlements')
-          .select('status')
-          .eq('settlement_date', todayDate)
-          .eq('country', selectedCountry)
-          .maybeSingle();
-
-      if (data && (data.status === 'Pending' || data.status === 'Approved')) {
-          setIsLedgerClosed(true);
-      } else {
-          setIsLedgerClosed(false);
-      }
-  }, [selectedCountry, todayDate,workspace]);
-
-  const fetchPassportSearchList = useCallback(async () => {
-    if(workspace){if(workspace.operations){try{setPassports((await workspace.operations.read('passport-search')).rows);setPassportOptionsError('');}catch{setPassports([]);setPassportOptionsError('পাসপোর্টের তালিকা লোড করা যায়নি। নতুন রসিদ তৈরির আগে আবার চেষ্টা করুন।');}}return;}
-    const { data } = await supabase.from('passport_list')
-        .select('id, name, passport_no, unique_id, amount, paid, staff, referred_by, referral_discount_applied, is_free_medical')
-        .eq('country', selectedCountry);
-
-    setPassports(data ||[]);
-  }, [selectedCountry,workspace]);
-
-  // General Receipts Fetch
-  const fetchReceiptData = useCallback(async () => {
-    setLoading(true);
-    if(workspace?.operations){try{setCompanyError('');const data=await workspace.operations.read('receipts',undefined,listSearchTerm,page);setReceipts(receiptRows(data.rows));setTotalCount(data.total);}catch{setCompanyError('Could not load receipts. Please retry.');}finally{setLoading(false);}return;}
-    if(workspace){try{setCompanyError('');const rows=receiptRows(await workspace.load());const term=listSearchTerm.toLowerCase();const filtered=rows.filter(row=>!term||[row.voucher_no,row.passport_name,row.passport_no].some(value=>String(value||'').toLowerCase().includes(term)));setReceipts(filtered.slice(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE));setTotalCount(filtered.length);}catch{setCompanyError('Could not load receipts. Please retry.');}finally{setLoading(false);}return;}
-    const from = page * ITEMS_PER_PAGE;
-    const to = from + ITEMS_PER_PAGE - 1;
-
-    let query = supabase.from('money_receipts')
-        .select('*', { count: 'exact' })
-        .eq('country', selectedCountry);
-
-    if (listSearchTerm) {
-        query = query.or(`voucher_no.ilike.%${listSearchTerm}%,passport_name.ilike.%${listSearchTerm}%,passport_no.ilike.%${listSearchTerm}%`);
-    }
-
-    const { data, count, error } = await query.order('id', { ascending: false }).range(from, to);
-
-    if (!error) {
-      setReceipts(data ||[]);
-      setTotalCount(count || 0);
-    }
-    setLoading(false);
-  }, [page, listSearchTerm, selectedCountry,workspace]);
-
-  useEffect(() => {
-    if (isAuthorized) {
-        checkLedgerStatus();
-        fetchPassportSearchList();
-    }
-  }, [fetchPassportSearchList, checkLedgerStatus, isAuthorized]);
-
-  useEffect(() => {
-    if (isAuthorized) fetchReceiptData();
-  }, [fetchReceiptData, isAuthorized]);
+  useEffect(()=>{if(workspace||!cached.ready)return;if(!cached.user){router.replace('/management/login');return;}if(!isAuthorized)router.push('/management/dashboard');},[workspace,cached.ready,cached.user,isAuthorized,router]);
+  const ledgerQuery=useQuery({queryKey:['receipt-ledger',instance,selectedCountry,todayDate,!!workspace,workspace?.operations?.company??null],enabled:isAuthorized&&!accountPosting,retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{if(workspace)return workspace.operations?(await workspace.operations.config()).ledgerClosed:false;const {data,error}=await supabase.from('daily_settlements').select('status').eq('settlement_date',todayDate).eq('country',selectedCountry).abortSignal(signal).maybeSingle();if(error)throw error;return data?.status==='Pending'||data?.status==='Approved';}});
+  const isLedgerClosed=accountPosting?false:ledgerQuery.data!==false;
+  const ledgerError=ledgerQuery.isError?'আজকের ledger যাচাই করা যায়নি। নতুন রসিদ তৈরির আগে আবার চেষ্টা করুন।':'';
+  const checkLedgerStatus=()=>ledgerQuery.refetch();
+  const passportQuery=useQuery({queryKey:['receipt-passport-options',instance,selectedCountry,!!workspace,workspace?.operations?.company??null],enabled:isAuthorized,retry:false,refetchOnWindowFocus:false,queryFn:async({signal}):Promise<OperationRecord[]>=>{if(workspace)return workspace.operations?(await workspace.operations.read('passport-search')).rows:[];const {data,error}=await supabase.from('passport_list').select('id,name,passport_no,unique_id,amount,paid,staff,referred_by,referral_discount_applied,is_free_medical').eq('country',selectedCountry).abortSignal(signal);if(error)throw error;return data??[];}});
+  const passports=passportQuery.data??[],passportOptionsError=passportQuery.isError?'পাসপোর্টের তালিকা লোড করা যায়নি। নতুন রসিদ তৈরির আগে আবার চেষ্টা করুন।':'';
+  const fetchPassportSearchList=()=>passportQuery.refetch();
+  const receiptQuery=useQuery({queryKey:['money-receipts',instance,selectedCountry,page,listSearchTerm,!!workspace,workspace?.operations?.company??null],enabled:isAuthorized,retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{
+    if(workspace?.operations){const data=await workspace.operations.read('receipts',undefined,listSearchTerm,page);return {rows:receiptRows(data.rows),count:data.total};}
+    if(workspace){const rows=receiptRows(await workspace.load()),term=listSearchTerm.toLowerCase(),filtered=rows.filter(row=>!term||[row.voucher_no,row.passport_name,row.passport_no].some(value=>String(value||'').toLowerCase().includes(term)));return {rows:filtered.slice(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE),count:filtered.length};}
+    let query=supabase.from('money_receipts').select('*',{count:'exact'}).eq('country',selectedCountry);
+    if(listSearchTerm)query=query.or(`voucher_no.ilike.%${listSearchTerm}%,passport_name.ilike.%${listSearchTerm}%,passport_no.ilike.%${listSearchTerm}%`);
+    const {data,count,error}=await query.order('id',{ascending:false}).range(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE-1).abortSignal(signal);
+    if(error||!data||count==null)throw Error('RECEIPTS_UNAVAILABLE');return {rows:receiptRows(data),count};
+  }});
+  const receipts=receiptQuery.data?.rows??[],totalCount=receiptQuery.data?.count??0,loading=receiptQuery.isFetching,companyError=receiptQuery.isError?'Could not load receipts. Please retry.':'';
+  const fetchReceiptData=()=>receiptQuery.refetch();
 
   const getStaffName = (passportId: number|null) => {
     const found = passports.find(p => p.id === passportId);
@@ -235,7 +175,7 @@ export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWor
                         </div>
                     ) : (
                         <button
-                            disabled={workspace?.readOnly||savingAction} onClick={() => setIsModalOpen(true)}
+                            disabled={workspace?.readOnly||savingAction||(!workspace&&(!accountSetup||Boolean(accountSetupError)))} onClick={() => setIsModalOpen(true)}
                             className={`${PRIMARY_COLOR_CLASS} text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg hover:opacity-90 active:scale-95 transition-all`}
                         >
                             + New Receipt
@@ -247,6 +187,7 @@ export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWor
       </div>
 
       {/* Main Content Area */}
+      {accountSetupError&&<div role="alert" className="max-w-6xl mx-auto p-4">{accountSetupError} <button onClick={()=>void loadAccountSetup()}>আবার লোড করুন</button></div>}
       <div className="max-w-6xl mx-auto px-4 mt-6 print:hidden">
         {(ledgerError||passportOptionsError)&&<div role="alert" className="mb-4 rounded-xl border border-line-orange-200 bg-surface-orange-50 p-4 text-sm text-ink-orange-700"><p>{ledgerError||passportOptionsError}</p><p className="mt-1 text-xs">{userRole==='Admin'&&!workspace?.readOnly?'তালিকায় থাকা অপেক্ষমাণ রসিদ এখানে যাচাই ও অনুমোদন করতে পারবেন।':'নিচে রসিদের তালিকা দেখতে পারবেন।'}</p><button type="button" className="mt-2 font-bold underline" onClick={()=>{void Promise.all([checkLedgerStatus(),fetchPassportSearchList()]);}}>আবার যাচাই করুন</button></div>}
         {hasCompanyFinance(workspace?.operations?.company)&&userRole==='Admin'&&<div className="mb-4 rounded-xl border border-line-slate-200 bg-surface-white p-4 text-sm text-ink-slate-600"><strong className="text-ink-slate-900">Money Receipts অনুমোদন</strong><p className="mt-1">অপেক্ষমাণ রসিদের টাকা ও স্লিপ যাচাই করে এই পেজের <strong>অনুমোদন</strong> বোতাম চাপুন। অনুমোদনের পর সংশ্লিষ্ট পাসপোর্টের আদায় ও বকেয়া হালনাগাদ হবে।</p></div>}
@@ -311,7 +252,7 @@ export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWor
                                         <div className="flex justify-center items-center gap-2">
 
                                             {/* Admin Approval Actions for Pending Receipts */}
-                                            <ReceiptApprovalActions role={userRole} status={item.status} voucherNo={String(item.voucher_no??item.id)} disabled={workspace?.readOnly||savingAction} onApprove={()=>{void handleApproveReceipt(item);}} onReject={()=>{void handleRejectReceipt(item);}}/>
+                                            {!accountPosting&&<ReceiptApprovalActions role={userRole} status={item.status} voucherNo={String(item.voucher_no??item.id)} disabled={workspace?.readOnly||savingAction} onApprove={()=>{void handleApproveReceipt(item);}} onReject={()=>{void handleRejectReceipt(item);}}/>}
 
                                             <button aria-label={`Print receipt ${item.voucher_no}`} onClick={() => setPrintReceipt(item)} className="p-2 text-ink-slate-500 hover:text-ink-slate-800 hover:bg-surface-slate-100 rounded-lg transition-all">
                                                 <Printer size={16}/>
@@ -360,7 +301,7 @@ export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWor
                                 </div>
                                 <div className="flex flex-wrap gap-3 justify-between items-center mt-3 pt-3 border-t">
                                     <div className="flex flex-wrap gap-2">
-                                        <ReceiptApprovalActions compact role={userRole} status={item.status} voucherNo={String(item.voucher_no??item.id)} disabled={workspace?.readOnly||savingAction} onApprove={()=>{void handleApproveReceipt(item);}} onReject={()=>{void handleRejectReceipt(item);}}/>
+                                        {!accountPosting&&<ReceiptApprovalActions compact role={userRole} status={item.status} voucherNo={String(item.voucher_no??item.id)} disabled={workspace?.readOnly||savingAction} onApprove={()=>{void handleApproveReceipt(item);}} onReject={()=>{void handleRejectReceipt(item);}}/>}
                                         <button aria-label={`Print receipt ${item.voucher_no}`} onClick={() => setPrintReceipt(item)} className="px-3 py-1.5 bg-surface-slate-100 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
                                             <Printer size={14}/> Print
                                         </button>
@@ -393,6 +334,8 @@ export default function MoneyReceiptWorkspace({workspace}:{workspace?:ReceiptWor
       {!workspace?.readOnly && isModalOpen && (
         <NewReceiptModal
             workspace={workspace?.operations}
+            postingActorId={accountSetup?.actorId}
+            postingAccounts={accountPosting?accountSetup!.accounts.filter(account=>account.active):undefined}
             passports={passports}
             isLedgerClosed={isLedgerClosed}
             onClose={() => setIsModalOpen(false)}

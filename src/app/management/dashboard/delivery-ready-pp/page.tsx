@@ -1,11 +1,13 @@
 "use client";
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
+import {workflowPassport, type WorkflowPassport} from '../passports/workflow/workflow-types';
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import { visaAge, visaAgeLabel, visaAgeNeedsReview } from '@/lib/passports/visa-age';
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
 
 import { escapeHtml } from "@/lib/security/html";
-import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
+import { useState, useEffect, useCallback, useDeferredValue, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -18,8 +20,8 @@ export default function DeliveryReadyPage() {
   const router = useRouter();
   const selectedCountry = "Saudi Arabia";
 
-  const [passports, setPassports] = useState<any[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [passports, setPassports] = useState<WorkflowPassport[]>([]);
+  const [currentUser, setCurrentUser] = useState<{role?: string} | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [searchPp, setSearchPp] = useState("");
@@ -31,9 +33,10 @@ export default function DeliveryReadyPage() {
 
   const reportRef = useRef<HTMLDivElement>(null);
 
-  const fetchPassports = useCallback(async () => {
-    setLoading(true);
-    const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+  const fetchPassports = useCallback((signal?: AbortSignal) => {
+    return loadVerifiedProfile('management', {signal}).then(async sessionUser => {
+    if (signal?.aborted) return;
+    setLoading(true);setCurrentUser(sessionUser);
     if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
 
     const { data, error } = await supabase
@@ -43,18 +46,16 @@ export default function DeliveryReadyPage() {
         .eq('is_pp_received', true)
         .neq('status', 'Delivered');
 
-    if (!error && data) {
-        setPassports(data);
+    if (!error && data && !signal?.aborted) {
+        setPassports(data.map(workflowPassport));
     }
-    setLoading(false);
+    }).catch(() => { if (!signal?.aborted) setPassports([]); }).finally(() => {if (!signal?.aborted) setLoading(false);});
   }, [router, selectedCountry]);
 
   useEffect(() => {
-    const session = localStorage.getItem("currentUser");
-    if (session) {
-        setCurrentUser(JSON.parse(session));
-        fetchPassports();
-    }
+    const controller = new AbortController();
+    void fetchPassports(controller.signal);
+    return () => controller.abort();
   }, [fetchPassports]);
 
   const handleAddPassport = async (e: React.FormEvent) => {
@@ -79,10 +80,10 @@ export default function DeliveryReadyPage() {
           toast.success(`${ppData.name} Delivery Ready লিস্টে অ্যাড হয়েছে!`);
           setSearchPp(""); fetchPassports();
 
-      } catch (error: any) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
+      } catch (error) { toast.error("সার্ভার এরর!"); } finally { setIsAdding(false); }
   };
 
-  const handleDelivered = async (item: any) => {
+  const handleDelivered = async (item: WorkflowPassport) => {
       const { value: formValues, isConfirmed } = await Swal.fire({
           title: 'ডেলিভারি ও ইকামা লিস্টে অ্যাড?',
           html: `
@@ -127,7 +128,7 @@ export default function DeliveryReadyPage() {
       if (isConfirmed && formValues) {
           setPassports(prev => prev.filter(p => p.id !== item.id));
 
-          const updatePayload: any = {
+          const updatePayload: Record<string, unknown> = {
               status: 'Delivered',
               is_delivered: true,
               is_in_visa_excel: true,
@@ -209,13 +210,13 @@ export default function DeliveryReadyPage() {
     }
   };
 
-  const filteredPassports = useMemo(() => {
+  const filteredPassports = (() => {
       return passports.filter(p => {
           if (p.iqama_no && p.iqama_no.trim() !== '') return false;
           if (deferredSearchPp && !p.passport_no.toLowerCase().includes(deferredSearchPp.toLowerCase()) && !p.name.toLowerCase().includes(deferredSearchPp.toLowerCase())) return false;
           return true;
       });
-  }, [passports, deferredSearchPp]);
+  })();
 
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-gray-50 pb-24 font-sans relative">

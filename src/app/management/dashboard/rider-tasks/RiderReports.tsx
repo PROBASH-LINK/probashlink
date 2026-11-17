@@ -7,7 +7,7 @@ export default function RiderReports({
     filteredFitCards,
     pendingFitCardValue,
     selectedCountry,brand,license
-}: any) {
+}: {fitCardReportRef: React.RefObject<HTMLDivElement | null>; filteredFitCards: {id: number | string; name?: string | null; passport_no?: string | null; staff?: string | null}[]; pendingFitCardValue?: number; selectedCountry: string; brand?: string; license?: string}) {
 
     // 🚀 Chunking Data: প্রতি পেজে ঠিক ২০টি করে লিস্ট রাখার লজিক (For PDF)
     const chunkSize = 20;
@@ -47,7 +47,7 @@ export default function RiderReports({
                                </tr>
                            </thead>
                            <tbody>
-                               {filteredFitCards.map((item: any, index: number) => {
+                               {filteredFitCards.map((item, index) => {
                                    return (
                                        <tr key={item.id} className="break-inside-avoid">
                                            <td className="border border-gray-400 py-3 px-2 text-center font-bold text-ink-gray-700">{index + 1}</td>
@@ -94,7 +94,7 @@ export default function RiderReports({
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredFitCards.map((item: any, index: number) => (
+                            {filteredFitCards.map((item, index) => (
                                 <tr key={item.id} className={`text-base ${index % 2 === 0 ? 'bg-surface-white' : 'bg-surface-gray-50'}`}>
                                     <td className="border border-line-gray-300 p-4 text-center font-bold text-ink-gray-600">{index + 1}</td>
                                     <td className="border border-line-gray-300 p-4 font-black text-ink-gray-800 uppercase">{item.name}</td>

@@ -498,3 +498,11 @@
 .compactConversation .contextLine>svg{flex-shrink:0}
 .compactConversation .contextLine .due{flex-shrink:0;white-space:nowrap}
 @media(max-width:767px){.compactConversation .avatar{width:40px;height:40px}.initialAvatar{font-size:14px}.inboxLeadBadge{font-size:9px}}
+
+/* Saved staff assignment ID and inline customer profile name. */
+.editableName[role=button]{cursor:text;outline-offset:3px}
+.nameEditor{display:block;min-width:0;text-transform:none}
+.nameEditorRow{display:flex;gap:4px;align-items:center;min-width:0;flex-wrap:wrap}
+.nameEditorRow input{min-width:80px;width:160px;max-width:100%;border:1px solid var(--chat-border);border-radius:6px;padding:5px 7px;background:var(--chat-surface);color:var(--chat-ink);font-size:14px;text-transform:none}
+.nameEditorRow button{border:1px solid var(--chat-border);border-radius:6px;padding:5px 7px;background:var(--chat-active);color:var(--chat-ink);font-size:11px;min-height:30px}
+.nameError{display:block;color:#d64545;font-size:11px;max-width:280px;white-space:normal}

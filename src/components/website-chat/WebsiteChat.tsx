@@ -1,23 +1,29 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
+import {useBrowserLocation} from '@/components/useBrowserLocation';
 import {MessageCircle,Send,X} from 'lucide-react';
 import {companies,companyLabels,type CompanyId} from '@/lib/companies/catalog';
 import {publicChatCompany} from '@/lib/companies/public-chat-company';
 import styles from './widget.module.css';
 type Message={id:string;content:string;sender_type:string;created_at:string;message_type?:string;audio_source?:string};
 export default function WebsiteChat(){
- const path=usePathname();const [company,setCompany]=useState<CompanyId|null>(null);const [selectable,setSelectable]=useState(false);const [open,setOpen]=useState(false);const [messages,setMessages]=useState<Message[]>([]);const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const pending=useRef<{id:string;text:string;company:CompanyId}|null>(null);const busyRef=useRef(false);const scroll=useRef<HTMLDivElement>(null);const request=useRef<AbortController|null>(null);
+ const path=usePathname(),location=useBrowserLocation(),host=location.hostname.replace(/^www\./,'');const scope=`${host}:${path==='/srp'||path.startsWith('/srp/')?'srp':''}`;const [choice,setChoice]=useState<{scope:string;company:CompanyId}|null>(null);const company=choice?.scope===scope?choice.company:host?publicChatCompany(host,path==='/srp'||path.startsWith('/srp/')?'srp':undefined):null;const setCompany=(company:CompanyId)=>setChoice({scope,company});const selectable=host==='probashlink.com';const [open,setOpen]=useState(false);const [messages,setMessages]=useState<Message[]>([]);const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const pending=useRef<{id:string;text:string;company:CompanyId}|null>(null);const busyRef=useRef(false);const scroll=useRef<HTMLDivElement>(null);const request=useRef<AbortController|null>(null);
  const hidden=/^\/(?:admin|management|ksa|agent|remote|auth|upgrade-preview|workspace|login|reset-password|medical-reports|takamol-pay|takamol-account)(?:\/|$)/.test(path)||path==='/app-download'||path==='/privacy-policy'||path==='/mobile/notifications';
- useEffect(()=>{const host=window.location.hostname.replace(/^www\./,'');setSelectable(host==='probashlink.com');setCompany(publicChatCompany(host,path==='/srp'||path.startsWith('/srp/')?'srp':undefined));},[path]);
- useEffect(()=>{setMessages([]);pending.current=null;setError('');return ()=>request.current?.abort();},[company]);
+ const [previousCompany,setPreviousCompany]=useState(company);
+ if(previousCompany!==company){setPreviousCompany(company);setMessages([]);setError('');}
+ useEffect(()=>{pending.current=null;return ()=>request.current?.abort();},[company]);
  useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'});},[messages]);
  const load=useCallback(async()=>{
   if(!company||busyRef.current)return;
   request.current?.abort();const controller=new AbortController();request.current=controller;
   try{const response=await fetch('/api/website-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'read',company}),cache:'no-store',signal:controller.signal});const data=await response.json();if(!response.ok||!data.success)throw Error('CHAT_UNAVAILABLE');if(data.company===company)setMessages(data.messages);setError('');}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setError('চ্যাট খোলা যাচ্ছে না। আবার চেষ্টা করুন।');}
  },[company]);
- useEffect(()=>{if(!open||!company||hidden)return;void load();const timer=setInterval(()=>{if(document.visibilityState==='visible')void load();},15000);return ()=>{clearInterval(timer);request.current?.abort();};},[open,company,hidden,load]); // load is bound to this company; abort on company change.
+ useEffect(()=>{if(!open||!company||hidden)return;const controller=new AbortController();request.current?.abort();request.current=controller;
+  if(!busyRef.current)fetch('/api/website-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'read',company}),cache:'no-store',signal:controller.signal}).then(async response=>{const data=await response.json();if(!response.ok||!data.success||data.company!==company)throw Error('CHAT_UNAVAILABLE');if(!controller.signal.aborted){setMessages(data.messages);setError('');}}).catch(()=>{if(!controller.signal.aborted)setError('চ্যাট খোলা যাচ্ছে না। আবার চেষ্টা করুন।');});
+  const timer=setInterval(()=>{if(document.visibilityState==='visible')void load();},15000);return()=>{clearInterval(timer);controller.abort();request.current?.abort();};
+ },[open,company,hidden,load]);
+
  async function send(event:React.FormEvent){
   event.preventDefault();if(!company||busyRef.current||!text.trim())return;
   const draft=text.trim();if(pending.current&&(pending.current.text!==draft||pending.current.company!==company)){setError('আগের মেসেজের ফল যাচাই করতে আগে সেই মেসেজটিই আবার চেষ্টা করুন।');return;}

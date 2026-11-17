@@ -1,11 +1,12 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useRef,useState} from 'react';
 import toast from 'react-hot-toast';
+import {usePendingRecovery} from './usePendingRecovery';
 import {moneyReturnRequest,moneyReturnReceipt,type MoneyReturnCommand,type MoneyReturnRequest,type MoneyReturnReceipt} from '@/lib/finance/money-return';
 type Pending={request:MoneyReturnRequest;receipt?:MoneyReturnReceipt};
 export function useMoneyReturn(actorKey:string,onSaved:(receipt:MoneyReturnReceipt,request:MoneyReturnRequest)=>void|Promise<void>,readOnly=false){
   const storageKey=`alislah:money-return:v1:${actorKey}`;
-  const [pending,setPending]=useState<Pending|null>(null),[busy,setBusy]=useState(false),[storageError,setStorageError]=useState(false);
+  const [busy,setBusy]=useState(false),[writeStorageError,setStorageError]=useState(false);
   const inflight=useRef(false);
   const restore=useCallback(():Pending|null=>{
     const raw=localStorage.getItem(storageKey);if(!raw)return null;
@@ -14,13 +15,14 @@ export function useMoneyReturn(actorKey:string,onSaved:(receipt:MoneyReturnRecei
     if(value.receipt&&!receipt)throw Error('INVALID_STORED_RECEIPT');
     return {request,...(receipt?{receipt}:{})};
   },[storageKey]);
+  const {pending,setPending,error:readStorageError}=usePendingRecovery<Pending>(storageKey,restore);
+  const storageError=readStorageError||writeStorageError;
   const update=useCallback((value:Pending|null,expected?:MoneyReturnRequest)=>{
     // A delayed response from one tab must not erase another tab's recovery identity.
     if(!value&&expected){const current=restore();if(current&&JSON.stringify(current.request)!==JSON.stringify(expected)){setPending(current);return;}}
     if(value)localStorage.setItem(storageKey,JSON.stringify(value));else localStorage.removeItem(storageKey);
     setPending(value);setStorageError(false);
-  },[storageKey,restore]);
-  useEffect(()=>{try{setPending(restore());setStorageError(false);}catch{setStorageError(true);}},[restore]);
+  },[storageKey,restore,setPending]);
   const perform=async(country:string,command:MoneyReturnCommand,retry=false):Promise<MoneyReturnReceipt|null>=>{
     if(readOnly||inflight.current)return null;
     inflight.current=true;setBusy(true);

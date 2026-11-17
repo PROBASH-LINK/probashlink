@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,useSyncExternalStore,type FormEvent} from 'react';
+import {useBrowserLocation} from '@/components/useBrowserLocation';
 import {Plus,Search,Users,ShieldCheck,X,ArrowRight,Mail,History,RefreshCw,SlidersHorizontal,Trash2,RotateCcw} from 'lucide-react';
 import {companies,isCompanyId,type CompanyId} from '@/lib/master-dashboard/companies';
 import {adsAvailability,connectionDetails,employeeDraft,employeeRoles,employeeRoleLabel,employeeRoleDescription,isEmployeeRole,staffError,type EmployeeDraft,type EmployeeRow,type StaffDirectory} from '@/lib/master-staff/model';
@@ -12,7 +13,12 @@ export default function MasterStaff({initialCompany='alislah',onCompany,previewD
  const language=useSyncExternalStore(subscribeLanguage,readLanguage,()=> 'bn' as const),t=(bn:string,en:string)=>language==='bn'?bn:en;
  const [deletedOnly,setDeletedOnly]=useState(false),[deleteReview,setDeleteReview]=useState(false);
  const [roleReview,setRoleReview]=useState(false),[filtersOpen,setFiltersOpen]=useState(false);
- const [company,setCompany]=useState<CompanyId>(initialCompany),[role,setRole]=useState(''),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1),[revision,setRevision]=useState(0);
+ const location=useBrowserLocation(),urlCompany=new URLSearchParams(location.search).get('company');
+ const defaultCompany=!previewData&&!lockCompany&&isCompanyId(urlCompany)?urlCompany:initialCompany;
+ const [companyChoice,setCompanyChoice]=useState<{source:CompanyId;value:CompanyId}|null>(null);
+ const company=companyChoice?.source===defaultCompany?companyChoice.value:defaultCompany;
+ const setCompany=(value:CompanyId)=>setCompanyChoice({source:defaultCompany,value});
+ const [role,setRole]=useState(''),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1),[revision,setRevision]=useState(0);
  const [result,setResult]=useState<{key:string;data:StaffDirectory}|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const [draft,setDraft]=useState<EmployeeDraft>(empty('alislah')),[review,setReview]=useState(false),[requestId,setRequestId]=useState(''),[submitted,setSubmitted]=useState(false),[formError,setFormError]=useState('');
  const [selected,setSelected]=useState<EmployeeRow|null>(null),[history,setHistory]=useState<{action:string;created_at:string;detail:Record<string,string>}[]|null>(null),[historyError,setHistoryError]=useState(''),[nextRole,setNextRole]=useState('Staff');
@@ -21,7 +27,6 @@ export default function MasterStaff({initialCompany='alislah',onCompany,previewD
  const key=`${company}:${role}:${query}:${page}:${revision}:${deletedOnly}`;
  const previewRows=previewData?.rows.filter(row=>(deletedOnly?row.status==='Deleted':row.status!=='Deleted')&&(!role||row.role===role)&&(!query||[row.name,row.username,row.email].some(value=>value?.toLowerCase().includes(query.toLowerCase()))));
  const data:StaffDirectory|null=previewData?{...previewData,company,rows:company===previewData.company?(previewRows||[]):[],total:company===previewData.company?(previewRows?.length||0):0,readOnly:true}:result?.key===key?result.data:null;
- useEffect(()=>{if(previewData||lockCompany)return;const c=new URLSearchParams(window.location.search).get('company');if(isCompanyId(c))setCompany(c);},[previewData,lockCompany]);
  useEffect(()=>{
   if(previewData)return;
   const abort=new AbortController();fetch(`/api/admin/staff?${new URLSearchParams({company,role,search:query,page:String(page),deleted:deletedOnly?'1':'0'})}`,{cache:'no-store',signal:abort.signal}).then(async r=>{if(!r.ok)throw Error('Could not load employees. Please try again.');const d:StaffDirectory=await r.json();if(!Array.isArray(d.rows)||d.company!==company)throw Error('Could not load employees. Please try again.');if(!abort.signal.aborted){setResult({key,data:d});setError('');}}).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();

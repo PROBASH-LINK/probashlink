@@ -1,8 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/bmet-center/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo } from "react";
+import {useWorkRecords, type WorkRecord} from './useWorkRecords';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -12,12 +12,9 @@ import { useCountry } from "@/context/CountryContext";
 import { Loader2, Search, CheckCircle2, User, Wallet, Briefcase, Clock, Calendar, CalendarDays } from "lucide-react";
 
 export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
-  const router = useRouter();
   const { selectedCountry } = useCountry();
 
-  const [loading, setLoading] = useState(true);
-  const [requests, setRequests] = useState<any[]>([]);
+  const {requests, currentUser, loading, loadError, fetchRequests, setRequests} = useWorkRecords('bmet', selectedCountry, workspace);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -25,34 +22,6 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
   const [timeTab, setTimeTab] = useState<"total" | "unpaid" | "paid">("unpaid");
 
   const [hiddenIds, setHiddenIds] = useState<number[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-
-  const fetchRequests = useCallback(async () => {
-    setLoading(true);
-    if(workspace){try{setLoadError('');setCurrentUser({name:'Miraj',role:'Admin'});const rows=await workspace.load('passport_list');setRequests(rows.filter(row=>row.country===selectedCountry&&row.is_hidden_bmet!==true&&row.bmet_training_status).map(row=>({...row,bmet_progress:row.bmet_progress??'Unrecorded'})));}catch{setLoadError('Could not load work records. Please retry.');}finally{setLoading(false);}return;}
-    const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (!session?.username) {
-        router.push("/management/login");
-        return;
-    }
-    setCurrentUser(session);
-
-    const { data, error } = await supabase
-      .from('passport_list')
-      .select('id, name, passport_no, staff, bmet_training_status, manpower_fee, manpower_type, bmet_progress, date, status, is_hidden_bmet')
-      .eq('country', selectedCountry)
-      .order('id', { ascending: false });
-
-    if (!error && data) {
-        setRequests(data.filter(r => r.is_hidden_bmet !== true && r.bmet_training_status));
-    }
-    setLoading(false);
-  }, [selectedCountry, router,workspace]);
-
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
-
   const handleStatusChange = async (id: number, newStatus: string) => {
       if(workspace?.readOnly)return;
       setRequests(prev => prev.map(r => r.id === id ? { ...r, bmet_progress: newStatus } : r));
@@ -90,7 +59,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
   }, [requests, searchTerm, statusFilter, hiddenIds, timeTab]);
 
   const groupedRequests = useMemo(() => {
-      const groups: Record<string, any[]> = {};
+      const groups: Record<string, WorkRecord[]> = {};
       filteredRequests.forEach(req => {
           const dateStr = req.date || "N/A";
           if (!groups[dateStr]) groups[dateStr] = [];
@@ -108,7 +77,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
   }, [filteredRequests]);
 
   // 🚀 50% Profit Calculation
-  const totalFee = filteredRequests.reduce((sum, r) => sum + parseFloat(r.manpower_fee || 0), 0);
+  const totalFee = filteredRequests.reduce((sum, r) => sum + parseFloat(String(r.manpower_fee || 0)), 0);
   const totalStaffProfit = totalFee / 2;
   const totalOfficeProfit = totalFee / 2;
 
@@ -260,7 +229,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
                                 </thead>
                                 <tbody className="divide-y divide-line-gray-100">
                                     {group.items.map((req, index) => {
-                                        const fee = parseFloat(req.manpower_fee || 0);
+                                        const fee = parseFloat(String(req.manpower_fee || 0));
                                         const staffProfit = fee / 2;
                                         const officeProfit = fee / 2;
                                         const progress = req.bmet_progress || "Pending";
@@ -313,7 +282,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
                         {/* 📱 MOBILE VIEW */}
                         <div className="md:hidden flex flex-col gap-4">
                             {group.items.map((req, index) => {
-                                const fee = parseFloat(req.manpower_fee || 0);
+                                const fee = parseFloat(String(req.manpower_fee || 0));
                                 const staffProfit = fee / 2;
                                 const officeProfit = fee / 2;
                                 const progress = req.bmet_progress || "Pending";

@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {useBrowserLocation} from '@/components/useBrowserLocation';
 import {ArrowLeft,ArrowRight,Check,ClipboardCheck,FileText,Fingerprint,ShieldCheck,Stethoscope,Upload,Wallet} from 'lucide-react';
 import {companies,companyLabels,type CompanyId} from '@/lib/companies/catalog';
 import {paidServices,paidServiceAmount,paymentLabels,workLabels,passportCopyMaxBytes,passportNumber,type PaidService,type PaidServicesSnapshot,type PassportOption,type ServiceRequest} from '@/lib/paid-services/model';
@@ -17,7 +18,10 @@ export default function PaidServicesWorkspace({company,preview=false,previewRole
  const title=(service:PaidService)=>language==='bn'?paidServices[service].title:paidServices[service].enTitle;
  const description=(service:PaidService)=>language==='bn'?paidServices[service].description:paidServices[service].enDescription;
  const [data,setData]=useState<PaidServicesSnapshot|null>(()=>preview?{company,role:previewRole,requests:[]}:null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
- const [service,setService]=useState<PaidService|null>(null),[step,setStep]=useState<'details'|'review'>('details'),[name,setName]=useState(''),[number,setNumber]=useState(''),[file,setFile]=useState<File|null>(null),[passport,setPassport]=useState<PassportOption|null>(null),[search,setSearch]=useState(''),[options,setOptions]=useState<PassportOption[]>([]),[optionsError,setOptionsError]=useState(''),[optionsLoading,setOptionsLoading]=useState(false),[created,setCreated]=useState<ServiceRequest|null>(null),[draftId,setDraftId]=useState(''),[notice,setNotice]=useState('');
+ const [service,setService]=useState<PaidService|null>(null),[step,setStep]=useState<'details'|'review'>('details'),[name,setName]=useState(''),[number,setNumber]=useState(''),[file,setFile]=useState<File|null>(null),[passport,setPassport]=useState<PassportOption|null>(null),[search,setSearch]=useState(''),[loadedOptions,setOptions]=useState<PassportOption[]>([]),[optionsError,setOptionsError]=useState(''),[optionsLoading,setOptionsLoading]=useState(false),[created,setCreated]=useState<ServiceRequest|null>(null),[draftId,setDraftId]=useState(''),[localNotice,setNotice]=useState<string|null>(null);
+ const location=useBrowserLocation(),returnParams=new URLSearchParams(location.search);
+ const notice=localNotice??(!preview&&returnParams.get('request_id')&&returnParams.get('invoice_id')?'পেমেন্ট ফিরে এসেছে। নিচে “পেমেন্ট যাচাই” চাপুন।':'');
+ const options:PassportOption[]=preview&&service&&service!=='medical'?[{id:'1',name:'SAMPLE CANDIDATE',passport_no:'SAMPLE001',staff:'Sample Staff'}]:loadedOptions;
  const endpoint=`/api/paid-services?company=${company}`;
  const role=data?.role||previewRole;
  useEffect(()=>{
@@ -28,7 +32,7 @@ export default function PaidServicesWorkspace({company,preview=false,previewRole
  },[company,endpoint,preview,revision]);
  useEffect(()=>{
   if(!service||service==='medical')return;
-  if(preview){setOptions([{id:'1',name:'SAMPLE CANDIDATE',passport_no:'SAMPLE001',staff:'Sample Staff'}]);return;}
+  if(preview)return;
   const abort=new AbortController(),timer=setTimeout(()=>{
    setOptionsLoading(true);setOptionsError('');
    fetch(`${endpoint}&view=passports&search=${encodeURIComponent(search)}`,{cache:'no-store',signal:abort.signal}).then(async r=>{const v=await r.json();if(!r.ok||v.company!==company||!Array.isArray(v.rows))throw Error('অনুমোদিত পাসপোর্ট লোড হয়নি। আবার চেষ্টা করুন।');if(!abort.signal.aborted)setOptions(v.rows);}).catch(e=>{if(!abort.signal.aborted)setOptionsError(e.message);}).finally(()=>{if(!abort.signal.aborted)setOptionsLoading(false);});
@@ -38,7 +42,6 @@ export default function PaidServicesWorkspace({company,preview=false,previewRole
  async function send(body:Record<string,unknown>){const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),v=await r.json();if(!r.ok)throw Error(messages[v.error]||'কাজটি সম্পন্ন হয়নি। তথ্য রেখে আবার চেষ্টা করুন।');return v;}
  async function verify(id:string,invoice:string){setBusy(true);setError('');try{const result=await send({action:'verify',requestId:id,invoiceId:invoice});setNotice(result.completed?'পেমেন্ট যাচাই হয়েছে। সার্ভিসের কাজ শুরুর জন্য প্রস্তুত।':'পেমেন্ট এখনো সম্পন্ন হয়নি। যাচাইয়ের অপেক্ষায় আছে।');setRevision(n=>n+1);}catch(e){setError(e instanceof Error?e.message:'পেমেন্ট যাচাই হয়নি।');}finally{setBusy(false);}}
  // Return URL is only a hint. Verification always uses the authenticated API.
- useEffect(()=>{if(preview)return;const q=new URLSearchParams(window.location.search);const id=q.get('request_id'),invoice=q.get('invoice_id');if(id&&invoice){setNotice('পেমেন্ট ফিরে এসেছে। নিচে “পেমেন্ট যাচাই” চাপুন।');}},[preview]);
  function choose(id:PaidService){setService(id);setStep('details');setCreated(null);setDraftId(crypto.randomUUID());setName('');setNumber('');setFile(null);setPassport(null);setSearch('');setOptions([]);setError('');setNotice('');}
  function review(){setError('');try{if(service==='medical'){passportNumber(number);if(name.trim().length<2)throw Error('পাসপোর্টের নাম লিখুন।');if(!file)throw Error('পাসপোর্ট কপি দিন।');}else if(!passport)throw Error('একটি পাসপোর্ট নির্বাচন করুন।');setStep('review');}catch(e){setError(e instanceof Error?e.message:'তথ্য যাচাই করুন।');}}
  async function pay(){if(preview||!service)return;setBusy(true);setError('');try{
@@ -48,7 +51,6 @@ export default function PaidServicesWorkspace({company,preview=false,previewRole
   if(service==='medical'&&!record.has_document){if(!file)throw Error('পাসপোর্ট কপি দিন।');const f=new FormData();f.set('request_id',record.id);f.set('file',file);const r=await fetch(endpoint,{method:'POST',body:f}),v=await r.json();if(!r.ok)throw Error(messages[v.error]||'পাসপোর্ট কপি আপলোড হয়নি।');record={...record,has_document:true};setCreated(record);}
   const result=await send({action:'checkout',requestId:record.id});const url=new URL(result.payment_url);if(url.origin!=='https://probashlink.paymently.io')throw Error('Payment link যাচাই হয়নি।');window.location.assign(url.href);
  }catch(e){setError(e instanceof Error?e.message:'পেমেন্ট খোলা যায়নি।');}finally{setBusy(false);}}
- const returnParams=typeof window==='undefined'?null:new URLSearchParams(window.location.search);
  const invoiceFor=(row:ServiceRequest)=>row.invoice_id||(returnParams?.get('request_id')===row.id?returnParams.get('invoice_id'):null);
  const Icons={medical:Stethoscope,takamul:ClipboardCheck,manpower:FileText,mofa_finger:Fingerprint};
  return <main className={styles.root} lang={language} style={{'--service-accent':companies[company].color} as React.CSSProperties}>

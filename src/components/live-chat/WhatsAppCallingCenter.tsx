@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Phone,PhoneOff,Mic,MicOff,Volume2,Headset} from 'lucide-react';
 import Link from 'next/link';
 import {nativeCallAction,nativeCallRow,type NativeCallAction} from '@/lib/live-chat/human-calling';
@@ -25,9 +25,12 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
  const panel=useRef<HTMLElement>(null),mounted=useRef(false),refreshing=useRef(false);
  const [historySelected,setHistorySelected]=useState<string|null>(null);
  const [aiPreferences,setAiPreferences]=useState<AiPreferences|null>(null);
+ const preferenceScope=JSON.stringify([opened,conversation,snapshot.routing_mode]);
+ const [previousPreferenceScope,setPreviousPreferenceScope]=useState(preferenceScope);
+ if(previousPreferenceScope!==preferenceScope){setPreviousPreferenceScope(preferenceScope);setAiPreferences(null);}
  const denied=useRef(false),nativeTap=useRef<(intent:NativeCallAction)=>Promise<void>>(async()=>{}),nativeHandled=useRef(new Set<string>());
  const lastRing=useRef<string|null>(null),guard=useRef(false),target=useRef(conversation),openedRef=useRef(false),callStart=useRef(0);
- target.current=conversation;openedRef.current=opened;
+ useLayoutEffect(()=>{target.current=conversation;openedRef.current=opened;},[conversation,opened]);
  const cleanup=useCallback(()=>{document.documentElement.dataset.probashlinkCallState='idle';delete document.documentElement.dataset.probashlinkCallId;pc.current?.close();pc.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(audio.current)audio.current.srcObject=null;setConnected(false);setNeedsPlay(false);callStart.current=0;setElapsed(0);},[]);
  const refresh=useCallback(async()=>{
   if(!device.current)device.current=crypto.randomUUID();
@@ -49,7 +52,6 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
   try{setPermission(await action('permission',{conversation:target.current}));}catch(e){setError(callError((e as Error).message));}
  },[action]);
  useEffect(()=>{
-  setAiPreferences(null);
   if(!opened||!conversation||snapshot.routing_mode!=='ai')return;
   let active=true;
   void action('ai_preferences',{conversation}).then((data:AiPreferences)=>{
@@ -71,8 +73,12 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
   const ring=snapshot.calls.find(c=>c.direction==='USER_INITIATED'&&c.state==='ringing'&&c.available!==false&&(!c.claimed||c.mine));
   if(ring&&!current.current&&ring.id!==lastRing.current){lastRing.current=ring.id;setOpened(true);setSelected(ring.id);setHistorySelected(ring.id);setNotice('Incoming WhatsApp call');}
  },[snapshot.calls]);
- const ringingCallId=snapshot.calls.find(c=>c.direction==='USER_INITIATED'&&c.state==='ringing'&&c.available!==false&&!c.claimed&&Date.parse(c.created_at)>Date.now()-90000)?.id;
- useEffect(()=>{if(!ringingCallId||requestCall)return;playChatAlert();const t=setInterval(playChatAlert,4000);return()=>clearInterval(t);},[ringingCallId,requestCall]);
+ useEffect(()=>{
+  const ring=snapshot.calls.find(c=>c.direction==='USER_INITIATED'&&c.state==='ringing'&&c.available!==false&&!c.claimed&&Date.parse(c.created_at)>Date.now()-90000);
+  if(!ring||requestCall)return;
+  const alert=()=>{if(Date.parse(ring.created_at)>Date.now()-90000)playChatAlert();};
+  alert();const t=setInterval(alert,4000);return()=>clearInterval(t);
+ },[snapshot.calls,requestCall]);
  useEffect(()=>{
   const row=snapshot.calls.find(c=>c.id===current.current);
   if(row?.direction==='BUSINESS_INITIATED'&&row.mine&&row.remote_sdp&&pc.current?.signalingState==='have-local-offer'){
@@ -149,7 +155,7 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
   setSnapshot(v=>({...v,routing_mode:saved.routing_mode}));
   setNotice(saved.routing_mode==='staff'?'নতুন কল স্টাফ রিসিভ করবেন। AI নতুন কল ধরবে না।':'নতুন কলের জন্য AI routing চালু হয়েছে।');
  });
- nativeTap.current=intent=>run(async()=>{
+ useLayoutEffect(()=>{nativeTap.current=intent=>run(async()=>{
   setOpened(true);unlockChatAudio();
   if(!device.current)device.current=crypto.randomUUID();
   const fresh:Snapshot=await readCall(`${endpoint}?device=${device.current}`);
@@ -159,7 +165,7 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
   setSnapshot(fresh);setSelected(row.id);
   if(intent.action==='answer')await answerWork(row,intent.expiresAt);
   else await endWork(row,intent.action==='decline');
- },intent.action==='answer');
+ },intent.action==='answer');});
  useEffect(()=>{
   const receive=(event:Event)=>{
    const intent=nativeCallAction((event as CustomEvent).detail);

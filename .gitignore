@@ -29,3 +29,22 @@ Thumbs.db
 **/public/sw.js
 **/public/workbox-*.js
 **/public/worker-*.js
+# Private Android signing material
+*.jks
+*.keystore
+
+# Incremental TypeScript compiler cache
+*.tsbuildinfo
+
+# Private signing keys and service credentials
+*.p12
+*.pfx
+*.p8
+*.key
+*.private
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+**/service-account*.json
+**/service_account*.json

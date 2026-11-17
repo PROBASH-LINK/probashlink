@@ -17,7 +17,9 @@ export async function financeAccess(request?: Request) {
   requireFinanceEnabled();
   try {
     const actor = await requireMasterOwner(request);
-    return {...actor, company: 'mahmuda' as const, isMaster: true, payerName: 'Miraj'};
+    const {data:staff,error}=await actor.supabase.from('staff_list').select('name').eq('id',actor.masterStaffId).maybeSingle();
+    if(error||typeof staff?.name!=='string'||!staff.name.trim())throw new AccessError(503,'MASTER_PROFILE_NOT_READY');
+    return {...actor, company: 'mahmuda' as const, isMaster: true, payerName: staff.name};
   } catch (error) {
     if (!(error instanceof AccessError) || error.status !== 403) throw error;
   }

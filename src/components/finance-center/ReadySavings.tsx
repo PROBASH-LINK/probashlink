@@ -2,7 +2,8 @@
 
 
 import { escapeHtml } from "@/lib/security/html";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
 import { isFinanceCountry } from '@/lib/finance/country-scope';
 import { readAllFinanceRows } from '@/lib/finance/read-all-rows';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
@@ -11,69 +12,51 @@ import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import {
   Search, Loader2, RefreshCw, PlusCircle,
-  Wallet, AlertCircle, CheckCircle2
+  Wallet, CheckCircle2
 } from "lucide-react";
 import { useCountry } from "@/context/CountryContext";
 
+type SavingsPassport={id:number;name:string;passport_no:string;staff?:string;country:string;is_pp_received:boolean;status:string;iqama_no:string};
+type DepositRow={id:number;amount:unknown;country?:unknown;passport_no?:unknown};
+function savingsPassport(value:Record<string,unknown>):SavingsPassport{const id=Number(value.id);if(!Number.isSafeInteger(id)||id<1)throw Error('PASSPORT_UNAVAILABLE');return {id,name:String(value.name??''),passport_no:String(value.passport_no??''),staff:typeof value.staff==='string'?value.staff:undefined,country:String(value.country??''),is_pp_received:value.is_pp_received===true,status:String(value.status??''),iqama_no:String(value.iqama_no??'')};}
+
 export default function ReadySavings({onDeposit,workspace}:{onDeposit:()=>void;workspace?:CompanyPreviewReader}) {
-  const [companyError,setCompanyError]=useState('');
   const { selectedCountry } = useCountry();
 
-  const [loading, setLoading] = useState(true);
-  const [deliveryPassports, setDeliveryPassports] = useState<any[]>([]);
-  const [totalDepositedMoney, setTotalDepositedMoney] = useState<number>(0);
   const [searchTerm, setSearchTerm] = useState("");
-  const [loadedScope,setLoadedScope]=useState<{country:string;workspace?:CompanyPreviewReader}|null>(null);
   const [depositBusy,setDepositBusy]=useState(false);
   const mounted=useRef(false),loadVersion=useRef(0),depositInFlight=useRef(false);
   const currentScope=useRef({country:selectedCountry,workspace});
-  currentScope.current={country:selectedCountry,workspace};
+  useEffect(()=>{currentScope.current={country:selectedCountry,workspace};},[selectedCountry,workspace]);
   const isCurrentScope=useCallback(()=>mounted.current&&currentScope.current.country===selectedCountry&&currentScope.current.workspace===workspace,[selectedCountry,workspace]);
-  const ready=!loading&&!companyError&&loadedScope?.country===selectedCountry&&loadedScope.workspace===workspace;
+  const instance=useId();
+  const query=useQuery({queryKey:['ready-savings',instance,selectedCountry,workspace?.company??null,!!workspace],retry:false,refetchOnWindowFocus:false,queryFn:async()=>{
+    ++loadVersion.current;
+    const [deposits,rawPassports]=workspace
+      ?await Promise.all([workspace.load('deposit_money'),workspace.load('passport_list')])
+      :await Promise.all([
+        readAllFinanceRows<DepositRow>((from,to)=>supabase.from('deposit_money').select('id,amount,country,passport_no',{count:'exact'}).order('id',{ascending:true}).range(from,to)),
+        readAllFinanceRows<SavingsPassport>((from,to)=>supabase.from('passport_list').select('id,name,passport_no,country,is_pp_received,status,iqama_no',{count:'exact'}).eq('country',selectedCountry).eq('is_pp_received',true).neq('status','Delivered').order('id',{ascending:true}).range(from,to)),
+      ]);
+    const passports=rawPassports.map(savingsPassport),ownDeposits=deposits.filter(row=>row.country===selectedCountry);
+    if(ownDeposits.some(row=>row.amount==null||!Number.isFinite(Number(row.amount))))throw Error('SAVINGS_AMOUNT_UNAVAILABLE');
+    const total=ownDeposits.reduce((sum,row)=>sum+Number(row.amount),0);
+    if(!Number.isFinite(total))throw Error('SAVINGS_AMOUNT_UNAVAILABLE');
+    const deposited=new Set(deposits.map(row=>String(row.passport_no||'').trim().toUpperCase()).filter(Boolean));
+    const pending=passports.filter(row=>row.country===selectedCountry&&row.is_pp_received&&row.status!=='Delivered'&&!row.iqama_no.trim()&&!deposited.has(row.passport_no.trim().toUpperCase()));
+    return {total,pending:pending.sort((a,b)=>b.id-a.id)};
+  }});
+  const loading=query.isFetching,companyError=query.isError?'সঞ্চয়ের সম্পূর্ণ তালিকা ও হিসাব লোড হয়নি। আবার চেষ্টা করুন; এটি শূন্য হিসাব নয়।':'';
+  const deliveryPassports=useMemo(()=>query.data?.pending??[],[query.data]),totalDepositedMoney=query.data?.total??0;
+  const ready=!loading&&!companyError&&!!query.data;
   const canDeposit=ready&&!workspace?.readOnly&&isFinanceCountry(selectedCountry)&&!depositBusy;
-
-  // 🚀 ডাটাবেজ থেকে পাসপোর্ট ও deposit_money টেবিল ফেচ করা
-  const fetchPassports = useCallback(async () => {
-    if (!isCurrentScope()) return;
-    const version=++loadVersion.current;
-    setLoading(true);
-    setCompanyError('');setLoadedScope(null);setDeliveryPassports([]);setTotalDepositedMoney(0);
-    try {
-      const [deposits,passports]:any[][]=workspace
-        ?await Promise.all([workspace.load('deposit_money'),workspace.load('passport_list')])
-        :await Promise.all([
-          readAllFinanceRows<any>((from,to)=>supabase.from('deposit_money').select('id,amount,country,passport_no',{count:'exact'}).order('id',{ascending:true}).range(from,to)),
-          readAllFinanceRows<any>((from,to)=>supabase.from('passport_list')
-            .select('id,name,passport_no,country,is_pp_received,status,iqama_no',{count:'exact'})
-            .eq('country',selectedCountry).eq('is_pp_received',true).neq('status','Delivered')
-            .order('id',{ascending:true}).range(from,to)),
-        ]);
-      const ownDeposits=deposits.filter(row=>row.country===selectedCountry);
-      if(ownDeposits.some(row=>row.amount==null||!Number.isFinite(Number(row.amount))))throw Error('SAVINGS_AMOUNT_UNAVAILABLE');
-      const total=ownDeposits.reduce((sum,row)=>sum+Number(row.amount),0);
-      if(!Number.isFinite(total))throw Error('SAVINGS_AMOUNT_UNAVAILABLE');
-      // A passport already deposited in any country remains excluded as before.
-      const deposited=new Set(deposits.map(row=>String(row.passport_no||'').trim().toUpperCase()).filter(Boolean));
-      const pending=passports.filter(row=>row.country===selectedCountry&&row.is_pp_received===true&&row.status!=='Delivered'
-        &&!String(row.iqama_no??'').trim()&&!deposited.has(String(row.passport_no||'').trim().toUpperCase()));
-      if(!isCurrentScope()||version!==loadVersion.current)return;
-      setTotalDepositedMoney(total);setDeliveryPassports(pending.sort((a,b)=>Number(b.id)-Number(a.id)));
-      setLoadedScope({country:selectedCountry,workspace});
-    } catch {
-      if(!isCurrentScope()||version!==loadVersion.current)return;
-      setCompanyError('সঞ্চয়ের সম্পূর্ণ তালিকা ও হিসাব লোড হয়নি। আবার চেষ্টা করুন; এটি শূন্য হিসাব নয়।');
-    } finally {
-      if(isCurrentScope()&&version===loadVersion.current)setLoading(false);
-    }
-  }, [selectedCountry,workspace,isCurrentScope]);
-
-  useEffect(() => {
-    mounted.current=true;setSearchTerm('');void fetchPassports();
-    return()=>{mounted.current=false;loadVersion.current+=1;};
-  }, [fetchPassports]);
+  const fetchPassports=()=>query.refetch();
+  const [searchScope,setSearchScope]=useState({country:selectedCountry,workspace});
+  if(searchScope.country!==selectedCountry||searchScope.workspace!==workspace){setSearchScope({country:selectedCountry,workspace});setSearchTerm('');}
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;loadVersion.current+=1;};},[]);
 
   // 💰 ২০,০০০/- ডিপোজিট করে deposit_money টেবিলে পার্মানেন্ট সেভ করা
-  const handleDeposit = async (item: any) => {
+  const handleDeposit = async (item: SavingsPassport) => {
     if(!canDeposit||!isCurrentScope()||depositInFlight.current||!deliveryPassports.some(row=>row.id===item.id&&row.country===selectedCountry))return;
     const version=loadVersion.current;
     depositInFlight.current=true;setDepositBusy(true);
@@ -111,7 +94,7 @@ export default function ReadySavings({onDeposit,workspace}:{onDeposit:()=>void;w
         toast.success(result.alreadyRecorded?`${selectedCountry}: এই পাসপোর্টের সঞ্চয় আগেই রেকর্ড হয়েছে।`:`${selectedCountry}: ${item.name} এর ২০,০০০/- ৳ সঞ্চয় সংরক্ষিত হয়েছে!`,{id:toastId});
         if(mounted.current){try{onDeposit();}catch{/* A refresh failure does not undo a confirmed deposit. */}}
         if(isCurrentScope())await fetchPassports();
-      } catch (err: any) {
+      } catch (err) {
         console.error("Deposit insert error:", err);
         toast.error("সঞ্চয় সেভ নিশ্চিত হয়নি। আবার চেষ্টা করুন; একই পাসপোর্টের সঞ্চয় দ্বিতীয়বার যোগ হবে না।", { id: toastId });
       }

@@ -2,6 +2,7 @@ import 'server-only';
 import { readFile } from 'node:fs/promises';
 import { headers } from 'next/headers';
 import { ownerPilotOrigin, ownerPilotEmail, validPilotConfig } from './owner-pilot';
+import { publicAuthConfiguration } from './public-auth-config';
 
 export async function authConfiguration(host?: string) {
   const requestHost = host ?? (await headers()).get('host') ?? '';
@@ -14,9 +15,11 @@ export async function authConfiguration(host?: string) {
     return { url: ownerPilotOrigin, key: config.publishableKey, preview: true, whatsappLoginReady: (config as { whatsappLoginReady?: boolean }).whatsappLoginReady === true,
       cookieName: `alislah-preview-${port}-auth`, organizationCookie: `alislah-preview-${port}-organization` };
   }
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) throw Error('AUTH_NOT_CONFIGURED');
+  const {url, key} = publicAuthConfiguration({
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  });
   return { url, key, preview: false, cookieName: undefined, organizationCookie: 'organization_id' };
 }
 

@@ -1,10 +1,11 @@
 "use client";
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
 import { useCountry } from "@/context/CountryContext";
 import { isFinanceCountry } from "@/lib/finance/country-scope";
-import { buildAdvanceSummary, resolveStaffIdentity, type StaffIdentity } from "@/lib/finance/staff-identity";
+import { buildAdvanceSummary, resolveStaffIdentity, type StaffIdentity, type StaffTransaction } from "@/lib/finance/staff-identity";
 import { readAllFinanceRows } from "@/lib/finance/read-all-rows";
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
@@ -20,25 +21,16 @@ import { toPng } from 'html-to-image';
 import Swal from "sweetalert2";
 
 export default function StaffCommissionPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
   const { selectedCountry } = useCountry();
   const countryAllowsEntries = Boolean(workspace) || isFinanceCountry(selectedCountry);
 
-  const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-
-  const [identityReview, setIdentityReview] = useState<ReturnType<typeof buildAdvanceSummary> | null>(null);
   const loadVersion = useRef(0);
-  const [loadedScope, setLoadedScope] = useState<{workspace?:CompanyPreviewReader;country:string}|null>(null);
   const mounted = useRef(false);
   const workspaceRef = useRef(workspace);
-  workspaceRef.current = workspace;
   const countryRef = useRef(selectedCountry);
-  countryRef.current = selectedCountry;
   const isCurrentScope = () => mounted.current && workspaceRef.current === workspace && countryRef.current === selectedCountry;
   const saving = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [staffSummary, setStaffSummary] = useState<any[]>([]);
 
   const [viewMode, setViewMode] = useState<"ADMIN_VIEW" | "PP_COMMISSIONS" | "UNLOCKED" | "PAID_PP">("ADMIN_VIEW");
   const [selectedStaffForAdmin, setSelectedStaffForAdmin] = useState<string | null>(null);
@@ -51,65 +43,33 @@ export default function StaffCommissionPage({workspace}:{workspace?:CompanyPrevi
 
   const [isSendingWA, setIsSendingWA] = useState(false);
 
-  useEffect(() => {
-    mounted.current = true;
-    setSelectedStaffForAdmin(null);
-    setIsModalOpen(false);
-    setTargetStaff("");
-    setTrxAmount("");
-    setTrxNote("");
-    void fetchData();
-    return () => { mounted.current = false; loadVersion.current += 1; };
-  }, [workspace, selectedCountry]);
-
-  const fetchData = async () => {
-    if (!isCurrentScope()) return;
-    const version = ++loadVersion.current;
-    setLoading(true);
-    setLoadError('');
-    setLoadedScope(null);
-    setStaffSummary([]);
-    setIdentityReview(null);
-    try {
-      let identities: StaffIdentity[];
-      let rows: any[];
-      let actor: any;
-      const company = workspace?.company ?? (workspace ? 'company-preview' : 'alislah');
-      if (workspace) {
-        const [staff, transactions] = await Promise.all([workspace.load('staff_list'), workspace.load('staff_transactions')]);
-        identities = staff.map(s => ({id: String(s.id), name: String(s.name ?? ''), username: String(s.username ?? ''),
-          aliases: [s.name, s.username].filter(v => typeof v === 'string' && v.trim()), writeAlias: null, company}));
-        rows = transactions;
-        actor = {name:'Miraj', username:'Miraj', role:'Admin'};
-      } else {
-        const {data, error} = await supabase.rpc('app_finance_staff_identities');
-        if (error || data?.company !== 'alislah' || !Array.isArray(data.identities) ||
-            !['Admin','HR','Staff'].includes(data.role) || typeof data.actorStaffId !== 'string') throw Error('STAFF_IDENTITY_UNAVAILABLE');
-        identities = data.identities;
-        const self = identities.find(s => s.id === data.actorStaffId);
-        if (!self) throw Error('STAFF_IDENTITY_UNAVAILABLE');
-        actor = {...self, role:data.role};
-        rows = data.role === 'Admin' ? await readAllFinanceRows<any>((from,to) => supabase.from('staff_transactions')
-          .select('id,staff_id,staff_name,type,amount,country', {count:'exact'})
-          .eq('country', selectedCountry).order('id', {ascending:true}).range(from,to)) : [];
-      }
-      const result = buildAdvanceSummary(identities, rows, selectedCountry, company);
-      if (!isCurrentScope() || version !== loadVersion.current) return;
-      setLoadedScope({workspace,country:selectedCountry});
-      setCurrentUser(actor);
-      if (actor.role !== 'Admin') setViewMode('PP_COMMISSIONS');
-      setStaffSummary(result.summaries);
-      setIdentityReview(result);
-    } catch {
-      if (!isCurrentScope() || version !== loadVersion.current) return;
-      setLoadedScope({workspace,country:selectedCountry});
-      setStaffSummary([]);
-      setIdentityReview(null);
-      setLoadError('স্টাফের পরিচয় ও সম্পূর্ণ হিসাব যাচাই করা যায়নি। আবার লোড করুন।');
-    } finally {
-      if (isCurrentScope() && version === loadVersion.current) setLoading(false);
+  useEffect(()=>{mounted.current=true;workspaceRef.current=workspace;countryRef.current=selectedCountry;return()=>{mounted.current=false;loadVersion.current+=1;};},[workspace,selectedCountry]);
+  const [formScope,setFormScope]=useState({workspace,country:selectedCountry});
+  if(formScope.workspace!==workspace||formScope.country!==selectedCountry){setFormScope({workspace,country:selectedCountry});setSelectedStaffForAdmin(null);setIsModalOpen(false);setTargetStaff('');setTrxAmount('');setTrxNote('');}
+  const instance=useId();
+  const query=useQuery({queryKey:['staff-advance-summary',instance,selectedCountry,workspace?.company??null,!!workspace],retry:false,refetchOnWindowFocus:false,queryFn:async()=>{
+    ++loadVersion.current;
+    let identities:StaffIdentity[],rows:StaffTransaction[],actor:{id?:string;name:string;username:string;role:string};
+    const company=workspace?.company??(workspace?'company-preview':'alislah');
+    if(workspace){
+      const [staff,transactions]=await Promise.all([workspace.load('staff_list'),workspace.load('staff_transactions')]);
+      identities=staff.map(s=>({id:String(s.id),name:String(s.name??''),username:String(s.username??''),aliases:[s.name,s.username].filter((value):value is string=>typeof value==='string'&&!!value.trim()),writeAlias:null,company}));
+      rows=transactions;actor={name:'Master',username:'',role:'Admin'};
+    }else{
+      const {data,error}=await supabase.rpc('app_finance_staff_identities');
+      if(error||data?.company!=='alislah'||!Array.isArray(data.identities)||!['Admin','HR','Staff'].includes(data.role)||typeof data.actorStaffId!=='string')throw Error('STAFF_IDENTITY_UNAVAILABLE');
+      identities=data.identities;const self=identities.find(s=>s.id===data.actorStaffId);if(!self)throw Error('STAFF_IDENTITY_UNAVAILABLE');
+      actor={...self,role:data.role};
+      rows=data.role==='Admin'?await readAllFinanceRows<StaffTransaction&{id:number}>((from,to)=>supabase.from('staff_transactions').select('id,staff_id,staff_name,type,amount,country',{count:'exact'}).eq('country',selectedCountry).order('id',{ascending:true}).range(from,to)):[];
     }
-  };
+    return {actor,review:buildAdvanceSummary(identities,rows,selectedCountry,company),scope:{workspace,country:selectedCountry}};
+  }});
+  const loading=query.isFetching,loadError=query.isError?'স্টাফের পরিচয় ও সম্পূর্ণ হিসাব যাচাই করা যায়নি। আবার লোড করুন।':'';
+  const currentUser=query.data?.actor??null,identityReview=query.data?.review??null,staffSummary=identityReview?.summaries??[],loadedScope=query.data?.scope??null;
+  const fetchData=()=>query.refetch();
+  const [viewActor,setViewActor]=useState<string|null>(null);
+  const actorKey=currentUser?`${currentUser.id??currentUser.username}:${currentUser.role}`:null;
+  if(actorKey!==viewActor){setViewActor(actorKey);if(currentUser&&currentUser.role!=='Admin')setViewMode('PP_COMMISSIONS');}
 
   const handleTransaction = async () => {
     if(workspace?.readOnly || !countryAllowsEntries || !isCurrentScope() || loadedScope?.country !== selectedCountry || loadedScope.workspace !== workspace || loading || loadError || saving.current || currentUser?.role !== 'Admin')return;
@@ -164,8 +124,8 @@ export default function StaffCommissionPage({workspace}:{workspace?:CompanyPrevi
         setTrxNote("");
         void fetchData();
         toast.success("Transaction Completed Successfully!");
-    } catch (error: any) {
-        toast.error(error.message || "Failed to process transaction");
+    } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to process transaction");
     } finally {
         saving.current = false;
         setIsSaving(false);
@@ -527,7 +487,7 @@ export default function StaffCommissionPage({workspace}:{workspace?:CompanyPrevi
                 selectedStaffForAdmin={selectedStaffForAdmin}
                 selectedCountry={selectedCountry}
                 staffSummary={staffSummary}
-                setViewMode={setViewMode as any}
+                setViewMode={setViewMode}
                 setSelectedStaffForAdmin={setSelectedStaffForAdmin}
                 onRefreshParent={() => void fetchData()}
             />

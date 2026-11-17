@@ -1,25 +1,26 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import toast from 'react-hot-toast';
+import {usePendingRecovery} from './usePendingRecovery';
 import {payoutRequest,type PayoutItem,type PayoutRequest} from '@/lib/finance/commission-payout';
 
 type Pending = {request:PayoutRequest;saved:boolean};
 export function useCommissionPayout(actorKey:string,onSaved:()=>void,readOnly=false) {
   const storageKey = `alislah:commission-payout:v1:${actorKey}`;
-  const [pending,setPending] = useState<Pending|null>(null);
   const [busy,setBusy] = useState(false);
   const inflight = useRef(false);
-  const update = useCallback((value:Pending|null) => {
-    if(value) localStorage.setItem(storageKey,JSON.stringify(value)); else localStorage.removeItem(storageKey);
-    setPending(value);
-  },[storageKey]);
   const restore = useCallback(():Pending|null => {
     const raw=localStorage.getItem(storageKey);
     if(!raw) return null;
     const value=JSON.parse(raw);
     return {request:payoutRequest(value.request),saved:value.saved===true};
   },[storageKey]);
-  useEffect(()=>{try{setPending(restore());}catch{toast.error('আগের payout request পড়া যাচ্ছে না। নতুন payout করার আগে সহায়তা নিন।');}},[restore]);
+  const {pending,setPending,error:storageError}=usePendingRecovery<Pending>(storageKey,restore);
+  const update = useCallback((value:Pending|null) => {
+    if(value) localStorage.setItem(storageKey,JSON.stringify(value)); else localStorage.removeItem(storageKey);
+    setPending(value);
+  },[storageKey,setPending]);
+  useEffect(()=>{if(storageError)toast.error('আগের payout request পড়া যাচ্ছে না। নতুন payout করার আগে সহায়তা নিন।');},[storageError]);
   const submit = async (mode:PayoutRequest['mode'],country:string,items:PayoutItem[],retry=false) => {
     if(readOnly||inflight.current)return;
     inflight.current=true;setBusy(true);

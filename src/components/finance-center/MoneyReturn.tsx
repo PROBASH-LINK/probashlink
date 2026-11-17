@@ -3,7 +3,9 @@
 import {legacyDocumentUrl,uploadLegacyDocument} from '@/lib/documents/legacy-client';
 import {legacyDocumentMaxBytes} from '@/lib/documents/legacy-reference';
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
+import {useCachedDisplayUser} from '@/components/session/useCachedDisplayUser';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import { Search, Plus, Save, X, Loader2, UploadCloud, Eye, User, Printer, CheckCircle } from "lucide-react";
@@ -27,6 +29,13 @@ interface AfterKSAItem {
   doc_url: string;
   created_at: string;
   money_return_revision?: string | number;
+}
+
+function afterKsaItem(row:Record<string,unknown>):AfterKSAItem{
+  const id=Number(row.id),passportId=row.passport_id==null?null:Number(row.passport_id);
+  if(!Number.isSafeInteger(id)||id<1||passportId!==null&&(!Number.isSafeInteger(passportId)||passportId<1))throw Error('INVALID_RETURN_RECORD');
+  const text=(key:string)=>row[key]==null?'':String(row[key]);
+  return {id,passport_id:passportId,name:text('name'),passport_no:text('passport_no'),staff_name:text('staff_name'),issue_by:text('issue_by'),work_by:text('work_by'),money_back:text('money_back'),iqama_no:text('iqama_no'),work_update:text('work_update'),doc_url:text('doc_url'),created_at:text('created_at'),money_return_revision:typeof row.money_return_revision==='string'||typeof row.money_return_revision==='number'?row.money_return_revision:undefined};
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -58,31 +67,24 @@ const displayAmount=(value:string)=>{
   };
 
 export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
- const [loadError,setLoadError]=useState(''),[kpiError,setKpiError]=useState('');
   const { selectedCountry } = useCountry(); // 🚀 ২. টগলে সিলেক্ট করা দেশ
 
-  const activeCountry=useRef(selectedCountry);activeCountry.current=selectedCountry;
-  const dataLoad=useRef(0),kpiLoad=useRef(0),searchLoad=useRef(0),fileBusy=useRef(false);
-  const [dataCountry,setDataCountry]=useState(''),[kpiCountry,setKpiCountry]=useState('');
+  const activeCountry=useRef(selectedCountry);
+  const searchLoad=useRef(0),fileBusy=useRef(false);
+  useEffect(()=>{activeCountry.current=selectedCountry;searchLoad.current++;},[selectedCountry]);
   const [editingRevision,setEditingRevision]=useState(''),[editingCountry,setEditingCountry]=useState('');
 
-  const[currentUser, setCurrentUser] = useState<any>(null);
-  const [dataList, setDataList] = useState<AfterKSAItem[]>([]);
-  const[loading, setLoading] = useState(true);
+  const displayUser=useCachedDisplayUser();
+  const currentUser=workspace?{name:displayUser.user?.name||'Master',role:'Admin',id:displayUser.user?.id,username:displayUser.user?.username}:displayUser.user;
   const[page, setPage] = useState(0);
-  const[totalCount, setTotalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
-
-  const[kpiData, setKpiData] = useState({
-      totalAmount: 0, totalPersons: 0, last30Amount: 0, last30Persons: 0
-  });
 
   const[isAddModalOpen, setIsAddModalOpen] = useState(false);
   const[isEditModalOpen, setIsEditModalOpen] = useState(false);
   const[addTab, setAddTab] = useState<"search" | "manual">("search");
 
   const[importSearch, setImportSearch] = useState("");
-  const[importResult, setImportResult] = useState<any>(null);
+  const[importResult, setImportResult] = useState<{id:number;name:string;passport_no:string;staff:string|null}|null>(null);
   const[importLoading, setImportLoading] = useState(false);
 
   const[manualData, setManualData] = useState({ name: "", passport_no: "" });
@@ -92,7 +94,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
   const [editingField, setEditingField] = useState<keyof AfterKSAItem | "">("");
   const [editValue, setEditValue] = useState("");
   const[fieldLabel, setFieldLabel] = useState("");
-  const [fieldType, setFieldType] = useState<any>("text");
+  const [fieldType, setFieldType] = useState<string>("text");
   const[fieldOptions, setFieldOptions] = useState<string[]>([]);
 
   const[uploading, setUploading] = useState(false);
@@ -106,7 +108,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
   const canAdd = !workspace?.readOnly && isFinanceCountry(selectedCountry) && (isAdmin || isNaz25);
   const canEdit = !workspace?.readOnly && isAdmin;
 
-  const columns =[
+  const columns: {key:keyof AfterKSAItem;label:string;type:string;options?:string[];icon?:typeof User}[] =[
     { key: "work_by", label: "Trade", type: "select", options:["FOOD DELIVERY BIKE", "FOOD DELIVERY CAR", "OTHER WORKS"] },
     { key: "money_back", label: "Amount (BDT)", type: "number" },
     { key: "iqama_no", label: "Settlement By", type: "text", icon: User },
@@ -114,46 +116,26 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
     { key: "doc_url", label: "Documents", type: "file" },
   ];
 
-  const fetchKPIs=useCallback(async()=>{
-    if(workspace)return;
-    const sequence=++kpiLoad.current,country=selectedCountry;
-    setKpiCountry('');setKpiError('');
-    try{
-      const rows:Array<{money_back:unknown;created_at:string}>=[];let expected:number|undefined;
-      for(let offset=0;;offset+=1000){
-        const {data,count,error}=await supabase.from('after_ksa_list').select('money_back,created_at',{count:'exact'}).eq('country',country).order('id').range(offset,offset+999);
-        if(error||!data||count===null||count===undefined||count<0||(expected!==undefined&&count!==expected)||count>100000)throw Error('INCOMPLETE_READ');
-        expected=count;rows.push(...data);
-        if(rows.length>=count)break;
-        if(!data.length)throw Error('INCOMPLETE_READ');
-      }
-      const totals=summarize(rows);
-      if(sequence!==kpiLoad.current||country!==activeCountry.current)return;
-      setKpiData(totals);setKpiCountry(country);
-    }catch(error){if(sequence===kpiLoad.current&&country===activeCountry.current)setKpiError(error instanceof Error&&error.message==='AMOUNT_REQUIRES_REVIEW'?'পুরোনো একটি বা একাধিক Amount সঠিক সংখ্যায় নেই। মোট হিসাব দেখানোর আগে ওই রেকর্ড পর্যালোচনা প্রয়োজন।':'ফেরতের মোট হিসাব নির্ভরযোগ্যভাবে পড়া যায়নি। আবার চেষ্টা করুন।');}
-  },[selectedCountry,workspace]);
-  const fetchData=useCallback(async()=>{
-    const sequence=++dataLoad.current,country=selectedCountry;
-    setLoading(true);setLoadError('');setDataCountry('');
-    try{
-      if(workspace){
-        const all=(await workspace.load('after_ksa_list')).filter(row=>row.country===country);
-        const filtered=all.filter(row=>!searchTerm||`${row.name} ${row.passport_no}`.toLowerCase().includes(searchTerm.toLowerCase()));
-        const totals=summarize(all);
-        if(sequence!==dataLoad.current||country!==activeCountry.current)return;
-        setDataList(filtered.slice(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE));setTotalCount(filtered.length);setKpiData(totals);setKpiCountry(country);setKpiError('');
-      }else{
-        let query=supabase.from('after_ksa_list').select('*',{count:'exact'}).eq('country',country);
-        if(searchTerm)query=query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
-        const {data,count,error}=await query.order('id',{ascending:false}).range(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE-1);
-        if(error||!data||count===null||count===undefined)throw Error('LIST_READ_FAILED');
-        if(sequence!==dataLoad.current||country!==activeCountry.current)return;
-        setDataList(data);setTotalCount(count);
-      }
-      setDataCountry(country);
-    }catch{if(sequence===dataLoad.current&&country===activeCountry.current){setDataList([]);setLoadError('Return list পড়া যায়নি। আবার চেষ্টা করুন।');if(workspace){setKpiCountry('');setKpiError('হিসাব পড়া যায়নি।');}}}
-    finally{if(sequence===dataLoad.current&&country===activeCountry.current)setLoading(false);}
-  },[page,searchTerm,selectedCountry,workspace]);
+  const instance=useId();
+  const listQuery=useQuery({queryKey:['money-return',instance,selectedCountry,page,searchTerm,workspace?.company??null,!!workspace],retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{
+    if(workspace){const all=(await workspace.load('after_ksa_list')).filter(row=>row.country===selectedCountry).map(afterKsaItem);const filtered=all.filter(row=>!searchTerm||`${row.name} ${row.passport_no}`.toLowerCase().includes(searchTerm.toLowerCase()));return {rows:filtered.slice(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE),total:filtered.length,summary:summarize(all)};}
+    let query=supabase.from('after_ksa_list').select('*',{count:'exact'}).eq('country',selectedCountry);
+    if(searchTerm)query=query.or(`name.ilike.%${searchTerm}%,passport_no.ilike.%${searchTerm}%`);
+    const {data,count,error}=await query.order('id',{ascending:false}).range(page*ITEMS_PER_PAGE,(page+1)*ITEMS_PER_PAGE-1).abortSignal(signal);
+    if(error||!data||count===null||count===undefined)throw Error('LIST_READ_FAILED');return {rows:data.map(afterKsaItem),total:count};
+  }});
+  const totalsQuery=useQuery({queryKey:['money-return-totals',instance,selectedCountry],enabled:!workspace,retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{
+    const rows:Array<{money_back:unknown;created_at:string}>=[];let expected:number|undefined;
+    for(let offset=0;;offset+=1000){const {data,count,error}=await supabase.from('after_ksa_list').select('money_back,created_at',{count:'exact'}).eq('country',selectedCountry).order('id').range(offset,offset+999).abortSignal(signal);if(error||!data||count==null||count<0||(expected!==undefined&&count!==expected)||count>100000)throw Error('INCOMPLETE_READ');expected=count;rows.push(...data);if(rows.length>=count)break;if(!data.length)throw Error('INCOMPLETE_READ');}
+    return summarize(rows);
+  }});
+  const dataList=listQuery.data?.rows??[],totalCount=listQuery.data?.total??0,loading=listQuery.isFetching;
+  const dataCountry=listQuery.isSuccess&&!loading?selectedCountry:'',loadError=listQuery.isError?'Return list পড়া যায়নি। আবার চেষ্টা করুন।':displayUser.error&&!workspace?'ব্যবহারকারীর তথ্য পড়া যায়নি। আবার sign in করুন।':'';
+  const totals=workspace?listQuery.data?.summary:totalsQuery.data;
+  const kpiCountry=totals&&!(workspace?listQuery.isFetching:totalsQuery.isFetching)?selectedCountry:'';
+  const kpiData=totals??{totalAmount:0,totalPersons:0,last30Amount:0,last30Persons:0};
+  const kpiError=(workspace?listQuery.isError:totalsQuery.isError)?(totalsQuery.error?.message==='AMOUNT_REQUIRES_REVIEW'?'পুরোনো একটি বা একাধিক Amount সঠিক সংখ্যায় নেই। মোট হিসাব দেখানোর আগে ওই রেকর্ড পর্যালোচনা প্রয়োজন।':'ফেরতের মোট হিসাব নির্ভরযোগ্যভাবে পড়া যায়নি। আবার চেষ্টা করুন।'):'';
+  const fetchData=()=>listQuery.refetch(),fetchKPIs=()=>workspace?Promise.resolve():totalsQuery.refetch();
   const operation=useMoneyReturn(String(currentUser?.id??currentUser?.username??currentUser?.name??'unavailable'),async(receipt,request)=>{
     if(activeCountry.current!==request.country)return;
     if(request.action==='update')setIsEditModalOpen(false);
@@ -161,15 +143,9 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
     await Promise.all([fetchData(),fetchKPIs()]);
   },!canEdit);
   const writeBlocked=operation.busy||!!operation.pending||operation.storageBlocked||uploading;
-  useEffect(()=>{
-    try{setCurrentUser(workspace?{name:'Miraj',role:'Admin'}:JSON.parse(localStorage.getItem('currentUser')||'{}'));}
-    catch{setCurrentUser({});setLoadError('ব্যবহারকারীর তথ্য পড়া যায়নি। আবার sign in করুন।');}
-    window.onafterprint=()=>setPrintItem(null);return()=>{window.onafterprint=null;};
-  },[workspace]);
-  useEffect(()=>{void fetchData();void fetchKPIs();},[fetchData,fetchKPIs]);
-  useEffect(()=>{
-    setPage(0);setIsEditModalOpen(false);setIsAddModalOpen(false);setImportResult(null);setImportSearch('');setImportLoading(false);setEditingId(null);setEditValue('');setEditingRevision('');setPrintItem(null);searchLoad.current++;
-  },[selectedCountry]);
+  useEffect(()=>{const afterPrint=()=>setPrintItem(null);window.addEventListener('afterprint',afterPrint);return()=>window.removeEventListener('afterprint',afterPrint);},[]);
+  const [formCountry,setFormCountry]=useState(selectedCountry);
+  if(formCountry!==selectedCountry){setFormCountry(selectedCountry);setPage(0);setIsEditModalOpen(false);setIsAddModalOpen(false);setImportResult(null);setImportSearch('');setImportLoading(false);setEditingId(null);setEditValue('');setEditingRevision('');setPrintItem(null);}
   useEffect(()=>{if(printItem){const timer=setTimeout(()=>window.print(),500);return()=>clearTimeout(timer);}},[printItem]);
 
   const handleSearchPassport=async()=>{
@@ -195,7 +171,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
     try{await operation.submit(selectedCountry,{action:'manual',name:manualData.name.toUpperCase().trim(),passportNo:manualData.passport_no.toUpperCase().trim()});}
     finally{setManualLoading(false);}
   };
-  const openEditModal=(item:AfterKSAItem,col:any)=>{
+  const openEditModal=(item:AfterKSAItem,col:typeof columns[number])=>{
     if(activeCountry.current!==selectedCountry||!canEdit||writeBlocked){toast.error(operation.pending?'আগের অনুরোধের ফল আগে যাচাই করুন।':"You don't have permission to edit now.");return;}
     const revision=String(item.money_return_revision??'');
     if(!/^(?:0|[1-9]\d{0,17})$/.test(revision)){toast.error('রেকর্ডের বর্তমান version পাওয়া যায়নি। তালিকা রিফ্রেশ করুন।');return;}

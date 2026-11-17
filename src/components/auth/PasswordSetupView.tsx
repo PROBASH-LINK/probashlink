@@ -9,7 +9,7 @@ export function PasswordSetupView({state,password,confirm,busy,error,notice,prev
  const [showPassword,setShowPassword]=useState(false),[showConfirm,setShowConfirm]=useState(false);
  const longEnough=password.length>=PASSWORD_MIN_LENGTH&&password.length<=PASSWORD_MAX_LENGTH,matches=Boolean(confirm)&&password===confirm;
  return <main className={s.page}><div className={s.wrap}>
-  <a className={s.brand} href="/workspace"><span><ShieldCheck size={23} aria-hidden="true"/></span>Business Workspace</a>
+  <a className={s.brand} href="/workspace"><span><ShieldCheck size={23} aria-hidden="true"/></span>PROBASHLINK</a>
   <section className={s.card} aria-labelledby="setup-title" aria-busy={busy||state==='checking'}>
    <div className={s.icon} data-state={state}>{state==='success'?<CheckCircle2 size={27}/>:state==='invalid'?<Link2Off size={27}/>:<KeyRound size={27}/>}</div>
    <p className={s.kicker}>ACCOUNT SECURITY</p>
@@ -29,6 +29,6 @@ export function PasswordSetupView({state,password,confirm,busy,error,notice,prev
    {state==='success'&&<div role="status">{notice&&<p className={s.help}>{notice}</p>}<a className={s.primary} href="/login">Continue to sign in<ArrowRight size={18}/></a></div>}
    <div className={s.security}><ShieldCheck size={16}/><span>Your company access stays managed by your administrator.</span></div>
   </section>
-  <footer className={s.footer}><span>Business Workspace</span><a href="/privacy-policy">Privacy Policy</a></footer>
+  <footer className={s.footer}><span>PROBASHLINK</span><a href="/privacy-policy">Privacy Policy</a></footer>
  </div></main>;
 }

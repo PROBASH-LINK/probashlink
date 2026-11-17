@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import type {KsaServiceRequest} from '../../../../../types/ksa-service';
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
@@ -23,10 +24,21 @@ interface MoneyReceipt {
   created_at?: string;
 }
 
+async function readReceipts(signal?: AbortSignal) {
+  const queries = [
+    supabase.from('ksa_money_receipts').select('*').order('created_at', {ascending:false}),
+    supabase.from('ksa_customer_list').select('id, custom_id, customer_name, iqama_or_cr, customer_phone, category_name, due_amount, paid_amount, total_amount'),
+    supabase.from('ksa_branch_staff_list').select('name, role').eq('status','Active'),
+  ];
+  const [receipts,customers,staff] = await Promise.all(queries.map(query => signal ? query.abortSignal(signal) : query));
+  for(const result of [receipts,customers,staff]) if(result.error) throw result.error;
+  return {receipts:(receipts.data ?? []) as MoneyReceipt[], customers:(customers.data ?? []) as KsaServiceRequest[], staff:(staff.data ?? []) as {name:string;role:string}[]};
+}
+
 export default function MoneyReceiptsPage() {
   const [receipts, setReceipts] = useState<MoneyReceipt[]>([]);
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<KsaServiceRequest[]>([]);
+  const [staffList, setStaffList] = useState<{name:string;role:string}[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [methodFilter, setMethodFilter] = useState("ALL");
@@ -52,43 +64,20 @@ export default function MoneyReceiptsPage() {
     remarks: ""
   });
 
-  // 🔄 ডাটা ফেচ করা (Receipts, Customers, Staff)
+  const applySnapshot = useCallback((snapshot: Awaited<ReturnType<typeof readReceipts>>) => {
+    setReceipts(snapshot.receipts); setCustomers(snapshot.customers); setStaffList(snapshot.staff); setLoading(false);
+  }, []);
   const fetchData = async () => {
     setLoading(true);
-    try {
-      // ১. মানি রিসিপ্ট লোড
-      const { data: recData, error: recError } = await supabase
-        .from('ksa_money_receipts')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!recError && recData) setReceipts(recData);
-
-      // ২. কাস্টমারদের ডাটা লোড
-      const { data: custData } = await supabase
-        .from('ksa_customer_list')
-        .select('id, custom_id, customer_name, iqama_or_cr, customer_phone, category_name, due_amount, paid_amount, total_amount');
-
-      if (custData) setCustomers(custData);
-
-      // ৩. স্টাফদের ডাটা লোড
-      const { data: staffData } = await supabase
-        .from('ksa_branch_staff_list')
-        .select('name, role')
-        .eq('status', 'Active');
-
-      if (staffData) setStaffList(staffData);
-
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+    try { applySnapshot(await readReceipts()); }
+    catch { toast.error("Unable to load receipts."); setLoading(false); }
   };
-
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    readReceipts(controller.signal).then(snapshot => { if(!controller.signal.aborted) applySnapshot(snapshot); })
+      .catch(() => { if(!controller.signal.aborted) { toast.error("Unable to load receipts."); setLoading(false); } });
+    return () => controller.abort();
+  }, [applySnapshot]);
 
   // 🏷️ কাস্টমার সিলেক্ট করলে ফর্মের বাকি তথ্য অটো-ফিল হওয়া
   const handleCustomerSelect = (customerId: string) => {
@@ -101,7 +90,7 @@ export default function MoneyReceiptsPage() {
         iqamaOrCr: cust.iqama_or_cr || "",
         phone: cust.customer_phone || "",
         serviceName: cust.category_name || "General Service",
-        amountPaid: cust.due_amount > 0 ? cust.due_amount.toString() : ""
+        amountPaid: Number(cust.due_amount) > 0 ? String(cust.due_amount) : ""
       });
     } else {
       setFormData({

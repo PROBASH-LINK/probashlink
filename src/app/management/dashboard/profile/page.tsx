@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ChangeEvent, type FormEvent } from "react";
 import WhatsAppEnrollment from "@/components/auth/WhatsAppEnrollment";
 import { useRouter } from "next/navigation";
 import { loadVerifiedProfile } from "@/lib/security/browser-session";
@@ -12,7 +12,7 @@ export default function ProfilePage() {
   const router = useRouter();
 
   // === স্টেটস ===
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{id: string | number; name?: string; username?: string; role?: string; phone?: string; image?: string; signature_url?: string; seal_url?: string} | null>(null);
 
   // প্রোফাইল ডাটা স্টেট
   const [formData, setFormData] = useState({ name: "", phone: "" });
@@ -56,17 +56,17 @@ export default function ProfilePage() {
   }, [router,revision]);
 
   // === ২. ইনপুট হ্যান্ডলার ===
-  const handleInputChange = (e: any) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handlePassChange = (e: any) => {
+  const handlePassChange = (e: ChangeEvent<HTMLInputElement>) => {
     setPassData({ ...passData,[e.target.name]: e.target.value });
   };
 
   // === ৩. ছবি আপলোড হ্যান্ডলার ===
-  const handleFileChange = (e: any) => {
-    const file = e.target.files[0];
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (file) {
       if (file.size > 1024 * 1024) { // 1MB Limit
         alert("Image size must be less than 1MB");
@@ -79,8 +79,8 @@ export default function ProfilePage() {
   };
 
   // === NEW: সিগনেচার ও সীল আপলোড হ্যান্ডলার ===
-  const handleDigitalAssetChange = (e: any, type: 'signature' | 'seal') => {
-    const file = e.target.files[0];
+  const handleDigitalAssetChange = (e: ChangeEvent<HTMLInputElement>, type: 'signature' | 'seal') => {
+    const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) { // 2MB Limit
         alert("Image size must be less than 2MB");
@@ -96,11 +96,12 @@ export default function ProfilePage() {
   };
 
   // === ৪. প্রোফাইল ও পাসওয়ার্ড আপডেট হ্যান্ডলার ===
-  const handleUpdate = async (e: any) => {
+  const handleUpdate = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!user) return;
     setSaving(true);
 
-    let updates: any = {
+    const updates = {
       name: formData.name,
       phone: formData.phone,
       image: profilePic,

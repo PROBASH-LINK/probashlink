@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {customerSummary,customerDate} from '@/lib/live-chat/customer-summary';
 import {leadInboxHref} from '@/lib/leads/navigation';
@@ -10,18 +10,17 @@ export type CustomerPanelAdapter={request:typeof fetch;leadHref:(id:number)=>str
 type Contact={id:string|null;contact_name:string|null;phone_number:string;assigned_staff?:string|null;assigned_at?:string|null;lead_id?:number|null;last_message_at:string|null};
 export function CustomerPanel({contact,cached,onContext,onClose,preview,focusFollowup=false,workspace}:{workspace?:CustomerPanelAdapter;contact:Contact;cached?:CustomerContext;onContext:(id:string,value:CustomerContext)=>void;onClose:()=>void;preview:boolean;focusFollowup?:boolean}){
  const [retry,setRetry]=useState(0);
- const [data,setData]=useState<CustomerContext|null>(cached||null),[loading,setLoading]=useState(!cached),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [data,setData]=useState<CustomerContext|null>(cached||null),[loading,setLoading]=useState(Boolean(contact.id)&&!cached),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [work,setWork]=useState<WorkState>(cached?.work||emptyWork),[tags,setTags]=useState(cached?.work.tags.join(', ')||'');
  const [creating,setCreating]=useState(false),[name,setName]=useState(contact.contact_name||''),[phone,setPhone]=useState(channelOf(contact.phone_number)==='WhatsApp'?contact.phone_number:''),[country,setCountry]=useState(''),[trade,setTrade]=useState('');
- const callback=useRef(onContext);callback.current=onContext;
+ const callback=useRef(onContext);useLayoutEffect(()=>{callback.current=onContext;},[onContext]);
  const pending=useRef<{key:string;id:string}|null>(null);
  const followup=useRef<HTMLInputElement>(null);
  useEffect(()=>{if(focusFollowup)followup.current?.focus();},[focusFollowup]);
  useEffect(()=>{
-  if(!contact.id){setLoading(false);return;}
-  setError('');setLoading(!cached);
+  if(!contact.id)return;
   const controller=new AbortController();
-  (workspace?.request??fetch)(`/api/live-chat/customer?id=${encodeURIComponent(contact.id)}`,{cache:'no-store',signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Could not load customer details. Please try again.');return r.json();}).then(value=>{setData(value);if(!cached){setWork(value.work);setTags(value.work.tags.join(', '));}callback.current(contact.id!,value);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+  (workspace?.request??fetch)(`/api/live-chat/customer?id=${encodeURIComponent(contact.id)}`,{cache:'no-store',signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Could not load customer details. Please try again.');return r.json();}).then(value=>{if(controller.signal.aborted)return;setData(value);if(!cached){setWork(value.work);setTags(value.work.tags.join(', '));}callback.current(contact.id!,value);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
  // The panel is keyed by conversation; draft state must survive parent polling.
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,7 +61,7 @@ export function CustomerPanel({contact,cached,onContext,onClose,preview,focusFol
     {summary.leadId&&<Link href={(workspace?.leadHref??leadInboxHref)(summary.leadId)} className="mt-3 block rounded-lg border border-line-slate-200 bg-[var(--chat-surface)] px-3 py-2 text-center text-xs font-semibold">Update lead / Call outcome</Link>}
    </section>
    {loading?<p role="status" className="text-sm">Loading customer details…</p>:<>
-    {error&&<div role="alert" className="text-sm text-ink-red-700"><p>{error}</p><button className="mt-2 rounded-lg border px-3 py-1.5" onClick={()=>setRetry(n=>n+1)}>Try again</button></div>}
+    {error&&<div role="alert" className="text-sm text-ink-red-700"><p>{error}</p><button className="mt-2 rounded-lg border px-3 py-1.5" onClick={()=>{setError('');setLoading(!cached);setRetry(n=>n+1);}}>Try again</button></div>}
     {data&&<>
      <details open={focusFollowup||undefined} className="space-y-3 border-t border-line-slate-200 pt-4"><summary className="cursor-pointer text-sm font-bold">Chat status & follow-up</summary>{work.version===0&&<p className="text-xs text-ink-slate-500">No chat status saved yet.</p>}<select aria-label="Conversation status" className={field} value={work.stage} onChange={e=>setWork({...work,stage:e.target.value as WorkState['stage']})}>{chatStages.map(s=><option key={s}>{s}</option>)}</select>
       <label className="block text-xs font-semibold">Follow-up · Device time<input ref={followup} aria-label="Follow-up date and time" type="datetime-local" className={`${field} mt-1`} value={dateValue} onChange={e=>setWork({...work,followup_at:e.target.value?new Date(e.target.value).toISOString():null})}/></label>

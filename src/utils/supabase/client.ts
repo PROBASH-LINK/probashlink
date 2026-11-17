@@ -1,5 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { ownerAuthFetch, ownerPilotOrigin, validPilotConfig } from '@/lib/security/owner-pilot';
+import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
 
 async function readConfiguration() {
   const response = await fetch('/api/auth/config', { cache: 'no-store',signal:AbortSignal.timeout(10000) });
@@ -7,6 +8,7 @@ async function readConfiguration() {
   const config = await response.json();
   if (config.preview && (config.url !== ownerPilotOrigin || !validPilotConfig({ publishableKey: config.key }) ||
       !/^alislah-preview-\d{4,5}-auth$/.test(config.cookieName))) throw Error('AUTH_NOT_CONFIGURED');
+  if (!config.preview) publicAuthConfiguration({url: config.url, anonKey: config.key});
   return config;
 }
 // Public transport configuration only; session, membership and role are never cached here.
@@ -20,8 +22,8 @@ async function configuredClient() {
   return createBrowserClient(config.url, config.key, {
     // Share one refresh/lock owner with the production data client. The preview
     // uses a different project/transport and must never share that singleton.
-    isSingleton: !config.preview && config.url === process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      config.key === process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    isSingleton: !config.preview && config.url === process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') &&
+      config.key === (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()),
     cookieOptions: config.cookieName ? { name: config.cookieName, sameSite: 'lax' } : undefined,
     auth: { detectSessionInUrl: false, persistSession: true, autoRefreshToken: true },
     global: config.preview ? { fetch: ownerAuthFetch(fetch, config.whatsappLogin === true) } : undefined,

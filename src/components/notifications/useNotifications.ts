@@ -11,7 +11,7 @@ export function useNotifications(request:NotificationRequest,identity:string,ena
  const run=useRef<()=>void>(()=>{});
  const refresh=useCallback(()=>run.current(),[]);
  useEffect(()=>{
-  if(!enabled){setState({scope,data:null,error:'',loading:false});return;}
+  if(!enabled)return;
   let alive=true,revision=0,inflight:AbortController|null=null,lastUser:string|undefined;
   let subscription:{unsubscribe:()=>void}|undefined;
   async function load(){
@@ -25,7 +25,7 @@ export function useNotifications(request:NotificationRequest,identity:string,ena
     setState({scope,data,error:'',loading:false});
    }catch(error){if(alive&&current===revision&&!controller.signal.aborted)setState({scope,data:null,error:error instanceof Error?error.message:'NOTIFICATIONS_UNAVAILABLE',loading:false});}
   }
-  run.current=()=>void load();setState({scope,data:null,error:'',loading:true});
+  run.current=()=>void load();
   void createClient().then(client=>{
    if(!alive)return;
    subscription=client.auth.onAuthStateChange((event,session)=>{
@@ -43,5 +43,5 @@ export function useNotifications(request:NotificationRequest,identity:string,ena
   window.addEventListener(notificationRefreshEvent,visible);window.addEventListener('focus',visible);window.addEventListener('online',visible);document.addEventListener('visibilitychange',visible);
   return()=>{alive=false;++revision;inflight?.abort();subscription?.unsubscribe();clearInterval(interval);window.removeEventListener(notificationRefreshEvent,visible);window.removeEventListener('focus',visible);window.removeEventListener('online',visible);document.removeEventListener('visibilitychange',visible);run.current=()=>{};};
  },[scope,enabled,company,view,notice,page]);
- return {data:state.scope===scope?state.data:null,error:state.scope===scope?state.error:'',loading:state.scope!==scope||state.loading,refresh};
+ return {data:enabled&&state.scope===scope?state.data:null,error:enabled&&state.scope===scope?state.error:'',loading:enabled&&(state.scope!==scope||state.loading),refresh};
 }

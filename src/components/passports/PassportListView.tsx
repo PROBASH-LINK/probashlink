@@ -3,9 +3,12 @@ import PassportScanPreview from './PassportScanPreview';
 import PassportFormModal from '@/components/PassportFormModal';
 import PassportTable from '@/app/management/dashboard/passports/PassportTable';
 import {Toaster} from 'react-hot-toast';
-import {useState} from 'react';
+import {useState,type Dispatch,type SetStateAction} from 'react';
+import {passportRecord,type PassportRecord,type PassportUser,type PassportWorkspace,type StaffIdentity} from './passport-types';
 import PassportReaderSavedDetails from '@/components/passport-reader/PassportReaderSavedDetails';
-export default function PassportListView({statusFilter,setStatusFilter,setPage,currentUser,selectedStaff,setSelectedStaff,staffList,searchTerm,setSearchTerm,setEditData,setIsModalOpen,stats,passports,totalCount,page,isNewEntry,handleViewScan,handleOpenEdit,isModalOpen,fetchData,fetchStats,editData,categoriesList,allPassportsForRef,selectedCountry,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan,readOnly=false,loading=false,error,onRetry,workspace}: any) {
+type Props={statusFilter:string;setStatusFilter:(value:string)=>void;setPage:Dispatch<SetStateAction<number>>;currentUser:PassportUser|null;selectedStaff:string;setSelectedStaff:(value:string)=>void;staffList:StaffIdentity[];searchTerm:string;setSearchTerm:(value:string)=>void;setEditData:(value:null)=>void;setIsModalOpen:(value:boolean)=>void;stats?:{total:number;currentMonth:number;previousMonth:number};passports:Record<string,unknown>[];totalCount?:number;page:number;isNewEntry?:unknown;handleViewScan:(id:number)=>void;handleOpenEdit:(value:PassportRecord)=>void;isModalOpen:boolean;fetchData:()=>unknown;fetchStats:()=>unknown;editData?:Record<string,unknown>|null;categoriesList?:Record<string,unknown>[];allPassportsForRef?:unknown[];selectedCountry:string;isViewModalOpen:boolean;setIsViewModalOpen:(value:boolean)=>void;loadingScan:boolean;selectedScan:string|null;readOnly?:boolean;loading?:boolean;error?:string;onRetry?:()=>void;workspace?:PassportWorkspace};
+export default function PassportListView({statusFilter,setStatusFilter,setPage,currentUser,selectedStaff,setSelectedStaff,staffList,searchTerm,setSearchTerm,setEditData,setIsModalOpen,stats={total:0,currentMonth:0,previousMonth:0},passports:rawPassports,totalCount=0,page,isNewEntry,handleViewScan,handleOpenEdit,isModalOpen,fetchData,fetchStats,editData,categoriesList,allPassportsForRef,selectedCountry,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan,readOnly=false,loading=false,error,onRetry,workspace}: Props) {
+const passports=rawPassports.map(passportRecord);
 const ITEMS_PER_PAGE=10;
 const company=workspace?.company||'alislah';
 const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:string}|null>(null);
@@ -42,7 +45,7 @@ const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:str
                         className="w-full md:w-48 border-2 border-line-slate-300 bg-surface-white px-3 py-2.5 rounded-xl text-xs font-black text-ink-slate-900 outline-none focus:border-blue-600 shadow-xs cursor-pointer"
                     >
                         <option value="">All Staffs</option>
-                        {staffList.map((s:any) => <option key={s.name} value={s.name}>{s.name}</option>)}
+                        {staffList.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
                     </select>
                 )}
 
@@ -89,7 +92,7 @@ const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:str
             page={page}
             setPage={setPage}
             ITEMS_PER_PAGE={ITEMS_PER_PAGE}
-            currentUser={currentUser}
+            currentUser={currentUser??undefined}
             isNewEntry={isNewEntry}
             handleViewScan={handleViewScan}
             handleViewDetails={company==='alislah'?item=>setDetailRecord({company,id:item.id,name:item.name}):undefined}
@@ -107,7 +110,7 @@ const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:str
         workspace={workspace}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSuccess={() => { setIsModalOpen(false); fetchData(); fetchStats(currentUser); }}
+        onSuccess={() => { setIsModalOpen(false); fetchData(); fetchStats(); }}
         editData={editData}
         currentUser={currentUser}
         categoriesList={categoriesList}

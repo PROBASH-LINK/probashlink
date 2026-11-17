@@ -1,3 +1,4 @@
+import type {WorkflowPassport} from './workflow-types';
 // ফাইল পাথ: src/app/management/dashboard/passports/workflow/WorkflowCard.tsx
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import { visaAge, visaAgeLabel, visaAgeNeedsReview } from '@/lib/passports/visa-age';
@@ -40,14 +41,14 @@ export const formatDisplayStatus = (status: string) => {
     return status || "PENDING";
 };
 
-export default function WorkflowCard({ item, canEdit, currentUser, setModalConfig, setWaModalConfig, handleDelivered, handleQuickStatusUpdate, onOpenCostModal }: any) {
+export default function WorkflowCard({ item, canEdit, currentUser, setModalConfig, setWaModalConfig, handleDelivered, handleQuickStatusUpdate, onOpenCostModal }: {item: WorkflowPassport; canEdit: boolean; currentUser?: {name?: string; role?: string} | null; setModalConfig: (config: {isOpen: boolean; passport: WorkflowPassport; editingField: string; currentStatus: string}) => void; setWaModalConfig: (config: {isOpen: boolean; item: WorkflowPassport}) => void; handleDelivered: (id: number, name: string) => unknown; handleQuickStatusUpdate: (id: number, value: string) => unknown; onOpenCostModal: (item: WorkflowPassport) => unknown}) {
 
     // 🚀 Determine if current user is Mjalam securely
     const user = currentUser || JSON.parse(typeof window !== 'undefined' ? localStorage.getItem("currentUser") || "{}" : "{}");
     const isMjalam = user?.name?.toLowerCase() === 'mjalam' || false /* username exceptions removed */;
 
     const completedCount = workflowColumns.filter(c => {
-        const val = item[c.key]?.toUpperCase() || "";
+        const val = String(item[c.key] || "").toUpperCase();
         return val.startsWith("PASSED") || val.startsWith("DONE") || val.startsWith("COMPLETED") || ["FIT", "YES", "UPDATED", "COMPLETE", "ISSUE", "LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"].includes(val);
     }).length;
 
@@ -124,7 +125,7 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
 
             <div className="p-5 grid grid-cols-2 gap-3">
                 {workflowColumns.map((col, i) => {
-                    let styles = getStatusStyles(item[col.key]);
+                    let styles = getStatusStyles(String(item[col.key] || ""));
 
                     if (col.key === 'visa_status' && item.visa_status === 'DONE') {
                         if (isExpiringSoon) styles = { bg: "bg-red-500", border: "border-red-600", text: "text-white", icon: <AlertCircle size={14} className="animate-pulse" /> };
@@ -143,7 +144,7 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
                         hasPermission = col.key === 'fit_card_status';
                     }
 
-                    const currentVal = (item[col.key] || "").toUpperCase();
+                    const currentVal = String(item[col.key] || "").toUpperCase();
                     const isLocked = currentVal !== "" &&
                                      currentVal !== "PENDING" &&
                                      currentVal !== "NOT UPDATE" &&
@@ -195,11 +196,11 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
                                         toast.error("আপনার এই অপশনটি আপডেট করার পারমিশন নেই।", { id: `perm-err-${item.id}` });
                                         return;
                                     }
-                                    setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: item[col.key] });
+                                    setModalConfig({ isOpen: true, passport: item, editingField: col.key, currentStatus: String(item[col.key] || "") });
                                 }}
                                 className={btnClasses}
                             >
-                                <span className="truncate pr-1">{formatDisplayStatus(item[col.key])}</span>
+                                <span className="truncate pr-1">{formatDisplayStatus(String(item[col.key] || ""))}</span>
                                 {styles.icon}
                             </button>
                         </div>

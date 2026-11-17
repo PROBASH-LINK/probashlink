@@ -1,7 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/daily-settlement/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useEffectEvent } from "react";
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import { useCountry } from "@/context/CountryContext";
@@ -9,6 +10,12 @@ import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
 import { Loader2, Download } from "lucide-react"; // 🚀 Loader & Download icon
 
+type SettlementRecord = {
+    id: number; settlement_date: string; manager_name: string; voucher_range: string; total_collected: number | string;
+    cash_amount: number | string; dbbl_amount: number | string; islami_amount: number | string; brac_amount: number | string;
+    sonali_amount: number | string; nagad_amount: number | string; status: string; note: string; verified_by: string;
+    manager_signature: string | null; admin_signature: string | null; admin_seal: string | null;
+};
 export default function DailySettlementPage() {
   const { selectedCountry } = useCountry();
 
@@ -27,15 +34,15 @@ export default function DailySettlementPage() {
       return `${year}-${month}-${day}`;
   };
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const[receipts, setReceipts] = useState<any[]>([]);
+  const [currentUser, setCurrentUser] = useState<{name: string; role: string; signature_url?: string | null; seal_url?: string | null} | null>(null);
+  const[receipts, setReceipts] = useState<{id: number; voucher_no: string; passport_name: string; amount: number | string; method: string}[]>([]);
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'Today' | 'History'>('Today');
-  const [historyLogs, setHistoryLogs] = useState<any[]>([]);
+  const [historyLogs, setHistoryLogs] = useState<SettlementRecord[]>([]);
 
-  const[settlementData, setSettlementData] = useState<any>(null);
+  const[settlementData, setSettlementData] = useState<SettlementRecord | null>(null);
   const[viewingDate, setViewingDate] = useState<string>("");
 
   const [inputs, setInputs] = useState({
@@ -83,19 +90,22 @@ export default function DailySettlementPage() {
       setLoading(false);
   }, []);
 
+  const loadCurrentView = useEffectEvent(() => {
+    if (activeTab === 'Today') void fetchDataForDate(viewingDate || todayDate, selectedCountry);
+    else void fetchHistory(selectedCountry);
+  });
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    setCurrentUser(user);
-
-    if (activeTab === 'Today') {
-        fetchDataForDate(viewingDate || todayDate, selectedCountry);
-    } else {
-        fetchHistory(selectedCountry);
-    }
+    const controller = new AbortController();
+    loadVerifiedProfile('management', {signal: controller.signal}).then(user => {
+      if (controller.signal.aborted) return;
+      setCurrentUser(user);
+      loadCurrentView();
+    }).catch(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [selectedCountry]);
 
   useEffect(() => {
-    const fetchBase64 = async (url: string) => {
+    const fetchBase64 = async (url: string | null) => {
         if (!url) return '';
         try {
             const res = await fetch(url);
@@ -134,8 +144,9 @@ export default function DailySettlementPage() {
 
   const inputGrandTotal = (Number(inputs.cash) || 0) + (Number(inputs.dbbl) || 0) + (Number(inputs.islami) || 0) + (Number(inputs.brac) || 0) + (Number(inputs.sonali) || 0) + (Number(inputs.nagad) || 0);
 
-  const handleSettlementSubmit = async (e: any) => {
+  const handleSettlementSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!currentUser) return;
     if(receipts.length === 0) return alert(`No collections found for today in ${selectedCountry}!`);
     setIsProcessing(true);
 
@@ -171,6 +182,7 @@ export default function DailySettlementPage() {
   };
 
   const handleVerify = async () => {
+      if (!currentUser || !settlementData) return;
       setIsProcessing(true);
 
       await supabase.from('daily_settlements').update({
@@ -253,7 +265,7 @@ export default function DailySettlementPage() {
                       onClick={() => { setActiveTab('Today'); fetchDataForDate(todayDate, selectedCountry); }}
                       className={`px-6 py-2 rounded-lg font-bold text-sm transition ${activeTab === 'Today' && viewingDate === todayDate ? 'bg-surface-white text-ink-teal-600 shadow-sm' : 'text-ink-slate-500 hover:text-ink-slate-800'}`}
                   >
-                      Today's Ledger
+                      Today&apos;s Ledger
                   </button>
                   <button
                       onClick={() => fetchHistory(selectedCountry)}

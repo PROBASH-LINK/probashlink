@@ -1,8 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/takamol-center/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo } from "react";
+import {useWorkRecords, type WorkRecord} from './useWorkRecords';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -12,46 +12,14 @@ import { useCountry } from "@/context/CountryContext";
 import { Loader2, Search, CheckCircle2, FileText, User, Wallet, CalendarDays, Calendar, Clock } from "lucide-react";
 
 export default function TakamolCenterPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
-  const router = useRouter();
   const { selectedCountry } = useCountry();
 
-  const [loading, setLoading] = useState(true);
-  const [requests, setRequests] = useState<any[]>([]);
+  const {requests, currentUser, loading, loadError, fetchRequests, setRequests} = useWorkRecords('takamol', selectedCountry, workspace);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
   // 🕒 Time Tab State (Unpaid / Paid / Total)
   const [timeTab, setTimeTab] = useState<"total" | "unpaid" | "paid">("unpaid");
-
-  const [currentUser, setCurrentUser] = useState<any>(null);
-
-  const fetchRequests = useCallback(async () => {
-    setLoading(true);
-    if(workspace){try{setLoadError('');setCurrentUser({name:'Miraj',role:'Admin'});const rows=await workspace.load('passport_list');setRequests(rows.filter(row=>row.country===selectedCountry&&row.is_hidden_takamol!==true&&row.takamol_ticket_status).map(row=>({...row,takamol_progress:row.takamol_progress??'Unrecorded'})));}catch{setLoadError('Could not load work records. Please retry.');}finally{setLoading(false);}return;}
-    const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (!session?.username) {
-        router.push("/management/login");
-        return;
-    }
-    setCurrentUser(session);
-
-    const { data, error } = await supabase
-      .from('passport_list')
-      .select('id, name, passport_no, staff, takamol_ticket_status, takamol_fee, takamol_type, takamol_progress, date, status, is_hidden_takamol')
-      .eq('country', selectedCountry)
-      .order('id', { ascending: false });
-
-    if (!error && data) {
-        // 🚀 Filter out globally hidden records and ensure it has takamol ticket status
-        setRequests(data.filter(r => r.is_hidden_takamol !== true && r.takamol_ticket_status));
-    }
-    setLoading(false);
-  }, [selectedCountry, router,workspace]);
-
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
 
   const handleStatusChange = async (id: number, newStatus: string) => {
       if(workspace?.readOnly)return;
@@ -90,7 +58,7 @@ export default function TakamolCenterPage({workspace}:{workspace?:CompanyPreview
   }, [requests, searchTerm, statusFilter, timeTab]);
 
   const groupedRequests = useMemo(() => {
-      const groups: Record<string, any[]> = {};
+      const groups: Record<string, WorkRecord[]> = {};
       filteredRequests.forEach(req => {
           const dateStr = req.date || "N/A";
           if (!groups[dateStr]) groups[dateStr] = [];
@@ -114,7 +82,7 @@ export default function TakamolCenterPage({workspace}:{workspace?:CompanyPreview
   let totalOfficeProfit = 0;
 
   filteredRequests.forEach(r => {
-      const fee = parseFloat(r.takamol_fee || 0);
+      const fee = parseFloat(String(r.takamol_fee || 0));
       const type = r.takamol_type || "Normal";
       const cost = type === "Contact" ? 23000 : 13000;
       const profit = fee - cost;
@@ -274,7 +242,7 @@ export default function TakamolCenterPage({workspace}:{workspace?:CompanyPreview
                                 </thead>
                                 <tbody className="divide-y divide-line-gray-100">
                                     {group.items.map((req, index) => {
-                                        const fee = parseFloat(req.takamol_fee || 0);
+                                        const fee = parseFloat(String(req.takamol_fee || 0));
                                         const type = req.takamol_type || "Normal";
                                         const cost = type === "Contact" ? 23000 : 13000;
                                         const profit = fee - cost;
@@ -338,7 +306,7 @@ export default function TakamolCenterPage({workspace}:{workspace?:CompanyPreview
                         {/* 📱 MOBILE VIEW */}
                         <div className="md:hidden flex flex-col gap-4">
                             {group.items.map((req, index) => {
-                                const fee = parseFloat(req.takamol_fee || 0);
+                                const fee = parseFloat(String(req.takamol_fee || 0));
                                 const type = req.takamol_type || "Normal";
                                 const cost = type === "Contact" ? 23000 : 13000;
                                 const profit = fee - cost;

@@ -1,6 +1,7 @@
 // ফাইল পাথ: src/app/management/dashboard/issued-iqama/page.tsx
 "use client";
 
+import {ksaLegacyGuidance} from '@/lib/alislah-ksa-work/legacy';
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -12,14 +13,15 @@ import {
   AlertCircle, Lock, Check
 } from "lucide-react";
 
+type IssuedIqama = {id: number; name: string; passport_no: string; iqama_no: string; date: string; country: string; processing_office: string; staff: string; kafala_status: string; is_kafala_complete: boolean; office?: string; admin?: string};
 export default function IssuedIqamaPage() {
   const { selectedCountry } = useCountry();
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   // Data States
-  const [iqamaList, setIqamaList] = useState<any[]>([]);
-  const [filteredList, setFilteredList] = useState<any[]>([]);
+  const [iqamaList, setIqamaList] = useState<IssuedIqama[]>([]);
+  const [loadedCountry, setLoadedCountry] = useState<string | null>(null);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,7 +29,7 @@ export default function IssuedIqamaPage() {
   const [filterKafala, setFilterKafala] = useState("ALL");
 
   // অফিসের সঠিক নাম চেনার হেল্পার ফাংশন
-  const getOfficeName = (item: any) => {
+  const getOfficeName = (item: IssuedIqama) => {
     const raw = (item.processing_office || item.office || item.admin || "").trim();
     if (!raw) return "AL ISLAH INT";
     if (raw.toUpperCase().includes("THAWABET") || raw.toUpperCase().includes("REZA")) {
@@ -40,9 +42,7 @@ export default function IssuedIqamaPage() {
   };
 
   // ডাটা ফেচিং
-  const fetchIssuedIqama = useCallback(async () => {
-    setLoading(true);
-    try {
+  const fetchIssuedIqama = useCallback(() => {
       let query = supabase
         .from("passport_list")
         .select("id, name, passport_no, iqama_no, date, country, processing_office, staff, kafala_status, is_kafala_complete")
@@ -55,7 +55,7 @@ export default function IssuedIqamaPage() {
         query = query.eq("country", selectedCountry);
       }
 
-      const { data, error } = await query;
+      return Promise.resolve(query).then(({data, error}) => {
 
       if (error) {
         console.error("Supabase query error:", error);
@@ -63,12 +63,12 @@ export default function IssuedIqamaPage() {
       }
 
       setIqamaList(data || []);
-    } catch (err: any) {
+    }).catch((err: unknown) => {
       console.error("Fetch Error:", err);
-      toast.error(`ডাটা লোড ব্যর্থ: ${err.message || "কানেকশন এরর"}`);
-    } finally {
-      setLoading(false);
-    }
+      toast.error(`ডাটা লোড ব্যর্থ: ${(err instanceof Error ? err.message : "কানেকশন এরর")}`);
+    }).finally(() => {
+      setLoading(false); setLoadedCountry(selectedCountry);
+    });
   }, [selectedCountry]);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function IssuedIqamaPage() {
   }, [fetchIssuedIqama]);
 
   // 🎯 ফিল্টারিং ও অটো-সর্টিং (কাফেলা সম্পন্নগুলো সবার নিচে চলে যাবে)
-  useEffect(() => {
+  const filteredList = (() => {
     let result = [...iqamaList];
 
     // ১. অফিস ফিল্টার
@@ -113,8 +113,8 @@ export default function IssuedIqamaPage() {
       return (b.id || 0) - (a.id || 0); // একই গ্রুপের মধ্যে নতুনগুলো আগে
     });
 
-    setFilteredList(result);
-  }, [iqamaList, filterOffice, filterKafala, searchTerm]);
+    return result;
+  })();
 
   // 🔄 কাফেলা স্ট্যাটাস হ্যান্ডলার (লকিং প্রোটেকশন সহ)
   const handleToggleKafala = async (id: number, currentStatus: string | boolean) => {
@@ -155,9 +155,9 @@ export default function IssuedIqamaPage() {
       } else {
         toast.success("⏳ কাফেলা আনলক ও পেন্ডিং লিস্টে ফিরিয়ে আনা হয়েছে!");
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast.error("কাফেলা স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে!");
+      toast.error(ksaLegacyGuidance(err instanceof Error ? err.message : '') || "কাফেলা স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে!");
     } finally {
       setUpdatingId(null);
     }
@@ -233,7 +233,7 @@ export default function IssuedIqamaPage() {
                 className="p-2.5 bg-surface-slate-100 hover:bg-surface-slate-200 text-ink-slate-700 rounded-xl transition shadow-sm active:scale-95 cursor-pointer"
                 title="Refresh List"
               >
-                <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+                <RefreshCw size={16} className={loading || loadedCountry !== selectedCountry ? "animate-spin" : ""} />
               </button>
             </div>
           </div>
@@ -304,7 +304,7 @@ export default function IssuedIqamaPage() {
         </div>
 
         {/* Loading State */}
-        {loading ? (
+        {loading || loadedCountry !== selectedCountry ? (
           <div className="flex flex-col items-center justify-center py-24 gap-3">
             <Loader2 className="animate-spin text-ink-emerald-700" size={38} />
             <p className="text-xs font-bold text-ink-slate-600 uppercase tracking-widest">ডাটা লোড হচ্ছে...</p>

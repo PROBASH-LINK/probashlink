@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 import {aymanPublicPaths} from './src/lib/companies/ayman-public-paths';
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: process.cwd(),
   devIndicators: process.env.APP_ENV === 'isolated' ? false : undefined,
   typescript: { ignoreBuildErrors: false },
   poweredByHeader: false,

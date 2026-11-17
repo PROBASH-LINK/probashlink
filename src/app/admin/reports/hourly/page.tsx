@@ -6,7 +6,7 @@ import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 import HourlyAssignmentReport from '@/components/reports/HourlyAssignmentReport';
 
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'Hourly staff assignments · Master Dashboard'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'Daily staff assignments · Master Dashboard'},robots:{index:false,follow:false}};
 
 export default async function Page({searchParams}:{searchParams:Promise<{company?:string}>}) {
   try {await requireMasterOwner();}

@@ -7,21 +7,38 @@ import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
 import { Loader2 } from "lucide-react";
 
+type AgentApplication = { id: number; full_name: string; agency_name: string; whatsapp_number: string; mobile_number: string; phone_number: string; status: string; created_at: string; team_leader: string; address: string; district: string; division: string; education: string; nid_number: string; nid_back_url: string; nid_front_url: string; photo_url: string; trade_license_url: string; available_hours: string; target_position: string; age: string | number; on_ad: boolean };
+
 export default function AgentApplicationsPage() {
-  const[applications, setApplications] = useState<any[]>([]);
+  const[applications, setApplications] = useState<AgentApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
   // View Details Modal States
-  const [selectedAgent, setSelectedAgent] = useState<any>(null);
+  const [selectedAgent, setSelectedAgent] = useState<AgentApplication | null>(null);
 
   // === Relation Manager Assignment States ===
-  const[teamLeaders, setTeamLeaders] = useState<any[]>([]);
+  const[teamLeaders, setTeamLeaders] = useState<{name: string; count: number}[]>([]);
   const [selectedLeader, setSelectedLeader] = useState("");
 
   // ==========================================
   // ১. LOGIC & DATA FETCHING
   // ==========================================
+  const fetchTeamLeaders = async () => {
+    // মেইন স্টাফ লিস্ট আনা
+    const { data: staffData } = await supabase.from('staff_list').select('name');
+    // ইতিমধ্যে অ্যাসাইন হওয়া এজেন্টের ডাটা আনা
+    const { data: agentData } = await supabase.from('agent_list').select('team_leader').eq('status', 'Approved');
+
+    if (staffData) {
+        const leaderCounts = staffData.map(staff => {
+            const count = agentData ? agentData.filter(a => a.team_leader === staff.name).length : 0;
+            return { name: staff.name, count };
+        });
+        setTeamLeaders(leaderCounts);
+    }
+  };
+
   const fetchApplications = useCallback(async () => {
     setLoading(true);
 
@@ -49,20 +66,6 @@ export default function AgentApplicationsPage() {
     setLoading(false);
   },[searchTerm]);
 
-  const fetchTeamLeaders = async () => {
-    // মেইন স্টাফ লিস্ট আনা
-    const { data: staffData } = await supabase.from('staff_list').select('name');
-    // ইতিমধ্যে অ্যাসাইন হওয়া এজেন্টের ডাটা আনা
-    const { data: agentData } = await supabase.from('agent_list').select('team_leader').eq('status', 'Approved');
-
-    if (staffData) {
-        const leaderCounts = staffData.map(staff => {
-            const count = agentData ? agentData.filter(a => a.team_leader === staff.name).length : 0;
-            return { name: staff.name, count };
-        });
-        setTeamLeaders(leaderCounts);
-    }
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -72,7 +75,7 @@ export default function AgentApplicationsPage() {
   }, [fetchApplications]);
 
   // === Approve Function (With Manager Assignment) ===
-  const handleApproveAgent = async (agent: any) => {
+  const handleApproveAgent = async (agent: AgentApplication) => {
     if (!selectedLeader) {
         toast.error("Please select a Relation Manager to assign this agent!");
         return;
@@ -95,8 +98,8 @@ export default function AgentApplicationsPage() {
       setSelectedAgent(null);
       setSelectedLeader("");
       fetchApplications();
-    } catch (err: any) {
-      toast.error("Error: " + err.message);
+    } catch (err) {
+      toast.error("Error: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
     }
   };
 

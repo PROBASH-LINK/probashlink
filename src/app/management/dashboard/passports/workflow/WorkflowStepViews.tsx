@@ -4,11 +4,13 @@
 import { useState, useEffect } from "react";
 import { Loader2, Save, AlertCircle, CheckCircle2, XCircle, Check, Lock, ArrowRight, RefreshCw } from "lucide-react";
 import { UploadField, DateField, TimeField, StatusButtons, NoticeBox } from "./WorkflowForms";
-import { ASSIGNED_PERSONS } from "./useWorkflowLogic";
+import type {WorkflowPassport} from './workflow-types';
+import type {OperationsAdapter} from '@/lib/companies/srp-operations';
+import { ASSIGNED_PERSONS, type useWorkflowLogic } from "./useWorkflowLogic";
 import { supabase } from "@/lib/supabase";
 
-export function ActionButton({ label, onClick, loading, color, disabled = false }: any) {
-    const colorClasses: any = {
+export function ActionButton({ label, onClick, loading, color, disabled = false }: {label: string; onClick: () => unknown; loading?: boolean; color: string; disabled?: boolean}) {
+    const colorClasses: Record<string, string> = {
         blue: "bg-blue-600 hover:bg-blue-700",
         emerald: "bg-emerald-700 hover:bg-emerald-800",
         indigo: "bg-indigo-600 hover:bg-indigo-700",
@@ -31,7 +33,7 @@ export function ActionButton({ label, onClick, loading, color, disabled = false 
 
 export default function WorkflowStepViews({
     states, setters, handlers, passport, editingField, currentStatus, currentOptions,workspace
-}: any) {
+}: {states: ReturnType<typeof useWorkflowLogic>['states']; setters: ReturnType<typeof useWorkflowLogic>['setters']; handlers: ReturnType<typeof useWorkflowLogic>['handlers']; calculations: ReturnType<typeof useWorkflowLogic>['calculations']; passport: WorkflowPassport; editingField: string; currentStatus: string; currentOptions: string[]; workspace?: OperationsAdapter}) {
     const {
         selectedStatus, uploading, flightDate, ticketPdf, assignedPersonKey, tasheerDate, tasheerTime, tasheerPdf,
         takamolFee, takamolType, manpowerType, manpowerFee,
@@ -39,7 +41,7 @@ export default function WorkflowStepViews({
     } = states;
 
     const {
-        setSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey, setTasheerDate, setTasheerTime, setTasheerPdf,
+        setSelectedStatus: setRawSelectedStatus, setFlightDate, setTicketPdf, setAssignedPersonKey, setTasheerDate, setTasheerTime, setTasheerPdf,
         setTakamolFee, setTakamolType, setManpowerType, setManpowerFee,
         setTakamolPdf, setTrainingFile, setFingerFile, setManpowerDate, setManpowerPdf, setVisaDate, setVisaPdf, setRequestMofa, setMedicalDate, setMofaOffice
     } = setters;
@@ -49,11 +51,11 @@ export default function WorkflowStepViews({
         handleSaveTrainingFinger, handleSaveManpower, handleSaveTicket, handleFailTakamol
     } = handlers;
 
-    const [assignedStaff,setAssignedStaff]=useState<any[]>([]);
+    const [assignedStaff,setAssignedStaff]=useState<{name: string}[]>([]);
 
-    const [availableOffices, setAvailableOffices] = useState<any[]>([]);
+    const [availableOffices, setAvailableOffices] = useState<{name: string; license_no: string}[]>([]);
     const [loadingOffices, setLoadingOffices] = useState(false);
-    const [fullTakamolCategories, setFullTakamolCategories] = useState<any[]>([]);
+    const [fullTakamolCategories, setFullTakamolCategories] = useState<{id: string; name: string; normal_cost: number; contact_cost: number; is_non_takamol: boolean}[]>([]);
     const [loadingTakamol, setLoadingTakamol] = useState(false);
 
     // 🚀 তাকামুল রেজাল্ট মোড: "SELECT" | "PASS" | "FAIL"
@@ -64,12 +66,13 @@ export default function WorkflowStepViews({
     const isPreviousNormalFailed = passport?.takamol_status?.includes("FAILED");
 
     // 🚀 ব্যাকগ্রাউন্ডে টাইপ নির্ণয় (যেটা রিকোয়েস্টের সময় সেভ হয়েছিল সেটাই এখানে রিড-অনলি হিসেবে কাজ করবে)
-    const activeTakamolType = (passport?.takamol_type || takamolType || "Normal").trim();
+    const activeTakamolType = (takamolType || passport?.takamol_type || "Normal").trim();
     const isContactType = activeTakamolType.toLowerCase() === "contact";
 
     useEffect(() => {
+        let cancelled = false;
         const loadDynamicConfigs = async () => {
-            if(workspace){try{const config=await workspace.config();setAvailableOffices(config.offices);setFullTakamolCategories(config.takamol);const nonTak=config.takamol.find((c:any)=>c.is_non_takamol);if(nonTak)setSelectedNonTakamolCategory(String(nonTak.name));setAssignedStaff(config.staff);}catch{setAvailableOffices([]);setFullTakamolCategories([]);}return;}
+            if(workspace){try{const config=await workspace.config();if(cancelled)return;setAvailableOffices(config.offices.map(o=>({name:String(o.name??''),license_no:String(o.license_no??'')})));setFullTakamolCategories(config.takamol.map(c=>({id:String(c.id),name:String(c.name??''),normal_cost:Number(c.normal_cost??0),contact_cost:Number(c.contact_cost??0),is_non_takamol:c.is_non_takamol===true})));const nonTak=config.takamol.find((c)=>c.is_non_takamol);if(nonTak)setSelectedNonTakamolCategory(String(nonTak.name));setAssignedStaff(config.staff.map(s=>({name:String(s.name??'')})));}catch{if(!cancelled){setAvailableOffices([]);setFullTakamolCategories([]);}}return;}
 
             setLoadingOffices(true);
             setLoadingTakamol(true);
@@ -78,64 +81,50 @@ export default function WorkflowStepViews({
                     supabase.from("processing_offices").select("id, name, license_no, contact_phone").eq("status", "Active").order("serial_no", { ascending: true }),
                     supabase.from("takamol_categories").select("id, name, normal_cost, contact_cost, is_non_takamol, status").eq("status", "Active").order("id", { ascending: true })
                 ]);
+                if (cancelled) return;
 
                 if (!officesRes.error && officesRes.data) {
                     setAvailableOffices(officesRes.data);
-                    if (!mofaOffice && officesRes.data.length > 0) setMofaOffice(officesRes.data[0].name);
+                    if (officesRes.data.length > 0) {const firstOffice=officesRes.data[0].name;setMofaOffice(current => current || firstOffice);}
                 }
 
                 if (!takamolRes.error && takamolRes.data) {
-                    setFullTakamolCategories(takamolRes.data);
-                    const nonTak = takamolRes.data.find((c: any) => c.is_non_takamol);
+                    setFullTakamolCategories(takamolRes.data.map(c=>({...c,id:String(c.id)})));
+                    const nonTak = takamolRes.data.find((c) => c.is_non_takamol);
                     if (nonTak) setSelectedNonTakamolCategory(nonTak.name);
                 }
             } catch (e) {
                 console.error("Dynamic load error:", e);
             } finally {
-                setLoadingOffices(false); setLoadingTakamol(false);
+                if (!cancelled) {setLoadingOffices(false); setLoadingTakamol(false);}
             }
         };
 
-        loadDynamicConfigs();
-    }, []);
+        void loadDynamicConfigs();
+        return () => {cancelled = true;};
+    }, [setMofaOffice, workspace]);
 
     // Config errors leave options empty; no writes can be selected.
-    const activeSelectedCatObj = fullTakamolCategories.find((c: any) => c.name === selectedStatus);
+    const activeSelectedCatObj = fullTakamolCategories.find((c) => c.name === selectedStatus);
 
     const isNormalCostValid = Number(activeSelectedCatObj?.normal_cost ?? 13000) > 0;
     const isContactCostValid = Number(activeSelectedCatObj?.contact_cost ?? 23000) > 0;
     const isBothCostZero = !isNormalCostValid && !isContactCostValid;
 
-    // 🚀 তাকামুল রিকোয়েস্ট ট্যাবের স্বয়ংক্রিয় টাইপ ও ফি নির্ধারণ
-    useEffect(() => {
-        if (editingField === 'takamol_ticket_status' && activeSelectedCatObj) {
-            if (isPreviousNormalFailed) {
-                setTakamolType("Contact");
-                setTakamolFee(String(activeSelectedCatObj.contact_cost || "0"));
-            } else {
-                const nCost = Number(activeSelectedCatObj.normal_cost || 0);
-                const cCost = Number(activeSelectedCatObj.contact_cost || 0);
-
-                let initialType = "Normal";
-                if (nCost > 0 && cCost > 0) {
-                    initialType = "Normal";
-                } else if (nCost > 0) {
-                    initialType = "Normal";
-                } else if (cCost > 0) {
-                    initialType = "Contact";
-                }
-
-                setTakamolType(initialType);
-                setTakamolFee(initialType === "Contact" ? String(cCost) : String(nCost));
-            }
-        }
-    }, [selectedStatus]);
+    const setSelectedStatus = (status: string) => {
+        setRawSelectedStatus(status);
+        const category = fullTakamolCategories.find(category => category.name === status);
+        if (editingField !== 'takamol_ticket_status' || !category) return;
+        const type = isPreviousNormalFailed || (category.normal_cost <= 0 && category.contact_cost > 0) ? 'Contact' : 'Normal';
+        setTakamolType(type);
+        setTakamolFee(String(type === 'Contact' ? category.contact_cost : category.normal_cost));
+    };
 
     const requestCategoriesList = isPreviousNormalFailed
-        ? fullTakamolCategories.filter((c: any) => c.is_non_takamol)
-        : fullTakamolCategories.filter((c: any) => Number(c.normal_cost || 0) > 0 || Number(c.contact_cost || 0) > 0);
+        ? fullTakamolCategories.filter((c) => c.is_non_takamol)
+        : fullTakamolCategories.filter((c) => Number(c.normal_cost || 0) > 0 || Number(c.contact_cost || 0) > 0);
 
-    const nonTakamolCategoriesList = fullTakamolCategories.filter((c: any) => c.is_non_takamol);
+    const nonTakamolCategoriesList = fullTakamolCategories.filter((c) => c.is_non_takamol);
     const todayDate = new Date().toLocaleDateString('en-GB');
 
     return (
@@ -207,7 +196,7 @@ export default function WorkflowStepViews({
                     </div>
                 ) : (
                     <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                        {requestCategoriesList.map((cat: any, i: number) => {
+                        {requestCategoriesList.map((cat, i: number) => {
                             const isSelected = selectedStatus === cat.name;
 
                             return (
@@ -404,7 +393,7 @@ export default function WorkflowStepViews({
                                 className="w-full p-3 bg-surface-white border border-line-emerald-300 rounded-xl font-black text-xs uppercase text-ink-slate-800 outline-none"
                             >
                                 <option value="PASSED">PASSED (GENERAL)</option>
-                                {fullTakamolCategories.map((c: any) => (
+                                {fullTakamolCategories.map((c) => (
                                     <option key={c.name} value={c.name}>{c.name}</option>
                                 ))}
                             </select>
@@ -434,7 +423,7 @@ export default function WorkflowStepViews({
                                         <span className="text-xs print:text-[10px] font-black uppercase tracking-wider text-ink-slate-500 mb-1">
                                             Select MOFA Office:
                                         </span>
-                                        {availableOffices.map((off: any) => (
+                                        {availableOffices.map((off) => (
                                             <label key={off.name} className="flex items-center gap-3 text-xs font-bold text-ink-gray-700 cursor-pointer p-1.5 rounded-lg hover:bg-surface-slate-100">
                                                 <input
                                                     type="radio"
@@ -495,7 +484,7 @@ export default function WorkflowStepViews({
                                         onChange={(e) => setSelectedNonTakamolCategory(e.target.value)}
                                         className="w-full p-2.5 bg-surface-amber-50 border border-line-amber-300 rounded-xl text-xs font-black uppercase text-ink-amber-950 outline-none"
                                     >
-                                        {nonTakamolCategoriesList.map((c: any) => (
+                                        {nonTakamolCategoriesList.map((c) => (
                                             <option key={c.id} value={c.name}>{c.name}</option>
                                         ))}
                                         {nonTakamolCategoriesList.length === 0 && (
@@ -513,7 +502,7 @@ export default function WorkflowStepViews({
                                         onChange={(e) => setMofaOffice(e.target.value)}
                                         className="w-full p-2.5 bg-surface-slate-50 border border-line-slate-300 rounded-xl text-xs font-black uppercase text-ink-slate-900 outline-none"
                                     >
-                                        {availableOffices.map((off: any) => (
+                                        {availableOffices.map((off) => (
                                             <option key={off.name} value={off.name}>{off.name}</option>
                                         ))}
                                     </select>

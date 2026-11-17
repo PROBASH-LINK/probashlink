@@ -40,24 +40,19 @@ export default function KsaStaffListPage() {
   // 🔄 ksa_branch_staff_list টেবিল থেকে ডাটা ফেচ করা
   const fetchStaff = async () => {
     setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('ksa_branch_staff_list')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        setStaffList(data as StaffRecord[]);
-      }
-    } catch (err) {
-      console.error("Error fetching staff:", err);
-    } finally {
-      setLoading(false);
-    }
+    try { setStaffList(await readRecords()); }
+    catch { toast.error("Could not load records. Please retry."); }
+    finally { setLoading(false); }
   };
 
   useEffect(() => {
-    fetchStaff();
+    const controller = new AbortController();
+    void readRecords(controller.signal).then(rows => {
+      if (!controller.signal.aborted) { setStaffList(rows); setLoading(false); }
+    }).catch(() => {
+      if (!controller.signal.aborted) { toast.error("Could not load records. Please retry."); setLoading(false); }
+    });
+    return () => controller.abort();
   }, []);
 
   // 💾 ksa_branch_staff_list টেবিলে নতুন স্টাফ সেভ বা আপডেট করা
@@ -388,4 +383,12 @@ export default function KsaStaffListPage() {
 
     </div>
   );
+}
+
+async function readRecords(signal?: AbortSignal): Promise<StaffRecord[]> {
+  let query = supabase.from('ksa_branch_staff_list').select('*').order('created_at', {ascending: false});
+  if (signal) query = query.abortSignal(signal);
+  const {data, error} = await query;
+  if (error) throw error;
+  return (data ?? []) as StaffRecord[];
 }

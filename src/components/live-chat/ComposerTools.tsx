@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import {Camera,FileText,ImagePlus,MapPin,StickyNote,X,Trash2,Send,Loader2,Bot,CheckCircle2,ExternalLink} from 'lucide-react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -22,7 +22,10 @@ type Props={deliveryFetch?:typeof fetch;websiteVoice?:{company:CompanyId;enabled
 const sendErrors:Record<string,string>={SIGN_IN_REQUIRED:'Please sign in again. Your recording is kept here.',NOT_AUTHORIZED:'Your account is not enabled for API attachments.',MEDIA_RELEASE_REQUIRED:'This attachment feature is ready in preview. Production sending will be enabled with the joint release.',TEMPLATE_REQUIRED:'The 24-hour reply window has expired. An approved template is required.',RESPONSE_WINDOW_CLOSED:'Messenger reply window has expired. Wait for a new customer message.',MESSENGER_CAPTION_UNSUPPORTED:'Send the caption as a separate text reply.',RATE_LIMITED:'Please try again shortly.',INVALID_MEDIA:'Unsupported file. Choose a JPG, PNG, H.264 MP4 or PDF.',MEDIA_UPLOAD_FAILED:'The file could not be uploaded.',META_API_ERROR:'Meta did not accept this message.',SEND_OUTCOME_UNKNOWN:'The send result is uncertain. Check the chat before attempting another send.',AI_CHANNEL_UNAVAILABLE:'The media service could not accept this request. Check the connection or backend release.'};
 export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,autoSendExternalFile=false,onExternalFileHandled,open,onClose,to,conversationId,canSendMedia,allowCamera=true,canUseAi=false,messengerLocationAsLink=false,preview,onPendingVoiceChange,onNote,onAi,onSent,onError}:Props){
  const online=useConnectivity();
- const [panel,setPanel]=useState<'attachment'|'camera'|'location'|null>(null),[file,setFile]=useState<File|null>(null),[url,setUrl]=useState(''),[caption,setCaption]=useState(''),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState(''),[complete,setComplete]=useState(false);
+ const [filePreview,setFilePreview]=useState<{file:File;url:string}|null>(null);
+ const file=filePreview?.file??null,url=filePreview?.url??'';
+ function setFile(next:File|null){setFilePreview(next?{file:next,url:URL.createObjectURL(next)}:null);}
+ const [panel,setPanel]=useState<'attachment'|'camera'|'location'|null>(null),[caption,setCaption]=useState(''),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState(''),[complete,setComplete]=useState(false);
  const [inlineVoice,setInlineVoice]=useState(false),[stage,setStage]=useState(''),[checkingAttempt,setCheckingAttempt]=useState(false);
  const alive=useRef(true),consumedFile=useRef<File|null>(null);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
@@ -31,7 +34,7 @@ export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,aut
  const lock=useRef(false),attempt=useRef<{key:string;delivery:AttachmentAttempt}|null>(null),locationAttempt=useRef<LocationAttempt|null>(null);
  const websiteAttempt=useRef<{key:string;delivery:WebsiteVoiceAttempt;uncertain:boolean}|null>(null);
  const [locationUncertain,setLocationUncertain]=useState(false),[submittedLocation,setSubmittedLocation]=useState<LocationSelection|null>(null);
- useEffect(()=>{if(!file){setUrl('');return;}const objectUrl=URL.createObjectURL(file);setUrl(objectUrl);return()=>URL.revokeObjectURL(objectUrl);},[file]);
+ useEffect(()=>()=>{if(url)URL.revokeObjectURL(url);},[url]);
  useEffect(()=>{if(panel&&!dialog.current?.open)dialog.current?.showModal();},[panel]);
  function uncertainAttempt(){return attempt.current?.delivery.outcome==='unknown'||websiteAttempt.current?.uncertain===true||locationAttempt.current?.outcome==='unknown';}
  function blockReplacement(){if(!uncertainAttempt())return false;setFeedback('Check the previous send status first. Keep this conversation open; its request identity is kept here.');return true;}
@@ -115,7 +118,7 @@ export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,aut
    if(alive.current){setLocationUncertain(locationAttempt.current?.outcome==='unknown');setFeedback(error instanceof AttachmentDeliveryError?(sendErrors[error.code]||'The location could not be sent. Check the conversation before trying again.'):'Connection failed. Your location selection is kept here.');}
   }finally{lock.current=false;if(alive.current)setBusy(false);}
  }
- useEffect(()=>{
+ const consumeRecording=useEffectEvent(()=>{
   if(!externalFile||consumedFile.current===externalFile)return;
   consumedFile.current=externalFile;
   if(blockReplacement()){onExternalFileHandled();return;}
@@ -124,11 +127,13 @@ export function ComposerTools({deliveryFetch=fetch,websiteVoice,externalFile,aut
    void send(externalFile,'');
   }else selectFile(externalFile);
   onExternalFileHandled();
- // Consume each recording once; callbacks change during inbox polling. Keep failed files for retry.
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[externalFile,autoSendExternalFile]);
+ });
+ // Schedule the committed recording handoff. A route change/unmount before the
+ // task runs cancels it, so a discarded recipient cannot start a delivery.
+ // Inbox polling may replace callbacks without submitting the recording again.
+ useEffect(()=>{if(!externalFile)return;const task=setTimeout(()=>consumeRecording(),0);return()=>clearTimeout(task);},[externalFile,autoSendExternalFile]);
  function discardVoice(){if(lock.current||blockReplacement())return;setFile(null);setInlineVoice(false);setFeedback('');setComplete(false);setCheckingAttempt(false);attempt.current=null;websiteAttempt.current=null;}
- const unresolved=uncertainAttempt();
+ const unresolved=checkingAttempt||locationUncertain;
  const messenger=to.startsWith('fb:');
  const mediaAllowed=canSendMedia&&Boolean(conversationId);
  const mediaPanel=panel==='attachment'||panel==='camera';

@@ -1,8 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/medical-center/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo } from "react";
+import {useWorkRecords, type WorkRecord} from './useWorkRecords';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -13,46 +13,14 @@ import { useCountry } from "@/context/CountryContext";
 import { Loader2, Search, Activity, User, Wallet, CalendarDays, Calendar } from "lucide-react";
 
 export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
-  const [loadError,setLoadError]=useState('');
-  const router = useRouter();
   const { selectedCountry } = useCountry();
 
-  const [loading, setLoading] = useState(true);
-  const [requests, setRequests] = useState<any[]>([]);
+  const {requests, currentUser, loading, loadError, fetchRequests, setRequests} = useWorkRecords('medical', selectedCountry, workspace);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
   // 🕒 Time Tab State
   const [timeTab, setTimeTab] = useState<"total" | "this_month" | "last_month">("this_month");
-
-  const [currentUser, setCurrentUser] = useState<any>(null);
-
-  const fetchRequests = useCallback(async () => {
-    setLoading(true);
-    if(workspace){try{setLoadError('');setCurrentUser({name:'Miraj',role:'Admin'});const rows=await workspace.load('passport_list');setRequests(rows.filter(row=>row.country===selectedCountry&&row.is_hidden_medical!==true).map(row=>({...row,medical_progress:row.medical_progress??'Unrecorded'})));}catch{setLoadError('Could not load work records. Please retry.');}finally{setLoading(false);}return;}
-    const session = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    if (!session?.username) {
-        router.push("/management/login");
-        return;
-    }
-    setCurrentUser(session);
-
-    const { data, error } = await supabase
-      .from('passport_list')
-      .select('id, name, passport_no, staff, medical_status, medical_fee, medical_progress, date, status, is_hidden_medical')
-      .eq('country', selectedCountry)
-      .order('id', { ascending: false });
-
-    if (!error && data) {
-        // 🚀 Filter out globally hidden records
-        setRequests(data.filter(r => r.is_hidden_medical !== true));
-    }
-    setLoading(false);
-  }, [selectedCountry, router,workspace]);
-
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
 
   const handleStatusChange = async (id: number, newStatus: string) => {
       if(workspace?.readOnly)return;
@@ -110,7 +78,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
   }, [requests, searchTerm, statusFilter, timeTab]);
 
   const groupedRequests = useMemo(() => {
-      const groups: Record<string, any[]> = {};
+      const groups: Record<string, WorkRecord[]> = {};
       filteredRequests.forEach(req => {
           const dateStr = req.date || "N/A";
           if (!groups[dateStr]) groups[dateStr] = [];
@@ -134,7 +102,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
   let totalOfficeProfit = 0;
 
   filteredRequests.forEach(r => {
-      const mFee = parseFloat(r.medical_fee || 0);
+      const mFee = parseFloat(String(r.medical_fee || 0));
       const mCost = 9000;
       const remaining = mFee - mCost;
 
@@ -292,7 +260,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
                                 </thead>
                                 <tbody className="divide-y divide-line-gray-100">
                                     {group.items.map((req, index) => {
-                                        const mFee = parseFloat(req.medical_fee || 0);
+                                        const mFee = parseFloat(String(req.medical_fee || 0));
                                         const mCost = 9000; // Fixed Medical Cost
                                         const remaining = mFee - mCost;
                                         const staffProfit = remaining / 2;
@@ -350,7 +318,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
                         {/* 📱 MOBILE VIEW */}
                         <div className="md:hidden flex flex-col gap-4">
                             {group.items.map((req, index) => {
-                                const mFee = parseFloat(req.medical_fee || 0);
+                                const mFee = parseFloat(String(req.medical_fee || 0));
                                 const mCost = 9000;
                                 const remaining = mFee - mCost;
                                 const staffProfit = remaining / 2;

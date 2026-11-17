@@ -3,7 +3,7 @@ import {notFound} from 'next/navigation';
 import {isCompanyId} from '@/lib/companies/catalog';
 import StaffPreview,{type StaffScenario} from '@/components/staff-dashboard/StaffPreview';
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'ProbashLink · Staff Dashboard Preview'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'PROBASHLINK · Staff Dashboard Preview'},robots:{index:false,follow:false}};
 const scenarios:StaffScenario[]=['normal','empty','loading','error','denied'];
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const host=(await headers()).get('host')??'';

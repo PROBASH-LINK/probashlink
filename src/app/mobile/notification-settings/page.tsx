@@ -7,7 +7,7 @@ export const metadata={title:'App notification settings',robots:{index:false,fol
 export default function NotificationSettingsPage(){
  return <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-slate-950 px-5 py-8 text-slate-100">
   <header className="flex items-center gap-3"><Bell size={28}/><h1 className="text-2xl font-semibold">App notifications</h1></header>
-  <p className="leading-7">ProbashLink Android app-এ Chats → Settings → App notifications খুলে আপনার ফোনের alert নিয়ন্ত্রণ করুন।</p>
+  <p className="leading-7">PROBASHLINK Android app-এ Chats → Settings → App notifications খুলে আপনার ফোনের alert নিয়ন্ত্রণ করুন।</p>
   <ul className="space-y-5 text-sm leading-6">
    <li className="flex gap-3"><MessageCircle className="shrink-0" size={22}/><span><strong className="block text-base">Messages</strong>একই chat-এর নতুন message একসঙ্গে দেখাবে।</span></li>
    <li className="flex gap-3"><ClipboardList className="shrink-0" size={22}/><span><strong className="block text-base">New assigned leads</strong>Alert চাপলে আপনার assigned lead খুলবে।</span></li>

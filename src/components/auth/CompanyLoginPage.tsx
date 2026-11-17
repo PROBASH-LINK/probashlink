@@ -15,7 +15,7 @@ async function loginBrand({searchParams}:LoginPageProps):Promise<'probashlink'|'
 }
 export async function loginMetadata(props:LoginPageProps,fallback:Metadata):Promise<Metadata>{
  const brand=await loginBrand(props);
- if(brand==='probashlink')return {...fallback,title:{absolute:'Sign in · ProbashLink'},description:'Sign in to your approved company workspace.',robots:{index:false,follow:false},openGraph:{title:'ProbashLink',description:'Secure company workspace sign-in.',siteName:'ProbashLink',images:[]},twitter:{title:'ProbashLink',description:'Secure company workspace sign-in.',images:[]}};
+ if(brand==='probashlink')return {...fallback,title:{absolute:'Sign in · PROBASHLINK'},description:'Sign in to your approved company workspace.',robots:{index:false,follow:false},openGraph:{title:'PROBASHLINK',description:'Secure company workspace sign-in.',siteName:'PROBASHLINK',images:[]},twitter:{title:'PROBASHLINK',description:'Secure company workspace sign-in.',images:[]}};
  if(brand==='ayman')return {...aymanMetadata('Sign in · AYMAN TOURS & TRAVELS'),description:'Sign in to your AYMAN company workspace.',robots:{index:false,follow:false}};
  return brand==='mahmuda'?{...mahmudaMetadata('Sign in · Mahmuda Global'),description:'Sign in to your Mahmuda Global company workspace.',robots:{index:false,follow:false}}:fallback;
 }

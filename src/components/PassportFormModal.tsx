@@ -2,16 +2,19 @@
 import {allowLegacyCentralAction} from '@/lib/central-services/legacy-client';
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, type ChangeEvent } from "react";
 import {flushSync} from "react-dom";
 import PassportReaderSavedDetails from "@/components/passport-reader/PassportReaderSavedDetails";
 import PassportReaderRegistration, {type RegisteredPassport, type RegistrationInput} from "@/components/passport-reader/PassportReaderRegistration";
 import { supabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLogger";
 import {isCommissionRate390000, openingCommissionAmount} from "@/lib/finance/commission-rate";
-import { Loader2, UploadCloud, Lock, AlertCircle, ShieldAlert } from "lucide-react";
+import { Loader2, UploadCloud, Lock, ShieldAlert } from "lucide-react";
 import { toPng } from 'html-to-image';
 import toast from "react-hot-toast";
+
+import {passportRecord, workCategory, type PassportUser, type PassportWorkspace, type StaffIdentity} from './passports/passport-types';
+export type PassportFormModalProps={isOpen:boolean;onClose:()=>void;onSuccess:()=>void;editData?:Record<string,unknown>|null;currentUser?:PassportUser|null;categoriesList?:Record<string,unknown>[];staffList?:StaffIdentity[];selectedCountry:string;workspace?:PassportWorkspace;allPassportsForRef?:unknown[]};
 
 const getDhakaDate = () => {
     const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
@@ -19,24 +22,23 @@ const getDhakaDate = () => {
 };
 
 export default function PassportFormModal({
-    isOpen, onClose, onSuccess, editData, currentUser, categoriesList, staffList, selectedCountry, workspace
-}: any) {
+    isOpen, onClose, onSuccess, editData:rawEditData, currentUser, categoriesList:rawCategories, staffList, selectedCountry, workspace
+}: PassportFormModalProps) {
+  const editData=useMemo(()=>rawEditData?passportRecord(rawEditData):null,[rawEditData]);
+  const categoriesList=useMemo(()=>rawCategories?.map(workCategory),[rawCategories]);
 
   const [loading, setLoading] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<string | null>(editData?.passport_scan??null);
   const scanCache=useRef<{source:string;scope:string;ref:string}|null>(null);
   const submissionBusy=useRef(false);
   const savedPassport=useRef<string|null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
 
-  const [rateType, setRateType] = useState("Normal");
+  const [rateType, setRateType] = useState(()=>categoriesList?.find(category=>category.trade===editData?.category)?.type||"Normal");
 
-  const [formData, setFormData] = useState({
-    name: "", passportNo: "", whatsapp_no: "", category: "", staff: "",
-    amount: 0, medical_fee: "", date: getDhakaDate(), status: "Active"
-  });
+  const [formData, setFormData] = useState(()=>({name:editData?.name??"",passportNo:editData?.passport_no??"",whatsapp_no:editData?.whatsapp_no||editData?.mobile||"",category:editData?.category??"",staff:editData?.staff??"",amount:Number(editData?.amount??0),medical_fee:String(editData?.medical_fee||""),date:editData?.date||getDhakaDate(),status:editData?.status??"Active"}));
 
-  const isEditMode = Boolean(editData);
+  const isEditMode = editData !== null;
 
   useEffect(() => { if (isOpen) savedPassport.current = null; }, [isOpen, editData?.id]);
 
@@ -48,7 +50,7 @@ export default function PassportFormModal({
       }
 
       const selectedCategoryData = (categoriesList || []).find(
-          (c: any) => c.trade === formData.category && (c.type || 'Normal') === rateType
+          (c) => c.trade === formData.category && (c.type || 'Normal') === rateType
       );
       let baseRate = 0;
 
@@ -59,16 +61,18 @@ export default function PassportFormModal({
       setFormData(prev => ({ ...prev, amount: baseRate }));
   }, [formData.category, rateType, categoriesList, isEditMode]);
 
-  useEffect(() => {
+  const [draftSource,setDraftSource]=useState({editData:rawEditData,isOpen,categories:rawCategories,operations:workspace?.operationsPassport});
+  if(draftSource.editData!==rawEditData||draftSource.isOpen!==isOpen||draftSource.categories!==rawCategories||draftSource.operations!==workspace?.operationsPassport){
+    setDraftSource({editData:rawEditData,isOpen,categories:rawCategories,operations:workspace?.operationsPassport});
     if (editData) {
-        const existingCategory = categoriesList?.find((c: any) => c.trade === editData.category);
+        const existingCategory = categoriesList?.find((c) => c.trade === editData.category);
         setRateType(existingCategory?.type || "Normal");
 
         setFormData({
-          ...editData,
+          name:editData.name,category:editData.category??'',staff:editData.staff??'',amount:Number(editData.amount??0),status:editData.status??'Active',
           passportNo: editData.passport_no,
           whatsapp_no: editData.whatsapp_no || editData.mobile || "",
-          medical_fee: editData.medical_fee || "",
+          medical_fee: String(editData.medical_fee || ""),
           date: editData.date || getDhakaDate()
         });
         setUploadedFile(editData.passport_scan || null);
@@ -80,16 +84,16 @@ export default function PassportFormModal({
         });
         setUploadedFile(null);
     }
-  }, [editData, isOpen, categoriesList, workspace?.operationsPassport]);
+  }
 
-  const handleInputChange = (e: any) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement|HTMLSelectElement>) => {
     if (isEditMode) return;
     const { name, value } = e.target;
     const updatedValue = (name === 'name' || name === 'passportNo') ? value.toUpperCase() : value;
     setFormData({ ...formData, [name]: updatedValue });
   };
 
-  const handleFileChange = (e: any) => {
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
@@ -113,7 +117,7 @@ export default function PassportFormModal({
   };
 
   const cleanPhoneForSms = (phone: string) => {
-      let digitsOnly = phone.replace(/\D/g, "");
+      const digitsOnly = phone.replace(/\D/g, "");
       if (digitsOnly.startsWith("880")) return digitsOnly;
       if (digitsOnly.startsWith("01")) return "88" + digitsOnly;
       return digitsOnly;
@@ -213,8 +217,9 @@ export default function PassportFormModal({
         }
 
         // নতুন পাসপোর্ট রেজিস্ট্রেশন লজিক
-        const finalStaff = (currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Operations") ? formData.staff : currentUser?.name;
-        const dbData: any = {
+        const finalStaff = (currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Operations") ? formData.staff : currentUser?.name??'';
+        const dbData = {
+            unique_id: "",
             name: formData.name.toUpperCase().trim(),
             passport_no: formData.passportNo.toUpperCase().trim(),
             mobile: formData.whatsapp_no,
@@ -299,7 +304,8 @@ export default function PassportFormModal({
         await generateAndSendReceipt(uniqueId, dbData.staff, staffPhoneForReceipt);
         onSuccess();
 
-    } catch (err: any) {
+    } catch (error) {
+        const err=error instanceof Error?error:new Error("Registration was not confirmed.");
         toast.error(workspace?(err.message||"Registration was not confirmed. Check before retrying."):savedPassport.current
           ? `পাসপোর্ট ID ${savedPassport.current} সংরক্ষিত আছে; পরবর্তী কাজ সম্পূর্ণ করা যায়নি। তালিকা যাচাই করুন, একই পাসপোর্ট আবার রেজিস্ট্রেশন করবেন না।`
           : `এরর: ${err.message || "ডাটা সেভ করা যায়নি!"}`);
@@ -309,8 +315,8 @@ export default function PassportFormModal({
 
   // The new medical flow issues its receipt only after Master confirmation.
   // Legacy registration keeps its established follow-up outside that flow.
-  const onReaderRegistered = async (saved: RegisteredPassport, input: RegistrationInput, options?: {medicalPayment: boolean}) => {
-    if (options?.medicalPayment) {
+  const onReaderRegistered = async (saved: RegisteredPassport, input: RegistrationInput, options?: {medicalPayment?: boolean; medicalAlreadyCompleted?: boolean}) => {
+    if (options?.medicalPayment || options?.medicalAlreadyCompleted) {
       if (savedPassport.current === String(saved.id)) return;
       if (!workspace) await logActivity('ADD', 'Passport List', `Added new passport for ${saved.name || input.fields.firstName} (${selectedCountry})`);
       savedPassport.current = String(saved.id);
@@ -481,7 +487,7 @@ export default function PassportFormModal({
                       }`}
                     >
                         <option value="">Select Job</option>
-                        {categoriesList?.filter((c: any) => (c.type || 'Normal') === rateType).map((c:any, i:number) => (
+                        {categoriesList?.filter((c) => (c.type || 'Normal') === rateType).map((c, i) => (
                           <option key={i} value={c.trade}>{c.trade}</option>
                         ))}
                     </select>
@@ -503,7 +509,7 @@ export default function PassportFormModal({
                       }`}
                     >
                         <option value="">Select Staff</option>
-                        {staffList?.map((s:any) => (
+                        {staffList?.map((s) => (
                           <option key={s.username} value={s.name}>{s.name}</option>
                         ))}
                     </select>

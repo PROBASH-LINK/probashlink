@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useRef, useCallback, useId } from "react";
+import {useQuery} from '@tanstack/react-query';
+import {visaLedgerRow, visaLedgerSource, type VisaLedgerRow} from './expense-records';
 import { supabase as legacySupabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 
@@ -11,10 +13,14 @@ const ITEMS_PER_PAGE = 10;
 import type {KsaWorkspace} from '@/lib/company-finance/ksa-client';
 type PartyType = string;
 
-export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}={}) {
+export default function KsaVisaExpensePage(props:{workspace?:KsaWorkspace}={}) {
+  return <VisaExpenseContent key={props.workspace?.company??'alislah'} {...props}/>;
+}
+function VisaExpenseContent({workspace}:{workspace?:KsaWorkspace}) {
+  const queryInstance=useId();
   const supabase=workspace?.client??legacySupabase;
   const [selectedParty, setSelectedParty] = useState<PartyType>(workspace?.parties[0]??(workspace?"":"SANAULLAH"));
-  const [ledger, setLedger] = useState<any[]>([]);
+  const [ledger, setLedger] = useState<VisaLedgerRow[]>([]);
   const [partyCounts, setPartyCounts] = useState<Record<string,number>>({ SANAULLAH: 0, DHRUBO: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -28,7 +34,7 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
 
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<any>(null);
+  const [editingItem, setEditingItem] = useState<VisaLedgerRow | null>(null);
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split("T")[0],
     subject: "",
@@ -41,7 +47,7 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
   const [isSaving, setIsSaving] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
-  useEffect(()=>{if(workspace&&!workspace.parties.includes(selectedParty))setSelectedParty(workspace.parties[0]??"");},[workspace,selectedParty]);
+  if(workspace&&!workspace.parties.includes(selectedParty)&&selectedParty!==(workspace.parties[0]??""))setSelectedParty(workspace.parties[0]??"");
   // 1. Fetch Party Counts (for Tab Badges)
   const fetchCounts = useCallback(async () => {
     try {
@@ -52,6 +58,7 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
       if (data) {
         const counts:Record<string,number> = {};
         data.forEach((row) => {
+          if(typeof row.party!=='string')throw Error('Ledger party could not be verified.');
           counts[row.party]=(counts[row.party]??0)+1;
         });
         setPartyCounts(counts);
@@ -59,7 +66,7 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
     } catch (err) {
       console.error(err);
     }
-  }, []);
+  }, [supabase]);
 
   // 2. Fetch Ledger Data for Selected Party
   const fetchLedger = useCallback(async () => {
@@ -74,19 +81,17 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
         .order("id", { ascending: true });
 
       if (error) throw error;
-      setLedger(data || []);
+      setLedger((data || []).map(visaLedgerRow));
       fetchCounts();
-    } catch (err: any) {
+    } catch (err) {
       console.error("Fetch Error:", err);
       toast.error("Failed to load records from database!");
     } finally {
       setLoading(false);
     }
-  }, [selectedParty, fetchCounts]);
+  }, [selectedParty, fetchCounts, supabase, workspace]);
 
-  useEffect(() => {
-    fetchLedger();
-  }, [fetchLedger]);
+  useQuery({queryKey:['ksa-visa-expense',queryInstance,workspace?.company??'alislah',selectedParty],queryFn:async()=>{await fetchLedger();return true;},retry:false,refetchOnWindowFocus:false});
 
   // 3. Overall Statistics Calculation
   const stats = useMemo(() => {
@@ -116,11 +121,11 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
       totalEntries: ledger.length,
       cancelledCount
     };
-  }, [ledger, selectedParty]);
+  }, [ledger, selectedParty, workspace]);
 
   // 4. Filtering and Sorting Logic
   const filteredLedger = useMemo(() => {
-    let result = ledger.filter((item) => {
+    const result = ledger.filter((item) => {
       const amt = Number(item.amount) || 0;
 
       if (typeFilter === "VISA_BILL" && amt <= 0) return false;
@@ -168,9 +173,9 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
     });
   }, [ledger, typeFilter, bankFilter, searchTerm, sortOrder]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, typeFilter, bankFilter, sortOrder, selectedParty]);
+  const filterKey=JSON.stringify([searchTerm,typeFilter,bankFilter,sortOrder,selectedParty]);
+  const [previousFilterKey,setPreviousFilterKey]=useState(filterKey);
+  if(previousFilterKey!==filterKey){setPreviousFilterKey(filterKey);setCurrentPage(1);}
 
   const totalPages = Math.ceil(filteredLedger.length / ITEMS_PER_PAGE) || 1;
 
@@ -236,7 +241,7 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
 
     try {
       if (editingItem) {
-        const { error } = workspace?await workspace.client.save("due_payment_ledger","update",payload,editingItem.id,editingItem):await supabase.from("due_payment_ledger").update(payload).eq("id", editingItem.id);
+        const { error } = workspace?await workspace.client.save("due_payment_ledger","update",payload,editingItem.id,editingItem[visaLedgerSource]):await supabase.from("due_payment_ledger").update(payload).eq("id", editingItem.id);
         if (error) throw error;
         toast.success("Entry updated successfully!");
       } else {
@@ -246,8 +251,8 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
       }
       closeModal();
       fetchLedger();
-    } catch (err: any) {
-      toast.error("Failed to save entry: " + err.message);
+    } catch (err) {
+      toast.error("Failed to save entry: " + (err instanceof Error ? err.message : 'The operation could not be confirmed.'));
     } finally {
       setIsSaving(false);
     }
@@ -269,7 +274,7 @@ export default function KsaVisaExpensePage({workspace}:{workspace?:KsaWorkspace}
     setIsModalOpen(true);
   };
 
-  const openEditModal = (item: any) => {
+  const openEditModal = (item: VisaLedgerRow) => {
     setEditingItem(item);
     const amt = Number(item.amount) || 0;
     setFormData({

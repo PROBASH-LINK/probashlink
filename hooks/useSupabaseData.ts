@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { createClient } from '@/utils/supabase/client'
 
-const supabase = createClient()
-
 // --- ১. Countries (যেটা খুব একটা পরিবর্তন হয় না) ---
 export const useCountries = () => {
   return useQuery({
     queryKey: ['countries'],
     queryFn: async () => {
+      const supabase = await createClient()
       const { data, error } = await supabase.from('countries').select('*').order('name')
       if (error) throw new Error(error.message)
       return data
@@ -21,6 +20,7 @@ export const useWorkCategories = () => {
   return useQuery({
     queryKey: ['work_categories'],
     queryFn: async () => {
+      const supabase = await createClient()
       const { data, error } = await supabase.from('work_categories').select('*')
       if (error) throw new Error(error.message)
       return data
@@ -34,6 +34,7 @@ export const useStaffList = () => {
   return useQuery({
     queryKey: ['staff_list'],
     queryFn: async () => {
+      const supabase = await createClient()
       const { data, error } = await supabase.from('staff_list').select('*')
       if (error) throw new Error(error.message)
       return data
@@ -47,6 +48,7 @@ export const useInterviewList = () => {
   return useQuery({
     queryKey: ['interview_list'],
     queryFn: async () => {
+      const supabase = await createClient()
       const { data, error } = await supabase.from('interview_list').select('*').order('created_at', { ascending: false })
       if (error) throw new Error(error.message)
       return data
@@ -60,6 +62,7 @@ export const useLeads = () => {
   return useQuery({
     queryKey: ['leads'],
     queryFn: async () => {
+      const supabase = await createClient()
       const { data, error } = await supabase.from('leads').select('*')
       if (error) throw new Error(error.message)
       return data
@@ -73,6 +76,7 @@ export const usePassportList = () => {
   return useQuery({
     queryKey: ['passport_list'],
     queryFn: async () => {
+      const supabase = await createClient()
       const { data, error } = await supabase.from('passport_list').select('*')
       if (error) throw new Error(error.message)
       return data

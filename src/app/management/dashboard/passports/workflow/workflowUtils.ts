@@ -12,7 +12,7 @@ export const getStaffPhone = async (staffName: string) => {
     if (!staffName) return "";
     const { data } = await supabase.from('staff_list').select('phone').or(`name.eq."${staffName}",username.eq."${staffName}"`).maybeSingle();
     if (data && data.phone) {
-        let p = data.phone.replace(/\D/g, "");
+        const p = data.phone.replace(/\D/g, "");
         return p.length === 11 && p.startsWith("01") ? "88" + p : p;
     }
     return "";

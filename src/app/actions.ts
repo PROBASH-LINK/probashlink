@@ -138,7 +138,7 @@ export async function createLeadWithStaffAssignment(data: {
       (s) => (s.username || "").toLowerCase() === lastAssignedUsername
     );
 
-    let assignedStaff: any;
+    let assignedStaff: (typeof evaluatedStaffs)[number];
     if (lastIndexInPool !== -1 && lastIndexInPool < primePool.length - 1) {
       assignedStaff = primePool[lastIndexInPool + 1];
     } else {
@@ -199,8 +199,8 @@ export async function createLeadWithStaffAssignment(data: {
       leadId: newLead.id,
       lead: newLead,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Lead distribution error:", error);
-    return { success: false, message: error.message || "Failed to create lead" };
+    return { success: false, message: error instanceof Error ? error.message : "Failed to create lead" };
   }
 }

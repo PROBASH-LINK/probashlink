@@ -2,6 +2,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import type {InterviewCandidate} from '../remote-types';
+import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import toast, { Toaster } from "react-hot-toast";
 import { Loader2, Edit3, X, Save, Calendar } from "lucide-react"; 
@@ -16,14 +18,14 @@ const getTwoDaysLater = () => {
 };
 
 export default function RemotePassportsPage() {
-  const [candidates, setCandidates] = useState<any[]>([]);
-  const [workCategories, setWorkCategories] = useState<any[]>([]); 
-  const [allRemoteStaffs, setAllRemoteStaffs] = useState<any[]>([]);
+  const [candidates, setCandidates] = useState<InterviewCandidate[]>([]);
+  const [workCategories, setWorkCategories] = useState<{country: string; trade: string; rate: string | number}[]>([]);
+  const [allRemoteStaffs, setAllRemoteStaffs] = useState<{full_name: string; team_leader: string}[]>([]);
   const [loading, setLoading] = useState(true);
 
   // === Edit Modal States ===
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editData, setEditData] = useState<any>(null);
+  const [editData, setEditData] = useState<InterviewCandidate | null>(null);
   const [saving, setSaving] = useState(false);
 
   // === Add Schedule States (Admin) ===
@@ -37,11 +39,9 @@ export default function RemotePassportsPage() {
   // ==========================================
   // ১. LOGIC & DATA FETCHING
   // ==========================================
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    
-    try {
-        const sessionUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+  const fetchData = useCallback(() => {
+    return loadVerifiedProfile('management').then(async sessionUser => {
+        setLoading(true);
         const isAdminOrHR = sessionUser.role === "Admin" || sessionUser.role === "HR";
         const sessionUserName = sessionUser.name || sessionUser.username; 
 
@@ -89,11 +89,9 @@ export default function RemotePassportsPage() {
         } else {
             setCandidates([]); 
         }
-    } catch (error) {
+    }).catch((error: unknown) => {
         console.error("Fetch Error:", error);
-    } finally {
-        setLoading(false);
-    }
+    }).finally(() => { setLoading(false); });
   },[]);
 
   useEffect(() => {
@@ -103,7 +101,7 @@ export default function RemotePassportsPage() {
   // ==========================================
   // 🎯 ADMIN ADD NEW SCHEDULE LOGIC
   // ==========================================
-  const handleNewCountryChange = (e: any) => {
+  const handleNewCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const country = e.target.value;
     setNewCountry(country);
     const trades = workCategories.filter(c => c.country === country);
@@ -141,13 +139,14 @@ export default function RemotePassportsPage() {
 
 
   // === Edit Data Functions ===
-  const handleOpenEdit = (candidate: any) => {
+  const handleOpenEdit = (candidate: InterviewCandidate) => {
       setEditData({ ...candidate });
       setIsEditModalOpen(true);
   };
 
   const handleUpdateCandidate = async (e: React.FormEvent) => {
       e.preventDefault();
+      if (!editData) return;
       setSaving(true);
       try {
           const { error } = await supabase
@@ -166,8 +165,8 @@ export default function RemotePassportsPage() {
           toast.success("✅ Candidate Info Updated Successfully!");
           setIsEditModalOpen(false);
           fetchData(); 
-      } catch (err: any) {
-          toast.error("Update Failed: " + err.message);
+      } catch (err) {
+          toast.error("Update Failed: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
       }
       setSaving(false);
   };
@@ -175,7 +174,7 @@ export default function RemotePassportsPage() {
   // ==========================================
   // 🎯 MARK AS FIT & SEND WHATSAPP MESSAGE
   // ==========================================
-  const handleMarkAsFit = async (candidate: any) => {
+  const handleMarkAsFit = async (candidate: InterviewCandidate) => {
     if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref} and notify them.`)) return;
 
     try {
@@ -278,8 +277,8 @@ export default function RemotePassportsPage() {
             console.error("WA Notification Failed", err);
         }
 
-    } catch (err: any) {
-        toast.error("Error: " + err.message);
+    } catch (err) {
+        toast.error("Error: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
     }
   };
 

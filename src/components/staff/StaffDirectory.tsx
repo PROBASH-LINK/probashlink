@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useId, type ChangeEvent, type FormEvent } from "react";
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
 
+type StaffRow={id:number;name:string;department:string;phone:string;username:string;role:string;on_ad:boolean|null};
+function staffRow(value:Record<string,unknown>):StaffRow{return {id:Number(value.id),name:String(value.name??''),department:String(value.department??''),phone:String(value.phone??''),username:String(value.username??''),role:String(value.role??''),on_ad:typeof value.on_ad==='boolean'?value.on_ad:null};}
 export type StaffDirectoryAdapter={load:()=>Promise<Record<string,unknown>[]>;readOnly:true};
 export default function StaffDirectory({workspace}:{workspace?:StaffDirectoryAdapter}) {
 
@@ -14,10 +17,7 @@ export default function StaffDirectory({workspace}:{workspace?:StaffDirectoryAda
   ].sort();
 
   // === স্টেটস ===
-  const [staffList, setStaffList] = useState<any[]>([]);
   const[isModalOpen, setIsModalOpen] = useState(false);
-  const[loading, setLoading] = useState(true);
-  const [workspaceError,setWorkspaceError]=useState(false);
 
   // === Pagination State ===
   const[currentPage, setCurrentPage] = useState(1);
@@ -28,42 +28,23 @@ export default function StaffDirectory({workspace}:{workspace?:StaffDirectoryAda
   });
 
   // === ১. ডাটাবেস থেকে স্টাফ লিস্ট আনা ===
-  const fetchStaff = async () => {
-    setLoading(true);
-    if(workspace){
-      try {setStaffList(await workspace.load());setWorkspaceError(false);}
-      catch {setWorkspaceError(true);}
-      finally {setLoading(false);}
-      return;
-    }
-    const { data, error } = await supabase
-      .from('staff_list')
-      .select('id,name,department,phone,username,role,on_ad')
-      .order('id', { ascending: true });
+  const instance=useId(),cache=useQueryClient(),queryKey=['staff-directory',instance,!!workspace] as const;
+  const query=useQuery({queryKey,retry:false,refetchOnWindowFocus:false,queryFn:async({signal})=>{if(workspace)return (await workspace.load()).map(staffRow);const {data,error}=await supabase.from('staff_list').select('id,name,department,phone,username,role,on_ad').order('id',{ascending:true}).abortSignal(signal);if(error)throw error;return (data??[]).map(staffRow);}});
+  const staffList=query.data??[],loading=query.isFetching,workspaceError=query.isError;
+  const fetchStaff=()=>query.refetch();
+  const setStaffList=(update:(rows:StaffRow[])=>StaffRow[])=>cache.setQueryData<StaffRow[]>(queryKey,previous=>update(previous??[]));
 
-    if (error) {
-      console.error("Error fetching staff:", error);
-    } else {
-      setStaffList(data ||[]);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchStaff();
-  },[]);
-
-  const handleInputChange = (e: any) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement|HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData({ ...formData,[name]: value });
   };
 
   // === ২. নতুন স্টাফ সেভ করা ===
-  const handleSubmit = async (e: any) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if(workspace?.readOnly){toast.error('Staff changes are unavailable in this preview.');return;}
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('staff_list')
       .insert([formData])
       .select('id,name,department,phone,username,role,on_ad');
@@ -81,7 +62,7 @@ export default function StaffDirectory({workspace}:{workspace?:StaffDirectoryAda
 
 
   // === 🚀 8. ON AD / OFF AD টগল ফাংশন ===
-  const toggleAdStatus = async (id: number, currentStatus: boolean) => {
+  const toggleAdStatus = async (id: number, currentStatus: boolean|null) => {
     if(workspace?.readOnly){toast.error('Staff changes are unavailable in this preview.');return;}
     try {
       // যদি ডাটাবেসে null থাকে, তবে true ধরে উল্টে false করবে
@@ -98,8 +79,8 @@ export default function StaffDirectory({workspace}:{workspace?:StaffDirectoryAda
       if (error) throw error;
 
       toast.success(`Lead distribution turned ${newStatus ? 'ON' : 'OFF'}!`);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(err instanceof Error?err.message:"Staff update failed.");
       fetchStaff(); // এরর হলে আবার অরিজিনাল ডাটা নিয়ে আসবে
     }
   };

@@ -12,13 +12,16 @@ import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation
 import {PASSPORT_READER_MAX_BYTES} from '@/lib/passport-reader/registration-model';
 import type {MedicalPaymentDocumentData} from './pdf';
 import {MEDICAL_PROOF_BUCKET,MEDICAL_PROOF_MAX_BYTES,MEDICAL_PROOF_MIMES,paymentReference,type MedicalPayment,type MedicalPaymentConfiguration} from './model';
+import {assignedMedicalCenter} from './assigned-center';
+import {PRIME_MEDICAL_CLINIC} from './centers';
 
-const clinic={nameEn:'PRIME DIAGNOSTIC LIMITED',nameBn:'প্রাইম ডায়াগনস্টিক লিমিটেড',code:'SM75',addressEn:'5TH FLOOR, RUPAYAN FPAB TOWER, CULVERT ROAD, PURANA PALTAN, DHAKA 1000',addressBn:'৫ম তলা, রূপায়ণ এফপিএবি টাওয়ার, কালভার্ট রোড, পুরানা পল্টন, ঢাকা ১০০০',landmarkEn:'BESIDE PALTAN TOWER',landmarkBn:'পল্টন টাওয়ারের পাশে'};
+// Configuration availability/default only; document generation reads the immutable assignment below.
+const clinic=PRIME_MEDICAL_CLINIC;
 export function medicalPaymentConfiguration(company:CompanyId):MedicalPaymentConfiguration {
  return company==='alislah'?{enabled:true,qrImageUrl:'/payment-assets/alislah-bangla-qr.png',qrDocumentUrl:'/payment-assets/alislah-bangla-qr.pdf',merchantName:'AL ISLAH INTERNATIONAL',clinic}:{enabled:false,qrImageUrl:null,qrDocumentUrl:null,merchantName:null,clinic:null};
 }
 export function medicalPaymentFailure(error:{code?:string;message?:string}):never{
- const known=['COMPLETED_PAYMENT_REQUIRED','CENTER_SLIP_ALREADY_EXISTS','CENTER_SLIP_RATE_LIMITED','CENTER_SLIP_NOT_FOUND','INVALID_CENTER_SLIP','PASSPORT_ATTACHMENT_MISSING','CENTER_SLIP_NOT_VERIFIED','INVALID_COMPANY','INVALID_PAYMENT_STATE','INVALID_PAYMENT_INPUT','INVALID_MEDICAL_FEE','INVALID_PAYMENT_PROOF','INVALID_DOCUMENT_KIND','PASSPORT_NOT_FOUND','PASSPORT_READER_REGISTRATION_REQUIRED','MEDICAL_PAYMENT_REGISTRATION_REQUIRED','MEDICAL_PAYMENT_ACCESS_DENIED','MASTER_ACCESS_DENIED','MEDICAL_PAYMENT_NOT_CONFIGURED','MEDICAL_PAYMENT_NOT_FOUND','REQUEST_CONFLICT','PAYMENT_ALREADY_SUBMITTED','PAYMENT_UPLOAD_RATE_LIMITED','PAYMENT_PROOF_CHANGED','VERIFIED_SCREENSHOT_REQUIRED','PAYMENT_EVIDENCE_ALREADY_USED','PAYMENT_STATE_CHANGED','DOCUMENT_NOT_READY','PAYMENT_FILE_NOT_FOUND','MEDICAL_PAYMENT_BINDING_IMMUTABLE'];
+ const known=['COMPLETED_PAYMENT_REQUIRED','CENTER_SLIP_ALREADY_EXISTS','CENTER_SLIP_RATE_LIMITED','CENTER_SLIP_NOT_FOUND','INVALID_CENTER_SLIP','PASSPORT_ATTACHMENT_MISSING','CENTER_SLIP_NOT_VERIFIED','INVALID_COMPANY','INVALID_PAYMENT_STATE','INVALID_PAYMENT_INPUT','INVALID_MEDICAL_FEE','INVALID_PAYMENT_PROOF','INVALID_DOCUMENT_KIND','PASSPORT_NOT_FOUND','PASSPORT_READER_REGISTRATION_REQUIRED','MEDICAL_PAYMENT_REGISTRATION_REQUIRED','MEDICAL_ALREADY_COMPLETED','MEDICAL_PAYMENT_ACCESS_DENIED','MASTER_ACCESS_DENIED','MEDICAL_PAYMENT_NOT_CONFIGURED','MEDICAL_PAYMENT_NOT_FOUND','REQUEST_CONFLICT','PAYMENT_ALREADY_SUBMITTED','PAYMENT_UPLOAD_RATE_LIMITED','PAYMENT_PROOF_CHANGED','VERIFIED_SCREENSHOT_REQUIRED','PAYMENT_EVIDENCE_ALREADY_USED','PAYMENT_STATE_CHANGED','DOCUMENT_NOT_READY','PAYMENT_FILE_NOT_FOUND','MEDICAL_PAYMENT_BINDING_IMMUTABLE'];
  const message=known.includes(error.message??'')?error.message!:'MEDICAL_PAYMENT_UNAVAILABLE';
  throw new AccessError(error.code==='42501'?403:error.code==='PT404'?404:error.code==='PT409'||error.code==='23505'?409:error.code==='22023'?400:error.code==='P0429'?429:503,message);
 }
@@ -99,6 +102,6 @@ export async function medicalPaymentDocumentData(actor:MedicalPaymentActor,id:st
  const data=await medicalPaymentRpc(actor,'app_medical_payment_document',{p_company:actor.company,p_payment_id:medicalPaymentId(id),p_kind:kind});
  if(!data||data.company!==actor.company||!data.passenger||!data.document||(kind==='slip'&&data.receipt)||(kind==='receipt'&&data.receipt?.status!=='completed'))throw new AccessError(503,'INVALID_DOCUMENT_RESPONSE');
  // Registration requires a separate verified passenger photo; never crop a passport here.
- const photo=await medicalPaymentFile(actor,id,'photo');
- return {language,company:{nameEn:'AL ISLAH INTERNATIONAL',nameBn:'আল ইসলাহ ইন্টারন্যাশনাল',rl:'1628'},clinic:configuration.clinic,passenger:{...data.passenger,photoBytes:photo.bytes},document:data.document,...(kind==='receipt'?{receipt:data.receipt}:{})};
+ const [photo,center]=await Promise.all([medicalPaymentFile(actor,id,'photo'),assignedMedicalCenter(actor.supabase,actor.company,id)]);
+ return {language,company:{nameEn:'AL ISLAH INTERNATIONAL',nameBn:'আল ইসলাহ ইন্টারন্যাশনাল',rl:'1628'},clinic:center.clinic,passenger:{...data.passenger,photoBytes:photo.bytes},document:data.document,...(kind==='receipt'?{receipt:data.receipt}:{})};
 }

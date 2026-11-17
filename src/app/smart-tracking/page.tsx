@@ -1,28 +1,57 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import {useQuery} from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import Link from "next/link";
 import { normalizePassportNumber } from "@/lib/tools/passport";
 
+type TrackingPassport = {
+  name:string;passport_no:string;date?:string;paid?:number|string;due?:number|string;
+  medical_status?:string;police_status?:string;mofa_status?:string;tasheer_status?:string;fit_card_status?:string;visa_status?:string;bmet_status?:string;ticket_status?:string;
+};
+type TrackingInterview = {id:string|number;name?:string;mobile?:string;passport?:string;country?:string;job?:string;appointment_date?:string;appointment_time?:string;staff_ref?:string};
+type TrackingResult = {passport:TrackingPassport|null;interview:TrackingInterview|null;afterKsa:{iqama_no?:string;work_update?:string;doc?:string}|null;return:{reason?:string;return_by?:string;mofa_fee?:number|string;note?:string}|null};
+function readStoredPassport() {
+  try { const value:unknown=JSON.parse(localStorage.getItem('currentUser') ?? 'null'); return value && typeof value === 'object' && 'passport_no' in value && typeof value.passport_no === 'string' ? value.passport_no : ''; }
+  catch { return ''; }
+}
+function subscribeStoredPassport(listener:()=>void) {window.addEventListener('storage',listener);return ()=>window.removeEventListener('storage',listener);}
+async function readTracking(input:string,signal:AbortSignal):Promise<{results:TrackingResult;staff:{name:string;phone:string}|null}> {
+  let passport:string;
+  try {passport=normalizePassportNumber(input);} catch {throw Error('INVALID_PASSPORT');}
+  const [passportRes,interviewRes,ksaRes,returnRes] = await Promise.all([
+    supabase.from('passport_list').select('*').ilike('passport_no',passport).abortSignal(signal).maybeSingle(),
+    supabase.from('interview_list').select('*').ilike('passport',passport).abortSignal(signal).maybeSingle(),
+    supabase.from('after_ksa_list').select('*').ilike('passport_no',passport).abortSignal(signal).maybeSingle(),
+    supabase.from('passport_return_list').select('*').ilike('passport_no',passport).abortSignal(signal).maybeSingle(),
+  ]);
+  if([passportRes,interviewRes,ksaRes,returnRes].some(result=>result.error)) throw Error('TRACKING_UNAVAILABLE');
+  const results:TrackingResult={passport:passportRes.data,interview:interviewRes.data,afterKsa:ksaRes.data,return:returnRes.data};
+  let staff:{name:string;phone:string}|null=null;
+  if(results.interview?.staff_ref) {
+    const result=await supabase.from('staff_list').select('name, phone').ilike('name',results.interview.staff_ref.trim()).abortSignal(signal).maybeSingle();
+    if(result.error) throw Error('TRACKING_UNAVAILABLE');
+    staff=result.data;
+  }
+  return {results,staff};
+}
+
 export default function SmartTrackingPage() {
-  const [passportNo, setPassportNo] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [isSpeaking, setIsSpeaking] = useState(false); // অডিও স্ট্যাটাস
-
-  // --- 4 Sections Data State ---
-  const [results, setResults] = useState({
-    passport: null as any,
-    interview: null as any,
-    afterKsa: null as any,
-    return: null as any
-  });
-
-  const [staffInfo, setStaffInfo] = useState<any>(null);
-
+  const savedPassport = useSyncExternalStore(subscribeStoredPassport, readStoredPassport, () => '');
+  const [passportInput, setPassportNo] = useState<string|null>(null);
+  const passportNo = passportInput ?? savedPassport;
+  const [requestedPassport, setRequestedPassport] = useState<string|null>(null);
+  const lookupPassport = requestedPassport ?? savedPassport;
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const tracking = useQuery({queryKey:['smart-tracking',lookupPassport], queryFn:({signal})=>readTracking(lookupPassport,signal), enabled:!!lookupPassport,retry:false});
+  const results = tracking.data?.results ?? {passport:null,interview:null,afterKsa:null,return:null};
+  const staffInfo = tracking.data?.staff ?? null;
+  const loading = tracking.isFetching;
+  const error = tracking.error ? (tracking.error.message === 'INVALID_PASSPORT' ? 'সঠিক passport number লিখুন।' : 'তথ্য লোড করা যায়নি। আপনার লগইন সেশন যাচাই করে আবার চেষ্টা করুন।')
+    : tracking.data && !Object.values(results).some(Boolean) ? 'No record found.' : '';
   // ভয়েস থামানোর জন্য রেফারেন্স
   const synthRef = useRef<SpeechSynthesis | null>(null);
 
@@ -46,16 +75,16 @@ export default function SmartTrackingPage() {
     { label: "Visa Stamping", key: "visa_status", bn: "ভিসা স্ট্যাম্পিং" },
     { label: "Manpower (BMET)", key: "bmet_status", bn: "ম্যানপাওয়ার" },
     { label: "Flight Ticket", key: "ticket_status", bn: "ফ্লাইট টিকেট" },
-  ];
+  ] as const;
 
   // === Status Helper ===
-  const isCompleted = (status: string) => {
+  const isCompleted = (status: string | null | undefined) => {
     if (!status) return false;
     const s = status.toUpperCase();
     return ["FIT", "DONE", "YES", "UPDATED", "COMPLETE", "ISSUE", "PASSED", "SELECTED", "FLIGHT CONFIRMED", "RECEIVED"].includes(s);
   };
 
-  const getStatusStyle = (status: string) => {
+  const getStatusStyle = (status: string | null | undefined) => {
     if (!status || status === "Pending") return { color: "bg-surface-gray-100", border: "border-line-gray-200", icon: "🕒", text: "text-ink-gray-500", bg: "bg-surface-gray-50" };
     if (isCompleted(status)) {
       return { color: "bg-[#42b72a]", border: "border-line-green-200", icon: "✅", text: "text-[#42b72a]", bg: "bg-surface-green-50" };
@@ -67,15 +96,15 @@ export default function SmartTrackingPage() {
   };
 
   // === 🔊 VOICE ASSISTANT FUNCTION ===
-  const speakStatus = (passportData: any) => {
+  const speakStatus = (passportData: TrackingPassport | null) => {
     if (!passportData) return;
 
     // 1. নাম বের করা
     const name = passportData.name || "সম্মানিত গ্রাহক";
 
     // 2. সম্পন্ন এবং বাকি ধাপগুলো আলাদা করা
-    let completedSteps: string[] = [];
-    let pendingSteps: string[] = [];
+    const completedSteps: string[] = [];
+    const pendingSteps: string[] = [];
 
     timelineSteps.forEach(step => {
         const status = passportData[step.key];
@@ -119,78 +148,11 @@ export default function SmartTrackingPage() {
     }
   };
 
-  // === Main Data Fetching Function ===
-  const fetchData = useCallback(async (ppNo: string) => {
-    if (!ppNo) return;
-
-    setError("");
-    setResults({ passport: null, interview: null, afterKsa: null, return: null });
-    setStaffInfo(null);
-    setLoading(true);
-
-    let cleanPassport: string;
-    try { cleanPassport = normalizePassportNumber(ppNo); }
-    catch { setError('সঠিক passport number লিখুন।'); setLoading(false); return; }
-
-    try {
-      const [passportRes, interviewRes, ksaRes, returnRes] = await Promise.all([
-        supabase.from('passport_list').select('*').ilike('passport_no', cleanPassport).maybeSingle(),
-        supabase.from('interview_list').select('*').ilike('passport', cleanPassport).maybeSingle(),
-        supabase.from('after_ksa_list').select('*').ilike('passport_no', cleanPassport).maybeSingle(),
-        supabase.from('passport_return_list').select('*').ilike('passport_no', cleanPassport).maybeSingle()
-      ]);
-      if ([passportRes, interviewRes, ksaRes, returnRes].some(result => result.error)) {
-        throw new Error('TRACKING_UNAVAILABLE');
-      }
-
-      const newResults = {
-        passport: passportRes.data,
-        interview: interviewRes.data,
-        afterKsa: ksaRes.data,
-        return: returnRes.data
-      };
-
-      setResults(newResults);
-
-      if (newResults.interview && newResults.interview.staff_ref) {
-        const { data: staffData } = await supabase
-          .from('staff_list')
-          .select('name, phone')
-          .ilike('name', newResults.interview.staff_ref.trim())
-          .maybeSingle();
-        if (staffData) setStaffInfo(staffData);
-      }
-
-      if (!newResults.passport && !newResults.interview && !newResults.afterKsa && !newResults.return) {
-        setError("No record found.");
-      }
-
-    } catch (err: any) {
-      console.error("Error fetching data:", err);
-      setError("তথ্য লোড করা যায়নি। আপনার লগইন সেশন যাচাই করে আবার চেষ্টা করুন।");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // === Auto Load Data ===
-  useEffect(() => {
-    const storedUser = localStorage.getItem("currentUser");
-    if (storedUser) {
-        try {
-            const userData = JSON.parse(storedUser);
-            if (userData.passport_no) {
-                setPassportNo(userData.passport_no);
-                fetchData(userData.passport_no);
-            }
-        } catch (e) { console.error(e); }
-    }
-  }, [fetchData]);
-
-  const handleManualSearch = (e: any) => {
+  const handleManualSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if(!passportNo) return;
-    fetchData(passportNo);
+    if(passportNo === lookupPassport) void tracking.refetch();
+    else setRequestedPassport(passportNo);
   };
 
   // === PDF Generator ===
@@ -201,7 +163,7 @@ export default function SmartTrackingPage() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
     const pageHeight = doc.internal.pageSize.height;
-    const toUpper = (str: any) => (str ? String(str).toUpperCase() : "");
+    const toUpper = (str: unknown) => (str ? String(str).toUpperCase() : "");
 
     const imgBn = new Image(); const imgEn = new Image();
     imgBn.src = "/images/bn.png"; imgEn.src = "/images/en.png";
@@ -329,7 +291,7 @@ export default function SmartTrackingPage() {
                     <h3 className="text-xs font-bold text-ink-slate-600 uppercase mb-3 tracking-widest">Workflow Progress</h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         {timelineSteps.map((step, index) => {
-                            const status = results.passport[step.key];
+                            const status = results.passport?.[step.key];
                             const style = getStatusStyle(status);
                             return (
                                 <div key={index} className={`p-3 rounded-xl border ${style.border} ${style.bg} flex items-center justify-between`}>

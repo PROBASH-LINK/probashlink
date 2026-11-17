@@ -25,11 +25,10 @@ export default async function Page({params:routeParams,searchParams}:{params:Pro
   if(!(error instanceof AccessError)||error.status>=500)return <AccessUnavailable/>;
   redirect(error.code==='ACCOUNT_SETUP_REQUIRED'?'/reset-password':'/login');
  }
- try{
-  const allowed=canOpenCompanySection(company,companyRole,initialSection);
+ let allowed=false;
+ let accessCheckFailed=false;
+ try{allowed=canOpenCompanySection(company,companyRole,initialSection);}catch{accessCheckFailed=true;}
+ if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your company access. Please try again.</p><a href={`/management/companies/${company}`}>Try again</a></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><a href={`/management/companies/${company}`}>Return to your dashboard</a></main>;
   return <CompanyWorkspace key={initialSection} profile={profile!} initialSection={initialSection} company={company}/>;
- }catch{
-  return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your company access. Please try again.</p><a href={`/management/companies/${company}`}>Try again</a></main>;
- }
 }

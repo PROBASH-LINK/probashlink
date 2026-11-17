@@ -15,16 +15,16 @@ import WorkflowReport from "@/app/management/dashboard/passports/workflow/Workfl
 const ITEMS_PER_PAGE = 21;
 
 const workflowColumns = [
-  { key: "medical_status", label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] },
-  { key: "takamol_ticket_status", label: "Takamol Request", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
-  { key: "takamol_status", label: "Takamol", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
-  { key: "tasheer_status", label: "Tasheer", options: ["MISSED", "DONE"] },
-  { key: "police_status", label: "Police Clear", options: ["NO", "YES"] },
-  { key: "fit_card_status", label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
-  { key: "visa_status", label: "Visa", options: ["DONE"] },
-  { key: "bmet_training_status", label: "Manpower Request", options: ["DONE"] },
-  { key: "bmet_status", label: "Manpower", options: ["COMPLETE"] },
-  { key: "ticket_status", label: "Ticket", options: ["BOOKING", "ISSUE"] },
+  { key: "medical_status" as const, label: "Medical", options: ["FIT", "UNFIT", "IN-PROGRESS", "UNDER REVIEW"] },
+  { key: "takamol_ticket_status" as const, label: "Takamol Request", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
+  { key: "takamol_status" as const, label: "Takamol", options: ["LOAD-UNLOAD WORKER", "WAREHOUSE WORKER", "TRANSPORT CAR WORKER", "PACKAGING WORKER"] },
+  { key: "tasheer_status" as const, label: "Tasheer", options: ["MISSED", "DONE"] },
+  { key: "police_status" as const, label: "Police Clear", options: ["NO", "YES"] },
+  { key: "fit_card_status" as const, label: "Fit Card", options: ["NOT UPDATE", "UPDATED"] },
+  { key: "visa_status" as const, label: "Visa", options: ["DONE"] },
+  { key: "bmet_training_status" as const, label: "Manpower Request", options: ["DONE"] },
+  { key: "bmet_status" as const, label: "Manpower", options: ["COMPLETE"] },
+  { key: "ticket_status" as const, label: "Ticket", options: ["BOOKING", "ISSUE"] },
 ];
 
 const getStatusStyles = (status: string) => {
@@ -50,7 +50,7 @@ const formatDisplayStatus = (status: string) => {
     return status || "PENDING";
 };
 
-const renderStayInDays = (item: any) => {
+const renderStayInDays = (item: {ksa_status?:string|null;in_room_date?:string|null;in_work_date?:string|null}) => {
     if (item.ksa_status === 'In Room' && item.in_room_date) {
         const start = new Date(item.in_room_date);
         const today = new Date();

@@ -2,6 +2,12 @@
 export function googleLoginRollout(env: Record<string, string | undefined>, preview: boolean) {
   return env.GOOGLE_AUTH_ENABLED === 'true' && !preview && env.APP_ENV !== 'isolated' && env.UPGRADE_PREVIEW !== 'true';
 }
+/** Provider identity creation and approved application membership are separate. */
+export function googleProviderReady(settings: unknown, requirePrecreatedAccount: boolean) {
+  if (!settings || typeof settings !== 'object') return false;
+  const value = settings as {external?: {google?: unknown}; disable_signup?: unknown};
+  return value.external?.google === true && (!requirePrecreatedAccount || value.disable_signup === true);
+}
 export function oauthCallbackCode(url: string): string | null {
   const query = new URL(url).searchParams;
   if (query.has('error') || query.getAll('code').length !== 1) return null;
@@ -9,10 +15,11 @@ export function oauthCallbackCode(url: string): string | null {
   return code && code.length <= 2048 && !/[\s\u0000-\u001f]/.test(code) ? code : null;
 }
 /** Provider connectivity failure does not establish that a password is wrong. */
-export function passwordSignInError(error: {name?:string;status?:number}): 'AUTH_UNAVAILABLE'|'INVALID_LOGIN' {
- const transient=['AuthRetryableFetchError','TypeError','AbortError','TimeoutError'].includes(error.name||'')||
-  error.status==null||error.status===0||[408,429].includes(error.status)||error.status>=500;
- return transient?'AUTH_UNAVAILABLE':'INVALID_LOGIN';
+export function passwordSignInError(error: {name?:string;status?:number;code?:string}): 'AUTH_UNAVAILABLE'|'INVALID_LOGIN' {
+ // A gateway 401 (for example an invalid API key) has not verified the password.
+ // Only the provider's explicit credential rejection can make this claim.
+ return error.code === 'invalid_credentials' && [400, 401].includes(error.status ?? 0)
+  ? 'INVALID_LOGIN' : 'AUTH_UNAVAILABLE';
 }
 export function loginError(code: string): string {
   const messages: Record<string, string> = {

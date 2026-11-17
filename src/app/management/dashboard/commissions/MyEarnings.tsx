@@ -3,12 +3,13 @@
 
 import { DollarSign, ArrowDownRight, ArrowUpRight, Calendar } from "lucide-react";
 
+import type {CommissionUser,CommissionRow,CommissionStaff} from './types';
 interface MyEarningsProps {
-    currentUser: any;
+    currentUser: CommissionUser;
     selectedStaffForAdmin: string | null;
-    commissions: any[];
-    transactions: any[];
-    staffSummary: any[];
+    commissions: CommissionRow[];
+    transactions: {staff_name?:string|null;type?:string|null;amount:string|number;date?:string|null;note?:string|null}[];
+    staffSummary: CommissionStaff[];
     selectedCountry: string;
     setViewMode: (mode: "MY_VIEW" | "ADMIN_VIEW") => void;
     setSelectedStaffForAdmin: (staff: string | null) => void;
@@ -35,8 +36,8 @@ export default function MyEarnings({
         : transactions;
 
     // 🚀 Simplified Calcuations
-    const totalAdvance = displayedTransactions.filter(t => (t.type || '').trim().toUpperCase() === 'ADVANCE').reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
-    const totalAdjusted = displayedTransactions.filter(t => (t.type || '').trim().toUpperCase() === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+    const totalAdvance = displayedTransactions.filter(t => (t.type || '').trim().toUpperCase() === 'ADVANCE').reduce((sum, t) => sum + parseFloat(String(t.amount || 0)), 0);
+    const totalAdjusted = displayedTransactions.filter(t => (t.type || '').trim().toUpperCase() === 'ADJUSTMENT').reduce((sum, t) => sum + parseFloat(String(t.amount || 0)), 0);
 
     const currentDue = (currentUser?.role === 'Admin' && selectedStaffForAdmin && targetStaffSummary)
         ? targetStaffSummary.advances
@@ -121,7 +122,7 @@ export default function MyEarnings({
                                      <span className="font-black text-ink-gray-800 text-xl">{t.amount.toLocaleString()} ৳</span>
                                  </div>
                                  <p className="text-xs print:text-[10px] font-bold text-ink-gray-600 flex items-center gap-1.5 mb-2"><Calendar size={12}/> {t.date}</p>
-                                 <p className="text-xs font-bold text-ink-gray-600 leading-snug break-words">"{t.note || "No details"}"</p>
+                                 <p className="text-xs font-bold text-ink-gray-600 leading-snug break-words">&quot;{t.note || "No details"}&quot;</p>
                              </div>
                          )})
                      )}
