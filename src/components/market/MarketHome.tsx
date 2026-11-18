@@ -1,0 +1,128 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, BriefcaseBusiness, ChevronDown, FileText, ShieldQuestionMark, ClipboardList, ConciergeBell, Globe2, HardHat, Layers3, Search, UsersRound, type LucideIcon } from 'lucide-react';
+import { agencies, countries, works } from './catalog';
+import { usePublicCatalog } from './PublicCatalog';
+import { useMarket, useMarketReady } from './navigation';
+import { Flag, WhatsAppMark, WorkIcon, SteeringWheel } from './MarketIcons';
+import s from './home.module.css';
+
+function SearchPanel() {
+  const ready = useMarketReady();
+  const { t, params, href } = useMarket();
+  const router = useRouter();
+  const mode = params.get('mode') || 'country';
+  const choices = { country: params.get('country') || '', work: params.get('work') || '', agency: params.get('agency') || '' };
+  const modes = [
+    { key: 'country', icon: Globe2, name: t('দেশ দিয়ে খুঁজুন','By country') },
+    { key: 'work', icon: BriefcaseBusiness, name: t('কাজ দিয়ে খুঁজুন','By work') },
+    { key: 'agency', icon: UsersRound, name: t('এজেন্সি দেখুন','By agency') },
+  ];
+  function revise(key: string, value: string) {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.history.replaceState(null, '', url.pathname + url.search);
+  }
+  const options = {
+    country: countries.map(c => ({ id:c.id, name:t(c.bn,c.en) })),
+    work: works.map(w => ({ id:w.id, name:t(w.bn,w.en) })),
+    agency: agencies.map(a => ({ id:a.id, name:a.name })),
+  };
+  type Field = keyof typeof choices;
+  const labels: Record<Field, string> = { country:t('দেশ নির্বাচন করুন','Destination country'), work:t('কাজের ধরন','Type of work'), agency:t('এজেন্সি (ঐচ্ছিক)','Agency (optional)') };
+  const placeholders: Record<Field, string> = { country:t('দেশ নির্বাচন করুন','Select a country'), work:t('কাজের ধরন','Type of work'), agency:t('এজেন্সি (ঐচ্ছিক)','Agency (optional)') };
+  const chips = [
+    ['construction', t('নির্মাণ','Construction')], ['electrical', t('ইলেকট্রিক্যাল','Electrical')],
+    ['driving', t('ড্রাইভিং','Driving')], ['hospitality', t('হোটেল ও সেবা','Hospitality')],
+    ['logistics', t('লজিস্টিকস','Logistics')], ['support', t('সেবা ও সাপোর্ট','Support')],
+  ];
+  const order: Field[] = mode === 'agency' ? ['agency','country','work'] : mode === 'work' ? ['work','country','agency'] : ['country','work','agency'];
+  function search() {
+    const current = new URLSearchParams(window.location.search);
+    const country = current.get('country') || undefined;
+    const work = current.get('work') || undefined;
+    const agency = current.get('agency') || undefined;
+    const searchMode = current.get('mode') || 'country';
+    let path = '/jobs';
+    if (searchMode === 'agency') path = agency ? '/agencies/' + encodeURIComponent(agency) : '/agencies';
+    else if (searchMode === 'country' && country && !work && !agency) path = '/countries/' + encodeURIComponent(country);
+    router.push(href(path, {country, work, agency}));
+  }
+  return <section className={'mk-wrap ' + s.searchPanel} aria-label={t('তথ্য খুঁজুন','Search the directory')}>
+    <div className={s.searchModes} aria-label={t('খোঁজার পদ্ধতি','Search mode')}>{modes.map(({key,name,icon:Icon}) =>
+      <button type="button" disabled={!ready} key={key} aria-label={name} aria-pressed={mode === key} onClick={() => revise('mode', key)}><Icon size={21}/><span>{name}</span></button>)}
+      <Link href={href('/how-it-works', choices)}><FileText size={21}/>{t('প্রক্রিয়া জানুন','How it works')}</Link>
+    </div>
+    <form className={s.form} action={mode === 'agency' ? '/agencies' : '/jobs'} method="get" onSubmit={e => {e.preventDefault();search();}}>
+      {params.get('lang') === 'en' && <input type="hidden" name="lang" value="en"/>}
+      {order.map(key=><label key={key}><span>{labels[key]}</span><div className={s.selectWrap}><select disabled={!ready} name={key} value={choices[key]} onChange={e=>revise(key,e.target.value)}>
+        <option value="">{placeholders[key]}</option>
+        {choices[key] && !options[key].some(item=>item.id===choices[key]) && <option value={choices[key]}>{t('অজানা নির্বাচন','Unknown selection')}</option>}
+        {options[key].map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+      </select><ChevronDown size={17}/></div></label>)}
+      <button className="mk-btn" type="submit" disabled={!ready}><Search size={21}/>{t('তথ্য খুঁজুন','Find information')}</button>
+    </form>
+    <div className={s.shortcuts}><strong>{t('জনপ্রিয় কাজের ধরন','Popular work')}</strong>{chips.map(([id, label])=>
+      <Link key={id} href={href('/jobs', { ...choices, work:id })}><WorkIcon work={id}/>{label}</Link>)}</div>
+  </section>;
+}
+
+function SectionTitle({title,label,to}:{title:string;label:string;to:string}) {
+  return <div className={s.sectionTitle}><h2>{title}</h2><Link href={to}>{label}<ArrowRight size={17}/></Link></div>;
+}
+
+function PhotoCard({ image, name, to, country, icon: Icon }: {image:string;name:string;to:string;country?:string;icon?:LucideIcon}) {
+  return <Link className={s.photoCard} href={to}><div className={s.photo}><Image src={image} alt="" fill sizes="(max-width:600px) 48vw, 375px" unoptimized /></div>
+    <span className={s.cardLabel}>{country ? <Flag country={country}/> : Icon && <Icon size={23}/>}<strong>{name}</strong><ArrowRight className={s.endArrow} size={19}/></span>
+  </Link>;
+}
+
+export default function MarketHome() {
+  const { mode } = usePublicCatalog();
+  const { t, href, params } = useMarket();
+  const context = {country:params.get('country') || undefined, work:params.get('work') || undefined, agency:params.get('agency') || undefined};
+  const process = [
+    {icon:Search, title:t('খুঁজুন','Explore'), body:t('দেশ, কাজ বা এজেন্সি দিয়ে তথ্য খুঁজুন।','Browse by country, work or agency.'), path:'/jobs'},
+    {icon:ClipboardList, title:t('তথ্য জানুন','Get the details'), body:t('নির্বাচিত সেবা ও এজেন্সির পরিচয় দেখুন।','Read about the service and its agency.'), path:'/agencies'},
+    {icon:WhatsAppMark, title:t('WhatsApp-এ আলোচনা করুন','Discuss on WhatsApp'), body:t('কেন্দ্রীয় নম্বরে আপনার পছন্দ নিয়ে কথা বলুন।','Use your selection to start a central inquiry.'), path:'/contact'},
+  ];
+  const info = [
+    {icon:UsersRound, title:t('এজেন্সির পরিচয়','Agency profiles'), body:t('সহযোগী এজেন্সির তথ্য','Meet the network'), path:'/agencies'},
+    {icon:Layers3, title:t('প্রক্রিয়া সম্পর্কে জানুন','Understand the process'), body:t('বিদেশে কাজের ধাপ','See the steps'), path:'/how-it-works'},
+    {icon:ShieldQuestionMark, title:t('সহায়তা','Support'), body:t('প্রশ্ন ও প্রয়োজনীয় তথ্য','Read common questions'), path:'/help'},
+  ];
+  const icons: Record<string,LucideIcon> = {construction:HardHat,driving:SteeringWheel,hospitality:ConciergeBell};
+  return <>
+    <section className={s.hero}>
+      <div className={s.heroPhoto} role="img" aria-label={t('কারখানার কর্মী ও হোটেলসেবার কর্মীর প্রতীকী ছবি','Illustration of a factory worker and a hospitality professional')}>
+
+      </div>
+      <div className={'mk-wrap '+s.heroInner}><div className={s.heroCopy}>
+        <span className="mk-kicker">{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য','Design preview • Sample data') : t('প্রকাশিত সেবার তথ্য', 'Published service information')}</span>
+        <h1>{t('আপনার দক্ষতা।','Your skills.')}<br/><em>{t('বিশ্বজুড়ে সম্ভাবনা!','Global possibilities!')}</em></h1>
+        <p>{t('দেশ, কাজ ও এজেন্সির তথ্য জেনে এগিয়ে যান।','Explore destinations, services and agencies for your next step.')}</p>
+      </div></div>
+    </section>
+    <SearchPanel/>
+    <div className={'mk-wrap '+s.sections}>
+      <section><SectionTitle title={t('কোন দেশে যেতে চান?','Where would you like to go?')} label={t('সব দেশ দেখুন','All countries')} to={href('/countries',context)}/>
+        <div className={s.countries}>{countries.map(c=><PhotoCard key={c.id} image={'/market/home-'+c.id+'.webp'} name={t(c.bn,c.en)} country={c.id} to={href('/countries/'+c.id,{...context,country:c.id})}/>)}</div>
+      </section>
+      <section><SectionTitle title={t('আপনার দক্ষতার সঙ্গে মিলিয়ে খুঁজুন','Find work that fits your skills')} label={t('সব ধরনের কাজ দেখুন','All work types')} to={href('/jobs',context)}/>
+        <div className={s.works}>{works.slice(0,3).map(w=><PhotoCard key={w.id} icon={icons[w.id]} image={'/market/home-'+w.id+'.webp'} name={t(w.bn,w.en)} to={href('/jobs',{...context, work:w.id})}/>)}</div>
+      </section>
+      <section><SectionTitle title={t('সহযোগী এজেন্সির পরিচয়','Meet the agencies')} label={t('সব এজেন্সি দেখুন','All agencies')} to={href('/agencies',context)}/>
+        <div className={s.agencies}>{agencies.map(a=><article key={a.id}><span className={s.initial} style={{color:a.color,backgroundColor:`light-dark(${a.color}16,color-mix(in srgb, ${a.color} 15%, white))`}}>{a.initial}</span><h3>{a.name.replace(/ (INTERNATIONAL|RECRUITING AGENCY|GLOBAL)$/, '\n$1')}</h3>
+          <Link className={s.profile} href={href('/agencies/'+a.id,{...context,agency:a.id})}>{t('প্রোফাইল দেখুন','View profile')}<ArrowRight size={16}/></Link>
+          <Link className={s.licence} href={href('/agencies/'+a.id,{...context,agency:a.id,tab:'licence'})}>{a.type === 'travel' ? t('নিবন্ধনের তথ্য','Registration details') : t('লাইসেন্সের তথ্য','Licence details')}</Link>
+        </article>)}</div>
+      </section>
+      <section className={s.process}><h2>{t('যেভাবে কাজ করে?','How it works')}</h2><div>{process.map(({icon:Icon,title,body,path})=><Link href={href(path,context)} key={path}><span><Icon size={24}/></span><div><strong>{title}</strong><p>{body}</p></div><ArrowRight className={s.stepArrow} size={17}/></Link>)}</div></section>
+    </div>
+    <section className={s.help}><div className={'mk-wrap '+s.helpInner}><h2>{t('তথ্য জেনে সিদ্ধান্ত নিন','Make an informed choice')}</h2>{info.map(({icon:Icon,title,body,path})=><Link href={href(path,context)} key={path}><Icon size={23}/><div><strong>{title}</strong><p>{body}</p></div></Link>)}</div></section>
+  </>;
+}

@@ -1,0 +1,118 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { ArrowLeft, Menu, UserRoundPlus, X } from 'lucide-react';
+import { useMarket, useMarketReady } from './navigation';
+import { usePublicOfferings } from './PublicCatalog';
+import { WhatsAppMark } from './MarketIcons';
+import { useMarketContact } from './MarketContactContext';
+import type { ThemePreference } from '@/components/theme/ThemeProvider';
+import { MarketThemeControl, usePublicTheme } from './MarketTheme';
+import './market.css';
+
+function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>) {
+  const offerings = usePublicOfferings();
+  const [, section, slug] = path.split('/');
+  const service = section === 'jobs' && slug ? offerings.find(item => item.id === slug) : undefined;
+  return {
+    country: params.get('country') || (section === 'countries' ? slug : service?.country),
+    work: params.get('work') || service?.work,
+    agency: params.get('agency') || (section === 'agencies' ? slug : service?.agency),
+    service: params.get('service') || service?.id,
+  };
+}
+
+function Brand({ footer = false }: { footer?: boolean }) {
+  return <span className="mk-brand">
+    <Image src={footer ? '/market/mark-footer.webp' : '/market/mark.webp'} alt="" width={44} height={37} unoptimized />
+    <span>PROBASH <b>LINK</b></span>
+  </span>;
+}
+
+function Header({ theme }: { theme: ThemePreference }) {
+  const ready = useMarketReady();
+  const { t, lang, params, href } = useMarket();
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+  const nav = [
+    ['/countries', t('দেশ', 'Countries')], ['/jobs', t('কাজ', 'Work')],
+    ['/agencies', t('এজেন্সি', 'Agencies')], ['/how-it-works', t('যেভাবে কাজ করে', 'How it works')],
+  ];
+  const section = path.split('/')[1];
+  const titles: Record<string, string> = {
+    jobs: t('কাজের তথ্য', 'Work information'), agencies: t('এজেন্সির তথ্য', 'Agency information'),
+    countries: t('দেশের তথ্য', 'Country information'), contact: t('আলোচনা শুরু', 'Start a discussion'),
+    'agency-join': t('এজেন্সির আবেদন', 'Partner application'), 'how-it-works': t('যেভাবে কাজ করে', 'How it works'),
+    about: t('পরিচিতি', 'About'), help: t('সহায়তা', 'Help'), privacy: t('গোপনীয়তা', 'Privacy'), terms: t('শর্তাবলি', 'Terms'),
+  };
+  const backPath = path.split('/').length > 2 ? '/' + section : '/';
+  const context = useSelectionFromPath(path, params);
+  const backFilters = { country: context.country, work: context.work, agency: context.agency };
+  const nextLang = lang === 'bn' ? 'en' : undefined;
+  const actions = <>
+    <Link className="mk-lang" href={href(path, { ...Object.fromEntries(params), lang: nextLang })} scroll={false}
+      onNavigate={event => {
+        event.preventDefault();
+        const query = new URLSearchParams(window.location.search);
+        if (nextLang) query.set('lang', nextLang);
+        else query.delete('lang');
+        const search = query.toString();
+        router.push(path + (search ? '?' + search : ''), { scroll: false });
+      }}
+      aria-label={t('Switch to English', 'বাংলা ভাষায় দেখুন')} hrefLang={nextLang || 'bn'}>
+      <b data-active={lang === 'bn'}>BN</b><span>/</span><b data-active={lang === 'en'}>EN</b>
+    </Link>
+    <MarketThemeControl value={theme} />
+    <Link className="mk-btn secondary" href={href('/agency-join')}><UserRoundPlus size={17}/>{t('এজেন্সি হিসেবে যুক্ত হন', 'Join as an agency')}</Link>
+  </>;
+  return <header className="mk-header" onKeyDown={event => {
+    if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
+  }}>
+    <div className="mk-wrap mk-header-row" data-detail={Boolean(section)}>
+      <Link className="mk-header-brand" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><Brand /></Link>
+      {section && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22}/></Link><strong>{titles[section]}</strong></div>}
+      <nav id="market-nav" data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
+        {nav.map(([url, label]) => <Link key={url} href={href(url, backFilters)} aria-current={path === url || path.startsWith(url + '/') ? 'page' : undefined}>{label}</Link>)}
+        <div className="mk-mobile-actions">{actions}</div>
+      </nav>
+      <div className="mk-nav-actions">{actions}</div>
+      <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
+        aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+    </div>
+  </header>;
+}
+
+function Footer() {
+  const contact = useMarketContact();
+  const { t, href, params } = useMarket();
+  const context = useSelectionFromPath(usePathname(), params);
+  return <footer className="mk-footer">
+    <svg className="mk-footer-wave" viewBox="0 0 1024 32" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="market-wave-blue" x2="1" y2="1"><stop stopColor="#45c1ff"/><stop offset="1" stopColor="#0652db"/></linearGradient></defs>
+      <path fill="url(#market-wave-blue)" d="M0 22C17 22 24 5 47 5c47-4 73 8 104 18l-2 9H0z"/>
+      <path fill="#07366b" d="M0 28c79-20 158-6 242-8 189-5 318-8 561-6 141 1 174-5 221 2v16H0z"/>
+    </svg><div className="mk-wrap mk-footer-row">
+    <Link href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><Brand footer /></Link>
+    <nav aria-label={t('সহায়তা ও নীতিমালা', 'Support and policies')}>
+      {[[ '/about', t('পরিচিতি','About') ],[ '/privacy', t('গোপনীয়তা','Privacy') ],[ '/terms', t('শর্তাবলি','Terms') ],[ '/help', t('সহায়তা','Help') ]].map(([url,label])=><Link key={url} href={href(url, context)}>{label}</Link>)}
+    </nav>
+    <Link className="mk-footer-contact" href={href('/contact', context)}><span><WhatsAppMark size={28}/></span><div><strong>PROBASH LINK WhatsApp</strong><small>{contact ? <bdi dir="ltr">{contact.display}</bdi> : t('সংযোগ সেটআপ বাকি','Connection setup pending')}</small></div></Link>
+  </div></footer>;
+}
+
+export default function MarketShell({ children, initialTheme }: { children: React.ReactNode; initialTheme: ThemePreference }) {
+  const theme = usePublicTheme(initialTheme);
+  const { lang, t, params } = useMarket();
+  const path = usePathname();
+  return <div className="market" lang={lang} data-market-theme={theme}>
+    <a className="mk-skip" href="#market-content">{t('মূল অংশে যান', 'Skip to content')}</a>
+    <Header key={path + '?' + params.toString()} theme={theme} />
+    <main id="market-content" tabIndex={-1}>{children}</main>
+    <Footer />
+  </div>;
+}

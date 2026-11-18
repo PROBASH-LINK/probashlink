@@ -1,6 +1,6 @@
 import 'server-only';
 import {createOwnerReader,type VerifiedOwnerRequest} from '@/lib/security/preview-reader';
-import {readThawabetReport} from '@/lib/companies/report-gateway';
+import {readPortalCompanyReport} from '@/lib/companies/report-gateway';
 import {dhakaDay} from '@/lib/dashboard/overview';
 import {companies, isIsolatedCompanyId, type CompanyId} from '@/lib/companies/catalog';
 import type {CompanyMetrics, CompanySnapshot, MasterSnapshot} from './model';
@@ -27,12 +27,12 @@ async function readAlIslah(request:Request,verifiedOwner?:VerifiedOwnerRequest):
   return result;
 }
 
-export async function loadMasterSnapshot(request:Request,token:string,verifiedOwner?:VerifiedOwnerRequest):Promise<MasterSnapshot> {
+export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedOwnerRequest):Promise<MasterSnapshot> {
   // Each company's adapter keeps its own authorization and query boundaries.
   const readers:Record<CompanyId,()=>Promise<CompanyMetrics>>={
     alislah:()=>readAlIslah(request,verifiedOwner),
     ...Object.fromEntries(Object.keys(companies).filter(isIsolatedCompanyId).map(company=>[company,async()=>{
-      const data=await readThawabetReport(token,fetch,company);
+      const data=await readPortalCompanyReport(request,company,verifiedOwner.actor);
       return {leads:data.leads,newLeads:data.leadsByStatus.find(s=>s.label==='New')?.count??0,
         passports:data.passports,staff:data.staff,conversations:data.conversations,
         followupsToday:data.followupsToday,followupsOverdue:data.followupsOverdue};

@@ -36,9 +36,13 @@ export async function handleCompanyResources(request:Request,config:Config,trans
   query.set('or','('+spec.search.map(column=>`${column}.ilike."%${literal}%"`).join(',')+')');
  }
  try{
-  // Both companies share a project; these legacy tables exist only in Thawabet's schema.
-  // Never fall back to public when the schema is unavailable.
-  const data=await transport(`${config.databaseUrl}/rest/v1/${spec.table}?${query}`,{headers:{apikey:config.serviceKey,Authorization:`Bearer ${config.serviceKey}`,Prefer:'count=exact','Accept-Profile':'thawabet'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+  // In a split project the direct table read must also satisfy destination RLS.
+  // The legacy schema name stays pinned in either mode.
+  const split=config.databaseUrl!==config.centralUrl;
+  if(split&&!config.destinationPublicKey)return reply({error:'DATA_UNAVAILABLE'},503);
+  const key=split?config.destinationPublicKey!:config.serviceKey;
+  const authorization=split?request.headers.get('Authorization')!:`Bearer ${config.serviceKey}`;
+  const data=await transport(`${config.databaseUrl}/rest/v1/${spec.table}?${query}`,{headers:{apikey:key,Authorization:authorization,Prefer:'count=exact','Accept-Profile':'thawabet'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!data.ok)return reply({error:'DATA_UNAVAILABLE'},503);
   const values=await data.json(),range=data.headers.get('content-range'),total=range?.match(/\/(\d+)$/)?.[1];
   if(!Array.isArray(values)||values.length>pageSize||total===undefined||!Number.isSafeInteger(Number(total)))return reply({error:'DATA_UNAVAILABLE'},503);

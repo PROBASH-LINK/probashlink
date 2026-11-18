@@ -10,6 +10,7 @@ import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 import {masterModules} from '@/lib/master-dashboard/menu-routes';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 import CompanyFinanceCenter from '@/components/company-finance/CompanyFinanceCenter';
+import FinanceQueryProvider from '@/components/company-finance/FinanceQueryProvider';
 import CompanySavingsWorkspace from '@/components/company-finance/CompanySavingsWorkspace';
 import CompanyKsaWorkspace from '@/components/company-finance/CompanyKsaWorkspace';
 import CompanyPaidServices from '@/components/company-finance/CompanyPaidServices';
@@ -33,27 +34,31 @@ export async function generateMetadata({params}:{params:Promise<{company:string}
  return {...(company==='mahmuda'?mahmudaMetadata('Mahmuda Global · Master Dashboard'):company==='ayman'?aymanMetadata('AYMAN TOURS & TRAVELS · Master Dashboard'):{title:{absolute:'Company management · Master Dashboard'}}),robots:{index:false,follow:false}};
 }
 export default async function Page({params,searchParams}:{params:Promise<{company:string;module:string}>;searchParams:Promise<{tab?:string|string[];legacy?:string}>}){
- try{await requireMasterOwner();}catch(error){
+ let master;
+ try{master=await requireMasterOwner();}catch(error){
   if(error instanceof AccessError&&error.status===401)redirect('/login');
   if(error instanceof AccessError&&error.status===403)redirect('/management/dashboard');
   throw error;
  }
- const {company,module}=await params;
+ const {company,module:requestedModule}=await params;
  if(!isCompanyId(company))notFound();
- const spec=masterModules.find(item=>item.id===module);
+ // Existing company Visa bookmarks open the same authorized processing screen.
+ const moduleId=company!=='alislah'&&requestedModule==='visa'?'workflow':requestedModule;
+ const spec=masterModules.find(item=>item.id===moduleId);
  if(!spec||spec[company]==null)notFound();
  const query=await searchParams;
  let content;
- if(module==='paid-services'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyPaidServices company={company}/>;}
- else if(module==='finance'&&query.tab==='savings'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanySavingsWorkspace company={company}/>;}
- else if(module==='finance'&&query.tab!=='savings'&&query.legacy!=='1'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyFinanceCenter company={company}/>;}
- else if(module==='ksa'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;}
+ if(moduleId==='paid-services'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyPaidServices company={company}/>;}
+ else if(moduleId==='finance'&&query.tab==='savings'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanySavingsWorkspace company={company}/>;}
+ else if(moduleId==='finance'&&query.tab!=='savings'&&query.legacy!=='1'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyFinanceCenter company={company}/>;}
+ else if(moduleId==='ksa'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;}
  else if(company!=='alislah'){
   requireCompanyWorkspaces();
   const actor=await requireCompanyAccess(company);
-  content=<CompanyWorkspace company={company} key={module} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
+  content=<CompanyWorkspace company={company} key={`${actor.user.id}:${company}:${moduleId}`} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
+  if(moduleId==='workflow')content=<MasterWorkflowWorkspace company={company}>{content}</MasterWorkflowWorkspace>;
  }else{
-  switch(module){
+  switch(moduleId){
    case 'workflow':content=<MasterWorkflowWorkspace/>;break;
    case 'finance':content=<Finance searchParams={searchParams}/>;break;
    case 'visa':content=<Visa/>;break;
@@ -68,5 +73,9 @@ export default async function Page({params,searchParams}:{params:Promise<{compan
    default:notFound();
   }
  }
- return <MasterDashboard initialView={company==='alislah'&&module==='reports'?'reports':'overview'} moduleCompany={company} moduleId={module}>{company==='alislah'?<LegacyWorkspace embedded>{content}</LegacyWorkspace>:content}</MasterDashboard>;
+ if(moduleId==='finance'||moduleId==='ksa'||(company!=='alislah'&&moduleId==='workflow')){
+  const scope=[master.user.id,master.organizationId,company,moduleId].join(':');
+  content=<FinanceQueryProvider key={scope}>{content}</FinanceQueryProvider>;
+ }
+ return <MasterDashboard initialView={company==='alislah'&&moduleId==='reports'?'reports':'overview'} moduleCompany={company} moduleId={moduleId}>{company==='alislah'?<LegacyWorkspace embedded>{content}</LegacyWorkspace>:content}</MasterDashboard>;
 }

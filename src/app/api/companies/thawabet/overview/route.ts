@@ -1,3 +1,4 @@
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {requestCompany} from '@/lib/companies/request-company';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {accessFailure,AccessError} from '@/lib/security/access';
@@ -10,9 +11,8 @@ export async function GET(request:Request){
   // Thawabet independently verifies the same user in its private membership table.
   const actor=await requireCompanyAccess(requestCompany(request),request);if(actor.profile.role==='Operations')throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   requireCompanyWorkspaces();
-  const {data:{session},error:sessionError}=await actor.supabase.auth.getSession();
-  if(sessionError||!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
-  const result=await readThawabetOverview(session.access_token,fetch,actor.company);
+  const business=await companyBusinessData(actor,request);
+  const result=await readThawabetOverview(business.accessToken,business.edgeUrl('workspace'),business.publicKey,actor.company);
   return Response.json(result,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
  }catch(error){
   if(error instanceof AccessError)return accessFailure(error);

@@ -1,0 +1,34 @@
+{
+  "version": "20261118185001_company_business_connection.sql",
+  "after": "20261118185000_company_module_structures.sql",
+  "projects": {
+    "thawabet": {
+      "projectRef": "yuiwevtkskpnadgxshoz",
+      "install": "20261118185001_company_business_connection.sql",
+      "verification": "verify/20261118185001_company_business_connection.sql",
+      "installSha256": "2a0e880d5c62e35807762eaa202492aacddcb7be2b679febce961a86d0823dde",
+      "verificationSha256": "1bc032f8fd87c6f25ce51bd72285d9d3b3d5e5a1cacd6aef7e002ddf476ec9b7"
+    },
+    "mahmuda": {
+      "projectRef": "pkvklrqjievifymscozs",
+      "install": "20261118185001_company_business_connection.sql",
+      "verification": "verify/20261118185001_company_business_connection.sql",
+      "installSha256": "35b7403575a47e52535e7062fafacd7f01c7b64fe6063d02faca31ff55c44e55",
+      "verificationSha256": "5de2b9c318b582155b2e5983941b1a09e9ccf3975b8d9263adc762ba31c78a16"
+    },
+    "ayman": {
+      "projectRef": "xwrkcgiqbeksczvwqgux",
+      "install": "20261118185001_company_business_connection.sql",
+      "verification": "verify/20261118185001_company_business_connection.sql",
+      "installSha256": "9bffa38021615a5ce83c928894b54b60c67e883e2b243662fc5988293224c97b",
+      "verificationSha256": "5e26d3702efbfd8cf5fa92770d67aabcf109a8cb82d26beb9636efb2efd61aca"
+    },
+    "srp": {
+      "projectRef": "ubeopzisaiymwguqchvm",
+      "install": "20261118185001_company_business_connection.sql",
+      "verification": "verify/20261118185001_company_business_connection.sql",
+      "installSha256": "796a6d0718519b4025c89d6277a49c179b4e2df0cc97b066982dd28199ffc7d6",
+      "verificationSha256": "f4107f3f8597e1d02d71df4bc59e4ba8f4607be8ba3378ac501e12d2c5d8b4d0"
+    }
+  }
+}

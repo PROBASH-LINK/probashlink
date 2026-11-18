@@ -2,15 +2,15 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {Check, Clock3, FileText, LockKeyhole, ReceiptText, RefreshCw, ShieldCheck, UserRound, Wallet, ArrowUpRight} from 'lucide-react';
-import {companies, isCompanyId} from '@/lib/companies/catalog';
+import {companies, isCompanyId, type CompanyId} from '@/lib/companies/catalog';
 import type {MedicalPayment, MedicalPaymentState} from '@/lib/medical-payments/model';
 import {useTheme} from '@/components/theme/ThemeProvider';
 import masterTheme from '@/components/master-dashboard/master-control-center.module.css';
 import {usePaymentLanguage} from './usePaymentLanguage';
 import s from './medical-payments.module.css';
 
-type Cursor = {createdAt: string; id: string};
-type PaymentPage = {payments: MedicalPayment[]; nextCursor: Cursor | null};
+type Cursor = {createdAt: string; id: string; company:CompanyId};
+type PaymentPage = {payments: MedicalPayment[]; nextCursor: Cursor | null; unavailable:CompanyId[]};
 type Transport = (url: string, init?: RequestInit) => Promise<Response>;
 const browserTransport: Transport = (url, init) => fetch(url, init);
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -30,8 +30,9 @@ export function checkedMedicalPaymentPage(value: unknown): PaymentPage {
   if (!Array.isArray(page.payments) || !Object.hasOwn(page, 'nextCursor')) throw Error('INVALID_PAYMENT_RESPONSE');
   const payments = page.payments.map(checkedMedicalPayment);
   const cursor = page.nextCursor;
-  if (cursor !== null && (!cursor || !uuid(cursor.id) || typeof cursor.createdAt !== 'string' || !Number.isFinite(Date.parse(cursor.createdAt)))) throw Error('INVALID_PAYMENT_RESPONSE');
-  return {payments, nextCursor: cursor};
+  if (cursor !== null && (!cursor || !isCompanyId(cursor.company) || !uuid(cursor.id) || typeof cursor.createdAt !== 'string' || !Number.isFinite(Date.parse(cursor.createdAt)))) throw Error('INVALID_PAYMENT_RESPONSE');
+  if(!Array.isArray(page.unavailable)||page.unavailable.some(c=>!isCompanyId(c))||(page.unavailable.length>0&&cursor))throw Error('INVALID_PAYMENT_RESPONSE');
+  return {payments, nextCursor: cursor, unavailable:page.unavailable};
 }
 export function medicalPaymentListUrl(state: MedicalPaymentState | '', cursor?: Cursor | null) {
   const query = new URLSearchParams({company: 'all'});
@@ -51,11 +52,12 @@ export default function MedicalPaymentsWorkspace({transport = browserTransport}:
   const {language, t} = usePaymentLanguage();
   const [filter, setFilter] = useState<MedicalPaymentState | ''>('pending'), [reload, setReload] = useState(0);
   const [payments, setPayments] = useState<MedicalPayment[]>([]), [nextCursor, setNextCursor] = useState<Cursor | null>(null);
+  const [unavailable,setUnavailable]=useState<CompanyId[]>([]);
   const [selected, setSelected] = useState<MedicalPayment | null>(null), [bankVerified, setBankVerified] = useState(false);
   const [loading, setLoading] = useState(true), [moreBusy, setMoreBusy] = useState(false), [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null), [notice, setNotice] = useState(false);
   const listRequest = useRef<AbortController | null>(null), writeRequest = useRef<AbortController | null>(null), operation = useRef(false);
-  const completionAttempt = useRef<{paymentId: string; revision: number; requestId: string} | null>(null);
+  const completionAttempt = useRef<{company:CompanyId; paymentId: string; revision: number; requestId: string} | null>(null);
   const status = (state: MedicalPaymentState) => state === 'pending' ? t('যাচাইয়ের অপেক্ষায়', 'Awaiting verification') : state === 'completed' ? t('পেমেন্ট সম্পূর্ণ', 'Payment completed') : t('স্ক্রিনশট জমা হয়নি', 'Awaiting screenshot');
   const money = (payment: MedicalPayment) => `৳ ${(payment.amountMinor / 100).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB', {minimumFractionDigits: payment.amountMinor % 100 ? 2 : 0, maximumFractionDigits: 2})}`;
   const date = (value: string | null) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB', {timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short'}) : '—';
@@ -64,7 +66,7 @@ export default function MedicalPaymentsWorkspace({transport = browserTransport}:
     const abort = new AbortController(); listRequest.current = abort;
     void transport(medicalPaymentListUrl(filter), {credentials: 'same-origin', cache: 'no-store', signal: abort.signal})
       .then(readResponse).then(checkedMedicalPaymentPage)
-      .then(page => {if (!abort.signal.aborted) {setPayments(page.payments); setNextCursor(page.nextCursor); setSelected(null); setBankVerified(false);}})
+      .then(page => {if (!abort.signal.aborted) {setPayments(page.payments); setNextCursor(page.nextCursor); setUnavailable(page.unavailable); setSelected(null); setBankVerified(false);}})
       .catch(cause => {if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : 'PAYMENT_REQUEST_FAILED');})
       .finally(() => {if (!abort.signal.aborted) setLoading(false);});
     return () => abort.abort();
@@ -72,13 +74,13 @@ export default function MedicalPaymentsWorkspace({transport = browserTransport}:
   useEffect(() => () => {listRequest.current?.abort(); writeRequest.current?.abort();}, []);
 
   const refresh = () => {if (operation.current || moreBusy) return; setLoading(true); setError(null); setNotice(false); setReload(value => value + 1);};
-  const changeFilter = (value: MedicalPaymentState | '') => {if (operation.current || moreBusy) return; setFilter(value); setLoading(true); setPayments([]); setNextCursor(null); setSelected(null); setBankVerified(false); setError(null); setNotice(false);};
+  const changeFilter = (value: MedicalPaymentState | '') => {if (operation.current || moreBusy) return; setFilter(value); setUnavailable([]); setLoading(true); setPayments([]); setNextCursor(null); setSelected(null); setBankVerified(false); setError(null); setNotice(false);};
   const loadMore = async () => {
     if (!nextCursor || moreBusy || loading || operation.current) return;
     setMoreBusy(true); setError(null); const abort = new AbortController(); listRequest.current = abort;
     try {
       const page = checkedMedicalPaymentPage(await readResponse(await transport(medicalPaymentListUrl(filter, nextCursor), {credentials: 'same-origin', cache: 'no-store', signal: abort.signal})));
-      if (!abort.signal.aborted) {setPayments(previous => [...new Map([...previous, ...page.payments].map(payment => [payment.id, payment])).values()]); setNextCursor(page.nextCursor);}
+      if (!abort.signal.aborted) {setPayments(previous => [...new Map([...previous.filter(p=>!page.unavailable.includes(p.company)), ...page.payments].map(payment => [payment.company+'/'+payment.id, payment])).values()]); setNextCursor(page.nextCursor); setUnavailable(page.unavailable);setSelected(old=>old&&page.unavailable.includes(old.company)?null:old);}
     } catch (cause) {if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : 'PAYMENT_REQUEST_FAILED');}
     finally {if (!abort.signal.aborted) setMoreBusy(false);}
   };
@@ -88,13 +90,13 @@ export default function MedicalPaymentsWorkspace({transport = browserTransport}:
   const complete = async () => {
     if (!selected || selected.state !== 'pending' || !bankVerified || !proofUrl || operation.current) return;
     operation.current = true; setSaving(true); setError(null); setNotice(false);
-    if (completionAttempt.current?.paymentId !== selected.id || completionAttempt.current.revision !== selected.revision) completionAttempt.current = {paymentId: selected.id, revision: selected.revision, requestId: crypto.randomUUID()};
+    if (completionAttempt.current?.company !== selected.company || completionAttempt.current?.paymentId !== selected.id || completionAttempt.current.revision !== selected.revision) completionAttempt.current = {company:selected.company,paymentId: selected.id, revision: selected.revision, requestId: crypto.randomUUID()};
     const attempt = completionAttempt.current, abort = new AbortController(); writeRequest.current = abort;
     try {
       const response = await transport('/api/medical-payments', {method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: abort.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'complete', company: selected.company, paymentId: selected.id, expectedRevision: attempt.revision, requestId: attempt.requestId})});
       const body = await readResponse(response), payment = checkedMedicalPayment(body.payment);
       if (payment.id !== selected.id || payment.company !== selected.company || payment.passportId !== selected.passportId || payment.state !== 'completed' || !payment.receiptNumber || payment.revision <= selected.revision) throw Error('PAYMENT_COMPLETION_UNCONFIRMED');
-      if (!abort.signal.aborted) {setSelected(payment); setPayments(previous => previous.map(row => row.id === payment.id ? payment : row).filter(row => !filter || row.state === filter)); setBankVerified(false); setNotice(true); completionAttempt.current = null;}
+      if (!abort.signal.aborted) {setSelected(payment); setPayments(previous => previous.map(row => row.company === payment.company && row.id === payment.id ? payment : row).filter(row => !filter || row.state === filter)); setBankVerified(false); setNotice(true); completionAttempt.current = null;}
     } catch (cause) {if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : 'PAYMENT_REQUEST_FAILED');}
     finally {if (!abort.signal.aborted) {operation.current = false; setSaving(false);}}
   };
@@ -109,12 +111,13 @@ export default function MedicalPaymentsWorkspace({transport = browserTransport}:
       <div className={s.toolbar}><label><span>{t('অবস্থা', 'Status')}</span><select value={filter} disabled={saving || moreBusy} onChange={event => changeFilter(event.target.value as MedicalPaymentState | '')}><option value="pending">{t('যাচাইয়ের অপেক্ষায়', 'Awaiting verification')}</option><option value="awaiting_proof">{t('স্ক্রিনশট জমা হয়নি', 'Awaiting screenshot')}</option><option value="completed">{t('পেমেন্ট সম্পূর্ণ', 'Payment completed')}</option><option value="">{t('সব', 'All')}</option></select></label><button className={s.button} type="button" disabled={loading || saving || moreBusy} onClick={refresh}><RefreshCw size={15} className={loading ? s.spinner : undefined}/>{t('হালনাগাদ', 'Refresh')}</button></div>
     </header>
     {error && <p className={s.error} role="alert">{errorMessage}</p>}
+    {!!unavailable.length && <p role="status" className={s.notice}>{t('আংশিক তালিকা। তথ্য পাওয়া যায়নি', 'Partial list. Unavailable companies')} — {unavailable.map(c=>companies[c].name).join(', ')}</p>}
     {notice && <p className={s.notice} role="status">{t('পেমেন্ট সম্পূর্ণ হয়েছে। রসিদ এখন পাওয়া যাবে।', 'Payment is completed. The receipt is now available.')}</p>}
     <div className={s.layout}>
       <section className={s.queue} aria-label={t('পেমেন্টের তালিকা', 'Payment queue')} aria-busy={loading || moreBusy}>
         <div className={s.queueHead}><h2>{t('পেমেন্টের তালিকা','Payments')}</h2><span className={s.count} role="status">{loading ? t('তথ্য আনা হচ্ছে…', 'Loading…') : `${payments.length.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB')} ${t('টি রেকর্ড দেখানো হচ্ছে', 'records shown')}`}</span></div>
-        {!loading && !payments.length && <p className={s.empty}>{t('এই অবস্থায় কোনো পেমেন্ট পাওয়া যায়নি।', 'No payments were found for this status.')}</p>}
-        <ul className={s.queueList}>{payments.map(payment => <li key={payment.id}><button type="button" className={s.paymentRow} aria-pressed={selected?.id === payment.id} disabled={saving || loading} onClick={() => select(payment)}><span><strong>{payment.candidateName}</strong><small>{payment.passportNo} · {companies[payment.company].name}</small>{payment.submittedByName&&<small>{t('জমা দিয়েছেন: ', 'Submitted by: ')}{payment.submittedByName}</small>}</span><span className={s.rowAmount}>{money(payment)}<small data-state={payment.state}>{status(payment.state)}</small></span></button></li>)}</ul>
+        {!loading && !unavailable.length && !payments.length && <p className={s.empty}>{t('এই অবস্থায় কোনো পেমেন্ট পাওয়া যায়নি।', 'No payments were found for this status.')}</p>}
+        <ul className={s.queueList}>{payments.map(payment => <li key={payment.company+'/'+payment.id}><button type="button" className={s.paymentRow} aria-pressed={selected?.company === payment.company && selected.id === payment.id} disabled={saving || loading} onClick={() => select(payment)}><span><strong>{payment.candidateName}</strong><small>{payment.passportNo} · {companies[payment.company].name}</small>{payment.submittedByName&&<small>{t('জমা দিয়েছেন: ', 'Submitted by: ')}{payment.submittedByName}</small>}</span><span className={s.rowAmount}>{money(payment)}<small data-state={payment.state}>{status(payment.state)}</small></span></button></li>)}</ul>
         {nextCursor && <button className={`${s.button} ${s.more}`} type="button" disabled={moreBusy || loading || saving} onClick={loadMore}>{moreBusy ? t('আনা হচ্ছে…', 'Loading…') : t('আরও দেখুন', 'Load more')}</button>}
       </section>
       <section className={s.detail} aria-label={t('পেমেন্ট যাচাইয়ের তথ্য', 'Payment verification details')}>

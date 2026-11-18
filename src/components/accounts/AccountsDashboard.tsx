@@ -7,7 +7,7 @@ import {companyLabels,type CompanyId} from '@/lib/companies/catalog';
 import {useCountry} from '@/context/CountryContext';
 import {useAccountsLanguage} from './AccountsPreferences';
 import {accountsNavigation} from './navigation';
-import {formatReceiptDate,receiptPageSummary,receiptTimeline,receiptView,safeReceiptAttachment,statusLabels,type AccountReceipt,type AccountReceiptStatus,type ReceiptViewOrder} from './model';
+import {formatReceiptDate,receiptPageSummary,receiptTimeline,receiptView,statusLabels,type AccountReceipt,type AccountReceiptStatus,type ReceiptViewOrder} from './model';
 import s from './accounts.module.css';
 
 export type AccountsContentProps={company:CompanyId;rows:AccountReceipt[];total:number|null;loading:boolean;error:string|null;onRefresh:()=>void;page:number;pageSize:number;onPage:(page:number)=>void;query:string;onQuery:(query:string)=>void;preview?:boolean;canReadReceipts:boolean};
@@ -16,7 +16,7 @@ type FilterValue='all'|AccountReceiptStatus;
 function ReceiptDetail({receipt,company,listHref,modal=false,onClose}:{receipt:AccountReceipt;company:CompanyId;listHref:string|null;modal?:boolean;onClose?:()=>void}){
  const {language}=useAccountsLanguage(),t=(bn:string,en:string)=>language==='bn'?bn:en;
  const money=(value:number)=>`৳${value.toLocaleString(language==='bn'?'bn-BD':'en-GB',{maximumFractionDigits:2})}`;
- const attachment=safeReceiptAttachment(receipt.attachmentUrl);
+ const attachment=receipt.attachmentUrl;
  return <><header className={s.detailHeader}><div><h2>{receipt.voucher}</h2><p>{receipt.passportNo||t('পাসপোর্ট নম্বর নেই','No passport number')} · {companyLabels[company]}</p></div>{modal?<button type="button" className={s.closeButton} autoFocus aria-label={t('বিস্তারিত বন্ধ করুন','Close details')} onClick={onClose}><X size={21}/></button>:<span className={s.badge} data-tone={receipt.status}>{statusLabels[receipt.status][language]}</span>}</header>
   <div className={s.detailBody}>
    <div className={s.receiptOverview}>
@@ -55,7 +55,7 @@ export function AccountsContent({company,rows,total,loading,error,onRefresh,page
  const scope=company==='alislah'?selectedCountry:'Saudi Arabia';
  const passportsHref=navigation.find(e=>e.id==='passports')?.href;
  const followupsHref=navigation.find(e=>e.id==='followups')?.href;
- const attachment=ready&&selected?safeReceiptAttachment(selected.attachmentUrl):null;
+ const attachment=ready&&selected?selected.attachmentUrl:null;
  const effectiveQuery=draft.trim()!==query;
  const badge=(row:AccountReceipt)=><span className={s.badge} data-tone={row.status}>{row.status==='approved'?<Check size={13}/>:row.status==='pending'?<Clock3 size={13}/>:row.status==='rejected'?<X size={13}/>:<Info size={13}/>} {statusLabels[row.status][language]}</span>;
  return <>

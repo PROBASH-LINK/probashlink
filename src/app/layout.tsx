@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { mahmudaDashboardFontClass } from "@/components/companies/mahmuda-dashboard-fonts";
 import "./globals.css";
 import WebsiteChat from "@/components/website-chat/WebsiteChat";
+import LegacyWidgets from "@/components/market/LegacyWidgets";
 import FloatingUI from "@/components/FloatingUI";
 import Providers from "./providers";
 import ThemeProvider from "@/components/theme/ThemeProvider";
@@ -128,14 +129,13 @@ export default function RootLayout({
             {children}
 
             {/* ফ্লোটিং বাটন */}
-            <FloatingUI />
-            <WebsiteChat />
+            <LegacyWidgets><FloatingUI /><WebsiteChat /></LegacyWidgets>
 
             {/* Speed Insights এবং Analytics */}
 
           </CountryProvider>
         </Providers>
-        <ThemeControl />
+        <LegacyWidgets><ThemeControl /></LegacyWidgets>
         </ThemeProvider>
 
       </body>

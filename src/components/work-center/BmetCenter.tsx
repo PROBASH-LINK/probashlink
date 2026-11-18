@@ -23,7 +23,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
 
   const [hiddenIds, setHiddenIds] = useState<number[]>([]);
   const handleStatusChange = async (id: number, newStatus: string) => {
-      if(workspace?.readOnly)return;
+      if(workspace)return;
       setRequests(prev => prev.map(r => r.id === id ? { ...r, bmet_progress: newStatus } : r));
       const { error } = await supabase.from('passport_list').update({ bmet_progress: newStatus }).eq('id', id);
       if (error) toast.error("Failed to update status!");
@@ -263,7 +263,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
                                                 <td className="px-6 py-4 text-center">
                                                     <select
                                                         value={progress}
-                                                        disabled={workspace?.readOnly||isLocked}
+                                                        disabled={Boolean(workspace)||isLocked}
                                                         onChange={(e) => handleStatusChange(req.id, e.target.value)}
                                                         className={`px-3 py-1.5 rounded-lg text-xs print:text-[10px] font-black uppercase tracking-widest border outline-none shadow-sm transition-colors ${getStatusColor(progress)} ${isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
                                                     >
@@ -299,7 +299,7 @@ export default function BmetCenterPage({workspace}:{workspace?:CompanyPreviewRea
                                             </div>
                                             <select
                                                 value={progress}
-                                                disabled={workspace?.readOnly||isLocked}
+                                                disabled={Boolean(workspace)||isLocked}
                                                 onChange={(e) => handleStatusChange(req.id, e.target.value)}
                                                 className={`px-2 py-1 rounded text-xs print:text-[9px] font-black uppercase tracking-widest border outline-none ${getStatusColor(progress)} ${isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
                                             >

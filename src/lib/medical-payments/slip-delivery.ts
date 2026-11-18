@@ -4,6 +4,7 @@ import {isUuid} from '@/lib/security/policy';
 import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation';
 import {deliveryMedicalCenter} from './assigned-center';
 import {savedMedicalSlip} from './slip-artifact';
+import {medicalDocumentBrand} from './document-brand';
 import type {MedicalPaymentDocumentData} from './pdf';
 
 type Store={rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:unknown}>;storage:{from:(bucket:string)=>{download:(path:string)=>PromiseLike<{data:Blob|null;error:unknown}>}}};
@@ -48,12 +49,12 @@ export async function runMedicalSlipDelivery(store:Store,transport:typeof fetch=
  let begun=false;
  const transition=async(action:string,value:string|null=null)=>{const r=await store.rpc('app_medical_slip_transition',{p_payment_id:job.paymentId,p_lease_token:job.leaseToken,p_action:action,p_value:value});return !r.error&&r.data===true;};
  try{
-  const pdf=await artifact(job.paymentId,job.language,async():Promise<MedicalPaymentDocumentData>=>{
+  const pdf=await artifact(job.company,job.paymentId,job.language,async():Promise<MedicalPaymentDocumentData>=>{
    const photo=await store.storage.from(job.photo.bucket).download(job.photo.path);if(photo.error||!photo.data)throw Error('PHOTO_UNAVAILABLE');
    const bytes=new Uint8Array(await photo.data.arrayBuffer());await validatePassportReaderBytes(bytes,{mime_type:job.photo.mimeType,byte_size:job.photo.byteSize});
    if(createHash('sha256').update(bytes).digest('hex')!==job.photo.sha256)throw Error('PHOTO_CHANGED');
    const center=await deliveryMedicalCenter(store,job.paymentId,job.leaseToken,'slip');
-   return {language:job.language,company:{nameEn:'AL ISLAH INTERNATIONAL',nameBn:'আল ইসলাহ ইন্টারন্যাশনাল',rl:'1628'},clinic:center.clinic,passenger:{...job.passenger,photoBytes:bytes},document:job.document};
+   return {language:job.language,company:medicalDocumentBrand(job.company),clinic:center.clinic,passenger:{...job.passenger,photoBytes:bytes},document:job.document};
   });
   const form=new FormData();form.set('messaging_product','whatsapp');form.set('type','application/pdf');form.set('file',new Blob([new Uint8Array(pdf.bytes)],{type:'application/pdf'}),'medical-slip.pdf');
   const media=await json(await transport(`https://graph.facebook.com/v25.0/${config.phoneId}/media`,{...options,signal:AbortSignal.timeout(15000),method:'POST',body:form}));

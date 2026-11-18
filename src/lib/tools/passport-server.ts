@@ -50,8 +50,11 @@ export async function lookupPassport(read: Reader, input: string, now = new Date
   if (!Array.isArray(rows) || rows.length !== Number(count)) throw new AccessError(503, 'PASSPORT_DATA_UNAVAILABLE');
   // An out-of-scope record and an absent record intentionally have the same response.
   if (rows.length === 0) throw new AccessError(404, 'PASSPORT_NOT_FOUND');
-  const row = rows[0];
-  if (!row || typeof row !== 'object' || Array.isArray(row) || !Number.isSafeInteger(row.id) || row.id <= 0) throw new AccessError(503, 'PASSPORT_DATA_UNAVAILABLE');
+  return passportRecordLookup(rows[0], passportNumber, now);
+}
+
+export function passportRecordLookup(row: Record<string, unknown>, passportNumber: string, now = new Date()): PassportLookup {
+  if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) throw new AccessError(503, 'PASSPORT_DATA_UNAVAILABLE');
   const name = storedText(row.name, 200);
   const storedPassportNumber = storedText(row.passport_no, 24);
   if (!name || !storedPassportNumber || storedPassportNumber.trim().toUpperCase() !== passportNumber) throw new AccessError(503, 'PASSPORT_DATA_UNAVAILABLE');

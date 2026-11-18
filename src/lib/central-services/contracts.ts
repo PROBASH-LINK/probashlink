@@ -24,9 +24,9 @@ export type CentralOrderRecord={
  commandReceipt?:null|{idempotencyKey:string;command:string;revision:number};
  workflowReceipt?:null|{idempotencyKey:string;revision:number;passportId:string;patch:Record<string,string|boolean|null>;evidenceReference:string;appliedAt:string};
 };
-export type CentralCursor={createdAt:string;id:string};
+export type CentralCursor={createdAt:string;id:string;positions?:Partial<Record<CentralCompany,{createdAt:string;id:string}>>};
 export type CentralReceipt={idempotencyKey:string;requestId:string;command:string;revision:number;applied:boolean;expectedRevision?:number;reservation?:{id:string;kind:CentralDocumentKind;mime:string;size:number;sha256:string;expiresAt:string}};
-export type CentralSnapshot={context:{company:CentralScope;role:'master'|'company';userId:string;receipt?:CentralReceipt|null};config:CentralConfig|CentralConfig[];orders:CentralOrderRecord[];nextCursor:CentralCursor|null};
+export type CentralSnapshot={context:{company:CentralScope;role:'master'|'company';userId:string;receipt?:CentralReceipt|null};config:CentralConfig|CentralConfig[];orders:CentralOrderRecord[];nextCursor:CentralCursor|null;unavailable?:CentralCompany[]};
 export type CentralReservation={id:string;objectKey:string;bucket:string;mime:string;size:number;sha256:string;expiresAt:string};
 export type CentralCommandResult={order:CentralOrderRecord|null;config:CentralConfig|null;reservation:CentralReservation|null;duplicate:boolean};
 export const centralCommands=['create','submit_fee','approve_fee','reject_fee','set_hold','clear_hold','start_work','complete_work','verify_takamul_result','release_takamul','start_new_cycle','grant_exception','revoke_exception','save_config','save_rate','authorize_delivery','authorize_delivery_retry','apply_workflow'] as const;
@@ -75,6 +75,12 @@ export function parseCentralEnvelope(input:unknown):CentralEnvelope{
  return input as CentralEnvelope;
 }
 
+function validCentralCursor(value:unknown,combined:boolean){
+ if(!record(value)||!date(value.createdAt)||!centralUUID(value.id))return false;
+ if(!Object.hasOwn(value,'positions'))return fields(value,['createdAt','id']);
+ if(!combined||!fields(value,['createdAt','id','positions'])||!record(value.positions))return false;
+ return Object.entries(value.positions).every(([company,v])=>centralCompany(company)&&record(v)&&fields(v,['createdAt','id'])&&date(v.createdAt)&&centralUUID(v.id));
+}
 export function parseCentralQuery(q:URLSearchParams){
  const company=q.get('company');assert(company==='all'||centralCompany(company),'INVALID_COMPANY');
  const requestId=q.get('request_id');assert(requestId===null||centralUUID(requestId),'INVALID_REQUEST');
@@ -86,7 +92,7 @@ export function parseCentralQuery(q:URLSearchParams){
  assert(!payload.service||centralService(payload.service));
  assert(!payload.paymentState||['not_submitted','submitted','approved','rejected','refunded'].includes(String(payload.paymentState)));
  assert(!payload.workState||['waiting','in_progress','completed'].includes(String(payload.workState)));
- if(q.get('cursor')){let cursor:unknown;try{cursor=JSON.parse(q.get('cursor')!);}catch{throw new CentralInputError('INVALID_CURSOR');}assert(record(cursor)&&fields(cursor,['createdAt','id'])&&date(cursor.createdAt)&&centralUUID(cursor.id),'INVALID_CURSOR');payload.cursor=cursor;}
+ if(q.get('cursor')){let cursor:unknown;try{cursor=JSON.parse(q.get('cursor')!);}catch{throw new CentralInputError('INVALID_CURSOR');}assert(validCentralCursor(cursor,company==='all'),'INVALID_CURSOR');payload.cursor=cursor;}
  return {company:company as CentralScope,requestId,payload};
 }
 
@@ -125,10 +131,12 @@ export function verifyCentralSnapshot(input:unknown,scope:CentralScope):input is
   if(['upload_expired','reserve_document'].includes(String(receipt.command))&&(!r||!integer(receipt.expectedRevision,1)))return false;
  }
  const configs=Array.isArray(input.config)?input.config:[input.config];
- if(configs.length!==(scope==='all'?centralCompanies.length:1)||configs.some(c=>!verifyCentralConfig(c)||(scope!=='all'&&c.company!==scope)))return false;
+ const unavailable=input.unavailable??[];
+ if(!Array.isArray(unavailable)||unavailable.some(c=>!centralCompany(c))||new Set(unavailable).size!==unavailable.length||unavailable.length&&(scope!=='all'||input.nextCursor!==null)||configs.some(c=>record(c)&&unavailable.includes(c.company)))return false;
+ if(!configs.length||configs.length!==(scope==='all'?centralCompanies.length-unavailable.length:1)||configs.some(c=>!verifyCentralConfig(c)||(scope!=='all'&&c.company!==scope)))return false;
  if(new Set(configs.map(c=>(c as Record<string,unknown>).company)).size!==configs.length)return false;
- if(input.orders.some(o=>!verifyCentralOrder(o)||(scope!=='all'&&o.company!==scope)))return false;
- return input.nextCursor===null||record(input.nextCursor)&&date(input.nextCursor.createdAt)&&centralUUID(input.nextCursor.id);
+ if(input.orders.some(o=>!verifyCentralOrder(o)||unavailable.includes(o.company)||(scope!=='all'&&o.company!==scope)))return false;
+ return input.nextCursor===null||validCentralCursor(input.nextCursor,scope==='all');
 }
 
 export const centralCompanyNames:Record<CentralCompany,string>={alislah:'AL ISLAH',thawabet:'THAWABET',srp:'SRP',mahmuda:'Mahmuda Global',ayman:'AYMAN TOURS & TRAVELS'};

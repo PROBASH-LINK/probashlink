@@ -46,7 +46,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
   };
 
   const openAddModal = () => {
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     setFormData({ country: selectedCountry, trade: "", rate: "", type: activeTab });
     setIsEditMode(false);
     setCurrentEditId(null);
@@ -54,7 +54,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
   };
 
   const openEditModal = (item: Category) => {
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     setFormData({
         country: item.country,
         trade: item.trade,
@@ -68,7 +68,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(workspace?.readOnly)return;
+    if(workspace)return;
 
     if (isEditMode && currentEditId !== null) {
         const { error } = await supabase
@@ -131,7 +131,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
                     />
                 </div>
                 <button
-                    disabled={workspace?.readOnly} onClick={openAddModal}
+                    disabled={Boolean(workspace)} onClick={openAddModal}
                     className="bg-action-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 shadow-md transition flex items-center justify-center gap-2 active:scale-95"
                 >
                     <Plus size={16} /> Add Category
@@ -201,7 +201,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
                                         </td>
                                         <td className="px-6 py-4 text-center">
                                             <div className="flex justify-center gap-2">
-                                                <button disabled={workspace?.readOnly} onClick={() => openEditModal(item)} className="p-2.5 bg-surface-gray-100 text-ink-gray-600 rounded-xl hover:bg-action-blue-600 hover:text-white transition shadow-sm" title="Edit">
+                                                <button disabled={Boolean(workspace)} onClick={() => openEditModal(item)} className="p-2.5 bg-surface-gray-100 text-ink-gray-600 rounded-xl hover:bg-action-blue-600 hover:text-white transition shadow-sm" title="Edit">
                                                     <Edit2 size={16}/>
                                                 </button>
 
@@ -246,7 +246,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
                             </div>
 
                             <div className="flex gap-3 pt-3 border-t border-dashed border-line-gray-200">
-                                <button disabled={workspace?.readOnly} onClick={() => openEditModal(item)} className="flex-1 bg-surface-gray-100 text-ink-gray-700 py-3 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-action-blue-600 hover:text-white transition shadow-sm flex items-center justify-center gap-2 active:scale-95">
+                                <button disabled={Boolean(workspace)} onClick={() => openEditModal(item)} className="flex-1 bg-surface-gray-100 text-ink-gray-700 py-3 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-action-blue-600 hover:text-white transition shadow-sm flex items-center justify-center gap-2 active:scale-95">
                                    <Edit2 size={16}/> Edit
                                 </button>
 

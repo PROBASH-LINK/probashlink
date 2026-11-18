@@ -1,18 +1,16 @@
 import {requestCompany} from '@/lib/companies/request-company';
 import {requireCompanyAccess} from '@/lib/companies/access';
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {accessFailure,AccessError} from '@/lib/security/access';
-import {readThawabetReport} from '@/lib/companies/report-gateway';
+import {readCompanyReport} from '@/lib/companies/report-gateway';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
  try{
-  // Authenticate before touching another project's service credential.
-  // Thawabet independently verifies the same user in its private membership table.
   const actor=await requireCompanyAccess(requestCompany(request),request);if(actor.profile.role==='Operations')throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   requireCompanyWorkspaces();
-  const {data:{session},error:sessionError}=await actor.supabase.auth.getSession();
-  if(sessionError||!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
-  const result=await readThawabetReport(session.access_token,fetch,actor.company);
+  const {client}=await companyBusinessData(actor,request);
+  const result=await readCompanyReport(client,actor.company,request.signal);
   return Response.json(result,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
  }catch(error){
   if(error instanceof AccessError)return accessFailure(error);

@@ -2,10 +2,17 @@ import 'server-only';
 import {AccessError} from '@/lib/security/access';
 import {OPENAI_MODEL} from '@/lib/ai-center/openai-wire';
 import {passportReaderService} from './server';
+import type {CompanyId} from '@/lib/companies/catalog';
 import {passportExtractionPrompt,passportResponseSchema,parsePassportExtraction} from './extraction';
 
 export type PassportAi = {provider:'openai'|'gemini';model:string;key:string};
-export async function selectedPassportAi():Promise<PassportAi>{
+export async function selectedPassportAi(company:CompanyId='alislah'):Promise<PassportAi>{
+  if(company!=='alislah'){
+    const prefix=company.toUpperCase()+'_PASSPORT_OCR_';
+    const provider=process.env[prefix+'PROVIDER'],model=process.env[prefix+'MODEL'],key=process.env[prefix+'KEY'];
+    if(!key||!model||(provider!=='openai'&&provider!=='gemini')||(provider==='openai'?model!==OPENAI_MODEL:!/^gemini-[\w.-]{1,100}$/.test(model)))throw new AccessError(409,'COMPANY_OCR_NOT_CONFIGURED');
+    return {provider,model,key};
+  }
   const db=passportReaderService();
   const {data,error}=await db.from('ai_settings').select('key,value').in('key',['ai_provider','openai_model','gemini_model','gemini_api_key']);
   if(error)throw new AccessError(503,'AI_SETTINGS_UNAVAILABLE');

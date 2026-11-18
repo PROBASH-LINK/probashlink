@@ -122,4 +122,35 @@ test('Master delegation core executes fail-closed in isolated PostgreSQL',async 
   await assert.rejects(db.query(`INSERT INTO app_private.master_grants(user_id,organization_id,staff_id,granted_by,reason) VALUES($1,$2,7,$1,'Forbidden owner alias fixture')`,[OWNER,ORG]),/check constraint/);
   const audit=(await db.query('SELECT operation,user_id,staff_id FROM app_private.master_grant_audit')).rows;assert.equal(audit.length,1);assert.equal(audit[0].operation,'INSERT');assert.equal(audit[0].user_id,DELEGATE);assert.equal(Number(audit[0].staff_id),8);
  });
+ await t.test('production routing summary verifies the current Master in SQL, scopes counts and paginates without peer or content',async()=>{
+  for(const name of ['202611180002_lead_routing_authority','202611180003_lead_delivery','202611180007_master_routing_overview']){
+   await db.exec(readFileSync(new URL('../../supabase/migrations/'+name+'.sql',import.meta.url),'utf8'));
+  }
+  await db.exec("insert into lead_routing.agency(id,position) values('srp',1),('alislah',2);");
+  await db.exec("insert into lead_routing.staff(agency,id,position,auth_user_id) values ('srp','S1',1,gen_random_uuid())");
+  await db.exec("insert into lead_routing.conversation(account,peer_key) select '1316430438228100','synthetic-private-peer-'||i from generate_series(1,28) i");
+  await db.exec("update lead_routing.conversation set agency='srp',staff='S1' where id<=27");
+  async function overview(user=OWNER,org=ORG,agency=null,view='assignments',before=null,session='true'){
+   await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('test.session_active',$2,false)",[user,session]);
+   await db.exec('set role authenticated');
+   try{return (await db.query("select public.app_master_routing_overview($1,$2,$3,$4) as result",[org,agency,view,before])).rows[0].result;}
+   finally{await db.exec('reset role');}
+  }
+  await assert.rejects(overview(),/MASTER_ROUTING_DENIED/);
+  await db.query('update lead_routing.master_read_control set organization_id=$1',[ORG]);
+  for(const who of [OTHER,''])await assert.rejects(overview(who),/MASTER_ROUTING_DENIED/);
+  await assert.rejects(overview(OWNER,OTHER_ORG),/MASTER_ROUTING_DENIED/);
+  await assert.rejects(overview(OWNER,ORG,null,'assignments',null,'false'),/MASTER_ROUTING_DENIED/);
+  assert.equal((await db.query("select has_function_privilege('anon','public.app_master_routing_overview(uuid,text,text,bigint)','EXECUTE') as permitted")).rows[0].permitted,false);
+  assert.equal((await db.query("select has_function_privilege('service_role','public.app_master_routing_overview(uuid,text,text,bigint)','EXECUTE') as permitted")).rows[0].permitted,false);
+  const first=await overview(DELEGATE,ORG,'srp');assert.equal(first.rows.length,25);assert.deepEqual(first.counts,{total:27,assigned:27,unassigned:0});assert.equal(first.next,'3');
+  const second=await overview(OWNER,ORG,'srp','assignments',first.next);assert.equal(second.rows.length,2);assert.equal(second.next,null);
+  assert.deepEqual((await overview(OWNER,ORG,'alislah')).rows,[]);
+  assert.equal((await overview(OWNER,ORG,null,'unassigned')).rows[0].lead,'28');
+  assert.equal((await overview(OWNER,ORG,'srp','history')).rows[0].state,'assign');
+  assert.ok(!JSON.stringify(first).includes('synthetic-private-peer'));
+  assert.deepEqual(Object.keys(first.rows[0]).sort(),['agency','failed','lead','pending','staff','state']);
+  await db.query("update app_private.master_grants set active=false,revoked_at=now() where user_id=$1",[DELEGATE]);
+  await assert.rejects(overview(DELEGATE),/MASTER_ROUTING_DENIED/);
+ });
 });

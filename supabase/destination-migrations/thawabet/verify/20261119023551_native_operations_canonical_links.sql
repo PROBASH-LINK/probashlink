@@ -1,0 +1,4 @@
+-- Independent read-only catalog verification.
+SELECT 'public.app_operations_passport_page(text,text,integer,text,text,text,bigint)' AS routine, EXISTS(SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_passport_page(text,text,integer,text,text,text,bigint)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='6ea46b8d33b0e6d58c21f7da6311162e') AS verified
+UNION ALL
+SELECT 'public.app_operations_passport_attach(text,bigint,uuid,text)' AS routine, EXISTS(SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_passport_attach(text,bigint,uuid,text)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='805968c23a1dd747deb1209e96dd569a') AS verified;

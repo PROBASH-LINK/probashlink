@@ -8,7 +8,7 @@ export const privateHeaders = {
   Vary: 'Cookie, x-organization-id',
 };
 
-export async function readBody(request: Request, maxBytes = 32_768): Promise<Uint8Array> {
+export async function readBody(request: Pick<Request,'headers'|'body'>, maxBytes = 32_768): Promise<Uint8Array<ArrayBuffer>> {
   const declared = request.headers.get('content-length');
   if (declared && Number(declared) > maxBytes) throw new AccessError(413, 'REQUEST_TOO_LARGE');
   if (!request.body) return new Uint8Array();

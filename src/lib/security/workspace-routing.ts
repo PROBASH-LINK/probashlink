@@ -12,7 +12,9 @@ export function workspaceNavigation(request: Request): {location: string; status
   const www = url.origin === 'https://www.probashlink.com';
   if (www) return {location: `${workspaceOrigin}${url.pathname}${url.search}`, status: 307};
   if (canonical) {
-    if (url.pathname === '/') return {location: `${workspaceOrigin}/admin${url.search}`, status: 307};
+    // Installed staff apps keep their workspace entry point on the shared domain.
+    const shell = /(?:^|\s)ProbashLinkShell\/\d+(?:\s|$)/.test(request.headers.get('user-agent') || '');
+    if (url.pathname === '/' && shell) return {location: `${workspaceOrigin}/admin${url.search}`, status: 307};
     if (/^\/account(?:\/|$)/.test(url.pathname)) return {customerUnavailable: true};
     // Existing company-site links (for example /mahmuda) remain valid on the
     // workspace host. The retired customer portal is the separate /account entry.

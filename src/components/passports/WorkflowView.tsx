@@ -1,4 +1,5 @@
 "use client";
+import type {WorkflowPassport} from '@/app/management/dashboard/passports/workflow/workflow-types';
 import {useCompanyAdminRuntime} from '@/components/company-admin/CompanyAdminRuntime';
 import CompanyWorkflow from '@/components/company-admin/CompanyWorkflow';
 
@@ -67,9 +68,9 @@ const renderStayInDays = (item: {ksa_status?:string|null;in_room_date?:string|nu
 };
 
 import type {OperationsAdapter} from '@/lib/companies/srp-operations';
-export default function WorkflowView({model,readOnly=false,error,onRetry,brand,workspace}:{model:ReturnType<typeof useWorkflowPageLogic>;readOnly?:boolean;error?:string;onRetry?:()=>void;brand?:{name:string;license:string;affiliation?:string;logo?:string};workspace?:OperationsAdapter}) {
+export default function WorkflowView({model,readOnly=false,error,onRetry,brand,workspace,policeStatus}:{model:ReturnType<typeof useWorkflowPageLogic>;readOnly?:boolean;error?:string;onRetry?:()=>void;brand?:{name:string;license:string;affiliation?:string;logo?:string};workspace?:OperationsAdapter;policeStatus?:(item:WorkflowPassport)=>React.ReactNode}) {
   const companyAdmin=useCompanyAdminRuntime();
-  if(companyAdmin?.profile.role==='Admin')return <CompanyWorkflow model={model} readOnly={readOnly} error={error} onRetry={onRetry} workspace={workspace}/>;
+  if(companyAdmin?.profile.role==='Admin')return <CompanyWorkflow model={model} policeStatus={policeStatus} readOnly={readOnly} error={error} onRetry={onRetry} workspace={workspace}/>;
   const {states,setters,handlers}=model;
   const {
       currentUser, loading, searchTerm, selectedStaff, staffList, issuedFilter,
@@ -242,6 +243,7 @@ export default function WorkflowView({model,readOnly=false,error,onRetry,brand,w
 
                         <div className="p-5 grid grid-cols-2 gap-3">
                           {workflowColumns.map((col, i) => {
+                            if(col.key==='police_status'&&policeStatus)return <label key={col.key} className="flex flex-col gap-1.5"><span>{col.label}</span>{policeStatus(item)}</label>;
                             let styles = getStatusStyles(item[col.key]);
 
                             if (col.key === 'visa_status' && item.visa_status === 'DONE') {

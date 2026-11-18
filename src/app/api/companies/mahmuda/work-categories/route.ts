@@ -1,3 +1,5 @@
+import {primaryBusinessEnabled,primaryCatalogueOperation} from '@/lib/companies/primary-business';
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 import {AccessError,accessFailure} from '@/lib/security/access';
@@ -39,7 +41,9 @@ async function actorFor(request:Request){
 export async function GET(request:Request){
  try{
   const actor=await actorFor(request);
-  const {data,error}=await actor.supabase.rpc('app_mahmuda_work_categories_read');
+  const {data,error}=actor.companyRole==='owner'&&actor.profile.identityScope==='company'&&primaryBusinessEnabled(actor.company)
+   ? {data:await primaryCatalogueOperation(actor,request,{action:'work_categories.catalogue'}),error:null}
+   : await (await companyBusinessData(actor,request)).client.rpc('app_mahmuda_work_categories_read');
   if(error)rpcFailure(error);
   if(!record(data)||!onlyKeys(data,['company','canEdit','saudiBaseAmount','categories'])||data.company!=='mahmuda'||data.canEdit!==true
    ||typeof data.saudiBaseAmount!=='number'||!Number.isFinite(data.saudiBaseAmount)||data.saudiBaseAmount<=0||data.saudiBaseAmount>10000000
@@ -54,7 +58,11 @@ export async function POST(request:Request){
  if(previewRuntime(process.env))return previewBlockedResponse();
  try{
   const actor=await actorFor(request);
-  if(process.env.COMPANY_WORKSPACE_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
+  const boundOwner=actor.companyRole==='owner'&&actor.profile.identityScope==='company'&&primaryBusinessEnabled(actor.company);
+  const writeMode=process.env.COMPANY_WORKSPACE_WRITES_ENABLED;
+  const scopedCatalogue=writeMode==='primary-catalogue-only'&&boundOwner&&
+   process.env[actor.company.toUpperCase()+'_PRIMARY_CATEGORY_WRITES_ENABLED']==='true';
+  if(writeMode!=='true'&&!scopedCatalogue)throw new AccessError(403,'WRITES_NOT_ENABLED');
   const body=await readJson(request,6000);
   if(!record(body)||!onlyKeys(body,['requestId','action','category'])||typeof body.requestId!=='string'||!uuid.test(body.requestId)
    ||(body.action!=='create'&&body.action!=='update')||!record(body.category)
@@ -65,9 +73,9 @@ export async function POST(request:Request){
    ||(draft.type!=='Normal'&&draft.type!=='B2B')||draft.destination!=='Saudi Arabia'
    ||(body.action==='create'&&('id'in draft||'revision'in draft))
    ||(body.action==='update'&&(!Number.isSafeInteger(draft.id)||Number(draft.id)<=0||typeof draft.revision!=='string'||!/^[0-9a-f]{32}$/.test(draft.revision))))throw new AccessError(400,'INVALID_CATEGORY');
-  const {data,error}=await actor.supabase.rpc('app_mahmuda_work_categories_save',{
-   p_request_id:body.requestId,p_action:body.action,p_category:draft,
-  });
+  const {data,error}=boundOwner
+   ? {data:await primaryCatalogueOperation(actor,request,{action:body.action==='create'?'work_categories.create':'work_categories.update',requestId:body.requestId,category:draft}),error:null}
+   : await (await companyBusinessData(actor,request)).client.rpc('app_mahmuda_work_categories_save',{p_request_id:body.requestId,p_action:body.action,p_category:draft});
   if(error)rpcFailure(error);
   if(!record(data)||!onlyKeys(data,['company','saved','category'])||data.company!=='mahmuda'||data.saved!==true)throw new AccessError(503,'CATEGORY_WRITE_NOT_CONFIRMED');
   return Response.json({company:'mahmuda',saved:true,category:category(data.category)},{headers});

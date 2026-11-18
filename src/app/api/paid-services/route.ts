@@ -1,6 +1,7 @@
 import {accessFailure,AccessError} from '@/lib/security/access';
 import {privateHeaders,readBody,readJson} from '@/lib/security/http';
 import {detectFile} from '@/lib/documents/format';
+import {availablePaymentOrigin} from '@/lib/paid-services/company-merchant';
 import {paidServiceAccess,paidRpc,paidCompany,createCheckout,verifyCheckout} from '@/lib/paid-services/server';
 import {serviceInput,validRequestId,passportCopyMaxBytes,paidServiceBucket} from '@/lib/paid-services/model';
 export const dynamic='force-dynamic';
@@ -16,12 +17,16 @@ export async function GET(request:Request){
   if(view==='document'){
    const id=q.get('request_id');if(!validRequestId(id))throw new AccessError(400,'INVALID_REQUEST');
    const path=await paidRpc(actor,'app_paid_service_document_path',{p_request_id:id});
-   const {data,error}=await actor.supabase.storage.from(paidServiceBucket).createSignedUrl(path,60);
+   const parts=typeof path==='string'?path.split('/'):[];
+   if(parts.length!==4||parts[0]!==actor.company||!validRequestId(parts[1])||parts[2]!==id||!/^([a-f0-9-]+)\.(pdf|png|jpg)$/i.test(parts[3])||!validRequestId(parts[3].split('.')[0]))throw new AccessError(503,'DOCUMENT_UNAVAILABLE');
+   const {data,error}=await actor.client.storage.from(paidServiceBucket).createSignedUrl(path,60);
    if(error||!data?.signedUrl)throw new AccessError(503,'DOCUMENT_UNAVAILABLE');
-   return Response.json({url:data.signedUrl},{headers:privateHeaders});
+   const link=new URL(data.signedUrl);
+   if(link.origin!==actor.origin||link.username||link.password||link.hash||link.pathname!=='/storage/v1/object/sign/'+paidServiceBucket+'/'+parts.join('/')||link.searchParams.size!==1||!link.searchParams.get('token'))throw new AccessError(503,'DOCUMENT_UNAVAILABLE');
+   return Response.json({url:link.href},{headers:privateHeaders});
   }
   if(view!=='requests')throw new AccessError(400,'INVALID_VIEW');
-  return Response.json({company:actor.company,role:actor.profile.role,requests:await paidRpc(actor,'app_paid_service_requests')},{headers:privateHeaders});
+  return Response.json({company:actor.company,role:actor.profile.role,paymentOrigin:await availablePaymentOrigin(actor.company,'paid_services'),requests:await paidRpc(actor,'app_paid_service_requests')},{headers:privateHeaders});
  }catch(error){return accessFailure(error);}
 }
 export async function POST(request:Request){
@@ -37,7 +42,7 @@ export async function POST(request:Request){
    const bytes=new Uint8Array(await file.arrayBuffer()),kind=detectFile(bytes);
    if(!kind)throw new AccessError(400,'PASSPORT_COPY_PDF_JPG_PNG_ONLY');
    const path=`${actor.company}/${actor.user.id}/${id}/${crypto.randomUUID()}.${kind.extension}`;
-   const {error}=await actor.supabase.storage.from(paidServiceBucket).upload(path,bytes,{contentType:kind.mime,upsert:false});
+   const {error}=await actor.client.storage.from(paidServiceBucket).upload(path,bytes,{contentType:kind.mime,upsert:false});
    if(error)throw new AccessError(503,'PASSPORT_COPY_UPLOAD_FAILED');
    await paidRpc(actor,'app_paid_service_attach_document',{p_request_id:id,p_path:path});
    return Response.json({success:true},{headers:privateHeaders});

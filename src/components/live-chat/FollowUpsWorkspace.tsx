@@ -39,11 +39,11 @@ function saveFailureMessage(error: unknown) {
 
 
 type FollowupLead={id:number;name:string;mobile:string;assigned_to?:string|null;target_country?:string|null;next_followup_date?:string|null;visit_date?:string|null;latestLog?:{id:number;call_status?:string|null;note?:string|null}|null};
-export type FollowUpsAdapter={readOnly:boolean;name:string;save?:(input:Record<string,unknown>)=>Promise<Record<string,unknown>>;send?:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:FollowupLead[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
+export type FollowUpsAdapter={readOnly:boolean;name:string;save:(input:Record<string,unknown>)=>Promise<Record<string,unknown>>;send:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:FollowupLead[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
 export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}={}) {
 
   const { selectedCountry } = useCountry();
-  const persistFollowup=workspace?.save??saveFollowup;
+  const persistFollowup=workspace?workspace.save:saveFollowup;
 
   const [leads, setLeads] = useState<FollowupLead[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +139,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
     const key=JSON.stringify([messageLead.id,messageText.trim()]);if(messagePending.current?.key!==key)messagePending.current={key,id:crypto.randomUUID()};
     try{
       const input={lead_id:messageLead.id,message_text:messageText.trim(),request_id:messagePending.current.id};
-      const r=workspace?.send?await workspace.send(input):await fetch('/api/follow-ups/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});const data=await r.json();
+      const r=workspace?await workspace.send(input):await fetch('/api/follow-ups/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});const data=await r.json();
       if(!r.ok||!data.success){const errors:Record<string,string>={RESPONSE_WINDOW_CLOSED:'Reply window closed. Wait for a customer message or use an approved template.',TEMPLATE_REQUIRED:'An approved template is required to start messaging.',NOT_AUTHORIZED:'You cannot message this lead.',CONVERSATION_CONFLICT:'Chat ownership needs admin review.',SEND_NEEDS_REVIEW:'Send status is uncertain. Check delivery before sending again.'};throw Error(errors[data.error]||'Send status is uncertain. Check Delivery Monitor.');}
       toast.success('Message accepted. Delivery status will update.');
       messagePending.current=null;setMessageLead(null);window.dispatchEvent(new Event('alislah-navigation-counts-refresh'));

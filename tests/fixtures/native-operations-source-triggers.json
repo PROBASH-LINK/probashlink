@@ -1,0 +1,95 @@
+{
+  "routines": {
+    "app_private.passport_reader_attach_uploads": "CREATE OR REPLACE FUNCTION app_private.passport_reader_attach_uploads()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare ctx app_private.passport_reader_pending%rowtype;f public.passport_reader_files%rowtype;photo public.passport_reader_files%rowtype;\nbegin\n select * into ctx from app_private.passport_reader_pending where transaction_id=txid_current() and actor_id=auth.uid() and company=TG_ARGV[0] and passport_no=upper(btrim(new.passport_no));\n if not found then return new;end if;\n select * into f from public.passport_reader_files where id=ctx.passport_file and company=ctx.company and actor_id=ctx.actor_id and kind='passport' and passport_id is null and verified_at is not null and sha256 is not null and expires_at>now();\n if not found then raise exception 'PASSPORT_FILE_REQUIRED' using errcode='42501';end if;\n select * into photo from public.passport_reader_files where id=ctx.photo_file and company=ctx.company and actor_id=ctx.actor_id and kind='photo' and passport_id is null and verified_at is not null and sha256 is not null and expires_at>now();\n if not found then raise exception 'PASSPORT_FILE_REQUIRED' using errcode='42501';end if;\n new.passport_scan:='https://probashlink.com/api/passport-reader/document/'||f.id::text||case f.mime_type when 'application/pdf' then '.pdf' when 'image/png' then '.png' when 'image/webp' then '.webp' else '.jpg' end||'?company='||ctx.company;\n new.person_photo:='https://probashlink.com/api/passport-reader/document/'||photo.id::text||case photo.mime_type when 'image/png' then '.png' when 'image/webp' then '.webp' else '.jpg' end||'?company='||ctx.company;\n return new;\nend $function$\n",
+    "app_private.staff_transfer_assignment_guard": "CREATE OR REPLACE FUNCTION app_private.staff_transfer_assignment_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare label text:=to_jsonb(new)->>tg_argv[0];c text:=tg_argv[1];\nbegin\n if tg_op='UPDATE' and (to_jsonb(old)->>tg_argv[0]) is not distinct from label then return new;end if;\n if nullif(btrim(label),'') is null then return new;end if;\n perform app_private.staff_edit_lock();\n if exists(select 1 from app_private.employee_transfers t where company=c and lower(btrim(label))=any(app_private.staff_edit_aliases(c,t.staff_id))) then raise exception 'STAFF_TRANSFERRED';end if;\n return new;\nend$function$\n",
+    "ayman_private.finance_guard_passport": "CREATE OR REPLACE FUNCTION ayman_private.finance_guard_passport()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$declare f ayman_private.finance_passports;policy ayman_private.finance_policy_versions;begin\n if TG_OP='INSERT'and exists(select 1 from ayman_private.finance_settings where singleton and activated_at is not null and not enabled)then raise exception 'AYMAN_FINANCE_DISABLED'using errcode='PT409';end if;\n if TG_OP='UPDATE'then select *into f from ayman_private.finance_passports where passport_id=old.id;if found then\n if new.staff is distinct from old.staff or (new.passport_no is distinct from old.passport_no and not ayman_private.passport_profile_identity_authorized(old.id,new.passport_no)) or new.id is distinct from old.id or new.amount is distinct from f.base_amount then raise exception 'IMMUTABLE_FINANCE_CONTRACT'using errcode='PT409';end if;\n if f.cancelled_at is not null and(new.status is distinct from old.status or new.visa_issued_date is distinct from old.visa_issued_date or new.is_delivered is distinct from old.is_delivered)then raise exception 'CANCELLED_CONTRACT_LOCKED'using errcode='PT409';end if;end if;\n elsif coalesce((select enabled from ayman_private.finance_settings where singleton),false)then policy:=ayman_private.finance_current_policy();new.amount:=(policy.terms->>'baseAmount')::numeric;new.due:=new.amount;new.paid:=0;end if;return new;end$function$\n",
+    "ayman_private.finance_legacy_commission_guard": "CREATE OR REPLACE FUNCTION ayman_private.finance_legacy_commission_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$begin if exists(select 1 from ayman_private.finance_passports where passport_id=new.passport_id)then if TG_OP='INSERT'then return null;end if;if new is distinct from old then raise exception 'POLICY_COMMISSION_USE_FINANCE'using errcode='PT409';end if;end if;return new;end$function$\n",
+    "ayman_private.finance_passport_changed": "CREATE OR REPLACE FUNCTION ayman_private.finance_passport_changed()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$declare a uuid:=coalesce(auth.uid(),nullif(current_setting('app.ayman_finance_actor',true),'')::uuid);sid bigint;n integer;policy ayman_private.finance_policy_versions;begin\n if TG_OP='INSERT'and coalesce((select enabled from ayman_private.finance_settings where singleton),false)then\n if a is null or ayman_private.staff_role(a)is null then raise exception 'FINANCE_ACTOR_REQUIRED'using errcode='42501';end if;\n select min(st.id),count(*)into sid,n from ayman.staff_list st where lower(btrim(new.staff))=any(app_private.staff_edit_aliases('ayman',st.id));if n<>1 then raise exception 'UNIQUE_STAFF_BENEFICIARY_REQUIRED'using errcode='22023';end if;\n policy:=ayman_private.finance_current_policy();insert into ayman_private.finance_passports(passport_id,policy_version,policy_id,terms,base_amount,staff_id,staff_label,entered_by)values(new.id,policy.version,policy.id,policy.terms,(policy.terms->>'baseAmount')::numeric,sid,new.staff,a);\n end if;perform ayman_private.finance_sync(new.id,a);return new;end$function$\n",
+    "central_services_private.passport_guard": "CREATE OR REPLACE FUNCTION central_services_private.passport_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n#variable_conflict use_variable\ndeclare company_name text:=TG_ARGV[0];enabled boolean;oldj jsonb;newj jsonb;pno text;pid bigint;k text;v jsonb;previous_value jsonb;action text;o central_services_private.orders;grant_patch jsonb;actor uuid:=auth.uid();changed boolean:=false;\nbegin\n select enforcement_enabled into enabled from central_services_private.company_config where company=company_name;\n if TG_OP='DELETE'then\n  if exists(select 1 from central_services_private.orders where company=company_name and passport_id=old.id)then raise exception 'CENTRAL_LINKED_PASSPORT_DELETE_DENIED'using errcode='42501';end if;return old;\n end if;\n newj:=to_jsonb(new);oldj:=case when TG_OP='UPDATE'then to_jsonb(old)else '{}'::jsonb end;pno:=upper(btrim(newj->>'passport_no'));pid:=(newj->>'id')::bigint;\n if TG_OP='UPDATE'and(newj->'id'is distinct from oldj->'id'or upper(btrim(newj->>'passport_no'))is distinct from upper(btrim(oldj->>'passport_no'))or newj->'country'is distinct from oldj->'country'or newj->'target_country'is distinct from oldj->'target_country')and exists(select 1 from central_services_private.orders where company=company_name and passport_id=old.id)then raise exception 'IMMUTABLE_PASSPORT_BINDING_CHANGED'using errcode='PT409';end if;\n if not coalesce(enabled,false)then return new;end if;\n if TG_OP='INSERT'then\n  select *into o from central_services_private.orders where company=company_name and passport_no=pno and service='medical'and is_current and passport_id is null for update;\n  if o.id is null then raise exception 'MEDICAL_INTAKE_REQUIRED'using errcode='PT409';end if;\n  if actor is not null and not central_services_private.is_master()and actor<>o.created_by then raise exception 'MEDICAL_INTAKE_ACTOR_MISMATCH'using errcode='42501';end if;\n  action:=central_services_private.gate(o,'passport_entry');if action<>'OK'then raise exception '%',action using errcode='PT409';end if;\n  if (coalesce(nullif(newj->>'passport_scan',''),'')='')then raise exception 'PASSPORT_SCAN_REQUIRED'using errcode='22023';end if;\n end if;\n select patch into grant_patch from central_services_private.workflow_grants where transaction_id=txid_current()and company=company_name and passport_id=pid and workflow_grants.actor=actor;\n for k,v in select *from jsonb_each(newj)loop\n  previous_value:=oldj->k;action:=central_services_private.field_action(k,v);\n  if action is null and k='status'and upper(coalesce(v#>>'{}',''))not in('DELIVERED','CANCELLED','CANCELED','RETURNED')then action:=central_services_private.field_action(k,previous_value);end if;\n  -- Saved live own-office INSERT defaults are an initial assignment, not an authorized MOFA transition.\n  if TG_OP='INSERT'and company_name in('thawabet','srp','mahmuda','ayman')and k='ksa_status'and v='\"In Room\"'::jsonb then continue;end if;\n  if TG_OP='INSERT'and k='processing_office'and v=to_jsonb(case company_name when'alislah'then'AL ISLAH INT'when'thawabet'then'THAWABET'when'srp'then'SRP INT'when'mahmuda'then'Mahmuda Global'when'ayman'then'AYMAN TOURS & TRAVELS'end)then continue;end if;\n  if action is null or v is not distinct from previous_value or(central_services_private.neutral(v)and central_services_private.neutral(previous_value))then continue;end if;\n  if TG_OP='INSERT'then raise exception 'NEW_PASSPORT_ADVANCED_STATUS_DENIED'using errcode='PT409';end if;\n  if not central_services_private.is_master()or grant_patch is null or not(grant_patch?k)or grant_patch->k is distinct from v then raise exception 'CENTRAL_WORKFLOW_COMMAND_REQUIRED'using errcode='42501';end if;\n  perform central_services_private.check_stage(company_name,pid,pno,action);\n  changed:=true;\n end loop;\n if TG_OP='INSERT'then\n  update central_services_private.orders set passport_id=pid,passport_country=coalesce(newj->>'country',newj->>'target_country'),revision=revision+1,updated_at=now()where id=o.id;\n  perform central_services_private.append_audit(company_name,o.id,actor,'passport_linked',o.revision,o.revision+1,jsonb_build_object('passportId',pid));\n elsif changed then perform central_services_private.append_audit(company_name,null,actor,'protected_passport_update',null,null,jsonb_build_object('passportId',pid,'fields',grant_patch));end if;\n return new;\nend$function$\n",
+    "mahmuda_private.finance_guard_passport": "CREATE OR REPLACE FUNCTION mahmuda_private.finance_guard_passport()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$declare f mahmuda_private.finance_passports;policy mahmuda_private.finance_policy_versions;begin\n if TG_OP='INSERT'and exists(select 1 from mahmuda_private.finance_settings where singleton and activated_at is not null and not enabled)then raise exception 'MAHMUDA_FINANCE_DISABLED'using errcode='PT409';end if;\n if TG_OP='UPDATE'then select *into f from mahmuda_private.finance_passports where passport_id=old.id;if found then\n if new.staff is distinct from old.staff or (new.passport_no is distinct from old.passport_no and not mahmuda_private.passport_profile_identity_authorized(old.id,new.passport_no)) or new.id is distinct from old.id or new.amount is distinct from f.base_amount then raise exception 'IMMUTABLE_FINANCE_CONTRACT'using errcode='PT409';end if;\n if f.cancelled_at is not null and(new.status is distinct from old.status or new.visa_issued_date is distinct from old.visa_issued_date or new.is_delivered is distinct from old.is_delivered)then raise exception 'CANCELLED_CONTRACT_LOCKED'using errcode='PT409';end if;end if;\n elsif coalesce((select enabled from mahmuda_private.finance_settings where singleton),false)then policy:=mahmuda_private.finance_current_policy();new.amount:=(policy.terms->>'baseAmount')::numeric;new.due:=new.amount;new.paid:=0;end if;return new;end$function$\n",
+    "mahmuda_private.finance_legacy_commission_guard": "CREATE OR REPLACE FUNCTION mahmuda_private.finance_legacy_commission_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$begin if exists(select 1 from mahmuda_private.finance_passports where passport_id=new.passport_id)then if TG_OP='INSERT'then return null;end if;if new is distinct from old then raise exception 'POLICY_COMMISSION_USE_FINANCE'using errcode='PT409';end if;end if;return new;end$function$\n",
+    "mahmuda_private.finance_passport_changed": "CREATE OR REPLACE FUNCTION mahmuda_private.finance_passport_changed()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$declare a uuid:=coalesce(auth.uid(),nullif(current_setting('app.mahmuda_finance_actor',true),'')::uuid);sid bigint;n integer;policy mahmuda_private.finance_policy_versions;begin\n if TG_OP='INSERT'and coalesce((select enabled from mahmuda_private.finance_settings where singleton),false)then\n if a is null or mahmuda_private.staff_role(a)is null then raise exception 'FINANCE_ACTOR_REQUIRED'using errcode='42501';end if;\n select min(st.id),count(*)into sid,n from mahmuda.staff_list st where lower(btrim(new.staff))=any(app_private.staff_edit_aliases('mahmuda',st.id));if n<>1 then raise exception 'UNIQUE_STAFF_BENEFICIARY_REQUIRED'using errcode='22023';end if;\n policy:=mahmuda_private.finance_current_policy();insert into mahmuda_private.finance_passports(passport_id,policy_version,policy_id,terms,base_amount,staff_id,staff_label,entered_by)values(new.id,policy.version,policy.id,policy.terms,(policy.terms->>'baseAmount')::numeric,sid,new.staff,a);\n end if;perform mahmuda_private.finance_sync(new.id,a);return new;end$function$\n"
+  },
+  "triggers": {
+    "thawabet": [
+      {
+        "routine": "app_private.passport_reader_attach_uploads",
+        "definition": "CREATE TRIGGER passport_reader_attach_uploads BEFORE INSERT ON thawabet.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.passport_reader_attach_uploads('thawabet')"
+      },
+      {
+        "routine": "app_private.staff_transfer_assignment_guard",
+        "definition": "CREATE TRIGGER staff_transfer_assignment BEFORE INSERT OR UPDATE OF staff ON thawabet.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.staff_transfer_assignment_guard('staff', 'thawabet')"
+      },
+      {
+        "routine": "central_services_private.passport_guard",
+        "definition": "CREATE TRIGGER zzzz_central_services_guard BEFORE INSERT OR DELETE OR UPDATE ON thawabet.passport_list FOR EACH ROW EXECUTE FUNCTION central_services_private.passport_guard('thawabet')"
+      }
+    ],
+    "srp": [
+      {
+        "routine": "app_private.passport_reader_attach_uploads",
+        "definition": "CREATE TRIGGER passport_reader_attach_uploads BEFORE INSERT ON srp.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.passport_reader_attach_uploads('srp')"
+      },
+      {
+        "routine": "app_private.staff_transfer_assignment_guard",
+        "definition": "CREATE TRIGGER staff_transfer_assignment BEFORE INSERT OR UPDATE OF staff ON srp.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.staff_transfer_assignment_guard('staff', 'srp')"
+      },
+      {
+        "routine": "central_services_private.passport_guard",
+        "definition": "CREATE TRIGGER zzzz_central_services_guard BEFORE INSERT OR DELETE OR UPDATE ON srp.passport_list FOR EACH ROW EXECUTE FUNCTION central_services_private.passport_guard('srp')"
+      }
+    ],
+    "mahmuda": [
+      {
+        "routine": "mahmuda_private.finance_guard_passport",
+        "definition": "CREATE TRIGGER mahmuda_finance_contract_guard BEFORE INSERT OR UPDATE ON mahmuda.passport_list FOR EACH ROW EXECUTE FUNCTION mahmuda_private.finance_guard_passport()"
+      },
+      {
+        "routine": "mahmuda_private.finance_passport_changed",
+        "definition": "CREATE TRIGGER mahmuda_finance_passport_events AFTER INSERT OR UPDATE ON mahmuda.passport_list FOR EACH ROW EXECUTE FUNCTION mahmuda_private.finance_passport_changed()"
+      },
+      {
+        "routine": "app_private.passport_reader_attach_uploads",
+        "definition": "CREATE TRIGGER passport_reader_attach_uploads BEFORE INSERT ON mahmuda.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.passport_reader_attach_uploads('mahmuda')"
+      },
+      {
+        "routine": "app_private.staff_transfer_assignment_guard",
+        "definition": "CREATE TRIGGER staff_transfer_assignment BEFORE INSERT OR UPDATE OF staff ON mahmuda.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.staff_transfer_assignment_guard('staff', 'mahmuda')"
+      },
+      {
+        "routine": "central_services_private.passport_guard",
+        "definition": "CREATE TRIGGER zzzz_central_services_guard BEFORE INSERT OR DELETE OR UPDATE ON mahmuda.passport_list FOR EACH ROW EXECUTE FUNCTION central_services_private.passport_guard('mahmuda')"
+      },
+      {
+        "routine": "mahmuda_private.finance_legacy_commission_guard",
+        "definition": "CREATE TRIGGER mahmuda_finance_legacy_commission BEFORE INSERT OR UPDATE ON mahmuda.staff_commissions FOR EACH ROW EXECUTE FUNCTION mahmuda_private.finance_legacy_commission_guard()"
+      }
+    ],
+    "ayman": [
+      {
+        "routine": "ayman_private.finance_guard_passport",
+        "definition": "CREATE TRIGGER ayman_finance_contract_guard BEFORE INSERT OR UPDATE ON ayman.passport_list FOR EACH ROW EXECUTE FUNCTION ayman_private.finance_guard_passport()"
+      },
+      {
+        "routine": "ayman_private.finance_passport_changed",
+        "definition": "CREATE TRIGGER ayman_finance_passport_events AFTER INSERT OR UPDATE ON ayman.passport_list FOR EACH ROW EXECUTE FUNCTION ayman_private.finance_passport_changed()"
+      },
+      {
+        "routine": "app_private.passport_reader_attach_uploads",
+        "definition": "CREATE TRIGGER passport_reader_attach_uploads BEFORE INSERT ON ayman.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.passport_reader_attach_uploads('ayman')"
+      },
+      {
+        "routine": "app_private.staff_transfer_assignment_guard",
+        "definition": "CREATE TRIGGER staff_transfer_assignment BEFORE INSERT OR UPDATE OF staff ON ayman.passport_list FOR EACH ROW EXECUTE FUNCTION app_private.staff_transfer_assignment_guard('staff', 'ayman')"
+      },
+      {
+        "routine": "central_services_private.passport_guard",
+        "definition": "CREATE TRIGGER zzzz_central_services_guard BEFORE INSERT OR DELETE OR UPDATE ON ayman.passport_list FOR EACH ROW EXECUTE FUNCTION central_services_private.passport_guard('ayman')"
+      },
+      {
+        "routine": "ayman_private.finance_legacy_commission_guard",
+        "definition": "CREATE TRIGGER ayman_finance_legacy_commission BEFORE INSERT OR UPDATE ON ayman.staff_commissions FOR EACH ROW EXECUTE FUNCTION ayman_private.finance_legacy_commission_guard()"
+      }
+    ]
+  }
+}

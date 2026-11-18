@@ -108,7 +108,6 @@ export function controlLinks(company:CompanyId):ControlLink[] {
   const links:ControlLink[] = [
     {id:'hourly-assignments',group:'reports',bn:'দৈনিক স্টাফ বরাদ্দ',en:'Daily staff assignments',descriptionBn:'প্রতিদিনের চ্যাট বরাদ্দ, স্টাফের উত্তর ও উত্তর বাকি।',descriptionEn:'Daily chat assignments, staff replies and chats awaiting reply.',href:`/admin/reports/hourly?company=${company}`},
     {id:'passports',group:'work',bn:'পাসপোর্ট তালিকা',en:'Passport List',descriptionBn:'কোম্পানির পাসপোর্ট রেকর্ড খুলুন।',descriptionEn:'Open the company’s passport records.',href:companyModule('/passports','passports')},
-    ...(company==='alislah'?[]:[{id:'workflow',group:'work' as const,bn:'প্রসেসিংয়ের অগ্রগতি',en:'Workflow Status',descriptionBn:'পাসপোর্টের প্রতিটি ধাপের অবস্থা দেখুন।',descriptionEn:'Review each passport processing stage.',href:companyModule('/passports/workflow','workflow')}]),
     {id:'central-services',group:'work',bn:'কেন্দ্রীয় সার্ভিস ও ফি',en:'Central Services & Fees',descriptionBn:'মেডিকেল, তাকামুল ও মানপাওয়ারের আবেদন।',descriptionEn:'Medical, Takamul and manpower requests.',href:`/admin/central-services?company=${company}`},
     {id:'chat',group:'inbox',bn:'কোম্পানির চ্যাট',en:'Company Chats',descriptionBn:'নির্বাচিত কোম্পানির কথোপকথন খুলুন।',descriptionEn:'Open conversations for this company.',href:inboxHref(company)},
     {id:'leads',group:'inbox',bn:'লিড ইনবক্স',en:'Lead Inbox',descriptionBn:'লিড ও দায়িত্বপ্রাপ্ত স্টাফের তথ্য দেখুন।',descriptionEn:'Review leads and their assigned staff.',href:inboxHref(company,'leads')},

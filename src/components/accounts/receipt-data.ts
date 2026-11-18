@@ -1,3 +1,4 @@
+import {receiptAttachmentUrl} from '@/lib/documents/receipt-attachment';
 import {supabase} from '@/lib/supabase';
 import {createMahmudaOperations} from '@/lib/companies/mahmuda-operations';
 import {createAymanOperations} from '@/lib/companies/ayman-operations';
@@ -32,29 +33,23 @@ function amount(value:unknown):number {
  if(!Number.isFinite(parsed)||Math.abs(parsed)*100>Number.MAX_SAFE_INTEGER)throw invalid();
  return parsed;
 }
-function attachment(value:unknown):string|null {
- if(value===null||value===undefined||value==='')return null;
- if(typeof value!=='string')throw invalid();
- try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}
-}
-
 /** Null/legacy status is deliberately unknown, never silently approved. */
-export function parseAccountReceipt(value:unknown):AccountReceipt {
+export function parseAccountReceipt(company:CompanyId,value:unknown):AccountReceipt {
  if(!object(value))throw invalid();
  const date=text(value.date);
  if(date&&!Number.isFinite(Date.parse(date)))throw invalid();
  const status=value.status==='Pending'?'pending':value.status==='Approved'?'approved':value.status==='Rejected'?'rejected':'unknown';
  if(value.status!==null&&value.status!==undefined&&typeof value.status!=='string')throw invalid();
- return {id:id(value.id),voucher:text(value.voucher_no),passportId:value.passport_id===null||value.passport_id===undefined?null:id(value.passport_id),customer:text(value.passport_name),passportNo:text(value.passport_no),date,amount:amount(value.amount),method:text(value.method),status,attachmentUrl:attachment(value.attachment_url)};
+ return {id:id(value.id),voucher:text(value.voucher_no),passportId:value.passport_id===null||value.passport_id===undefined?null:id(value.passport_id),customer:text(value.passport_name),passportNo:text(value.passport_no),date,amount:amount(value.amount),method:text(value.method),status,attachmentUrl:receiptAttachmentUrl(company,value.attachment_url)};
 }
 function totalCount(value:unknown):number|null {
  if(value===null||value===undefined)return null;
  if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw invalid();
  return value;
 }
-function parseRows(value:unknown,total:unknown,page:number,pageSize:number,check:(row:Record<string,unknown>)=>boolean):AccountsReceiptPage {
+function parseRows(company:CompanyId,value:unknown,total:unknown,page:number,pageSize:number,check:(row:Record<string,unknown>)=>boolean):AccountsReceiptPage {
  if(!Array.isArray(value)||value.length>pageSize)throw invalid();
- const rows=value.map(row=>{if(!object(row)||!check(row))throw invalid();return parseAccountReceipt(row);});
+ const rows=value.map(row=>{if(!object(row)||!check(row))throw invalid();return parseAccountReceipt(company,row);});
  if(new Set(rows.map(row=>row.id)).size!==rows.length)throw invalid();
  const count=totalCount(total);
  if(count!==null&&rows.length>0&&page*pageSize+rows.length>count)throw invalid();
@@ -63,13 +58,13 @@ function parseRows(value:unknown,total:unknown,page:number,pageSize:number,check
 }
 export function parseAlAccountsReceipts(value:unknown,total:unknown,country:string,page:number):AccountsReceiptPage {
  if(!country.trim()||!Number.isSafeInteger(page)||page<0)throw invalid();
- return parseRows(value,total,page,accountsReceiptPageSize,row=>row.country===country);
+ return parseRows('alislah',value,total,page,accountsReceiptPageSize,row=>row.country===country);
 }
 export function parseCompanyAccountsReceipts(value:unknown,company:'mahmuda'|'ayman',page:number):AccountsReceiptPage {
  if(!object(value)||value.company!==company||value.page!==page||!Number.isSafeInteger(page)||page<0)throw invalid();
  const pageSize=value.pageSize===undefined?accountsReceiptPageSize:value.pageSize;
  if(typeof pageSize!=='number'||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>100)throw invalid();
- return parseRows(value.rows,value.total,page,pageSize,row=>row.company===undefined||row.company===company);
+ return parseRows(company,value.rows,value.total,page,pageSize,row=>row.company===undefined||row.company===company);
 }
 export function accountsReceiptIdentity(company:CompanyId,profile:ManagementProfile,country:string):string {
  return JSON.stringify([company,String(profile.id),profile.username??'',profile.role??'',country]);

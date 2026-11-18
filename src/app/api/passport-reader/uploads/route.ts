@@ -1,13 +1,33 @@
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {readJson,privateHeaders} from '@/lib/security/http';
+import {isUuid} from '@/lib/security/policy';
+import {companyBusinessService} from '@/lib/companies/business-service';
 import {validPassportUpload,PASSPORT_READER_BUCKET} from '@/lib/passport-reader/registration-model';
-import {requirePassportReaderActor,passportReaderService,passportReaderFailure} from '@/lib/passport-reader/server';
+import {passportUploadDestination} from '@/lib/passport-reader/storage-ticket';
+import {requirePassportReaderActor,passportReaderFailure} from '@/lib/passport-reader/server';
+
 export const runtime='nodejs';
-export async function POST(request:Request){try{
- const input=await readJson(request,2048);if(!validPassportUpload(input))throw new AccessError(400,'INVALID_PASSPORT_UPLOAD');
- const actor=await requirePassportReaderActor(input.company,request);
- const {data,error}=await actor.supabase.rpc('app_passport_reader_upload',{p_company:actor.company,p_kind:input.kind,p_mime:input.mimeType,p_size:input.byteSize,p_name:input.fileName});if(error)passportReaderFailure(error);
- const signed=await passportReaderService().storage.from(PASSPORT_READER_BUCKET).createSignedUploadUrl(data.path,{upsert:false});
- if(signed.error||!signed.data?.signedUrl)throw new AccessError(503,'PASSPORT_UPLOAD_UNAVAILABLE');
- return Response.json({ref:data.id,uploadUrl:signed.data.signedUrl},{headers:privateHeaders});
-}catch(e){return accessFailure(e);}}
+export async function POST(request:Request) {
+  try {
+    const input=await readJson(request,2048);
+    if (!validPassportUpload(input)) throw new AccessError(400,'INVALID_PASSPORT_UPLOAD');
+    const actor=await requirePassportReaderActor(input.company,request);
+    const requestId=request.headers.get('idempotency-key');
+    const expectedHash=request.headers.get('x-content-sha256');
+    if (actor.company!=='alislah' && (!isUuid(requestId)||!expectedHash||!/^[a-f0-9]{64}$/.test(expectedHash))) throw new AccessError(400,'REQUEST_ID_REQUIRED');
+    const keyed=actor.company!=='alislah';
+    const {data,error}=await actor.supabase.rpc(keyed?'app_passport_reader_reserve':'app_passport_reader_upload',{
+      p_company:actor.company,p_kind:input.kind,p_mime:input.mimeType,p_size:input.byteSize,p_name:input.fileName,
+      ...(keyed?{p_request_id:requestId,p_sha256:expectedHash}:{}),
+    });
+    if (error) passportReaderFailure(error);
+    if (!data || data.company!==actor.company || !isUuid(data.id) || data.path!==[actor.company,actor.user.id,data.id].join('/')) {
+      throw new AccessError(503,'INVALID_PASSPORT_UPLOAD_TICKET');
+    }
+    const bucket=companyBusinessService(actor.company,true).storage.from(PASSPORT_READER_BUCKET);
+    const signed=await bucket.createSignedUploadUrl(data.path,{upsert:false});
+    if (signed.error || signed.data?.path!==data.path) throw new AccessError(503,'PASSPORT_UPLOAD_UNAVAILABLE');
+    const uploadUrl=passportUploadDestination(actor.company,data.id,signed.data.signedUrl,actor.user.id);
+    return Response.json({ref:data.id,uploadUrl},{headers:privateHeaders});
+  } catch (e) {return accessFailure(e);}
+}

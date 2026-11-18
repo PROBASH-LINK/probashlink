@@ -13,16 +13,18 @@ const ITEMS_PER_PAGE = 10;
 import type {KsaWorkspace} from '@/lib/company-finance/ksa-client';
 type PartyType = string;
 
-export default function KsaVisaExpensePage(props:{workspace?:KsaWorkspace}={}) {
+export default function KsaVisaExpensePage(props:{workspace?:KsaWorkspace;initialSupplier?:string|null}={}) {
   return <VisaExpenseContent key={props.workspace?.company??'alislah'} {...props}/>;
 }
-function VisaExpenseContent({workspace}:{workspace?:KsaWorkspace}) {
+function VisaExpenseContent({workspace,initialSupplier}:{workspace?:KsaWorkspace;initialSupplier?:string|null}) {
   const queryInstance=useId();
   const supabase=workspace?.client??legacySupabase;
-  const [selectedParty, setSelectedParty] = useState<PartyType>(workspace?.parties[0]??(workspace?"":"SANAULLAH"));
+  const [selectedParty, setSelectedParty] = useState<PartyType>(initialSupplier&&workspace?.parties.includes(initialSupplier)?initialSupplier:workspace?.parties[0]??(workspace?"":"SANAULLAH"));
   const [ledger, setLedger] = useState<VisaLedgerRow[]>([]);
   const [partyCounts, setPartyCounts] = useState<Record<string,number>>({ SANAULLAH: 0, DHRUBO: 0 });
   const [loading, setLoading] = useState(true);
+  const [ledgerFailed,setLedgerFailed]=useState(false);
+  const generation=useRef(0);
 
   // Filters & Controls
   const [searchTerm, setSearchTerm] = useState("");
@@ -70,6 +72,7 @@ function VisaExpenseContent({workspace}:{workspace?:KsaWorkspace}) {
 
   // 2. Fetch Ledger Data for Selected Party
   const fetchLedger = useCallback(async () => {
+    const request=++generation.current;
     workspace?.client.refresh();
     setLoading(true);
     try {
@@ -80,14 +83,17 @@ function VisaExpenseContent({workspace}:{workspace?:KsaWorkspace}) {
         .order("date", { ascending: true })
         .order("id", { ascending: true });
 
-      if (error) throw error;
-      setLedger((data || []).map(visaLedgerRow));
+      if (error||!data) throw error??Error("Ledger unavailable");
+      if(request!==generation.current)return;
+      setLedger(data.map(visaLedgerRow));setLedgerFailed(false);
       fetchCounts();
     } catch (err) {
+      if(request!==generation.current)return;
+      setLedgerFailed(true);
       console.error("Fetch Error:", err);
       toast.error("Failed to load records from database!");
     } finally {
-      setLoading(false);
+      if(request===generation.current)setLoading(false);
     }
   }, [selectedParty, fetchCounts, supabase, workspace]);
 
@@ -299,6 +305,8 @@ function VisaExpenseContent({workspace}:{workspace?:KsaWorkspace}) {
     ? ["IBBL", "IFIC", "DBBL", "CITY", "ANIS", "RAKIB", "MIRJA CON"]
     : ["IBBL", "IFIC", "DBBL", "CITY", "BRAC", "AL ISLAH"];
 
+  if(workspace && ledgerFailed)return <p role="alert">কোম্পানির ভিসা হিসাব যাচাই করা যায়নি। <button type="button" onClick={()=>void fetchLedger()}>আবার চেষ্টা করুন</button></p>;
+  if(workspace && loading)return <p role="status">কোম্পানির ভিসা হিসাব লোড হচ্ছে…</p>;
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-f8fafc pb-24 font-sans text-ink-slate-800">
 
@@ -353,7 +361,7 @@ function VisaExpenseContent({workspace}:{workspace?:KsaWorkspace}) {
             return (
               <button
                 key={party}
-                onClick={() => setSelectedParty(party)}
+                onClick={() => {if(party!==selectedParty)setLoading(true);setSelectedParty(party);}}
                 className={`flex-1 py-3 px-5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-between gap-3 cursor-pointer ${
                   isSelected
                     ? party === "SANAULLAH"

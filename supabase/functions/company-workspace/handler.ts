@@ -1,11 +1,12 @@
-type Config={centralUrl:string;centralPublicKey:string;databaseUrl:string;serviceKey:string};
+import { validDestination } from '../_shared/agency-gateway.ts';
+type Config={centralUrl:string;centralPublicKey:string;databaseUrl:string;destinationPublicKey?:string;serviceKey:string};
 const headers={'Content-Type':'application/json','Cache-Control':'private, no-store'};
 export async function handleCompanyOverview(request:Request,config:Config,transport:typeof fetch=fetch):Promise<Response>{
  const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
  if(request.method!=='GET')return reply({error:'METHOD_NOT_ALLOWED'},405);
  const authorization=request.headers.get('authorization')||'';
  if(!/^Bearer [A-Za-z0-9._-]+$/.test(authorization)||authorization.length>10000)return reply({error:'SIGN_IN_REQUIRED'},401);
- if(config.centralUrl!=='https://qxuxaymcsrjpzjserwzd.supabase.co'||config.databaseUrl!=='https://qxuxaymcsrjpzjserwzd.supabase.co'||!config.centralPublicKey||!config.serviceKey)return reply({error:'SERVICE_UNAVAILABLE'},503);
+ if(config.centralUrl!=='https://qxuxaymcsrjpzjserwzd.supabase.co'||!validDestination('thawabet',config.databaseUrl)||!config.centralPublicKey||!config.serviceKey)return reply({error:'SERVICE_UNAVAILABLE'},503);
  try{
   const centralHeaders={apikey:config.centralPublicKey,Authorization:authorization};
   // Verify against the central Auth service, never decoded browser claims.
@@ -42,7 +43,7 @@ export async function handleCompanyOverview(request:Request,config:Config,transp
   if(!data.ok)return reply({error:data.status===403?'ACCESS_DENIED':'DATA_UNAVAILABLE'},data.status===403?403:503);
   const value=await data.json();
   if(value?.company!=='thawabet'||!['owner','admin','hr','staff'].includes(value.role)||!Number.isSafeInteger(value.leads)||value.leads<0||!Number.isSafeInteger(value.newLeads)||value.newLeads<0||value.newLeads>value.leads)return reply({error:'DATA_UNAVAILABLE'},503);
-  if(delegatedProfile&&value.role!=='owner')return reply({error:'ACCESS_DENIED'},403);
+  if(value.role!==member.role)return reply({error:'ACCESS_DENIED'},403);
   return reply({company:'thawabet',role:value.role,leads:value.leads,newLeads:value.newLeads,profile:delegatedProfile||{id:member.id,name:member.name,username:member.username}});
  }catch{return reply({error:'SERVICE_UNAVAILABLE'},503);}
 }

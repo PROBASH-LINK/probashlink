@@ -11,6 +11,7 @@ export async function handleCompanyMutation(request:Request,config:Config,transp
  if(!access.ok)return access;const actor=await access.json();
  try{
   const raw=await request.text();if(raw.length>4096)return reply({error:'INVALID_INPUT'},400);const body=JSON.parse(raw);
+  if(body?.action==='workflow.update'&&body.field==='police_status'&&( !['owner','admin','hr'].includes(actor.role)||actor.role==='hr'&&!['','PENDING','NO'].includes(String(body.expected??'').toUpperCase())))return reply({error:'COMPANY_ACCESS_DENIED'},403);
   if(actor.role==='operations'&&body?.action!=='lead.update')return reply({error:'ACCESS_DENIED'},403);
   if(!body||!['lead.update','workflow.update'].includes(body.action)||!Number.isSafeInteger(body.id)||body.id<1||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))return reply({error:'INVALID_INPUT'},400);
   const identity=await transport(`${config.centralUrl}/auth/v1/user`,{headers:{apikey:config.centralPublicKey,Authorization:request.headers.get('authorization')||''},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});

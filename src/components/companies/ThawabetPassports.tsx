@@ -1,4 +1,5 @@
 'use client';
+import {passportDocumentLink} from '@/lib/companies/passport-document';
 import {hasCompanyFinance} from '@/lib/companies/catalog';
 import {useWorkspaceCompany} from './CompanyRuntime';
 import {useEffect,useRef,useState} from 'react';
@@ -25,7 +26,7 @@ export default function ThawabetPassports({profile}:{profile:OperationsProfile})
  const [result,setResult]=useState<{key:string;data?:PassportResult;error?:string}>();
  const [isViewModalOpen,setIsViewModalOpen]=useState(false),[loadingScan,setLoadingScan]=useState(false),[selectedScan,setSelectedScan]=useState<string|null>(null);
  const scanRequest=useRef(0);
- const key=JSON.stringify([page,searchTerm,statusFilter,selectedStaff,refresh]);
+ const key=JSON.stringify([company,page,searchTerm,statusFilter,selectedStaff,refresh]);
  const data=result?.key===key?result.data:undefined,error=result?.key===key?result.error:undefined;
  useEffect(()=>{
   const controller=new AbortController();const timer=setTimeout(()=>{
@@ -42,16 +43,16 @@ export default function ThawabetPassports({profile}:{profile:OperationsProfile})
  const handleViewScan=async(id:number)=>{
   const current=++scanRequest.current;setLoadingScan(true);setSelectedScan(null);setIsViewModalOpen(true);
   try{
-   if(workspace){const value=await workspace.read('passport',id);if(!value.passport.passport_scan)throw Error('No document is available for this passport.');if(current===scanRequest.current)setSelectedScan(value.passport.passport_scan);return;}
+   if(workspace){const value=await workspace.read('passport',id);if(!value.passport.passport_scan)throw Error('No document is available for this passport.');if(value.passport.id!==id||value.passport.passport_scan!==passportDocumentLink(company,id))throw Error('Could not verify this document.');if(current===scanRequest.current)setSelectedScan(value.passport.passport_scan);return;}
    const response=await fetch(`/api/companies/${company}/read-model?view=passport-document&id=${encodeURIComponent(id)}`,{cache:'no-store'});
    if(!response.ok)throw Error('Could not load this document. Try again.');const value=await response.json();
    if(value.company!==company||String(value.id)!==String(id))throw Error('Could not verify this document.');
    if(!value.scan)throw Error('No document is available for this passport.');
-   const url=new URL(value.scan);if(url.protocol!=='https:')throw Error('This document link is unavailable.');
-   if(current===scanRequest.current)setSelectedScan(url.href);
+   if(value.scan!==passportDocumentLink(company,id))throw Error('This document link is unavailable.');
+   if(current===scanRequest.current)setSelectedScan(value.scan);
   }catch(e){if(current===scanRequest.current){setIsViewModalOpen(false);toast.error(e instanceof Error?e.message:'Could not load document.');}}
   finally{if(current===scanRequest.current)setLoadingScan(false);}
  };
  const PassportProfileEditor=company==='ayman'?AymanPassportProfileEditor:MahmudaPassportProfileEditor;
- return <><PassportListView {...{page,setPage,searchTerm,setSearchTerm,statusFilter,setStatusFilter,selectedStaff,setSelectedStaff,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan,handleViewScan,error}} workspace={workspace} readOnly={!workspace} selectedCountry="Saudi Arabia" {...{categoriesList,editData,setEditData,isModalOpen,setIsModalOpen,handleOpenEdit}} fetchData={reload} fetchStats={()=>{}} loading={!data&&!error} onRetry={()=>setRefresh(n=>n+1)} currentUser={profile} staffList={data?.staff??[]} passports={data?.rows??[]} stats={data?.stats} totalCount={data?.total} />{hasCompanyFinance(company)&&profile.role==='Admin'&&profileEditId!==null&&<PassportProfileEditor key={profileEditId} id={profileEditId} onClose={()=>setProfileEditId(null)} onSaved={()=>{setProfileEditId(null);toast.success('পাসপোর্টের তথ্য সংরক্ষিত হয়েছে।');reload();window.dispatchEvent(new Event(`${company}-records-updated`));}} onEditScan={()=>{const id=profileEditId;setProfileEditId(null);void handleOpenScanEdit({id});}}/>}</>;
+ return <><PassportListView company={company} {...{page,setPage,searchTerm,setSearchTerm,statusFilter,setStatusFilter,selectedStaff,setSelectedStaff,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan,handleViewScan,error}} workspace={workspace} readOnly={!workspace} selectedCountry="Saudi Arabia" {...{categoriesList,editData,setEditData,isModalOpen,setIsModalOpen,handleOpenEdit}} fetchData={reload} fetchStats={()=>{}} loading={!data&&!error} onRetry={()=>setRefresh(n=>n+1)} currentUser={profile} staffList={data?.staff??[]} passports={data?.rows??[]} stats={data?.stats} totalCount={data?.total} />{hasCompanyFinance(company)&&profile.role==='Admin'&&profileEditId!==null&&<PassportProfileEditor key={profileEditId} id={profileEditId} onClose={()=>setProfileEditId(null)} onSaved={()=>{setProfileEditId(null);toast.success('পাসপোর্টের তথ্য সংরক্ষিত হয়েছে।');reload();window.dispatchEvent(new Event(`${company}-records-updated`));}} onEditScan={()=>{const id=profileEditId;setProfileEditId(null);void handleOpenScanEdit({id});}}/>}</>;
 }

@@ -6,12 +6,13 @@ import {Toaster} from 'react-hot-toast';
 import {useState,type Dispatch,type SetStateAction} from 'react';
 import {passportRecord,type PassportRecord,type PassportUser,type PassportWorkspace,type StaffIdentity} from './passport-types';
 import PassportReaderSavedDetails from '@/components/passport-reader/PassportReaderSavedDetails';
-type Props={statusFilter:string;setStatusFilter:(value:string)=>void;setPage:Dispatch<SetStateAction<number>>;currentUser:PassportUser|null;selectedStaff:string;setSelectedStaff:(value:string)=>void;staffList:StaffIdentity[];searchTerm:string;setSearchTerm:(value:string)=>void;setEditData:(value:null)=>void;setIsModalOpen:(value:boolean)=>void;stats?:{total:number;currentMonth:number;previousMonth:number};passports:Record<string,unknown>[];totalCount?:number;page:number;isNewEntry?:unknown;handleViewScan:(id:number)=>void;handleOpenEdit:(value:PassportRecord)=>void;isModalOpen:boolean;fetchData:()=>unknown;fetchStats:()=>unknown;editData?:Record<string,unknown>|null;categoriesList?:Record<string,unknown>[];allPassportsForRef?:unknown[];selectedCountry:string;isViewModalOpen:boolean;setIsViewModalOpen:(value:boolean)=>void;loadingScan:boolean;selectedScan:string|null;readOnly?:boolean;loading?:boolean;error?:string;onRetry?:()=>void;workspace?:PassportWorkspace};
-export default function PassportListView({statusFilter,setStatusFilter,setPage,currentUser,selectedStaff,setSelectedStaff,staffList,searchTerm,setSearchTerm,setEditData,setIsModalOpen,stats={total:0,currentMonth:0,previousMonth:0},passports:rawPassports,totalCount=0,page,isNewEntry,handleViewScan,handleOpenEdit,isModalOpen,fetchData,fetchStats,editData,categoriesList,allPassportsForRef,selectedCountry,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan,readOnly=false,loading=false,error,onRetry,workspace}: Props) {
+type Props={company:PassportWorkspace['company'];statusFilter:string;setStatusFilter:(value:string)=>void;setPage:Dispatch<SetStateAction<number>>;currentUser:PassportUser|null;selectedStaff:string;setSelectedStaff:(value:string)=>void;staffList:StaffIdentity[];searchTerm:string;setSearchTerm:(value:string)=>void;setEditData:(value:null)=>void;setIsModalOpen:(value:boolean)=>void;stats?:{total:number;currentMonth:number;previousMonth:number};passports:Record<string,unknown>[];totalCount?:number;page:number;isNewEntry?:unknown;handleViewScan:(id:number)=>void;handleOpenEdit?:(value:PassportRecord)=>void;isModalOpen:boolean;fetchData:()=>unknown;fetchStats:()=>unknown;editData?:Record<string,unknown>|null;categoriesList?:Record<string,unknown>[];allPassportsForRef?:unknown[];selectedCountry:string;isViewModalOpen:boolean;setIsViewModalOpen:(value:boolean)=>void;loadingScan:boolean;selectedScan:string|null;readOnly?:boolean;registrationAvailable?:boolean;scanAvailable?:boolean;loading?:boolean;error?:string;onRetry?:()=>void;workspace?:PassportWorkspace};
+export default function PassportListView({company,statusFilter,setStatusFilter,setPage,currentUser,selectedStaff,setSelectedStaff,staffList,searchTerm,setSearchTerm,setEditData,setIsModalOpen,stats={total:0,currentMonth:0,previousMonth:0},passports:rawPassports,totalCount=0,page,isNewEntry,handleViewScan,handleOpenEdit,isModalOpen,fetchData,fetchStats,editData,categoriesList,allPassportsForRef,selectedCountry,isViewModalOpen,setIsViewModalOpen,loadingScan,selectedScan,readOnly:requestedReadOnly=false,registrationAvailable=true,scanAvailable=true,loading=false,error,onRetry,workspace}: Props) {
 const passports=rawPassports.map(passportRecord);
 const ITEMS_PER_PAGE=10;
-const company=workspace?.company||'alislah';
+const readOnly=requestedReadOnly||(company!=='alislah'&&!workspace);
 const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:string}|null>(null);
+  if(workspace&&workspace.company!==company)throw Error('Passport workspace company mismatch.');
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-slate-50 pb-20 relative font-sans text-ink-slate-900">
       <Toaster position="top-center" />
@@ -57,7 +58,7 @@ const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:str
                     className="w-full md:w-60 border-2 border-line-slate-300 bg-surface-white px-4 py-2.5 rounded-xl text-xs font-black outline-none focus:border-blue-600 text-ink-slate-950 shadow-xs placeholder:text-ink-slate-600"
                 />
 
-                {(currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Operations" || currentUser?.role === "Staff" && (!workspace?.company || workspace.company === 'alislah')) && (
+                {registrationAvailable && (currentUser?.role === "Admin" || currentUser?.role === "HR" || currentUser?.role === "Operations" || currentUser?.role === "Staff" && company === 'alislah') && (
                     <button
                         disabled={readOnly}
                         onClick={() => { setEditData(null); setIsModalOpen(true); }}
@@ -94,9 +95,9 @@ const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:str
             ITEMS_PER_PAGE={ITEMS_PER_PAGE}
             currentUser={currentUser??undefined}
             isNewEntry={isNewEntry}
-            handleViewScan={handleViewScan}
+            handleViewScan={scanAvailable?handleViewScan:undefined}
             handleViewDetails={company==='alislah'?item=>setDetailRecord({company,id:item.id,name:item.name}):undefined}
-            handleOpenEdit={handleOpenEdit}
+            handleOpenEdit={readOnly?undefined:handleOpenEdit}
         />
       </div>}
 
@@ -106,7 +107,8 @@ const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:str
           <PassportReaderSavedDetails key={`${company}:${detailRecord.id}:${currentUser?.id||currentUser?.name}`} company={company} passportId={detailRecord.id} role={currentUser?.role}/>
         </section>
       </div>}
-      {!readOnly&&<PassportFormModal
+      {!readOnly&&(editData?!!handleOpenEdit:registrationAvailable)&&<PassportFormModal
+        key={JSON.stringify([company,currentUser?.id,editData?.id,isModalOpen,workspace?.operationsScanReady])}
         workspace={workspace}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

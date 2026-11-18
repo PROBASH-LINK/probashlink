@@ -1,6 +1,7 @@
 import 'server-only';
 import {createHash,timingSafeEqual} from 'node:crypto';
-import {centralCompany,centralUUID,centralDocumentBucket,centralDocumentMaxBytes,verifyCentralOrder,type CentralOrderRecord} from './contracts';
+import {centralCompanies,type CentralCompany} from './model';
+import {centralUUID,centralDocumentBucket,centralDocumentMaxBytes,verifyCentralOrder,type CentralOrderRecord} from './contracts';
 
 type RpcResult={data:unknown;error:{message?:string}|null};
 const isRecord = (value: unknown): value is Record<string,unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,6 +64,31 @@ async function passportPdf(bytes:Uint8Array,mime:string):Promise<Uint8Array>{
  return pdf.save();
 }
 class DeliveryStepError extends Error {constructor(readonly safeCode:string){super(safeCode);}}
+export function companyMedicalSender(company:CentralCompany,env:NodeJS.ProcessEnv):CentralMetaSelection|null{
+ if(company==='alislah')return centralMetaSelection(env);
+ const config:NodeJS.ProcessEnv={NODE_ENV:env.NODE_ENV};
+ const prefix=company.toUpperCase()+'_';
+ for(const suffix of ['NOTIFICATIONS_ENABLED','WHATSAPP_SOURCE','WHATSAPP_TOKEN','WHATSAPP_PHONE_ID','WHATSAPP_VERSION','WHATSAPP_TEMPLATE','WHATSAPP_LANGUAGE']){
+  const name='CENTRAL_MEDICAL_'+suffix;config[name]=env[prefix+name];
+ }
+ if(config.CENTRAL_MEDICAL_WHATSAPP_SOURCE!=='dedicated')return null;
+ const dedicated=centralMetaConfig(config);
+ if(!dedicated||dedicated.phoneId===designatedSender.phoneId||centralCompanies.some(other=>{
+  if(other===company)return false;
+  const base=other==='alislah'?'':other.toUpperCase()+'_';
+  return env[base+'CENTRAL_MEDICAL_WHATSAPP_PHONE_ID']===dedicated.phoneId||env[base+'CENTRAL_MEDICAL_WHATSAPP_TOKEN']===dedicated.token;
+ }))return null;
+ return {source:'dedicated',config:dedicated};
+}
+
+export async function nextCompanyMedicalDelivery(store:CentralDeliveryStore,company:CentralCompany){
+ const {data,error}=await store.rpc('company_medical_delivery_candidates',{p_company:company,p_limit:1});
+ if(error||!Array.isArray(data)||data.length>1)throw new DeliveryStepError('DELIVERY_QUEUE_UNAVAILABLE');
+ if(!data.length)return null;
+ const job=data[0];
+ if(!isRecord(job)||job.company!==company||!centralUUID(job.jobId)||!centralUUID(job.requestId)||typeof job.revision!=='number'||!Number.isSafeInteger(job.revision)||job.revision<1||typeof job.queuedAt!=='string'||!Number.isFinite(Date.parse(job.queuedAt)))throw new DeliveryStepError('DELIVERY_QUEUE_NOT_VERIFIED');
+ return {jobId:job.jobId,company,requestId:job.requestId,revision:job.revision,queuedAt:job.queuedAt};
+}
 async function recheckCentralSender(store:CentralDeliveryStore,config:CentralMetaConfig):Promise<CentralMetaConfig>{
  if(!config.binding)return config;
  const fresh=await resolveCentralMetaConfig(store,{source:config.binding.source,phoneId:config.phoneId,wabaId:config.binding.wabaId,version:config.version,template:config.template,language:config.language});
@@ -88,13 +114,10 @@ export function centralTemplatePayload(config:CentralMetaConfig,claim:Claim,medi
   ]}};
 }
 /** One durable claim per run. Never retry a message POST after an unknown result. */
-export async function runCentralMedicalDelivery(store:CentralDeliveryStore,config:CentralMetaConfig,transport:typeof fetch=fetch){
+export async function runCentralMedicalDelivery(store:CentralDeliveryStore,config:CentralMetaConfig,company:CentralCompany,transport:typeof fetch=fetch){
  config=await recheckCentralSender(store,config);
- const {data:candidates,error}=await store.rpc('app_central_service_delivery_candidates',{p_limit:1});
- if(error||!Array.isArray(candidates)||candidates.length>1)throw new DeliveryStepError('DELIVERY_QUEUE_UNAVAILABLE');
- if(!candidates.length)return {state:'idle'};
- const next=candidates[0];
- if(!isRecord(next)||!centralUUID(next.jobId)||!centralCompany(next.company)||!centralUUID(next.requestId)||typeof next.revision!=='number'||!Number.isSafeInteger(next.revision)||next.revision<1)throw new DeliveryStepError('DELIVERY_QUEUE_NOT_VERIFIED');
+ const next=await nextCompanyMedicalDelivery(store,company);
+ if(!next)return {state:'idle'};
  const claimed=await store.rpc('app_central_service_delivery_claim',{p_company:next.company,p_request_id:next.requestId,p_expected_revision:next.revision});
  if(claimed.error)return {state:'deferred'};
  if(isRecord(claimed.data)&&claimed.data.send===false)return {state:'deferred'};

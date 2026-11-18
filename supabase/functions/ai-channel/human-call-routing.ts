@@ -21,7 +21,7 @@ export async function routeHumanCalls(events:CallEvent[],ingest:Ingest,rejectCap
 
 /** Exact existing Meta phone and validated call ID, never a client-selected destination. */
 export async function rejectHumanCapacity(event:CallEvent,token:string,transport:typeof fetch=fetch):Promise<void>{
- if(event.phone!==PHONE||event.waba!==WABA||event.kind!=='connect'||event.direction!=='USER_INITIATED'||!/^wacid\.[A-Za-z0-9_+=/.-]{1,490}$/.test(event.provider_id)||!token)throw Error('HUMAN_CAPACITY_REJECT_NOT_READY');
+ if(event.phone!==PHONE||event.waba!==WABA||event.kind!=='connect'||event.direction!=='USER_INITIATED'||typeof event.provider_id!=='string'||!/^wacid\.[A-Za-z0-9_+=/.-]{1,490}$/.test(event.provider_id)||!token)throw Error('HUMAN_CAPACITY_REJECT_NOT_READY');
  const response=await transport(`https://graph.facebook.com/v24.0/${PHONE}/calls`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',call_id:event.provider_id,action:'reject'}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
  // The webhook is acknowledged only after a definitive provider success. A replay
  // repeats this safe call-ID rejection; it cannot start a call or expose audio.

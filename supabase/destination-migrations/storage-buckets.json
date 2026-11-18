@@ -1,0 +1,1840 @@
+{
+  "version": 1,
+  "verifiedOn": "2026-11-19",
+  "scope": "Bucket and storage.objects policy metadata. This catalog does not authorize file access.",
+  "moduleContracts": {
+    "central-service-documents": {
+      "module": "Central Services attachments",
+      "source": "src/lib/central-services/contracts.ts"
+    },
+    "medical-representative-private": {
+      "module": "Medical representative document",
+      "source": "src/app/api/medical-representative/route.ts"
+    },
+    "customer-website-voice": {
+      "module": "Website guest voice",
+      "source": "src/lib/live-chat/website-voice-server.ts"
+    },
+    "probashlink-customer-documents": {
+      "module": "Customer private documents",
+      "source": null
+    },
+    "passport-reader-private": {
+      "module": "Passport Reader and original scans",
+      "source": "src/lib/passport-reader/registration-model.ts"
+    },
+    "paid-service-passports": {
+      "module": "Paid Services passport documents",
+      "source": "src/lib/paid-services/model.ts"
+    },
+    "medical-payment-proofs": {
+      "module": "Medical payment proof",
+      "source": "src/lib/medical-payments/model.ts"
+    },
+    "medical-receipt-pdfs": {
+      "module": "Medical receipt PDF",
+      "source": "src/lib/medical-payments/document-artifact.ts"
+    },
+    "medical-slip-pdfs": {
+      "module": "Medical appointment slip PDF",
+      "source": "src/lib/medical-payments/document-artifact.ts"
+    },
+    "medical-center-slips": {
+      "module": "Medical center slip upload and authorized retrieval",
+      "source": "src/lib/medical-payments/center-slip.ts"
+    },
+    "receipt-transfer-proofs": {
+      "module": "Money receipt transfer proof",
+      "source": "src/lib/receipt-accounts/server.ts"
+    },
+    "manpower-ec-documents": {
+      "module": "Manpower EC document",
+      "source": "src/lib/processing-manpower/server.ts"
+    },
+    "mofa-finger-documents": {
+      "module": "MOFA and fingerprint documents",
+      "source": "src/lib/mofa-passengers/model.ts"
+    },
+    "okala-visa-documents": {
+      "module": "OKALA and visa documents",
+      "source": "src/lib/okala-visa/server.ts"
+    },
+    "takamol-documents": {
+      "module": "Takamol document and receipt",
+      "source": "src/lib/takamol/receipt-store.ts"
+    },
+    "thawabet-receipts": {
+      "module": "THAWABET receipt attachments",
+      "source": "src/lib/companies/document-ticket.ts"
+    },
+    "thawabet-tickets": {
+      "module": "THAWABET tickets",
+      "source": null
+    },
+    "company-chat-media": {
+      "module": "Company chat media",
+      "source": null
+    },
+    "operations": {
+      "module": "Operations upload and authorized document access",
+      "source": "src/lib/companies/document-ticket.ts"
+    },
+    "finance-documents": {
+      "module": "Company finance documents",
+      "source": null
+    }
+  },
+  "projects": {
+    "alislah": {
+      "projectRef": "qxuxaymcsrjpzjserwzd",
+      "purpose": "centralAuthAndAlBusiness",
+      "sourceClusterSystemId": "7699971176371556995",
+      "buckets": [
+        {
+          "id": "agent_docs",
+          "name": "agent_docs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 4,
+          "state": "retained"
+        },
+        {
+          "id": "alislah-ai-voice",
+          "name": "alislah-ai-voice",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "audio/ogg"
+          ],
+          "objectsAtCapture": 3160,
+          "state": "retained"
+        },
+        {
+          "id": "alislah-flight-tickets",
+          "name": "alislah-flight-tickets",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "alislah-ksa-passenger-evidence",
+          "name": "alislah-ksa-passenger-evidence",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "alislah-ksa-payment-slips",
+          "name": "alislah-ksa-payment-slips",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "ayman-company-chat-media",
+          "name": "ayman-company-chat-media",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "ayman-finance-documents",
+          "name": "ayman-finance-documents",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "ayman-operations",
+          "name": "ayman-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "central-service-documents",
+          "name": "central-service-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "central-service-documents"
+        },
+        {
+          "id": "customer-website-voice",
+          "name": "customer-website-voice",
+          "public": false,
+          "byteLimit": 4000000,
+          "allowedMimes": [
+            "audio/ogg"
+          ],
+          "objectsAtCapture": 11,
+          "state": "retained",
+          "moduleContract": "customer-website-voice"
+        },
+        {
+          "id": "mahmuda-company-chat-media",
+          "name": "mahmuda-company-chat-media",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": null,
+          "objectsAtCapture": 146,
+          "state": "retained"
+        },
+        {
+          "id": "mahmuda-finance-documents",
+          "name": "mahmuda-finance-documents",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "mahmuda-operations",
+          "name": "mahmuda-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "manpower-ec-documents",
+          "name": "manpower-ec-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "manpower-ec-documents"
+        },
+        {
+          "id": "medical-center-slips",
+          "name": "medical-center-slips",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 14,
+          "state": "retained",
+          "moduleContract": "medical-center-slips"
+        },
+        {
+          "id": "medical-payment-proofs",
+          "name": "medical-payment-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 30,
+          "state": "retained",
+          "moduleContract": "medical-payment-proofs"
+        },
+        {
+          "id": "medical-receipt-pdfs",
+          "name": "medical-receipt-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 9,
+          "state": "retained",
+          "moduleContract": "medical-receipt-pdfs"
+        },
+        {
+          "id": "medical-representative-private",
+          "name": "medical-representative-private",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "image/jpeg"
+          ],
+          "objectsAtCapture": 15,
+          "state": "retained",
+          "moduleContract": "medical-representative-private"
+        },
+        {
+          "id": "medical-slip-pdfs",
+          "name": "medical-slip-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 25,
+          "state": "retained",
+          "moduleContract": "medical-slip-pdfs"
+        },
+        {
+          "id": "mofa-finger-documents",
+          "name": "mofa-finger-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "mofa-finger-documents"
+        },
+        {
+          "id": "okala-visa-documents",
+          "name": "okala-visa-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 18,
+          "state": "retained",
+          "moduleContract": "okala-visa-documents"
+        },
+        {
+          "id": "paid-service-passports",
+          "name": "paid-service-passports",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 1,
+          "state": "retained",
+          "moduleContract": "paid-service-passports"
+        },
+        {
+          "id": "passport-reader-private",
+          "name": "passport-reader-private",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 111,
+          "state": "retained",
+          "moduleContract": "passport-reader-private"
+        },
+        {
+          "id": "passport_docs",
+          "name": "passport_docs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "payment_proofs",
+          "name": "payment_proofs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 2,
+          "state": "retained"
+        },
+        {
+          "id": "police-clearance-private",
+          "name": "police-clearance-private",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "probashlink-customer-documents",
+          "name": "probashlink-customer-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "probashlink-customer-documents"
+        },
+        {
+          "id": "probashlink-review-samples",
+          "name": "probashlink-review-samples",
+          "public": false,
+          "byteLimit": 1000000,
+          "allowedMimes": [
+            "application/pdf",
+            "audio/wav",
+            "image/png",
+            "video/mp4"
+          ],
+          "objectsAtCapture": 3,
+          "state": "retained"
+        },
+        {
+          "id": "receipt-transfer-proofs",
+          "name": "receipt-transfer-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 37,
+          "state": "retained",
+          "moduleContract": "receipt-transfer-proofs"
+        },
+        {
+          "id": "receipts",
+          "name": "receipts",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 709,
+          "state": "retained"
+        },
+        {
+          "id": "remote_docs",
+          "name": "remote_docs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 350,
+          "state": "retained"
+        },
+        {
+          "id": "srp-company-chat-media",
+          "name": "srp-company-chat-media",
+          "public": false,
+          "byteLimit": 104857600,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "srp-operations",
+          "name": "srp-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "staff-group-images",
+          "name": "staff-group-images",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 48,
+          "state": "retained"
+        },
+        {
+          "id": "takamol-documents",
+          "name": "takamol-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 42,
+          "state": "retained",
+          "moduleContract": "takamol-documents"
+        },
+        {
+          "id": "thawabet-company-chat-media",
+          "name": "thawabet-company-chat-media",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 4281,
+          "state": "retained"
+        },
+        {
+          "id": "thawabet-receipts",
+          "name": "thawabet-receipts",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 245,
+          "state": "retained",
+          "moduleContract": "thawabet-receipts"
+        },
+        {
+          "id": "thawabet-tickets",
+          "name": "thawabet-tickets",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "thawabet-tickets"
+        },
+        {
+          "id": "tickets",
+          "name": "tickets",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 728,
+          "state": "retained"
+        }
+      ],
+      "storageObjectsPolicies": [
+        {
+          "name": "Allow Public Upload 1fgs1md_0",
+          "sha256": "46c7100db1d8a620a5ca90615a8fe1c68556930a8fb7e529a9482be196007637",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Upload 1fgs1md_1",
+          "sha256": "e68e40d66a556325b3f963417cc30967b52ed2e4e2831153770218bb79dffe9b",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Upload 1fgs1md_2",
+          "sha256": "e7173147090c9fb1c109d10fb96c1a1254aa37ae86092aadafc52d0b5abc6238",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Upload 1fgs1md_3",
+          "sha256": "379ab794f9df210aa32c8d42ef9810efe840b0384d7264c19829801f0c78e141",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads 1lnm9mj_0",
+          "sha256": "8252a10f3ec202a7b7ab6c9ad1bb2b223be57c7ed13ca2d43d7995460b4c4e06",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads 1lnm9mj_1",
+          "sha256": "d3ab19a59aadf6b9c9f81f8cc01c8619c60e0ff9820c4b63cbd791d1ad62e83a",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads 1lnm9mj_2",
+          "sha256": "8f64da8ed03b1d4ffe1461cd9bde3e1f55438192befe5a88c51680439cdd7f1c",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_0",
+          "sha256": "7b358ff0f86463456a19898f1692fcfb5bb04de2dcacbfa00c202445e4843031",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_1",
+          "sha256": "9c2d6dfd2b884ef14eba3ef9e8fca5b4abb6a4c61025477ed1b6c0b39de11a82",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_2",
+          "sha256": "84ffaf3ca85736a9eb17d75c42d0df1b18b908984e99677a9b885004f5115766",
+          "mode": null
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_3",
+          "sha256": "61e6406aaa5c9bd8d8b959ae2b615ebcd5cbd89301e77dd189fc3c0437539ba2",
+          "mode": null
+        },
+        {
+          "name": "Allow public read objects from remote_docs",
+          "sha256": "7eff52ef2e856268d71b9665016b9cf3f5f1ab541990dc635c9880578bed8010",
+          "mode": null
+        },
+        {
+          "name": "Allow public read objects from tickets",
+          "sha256": "dda56ddc7568b03d15c1795e8783783775d70ee89779801a645f4888dd75c79c",
+          "mode": null
+        },
+        {
+          "name": "Allow public uploads to remote_docs",
+          "sha256": "3f1cd92a97e6abb350cb3f79663c94b537d4cca4d6559a5817d5fcfb9d8d7a05",
+          "mode": null
+        },
+        {
+          "name": "Allow public uploads to tickets",
+          "sha256": "c1d3c1487b84304556940e26882072f4e72ae3b898fe12d0333ad3bfe649fbb5",
+          "mode": null
+        },
+        {
+          "name": "alislah_ksa_private_objects",
+          "sha256": "9bab3a169ebfeaac09120f815b1c21b6087ec0efab9d0c7baefd9f95eb737d58",
+          "mode": null
+        },
+        {
+          "name": "central_service_private_objects",
+          "sha256": "3de997b8e1cd9c074093724cf5860412fb1ccbb4ea6b963c3755c68b67fc216b",
+          "mode": null
+        },
+        {
+          "name": "customer_portal_document_guard",
+          "sha256": "2f84dbc377eba38198230f93bf54450acf2e0b0b3ca2dbff596d5200f5e9b751",
+          "mode": null
+        },
+        {
+          "name": "medical_center_slip_private_only",
+          "sha256": "1f043511a80e310c6811685960ac09aea021051749a1b01c6ff570829e1f9347",
+          "mode": null
+        },
+        {
+          "name": "medical_payment_private_only",
+          "sha256": "47678f50f39088db9e971150ffbeb63e76e12c468695f38e81f2feb13ac426d1",
+          "mode": null
+        },
+        {
+          "name": "medical_receipt_private_only",
+          "sha256": "e92f4728de3356daeae87d8fb8af98a50cb9c17a5a7464926b8a62349b0d51da",
+          "mode": null
+        },
+        {
+          "name": "paid_service_document_insert",
+          "sha256": "9472c9011445bb99c4163ff9d9dabcd4db78830e78c65a56fc8435892c755ba9",
+          "mode": null
+        },
+        {
+          "name": "paid_service_document_read",
+          "sha256": "0083f65ecec87ff0bce647de4b366f181f72e3b9fcaba039a9835a2ddd7b95a8",
+          "mode": null
+        },
+        {
+          "name": "passport_reader_private_guard",
+          "sha256": "19b9244ba2a79132a34808715cee80237de16a55a3ea78d2c3b3938108ad919b",
+          "mode": null
+        },
+        {
+          "name": "police_clearance_private_objects",
+          "sha256": "1bd76fd6472868e6a759ed1004f50f4e96061dc009b042ffb464d7287faf5fb0",
+          "mode": null
+        },
+        {
+          "name": "probashlink_review_sample_read",
+          "sha256": "1496fd0fbcd38fc17dcc7e8b5aa5fe6c4750cc2c1315f4c0fa9a688cbf824934",
+          "mode": null
+        },
+        {
+          "name": "receipt_accounts_private_objects",
+          "sha256": "8a8c12de98c7f31dec5122e6affb022349f436bc09e25d1c1851d6783ba3ea3d",
+          "mode": null
+        },
+        {
+          "name": "staff_group_image_delete_guard",
+          "sha256": "5c053ee8d43d93dcec9265197aaaf191fe12a22ff5e271b4b5fd16c6a32b568c",
+          "mode": null
+        },
+        {
+          "name": "staff_group_image_insert_guard",
+          "sha256": "5e2ae59c81485d6074b92924c737d87046effe017a49920e5b16f84c4ba51911",
+          "mode": null
+        },
+        {
+          "name": "staff_group_image_read",
+          "sha256": "89e247f5762eb5f5d281d982845c87dc520b1d55e8909204fb9d5f019a57386a",
+          "mode": null
+        },
+        {
+          "name": "staff_group_image_select_guard",
+          "sha256": "90a26d61eff5a488de32d1700cb4a1c4a5b55d9d73045980f1dc4ec2de7df1c0",
+          "mode": null
+        },
+        {
+          "name": "staff_group_image_update_guard",
+          "sha256": "e06afa7879f9b02714fe189d512839b9e9991a694d7a6812419d01437787194c",
+          "mode": null
+        },
+        {
+          "name": "staff_group_image_upload",
+          "sha256": "1c66cc6d7c04bed914e721e1c6110abc0c226f64bf23c5f8d53b3e9c3fc53580",
+          "mode": null
+        },
+        {
+          "name": "thawabet_receipt_read",
+          "sha256": "fb739be4fe589f2135df1eee614a013353d123a0062683dee2b00ff43c61001f",
+          "mode": null
+        },
+        {
+          "name": "thawabet_receipt_upload",
+          "sha256": "deacb6a7b0e0aa93d11f54b2863cf76e03e4207389f2f5c86c444815eaf92940",
+          "mode": null
+        },
+        {
+          "name": "website_objects_no_delete",
+          "sha256": "02297f4d6a6ef39eb709327c7fdd2f20bc0eac56324e1e0804a21a6aa88a0ae5",
+          "mode": null
+        }
+      ]
+    },
+    "thawabet": {
+      "projectRef": "yuiwevtkskpnadgxshoz",
+      "purpose": "companyDestination",
+      "buckets": [
+        {
+          "id": "manpower-ec-documents",
+          "name": "manpower-ec-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "manpower-ec-documents"
+        },
+        {
+          "id": "medical-center-slips",
+          "name": "medical-center-slips",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-center-slips"
+        },
+        {
+          "id": "medical-payment-proofs",
+          "name": "medical-payment-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-payment-proofs"
+        },
+        {
+          "id": "medical-receipt-pdfs",
+          "name": "medical-receipt-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-receipt-pdfs"
+        },
+        {
+          "id": "medical-slip-pdfs",
+          "name": "medical-slip-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-slip-pdfs"
+        },
+        {
+          "id": "mofa-finger-documents",
+          "name": "mofa-finger-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "mofa-finger-documents"
+        },
+        {
+          "id": "okala-visa-documents",
+          "name": "okala-visa-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "okala-visa-documents"
+        },
+        {
+          "id": "paid-service-passports",
+          "name": "paid-service-passports",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "paid-service-passports"
+        },
+        {
+          "id": "passport-reader-private",
+          "name": "passport-reader-private",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "passport-reader-private"
+        },
+        {
+          "id": "receipt-transfer-proofs",
+          "name": "receipt-transfer-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "receipt-transfer-proofs"
+        },
+        {
+          "id": "takamol-documents",
+          "name": "takamol-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "takamol-documents"
+        },
+        {
+          "id": "thawabet-company-chat-media",
+          "name": "thawabet-company-chat-media",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "company-chat-media"
+        },
+        {
+          "id": "thawabet-receipts",
+          "name": "thawabet-receipts",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "thawabet-receipts"
+        },
+        {
+          "id": "thawabet-tickets",
+          "name": "thawabet-tickets",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "thawabet-tickets"
+        }
+      ],
+      "storageObjectsPolicies": []
+    },
+    "srp": {
+      "projectRef": "ubeopzisaiymwguqchvm",
+      "purpose": "companyDestination",
+      "buckets": [
+        {
+          "id": "agent_docs",
+          "name": "agent_docs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 321,
+          "state": "retained"
+        },
+        {
+          "id": "alislah-ai-voice",
+          "name": "alislah-ai-voice",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "audio/ogg"
+          ],
+          "objectsAtCapture": 762,
+          "state": "retained"
+        },
+        {
+          "id": "ayman-company-chat-media",
+          "name": "ayman-company-chat-media",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "ayman-finance-documents",
+          "name": "ayman-finance-documents",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "ayman-operations",
+          "name": "ayman-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "central-service-documents",
+          "name": "central-service-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "central-service-documents"
+        },
+        {
+          "id": "customer-website-voice",
+          "name": "customer-website-voice",
+          "public": false,
+          "byteLimit": 4000000,
+          "allowedMimes": [
+            "audio/ogg"
+          ],
+          "objectsAtCapture": 2,
+          "state": "retained",
+          "moduleContract": "customer-website-voice"
+        },
+        {
+          "id": "mahmuda-company-chat-media",
+          "name": "mahmuda-company-chat-media",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": null,
+          "objectsAtCapture": 27,
+          "state": "retained"
+        },
+        {
+          "id": "mahmuda-finance-documents",
+          "name": "mahmuda-finance-documents",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "mahmuda-operations",
+          "name": "mahmuda-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained"
+        },
+        {
+          "id": "manpower-ec-documents",
+          "name": "manpower-ec-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "manpower-ec-documents"
+        },
+        {
+          "id": "medical-center-slips",
+          "name": "medical-center-slips",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-center-slips"
+        },
+        {
+          "id": "medical-payment-proofs",
+          "name": "medical-payment-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-payment-proofs"
+        },
+        {
+          "id": "medical-receipt-pdfs",
+          "name": "medical-receipt-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-receipt-pdfs"
+        },
+        {
+          "id": "medical-slip-pdfs",
+          "name": "medical-slip-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-slip-pdfs"
+        },
+        {
+          "id": "mofa-finger-documents",
+          "name": "mofa-finger-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "mofa-finger-documents"
+        },
+        {
+          "id": "okala-visa-documents",
+          "name": "okala-visa-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "okala-visa-documents"
+        },
+        {
+          "id": "paid-service-passports",
+          "name": "paid-service-passports",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 1,
+          "state": "existingPreparedPrivate",
+          "moduleContract": "paid-service-passports"
+        },
+        {
+          "id": "passport-reader-private",
+          "name": "passport-reader-private",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "passport-reader-private"
+        },
+        {
+          "id": "passport_docs",
+          "name": "passport_docs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 1,
+          "state": "retained"
+        },
+        {
+          "id": "payment_proofs",
+          "name": "payment_proofs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 7,
+          "state": "retained"
+        },
+        {
+          "id": "probashlink-customer-documents",
+          "name": "probashlink-customer-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "probashlink-customer-documents"
+        },
+        {
+          "id": "probashlink-review-samples",
+          "name": "probashlink-review-samples",
+          "public": false,
+          "byteLimit": 1000000,
+          "allowedMimes": [
+            "application/pdf",
+            "audio/wav",
+            "image/png",
+            "video/mp4"
+          ],
+          "objectsAtCapture": 3,
+          "state": "retained"
+        },
+        {
+          "id": "receipt-transfer-proofs",
+          "name": "receipt-transfer-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "receipt-transfer-proofs"
+        },
+        {
+          "id": "receipts",
+          "name": "receipts",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 992,
+          "state": "retained"
+        },
+        {
+          "id": "remote_docs",
+          "name": "remote_docs",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 1663,
+          "state": "retained"
+        },
+        {
+          "id": "srp-company-chat-media",
+          "name": "srp-company-chat-media",
+          "public": false,
+          "byteLimit": 104857600,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "existingPreparedPrivate",
+          "moduleContract": "company-chat-media"
+        },
+        {
+          "id": "srp-operations",
+          "name": "srp-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "existingPreparedPrivate",
+          "moduleContract": "operations"
+        },
+        {
+          "id": "takamol-documents",
+          "name": "takamol-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "takamol-documents"
+        },
+        {
+          "id": "thawabet-company-chat-media",
+          "name": "thawabet-company-chat-media",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 1287,
+          "state": "retained"
+        },
+        {
+          "id": "thawabet-receipts",
+          "name": "thawabet-receipts",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 245,
+          "state": "retained",
+          "moduleContract": "thawabet-receipts"
+        },
+        {
+          "id": "thawabet-tickets",
+          "name": "thawabet-tickets",
+          "public": false,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "retained",
+          "moduleContract": "thawabet-tickets"
+        },
+        {
+          "id": "tickets",
+          "name": "tickets",
+          "public": true,
+          "byteLimit": null,
+          "allowedMimes": null,
+          "objectsAtCapture": 734,
+          "state": "retained"
+        }
+      ],
+      "storageObjectsPolicies": [
+        {
+          "name": "Allow Public Upload 1fgs1md_0",
+          "sha256": "46c7100db1d8a620a5ca90615a8fe1c68556930a8fb7e529a9482be196007637",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Upload 1fgs1md_1",
+          "sha256": "e68e40d66a556325b3f963417cc30967b52ed2e4e2831153770218bb79dffe9b",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Upload 1fgs1md_2",
+          "sha256": "e7173147090c9fb1c109d10fb96c1a1254aa37ae86092aadafc52d0b5abc6238",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Upload 1fgs1md_3",
+          "sha256": "379ab794f9df210aa32c8d42ef9810efe840b0384d7264c19829801f0c78e141",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads 1lnm9mj_0",
+          "sha256": "8252a10f3ec202a7b7ab6c9ad1bb2b223be57c7ed13ca2d43d7995460b4c4e06",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads 1lnm9mj_1",
+          "sha256": "d3ab19a59aadf6b9c9f81f8cc01c8619c60e0ff9820c4b63cbd791d1ad62e83a",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads 1lnm9mj_2",
+          "sha256": "8f64da8ed03b1d4ffe1461cd9bde3e1f55438192befe5a88c51680439cdd7f1c",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_0",
+          "sha256": "7b358ff0f86463456a19898f1692fcfb5bb04de2dcacbfa00c202445e4843031",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_1",
+          "sha256": "9c2d6dfd2b884ef14eba3ef9e8fca5b4abb6a4c61025477ed1b6c0b39de11a82",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_2",
+          "sha256": "84ffaf3ca85736a9eb17d75c42d0df1b18b908984e99677a9b885004f5115766",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow Public Uploads for Payment Proofs 1jmfb48_3",
+          "sha256": "61e6406aaa5c9bd8d8b959ae2b615ebcd5cbd89301e77dd189fc3c0437539ba2",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow public read objects from remote_docs",
+          "sha256": "7eff52ef2e856268d71b9665016b9cf3f5f1ab541990dc635c9880578bed8010",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow public read objects from tickets",
+          "sha256": "dda56ddc7568b03d15c1795e8783783775d70ee89779801a645f4888dd75c79c",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow public uploads to remote_docs",
+          "sha256": "3f1cd92a97e6abb350cb3f79663c94b537d4cca4d6559a5817d5fcfb9d8d7a05",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "Allow public uploads to tickets",
+          "sha256": "c1d3c1487b84304556940e26882072f4e72ae3b898fe12d0333ad3bfe649fbb5",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "central_service_private_objects",
+          "sha256": "3de997b8e1cd9c074093724cf5860412fb1ccbb4ea6b963c3755c68b67fc216b",
+          "mode": "RESTRICTIVE"
+        },
+        {
+          "name": "customer_portal_document_guard",
+          "sha256": "2f84dbc377eba38198230f93bf54450acf2e0b0b3ca2dbff596d5200f5e9b751",
+          "mode": "RESTRICTIVE"
+        },
+        {
+          "name": "paid_service_document_insert",
+          "sha256": "9472c9011445bb99c4163ff9d9dabcd4db78830e78c65a56fc8435892c755ba9",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "paid_service_document_read",
+          "sha256": "0083f65ecec87ff0bce647de4b366f181f72e3b9fcaba039a9835a2ddd7b95a8",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "probashlink_review_sample_read",
+          "sha256": "1496fd0fbcd38fc17dcc7e8b5aa5fe6c4750cc2c1315f4c0fa9a688cbf824934",
+          "mode": "PERMISSIVE"
+        },
+        {
+          "name": "website_objects_no_delete",
+          "sha256": "02297f4d6a6ef39eb709327c7fdd2f20bc0eac56324e1e0804a21a6aa88a0ae5",
+          "mode": "RESTRICTIVE"
+        }
+      ]
+    },
+    "mahmuda": {
+      "projectRef": "pkvklrqjievifymscozs",
+      "purpose": "companyDestination",
+      "buckets": [
+        {
+          "id": "mahmuda-company-chat-media",
+          "name": "mahmuda-company-chat-media",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "company-chat-media"
+        },
+        {
+          "id": "mahmuda-finance-documents",
+          "name": "mahmuda-finance-documents",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "finance-documents"
+        },
+        {
+          "id": "mahmuda-operations",
+          "name": "mahmuda-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "operations"
+        },
+        {
+          "id": "manpower-ec-documents",
+          "name": "manpower-ec-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "manpower-ec-documents"
+        },
+        {
+          "id": "medical-center-slips",
+          "name": "medical-center-slips",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-center-slips"
+        },
+        {
+          "id": "medical-payment-proofs",
+          "name": "medical-payment-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-payment-proofs"
+        },
+        {
+          "id": "medical-receipt-pdfs",
+          "name": "medical-receipt-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-receipt-pdfs"
+        },
+        {
+          "id": "medical-slip-pdfs",
+          "name": "medical-slip-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-slip-pdfs"
+        },
+        {
+          "id": "mofa-finger-documents",
+          "name": "mofa-finger-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "mofa-finger-documents"
+        },
+        {
+          "id": "okala-visa-documents",
+          "name": "okala-visa-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "okala-visa-documents"
+        },
+        {
+          "id": "paid-service-passports",
+          "name": "paid-service-passports",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "paid-service-passports"
+        },
+        {
+          "id": "passport-reader-private",
+          "name": "passport-reader-private",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "passport-reader-private"
+        },
+        {
+          "id": "receipt-transfer-proofs",
+          "name": "receipt-transfer-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "receipt-transfer-proofs"
+        },
+        {
+          "id": "takamol-documents",
+          "name": "takamol-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "takamol-documents"
+        }
+      ],
+      "storageObjectsPolicies": []
+    },
+    "ayman": {
+      "projectRef": "xwrkcgiqbeksczvwqgux",
+      "purpose": "companyDestination",
+      "buckets": [
+        {
+          "id": "ayman-company-chat-media",
+          "name": "ayman-company-chat-media",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": null,
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "company-chat-media"
+        },
+        {
+          "id": "ayman-finance-documents",
+          "name": "ayman-finance-documents",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "finance-documents"
+        },
+        {
+          "id": "ayman-operations",
+          "name": "ayman-operations",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "operations"
+        },
+        {
+          "id": "manpower-ec-documents",
+          "name": "manpower-ec-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "manpower-ec-documents"
+        },
+        {
+          "id": "medical-center-slips",
+          "name": "medical-center-slips",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-center-slips"
+        },
+        {
+          "id": "medical-payment-proofs",
+          "name": "medical-payment-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-payment-proofs"
+        },
+        {
+          "id": "medical-receipt-pdfs",
+          "name": "medical-receipt-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-receipt-pdfs"
+        },
+        {
+          "id": "medical-slip-pdfs",
+          "name": "medical-slip-pdfs",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "medical-slip-pdfs"
+        },
+        {
+          "id": "mofa-finger-documents",
+          "name": "mofa-finger-documents",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "mofa-finger-documents"
+        },
+        {
+          "id": "okala-visa-documents",
+          "name": "okala-visa-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "okala-visa-documents"
+        },
+        {
+          "id": "paid-service-passports",
+          "name": "paid-service-passports",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "paid-service-passports"
+        },
+        {
+          "id": "passport-reader-private",
+          "name": "passport-reader-private",
+          "public": false,
+          "byteLimit": 5242880,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "passport-reader-private"
+        },
+        {
+          "id": "receipt-transfer-proofs",
+          "name": "receipt-transfer-proofs",
+          "public": false,
+          "byteLimit": 4194304,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "receipt-transfer-proofs"
+        },
+        {
+          "id": "takamol-documents",
+          "name": "takamol-documents",
+          "public": false,
+          "byteLimit": 10485760,
+          "allowedMimes": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "objectsAtCapture": 0,
+          "state": "createdPrivate",
+          "moduleContract": "takamol-documents"
+        }
+      ],
+      "storageObjectsPolicies": []
+    }
+  }
+}

@@ -1,44 +1,98 @@
+import { destinationRuntimeKey, workspaceDestination, workspaceTransport, splitWorkspaceAccess } from '../_shared/agency-gateway.ts';
 // Assigned document reads use the user's JWT. The service key is used only after the SQL ownership check.
-async function handleOperationsDocument(request:Request,config:{centralUrl:string;centralPublicKey:string;databaseUrl:string;serviceKey:string},transport:typeof fetch=fetch){
+function operationObjectPath(value: unknown): string {
+ if (typeof value !== 'string' || value.length > 1024 || !value.split('/').every(
+   part => part.length > 0 && part !== '.' && part !== '..' && /^[A-Za-z0-9._-]+$/.test(part)
+ )) throw new Error('DOCUMENT_UNAVAILABLE');
+ return value;
+}
+
+function signedOperationUrl(origin: string, relative: unknown, expectedPath: string): string {
+ if (typeof relative !== 'string') throw new Error('DOCUMENT_UNAVAILABLE');
+ const url = new URL(origin + '/storage/v1' + relative);
+ if (url.origin !== origin || url.pathname !== '/storage/v1' + expectedPath ||
+     url.hash || url.username || url.password || url.searchParams.size !== 1 ||
+     !url.searchParams.get('token')) throw new Error('DOCUMENT_UNAVAILABLE');
+ return url.href;
+}
+
+async function handleOperationsDocument(request:Request,config:{centralUrl:string;centralPublicKey:string;databaseUrl:string;serviceKey:string;destinationPublicKey?:string},transport:typeof fetch=fetch){
  const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','Vary':'Authorization'}});
  if(request.method!=='GET')return reply({error:'METHOD_NOT_ALLOWED'},405);
  const q=new URL(request.url).searchParams,id=q.get('id'),field=q.get('field'),authorization=request.headers.get('authorization')||'';
  if([...q.keys()].some(k=>!['view','id','field'].includes(k)||q.getAll(k).length!==1)||q.get('view')!=='operations-document'||!id||!/^[1-9]\d{0,15}$/.test(id)||!Number.isSafeInteger(Number(id))||!['passport_scan','person_photo'].includes(field||''))return reply({error:'INVALID_DOCUMENT'},400);
  if(!/^Bearer [A-Za-z0-9._-]+$/.test(authorization)||authorization.length>10000)return reply({error:'SIGN_IN_REQUIRED'},401);
  const origin='https://qxuxaymcsrjpzjserwzd.supabase.co',company='ayman',uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
- if(config.centralUrl!==origin||config.databaseUrl!==origin||!config.centralPublicKey||!config.serviceKey)return reply({error:'SERVICE_UNAVAILABLE'},503);
+ if(config.centralUrl!==origin||!isAymanDatabase(config.databaseUrl)||!config.centralPublicKey||!config.serviceKey)return reply({error:'SERVICE_UNAVAILABLE'},503);
  try{
   const resolved=await transport(`${origin}/rest/v1/rpc/app_operations_document`,{method:'POST',headers:{apikey:config.centralPublicKey,Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({p_company:company,p_id:id,p_field:field}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!resolved.ok)return reply({error:'DOCUMENT_ACCESS_DENIED'},resolved.status===401?401:resolved.status===403?403:503);
   const document=await resolved.json(),bucket=`${company}-operations`;
   if(!['srp','mahmuda','ayman'].includes(company)||document?.bucket!==bucket||typeof document.path!=='string'||!new RegExp(`^${uuid}/${uuid}$`).test(document.path))return reply({error:'DOCUMENT_UNAVAILABLE'},503);
-  const objectPath=`/object/sign/${bucket}/${document.path}`;
-  const signed=await transport(`${origin}/storage/v1${objectPath}`,{method:'POST',headers:{apikey:config.serviceKey,Authorization:`Bearer ${config.serviceKey}`,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:300}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  // In split mode both authorization domains must resolve the same assignment.
+  if (config.databaseUrl !== origin) {
+   const target = await transport(`${config.databaseUrl}/rest/v1/rpc/app_operations_document`, {
+    method: 'POST', headers: {apikey: config.destinationPublicKey || '', Authorization: authorization, 'Content-Type': 'application/json'},
+    body: JSON.stringify({p_company: company, p_id: id, p_field: field}), redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000)
+   });
+   if (!target.ok) return reply({error:'DOCUMENT_ACCESS_DENIED'}, target.status === 401 || target.status === 403 ? target.status : 503);
+   const targetDocument = await target.json();
+   if (targetDocument?.bucket !== bucket || targetDocument.path !== document.path) return reply({error:'DOCUMENT_ACCESS_DENIED'},403);
+  }
+  const objectPath=`/object/sign/${bucket}/${operationObjectPath(document.path)}`;
+  const signed=await transport(`${config.databaseUrl}/storage/v1${objectPath}`,{method:'POST',headers:{apikey:config.serviceKey,Authorization:`Bearer ${config.serviceKey}`,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:300}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!signed.ok)return reply({error:'DOCUMENT_UNAVAILABLE'},503);
   const result=await signed.json();if(typeof result?.signedURL!=='string')return reply({error:'DOCUMENT_UNAVAILABLE'},503);
-  const url=new URL(origin+'/storage/v1'+result.signedURL);
-  if(url.origin!==origin||url.pathname!=='/storage/v1'+objectPath||url.username||url.password||url.hash||[...url.searchParams.keys()].some(k=>k!=='token')||url.searchParams.getAll('token').length!==1||!url.searchParams.get('token'))return reply({error:'DOCUMENT_UNAVAILABLE'},503);
+  const url=new URL(config.databaseUrl+'/storage/v1'+result.signedURL);
+  if(url.origin!==config.databaseUrl||url.pathname!=='/storage/v1'+objectPath||url.username||url.password||url.hash||[...url.searchParams.keys()].some(k=>k!=='token')||url.searchParams.getAll('token').length!==1||!url.searchParams.get('token'))return reply({error:'DOCUMENT_UNAVAILABLE'},503);
   return reply({url:url.href});
  }catch{return reply({error:'DOCUMENT_UNAVAILABLE'},503);}
 }
 
 // AYMAN worker prepared from verified current source. Project transport credentials stay server-only.
 // Provider activation and credentials come exclusively from AYMAN-scoped database configuration.
-function aymanServe(handler: (request: Request) => Response | Promise<Response>) {
-  Deno.serve((request: Request) => {
+const centralOrigin = 'https://qxuxaymcsrjpzjserwzd.supabase.co';
+const agencyOrigin = 'https://xwrkcgiqbeksczvwqgux.supabase.co';
+
+function isAymanDatabase(url: string) {
+  return url === centralOrigin || url === agencyOrigin;
+}
+
+function loadAymanConfig() {
+  const databaseUrl = Deno.env.get('SUPABASE_URL') || '';
+  const centralUrl = Deno.env.get('AYMAN_CENTRAL_AUTH_URL') ?? centralOrigin;
+  const destinationPublicKey = databaseUrl === agencyOrigin ? destinationRuntimeKey(name=>Deno.env.get(name),'public') : Deno.env.get('SUPABASE_ANON_KEY') || '';
+  const centralPublicKey = Deno.env.get('AYMAN_CENTRAL_PUBLIC_KEY') ??
+    (databaseUrl === centralOrigin ? destinationPublicKey : '');
+  const serviceKey = databaseUrl === agencyOrigin ? destinationRuntimeKey(name=>Deno.env.get(name),'secret') : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  if (!isAymanDatabase(databaseUrl) || centralUrl !== centralOrigin ||
+      !destinationPublicKey || !centralPublicKey || !serviceKey ||
+      centralPublicKey === serviceKey || destinationPublicKey === serviceKey ||
+      (databaseUrl === agencyOrigin && centralPublicKey === destinationPublicKey)) return null;
+  return {centralUrl, centralPublicKey, databaseUrl, serviceKey, destinationPublicKey,
+    allowInternalReactions: Deno.env.get('AYMAN_CHAT_INTERNAL_REACTIONS_ENABLED') !== 'false',
+    allowWrites: databaseUrl === agencyOrigin ? Deno.env.get('AYMAN_WORKSPACE_WRITES_ENABLED') === 'true' :
+      Deno.env.get('AYMAN_WORKSPACE_WRITES_ENABLED') !== 'false'};
+}
+
+function aymanServe(handler: (request: Request, config: NonNullable<ReturnType<typeof loadAymanConfig>>, transport: typeof fetch) => Response | Promise<Response>) {
+  Deno.serve(async (request: Request) => {
     if (Deno.env.get('AYMAN_WORKSPACE_ENABLED') === 'false') return Response.json({error:'AYMAN_WORKER_DISABLED'}, {status:503,headers:{'Cache-Control':'private, no-store'}});
-    if (Deno.env.get('SUPABASE_URL') !== 'https://qxuxaymcsrjpzjserwzd.supabase.co' || !Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return Response.json({error:'AYMAN_SETUP_PENDING'}, {status:503,headers:{'Cache-Control':'private, no-store'}});
-    return handler(request);
+    const config = workspaceDestination('ayman', loadAymanConfig(), name => Deno.env.get(name));
+    if (!config) return Response.json({error:'AYMAN_SETUP_PENDING'}, {status:503,headers:{'Cache-Control':'private, no-store'}});
+    const denied = await splitWorkspaceAccess('ayman',request,config);
+    if (denied) return denied;
+    return handler(request, config, workspaceTransport(config));
   });
 }
 // deployments/ayman/supabase/functions/ayman-workspace/handler.ts
 var headers = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
-async function handleCompanyOverview(request, config, transport = fetch) {
-  const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
+async function handleCompanyOverview(request: Request, config: Config, transport = fetch) {
+  const reply = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers });
   if (request.method !== "GET") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   const authorization = request.headers.get("authorization") || "";
   if (!/^Bearer [A-Za-z0-9._-]+$/.test(authorization) || authorization.length > 1e4) return reply({ error: "SIGN_IN_REQUIRED" }, 401);
-  if (config.centralUrl !== "https://qxuxaymcsrjpzjserwzd.supabase.co" || config.databaseUrl !== "https://qxuxaymcsrjpzjserwzd.supabase.co" || !config.centralPublicKey || !config.serviceKey) return reply({ error: "SERVICE_UNAVAILABLE" }, 503);
+  if (config.centralUrl !== "https://qxuxaymcsrjpzjserwzd.supabase.co" || !isAymanDatabase(config.databaseUrl) || !config.centralPublicKey || !config.serviceKey) return reply({ error: "SERVICE_UNAVAILABLE" }, 503);
   try {
     const centralHeaders = { apikey: config.centralPublicKey, Authorization: authorization };
     const identity = await transport(`${config.centralUrl}/auth/v1/user`, { headers: centralHeaders, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
@@ -72,7 +126,7 @@ async function handleCompanyOverview(request, config, transport = fetch) {
     if (!data.ok) return reply({ error: data.status === 403 ? "ACCESS_DENIED" : "DATA_UNAVAILABLE" }, data.status === 403 ? 403 : 503);
     const value = await data.json();
     if (value?.company !== "ayman" || !["owner", "admin", "hr", "staff"].includes(value.role) || !Number.isSafeInteger(value.leads) || value.leads < 0 || !Number.isSafeInteger(value.newLeads) || value.newLeads < 0 || value.newLeads > value.leads) return reply({ error: "DATA_UNAVAILABLE" }, 503);
-    if(delegatedProfile&&value.role!=='owner')return reply({error:'ACCESS_DENIED'},403);
+    if(value.role!==member.role)return reply({error:'ACCESS_DENIED'},403);
     return reply({ company: "ayman", role: value.role, leads: value.leads, newLeads: value.newLeads, profile: delegatedProfile || { id: member.id, name: member.name, username: member.username, authUserId: user.id } });
   } catch {
     return reply({ error: "SERVICE_UNAVAILABLE" }, 503);
@@ -80,26 +134,26 @@ async function handleCompanyOverview(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/operations.ts
-async function handleOperations(request, config, transport = fetch) {
-  const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+async function handleOperations(request: Request, config: Config, transport = fetch) {
+  const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
   try {
     const auth = await handleCompanyOverview(new Request(config.centralUrl, { headers: { authorization: request.headers.get("authorization") || "" } }), config, transport);
     if (!auth.ok) return auth;
     const actor = (await auth.json()).profile.authUserId;
     const headers3 = { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": "application/json" };
-    const rpc = async (name, input) => {
+    const rpc = async (name: string, input: Record<string, unknown>) => {
       const r = await transport(`${config.databaseUrl}/rest/v1/rpc/${name}`, { method: "POST", headers: headers3, body: JSON.stringify(input), redirect: "error", signal: AbortSignal.timeout(2e4) });
       const v = await r.json();
       if (!r.ok) throw { code: v.code, error: typeof v.message === "string" ? v.message : "SERVICE_UNAVAILABLE" };
       return v;
     };
-    const sign = async (ref) => {
+    const sign = async (ref: unknown) => {
       if (typeof ref !== "string" || !ref.startsWith("aymandoc:")) return ref;
       const document = await rpc("ayman_company_operations_context", { p_auth_user_id: actor, p_view: "document", p_search: ref.slice("aymandoc:".length) });
-      const r = await transport(`${config.databaseUrl}/storage/v1/object/sign/ayman-operations/${document.path}`, { method: "POST", headers: headers3, body: JSON.stringify({ expiresIn: 300 }), redirect: "error", signal: AbortSignal.timeout(1e4) });
+      const r = await transport(`${config.databaseUrl}/storage/v1/object/sign/ayman-operations/${operationObjectPath(document.path)}`, { method: "POST", headers: headers3, body: JSON.stringify({ expiresIn: 300 }), redirect: "error", signal: AbortSignal.timeout(1e4) });
       if (!r.ok) throw { error: "DOCUMENT_UNAVAILABLE" };
       const value = await r.json();
-      return config.databaseUrl + "/storage/v1" + value.signedURL;
+      return signedOperationUrl(config.databaseUrl, value.signedURL, '/object/sign/ayman-operations/' + document.path);
     };
     if (request.method === "GET") {
       const q = new URL(request.url).searchParams, view = q.get("resource") || "config";
@@ -123,7 +177,7 @@ async function handleOperations(request, config, transport = fetch) {
       const signature = file.type === "application/pdf" ? bytes.slice(0, 5).every((b, i) => b === [37, 80, 68, 70, 45][i]) : file.type === "image/png" ? bytes.slice(0, 8).every((b, i) => b === [137, 80, 78, 71, 13, 10, 26, 10][i]) : file.type === "image/jpeg" ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : new TextDecoder().decode(bytes.slice(0, 4)) === "RIFF" && new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP";
       if (!signature) return reply({ error: "INVALID_DOCUMENT" }, 400);
       const reserve = await rpc("ayman_company_operations_save", { p_auth_user_id: actor, p_request_id: key, p_action: "file-reserve", p_input: { id, purpose, mime: file.type, size: file.size } });
-      const upload = await transport(`${config.databaseUrl}/storage/v1/object/ayman-operations/${reserve.path}`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": file.type, "x-upsert": "false" }, body: bytes, redirect: "error", signal: AbortSignal.timeout(3e4) });
+      const upload = await transport(`${config.databaseUrl}/storage/v1/object/ayman-operations/${operationObjectPath(reserve.path)}`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": file.type, "x-upsert": "false" }, body: bytes, redirect: "error", signal: AbortSignal.timeout(3e4) });
       if (!upload.ok) return reply({ error: "DOCUMENT_UPLOAD_NOT_CONFIRMED" }, 503);
       return reply(await rpc("ayman_company_operations_save", { p_auth_user_id: actor, p_request_id: crypto.randomUUID(), p_action: "file-ready", p_input: { fileId: reserve.id } }));
     }
@@ -132,16 +186,15 @@ async function handleOperations(request, config, transport = fetch) {
     const payload = JSON.parse(text);
     if (payload.action === "document-ticket") {
       const reserve = await rpc("ayman_company_operations_save", { p_auth_user_id: actor, p_request_id: key, p_action: "file-reserve", p_input: payload.input });
-      const response = await transport(`${config.databaseUrl}/storage/v1/object/upload/sign/ayman-operations/${reserve.path}`, { method: "POST", headers: headers3, body: "{}", redirect: "error", signal: AbortSignal.timeout(1e4) });
+      const response = await transport(`${config.databaseUrl}/storage/v1/object/upload/sign/ayman-operations/${operationObjectPath(reserve.path)}`, { method: "POST", headers: headers3, body: "{}", redirect: "error", signal: AbortSignal.timeout(1e4) });
       if (!response.ok) return reply({ error: "DOCUMENT_UNAVAILABLE" }, 503);
       const ticket = await response.json();
-      const uploadUrl = new URL(config.databaseUrl + "/storage/v1" + ticket.url);
-      if (uploadUrl.origin !== config.databaseUrl || !uploadUrl.pathname.startsWith("/storage/v1/object/upload/sign/ayman-operations/")) throw { error: "DOCUMENT_UNAVAILABLE" };
-      return reply({ ...reserve, uploadUrl: uploadUrl.href });
+      const uploadUrl = signedOperationUrl(config.databaseUrl, ticket.url, '/object/upload/sign/ayman-operations/' + reserve.path);
+      return reply({ ...reserve, uploadUrl });
     }
     if (payload.action === "document-finish") {
       const document = await rpc("ayman_company_operations_context", { p_auth_user_id: actor, p_view: "upload", p_search: String(payload.input?.fileId || "") });
-      const content = await transport(`${config.databaseUrl}/storage/v1/object/ayman-operations/${document.path}`, { headers: { ...headers3, Range: "bytes=0-15" }, redirect: "error", signal: AbortSignal.timeout(1e4) });
+      const content = await transport(`${config.databaseUrl}/storage/v1/object/ayman-operations/${operationObjectPath(document.path)}`, { headers: { ...headers3, Range: "bytes=0-15" }, redirect: "error", signal: AbortSignal.timeout(1e4) });
       if (!content.ok || content.headers.get("Content-Type")?.split(";")[0] !== document.mime) return reply({ error: "INVALID_DOCUMENT" }, 400);
       const total = Number(content.headers.get("Content-Range")?.split("/")[1] || content.headers.get("Content-Length"));
       if (total !== document.size) return reply({ error: "INVALID_DOCUMENT" }, 400);
@@ -168,14 +221,16 @@ async function handleOperations(request, config, transport = fetch) {
     if (!["passport-create", "passport-scan", "workflow", "cost", "receipt-create", "receipt-approve", "receipt-reject"].includes(payload.action)) return reply({ error: "INVALID_OPERATION" }, 400);
     return reply(await rpc("ayman_company_operations_save", { p_auth_user_id: actor, p_request_id: key, p_action: payload.action, p_input: payload.input }));
   } catch (error) {
-    const e = error;
-    return reply({ error: e.code === "23505" ? "DUPLICATE_RECORD" : /^[A-Z_]+$/.test(e.error || "") ? e.error : "SERVICE_UNAVAILABLE" }, e.code === "42501" ? 403 : e.code === "40001" ? 409 : e.code === "23505" || e.code === "22023" || e.code === "P0002" ? 400 : 503);
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    const detail = error && typeof error === "object" && "error" in error ? error.error : undefined;
+    const message = typeof detail === "string" && /^[A-Z_]+$/.test(detail) ? detail : "SERVICE_UNAVAILABLE";
+    return reply({ error: code === "23505" ? "DUPLICATE_RECORD" : message }, code === "42501" ? 403 : code === "40001" ? 409 : code === "23505" || code === "22023" || code === "P0002" ? 400 : 503);
   }
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/lead-center.ts
-async function handleLeadCenter(request, config, transport = fetch) {
-  const reply = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+async function handleLeadCenter(request: Request, config: Config, transport = fetch) {
+  const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
   if (!["GET", "POST"].includes(request.method)) return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   if (request.method === "POST" && !config.allowWrites) return reply({ error: "WRITES_NOT_ENABLED" }, 403);
   try {
@@ -231,8 +286,8 @@ async function handleLeadCenter(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/customer.ts
-async function handleCustomer(request, config, transport = fetch) {
-  const reply = (value, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
+async function handleCustomer(request: Request, config: Config, transport = fetch) {
+  const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
   if (!["GET", "POST"].includes(request.method)) return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   if (request.method === "POST" && !config.allowWrites) return reply({ error: "WRITES_NOT_ENABLED" }, 403);
   try {
@@ -279,15 +334,15 @@ async function handleCustomer(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/reactions.ts
-async function handleGroupReactions(request, config, transport = fetch) {
-  const fail = (error, status) => Response.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
+async function handleGroupReactions(request: Request, config: Config, transport = fetch) {
+  const fail = (error: string, status: number) => Response.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
   if (!["GET", "POST"].includes(request.method)) return fail("METHOD_NOT_ALLOWED", 405);
   try {
     const authorization = request.headers.get("authorization") || "";
     const access = await handleCompanyOverview(new Request(request.url, { headers: { Authorization: authorization } }), config, transport);
     if (!access.ok) return access;
     await access.json();
-    const uuid = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
     let args;
     if (request.method === "GET") {
       const ids = (new URL(request.url).searchParams.get("ids") || "").split(",").filter(Boolean);
@@ -312,8 +367,8 @@ async function handleGroupReactions(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/group.ts
-async function handleCompanyGroup(request, config, transport = fetch) {
-  const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+async function handleCompanyGroup(request: Request, config: Config, transport = fetch) {
+  const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
   if (request.method !== "POST") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({ error: "INVALID_INPUT" }, 400);
   const access = await handleCompanyOverview(new Request(request.url, { headers: { Authorization: request.headers.get("authorization") || "" } }), config, transport);
@@ -323,7 +378,7 @@ async function handleCompanyGroup(request, config, transport = fetch) {
     const raw = await request.text();
     if (raw.length > 18e3) return reply({ error: "INVALID_INPUT" }, 400);
     const data = JSON.parse(raw);
-    const uuid = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
     if (!["send", "read", "chat_read"].includes(data.action) || data.action === "send" && (!uuid(data.requestId) || typeof data.body !== "string" || !data.body.trim() || data.body.trim().length > 4e3) || data.action === "read" && !uuid(data.messageId) || data.action === "chat_read" && (!uuid(data.conversationId) || typeof data.through !== "string" || !Number.isFinite(Date.parse(data.through)))) return reply({ error: "INVALID_INPUT" }, 400);
     const identity = await transport(`${config.centralUrl}/auth/v1/user`, { headers: { apikey: config.centralPublicKey, Authorization: request.headers.get("authorization") || "" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
     if (!identity.ok) return reply({ error: "SIGN_IN_REQUIRED" }, 401);
@@ -339,11 +394,11 @@ async function handleCompanyGroup(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/read-models.ts
-async function handleCompanyReadModel(request, config, transport = fetch) {
+async function handleCompanyReadModel(request: Request, config: Config, transport = fetch) {
   const access = await handleCompanyOverview(request, config, transport);
   if (!access.ok) return access;
   const headers3 = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
-  const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
+  const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
   await access.json();
   const q = new URL(request.url).searchParams, view = q.get("view");
   if (!["group", "chat", "readiness", "passports", "workflow", "work-center", "debt", "lead-inbox", "passport-document", "operations"].includes(view || "")) return reply({ error: "INVALID_FILTER" }, 400);
@@ -381,8 +436,9 @@ async function handleCompanyReadModel(request, config, transport = fetch) {
       args.p_page = Number(page);
     } else if (view === "lead-inbox") {
       rpc = "ayman_company_lead_inbox";
-      args.p_filters = Object.fromEntries(["page", "status", "search", "country", "lead_status", "id"].filter((key) => q.has(key)).map((key) => [key, q.get(key)]));
-      if (q.get("history") === "1") args.p_filters.view = "history";
+      const filters = Object.fromEntries(["page", "status", "search", "country", "lead_status", "id"].filter((key) => q.has(key)).map((key) => [key, q.get(key)]));
+      if (q.get("history") === "1") filters.view = "history";
+      args.p_filters = filters;
     } else if (view === "passport-document") {
       const id = q.get("id") || "";
       if (!/^[1-9][0-9]{0,14}$/.test(id)) return reply({ error: "INVALID_FILTER" }, 400);
@@ -417,9 +473,9 @@ async function handleCompanyReadModel(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/mutations.ts
-async function handleCompanyMutation(request, config, transport = fetch) {
+async function handleCompanyMutation(request: Request, config: Config, transport = fetch) {
   const headers3 = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
-  const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
+  const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
   if (!config.allowWrites) return reply({ error: "WRITES_NOT_ENABLED" }, 403);
   if (request.method !== "POST") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({ error: "INVALID_INPUT" }, 400);
@@ -451,12 +507,12 @@ async function handleCompanyMutation(request, config, transport = fetch) {
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/report.ts
-async function handleCompanyReport(request, config, transport = fetch) {
+async function handleCompanyReport(request: Request, config: Config, transport = fetch) {
   const access = await handleCompanyOverview(request, config, transport);
   if (!access.ok) return access;
   const info = await access.json();
   const headers3 = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
-  const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
+  const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
   if (!["owner", "admin", "hr", "staff"].includes(info.role)) return reply({ error: "COMPANY_ACCESS_DENIED" }, 403);
   try {
     const auth = await transport(`${config.centralUrl}/auth/v1/user`, { headers: { apikey: config.centralPublicKey, Authorization: request.headers.get("authorization") || "" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
@@ -691,16 +747,16 @@ var companyModules = {
     }
   }
 };
-function isCompanyModule(value) {
+function isCompanyModule(value: unknown): value is keyof typeof companyModules {
   return typeof value === "string" && Object.hasOwn(companyModules, value);
 }
 
 // deployments/ayman/supabase/functions/ayman-workspace/resources.ts
 var headers2 = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
-async function handleCompanyResources(request, config, transport = fetch) {
+async function handleCompanyResources(request: Request, config: Config, transport = fetch) {
   const url = new URL(request.url);
   if (!url.searchParams.has("module")) return handleCompanyOverview(request, config, transport);
-  const reply = (value2, status = 200) => new Response(JSON.stringify(value2), { status, headers: headers2 });
+  const reply = (value2: unknown, status = 200) => new Response(JSON.stringify(value2), { status, headers: headers2 });
   if (request.method !== "GET") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   const module = url.searchParams.get("module"), pageText = url.searchParams.get("page") || "1", search = (url.searchParams.get("search") || "").trim();
   if (!isCompanyModule(module) || !/^\d{1,6}$/.test(pageText) || Number(pageText) < 1 || search.length > 80) return reply({ error: "INVALID_FILTER" }, 400);
@@ -790,14 +846,5 @@ async function handleCompanyChatParity(request:Request,config:Config,overview:Ov
  }catch(error){return reply({error:error instanceof Error&&error.message==='INVALID_FILTER'?'INVALID_FILTER':'COMPANY_CHAT_UNAVAILABLE'},error instanceof Error&&error.message==='INVALID_FILTER'?400:503);}
 }
 
-const handleChatParity=(request:Request,config:Config)=>handleCompanyChatParity(request,config,handleCompanyOverview);
-aymanServe((request) => (new URL(request.url).searchParams.get('view')==='operations-document'?handleOperationsDocument:isChatParityView(new URL(request.url).searchParams.get("view")) ? handleChatParity : new URL(request.url).searchParams.get("view") === "operations" ? handleOperations : new URL(request.url).searchParams.get("view") === "lead-center" ? handleLeadCenter : ["customer", "followup", "lead-chat"].includes(new URL(request.url).searchParams.get("view") || "") ? handleCustomer : new URL(request.url).searchParams.get("view") === "group-reactions" ? handleGroupReactions : request.method === "POST" ? new URL(request.url).searchParams.get("view") === "group" ? handleCompanyGroup : handleCompanyMutation : new URL(request.url).searchParams.get("report") === "1" ? handleCompanyReport : new URL(request.url).searchParams.has("view") ? handleCompanyReadModel : handleCompanyResources)(request, {
-  centralUrl: "https://qxuxaymcsrjpzjserwzd.supabase.co",
-  centralPublicKey: Deno.env.get("SUPABASE_ANON_KEY") || "",
-  databaseUrl: Deno.env.get("SUPABASE_URL") || "",
-  serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
-  // AYMAN workspace is functional after database provisioning; explicit false is an emergency stop.
-  allowInternalReactions: Deno.env.get("AYMAN_CHAT_INTERNAL_REACTIONS_ENABLED") !== "false",
-  allowWrites: Deno.env.get("AYMAN_WORKSPACE_WRITES_ENABLED") !== "false"
-}));
-
+const handleChatParity=(request:Request,config:Config,transport:typeof fetch=fetch)=>handleCompanyChatParity(request,config,handleCompanyOverview,transport);
+aymanServe((request, config, transport) => (new URL(request.url).searchParams.get('view')==='operations-document'?handleOperationsDocument:isChatParityView(new URL(request.url).searchParams.get("view")) ? handleChatParity : new URL(request.url).searchParams.get("view") === "operations" ? handleOperations : new URL(request.url).searchParams.get("view") === "lead-center" ? handleLeadCenter : ["customer", "followup", "lead-chat"].includes(new URL(request.url).searchParams.get("view") || "") ? handleCustomer : new URL(request.url).searchParams.get("view") === "group-reactions" ? handleGroupReactions : request.method === "POST" ? new URL(request.url).searchParams.get("view") === "group" ? handleCompanyGroup : handleCompanyMutation : new URL(request.url).searchParams.get("report") === "1" ? handleCompanyReport : new URL(request.url).searchParams.has("view") ? handleCompanyReadModel : handleCompanyResources)(request, config, transport));

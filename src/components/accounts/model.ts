@@ -1,4 +1,3 @@
-import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
 export type AccountReceiptStatus='pending'|'approved'|'rejected'|'unknown';
 export type AccountReceipt={
  id:string;voucher:string;passportId:string|null;customer:string;passportNo:string;
@@ -14,11 +13,6 @@ export const statusLabels={
 export function receiptPageSummary(rows:AccountReceipt[]){
  return {pending:rows.filter(r=>r.status==='pending').length,approved:rows.filter(r=>r.status==='approved').length,rejected:rows.filter(r=>r.status==='rejected').length,approvedAmount:rows.filter(r=>r.status==='approved').reduce((sum,r)=>sum+r.amount,0)};
 }
-export function safeReceiptAttachment(value:string|null){
- if(!value)return null;
- try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?legacyDocumentUrl(url.href):null;}catch{return null;}
-}
-
 /** A record summary, not an inferred approval or submission history. */
 export function receiptTimeline(receipt:AccountReceipt){
  const events:Array<{id:string;label:{bn:string;en:string};note:{bn:string;en:string};date:string|null;complete:boolean}>=[];
@@ -40,7 +34,7 @@ export type ReceiptViewOrder='record'|'newest'|'amount';
 export type ReceiptViewStatus='all'|AccountReceiptStatus;
 /** Filter and sort the loaded page only; never mutate API records or imply full-ledger totals. */
 export function receiptView(rows:AccountReceipt[],status:ReceiptViewStatus,order:ReceiptViewOrder,withSlip=false){
- const visible=rows.filter(row=>(status==='all'||row.status===status)&&(!withSlip||safeReceiptAttachment(row.attachmentUrl)!==null));
+ const visible=rows.filter(row=>(status==='all'||row.status===status)&&(!withSlip||row.attachmentUrl!==null));
  if(order==='record')return visible;
  return visible.map((row,index)=>({row,index})).sort((a,b)=>{
   const difference=order==='amount'?b.row.amount-a.row.amount:(Date.parse(b.row.date)||0)-(Date.parse(a.row.date)||0);

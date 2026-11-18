@@ -15,9 +15,22 @@ export function workspaceHostMatches(request: Request): boolean {
   } catch { return false; }
 }
 
+// Next development normalizes a numeric loopback URL to localhost internally. Accept this
+// spelling only for reads at the configured isolated preview's actual numeric wire Host.
+function isolatedLoopbackReadOrigin(request:Request,applicationOrigin?:string):string|null {
+  if(!applicationOrigin||!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(applicationOrigin)||
+     !['GET','HEAD','OPTIONS'].includes(request.method)||process.env.NODE_ENV!=='development'||
+     process.env.APP_ENV!=='isolated'||process.env.VERCEL_ENV||process.env.APP_ORIGIN!==applicationOrigin)return null;
+  const url=new URL(request.url),configured=new URL(applicationOrigin);
+  if(url.protocol!=='http:'||url.hostname!=='localhost'||url.port!==configured.port||url.username||url.password||
+     request.headers.get('host')!==configured.host||request.headers.get('sec-fetch-site')==='cross-site'||
+     (request.headers.has('origin')&&request.headers.get('origin')!==configured.origin))return null;
+  return configured.origin;
+}
+
 /** Resolve only the exact configured application origin or the new canonical workspace. */
 export function workspaceRequestOrigin(request: Request, applicationOrigin?: string): string | null {
-  if (!workspaceHostMatches(request)) return null;
+  if (!workspaceHostMatches(request)) return isolatedLoopbackReadOrigin(request,applicationOrigin);
   const url = new URL(request.url);
   const configured = new URL(applicationOrigin || legacyWorkspaceOrigin);
   if (configured.username || configured.password || configured.search || configured.hash || configured.pathname !== '/') throw Error('APP_ORIGIN_NOT_CONFIGURED');
@@ -27,7 +40,7 @@ export function workspaceRequestOrigin(request: Request, applicationOrigin?: str
 
 /** Mutations stay same-origin; both supported hosts do not become cross-origin peers. */
 export function workspaceSameOrigin(request: Request, applicationOrigin?: string): boolean {
-  if (!workspaceHostMatches(request)) return false;
+  if (!workspaceHostMatches(request)) return isolatedLoopbackReadOrigin(request,applicationOrigin)!==null;
   // Authenticated read authorization remains at the existing actor/tenant boundary.
   if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return true;
   const origin = workspaceRequestOrigin(request, applicationOrigin);

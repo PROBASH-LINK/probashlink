@@ -1,0 +1,229 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, ArrowRight, Check, ClipboardList, FileCheck2, Info, Megaphone, MessageCircle, Search } from 'lucide-react';
+import { blankOrganisation, organisationIssue, type PartnerReceipt } from '@/lib/marketplace/agency-application';
+import { countries, works } from './catalog';
+import { Flag, WhatsAppMark, WorkIcon } from './MarketIcons';
+import { useMarket, useMarketReady } from './navigation';
+import s from './agency.module.css';
+
+const fields = [
+  { key: 'name', bn: 'প্রতিষ্ঠানের নাম', en: 'Organisation name', hintBn: 'প্রতিষ্ঠানের পূর্ণ নাম লিখুন', hintEn: 'Full organisation name', required: true },
+  { key: 'type', bn: 'প্রতিষ্ঠানের ধরন', en: 'Organisation type', hintBn: 'ধরন নির্বাচন করুন', hintEn: 'Choose a type', required: true },
+  { key: 'licence', bn: 'লাইসেন্স / নিবন্ধন নম্বর', en: 'Licence / registration number', hintBn: 'প্রযোজ্য হলে লিখুন', hintEn: 'If applicable', required: false },
+  { key: 'person', bn: 'দায়িত্বপ্রাপ্ত ব্যক্তির নাম', en: 'Contact person', hintBn: 'যোগাযোগের দায়িত্বে থাকা ব্যক্তির নাম', hintEn: 'Name of the designated contact', required: true },
+  { key: 'phone', bn: 'অফিসের মোবাইল', en: 'Office phone', hintBn: 'দেশের কোডসহ নম্বর', hintEn: 'Number with country code', required: true },
+  { key: 'email', bn: 'ইমেইল', en: 'Email', hintBn: 'অফিসের ইমেইল ঠিকানা', hintEn: 'Office email address', required: true },
+  { key: 'address', bn: 'অফিসের ঠিকানা', en: 'Office address', hintBn: 'এলাকা, শহর ও দেশ', hintEn: 'Area, city and country', required: true },
+] as const;
+const submissionStorageKey = 'probashlink:public-market:partner-submission-key';
+const storeLocation = '~/Library/Application Support/ProbashLink/public-marketplace-demo/partner-applications.sqlite';
+
+export default function AgencyJoin() {
+  const interactive = useMarketReady();
+  const { lang, t, href } = useMarket();
+  const [step, setStep] = useState(0);
+  const [details, setDetails] = useState(blankOrganisation);
+  const [selectedCountries, setCountries] = useState<string[]>([]);
+  const [selectedWorks, setWorks] = useState<string[]>([]);
+  const [notes, setNotes] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState<PartnerReceipt | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const keyRef = useRef('');
+  const busy = useRef(false);
+  const head = useRef<HTMLHeadingElement>(null);
+  const stages = [t('প্রতিষ্ঠানের তথ্য', 'Organisation'), t('সেবার তথ্য', 'Services'), t('পর্যালোচনা', 'Review')];
+  const orgType = details.type === 'travel' ? t('ট্রাভেল', 'Travel') : t('রিক্রুটিং', 'Recruiting');
+  const showStep = (next: number) => {
+    setError('');
+    setSaveError('');
+    setStep(next);
+    requestAnimationFrame(() => head.current?.focus());
+  };
+  const toggle = (ids: string[], id: string) => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id];
+
+  function submissionKey() {
+    if (keyRef.current) return keyRef.current;
+    let previous = '';
+    try { previous = sessionStorage.getItem(submissionStorageKey) || ''; } catch {}
+    keyRef.current = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(previous) ? previous : crypto.randomUUID();
+    try { sessionStorage.setItem(submissionStorageKey, keyRef.current); } catch {}
+    return keyRef.current;
+  }
+  function forgetKey() {
+    try {
+      if (sessionStorage.getItem(submissionStorageKey) === keyRef.current) sessionStorage.removeItem(submissionStorageKey);
+    } catch {}
+    keyRef.current = '';
+  }
+  function startNew() {
+    forgetKey();
+    setReceipt(null);
+    setDetails(blankOrganisation);
+    setCountries([]);
+    setWorks([]);
+    setNotes('');
+    setConsent(false);
+    showStep(0);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    let invalid = '';
+    if (step === 0) {
+      invalid = organisationIssue(details, consent) || '';
+    } else if (step === 1) {
+      invalid = !selectedCountries.length ? 'countries' : !selectedWorks.length ? 'works' : '';
+    }
+    if (invalid) {
+      setError(invalid);
+      const first = event.currentTarget.querySelector<HTMLElement>('[name="' + invalid + '"]');
+      first?.focus();
+      return;
+    }
+    if (step < 2) { showStep(step + 1); return; }
+    if (busy.current || receipt) return;
+    busy.current = true;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const response = await fetch('/api/marketplace/agency-applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionKey() },
+        body: JSON.stringify({ details, countries: selectedCountries, works: selectedWorks, notes, consent }),
+        cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) {
+        const problem = response.status === 403 ? 'unavailable' : response.status === 409 ? 'conflict' :
+          response.status === 422 || response.status === 400 ? 'invalid' : 'retry';
+        setSaveError(problem);
+        return;
+      }
+      const saved: PartnerReceipt | undefined = (await response.json()).receipt;
+      if (saved?.mode !== 'local-demo' || saved.status !== 'review-pending' ||
+          !/^PL-AG-[A-F0-9]{16}$/.test(saved.reference) || !Number.isFinite(Date.parse(saved.receivedAt))) {
+        setSaveError('retry');
+        return;
+      }
+      setReceipt(saved);
+      forgetKey();
+      requestAnimationFrame(() => head.current?.focus());
+    } catch {
+      setSaveError('retry');
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+  const fieldError = (key: string) => {
+    if (error !== key) return null;
+    let message = t('এই ঘরটি পূরণ করুন।', 'Complete this field.');
+    if (key === 'email') message = t('সঠিক ইমেইল ঠিকানা লিখুন।', 'Enter a valid email address.');
+    if (key === 'phone') message = t('৭ থেকে ১৫ অঙ্কের ফোন নম্বর লিখুন।', 'Enter a phone number with 7 to 15 digits.');
+    if (key === 'consent') message = t('এগিয়ে যেতে সম্মতি প্রয়োজন।', 'Consent is required to continue.');
+    if (key === 'countries' || key === 'works') message = t('অন্তত একটি বেছে নিন।', 'Select at least one.');
+    return <small className={s.error} role="alert" id={'join-' + key + '-error'}>{message}</small>;
+  };
+  const selectedNames = (items: typeof works, selected: string[]) => items.filter(item => selected.includes(item.id)).map(item => item[lang]).join(', ');
+
+  const storageNote = <details>
+    <summary style={{ minHeight: 44, cursor: 'pointer', alignContent: 'center' }}>{t('সংরক্ষণের স্থান ও মেয়াদ', 'Storage location and retention')}</summary>
+    <p><code style={{ overflowWrap: 'anywhere' }}>{storeLocation}</code></p>
+    <p>{t('স্থানীয় ফাইলটি সরানো পর্যন্ত আবেদন থাকবে।', 'Applications remain until the local file is removed.')}</p>
+  </details>;
+
+  return <div className={s.joinPage}><div className={'mk-wrap ' + s.joinColumns}>
+    <aside className={s.joinIntro}>
+      <span className="mk-kicker">{t('ডিজাইন প্রিভিউ • নমুনা তথ্য', 'Design preview • Sample data')}</span>
+      <h1>{t('আপনার সেবা,', 'Your services,')}<br /><em>{t('আরও মানুষের কাছে।', 'within reach.')}</em></h1>
+      <Image src="/market/team.webp" width={460} height={360} priority alt={t('অফিসে একসঙ্গে কাজ করছেন একটি দল, প্রতীকী ছবি', 'Illustrative photo of a team working together')} />
+      <div className={s.benefits}>
+        {[{ icon: Search, title: t('প্রাসঙ্গিক অনুসন্ধান', 'Relevant inquiries'), text: t('আপনার সেবার সঙ্গে মিল থাকা আগ্রহীদের প্রশ্ন।', 'Questions from people exploring your services.') },
+          { icon: Megaphone, title: t('নিজস্ব পরিচয়', 'Your agency profile'), text: t('প্রতিষ্ঠানের পরিচয়, দেশ ও সেবা এক জায়গায়।', 'Present your organisation, destinations and services together.') },
+          { icon: WhatsAppMark, title: t('কেন্দ্রীয় যোগাযোগ', 'Central contact'), text: t('এজেন্সির প্রসঙ্গ রেখে PROBASH LINK WhatsApp-এ আলোচনা।', 'Agency-specific conversations on central PROBASH LINK WhatsApp.') }
+        ].map(item => <div key={item.title}><span><item.icon /></span><div><h3>{item.title}</h3><p>{item.text}</p></div></div>)}
+      </div>
+    </aside>
+    <div>
+      <section className={'mk-card ' + s.wizard}>
+        <h2 ref={head} tabIndex={-1}>{receipt ? t('স্থানীয় আবেদন সংরক্ষিত', 'Local application saved') : t('আপনার এজেন্সি যুক্ত করুন', 'List your agency')}</h2>
+        {receipt ? <div className={s.finish} role="status"><FileCheck2 size={38} />
+          <h3>{t('পর্যালোচনার অপেক্ষায়', 'Pending review')}</h3>
+          <dl className={s.facts}><div><dt>{t('আবেদনের রেফারেন্স', 'Application reference')}</dt><dd>{receipt.reference}</dd></div>
+            <div><dt>{t('সংরক্ষণের সময়', 'Saved at')}</dt><dd>{new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(receipt.receivedAt))}</dd></div></dl>
+          <p>{t('নমুনা আবেদনটি এই কম্পিউটারের স্থানীয় সার্ভারে রয়েছে। এজেন্সি প্রকাশ করতে পৃথক অনুমোদন প্রয়োজন।', 'The sample application is on this computer’s local server. Publishing an agency requires separate approval.')}</p>
+          {storageNote}
+          <button className="mk-btn secondary" onClick={startNew}>{t('নতুন নমুনা আবেদন', 'Start a new sample application')}</button><Link href={href('/agencies')}>{t('এজেন্সি ডিরেক্টরিতে যান', 'Browse the directory')} <ArrowRight size={16} /></Link>
+        </div> : <>
+          <p>{t('শুধু নমুনা তথ্য দিন। আবেদনটি এই কম্পিউটারে পর্যালোচনার জন্য সংরক্ষিত হবে।', 'Use sample details only. Your application will be stored on this computer for review.')}</p>
+          <ol className={s.stepper}>{stages.map((stage, n) => <li aria-current={step === n ? 'step' : undefined} key={n}>
+            <span>{n < step ? <Check size={14} /> : new Intl.NumberFormat(lang).format(n + 1)}</span>{stage}
+          </li>)}</ol>
+          <form method="post" noValidate onSubmit={submit} aria-busy={saving}>
+            <fieldset disabled={!interactive || saving} className={s.wizardFields}>
+            {step === 0 && <div className={s.formGrid}>
+              {fields.map(field => {
+                const key = field.key;
+                const attributes = {
+                  id: 'join-' + key, name: key, required: field.required, value: details[key],
+                  'aria-invalid': error === key || undefined, 'aria-describedby': error === key ? 'join-' + key + '-error' : undefined,
+                };
+                const set = (value: string) => {
+                  setDetails(current => ({ ...current, [key]: value }));
+                  if (error === key) setError('');
+                };
+                return <div className={key === 'email' || key === 'phone' ? s.half : s.full} key={key}>
+                  <label htmlFor={attributes.id}>{field[lang]} {field.required && <span className={s.required}>*</span>}</label>
+                  {key === 'type' ? <select {...attributes} onChange={e => set(e.target.value)}>
+                    <option value="">{t(field.hintBn, field.hintEn)}</option><option value="recruiting">{t('রিক্রুটিং', 'Recruiting')}</option><option value="travel">{t('ট্রাভেল', 'Travel')}</option>
+                  </select> : key === 'address' ? <textarea {...attributes} onChange={e => set(e.target.value)} maxLength={400} placeholder={t(field.hintBn, field.hintEn)} />
+                    : <input {...attributes} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} maxLength={key === 'phone' ? 28 : 160} onChange={e => set(e.target.value)} placeholder={t(field.hintBn, field.hintEn)} />}
+                  {fieldError(key)}
+                </div>;
+              })}
+              <div className={s.full}><label className={s.checkLabel}><input name="consent" type="checkbox" checked={consent} required onChange={e => { setConsent(e.target.checked); setError(''); }} /><span>{t('প্রদত্ত তথ্য সঠিক এবং যোগাযোগে সম্মত', 'I confirm the details and consent to contact')} <b className={s.required}>*</b></span></label>{fieldError('consent')}</div>
+            </div>}
+            {step === 1 && <div className={s.serviceFields}>
+              {[
+                { key: 'countries', label: t('সেবার দেশ', 'Service destinations'), items: countries, values: selectedCountries, change: setCountries },
+                { key: 'works', label: t('সেবার ধরন', 'Service categories'), items: works, values: selectedWorks, change: setWorks },
+              ].map(group => <fieldset key={group.key}><legend>{group.label} <span className={s.required}>*</span></legend><div className={s.options}>
+                {group.items.map(item => <label key={item.id}><input name={group.key} type="checkbox" checked={group.values.includes(item.id)} onChange={() => { group.change(toggle(group.values, item.id)); setError(''); }} />{group.key === 'countries' ? <Flag country={item.id} width={21} /> : <WorkIcon work={item.id} size={18} />}{item[lang]}</label>)}
+              </div>{fieldError(group.key)}</fieldset>)}
+              <label>{t('সেবা সম্পর্কে অতিরিক্ত তথ্য (ঐচ্ছিক)', 'Additional service details (optional)')}<textarea name="notes" maxLength={700} value={notes} onChange={e => setNotes(e.target.value)} /></label>
+            </div>}
+            {step === 2 && <div className={s.review}>
+              <h3>{t('আপনার দেওয়া তথ্য', 'Your review summary')}</h3><dl className={s.facts}>
+                {fields.map(field => <div key={field.key}><dt>{field[lang]}</dt><dd>{field.key === 'type' ? orgType : details[field.key] || t('দেওয়া হয়নি', 'Not provided')}</dd></div>)}
+                <div><dt>{t('দেশ', 'Destinations')}</dt><dd>{selectedNames(countries, selectedCountries)}</dd></div>
+                <div><dt>{t('সেবার ধরন', 'Service categories')}</dt><dd>{selectedNames(works, selectedWorks)}</dd></div>
+                {notes && <div><dt>{t('অতিরিক্ত তথ্য', 'Additional details')}</dt><dd>{notes}</dd></div>}
+                <div><dt>{t('যোগাযোগের সম্মতি', 'Consent to contact')}</dt><dd>{t('সম্মতি দেওয়া হয়েছে', 'Given')}</dd></div>
+              </dl><button type="button" className={s.editAction} onClick={() => showStep(0)}>{t('প্রতিষ্ঠানের তথ্য সম্পাদনা', 'Edit organisation details')}</button>
+            </div>}
+            {step === 2 && storageNote}
+            {saveError && <div role="alert" className={s.error}>
+              {saveError === 'unavailable' ? t('এই ঠিকানায় স্থানীয় সংরক্ষণ চালু নেই। ডেমোতে তথ্য সার্ভারে জমা হয়নি।', 'Local storage is unavailable at this address. Demo information was not submitted to the server.') :
+                saveError === 'conflict' ? t('এই জমার রেফারেন্সে ভিন্ন তথ্য আগেই সংরক্ষিত হয়েছে। আলাদা আবেদন করতে নতুন করে শুরু করুন।', 'Different details were already saved under this submission key. Start a new application for a separate request.') :
+                saveError === 'invalid' ? t('স্থানীয় সার্ভার তথ্য গ্রহণ করেনি। পেছনে গিয়ে তথ্য যাচাই করুন।', 'The local server could not validate the details. Go back and review them.') :
+                t('সংরক্ষণের নিশ্চয়তা পাওয়া যায়নি। আপনার তথ্য আছে। একই আবেদন আবার জমা দিন।', 'Saving could not be confirmed. Your details are still here. Retry this submission.')}
+              {saveError === 'conflict' && <button type="button" className="mk-btn secondary" onClick={startNew}>{t('নতুন আবেদন শুরু করুন', 'Start a new application')}</button>}
+            </div>}
+            <div className={s.controls}>{step > 0 && <button type="button" className="mk-btn secondary" onClick={() => showStep(step - 1)}><ArrowLeft size={17} />{t('পেছনে', 'Back')}</button>}
+              <button className="mk-btn" type="submit">{saving ? t('সংরক্ষণ হচ্ছে…', 'Saving…') : step === 2 ? t('স্থানীয় আবেদন জমা দিন', 'Submit local application') : t('পরবর্তী ধাপ', 'Next step')}<ArrowRight size={18} /></button>
+            </div>
+            <small className={s.formNote}><Info size={15} />{t('এটি স্থানীয় ডেমো। এজেন্সি প্রকাশের আগে আবেদন পর্যালোচনা প্রয়োজন।', 'Local demo. Applications require review before publication.')}</small>
+            </fieldset>
+          </form>
+        </>}
+      </section>
+      <div className={s.joinSupport}><MessageCircle size={29} /><div><h3>{t('সহায়তা বা কোনো প্রশ্ন আছে?', 'Questions about joining?')}</h3><p>{t('এজেন্সি হিসেবে যুক্ত হওয়ার প্রক্রিয়া জানতে সহায়তা দেখুন।', 'Find help with the agency partnership process.')}</p></div><Link href={href('/how-it-works', { tab: 'agency' })} aria-label={t('এজেন্সির জন্য নির্দেশনা', 'Guidance for agencies')}><ClipboardList size={23} /></Link></div>
+    </div>
+  </div></div>;
+}

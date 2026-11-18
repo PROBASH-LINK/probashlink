@@ -27,10 +27,6 @@ export const companyServices={
  mahmuda:{accessRpc:'app_my_mahmuda_access',functionPrefix:'mahmuda'},
  ayman:{accessRpc:'app_my_ayman_access',functionPrefix:'ayman'},
 } as const;
-export function companyFunctionUrl(company:IsolatedCompanyId,service:string){
- if(!isIsolatedCompanyId(company)||!['workspace','whatsapp','messenger','ai'].includes(service))throw Error('INVALID_COMPANY_SERVICE');
- return `https://qxuxaymcsrjpzjserwzd.supabase.co/functions/v1/${companyServices[company].functionPrefix}-${service}`;
-}
 export function isCompanyId(value:unknown):value is CompanyId {
   return typeof value==='string' && Object.hasOwn(companies,value);
 }

@@ -11,7 +11,7 @@ export type PaidService = keyof typeof paidServices;
 export function paidServiceAmount(company:CompanyId,service:PaidService):number {return company==='alislah'&&service==='medical'?20000:paidServices[service].amount;}
 export type PassportOption = {id:string; name:string; passport_no:string; staff:string};
 export type ServiceRequest = {id:string; company:CompanyId; service:PaidService; amount:number; candidate_name:string; passport_no:string; passport_id:string|null; has_document:boolean; payment_state:string; work_state:'waiting'|'queued'|'in_progress'|'completed'; created_at:string; invoice_id:string|null};
-export type PaidServicesSnapshot = {company:CompanyId; role:'Staff'|'HR'|'Admin'|'Operations'; requests:ServiceRequest[]};
+export type PaidServicesSnapshot = {company:CompanyId; role:'Staff'|'HR'|'Admin'|'Operations'; requests:ServiceRequest[];paymentOrigin?:string|null};
 export const passportCopyMaxBytes = 4 * 1024 * 1024;
 export const paidServiceBucket = 'paid-service-passports';
 export function isPaidService(value:unknown):value is PaidService {return typeof value==='string' && Object.hasOwn(paidServices,value);}

@@ -1,6 +1,8 @@
 import {isSupportedCountry} from '@/lib/finance/country-scope';
 import {requireMasterOwner} from '@/lib/security/master-owner';
 import {requireCompanyAccess} from '@/lib/companies/access';
+import {masterWorkspaceMode,masterWorkspaceRpc} from '@/lib/companies/master-workspace-rpc';
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {isCompanyId} from '@/lib/companies/catalog';
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {previewRuntime,previewBlockedResponse} from '@/lib/security/preview-write-policy';
@@ -12,20 +14,28 @@ async function handle(request:Request){
  try{
   const master=await requireMasterOwner(request),q=new URL(request.url).searchParams,company=q.get('company'),view=q.get('view')||'finance';
   if(!isCompanyId(company)||!['finance','ksa','savings'].includes(view))throw new AccessError(400,'INVALID_INPUT');
-  if(company!=='alislah')await requireCompanyAccess(company,request);
-  if(request.method==='POST'&&process.env.COMPANY_WORKSPACE_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
+  const companyActor=company==='alislah'?null:await requireCompanyAccess(company,request);
+  if(companyActor&&(companyActor.user.id!==master.user.id||companyActor.company!==company||
+    (companyActor.profile.identityScope==='management'&&companyActor.profile.organizationId!==master.organizationId)))throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+  const bound=companyActor&&masterWorkspaceMode(companyActor.company);
+  if(request.method==='POST'&&!bound&&process.env.COMPANY_WORKSPACE_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
   const country=q.get('country')||'Saudi Arabia';if(!isSupportedCountry(country))throw new AccessError(400,'INVALID_COUNTRY');
-  let result;
-  if(request.method==='GET')result=await master.supabase.rpc('master_company_finance_read',{p_company:company,p_view:view,p_country:country});
-  else{
+  let rpc='master_company_finance_read';
+  let args:Record<string,unknown>={p_company:company,p_view:view,p_country:country};
+  if(request.method==='POST'){
    const key=request.headers.get('Idempotency-Key');if(!key||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key))throw new AccessError(400,'IDEMPOTENCY_KEY_REQUIRED');
    const body=await readJson(request,20000);const allowed=view==='ksa'?['ksa_parties','due_payment_ledger','ksa_assignee_rates','ksa_assignee_payments','passport_list']:view==='savings'?['debt_account','debt_repayments','deposit_money']:[];
    if(!allowed.includes(String(body.resource))||!['insert','update','upsert'].includes(String(body.action))||!body.input||typeof body.input!=='object'||Array.isArray(body.input))throw new AccessError(400,'INVALID_INPUT');
-   result=await master.supabase.rpc('master_company_finance_save',{p_company:company,p_request_id:key,p_resource:body.resource,p_action:body.action,p_input:body.input,p_id:body.id??null,p_expected:body.expected??null});
+   rpc='master_company_finance_save';
+   args={p_company:company,p_request_id:key,p_resource:body.resource,p_action:body.action,p_input:body.input,p_id:body.id??null,p_expected:body.expected??null};
   }
+  const result=bound
+   ?await masterWorkspaceRpc(master,companyActor,request.method==='POST'?'company_master_finance_save':'company_master_finance_read',args)
+   :await (companyActor?(await companyBusinessData(companyActor,request)).client:master.supabase).rpc(rpc,args);
   if(result.error){const known=['EXCEEDS_DEBT','INSUFFICIENT_SAVINGS','OPENING_BALANCE_REQUIRED','PASSPORT_NOT_READY','ALREADY_DEPOSITED','RECORD_CHANGED','IDEMPOTENCY_CONFLICT','SUPPLIER_REQUIRED','RATE_REQUIRED','DUPLICATE_RATE','INVALID_INPUT'];throw new AccessError(result.error.code==='42501'?403:known.includes(result.error.message)?409:503,known.includes(result.error.message)?result.error.message:'FINANCE_WORKSPACE_UNAVAILABLE');}
   if(result.data?.company!==company)throw new AccessError(503,'COMPANY_RESPONSE_MISMATCH');
-  return Response.json(result.data,{headers:privateHeaders});
+  const data=bound && request.method==='GET' && view==='ksa' ? {...result.data,requiresDepartureCommand:true}:result.data;
+  return Response.json(data,{headers:privateHeaders});
  }catch(e){return accessFailure(e);}
 }
 export const GET=handle,POST=handle;

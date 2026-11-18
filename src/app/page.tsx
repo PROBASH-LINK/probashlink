@@ -1,3 +1,8 @@
+import { headers } from 'next/headers';
+import { isCompanyHome } from '@/components/market/routes';
+import { marketMetadata } from '@/components/market/metadata';
+import PublicMarketLayout from '@/components/market/PublicMarketLayout';
+import MarketHome from '@/components/market/MarketHome';
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Services from "@/components/Services";
@@ -5,7 +10,7 @@ import Testimonials from "@/components/Testimonials";
 import CTA from "@/components/CTA";
 import Footer from "@/components/Footer";
 
-export default function Home() {
+function CompanyHome() {
   return (
     <main className="bg-surface-white min-h-screen font-sans">
       <Navbar />
@@ -23,4 +28,16 @@ export default function Home() {
       <Footer />
     </main>
   );
+}
+
+export async function generateMetadata() {
+  const host = (await headers()).get('host') || '';
+  if (isCompanyHome(host, '/')) return {};
+  return { ...marketMetadata, alternates: { canonical: '/' } };
+}
+
+export default async function Home() {
+  const host = (await headers()).get('host') || '';
+  if (isCompanyHome(host, '/')) return <CompanyHome />;
+  return <PublicMarketLayout><MarketHome /></PublicMarketLayout>;
 }

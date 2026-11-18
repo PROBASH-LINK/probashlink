@@ -1,5 +1,6 @@
 import 'server-only';
 import {createClient} from '@supabase/supabase-js';
+import {businessProject} from '@/lib/companies/business-project';
 import {previewRuntime} from '@/lib/security/preview-write-policy';
 
 const feeKeys = ['baseFee', 'medicalFee', 'takamulNormalFee', 'takamulPremiumFee', 'trainingFee', 'manpowerFee'] as const;
@@ -8,10 +9,10 @@ export type PublicAymanPrices = {policyVersion: string} & Record<typeof feeKeys[
 /** Anonymous fee projection only. Never use the privileged settlement client here. */
 export async function publicAymanPrices(): Promise<PublicAymanPrices | null> {
   if (process.env.AYMAN_FINANCE_ENABLED !== 'true' || previewRuntime(process.env)) return null;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  const client = createClient(url, key, {auth: {persistSession: false, autoRefreshToken: false}});
+  let config;
+  try { config = businessProject('ayman', false, process.env); } catch { return null; }
+  const client = createClient(config.url, config.key, {auth: {persistSession: false, autoRefreshToken: false},
+    global: {fetch: (input, init) => fetch(input, {...init, cache:'no-store', redirect:'error'})}});
   const {data, error} = await client.rpc('app_ayman_public_pricing');
   if (error || !data || typeof data !== 'object' || Array.isArray(data) || typeof data.policyVersion !== 'string' || !data.policyVersion || data.policyVersion.length > 100) return null;
   if (Object.keys(data).some(field => field !== 'policyVersion' && !feeKeys.some(key => key === field))) return null;

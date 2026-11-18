@@ -13,7 +13,7 @@ export type WorkCategory = {trade: string; type?: string; rate?: number | string
 export type StaffIdentity = {id?: string | number; name: string; username?: string; phone?: string};
 export type PassportReference = {id?: number; passport_no?: string; name?: string; staff?: string; unique_id?: string};
 export type PassportUser = {id?: string | number; role?: string; name?: string; username?: string};
-export type PassportWorkspace = {company: CompanyId; operationsPassport?: boolean; upload: (file: File, kind: 'scan', id?: number) => Promise<string>; save: (action: string, input: Record<string, unknown>) => Promise<unknown>};
+export type PassportWorkspace = {company: CompanyId; operationsPassport?: boolean; operationsScanReady?: boolean; upload: (file: File, kind: 'scan', id?: number, signal?: AbortSignal, reservation?: string) => Promise<string>; save: (action: string, input: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>};
 
 /** Normalize the scalar fields shared by legacy and tenant passport endpoints. */
 export function passportRecord(value: Record<string, unknown>): PassportRecord {

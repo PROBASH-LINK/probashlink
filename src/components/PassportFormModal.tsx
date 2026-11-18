@@ -1,4 +1,6 @@
 "use client";
+import {isUuid} from '@/lib/security/policy';
+import {validPassportUpload} from '@/lib/passport-reader/registration-model';
 import {allowLegacyCentralAction} from '@/lib/central-services/legacy-client';
 import { sendOfficialNotification } from '@/lib/operations/notification-client';
 
@@ -29,7 +31,12 @@ export default function PassportFormModal({
 
   const [loading, setLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<string | null>(editData?.passport_scan??null);
-  const scanCache=useRef<{source:string;scope:string;ref:string}|null>(null);
+  const [manualRegistration,setManualRegistration]=useState(false);
+  const [selectedDocument,setSelectedDocument]=useState<File|null>(null);
+  const uploadAttempt=useRef<{file:File;key:string;verified?:string}|null>(null);
+  const pendingSave=useRef<AbortController|null>(null);
+  const isolatedOperations=!!workspace?.operationsPassport&&workspace.company!=='alislah';
+  useEffect(()=>()=>{pendingSave.current?.abort();},[isOpen,workspace?.company,editData?.id,currentUser?.id,currentUser?.role]);
   const submissionBusy=useRef(false);
   const savedPassport=useRef<string|null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
@@ -95,6 +102,15 @@ export default function PassportFormModal({
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (file && workspace) {
+      const metadata={company:workspace.company,kind:'passport',fileName:file.name,mimeType:file.type,byteSize:file.size};
+      if (!validPassportUpload(metadata)||(!isolatedOperations&&file.type==='application/pdf')) {
+        e.target.value='';setSelectedDocument(null);uploadAttempt.current=null;
+        toast.error('সঠিক ফরম্যাটের সর্বোচ্চ ৫ MB ফাইল নির্বাচন করুন।');return;
+      }
+      uploadAttempt.current={file,key:crypto.randomUUID()};
+      setSelectedDocument(file);return;
+    }
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         toast.error("ফাইল সাইজ সর্বোচ্চ 5MB হতে হবে!");
@@ -180,16 +196,35 @@ export default function PassportFormModal({
       return;
     }
     submissionBusy.current=true;
+    const abort=new AbortController();pendingSave.current=abort;
     setLoading(true);
 
     try {
         if(!isEditMode&&!await allowLegacyCentralAction(workspace?workspace.company:'alislah','passport_entry',formData.passportNo,!!workspace?.operationsPassport)){setLoading(false);return;}
         if(workspace){
-          
+          abort.signal.throwIfAborted();
           let scan=editData?.scanRef??null;
-          if(uploadedFile?.startsWith('data:')){if(scanCache.current?.source===uploadedFile&&scanCache.current.scope===String(editData?.id??'new'))scan=scanCache.current.ref;else{const blob=await (await fetch(uploadedFile)).blob();scan=await workspace.upload(new File([blob],'passport-scan',{type:blob.type}),'scan',editData?.id);scanCache.current={source:uploadedFile,scope:String(editData?.id??'new'),ref:scan};}}
-          if(isEditMode){if(workspace.operationsPassport){if(!scan?.startsWith('data:')||scan===editData.passport_scan)throw Error('নতুন passport scan নির্বাচন করুন।');await workspace.save('passport-scan',{id:editData.id,expected:editData.editVersion,patch:{scan}});}else{if(!scan)throw Error('Choose a passport scan.');await workspace.save('passport-scan',{id:editData.id,scan,expectedScan:editData.scanRef??null});}}
-          else await workspace.save('passport-create',{name:formData.name.trim().toUpperCase(),passport_no:formData.passportNo.trim().toUpperCase(),mobile:formData.whatsapp_no,category:formData.category,rateType,staff:formData.staff,date:formData.date,medical_fee:formData.medical_fee||'0',scan});
+          if(selectedDocument){
+            const attempt=uploadAttempt.current;
+            if(attempt?.file!==selectedDocument)throw Error('ফাইলটি আবার নির্বাচন করুন।');
+            if(!attempt.verified){
+              attempt.verified=await workspace.upload(attempt.file,'scan',editData?.id,abort.signal,attempt.key);
+            }
+            scan=attempt.verified;
+          }
+          abort.signal.throwIfAborted();
+          if(isEditMode){
+            if(workspace.operationsPassport){
+              if(!selectedDocument||!scan||(isolatedOperations?!isUuid(scan):!scan.startsWith('data:')||scan===editData.passport_scan))throw Error('নতুন পাসপোর্ট স্ক্যান নির্বাচন করুন।');
+              await workspace.save('passport-scan',{id:editData.id,expected:editData.editVersion,patch:{scan}},abort.signal);
+            }else{
+              if(!scan)throw Error('Choose a passport scan.');
+              await workspace.save('passport-scan',{id:editData.id,scan,expectedScan:editData.scanRef??null},abort.signal);
+            }
+          }else{
+            await workspace.save('passport-create',{name:formData.name.trim().toUpperCase(),passport_no:formData.passportNo.trim().toUpperCase(),mobile:formData.whatsapp_no,category:formData.category,rateType,staff:formData.staff,date:formData.date,medical_fee:formData.medical_fee||'0',scan},abort.signal);
+          }
+          abort.signal.throwIfAborted();
           toast.success(isEditMode?'Passport scan updated.':'Passport registered.');onSuccess();onClose();return;
         }
         // 🚀 ৩。 Edit Passport ফর্মে শুধু Passport Scan আপডেট হবে
@@ -305,12 +340,13 @@ export default function PassportFormModal({
         onSuccess();
 
     } catch (error) {
+        if(abort.signal.aborted)return;
         const err=error instanceof Error?error:new Error("Registration was not confirmed.");
         toast.error(workspace?(err.message||"Registration was not confirmed. Check before retrying."):savedPassport.current
           ? `পাসপোর্ট ID ${savedPassport.current} সংরক্ষিত আছে; পরবর্তী কাজ সম্পূর্ণ করা যায়নি। তালিকা যাচাই করুন, একই পাসপোর্ট আবার রেজিস্ট্রেশন করবেন না।`
           : `এরর: ${err.message || "ডাটা সেভ করা যায়নি!"}`);
         setLoading(false);
-    }finally{submissionBusy.current=false;setLoading(false);}
+    }finally{if(!abort.signal.aborted){submissionBusy.current=false;setLoading(false);}}
   };
 
   // The new medical flow issues its receipt only after Master confirmation.
@@ -352,10 +388,14 @@ export default function PassportFormModal({
   };
 
   if (!isOpen) return null;
+  const canRegisterManually=isolatedOperations&&currentUser?.role==='Operations';
+  const showScanField=!isolatedOperations||workspace?.operationsScanReady===true;
+  const hasDocument=!!(selectedDocument||uploadedFile);
+
 
   return (
     <>
-      {!isEditMode ? <PassportReaderRegistration company={workspace?.company || 'alislah'} currentUser={currentUser || {}} categoriesList={categoriesList} staffList={staffList} selectedCountry={selectedCountry} onClose={onClose} onSuccess={onSuccess} onRegistered={onReaderRegistered}/> : <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto print:hidden">
+      {!isEditMode && !(canRegisterManually && manualRegistration) ? <PassportReaderRegistration company={workspace?.company || 'alislah'} currentUser={currentUser || {}} categoriesList={categoriesList} staffList={staffList} selectedCountry={selectedCountry} onClose={onClose} onSuccess={onSuccess} onRegistered={onReaderRegistered} onManualRegistration={canRegisterManually?()=>setManualRegistration(true):undefined}/> : <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto print:hidden">
         <div className="bg-surface-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto border-2 border-line-slate-300">
 
           {/* হেডার */}
@@ -368,7 +408,7 @@ export default function PassportFormModal({
                   Workspace: {selectedCountry}
                 </p>
             </div>
-            <button onClick={onClose} className="text-slate-300 hover:text-white transition text-2xl cursor-pointer p-1">✕</button>
+            <button onClick={onClose} disabled={loading} aria-label="Close" className="text-slate-300 hover:text-white transition text-2xl cursor-pointer p-1">✕</button>
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4 max-h-[78vh] overflow-y-auto bg-surface-slate-50 text-ink-slate-950">
@@ -510,7 +550,7 @@ export default function PassportFormModal({
                     >
                         <option value="">Select Staff</option>
                         {staffList?.map((s) => (
-                          <option key={s.username} value={s.name}>{s.name}</option>
+                          <option key={s.username} value={isolatedOperations&&!isEditMode?String(s.id):s.name}>{s.name}</option>
                         ))}
                     </select>
                 </div>
@@ -575,7 +615,7 @@ export default function PassportFormModal({
             </div>
 
             {/* ৩। পাসপোর্ট স্ক্যান ফাইল আপলোড এরিয়া (এডিট মোডে শুধুমাত্র এটি সক্রিয় থাকবে) */}
-            <div className={`p-4 rounded-2xl border-2 transition-all ${
+            {showScanField&&<div className={`p-4 rounded-2xl border-2 transition-all ${
               isEditMode
                 ? "bg-surface-blue-50/80 border-blue-400 shadow-md ring-2 ring-line-blue-200"
                 : "bg-surface-white border-dashed border-line-slate-300 hover:bg-surface-slate-100"
@@ -585,27 +625,27 @@ export default function PassportFormModal({
                     <UploadCloud size={16} className={isEditMode ? "text-ink-blue-600" : "text-ink-slate-600"} />
                     Passport Scan Copy {isEditMode ? "(সক্রিয় / পরিবর্তনযোগ্য)" : "(ঐচ্ছিক)"}
                   </label>
-                  {uploadedFile && (
+                  {hasDocument && (
                     <span className="text-xs print:text-[10px] font-black bg-surface-emerald-100 text-ink-emerald-800 border border-line-emerald-300 px-2 py-0.5 rounded-full">
-                      ✓ ফাইল সংযুক্ত
+                      {selectedDocument?'ফাইল নির্বাচিত':'✓ ফাইল সংযুক্ত'}
                     </span>
                   )}
                 </div>
 
                 <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-line-slate-300 rounded-xl cursor-pointer hover:border-blue-500 bg-surface-white transition group">
-                    <span className="text-3xl mb-1">{uploadedFile ? "📄" : "☁️"}</span>
+                    <span className="text-3xl mb-1">{hasDocument ? "📄" : "☁️"}</span>
                     <span className="text-xs font-black text-ink-slate-800 group-hover:text-ink-blue-600">
-                      {workspace?(uploadedFile?"Replace passport image":"Choose a passport image"):uploadedFile ? "নতুন স্ক্যান ফাইল সিলেক্ট করুন" : "পাসপোর্টের ছবি বা PDF আপলোড করতে ক্লিক করুন"}
+                      {workspace?(selectedDocument?.name||(hasDocument?"Replace passport scan":"Choose a passport scan")):uploadedFile ? "নতুন স্ক্যান ফাইল সিলেক্ট করুন" : "পাসপোর্টের ছবি বা PDF আপলোড করতে ক্লিক করুন"}
                     </span>
-                    <span className="text-xs print:text-[10px] text-ink-slate-500 font-bold mt-0.5">{workspace?"JPG, PNG or WebP · Up to 5 MB":"JPG, PNG বা PDF (সর্বোচ্চ 5MB)"}</span>
-                    <input type="file" accept={workspace?"image/jpeg,image/png,image/webp":"image/*,application/pdf"} onChange={handleFileChange} className="hidden" />
+                    <span className="text-xs print:text-[10px] text-ink-slate-500 font-bold mt-0.5">{workspace?(isolatedOperations?"JPG, PNG, WebP or PDF · Up to 5 MB":"JPG, PNG or WebP · Up to 5 MB"):"JPG, PNG বা PDF (সর্বোচ্চ 5MB)"}</span>
+                    <input type="file" disabled={loading} accept={workspace?(isolatedOperations?"image/jpeg,image/png,image/webp,application/pdf":"image/jpeg,image/png,image/webp"):"image/*,application/pdf"} onChange={handleFileChange} className="hidden" />
                 </label>
-            </div>
+            </div>}
 
             {/* সাবমিট বাটন */}
             <div className="pt-2">
                 <button
-                  disabled={loading || (!isEditMode && !formData.category)}
+                  disabled={loading || (!isEditMode && !formData.category) || (!!workspace?.operationsPassport && isEditMode && !selectedDocument)}
                   type="submit"
                   className="w-full bg-action-blue-600 hover:bg-blue-700 active:scale-95 disabled:bg-slate-600 text-white py-4 rounded-2xl font-black uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
                 >

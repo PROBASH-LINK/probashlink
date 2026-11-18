@@ -43,7 +43,7 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
   const fetchCategories=()=>query.refetch();
 
   const openAddModal = () => {
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     setFormData({
       name: "",
       normal_cost: "13000",
@@ -57,7 +57,7 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
   };
 
   const openEditModal = (item: TakamolCategory) => {
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     setFormData({
       name: item.name,
       normal_cost: String(item.normal_cost || "0"),
@@ -72,7 +72,7 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     if (!formData.name.trim()) {
       toast.error("অনুগ্রহ করে ক্যাটাগরির নাম লিখুন!");
       return;
@@ -142,7 +142,7 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
               />
             </div>
             <button
-              disabled={workspace?.readOnly} onClick={openAddModal}
+              disabled={Boolean(workspace)} onClick={openAddModal}
               className="bg-action-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 shadow-md transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
             >
               <Plus size={16} /> Add Category
@@ -231,7 +231,7 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
                         <td className="px-6 py-4 text-center">
                             <div className="flex justify-center gap-2">
                             <button
-                                disabled={workspace?.readOnly} onClick={() => openEditModal(cat)}
+                                disabled={Boolean(workspace)} onClick={() => openEditModal(cat)}
                                 className="p-2 bg-surface-gray-100 text-ink-gray-600 rounded-xl hover:bg-action-indigo-600 hover:text-white transition shadow-sm cursor-pointer"
                                 title="Edit"
                             >
@@ -282,7 +282,7 @@ export default function TakamolCategoriesPage({workspace}:{workspace?:CompanyPre
 
                   <div className="flex gap-2 pt-1">
                     <button
-                      disabled={workspace?.readOnly} onClick={() => openEditModal(cat)}
+                      disabled={Boolean(workspace)} onClick={() => openEditModal(cat)}
                       className="flex-1 bg-surface-gray-100 text-ink-gray-700 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5"
                     >
                       <Edit2 size={14}/> Edit

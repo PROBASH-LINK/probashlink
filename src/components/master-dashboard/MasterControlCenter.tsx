@@ -15,7 +15,7 @@ import {useMasterLanguage} from './MasterDashboardPreferences';
 import s from './master-control-center.module.css';
 
 
-type Props={snapshot:MasterSnapshot|null;loading:boolean;error:string;view:ControlView;scope:CompanyScope;onScope:(scope:CompanyScope)=>void;onView:(view:ControlView)=>void;onRefresh:()=>void;onSignOut:()=>void;signingOut?:boolean;preview?:boolean;children?:ReactNode;embeddedTitle?:string;compactStaff?:boolean};
+type Props={leadRouting?:ReactNode;snapshot:MasterSnapshot|null;loading:boolean;error:string;view:ControlView;scope:CompanyScope;onScope:(scope:CompanyScope)=>void;onView:(view:ControlView)=>void;onRefresh:()=>void;onSignOut:()=>void;signingOut?:boolean;preview?:boolean;children?:ReactNode;embeddedTitle?:string;compactStaff?:boolean};
 type Filter='all'|'overdue'|'today'|'new';
 type Selection={type:'action';id:string}|{type:'company';id:CompanyId}|null;
 const mainViews:ControlView[]=['overview','companies','operations','finance','staff','reports'];
@@ -25,7 +25,7 @@ const filterNames={all:{bn:'সব',en:'All'},overdue:{bn:'সময় পের�
 const actionNames={overdue:{bn:'ফলো-আপ বাকি',en:'Overdue follow-ups'},today:{bn:'আজকের ফলো-আপ',en:'Today’s follow-ups'},new:{bn:'নতুন লিডের কাজ',en:'New leads to review'}};
 function Mark({id,large=false}:{id:CompanyId;large?:boolean}){return <span aria-hidden="true" data-company={id} className={`${s.companyMark} ${large?s.companyMarkLarge:''}`}><CompanyLogoMark company={id}/></span>;}
 
-export default function MasterControlCenter({snapshot,loading,error,view,scope,onScope,onView,onRefresh,onSignOut,signingOut=false,preview=false,children,embeddedTitle,compactStaff=false}:Props){
+export default function MasterControlCenter({leadRouting,snapshot,loading,error,view,scope,onScope,onView,onRefresh,onSignOut,signingOut=false,preview=false,children,embeddedTitle,compactStaff=false}:Props){
  const {language,setLanguage:changeLanguage}=useMasterLanguage();
  const displayUser=useCachedDisplayUser();
  const accountName=preview?'Master':displayUser.user?.name?.trim()||displayUser.user?.username?.trim()||'Master';
@@ -119,6 +119,7 @@ export default function MasterControlCenter({snapshot,loading,error,view,scope,o
       <section className={s.kpiSection} aria-label={t('কাজের সারসংক্ষেপ','Work summary')}>{(!hasData||unavailable)&&<p className={s.kpiContext}>{hasData?unavailable?t(`তথ্য পাওয়া ${number(availableRows.length)} কোম্পানির হিসাব · বাকি তথ্য “—”`, `Totals for ${number(availableRows.length)} available companies · unavailable records shown as “—”`):t('সব নির্বাচিত কোম্পানির বর্তমান হিসাব','Current records for all selected companies'):t('কোম্পানির তথ্যের অপেক্ষায়','Awaiting company records')}</p>}<div className={s.kpiGrid}>{(['overdue','today','new','passports'] as const).map(item=>{const Icon=item==='overdue'?ClipboardList:item==='today'?CalendarDays:item==='new'?Users:ContactRound;const labels={overdue:t('বকেয়া ফলো-আপ','Overdue follow-ups'),today:t('আজকের কাজ','Due today'),new:t('নতুন লিড','New leads'),passports:t('পাসপোর্ট','Passports')};return <button key={item} className={`${s.kpiCard} ${s[item]} ${filter===item?s.kpiActive:''}`} aria-pressed={item==='passports'?undefined:filter===item} onClick={()=>item==='passports'?navigate('operations'):applyFilter(item)}><span className={s.kpiIcon}><Icon size={24}/></span><span className={s.kpiCopy}><span>{labels[item]}</span><strong className={s.kpiValue}>{number(counts[item])}</strong></span></button>;})}</div></section>
       <div className={s.controlGrid}><div className={s.primaryColumn}>{view==='overview'&&actionQueue()}{display.companies&&companyPulse()}{display.ai&&aiLink&&selectedCompany&&<a className={s.mobileAiShortcut} href={aiLink.href}><Sparkles size={22}/><span><strong>AI Workspace</strong><small>{companies[selectedCompany].name} · {t('AI ও যোগাযোগের নিয়ন্ত্রণ','AI & communication controls')}</small></span><ChevronRight size={16}/></a>}</div><div className={s.sideColumn}><aside className={s.detailPanel} aria-label={t('নির্বাচিত কাজের বিস্তারিত','Selected work details')}>{detailContent()}</aside>{display.ai&&aiPanel()}</div></div>{display.pins&&pinnedModules()}
      </>}
+     {view==='companies' && leadRouting}
      {!showOverview&&<MasterSectionDashboard key={`${view}:${scope}`} view={view} scope={scope} snapshot={snapshot} query={query} language={language} loading={loading} error={error} onScope={onScope} onRefresh={onRefresh} onQuery={setQuery} theme={theme} onTheme={setPreference} onLanguage={changeLanguage}/>}
      {view==='settings'&&<section className={s.accountPanel}><div className={s.sectionIcon}><ShieldCheck size={22}/></div><div><h2>{t('আপনার অ্যাকাউন্ট','Your account')}</h2><p>{t('মালিকের মাস্টার অ্যাক্সেস · কোম্পানির অ্যাক্সেস আলাদাভাবে নিয়ন্ত্রিত।','Owner access · Company access is managed separately.')}</p></div><button className={s.secondaryButton} disabled={signingOut} onClick={onSignOut}><LogOut size={17}/>{signingOut?t('সাইন আউট হচ্ছে…','Signing out…'):t('সাইন আউট','Sign out')}</button></section>}
     </>}

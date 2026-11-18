@@ -1,4 +1,5 @@
-import type { PassportLookup } from './passport';
+import {companies,type CompanyId} from '../companies/catalog';
+import {passportLookupEndpoint,type PassportLookup} from './passport';
 import { passportSummarySections, validateWafidVerification, type WafidVerificationInput } from './passport-summary-model';
 
 /** Build the visible, source-labelled summary. No source certificates, seals or signatures are copied. */
@@ -14,7 +15,7 @@ export function createPassportSummaryElement(lookup: PassportLookup, input: Wafi
     parent.appendChild(node);
     return node;
   };
-  add(page, 'div', 'AL ISLAH INTERNATIONAL', 'font-size:15px;font-weight:700;letter-spacing:2px;color:#157d75;margin-bottom:10px');
+  add(page, 'div', companies[lookup.company??'alislah'].name, 'font-size:15px;font-weight:700;letter-spacing:2px;color:#157d75;margin-bottom:10px');
   add(page, 'p', 'FOR CLINICIAN REVIEW - GENERATED UNSIGNED', 'font-size:10px;font-weight:700;letter-spacing:1px;color:#536674;margin:0 0 9px');
   add(page, 'h1', 'Medical status summary', 'font-size:30px;line-height:1.2;margin:0 0 8px;font-weight:700');
   add(page, 'p', 'Internal summary - not a medical fitness certificate', 'margin:0 0 20px;color:#536674;font-size:13px');
@@ -66,16 +67,19 @@ export function createPassportSummaryElement(lookup: PassportLookup, input: Wafi
     add(box, 'span', label, 'font-size:11px;color:#536674');
   }
   blank(review, 'Date of review (DD / MM / YYYY)', 29);
-  add(review, 'p', "This copy was generated without a clinician's signature or stamp. The reviewing clinician completes the blank fields in person. This AL ISLAH worksheet is separate from any official medical certificate issued by Wafid or a medical center.", 'font-size:10px;line-height:1.5;color:#536674;margin:6px 0 0');
+  add(review, 'p', "This copy was generated without a clinician's signature or stamp. The reviewing clinician completes the blank fields in person. This workspace worksheet is separate from any official medical certificate issued by Wafid or a medical center.", 'font-size:10px;line-height:1.5;color:#536674;margin:6px 0 0');
   return page;
 }
 
 /** Runs only after a user download click. Refreshes authorization and record before building a private local file. */
-export async function generatePassportSummaryPdf({ lookup, verification }: { lookup: PassportLookup; verification: WafidVerificationInput }): Promise<void> {
+export async function generatePassportSummaryPdf({ lookup, verification, company='alislah', signal }: { lookup: PassportLookup; verification: WafidVerificationInput; company?:CompanyId; signal?:AbortSignal }): Promise<void> {
   validateWafidVerification(lookup, verification);
-  const response = await fetch('/api/tools/passport', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passportNumber: lookup.passport.passportNumber }) });
+  if((lookup.company??'alislah')!==company)throw Error('PASSPORT_RECHECK_FAILED');
+  const brand=companies[company].name;
+  const response = await fetch(passportLookupEndpoint(company), { signal, method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passportNumber: lookup.passport.passportNumber }) });
   if (!response.ok) throw Error('PASSPORT_RECHECK_FAILED');
   const fresh = await response.json() as PassportLookup;
+  if ((fresh.company??'alislah')!==company) throw Error('PASSPORT_RECHECK_FAILED');
   if (JSON.stringify(fresh.passport) !== JSON.stringify(lookup.passport)) throw Error('PASSPORT_RECORD_CHANGED');
   const [{ toPng, getFontEmbedCSS }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
   const page = createPassportSummaryElement(fresh, verification);
@@ -91,7 +95,7 @@ export async function generatePassportSummaryPdf({ lookup, verification }: { loo
       sheet.style.height = '1123px'; sheet.style.position = 'relative';
       if (pages.length) {
         const heading = document.createElement('p');
-        heading.textContent = `AL ISLAH | For clinician review - generated unsigned | ${fresh.passport.passportNumber}`;
+        heading.textContent = `${brand} | For clinician review - generated unsigned | ${fresh.passport.passportNumber}`;
         heading.style.cssText = 'font-size:12px;color:#157d75;font-weight:700;border-bottom:2px solid #157d75;padding-bottom:12px;margin:0 0 22px';
         sheet.appendChild(heading);
       }
@@ -114,14 +118,15 @@ export async function generatePassportSummaryPdf({ lookup, verification }: { loo
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     for (const [index, node] of pages.entries()) {
       const number = document.createElement('span');
-      number.textContent = `AL ISLAH summary | Generated unsigned for clinician review | ${index + 1} / ${pages.length}`;
+      number.textContent = `${brand} summary | Generated unsigned for clinician review | ${index + 1} / ${pages.length}`;
       number.style.cssText = 'position:absolute;bottom:20px;left:46px;font-size:9px;color:#687981';
       node.appendChild(number);
       const dataUrl = await toPng(node, { pixelRatio: 2, width: 794, height: 1123, backgroundColor: '#ffffff', fontEmbedCSS, cacheBust: false });
       if (index) pdf.addPage();
       pdf.addImage(dataUrl, 'PNG', 0, 0, 210, 297);
     }
-    pdf.setProperties({ title: 'AL ISLAH Medical Status Summary - For Clinician Review', subject: 'Unsigned worksheet; clinician signature and stamp fields are blank', creator: 'AL ISLAH Management Workspace' });
-    pdf.save(`AL-ISLAH-summary-${fresh.passport.passportNumber}.pdf`);
+    pdf.setProperties({ title: `${brand} Medical Status Summary - For Clinician Review`, subject: 'Unsigned worksheet; clinician signature and stamp fields are blank', creator: `${brand} Management Workspace` });
+    signal?.throwIfAborted();
+    pdf.save(`${company==='alislah'?'AL-ISLAH':company.toUpperCase()}-summary-${fresh.passport.passportNumber}.pdf`);
   } finally { host.remove(); }
 }

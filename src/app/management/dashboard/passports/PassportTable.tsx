@@ -2,7 +2,7 @@
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import type {Dispatch,SetStateAction}from 'react';
 import type {PassportRecord as PassportTableRow} from '@/components/passports/passport-types';
-type PassportTableProps={passports:PassportTableRow[];totalCount:number;page:number;setPage:Dispatch<SetStateAction<number>>;ITEMS_PER_PAGE:number;currentUser?:{role?:string;name?:string};handleOpenCosting?:(passport:PassportTableRow)=>void;handleViewDetails?:(passport:PassportTableRow)=>void;handleViewScan:(id:number)=>void;handleOpenEdit:(passport:PassportTableRow)=>void;isNewEntry?:unknown};
+type PassportTableProps={passports:PassportTableRow[];totalCount:number;page:number;setPage:Dispatch<SetStateAction<number>>;ITEMS_PER_PAGE:number;currentUser?:{role?:string;name?:string};handleOpenCosting?:(passport:PassportTableRow)=>void;handleViewDetails?:(passport:PassportTableRow)=>void;handleViewScan?:(id:number)=>void;handleOpenEdit?:(passport:PassportTableRow)=>void;isNewEntry?:unknown};
 
 export default function PassportTable({
     passports,
@@ -109,10 +109,10 @@ export default function PassportTable({
 
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-2">
-                                            <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-surface-gray-100 rounded-full hover:bg-surface-gray-200 transition shadow-sm" title="View Scan">👁️</button>
+                                            {handleViewScan && <button onClick={() => handleViewScan(item.id)} className="w-8 h-8 flex items-center justify-center bg-surface-gray-100 rounded-full hover:bg-surface-gray-200 transition shadow-sm" title="View Scan">👁️</button>}
                                             {handleViewDetails && <button type="button" onClick={() => handleViewDetails(item)} aria-label={`View registration details for ${item.name}`} className="px-2 h-8 text-xs font-bold bg-surface-blue-50 text-ink-blue-700 rounded-lg" title="Registration details">Details</button>}
 
-                                            {(currentUser?.role === 'Admin' || currentUser?.role === 'HR' || currentUser?.role === 'Operations') && (
+                                            {handleOpenEdit && (currentUser?.role === 'Admin' || currentUser?.role === 'HR' || currentUser?.role === 'Operations') && (
                                                 <button onClick={() => handleOpenEdit(item)} aria-label={`Edit passport information for ${item.name}`} className="w-8 h-8 flex items-center justify-center bg-surface-blue-50 text-ink-blue-700 rounded-full hover:bg-surface-blue-100 transition shadow-sm" title="Edit">✏️</button>
                                             )}
                                         </div>
@@ -184,10 +184,10 @@ export default function PassportTable({
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 mt-4">
-                                <button onClick={() => handleViewScan(item.id)} className="col-span-1 py-3 bg-surface-gray-100 rounded-xl text-xs print:text-[11px] font-bold text-ink-gray-600 active:scale-95 transition">Scan 👁️</button>
+                                {handleViewScan && <button onClick={() => handleViewScan(item.id)} className="col-span-1 py-3 bg-surface-gray-100 rounded-xl text-xs print:text-[11px] font-bold text-ink-gray-600 active:scale-95 transition">Scan 👁️</button>}
                                 {handleViewDetails && <button type="button" onClick={() => handleViewDetails(item)} aria-label={`View registration details for ${item.name}`} className="py-3 bg-surface-blue-50 text-ink-blue-700 rounded-xl text-xs font-bold">Details</button>}
 
-                                {(currentUser?.role === 'Admin' || currentUser?.role === 'HR' || currentUser?.role === 'Operations') ? (
+                                {handleOpenEdit && (currentUser?.role === 'Admin' || currentUser?.role === 'HR' || currentUser?.role === 'Operations') ? (
                                     <button onClick={() => handleOpenEdit(item)} aria-label={`Edit passport information for ${item.name}`} className="col-span-1 py-3 bg-surface-blue-100 rounded-xl text-xs print:text-[11px] font-bold text-ink-blue-700 active:scale-95 transition">Edit ✏️</button>
                                 ) : (
                                     <div className="col-span-1"></div>
