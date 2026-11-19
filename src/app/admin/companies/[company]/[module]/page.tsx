@@ -46,15 +46,22 @@ export default async function Page({params,searchParams}:{params:Promise<{compan
  const moduleId=company!=='alislah'&&requestedModule==='visa'?'workflow':requestedModule;
  const spec=masterModules.find(item=>item.id===moduleId);
  if(!spec||spec[company]==null)notFound();
+ const actor=company==='alislah'?null:await (async()=>{
+  requireCompanyWorkspaces();
+  const member=await requireCompanyAccess(company);
+  if(member.company!==company||member.user.id!==master.user.id||
+     (member.profile.identityScope==='management'&&member.profile.organizationId!==master.organizationId)){
+   throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+  }
+  return member;
+ })();
  const query=await searchParams;
  let content;
- if(moduleId==='paid-services'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyPaidServices company={company}/>;}
- else if(moduleId==='finance'&&query.tab==='savings'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanySavingsWorkspace company={company}/>;}
- else if(moduleId==='finance'&&query.tab!=='savings'&&query.legacy!=='1'){if(company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);}content=<CompanyFinanceCenter company={company}/>;}
- else if(moduleId==='ksa'&&company!=='alislah'){requireCompanyWorkspaces();await requireCompanyAccess(company);content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;}
- else if(company!=='alislah'){
-  requireCompanyWorkspaces();
-  const actor=await requireCompanyAccess(company);
+ if(moduleId==='paid-services')content=<CompanyPaidServices company={company}/>;
+ else if(moduleId==='finance'&&query.tab==='savings'&&company!=='alislah')content=<CompanySavingsWorkspace company={company}/>;
+ else if(moduleId==='finance'&&query.tab!=='savings'&&query.legacy!=='1')content=<CompanyFinanceCenter company={company}/>;
+ else if(moduleId==='ksa'&&company!=='alislah')content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;
+ else if(company!=='alislah'&&actor){
   content=<CompanyWorkspace company={company} key={`${actor.user.id}:${company}:${moduleId}`} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
   if(moduleId==='workflow')content=<MasterWorkflowWorkspace company={company}>{content}</MasterWorkflowWorkspace>;
  }else{

@@ -19,11 +19,11 @@ function load(path,dependencies,globals={}){
 
 test('company module links and search targets preserve company, filters and AL Visa semantics',()=>{
  for(const company of agencies){
-  for(const [section,id] of [['workflow','workflow'],['tools','tools'],['account','profile']]){
+  for(const [section,id] of [['workflow','workflow'],['tools','tools'],['account','profile'],['fit-card','fit-card']]){
    assert.equal(masterDestination(`/management/companies/${company}?module=${section}&tab=active#list`,company),`/admin/companies/${company}/${id}?tab=active#list`);
    assert.equal(masterModules.find(item=>item.id===id)[company],section);
   }
-  for(const id of ['visa','fit-card'])assert.equal(masterModules.find(item=>item.id===id)[company],null);
+  assert.equal(masterModules.find(item=>item.id==='visa')[company],null);
   const foreign='/management/companies/alislah?module=workflow';
   assert.equal(masterDestination(foreign,company),foreign);
  }
@@ -31,23 +31,32 @@ test('company module links and search targets preserve company, filters and AL V
 });
 
 test('each new embedded module and existing Visa bookmark checks the Master and company before rendering',async()=>{
- for(const company of agencies)for(const [routeId,section] of [['workflow','workflow'],['visa','workflow'],['tools','tools'],['profile','account']]){
+ for(const company of agencies)for(const [routeId,section] of [['workflow','workflow'],['visa','workflow'],['tools','tools'],['profile','account'],['fit-card','fit-card']]){
   const calls=[];
   const {default:page}=load('src/app/admin/companies/[company]/[module]/page.tsx',{
    '@/lib/companies/catalog':catalog,
    '@/lib/master-dashboard/menu-routes':{masterModules},
    '@/lib/security/master-owner':{requireMasterOwner:async()=>{calls.push('master');return {user:{id:'master'},organizationId:'org'};}},
-   '@/lib/companies/access':{requireCompanyAccess:async id=>{calls.push(id);return {profile:{id:'actor',role:'Admin'},user:{id:'actor'}};}},
+   '@/lib/companies/access':{requireCompanyAccess:async id=>{calls.push(id);return {company:id,profile:{id:'company-staff',role:'Admin'},user:{id:'master'}};}},
    '@/lib/companies/server-config':{requireCompanyWorkspaces:()=>calls.push('enabled')},
    '@/components/master-dashboard/MasterDashboard':{default:'dashboard'},
    '@/components/companies/CompanyWorkspace':{default:'company-workspace'},
+   '@/components/master-dashboard/MasterWorkflowWorkspace':{default:'master-workflow'},
+   '@/components/company-finance/FinanceQueryProvider':{default:'finance-scope'},
   });
   const rendered=await page({params:Promise.resolve({company,module:routeId}),searchParams:Promise.resolve({})});
   assert.deepEqual(calls,['master','enabled',company]);
   assert.equal(rendered.props.moduleCompany,company);
   assert.equal(rendered.props.moduleId,routeId==='visa'?'workflow':routeId);
-  assert.equal(rendered.props.children.props.initialSection,section);
-  assert.equal(rendered.props.children.props.profile.authUserId,'actor');
+  const [workspace]=elements(rendered,node=>node.type==='company-workspace');
+  assert.equal(workspace.props.company,company);
+  assert.equal(workspace.props.initialSection,section);
+  assert.equal(workspace.props.profile.authUserId,'master');
+  if(section==='workflow'){
+   const [provider]=elements(rendered,node=>node.type==='finance-scope');
+   assert.equal(provider.key,['master','org',company,'workflow'].join(':'));
+   assert.equal(elements(rendered,node=>node.type==='master-workflow')[0].props.company,company);
+  }
  }
 });
 
@@ -63,7 +72,7 @@ test('company tools describe the available passport, workflow and receipt contro
   assert.equal(tools('Staff').receipts,undefined);
   for(const role of ['owner','Admin']){
    assert.equal(tools(role).receipts,'Role based actions');
-   assert.equal(tools(role).workflow,company==='thawabet'?'Read only':'Manage permitted stages');
+   assert.equal(tools(role).workflow,company==='thawabet'?'Police clearance updates':'Manage permitted stages');
   }
   assert.equal(tools('HR').receipts,['mahmuda','ayman'].includes(company)?'Role based actions':undefined);
  }
@@ -229,4 +238,18 @@ test('website voice binds its legacy service and private object to the same veri
  await voice.store(company+'/'+object,new Uint8Array(1),'fixture');
  assert.equal(JSON.parse(calls[0].init.body).p_company,company);
  assert.equal(calls[1].url,alOrigin+'/storage/v1/object/customer-website-voice/'+company+'/'+object);
+});
+
+test('the Master page rejects mismatched account, agency or management organization before mounting a module',async()=>{
+ class AccessError extends Error {constructor(status,code){super(code);this.status=status;}}
+ const member={company:'srp',user:{id:'master'},profile:{identityScope:'management',organizationId:'org'}};
+ for(const change of [{company:'ayman'},{user:{id:'different'}},{profile:{identityScope:'management',organizationId:'other'}}]){
+  const {default:page}=load('src/app/admin/companies/[company]/[module]/page.tsx',{
+   '@/lib/security/access':{AccessError},'@/lib/companies/catalog':catalog,'@/lib/master-dashboard/menu-routes':{masterModules},
+   '@/lib/security/master-owner':{requireMasterOwner:async()=>({user:{id:'master'},organizationId:'org'})},
+   '@/lib/companies/access':{requireCompanyAccess:async()=>({...member,...change})},
+   '@/lib/companies/server-config':{requireCompanyWorkspaces:()=>{}},
+  });
+  await assert.rejects(page({params:Promise.resolve({company:'srp',module:'finance'}),searchParams:Promise.resolve({})}),e=>e.status===403);
+ }
 });
