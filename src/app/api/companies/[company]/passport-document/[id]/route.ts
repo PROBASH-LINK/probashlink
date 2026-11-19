@@ -38,7 +38,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
       if(typeof raw!=='string'||!raw)throw new AccessError(404,'DOCUMENT_UNAVAILABLE');
       const linkedId=raw.startsWith(company+'doc:')?raw.slice(company.length+4):null;
       if(linkedId){
-        const url=signedPassportAttachment(company,linkedId,document?matches[0].url:record.passport_scan);
+        const url=signedPassportAttachment(company,linkedId,document?matches[0].url:record.passport_scan,data.origin);
         return {actor:actor.user.id,identity:new URL(url).pathname,url};
       }
       const reader=operationDocumentUrl(raw,{company,id,field:'passport_scan'});

@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {companyBusinessService,companyFinanceStorage} from '@/lib/companies/business-service';
+import {companyBusinessService,companyFinanceStorage,readCentralFinanceProof} from '@/lib/companies/business-service';
 import {availablePaymentOrigin,companyMerchant} from '@/lib/paid-services/company-merchant';
 import {companyFinanceActor} from '@/lib/companies/finance-actor';
 import {AccessError} from '@/lib/security/access';
@@ -148,6 +148,7 @@ export async function financeUpload(actor: FinanceActor, serviceId: string, requ
   return {documentRef: requestId, documentId: requestId, serviceId};
 }
 export async function financeDocument(actor: FinanceActor, serviceId: string, documentId: string) {
+  if (process.env.PROBASHLINK_DATABASE_MODE === 'central') return readCentralFinanceProof(actor,serviceId,documentId);
   const record = await serverRpc(actor, 'app_mahmuda_finance_document_read', {p_service_id: serviceId, p_document_id: documentId});
   const extension = record?.mime === 'application/pdf' ? 'pdf' : record?.mime === 'image/png' ? 'png' : record?.mime === 'image/jpeg' ? 'jpg' : null;
   if (!extension || record.bucket !== financeDocumentBucket || record.path !== financeDocumentPath(serviceId, documentId, extension) || !Number.isSafeInteger(record.size) || record.size < 8 || record.size > financeDocumentLimit || typeof record.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(record.sha256)) throw new AccessError(503, 'DOCUMENT_BINDING_INVALID');

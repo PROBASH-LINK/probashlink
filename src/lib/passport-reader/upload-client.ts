@@ -21,7 +21,8 @@ export async function uploadPassportFile(company: CompanyId, kind: PassportReade
   });
   const result = await ticket.json().catch(() => ({}));
   if (!ticket.ok || !isUuid(result?.ref)) throw Error(typeof result?.error === 'string' ? result.error : 'UPLOAD_FAILED');
-  const destination = passportUploadDestination(company, result.ref, result.uploadUrl);
+  if (result.storageMode !== undefined && result.storageMode !== 'central') throw Error('INVALID_PASSPORT_UPLOAD_TICKET');
+  const destination = passportUploadDestination(company, result.ref, result.uploadUrl, undefined, result.storageMode === 'central');
   signal.throwIfAborted();
   const put = await fetch(destination, {
     method: 'PUT', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',

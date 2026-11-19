@@ -26,9 +26,10 @@ export function gatewayConfig(company: Agency, read: (name: string) => string | 
   const centralUrl = read(prefix + '_CENTRAL_AUTH_URL') ?? central;
   const databaseUrl = read('SUPABASE_URL') || '';
   const split = databaseUrl !== central;
-  const destinationPublicKey = split ? destinationRuntimeKey(read,'public') : read('SUPABASE_ANON_KEY') || '';
-  const serviceKey = split ? destinationRuntimeKey(read,'secret') : read('SUPABASE_SERVICE_ROLE_KEY') || '';
-  const centralPublicKey = read(prefix + '_CENTRAL_PUBLIC_KEY') ?? (split ? '' : legacyKey);
+  const centralOnly = !split && read('PROBASHLINK_DATABASE_MODE') === 'central';
+  const destinationPublicKey = split || centralOnly ? destinationRuntimeKey(read,'public') : read('SUPABASE_ANON_KEY') || '';
+  const serviceKey = split || centralOnly ? destinationRuntimeKey(read,'secret') : read('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const centralPublicKey = centralOnly ? destinationPublicKey : read(prefix + '_CENTRAL_PUBLIC_KEY') ?? (split ? '' : legacyKey);
   if (!validDestination(company, databaseUrl) || centralUrl !== central || !centralPublicKey || !serviceKey ||
       centralPublicKey === serviceKey || (split && (!destinationPublicKey || destinationPublicKey === serviceKey ||
       destinationPublicKey === centralPublicKey))) return null;
@@ -74,6 +75,7 @@ export async function handleAssignedDocument(company: Agency, request:Request,co
 
 type ProjectCompany = Agency | 'ayman';
 type WorkspaceConfig = {
+  centralOnly?: boolean;
   centralUrl: string;
   centralPublicKey: string;
   databaseUrl: string;
@@ -86,6 +88,12 @@ type WorkspaceConfig = {
 /** A centrally deployed workspace may opt into exactly its pinned data project. */
 export function workspaceDestination(company: ProjectCompany, config: WorkspaceConfig | null, read: (name: string) => string | undefined) {
   if (!config) return null;
+  const architecture = read('PROBASHLINK_DATABASE_MODE');
+  if (architecture !== undefined) {
+    if (architecture !== 'central' || config.centralUrl !== central || config.databaseUrl !== central ||
+        read('SUPABASE_URL') !== central) return null;
+    return {...config,centralOnly:true,allowWrites:config.allowWrites && read('PROBASHLINK_CENTRAL_WRITES_ENABLED') === 'true'};
+  }
   const prefix = company.toUpperCase();
   const mode = read(prefix + '_WORKSPACE_DATA_MODE');
   const url = read(prefix + '_DATA_URL');
@@ -102,10 +110,12 @@ export function workspaceDestination(company: ProjectCompany, config: WorkspaceC
 }
 
 export function workspaceTransport(config: WorkspaceConfig, transport: typeof fetch = fetch): typeof fetch {
-  if (config.databaseUrl === config.centralUrl) return transport;
+  if (!config.centralOnly && config.databaseUrl === config.centralUrl) return transport;
   return (input, init) => {
     const target = new URL(input instanceof Request ? input.url : input.toString());
-    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (config.centralOnly && (target.origin !== central || target.username || target.password)) throw Error('DESTINATION_MISMATCH');
+    const requestHeaders = init && 'headers' in init ? init.headers : undefined;
+    const headers = new Headers(requestHeaders ?? (input instanceof Request ? input.headers : undefined));
     const serviceBearer = headers.get('authorization') === 'Bearer ' + config.serviceKey;
     if (headers.get('apikey') === config.serviceKey || serviceBearer) {
       if (target.origin !== config.databaseUrl) throw Error('DESTINATION_MISMATCH');
@@ -113,7 +123,7 @@ export function workspaceTransport(config: WorkspaceConfig, transport: typeof fe
       if (serviceBearer && config.serviceKey.startsWith('sb_secret_')) headers.delete('authorization');
       return transport(input,{...init,headers,redirect:'error'});
     }
-    return transport(input,init);
+    return transport(input,config.centralOnly ? {...init,redirect:'error'} : init);
   };
 }
 
@@ -125,6 +135,17 @@ const hasActorNames = (profile: {name?: unknown; username?: unknown}): boolean =
 /** Cross-project reads and writes require independent user-scoped grants before privileged RPCs run. */
 export async function splitWorkspaceAccess(company: ProjectCompany, req: Request, cfg: WorkspaceConfig, transport: typeof fetch = fetch): Promise<Response | null> {
   const deny = (status: number) => Response.json({error: status === 503 ? 'WORKSPACE_UNAVAILABLE' : 'ACCESS_DENIED'}, {status,headers:{'Cache-Control':'private, no-store','Vary':'Authorization'}});
+  if (cfg.centralOnly && !['GET','HEAD','OPTIONS'].includes(req.method)) {
+    if (!cfg.allowWrites) return deny(403);
+    const view = new URL(req.url).searchParams.get('view');
+    // Historical conversations have no verified link to each marketplace inquiry.
+    // Their legacy owner/create/sender actions cannot replace the central assignment authority.
+    if (view === 'lead-chat' || view === 'customer' || view === 'lead-update') return deny(403);
+    if (view === null || view === 'lead-center') {
+      const command = await req.clone().json().catch(()=>null);
+      if (!command || (view === null ? command.action !== 'workflow.update' : command.action !== 'call-outcome')) return deny(403);
+    }
+  }
   if (cfg.databaseUrl === cfg.centralUrl) return null;
   const authorization = req.headers.get('authorization') || '';
   if (!/^Bearer [a-zA-Z0-9._-]{1,9993}$/.test(authorization) || authorization === 'Bearer ' + cfg.serviceKey) return deny(401);

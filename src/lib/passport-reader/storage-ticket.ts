@@ -4,10 +4,10 @@ import {ownerPilotOrigin} from '@/lib/security/owner-pilot';
 import {isUuid} from '@/lib/security/policy';
 import {PASSPORT_READER_BUCKET} from './registration-model';
 
-export function passportUploadDestination(company:CompanyId, reference:unknown, url:unknown, actor?:string) {
+export function passportUploadDestination(company:CompanyId, reference:unknown, url:unknown, actor?:string, central=false) {
   if (!isUuid(reference) || typeof url !== 'string') throw Error('INVALID_PASSPORT_UPLOAD_TICKET');
   const target = new URL(url);
-  const origin = company === 'alislah' ? ownerPilotOrigin : companyDataOrigin(company);
+  const origin = company === 'alislah' || central ? ownerPilotOrigin : companyDataOrigin(company);
   const prefix = '/storage/v1/object/upload/sign/' + PASSPORT_READER_BUCKET + '/' + company + '/';
   const [subject, file, ...extra] = target.pathname.slice(prefix.length).split('/');
   if (target.origin !== origin || target.username || target.password || target.hash ||

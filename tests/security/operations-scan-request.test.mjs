@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 const uuid='8fc6510e-0aaa-45eb-bb40-1f03731b7407';
 const version='b'.repeat(32);
 class AccessError extends Error{constructor(status,reason){super(reason);this.status=status;}}
-async function setup(file,{role='Operations',fail=false,capability=true,writes=false,mismatch=false}={}){
+async function setup(file,{role='Operations',fail=false,capability=true,writes=false,mismatch=false,central=false}={}){
   const calls=[];
   const exports={};
   const source=await readFile(new URL('../../src/app/api/operations/'+file+'/route.ts',import.meta.url),'utf8');
@@ -31,7 +31,8 @@ async function setup(file,{role='Operations',fail=false,capability=true,writes=f
     '@/lib/security/policy':{isUuid:s=>s===uuid},
     '@/lib/passport-reader/server':{requirePassportReaderActor:async company=>({company,role}),loadPassportReaderFile:async(actor,company,id,kind)=>{calls.push({company,id,kind});if(fail)throw new AccessError(409,'FILE_CHANGED');}},
   };
-  vm.runInNewContext(code,{exports,require:name=>modules[name],Response,Request,URL,process:{env:{SRP_DATA_WRITES_ENABLED:String(writes)}}});
+  const env=central?{PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_WRITES_ENABLED:String(writes)}:{SRP_DATA_WRITES_ENABLED:String(writes)};
+  vm.runInNewContext(code,{exports,require:name=>modules[name],Response,Request,URL,process:{env}});
   return {routes:exports,calls};
 }
 const request=body=>new Request('http://localhost/api/operations',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
@@ -68,5 +69,18 @@ test('normal list advertises only destination-confirmed actions when the matchin
     const {routes}=await setup('passports',opts);
     const res=await routes.GET(new Request('http://localhost/api/operations/passports?company=srp&view=list'));
     assert.equal(res.status,200);const body=await res.json();assert.equal(body.operationsScanReady,expected);assert.equal(body.operationsRegistrationReady,expected);
+  }
+});
+
+test('Central Operations registration shares the authority-checked transaction with and without a scan',async()=>{
+  for(const company of ['thawabet','srp','mahmuda','ayman']){
+    for(const scanFile of [undefined,uuid]){
+      const {routes,calls}=await setup('registration',{central:true,writes:true});
+      const response=await routes.POST(request({company,requestId:uuid,confirmed:true,input:{name:'fixture'},scanFile}));
+      assert.equal(response.status,200);
+      assert.equal(calls.at(-1).name,'app_operations_register_with_scan');
+      assert.equal(calls.at(-1).args.p_company,company);
+      assert.equal(calls.at(-1).args.p_file,scanFile??null);
+    }
   }
 });

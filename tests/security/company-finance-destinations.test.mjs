@@ -174,3 +174,26 @@ test('medical receipt and slip artifacts use the authorized company project, imm
  }
  assert.ok(calls.every(([company,,,key])=>company==='alislah'&&key==='alislah/'+id+'/en.pdf'));
 });
+
+test('public pricing reads only the selected agency public projection on the configured project',async()=>{
+ const fee={policyVersion:'synthetic',baseFee:10,medicalFee:20,takamulNormalFee:30,takamulPremiumFee:40,trainingFee:50,manpowerFee:60};
+ for(const company of ['mahmuda','ayman']){
+  const env={[company.toUpperCase()+'_FINANCE_ENABLED']:'true'};
+  let rpcResult=fee;
+  let chosen=null;
+  const data=load('src/lib/'+company+'-finance/public-pricing.ts',{
+   '@/lib/companies/business-project':{
+    centralBusinessMode:e=>e.PROBASHLINK_DATABASE_MODE==='central',
+    centralBusinessProject:write=>{assert.equal(write,false);return {url:central,key:'public-central'};},
+    businessProject:(c,write)=>{assert.equal(c,company);assert.equal(write,false);return {url:origins[c],key:'public-'+c};},
+   },
+   '@supabase/supabase-js':{createClient:(url,key)=>{chosen={url,key};return {rpc:async name=>{assert.equal(name,'app_'+company+'_public_pricing');return {data:rpcResult};}};}},
+  },env);
+  const prices=data[company==='mahmuda'?'publicMahmudaPrices':'publicAymanPrices'];
+  assert.deepEqual({...await prices()},fee); assert.deepEqual(chosen,{url:origins[company],key:'public-'+company});
+  env.PROBASHLINK_DATABASE_MODE='central';
+  assert.deepEqual({...await prices()},fee); assert.deepEqual(chosen,{url:central,key:'public-central'});
+  rpcResult={...fee,privateCost:0}; assert.equal(await prices(),null);
+  rpcResult={...fee,baseFee:null}; assert.equal(await prices(),null);
+ }
+});

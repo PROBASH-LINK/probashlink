@@ -29,9 +29,16 @@ function nonnegativeInteger(value:unknown):value is number{
 function timestamp(value:unknown):value is string{
  return typeof value==='string'&&Number.isFinite(Date.parse(value));
 }
-export function validNotificationSnapshot(value:unknown,userId:string,company:string|null){
+export function validNotificationSnapshot(value:unknown,userId:string,company:string|null,authorizedCompanies:unknown){
  if(!record(value)||value.userId!==userId||value.company!==company||value.complete!==true||!Array.isArray(value.companies)||!value.companies.every(isCompanyId)||typeof value.revision!=='string'||!/^\d{16}$/.test(value.revision)||!timestamp(value.generatedAt)||!timestamp(value.since)||!Array.isArray(value.targets)||!record(value.counts))return false;
+ const listed = new Set<string>(value.companies);
+ if(!Array.isArray(authorizedCompanies)||!listed.size||listed.size!==value.companies.length||
+  value.companies.some(id=>!authorizedCompanies.includes(id))||(company!==null&&!listed.has(company)))return false;
  const c=value.counts;
  if(!nonnegativeInteger(c.leads)||!nonnegativeInteger(c.messages)||!nonnegativeInteger(c.notices)||!nonnegativeInteger(c.total)||c.total!==c.leads+c.messages+c.notices)return false;
- return value.targets.every((target:unknown)=>record(target)&&typeof target.unread==='boolean'&&notificationTarget(target));
+ return value.targets.every((target:unknown)=>{
+  if(!record(target)||typeof target.unread!=='boolean')return false;
+  const unread=target.unread;
+  return notificationTarget(target)&&(!unread||listed.has(target.company));
+ });
 }

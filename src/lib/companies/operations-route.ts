@@ -1,7 +1,6 @@
 import 'server-only';
 import {requireCompanyAccess} from './access';
 import {companyBusinessData} from './business-data';
-import {companyServices} from './catalog';
 import {passportDocumentLink} from './passport-document';
 import {companyDocumentUrl} from './document-ticket';
 import {requireCompanyWorkspaces} from './server-config';
@@ -17,8 +16,8 @@ export async function companyOperationsRoute(company:'srp'|'mahmuda'|'ayman',req
     requireCompanyWorkspaces();
     const actor = await requireCompanyAccess(company,request);
     if (write && process.env.COMPANY_WORKSPACE_WRITES_ENABLED !== 'true') throw new AccessError(403,'WRITES_NOT_ENABLED');
-    const {origin,publicKey,accessToken} = await companyBusinessData(actor,request);
-    const target = new URL('/functions/v1/' + companyServices[company].functionPrefix + '-workspace', origin);
+    const {origin,publicKey,accessToken,edgeUrl} = await companyBusinessData(actor,request);
+    const target = new URL(edgeUrl('workspace'));
     target.searchParams.set('view','operations');
     const headers = new Headers({Authorization:'Bearer ' + accessToken, apikey:publicKey});
     let body: BodyInit | undefined;
@@ -66,7 +65,10 @@ export async function companyOperationsRoute(company:'srp'|'mahmuda'|'ayman',req
         document.url=passportDocumentLink(company,id,document.id);
       }
     }
-    if (action === 'document-ticket') companyDocumentUrl(company,value.uploadUrl,value.path,true);
+    if (action === 'document-ticket') {
+      companyDocumentUrl(company,value.uploadUrl,value.path,true,origin);
+      value.storageOrigin = origin;
+    }
     return Response.json(value,{status:response.status,headers:privateHeaders});
   } catch (error) { return accessFailure(error); }
 }

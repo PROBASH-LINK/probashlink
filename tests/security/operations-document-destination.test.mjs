@@ -15,6 +15,25 @@ const id='be38c5e2-f375-47a2-b329-397f8de7c630';
 const legacy=await load('src/lib/documents/legacy-reference.ts',{});
 const {operationDocumentUrl}=await load('src/lib/operations/passport-document.ts',{'@/lib/documents/legacy-reference':legacy});
 const context={company:'srp',id:17,field:'passport_scan'};
+test('Operations record API emits an authorized gateway for legacy storage and suppresses foreign scan links',async()=>{
+ const stored='https://qxuxaymcsrjpzjserwzd.supabase.co/storage/v1/object/public/passport_docs/fixture.jpg';
+ for(const [company,raw,expected] of [
+  ['alislah',stored,operationDocumentUrl(stored,{...context,company:'alislah'})],
+  ['srp',stored,null],['srp','srpdoc:'+id,'srpdoc:'+id],
+  ['srp','aymandoc:'+id,null],['ayman','https://unrelated.invalid/fixture',null],
+ ]){
+  const route=await load('src/app/api/operations/passports/route.ts',{
+   '@/lib/operations/passport-document':{operationDocumentUrl},
+   '@/lib/companies/catalog':{isCompanyId:c=>['srp','ayman','alislah'].includes(c)},
+   '@/lib/operations/business-client':{operationsBusinessClient:async()=>({rpc:async()=>({data:{company,passport:{id:17,passport_scan:raw}}})})},
+   '@/lib/security/access':{accessFailure:()=>new Response(null,{status:503})},
+   '@/lib/security/http':{privateHeaders:{'cache-control':'private, no-store'}},
+   '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+  },{process:{env:{}}});
+  const res=await route.GET(new Request('https://fixture.invalid/api/operations/passports?view=record&id=17&company='+company));
+  assert.equal(res.status,200);assert.equal((await res.json()).passport.passport_scan,expected);
+ }
+});
 test('operations links retain native references, bind reader URLs to the company, and route AL legacy files through the record gateway',()=>{
   const reader='/api/passport-reader/document/'+id+'.jpg';
   const central='https://qxuxaymcsrjpzjserwzd.supabase.co/storage/v1/object/public/passport_docs/test.jpg';

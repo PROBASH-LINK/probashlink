@@ -7,7 +7,7 @@ import {companyBusinessData} from './business-data';
 
 export async function companyFinanceActor(company: 'mahmuda' | 'ayman', request: Request) {
   const actor = await requireCompanyAccess(company, request);
-  const delegated=process.env[company.toUpperCase()+'_FINANCE_AUTH_MODE']==='central-gateway';
+  const delegated=process.env.PROBASHLINK_DATABASE_MODE===undefined && process.env[company.toUpperCase()+'_FINANCE_AUTH_MODE']==='central-gateway';
   const gatewayRpc=delegated ? async(name:string,input:Record<string,unknown>)=>{
     const prefix='app_'+company+'_finance_';
     if(!name.startsWith(prefix)) throw new AccessError(400,'INVALID_FINANCE_OPERATION');

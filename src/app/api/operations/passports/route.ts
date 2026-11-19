@@ -1,5 +1,6 @@
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {operationsBusinessClient} from '@/lib/operations/business-client';
+import {operationDocumentUrl} from '@/lib/operations/passport-document';
 import {verifiedThawabetOperationsPage} from '@/lib/operations/thawabet-passport-rehearsal';
 import {isCompanyId} from '@/lib/companies/catalog';
 import {isUuid} from '@/lib/security/policy';
@@ -29,8 +30,22 @@ export async function GET(request:Request) {
   }
   if(error)throw failure(error);
   if(data?.company!==company)throw new AccessError(503,'OPERATIONS_RESPONSE_NOT_VERIFIED');
-  if(company==='alislah'||view==='record')return Response.json(data,{headers:privateHeaders});
-  const allowWrites=process.env[company.toUpperCase()+'_DATA_WRITES_ENABLED']==='true'&&
+  if(view==='record'){
+   const record=data.passport;
+   if(!id||String(record?.id)!==id)throw new AccessError(503,'OPERATIONS_RESPONSE_NOT_VERIFIED');
+   const raw=record.passport_scan;
+   if(typeof raw==='string'&&!/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(raw)){
+    const gateway=operationDocumentUrl(raw,{company,id,field:'passport_scan'});
+    // The existing UI resolves an opaque agency document reference through its authenticated record route.
+    const scan=gateway?.startsWith('/api/operations/document?')?raw:gateway;
+    return Response.json({...data,passport:{...record,passport_scan:scan}},{headers:privateHeaders});
+   }
+   return Response.json(data,{headers:privateHeaders});
+  }
+  if(company==='alislah')return Response.json(data,{headers:privateHeaders});
+  const writes=process.env.PROBASHLINK_DATABASE_MODE==='central'
+    ?process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED:process.env[company.toUpperCase()+'_DATA_WRITES_ENABLED'];
+  const allowWrites=writes==='true'&&
    !previewRuntime(process.env)&&process.env.VERCEL_ENV!=='preview'&&!(await authConfiguration()).preview;
   const cap=allowWrites?await client.rpc('app_operations_attachment_capabilities',{p_company:company}):null;
   const grants=!cap?.error&&cap?.data?.company===company?cap.data:null;

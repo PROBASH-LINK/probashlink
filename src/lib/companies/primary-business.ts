@@ -12,6 +12,7 @@ import type {CompanyRows} from './modules';
 type Actor=Awaited<ReturnType<typeof requireCompanyAccess>>;
 
 export function primaryBusinessEnabled(company:Actor['company']){
+  if (process.env.PROBASHLINK_DATABASE_MODE !== undefined) return false;
   return process.env[company.toUpperCase()+'_PRIMARY_BUSINESS_MODE']==='bound-actions';
 }
 
@@ -21,6 +22,7 @@ type Operation =
   | {action:'work_categories.create'|'work_categories.update';requestId:string;category:Record<string,unknown>};
 
 export async function signedCompanyRequest(actor:Actor,write:boolean,payload:string,finance=false) {
+  if (process.env.PROBASHLINK_DATABASE_MODE !== undefined) throw new AccessError(503,'SECONDARY_PROJECT_DISABLED');
   const {data:{session}}=await actor.supabase.auth.getSession();
   if(!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
   const company=actor.company,ref=companyProjectRefs[company],prefix=company.toUpperCase();

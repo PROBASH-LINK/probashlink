@@ -23,7 +23,15 @@ async function actorFor(request:Request,context:Context){
 
 async function ownPhone(actor:Awaited<ReturnType<typeof actorFor>>,request:Request,change?:PhoneChange){
  const {company}=actor;
- const {origin}=await companyBusinessData(actor,request);
+ const {origin,client}=await companyBusinessData(actor,request);
+ if (process.env.PROBASHLINK_DATABASE_MODE === 'central') {
+  const {data,error}=await client.rpc('probashlink_staff_account',{p_company:company,p_update:Boolean(change),
+    p_phone:change?.phone??null,p_previous:change?.previous??null});
+  if (error?.message==='COMPANY_ACCOUNT_WRITES_MOVED') throw new AccessError(409,'COMPANY_ACCOUNT_WRITES_MOVED');
+  if (error) throw new AccessError(error.code==='PT409'?409:error.code==='42501'?403:503,
+    error.code==='PT409'?'ACCOUNT_CHANGED':error.code==='42501'?'COMPANY_ACCESS_DENIED':'ACCOUNT_UNAVAILABLE');
+  return verifiedPhone(actor,data,change);
+ }
  const keyFor=(id:string)=>process.env[id.toUpperCase()+'_DATA_SERVICE_ROLE_KEY'];
  const service=keyFor(company);
  if(!service?.startsWith('sb_secret_')||service===process.env.SUPABASE_SERVICE_ROLE_KEY||
@@ -42,8 +50,12 @@ async function ownPhone(actor:Awaited<ReturnType<typeof actorFor>>,request:Reque
   if(response.status===403)throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   throw new AccessError(503,'ACCOUNT_UNAVAILABLE');
  }
- const result=await response.json();
- if(result?.company!==company||typeof result.phone!=='string'||typeof result.can_edit_phone!=='boolean'||
+ return verifiedPhone(actor,await response.json(),change);
+}
+
+function verifiedPhone(actor:Awaited<ReturnType<typeof actorFor>>,value:unknown,change?:PhoneChange){
+ const result=value as {company?:unknown;phone?:unknown;can_edit_phone?:unknown}|null;
+ if(result?.company!==actor.company||typeof result.phone!=='string'||typeof result.can_edit_phone!=='boolean'||
     (actor.companyRole==='owner'&&result.can_edit_phone)||(change&&(!result.can_edit_phone||result.phone!==change.phone))){
   throw new AccessError(503,'ACCOUNT_RESPONSE_INVALID');
  }

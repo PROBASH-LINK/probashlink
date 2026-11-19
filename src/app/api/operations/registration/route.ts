@@ -20,7 +20,10 @@ export async function POST(request:Request){try{
  if(withScan&&(body.company==='alislah'||!isUuid(body.scanFile)))throw new AccessError(400,'INVALID_PASSPORT_FILE');
  const client=await operationsBusinessClient(body.company,request);
  const args={p_company:body.company,p_request_id:body.requestId,p_input:body.input};
- const {data,error}=withScan?await client.rpc('app_operations_register_with_scan',{...args,p_file:body.scanFile}):await client.rpc('app_operations_register_passport',args);
+ const centralForm=body.company!=='alislah'&&process.env.PROBASHLINK_DATABASE_MODE==='central';
+ const {data,error}=withScan||centralForm
+  ?await client.rpc('app_operations_register_with_scan',{...args,p_file:withScan?body.scanFile:null})
+  :await client.rpc('app_operations_register_passport',args);
  if(error)throw failure(error);
  if(withScan&&data?.fileId!==body.scanFile)throw new AccessError(503,'OPERATIONS_RESPONSE_NOT_VERIFIED');
  if(data?.company!==body.company||!Number.isSafeInteger(Number(data.id))||Number(data.id)<1)throw new AccessError(503,'OPERATIONS_RESPONSE_NOT_VERIFIED');

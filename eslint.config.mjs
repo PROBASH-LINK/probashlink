@@ -13,9 +13,9 @@ const eslintConfig = defineConfig([
   },
   {
     files: [
-      "supabase/functions/srp-workspace/index.ts",
-      "supabase/functions/mahmuda-workspace/index.ts",
-      "supabase/functions/ayman-workspace/index.ts",
+      "supabase/functions/srp-workspace/workspace.ts",
+      "supabase/functions/mahmuda-workspace/workspace.ts",
+      "supabase/functions/ayman-workspace/workspace.ts",
     ],
     // Supabase exports these three functions as generated single-file bundles
     // (their source-section comments identify the original modules). Preserve

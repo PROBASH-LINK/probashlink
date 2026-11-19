@@ -88,3 +88,30 @@ test('changed Central SQL blocks installation atomically',async()=>{
   assert.equal((await db.query("select to_regclass('app_private.company_account_write_fence')::text target")).rows[0].target,null);
  }finally{await db.close();}
 });
+
+test('Central account adapter locks only the caller staff row, preserves exact retries, and respects the legacy write fence',async()=>{
+ const db=new PGlite();
+ try{
+  await makeFixture(db);
+  await db.exec(`create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('iss','https://qxuxaymcsrjpzjserwzd.supabase.co/auth/v1')$$;
+    create function app_private.session_is_active() returns boolean language sql as $$select true$$;`);
+  await db.exec(read('supabase/migrations/20261119222100_central_staff_account.sql'));
+  const call=(company,update,phone,previous)=>db.query('select public.probashlink_staff_account($1,$2,$3,$4) as value',[company,update,phone,previous]);
+  await db.exec('set role authenticated');
+  assert.equal((await call('thawabet',false,null,null)).rows[0].value.phone,'old');
+  await assert.rejects(call('thawabet',true,'new','old'),/ACCOUNT_WRITE_AUTHORITY_UNAVAILABLE/);
+  await db.exec('reset role');
+  await db.exec(install);
+  await db.exec('set role authenticated');
+  assert.equal((await call('thawabet',true,'new','old')).rows[0].value.phone,'new');
+  assert.equal((await call('thawabet',true,'new','old')).rows[0].value.phone,'new');
+  assert.equal((await call('srp',false,null,null)).rows[0].value.phone,'old');
+  await assert.rejects(call('thawabet',true,'third','old'),/ACCOUNT_CHANGED/);
+  await db.exec("set fixture.role='owner'");
+  await assert.rejects(call('thawabet',true,'third','new'),/OWNER_PROTECTED/);
+  await db.exec("reset role;set fixture.role='staff';select app_private.fence_company_account_writes('thawabet');set role authenticated");
+  await assert.rejects(call('thawabet',true,'third','new'),/COMPANY_ACCOUNT_WRITES_MOVED/);
+  await db.exec('reset role;set role anon');
+  await assert.rejects(call('srp',false,null,null),/permission denied/);
+ }finally{await db.close();}
+});

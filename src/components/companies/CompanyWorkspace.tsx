@@ -91,4 +91,9 @@ function CompanyWorkspaceContent({initialSection='overview',profile,embedded=fal
  </Shell>;
 }
 
-export default function CompanyWorkspace(props:Parameters<typeof CompanyWorkspaceContent>[0]&{company:IsolatedCompanyId}){const {company,...rest}=props;return <CompanyRuntime key={company} company={company}><CompanyWorkspaceContent {...rest}/></CompanyRuntime>;}
+export default function CompanyWorkspace(props:Parameters<typeof CompanyWorkspaceContent>[0]&{company:IsolatedCompanyId}){
+ const {company,...rest}=props;
+ const {authUserId,identityScope,id,username,role}=rest.profile;
+ const identity=JSON.stringify([company,authUserId,identityScope,id,username,role]);
+ return <CompanyRuntime key={identity} company={company}><CompanyWorkspaceContent {...rest}/></CompanyRuntime>;
+}

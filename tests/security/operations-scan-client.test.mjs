@@ -20,11 +20,11 @@ const storage=load('lib/passport-reader/storage-ticket.ts',{
  '@/lib/security/policy':policy,'./registration-model':model,'@/lib/companies/business-project':{companyDataOrigin:()=>origin},'@/lib/security/owner-pilot':{ownerPilotOrigin:'https://qxuxaymcsrjpzjserwzd.supabase.co'},
 });
 const image=new File(['synthetic scan bytes'],'synthetic.png',{type:'image/png'});
-function uploader({put=200,storageError,ticket=url,proof={company,fileId:id},verifyStatus=200,cancel}={}){
+function uploader({put=200,storageError,ticket=url,storageMode,proof={company,fileId:id},verifyStatus=200,cancel}={}){
  const calls=[];
  const fetch=async(path,opts)=>{
   calls.push({path,opts});
-  if(calls.length===1)return Response.json({ref:id,uploadUrl:ticket});
+  if(calls.length===1)return Response.json({ref:id,uploadUrl:ticket,storageMode});
   if(calls.length===2){cancel?.abort();return storageError?Response.json(storageError,{status:put}):new Response(null,{status:put});}
   return Response.json(proof,{status:verifyStatus});
  };
@@ -41,6 +41,16 @@ test('an Operations scan reserves exact bytes, uploads to pinned storage and ret
   assert.deepEqual(JSON.parse(reserve.opts.body),{company,kind:'passport',fileName:image.name,mimeType:image.type,byteSize:image.size});
   assert.equal(upload.path,url);assert.equal(upload.opts.body,image);assert.equal(upload.opts.redirect,'error');assert.equal(upload.opts.credentials,'omit');
   assert.equal(verify.path,'/api/operations/scan/verify');assert.deepEqual(JSON.parse(verify.opts.body),{company,fileId:id});
+ }
+});
+test('the Central ticket selects only Central storage for the reserved company and file',async()=>{
+ const central=url.replace('ubeopzisaiymwguqchvm','qxuxaymcsrjpzjserwzd');
+ const ok=uploader({ticket:central,storageMode:'central'});
+ assert.equal(await ok.verify(company,image,key,new AbortController().signal),id);
+ assert.equal(ok.calls[1].path,central);
+ for(const opts of [{ticket:central},{ticket:url,storageMode:'central'},{ticket:central,storageMode:'other'},
+  {ticket:central.replace('/srp/','/mahmuda/'),storageMode:'central'}]){
+  const u=uploader(opts);await assert.rejects(u.verify(company,image,key,new AbortController().signal));assert.equal(u.calls.length,1);
  }
 });
 test('duplicate, changed company/reference, unexpected host, cancelled and unverified uploads cannot attach',async()=>{

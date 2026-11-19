@@ -14,6 +14,19 @@ const source=ts.transpileModule(readFileSync(new URL('../../src/lib/companies/ac
 class AccessError extends Error{constructor(status,code){super(code);this.status=status;this.code=code;}}
 class OnboardingReadError extends Error{}
 const grant=company=>({company,master:true,role:'owner',identityScope:'management',authUserId:userId,organizationId,staffId:83,name:'Approved Master',username:'approved-master'});
+
+test('native company identities require their own complete staff mapping', async () => {
+ for (const company of companies) {
+  const member = {company,role:'staff',id:'41',name:'Example Staff',username:'example-staff'};
+  for (const invalid of [{id:null},{id:0},{id:company+'-owner'},{username:'  '},{name:null}]) {
+   const store = context({membership:{...member,...invalid},master:grant});
+   await assert.rejects(store.access(company), error => error.status===403);
+   assert.equal(store.calls.length,1);
+  }
+  const owner = context({membership:{...member,role:'owner',id:company+'-owner'}});
+  assert.equal((await owner.access(company)).profile.id,company+'-owner');
+ }
+});
 function context({membership=null,membershipError=null,master,masterError=null,onboarding='ready',userError=null}={}){
  const calls=[];
  const client={auth:{async getUser(){return {data:{user:userError?null:{id:userId}},error:userError};}},async rpc(name,args){

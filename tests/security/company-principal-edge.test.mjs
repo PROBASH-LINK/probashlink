@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {randomBytes} from 'node:crypto';
+const fixtureServiceKey = 'sb_secret_' + randomBytes(18).toString('hex');
 import assert from 'node:assert/strict';
 import {primaryBusiness,targets} from '../../supabase/functions/company-principal-business/handler.ts';
 import {signPrincipalRequest} from '../../supabase/functions/_shared/principal-signature.ts';
@@ -8,7 +10,7 @@ for(const [company,ref] of Object.entries(targets)){
  test(company+' signed Edge handoff requires current Central auth, onboarding, agency ownership and original Master before its single RPC',async()=>{
   const url='https://'+ref+'.supabase.co',central='https://qxuxaymcsrjpzjserwzd.supabase.co',targetCalls=[];
   let allowed=true,active=true;
-  const config={company,url,secret,serviceKey:'sb_secret_fixture012345678901234567890',centralPublic:'sb_publishable_fixture012345678901234567890'};
+  const config={company,url,secret,serviceKey:fixtureServiceKey,centralPublic:'sb_publishable_fixture012345678901234567890'};
   const transport=async(uri,init)=>{
    if(uri.startsWith(central+'/')){
     assert.equal(init.headers.Authorization,'Bearer '+token);assert.equal(init.headers.apikey,config.centralPublic);assert.equal(init.redirect,'error');
@@ -38,7 +40,7 @@ for(const [company,ref] of Object.entries(targets)){
 
 test('catalogue write forwards a verified original actor and exact typed payload; company scope, caller assertions and failure classification are enforced', async()=>{
  const company='mahmuda',ref=targets[company],url='https://'+ref+'.supabase.co',central='https://qxuxaymcsrjpzjserwzd.supabase.co';
- const config={company,url,secret,serviceKey:'sb_secret_fixture012345678901234567890',centralPublic:'sb_publishable_fixture012345678901234567890'};
+ const config={company,url,secret,serviceKey:fixtureServiceKey,centralPublic:'sb_publishable_fixture012345678901234567890'};
  const id=crypto.randomUUID(),category={trade:'Fixture',type:'Normal',rate:'125',destination:'Saudi Arabia'},stamp=String(Date.now());
  const make=async(payload,co=company)=>new Request(url+'/functions/v1/company-principal-business',{method:'POST',body:JSON.stringify(payload),headers:{'x-central-session':token,'x-company-signature':await signPrincipalRequest(secret,co,targets[co],stamp,token,JSON.stringify(payload)),'x-company-timestamp':stamp}});
  let masterStaff=7,masterOrg=org,masterUser=actor,localFailure='',setup='ready',writes=0;
@@ -72,7 +74,7 @@ test('catalogue write forwards a verified original actor and exact typed payload
 for(const company of ['mahmuda','ayman']) {
  test(company+' finance dispatch revalidates session and membership on every request',async()=>{
   const ref=targets[company],url='https://'+ref+'.supabase.co';
-  const config={company,url,secret,serviceKey:'sb_secret_fixture012345678901234567890',centralPublic:'sb_publishable_fixture012345678901234567890'};
+  const config={company,url,secret,serviceKey:fixtureServiceKey,centralPublic:'sb_publishable_fixture012345678901234567890'};
   let active=true,allowed=true,targetCount=0;
   const transport=async(uri,init)=>{
    if(uri.endsWith('/auth/v1/user'))return Response.json({id:actor},{status:active?200:401});

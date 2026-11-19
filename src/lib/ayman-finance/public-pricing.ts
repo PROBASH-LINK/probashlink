@@ -1,6 +1,6 @@
 import 'server-only';
 import {createClient} from '@supabase/supabase-js';
-import {businessProject} from '@/lib/companies/business-project';
+import {businessProject,centralBusinessMode,centralBusinessProject} from '@/lib/companies/business-project';
 import {previewRuntime} from '@/lib/security/preview-write-policy';
 
 const feeKeys = ['baseFee', 'medicalFee', 'takamulNormalFee', 'takamulPremiumFee', 'trainingFee', 'manpowerFee'] as const;
@@ -10,7 +10,9 @@ export type PublicAymanPrices = {policyVersion: string} & Record<typeof feeKeys[
 export async function publicAymanPrices(): Promise<PublicAymanPrices | null> {
   if (process.env.AYMAN_FINANCE_ENABLED !== 'true' || previewRuntime(process.env)) return null;
   let config;
-  try { config = businessProject('ayman', false, process.env); } catch { return null; }
+  try {
+    config = centralBusinessMode(process.env) ? centralBusinessProject(false, process.env) : businessProject('ayman', false, process.env);
+  } catch { return null; }
   const client = createClient(config.url, config.key, {auth: {persistSession: false, autoRefreshToken: false},
     global: {fetch: (input, init) => fetch(input, {...init, cache:'no-store', redirect:'error'})}});
   const {data, error} = await client.rpc('app_ayman_public_pricing');

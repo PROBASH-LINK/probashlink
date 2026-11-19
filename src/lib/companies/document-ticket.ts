@@ -1,7 +1,8 @@
 import type {IsolatedCompanyId} from './catalog';
-import {companyDataOrigin} from './business-project';
+import {centralBusinessOrigin,companyDataOrigin} from './business-project';
 
-export function companyDocumentUrl(company: IsolatedCompanyId, url: unknown, objectPath: unknown, upload: boolean) {
+export function companyDocumentUrl(company: IsolatedCompanyId, url: unknown, objectPath: unknown, upload: boolean, origin=companyDataOrigin(company)) {
+  if (origin !== companyDataOrigin(company) && origin !== centralBusinessOrigin) throw Error('Invalid company document destination.');
   if (typeof url !== 'string' || typeof objectPath !== 'string' || !objectPath || objectPath.length > 1024) {
     throw Error('Invalid company document ticket.');
   }
@@ -11,12 +12,12 @@ export function companyDocumentUrl(company: IsolatedCompanyId, url: unknown, obj
   const target = new URL(url);
   const bucket = company === 'thawabet' ? 'thawabet-receipts' : company + '-operations';
   const expected = '/storage/v1/object/' + (upload ? 'upload/sign/' : 'sign/') + bucket + '/' + parts.map(encodeURIComponent).join('/');
-  if (target.origin !== companyDataOrigin(company) || target.pathname !== expected || target.username || target.password ||
+  if (target.origin !== origin || target.pathname !== expected || target.username || target.password ||
       target.hash || target.searchParams.size !== 1 || !target.searchParams.get('token')) throw Error('Invalid company document destination.');
   return target.href;
 }
 
-type Ticket = {id: string | number; path?: string; uploadUrl: string; ref: string};
+type Ticket = {id: string | number; path?: string; uploadUrl: string; ref: string; storageOrigin?: string};
 type Save = (action: string, input: Record<string,unknown>, requestId: string) => Promise<Ticket>;
 
 /** A lost acknowledgement can be retried with the same reserved object and file ID. */
@@ -42,7 +43,7 @@ export function companyDocumentUploader(company: IsolatedCompanyId, save: Save) 
       if (typeof ticket.id !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(ticket.id)) {
         throw Error('Invalid company document identifier.');
       }
-      const url = companyDocumentUrl(company,ticket.uploadUrl,ticket.path,true);
+      const url = companyDocumentUrl(company,ticket.uploadUrl,ticket.path,true,ticket.storageOrigin);
       const finalize = async () => {
         const result = await save('document-finish',{fileId:ticket.id},attempt.confirmationId);
         if (typeof result.ref !== 'string' || !result.ref.trim()) throw Error('Document confirmation unavailable.');

@@ -4,11 +4,18 @@ import {requireCompanyAccess} from '@/lib/companies/access';
 import { requirePermission,accessFailure,AccessError } from '@/lib/security/access';
 import { readJson, textField, privateHeaders } from '@/lib/security/http';
 import { validProfileImage } from '@/lib/security/profile';
+import {requireMasterOwner} from '@/lib/security/master-owner';
 import { authConfiguration } from '@/lib/security/auth-config';
 export async function GET(request:Request){
  try{
   const parameters=new URL(request.url).searchParams;
-  const company=parameters.get('company');if(isIsolatedCompanyId(company)){const actor=await requireCompanyAccess(company,request);return Response.json({...actor.profile,company},{headers:{'Cache-Control':'private, no-store'}});}
+  const view=parameters.get('view');
+  const scope=(userId:string,binding:unknown[])=>Response.json({userId,binding:JSON.stringify(binding)},{headers:privateHeaders});
+  if(view==='master-scope'){
+   const actor=await requireMasterOwner(request);
+   return scope(actor.user.id,['master',actor.organizationId,actor.masterStaffId]);
+  }
+  const company=parameters.get('company');if(isIsolatedCompanyId(company)){const actor=await requireCompanyAccess(company,request);if(view==='workspace-scope')return scope(actor.user.id,[company,actor.profile.identityScope,actor.profile.id,actor.companyRole,actor.profile.username,'organizationId' in actor.profile?actor.profile.organizationId:null]);return Response.json({...actor.profile,company},{headers:{'Cache-Control':'private, no-store'}});}
   const portal=parameters.get('portal');
   if(!portal || !['management','ksa','agent','remote'].includes(portal))throw new AccessError(400,'INVALID_PORTAL');
   const {supabase,user,organizationId}=await requirePermission(`portal.${portal}`);
@@ -18,7 +25,7 @@ export async function GET(request:Request){
   const {preview}=await authConfiguration();
   // Navigation only renders identity text. Keep large editable assets in the
   // default response for the profile editor and existing clients.
-  const staffSelection=parameters.get('view')==='workspace'?'id,name,username,role':'id,name,username,role,phone,image,signature_url,seal_url';
+  const staffSelection=view==='workspace'||view==='workspace-scope'?'id,name,username,role':'id,name,username,role,phone,image,signature_url,seal_url';
   const selections:Record<string,string>=preview?{staff_list:'id,name,username,role'}:{staff_list:staffSelection,ksa_branch_staff_list:'id,name,role,status',agent_list:'id,full_name,status',remote_staff_list:'id,full_name,status'};
   if(!selections[mapping.legacy_table])throw new AccessError(403,'ACCESS_MAPPING_REQUIRED');
   const {data:row,error:rowError}=await supabase.from(mapping.legacy_table).select(selections[mapping.legacy_table]).eq('id',mapping.legacy_id).maybeSingle();
@@ -27,6 +34,7 @@ export async function GET(request:Request){
   const profile=row as unknown as {id:string;name?:string;full_name?:string;username?:string;role?:string;status?:string;image?:string;phone?:string;signature_url?:string;seal_url?:string};
   if(portal==='management'&&!normalizeManagementRole(profile.role))throw new AccessError(403,'ACCESS_DENIED');
   if(profile.status && !['Active','Approved','active','approved'].includes(profile.status))throw new AccessError(403,'ACCOUNT_INACTIVE');
+  if(view==='workspace-scope')return scope(user.id,[portal,organizationId,profile.id,profile.role,profile.username,profile.name]);
   return Response.json({id:profile.id,name:profile.name||profile.full_name,username:profile.username,role:profile.role,image:profile.image,phone:profile.phone,signature_url:profile.signature_url,seal_url:profile.seal_url,organizationId},{headers:{'Cache-Control':'private, no-store'}});
  }catch(error){return accessFailure(error);}
 }

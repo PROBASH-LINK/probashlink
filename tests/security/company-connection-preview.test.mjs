@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -31,7 +32,7 @@ test('pre-auth transport probes only allowlisted loopback and the exact company 
  for(const change of [{Origin:'https://other.invalid'},{'sec-fetch-dest':'iframe'},{'sec-fetch-mode':'cors'},{host:'localhost:39841'}]){
   assert.equal(publicConnectionLanding(new Request(normalized,{headers:{...outside,...change}}),env),false);
  }
- const apiKey='sb_publishable_fixturechecked1234567890123456';
+ const apiKey='sb_publishable_' + randomBytes(18).toString('hex');
  for(const [company,ref] of Object.entries(registry.companyProjectRefs)){
   const vars={...env,[company.toUpperCase()+'_WORKSPACE_DATA_MODE']:'destination',[company.toUpperCase()+'_DATA_URL']:`https://${ref}.supabase.co`,[company.toUpperCase()+'_DATA_PUBLIC_KEY']:apiKey};
   const calls=[];

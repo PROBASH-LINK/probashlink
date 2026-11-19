@@ -37,7 +37,11 @@ export async function requireCompanyAccess(company:IsolatedCompanyId,request?:Re
   return {supabase,user,company,profile:masterCompanyProfile(grant,company,user.id),companyRole:'owner' as const};
  }
  if(membershipError||data?.company!==company||!Object.hasOwn(companyRoles,data.role))throw new AccessError(membershipError?.code==='42501'?403:503,'COMPANY_ACCESS_DENIED');
- return {supabase,user,company,profile:{id:String(data.id),name:String(data.name||''),username:String(data.username||''),role:companyRoles[data.role],identityScope:'company' as const},companyRole:data.role as 'owner'|'admin'|'hr'|'staff'|'operations'};
+ const id=typeof data.id==='string'?data.id:Number.isSafeInteger(data.id)?String(data.id):'';
+ const ownerIdentity=data.role==='owner' && id===company+'-owner';
+ if((!ownerIdentity&&!/^[1-9]\d{0,18}$/.test(id))||typeof data.name!=='string'||!data.name.trim()||
+    typeof data.username!=='string'||!data.username.trim())throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+ return {supabase,user,company,profile:{id,name:data.name,username:data.username,role:companyRoles[data.role],identityScope:'company' as const},companyRole:data.role as 'owner'|'admin'|'hr'|'staff'|'operations'};
 }
 
 export const requireThawabetAccess=(request?:Request)=>requireCompanyAccess('thawabet',request);

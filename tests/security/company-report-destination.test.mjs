@@ -18,7 +18,7 @@ function load(filename,deps,globals={}) {
   }}).outputText;
   const mod={exports:{}};
   vm.runInNewContext(js,{exports:mod.exports,module:mod,require:key=>{assert.ok(Object.hasOwn(deps,key),key);return deps[key];},
-    Headers,URLSearchParams,Response,...globals});
+    Headers,URLSearchParams,Response,AbortSignal,...globals});
   return mod.exports;
 }
 function fixture(options={}) {
@@ -236,4 +236,19 @@ test('invalid or conflicting source stops before either gateway and a client que
   const local=await isolated.overview.loadMasterSnapshot(request,{request,actor:principal});
   assert.equal(local.companies.find(r=>r.id==='srp').reason,'configuration');
   assert.equal(isolated.centralCalls.length,0);
+});
+
+test('Central operating mode routes all four Master reports through the normal scoped adapter despite legacy selectors',async()=>{
+  const env={PROBASHLINK_DATABASE_MODE:'central',SRP_MASTER_OVERVIEW_SOURCE:'destination',
+    SRP_WORKSPACE_DATA_MODE:'destination',THAWABET_MASTER_OVERVIEW_SOURCE:'central-company-gateway'};
+  const current=fixture({env});
+  const snapshot=await current.overview.loadMasterSnapshot(request,{request,actor:principal});
+  assert.ok(snapshot.companies.every(row=>row.status==='available'));
+  assert.equal(current.centralCalls.length,0);
+  assert.deepEqual(current.calls.map(call=>call.company).sort(),Object.keys(companyServices).sort());
+  assert.ok(snapshot.companies.filter(row=>row.id!=='alislah').every(row=>row.source==='central-company-gateway'));
+  const denied=fixture({env,actorOrg:'unrelated'});
+  const refused=await denied.overview.loadMasterSnapshot(request,{request,actor:principal});
+  assert.equal(refused.companies.filter(row=>row.id!=='alislah'&&row.reason==='access').length,4);
+  assert.equal(denied.calls.length,0);assert.equal(denied.centralCalls.length,0);
 });

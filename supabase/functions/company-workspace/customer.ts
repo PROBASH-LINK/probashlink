@@ -21,6 +21,7 @@ export async function handleCustomer(request:Request,config:Config,transport:typ
   }
   const response=await transport(`${config.databaseUrl}/rest/v1/rpc/${rpc}`,{method:'POST',headers:{apikey:config.serviceKey,Authorization:`Bearer ${config.serviceKey}`,'Content-Type':'application/json'},body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(15000)});
   const data=await response.json();if(!response.ok)return reply({error:['40001','22023','42501'].includes(data.code)?data.message:'SAVE_NOT_CONFIRMED'},data.code==='40001'?409:data.code==='42501'?403:400);
+  if(data?.company!=='thawabet')return reply({error:'INVALID_COMPANY_RESPONSE'},503);
   return reply(data);
  }catch{return reply({error:'SERVICE_UNAVAILABLE'},503);}
 }

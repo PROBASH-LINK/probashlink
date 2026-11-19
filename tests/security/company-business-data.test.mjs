@@ -13,7 +13,7 @@ function load(name, dependencies, globals = {}) {
   const mod = {exports:{}};
   vm.runInNewContext(code,{module:mod,exports:mod.exports,require:key => {
     assert.ok(Object.hasOwn(dependencies,key),key);return dependencies[key];
-  },URL,Request,AbortSignal,crypto,...globals});
+  },URL,Request,AbortSignal,crypto,Error,...globals});
   return mod.exports;
 }
 const route=load('business-project',{'../security/public-auth-config':{publicAuthConfiguration}});
@@ -21,6 +21,62 @@ const subject='00000000-0000-4000-8000-000000000001';
 const fileId='00000000-0000-4000-8000-000000000010';
 const path=subject+'/'+fileId;
 const key='sb_publishable_123456789012345678901';
+test('inbox-only settings authorize destination reads independently of the workspace, report and website', async()=>{
+  const env = Object.freeze({
+    THAWABET_INBOX_DATA_MODE:'destination-read-only', THAWABET_INBOX_DATA_PUBLIC_KEY:key,
+    THAWABET_INBOX_VERIFIED_CENTRAL_ISSUER:'https://qxuxaymcsrjpzjserwzd.supabase.co/auth/v1',
+    THAWABET_MASTER_OVERVIEW_SOURCE:'central-company-gateway',
+  });
+  const req = (path,method='GET')=>new Request('http://localhost/api/companies/'+path,{method});
+  const {requireLegacyWebsiteChannel}=load('server-config',{'server-only':{},'@/lib/security/access':{}});
+  const {masterOverviewSource}=load('../master-dashboard/company-report',{
+    'server-only':{}, '@/lib/companies/catalog':{}, '@/lib/companies/report-gateway':{},
+    '@/lib/security/access':{}, '@/lib/security/auth-config':{}, '@/lib/security/owner-pilot':{},
+    '@/lib/security/preview-write-policy':{},
+  });
+  const reads = ['chat-inbox','chat','lead-inbox','chat-receipts','chat-context'].map(v=>req('thawabet/read-model?view='+v));
+  reads.push(req('thawabet/lead-chat?id=1'));
+  const calls=[];
+  const user={id:subject}, origin=route.companyDataOrigin('thawabet');
+  const bound={subject,company:'thawabet',project_ref:route.companyProjectRefs.thawabet,identity_scope:'company',
+    company_role:'staff',central_staff:'7',target_staff:'11'};
+  let binding=bound;
+  const actor={company:'thawabet',companyRole:'staff',user,profile:{identityScope:'company',id:'7'},
+    supabase:{auth:{getSession:async()=>({data:{session:{user,access_token:'test-bearer'}}}),getUser:async()=>({data:{user}})}}};
+  class AccessError extends Error { constructor(status,code){super(code);this.status=status;} }
+  const {companyBusinessData}=load('business-data',{
+    'server-only':{}, './catalog':{companyServices}, './business-project':route, '@/lib/security/access':{AccessError},
+    '@/lib/security/auth-config':{authConfiguration:async()=>({url:route.centralBusinessOrigin,key:'fixture-central-publishable',preview:false})},
+    '@/lib/security/owner-pilot':{ownerPilotOrigin:route.centralBusinessOrigin},
+    '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+    '@supabase/supabase-js':{createClient(url,publicKey){assert.equal(url,origin);assert.equal(publicKey,key);return {
+      rpc:async name=>{calls.push(name);return {data:name==='company_business_binding'?binding:{id:11,company:'thawabet',role:'staff'}};},
+    };}},
+  },{process:{env}});
+  for(const request of reads){
+    const adapter=await companyBusinessData(actor,request);
+    assert.equal(adapter.edgeUrl('workspace'),origin+'/functions/v1/company-inbox-readonly');
+    assert.throws(()=>adapter.edgeUrl('whatsapp'),/COMPANY_ACCESS_DENIED/);
+    assert.deepEqual(calls.splice(0),['company_business_binding','app_my_thawabet_access']);
+  }
+  binding=null;
+  await assert.rejects(companyBusinessData(actor,reads[0]),/COMPANY_ACCESS_DENIED/);
+  assert.deepEqual(calls.splice(0),['company_business_binding']);
+  await assert.rejects(companyBusinessData(actor,req('thawabet/lead-chat','POST')),/COMPANY_DATA_WRITES_DISABLED/);
+  // Today uses its own verified Central report, independently of the destination inbox.
+  const report=await companyBusinessData(actor,req('thawabet/report'));
+  assert.equal(report.origin,route.centralBusinessOrigin);
+  assert.equal(report.edgeUrl('workspace'),route.centralBusinessOrigin+'/functions/v1/company-workspace');
+  assert.throws(()=>report.client,/COMPANY_ACCESS_DENIED/);
+  for(const request of [req('thawabet/read-model?view=passports'),
+      req('thawabet/send','POST'),req('srp/lead-chat?id=1')]){
+    await assert.rejects(companyBusinessData(actor,request),/COMPANY_DATA_NOT_CONFIGURED/);
+  }
+  assert.equal(route.businessRequestEnvironment('srp',reads[0],env).inboxOnly,false);
+  assert.deepEqual(calls,[]);
+  assert.equal(masterOverviewSource('thawabet',env),'central-company-gateway');
+  assert.doesNotThrow(()=>requireLegacyWebsiteChannel('thawabet',env));
+});
 const fixtureUrl=(co,mode)=>route.companyDataOrigin(co)+'/storage/v1/object/'+mode+'/'+(co==='thawabet'?'thawabet-receipts':co+'-operations')+'/'+path+'?token=fixture';
 for (const [company,ref] of Object.entries(route.companyProjectRefs)) {
   test(company+' requires pinned company configuration and an independently bound Central subject', async()=>{
@@ -31,6 +87,9 @@ for (const [company,ref] of Object.entries(route.companyProjectRefs)) {
     assert.throws(()=>route.businessProject(company,true,{...env,[prefix+'_DATA_URL']:'https://qxuxaymcsrjpzjserwzd.supabase.co'}));
     assert.throws(()=>route.businessProject(company,true,{...env,[prefix+'_DATA_WRITES_ENABLED']:undefined}));
     assert.throws(()=>route.businessProject(company,true,{...env,[prefix+'_DATA_PUBLIC_KEY']:'sb_secret_fixture'}));
+    for (const centralKey of ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','NEXT_PUBLIC_SUPABASE_ANON_KEY']) {
+      assert.throws(()=>route.businessProject(company,false,{...env,[centralKey]:' '+key+' '}),/COMPANY_DATA_NOT_CONFIGURED/);
+    }
     const user={id:subject},log=[];
     const binding={subject,project_ref:ref,company,identity_scope:'company',company_role:'staff',central_staff:'7',target_staff:'11'};
     let currentBinding=binding,role='staff';

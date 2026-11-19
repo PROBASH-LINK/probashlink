@@ -16,7 +16,9 @@ export async function POST(request:Request) {
     const expectedHash=request.headers.get('x-content-sha256');
     if (actor.company!=='alislah' && (!isUuid(requestId)||!expectedHash||!/^[a-f0-9]{64}$/.test(expectedHash))) throw new AccessError(400,'REQUEST_ID_REQUIRED');
     const keyed=actor.company!=='alislah';
-    const {data,error}=await actor.supabase.rpc(keyed?'app_passport_reader_reserve':'app_passport_reader_upload',{
+    const central=keyed&&process.env.PROBASHLINK_DATABASE_MODE==='central';
+    const routine=central?'probashlink_passport_reader_reserve':keyed?'app_passport_reader_reserve':'app_passport_reader_upload';
+    const {data,error}=await actor.supabase.rpc(routine,{
       p_company:actor.company,p_kind:input.kind,p_mime:input.mimeType,p_size:input.byteSize,p_name:input.fileName,
       ...(keyed?{p_request_id:requestId,p_sha256:expectedHash}:{}),
     });
@@ -24,10 +26,10 @@ export async function POST(request:Request) {
     if (!data || data.company!==actor.company || !isUuid(data.id) || data.path!==[actor.company,actor.user.id,data.id].join('/')) {
       throw new AccessError(503,'INVALID_PASSPORT_UPLOAD_TICKET');
     }
-    const bucket=companyBusinessService(actor.company,true).storage.from(PASSPORT_READER_BUCKET);
+    const bucket=companyBusinessService(central?'alislah':actor.company,true).storage.from(PASSPORT_READER_BUCKET);
     const signed=await bucket.createSignedUploadUrl(data.path,{upsert:false});
     if (signed.error || signed.data?.path!==data.path) throw new AccessError(503,'PASSPORT_UPLOAD_UNAVAILABLE');
-    const uploadUrl=passportUploadDestination(actor.company,data.id,signed.data.signedUrl,actor.user.id);
-    return Response.json({ref:data.id,uploadUrl},{headers:privateHeaders});
+    const uploadUrl=passportUploadDestination(actor.company,data.id,signed.data.signedUrl,actor.user.id,central);
+    return Response.json({ref:data.id,uploadUrl,...(central?{storageMode:'central'}:{})},{headers:privateHeaders});
   } catch (e) {return accessFailure(e);}
 }

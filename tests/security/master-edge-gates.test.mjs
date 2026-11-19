@@ -22,7 +22,7 @@ function extract(file, name, bindings={}) {
  return holder.exports;
 }
 const agencyOrigin = 'https://xwrkcgiqbeksczvwqgux.supabase.co';
-const aymanFile = 'ayman-workspace/index.ts';
+const aymanFile = 'ayman-workspace/workspace.ts';
 const aymanBindings = {operationObjectPath:extract(aymanFile,'operationObjectPath'),isAymanDatabase:extract(aymanFile,'isAymanDatabase',{centralOrigin:base,agencyOrigin})};
 const destinations={srp:'https://ubeopzisaiymwguqchvm.supabase.co',mahmuda:'https://pkvklrqjievifymscozs.supabase.co',thawabet:'https://yuiwevtkskpnadgxshoz.supabase.co'};
 const destinationRuntimeKey=extract('_shared/agency-gateway.ts','destinationRuntimeKey',{});
@@ -43,7 +43,7 @@ function gatewayFixture(company, options={}) {
   if(url.endsWith('company_workspace_overview'))return Response.json({company,role:options.overviewRole??(member?.role==='staff'?'staff':'owner'),leads:4,newLeads:1},{status:options.overviewStatus??200});
   throw Error(`Unexpected transport path ${url}`);
  };
- const handler=extract(company==='thawabet'?'company-workspace/handler.ts':`${company}-workspace/index.ts`,'handleCompanyOverview', company==='ayman'?aymanBindings:{validDestination: sharedDestination});
+ const handler=extract(company==='thawabet'?'company-workspace/handler.ts':`${company}-workspace/workspace.ts`,'handleCompanyOverview', company==='ayman'?aymanBindings:{validDestination: sharedDestination});
  return {calls,handler,transport};
 }
 for(const company of ['thawabet','srp','mahmuda','ayman']) {

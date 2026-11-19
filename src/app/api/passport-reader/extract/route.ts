@@ -13,7 +13,8 @@ export async function POST(request:Request){
   try{
     const body=await readJson(request,2048);
     if(Object.keys(body).length!==2||!isCompanyId(body.company)||!isUuid(body.passportRef))throw new AccessError(400,'PASSPORT_READER_INVALID');
-    const actor=await requirePassportReaderActor(body.company,request),db=companyBusinessService(actor.company,true);
+    const actor=await requirePassportReaderActor(body.company,request);
+    const db=companyBusinessService(process.env.PROBASHLINK_DATABASE_MODE==='central'?'alislah':actor.company,true);
     const {data:attemptId,error:startError}=await db.rpc('passport_reader_attempt_start',{p_company:body.company,p_actor:actor.user.id,p_file:body.passportRef});
     if(startError||!isUuid(attemptId))throw new AccessError(startError?.code==='PT429'?429:startError?.code==='42501'?403:startError?.code==='PT409'?409:503,['AI_RATE_LIMITED','PASSPORT_FILE_DENIED','PASSPORT_READER_DISABLED'].includes(startError?.message||'')?startError!.message:'PASSPORT_READER_UNAVAILABLE');
     let ai:PassportAi|undefined;

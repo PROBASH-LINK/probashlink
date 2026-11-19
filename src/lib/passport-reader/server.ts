@@ -36,7 +36,7 @@ export function passportReaderService(){
  if(url!==ownerPilotOrigin||!key)throw new AccessError(503,'PASSPORT_READER_SETUP_REQUIRED');
  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)})}});
 }
-export type PassportReaderFile={id:string;company:CompanyId;actor_id:string;kind:PassportReaderKind;path:string;mime_type:string;byte_size:number;sha256:string|null;passport_id:number|null;file_name:string;expires_at:string};
+export type PassportReaderFile={id:string;company:CompanyId;actor_id:string;kind:PassportReaderKind;path:string;mime_type:string;byte_size:number;sha256:string|null;verified_at:string|null;passport_id:number|null;file_name:string;expires_at:string};
 export async function passportReaderFileMetadata(actor:PassportReaderActor,company:CompanyId,ref:string,kind?:PassportReaderKind,registered=false):Promise<PassportReaderFile>{
  if(actor.company!==company||!isUuid(ref))throw new AccessError(400,'INVALID_PASSPORT_FILE');
  const {data,error}=await actor.supabase.rpc('app_passport_reader_file',{p_company:company,p_ref:ref,p_registered:registered});
@@ -45,14 +45,17 @@ export async function passportReaderFileMetadata(actor:PassportReaderActor,compa
  return data as PassportReaderFile;
 }
 export async function loadPassportReaderFile(actor:PassportReaderActor,company:CompanyId,ref:string,kind:PassportReaderKind){
- const file=await passportReaderFileMetadata(actor,company,ref,kind),service=companyBusinessService(actor.company,true);
+ const file=await passportReaderFileMetadata(actor,company,ref,kind);
+ const central=company!=='alislah'&&process.env.PROBASHLINK_DATABASE_MODE==='central';
+ const service=companyBusinessService(central?'alislah':actor.company,true);
  const {data,error}=await service.storage.from(PASSPORT_READER_BUCKET).download(file.path);
  if(error||!data||data.size!==file.byte_size)throw new AccessError(422,'PASSPORT_FILE_UPLOAD_INCOMPLETE');
  const bytes=new Uint8Array(await data.arrayBuffer());await validatePassportReaderBytes(bytes,file);
  const sha256=createHash('sha256').update(bytes).digest('hex');
  if(file.sha256&&file.sha256!==sha256)throw new AccessError(409,'PASSPORT_FILE_CHANGED');
  if(company!=='alislah'){
-  const verified=await service.rpc('company_reader_verify_bytes',{p_company:company,p_actor:actor.user.id,p_file:file.id,p_path:file.path,p_mime:file.mime_type,p_size:file.byte_size,p_hash:sha256});
+  if(central)await passportReaderFileMetadata(actor,company,ref,kind);
+  const verified=await service.rpc(central?'probashlink_passport_reader_verify':'company_reader_verify_bytes',{p_company:company,p_actor:actor.user.id,p_file:file.id,p_path:file.path,p_mime:file.mime_type,p_size:file.byte_size,p_hash:sha256});
   if(verified.error||verified.data!==true)throw new AccessError(409,'PASSPORT_FILE_CHANGED');
   return {bytes,mimeType:file.mime_type,sha256,fileName:file.file_name};
  }

@@ -7,6 +7,7 @@ import {companyProjectRefs} from './business-project';
 import type {IsolatedCompanyId} from './catalog';
 
 export function masterWorkspaceMode(company:IsolatedCompanyId) {
+  if (process.env.PROBASHLINK_DATABASE_MODE !== undefined) return false;
   const mode=process.env[company.toUpperCase()+'_MASTER_WORKSPACE_MODE'];
   if(!mode)return false;
   if(mode!=='bound-master')throw new AccessError(503,'MASTER_WORKSPACE_NOT_CONFIGURED');

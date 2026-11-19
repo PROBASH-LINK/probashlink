@@ -17,15 +17,15 @@ async function authorizeCompanySettings(company:CompanyId,request:Request) {
   return master;
 }
 async function state(company:CompanyId){
-  const db=companyBusinessService(company,false);
+  const db=companyBusinessService(process.env.PROBASHLINK_DATABASE_MODE==='central'?'alislah':company,false);
   if(company!=='alislah'){
     const overview=await db.rpc('passport_reader_overview',{p_company:company});
-    if(overview.error||!overview.data)throw new AccessError(503,'PASSPORT_READER_UNAVAILABLE');
+    if(overview.error||overview.data?.company!==company)throw new AccessError(503,'PASSPORT_READER_UNAVAILABLE');
     const prefix=company.toUpperCase()+'_PASSPORT_OCR_';
     return {...overview.data,provider:process.env[prefix+'PROVIDER']??null,model:process.env[prefix+'MODEL']??null};
   }
   const [overview,settings]=await Promise.all([db.rpc('passport_reader_overview',{p_company:company}),db.from('ai_settings').select('key,value').in('key',['ai_provider','openai_model','gemini_model'])]);
-  if(overview.error||!overview.data||settings.error)throw new AccessError(503,'PASSPORT_READER_UNAVAILABLE');
+  if(overview.error||overview.data?.company!==company||settings.error)throw new AccessError(503,'PASSPORT_READER_UNAVAILABLE');
   const values=Object.fromEntries((settings.data||[]).map(row=>[row.key,row.value])),provider=values.ai_provider||'gemini';
   return {...overview.data,provider,model:provider==='openai'?values.openai_model:values.gemini_model};
 }
@@ -40,7 +40,7 @@ export async function POST(request:Request){try{
   if(Object.keys(body).length!==2||!isCompanyId(body.company)||typeof body.enabled!=='boolean')throw new AccessError(400,'PASSPORT_READER_INVALID');
   const actor=await authorizeCompanySettings(body.company,request);
   if((await authConfiguration()).preview)throw new AccessError(403,'PREVIEW_READ_ONLY');
-  const db=companyBusinessService(body.company,true);
+  const db=companyBusinessService(process.env.PROBASHLINK_DATABASE_MODE==='central'?'alislah':body.company,true);
   const {data,error}=await db.from('passport_reader_settings').update({enabled:body.enabled,updated_at:new Date().toISOString(),updated_by:actor.user.id}).eq('company',body.company).select('company').single();
   if(error||!data)throw new AccessError(503,'PASSPORT_READER_UNAVAILABLE');
   return Response.json(await state(body.company),{headers:privateHeaders});

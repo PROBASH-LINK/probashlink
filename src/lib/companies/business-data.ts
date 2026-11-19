@@ -3,7 +3,7 @@ import {createClient} from '@supabase/supabase-js';
 import {AccessError,authenticationFailureStatus} from '@/lib/security/access';
 import {companyServices} from './catalog';
 import type {requireCompanyAccess} from './access';
-import {businessProject, companyProjectRefs, nativeCentralIssuerConfigured} from './business-project';
+import {businessProject, businessRequestEnvironment, centralBusinessMode, centralBusinessProject, centralTenantRequest, companyProjectRefs, nativeCentralIssuerConfigured} from './business-project';
 
 type Actor = Awaited<ReturnType<typeof requireCompanyAccess>>;
 
@@ -24,6 +24,7 @@ async function centralDashboardRead(actor: Actor, request: Request) {
   if (process.env.PROBASHLINK_DATABASE_MODE !== undefined && process.env.PROBASHLINK_DASHBOARD_READ_MODE !== undefined) {
     throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
   }
+  if (process.env.PROBASHLINK_DATABASE_MODE !== undefined) return null;
   const {pathname, searchParams} = new URL(request.url);
   const root = '/api/companies/' + actor.company + '/';
   if (!pathname.startsWith(root)) return null;
@@ -43,6 +44,9 @@ async function centralDashboardRead(actor: Actor, request: Request) {
     [...searchParams.keys()].every(key => (key === 'view' || inboxReadFilters[view].includes(key)) && searchParams.getAll(key).length === 1);
   const existingChat = route === 'lead-chat' && searchParams.size === 1 && /^[1-9]\d{0,14}$/.test(searchParams.get('id') ?? '');
   if (!(aggregate || (readModel && (staged || view === 'lead-inbox')) || (staged && existingChat))) return null;
+  // In legacy mode the explicitly configured THAWABET inbox owns its leads,
+  // including any denial for an invalid or incomplete destination binding.
+  if (!staged && readModel && actor.company === 'thawabet' && process.env.THAWABET_INBOX_DATA_MODE !== undefined) return null;
 
   return fixedDashboardGateway(actor,staged);
 }
@@ -98,21 +102,30 @@ async function fixedDashboardGateway(actor: Actor, staged: boolean) {
   };
 }
 
-/** The destination verifies the bearer and independently grants record access in its own RPCs/RLS. */
+/** Authenticate the session again on the selected project and enforce the verified agency grant. */
 export async function companyBusinessData(actor: Actor, request: Request) {
   const centralRead = await centralDashboardRead(actor, request);
   if (centralRead) return centralRead;
   const {company, profile} = actor;
-  let config;
+  const write = !['GET','HEAD','OPTIONS'].includes(request.method);
+  let central: boolean;
+  let config: ReturnType<typeof businessProject>;
+  let settings: ReturnType<typeof businessRequestEnvironment>;
   try {
-    config = businessProject(company, !['GET','HEAD','OPTIONS'].includes(request.method), process.env);
+    central = centralBusinessMode(process.env);
+    settings = central ? {env:process.env,inboxOnly:false} : businessRequestEnvironment(company, request, process.env);
+    config = central ? centralBusinessProject(write,settings.env) : businessProject(company,write,settings.env);
   } catch (error) {
     if (error instanceof Error && error.message === 'COMPANY_DATA_WRITES_DISABLED') throw new AccessError(403,error.message);
     throw new AccessError(503,'COMPANY_DATA_NOT_CONFIGURED');
   }
-  if (!nativeCentralIssuerConfigured(company,process.env)) throw new AccessError(503,'COMPANY_DESTINATION_ISSUER_NOT_VERIFIED');
-  const {data:{session}} = await actor.supabase.auth.getSession();
-  if (!session || session.user.id !== actor.user.id) throw new AccessError(401,'SIGN_IN_REQUIRED');
+  if (!central && !nativeCentralIssuerConfigured(company,settings.env)) throw new AccessError(503,'COMPANY_DESTINATION_ISSUER_NOT_VERIFIED');
+  if (central && /\/(send|calling)\/?$/.test(new URL(request.url).pathname)) throw new AccessError(503,'CENTRAL_CHANNEL_NOT_CONFIGURED');
+  const {data:{session},error:sessionError} = await actor.supabase.auth.getSession();
+  if (sessionError || !session?.access_token || session.user.id !== actor.user.id) {
+    const status = authenticationFailureStatus(sessionError);
+    throw new AccessError(status,status === 503 ? 'AUTH_UNAVAILABLE' : 'SIGN_IN_REQUIRED');
+  }
   const {data:{user},error:authError} = await actor.supabase.auth.getUser(session.access_token);
   if (authError || user?.id !== actor.user.id) {
     const status = authenticationFailureStatus(authError);
@@ -120,16 +133,33 @@ export async function companyBusinessData(actor: Actor, request: Request) {
   }
   const client = createClient(config.url, config.key, {
     accessToken: async () => session.access_token,
-    global: {fetch: (url, init) => {
+    global: {fetch: async (url, init) => {
       const target = new URL(url instanceof Request ? url.url : String(url));
-      if (target.origin !== config.url) throw Error('COMPANY_DESTINATION_MISMATCH');
+      if (target.origin !== config.url || target.username || target.password) throw Error('COMPANY_DESTINATION_MISMATCH');
+      if (central) {
+        const bound = await centralTenantRequest(company,actor.user.id,url,init,companyServices[company].accessRpc,write);
+        if (bound.href !== target.href) url = url instanceof Request ? new Request(bound,url) : bound;
+      }
       return fetch(url,{...init,cache:'no-store',redirect:'error',signal:init?.signal ?? AbortSignal.timeout(20000)});
     }},
   });
   const denied = () => new AccessError(403,'COMPANY_ACCESS_DENIED');
+  const delegated = profile.identityScope === 'management';
+  if (central) {
+    const {data:grant,error} = delegated ? await client.rpc('app_master_company_access',{p_company:company})
+      : await client.rpc(companyServices[company].accessRpc);
+    if (error) throw new AccessError(error.code === '42501' ? 403 : 503,'COMPANY_DATA_AUTHORIZATION_UNAVAILABLE');
+    if (!grant || grant.company !== company || grant.role !== actor.companyRole ||
+        (delegated ? grant.master !== true || grant.identityScope !== 'management' || grant.authUserId !== user.id ||
+          grant.organizationId !== profile.organizationId || String(grant.staffId) !== profile.masterStaffId :
+          grant.id == null || String(grant.id) !== profile.id)) throw denied();
+    return {client,origin:config.url,publicKey:config.key,accessToken:session.access_token,edgeUrl(service:string) {
+      if (service !== 'workspace') throw new AccessError(503,'CENTRAL_CHANNEL_NOT_CONFIGURED');
+      return config.url + '/functions/v1/central-' + companyServices[company].functionPrefix + '-workspace';
+    }};
+  }
   const {data:binding,error} = await client.rpc('company_business_binding',{p_company:company});
   if (error) throw new AccessError(error.code === '42501' ? 403 : 503,'COMPANY_DATA_AUTHORIZATION_UNAVAILABLE');
-  const delegated = profile.identityScope === 'management';
   if (!binding || binding.company !== company || binding.project_ref !== companyProjectRefs[company] ||
       binding.subject !== user.id || binding.identity_scope !== profile.identityScope ||
       binding.company_role !== actor.companyRole || binding.central_staff !== (delegated ? profile.masterStaffId : profile.id) ||
@@ -143,8 +173,38 @@ export async function companyBusinessData(actor: Actor, request: Request) {
       (delegated && (grant.master !== true || grant.identityScope !== 'management' ||
         grant.authUserId !== user.id || grant.organizationId !== binding.target_org))) throw denied();
   const edgeUrl = (service: string) => {
+    if (settings.inboxOnly) {
+      if (service !== 'workspace') throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+      return config.url + '/functions/v1/company-inbox-readonly';
+    }
     if (!['workspace','whatsapp','messenger','ai'].includes(service)) throw new AccessError(400,'INVALID_COMPANY_SERVICE');
     return config.url + '/functions/v1/' + companyServices[company].functionPrefix + '-' + service;
   };
   return {client, origin:config.url, publicKey:config.key, accessToken:session.access_token, edgeUrl};
+}
+
+/** Only these GET routes may use the verified snapshot Edge. Record access is checked on each call there. */
+export async function companyWorkspaceReader(actor: Actor, request: Request) {
+  if (centralBusinessMode(process.env) || process.env.PROBASHLINK_DASHBOARD_READ_MODE !== undefined || actor.company !== 'thawabet' || request.method !== 'GET' ||
+      process.env.THAWABET_INBOX_DATA_MODE !== 'verified-snapshot-read-only') return companyBusinessData(actor, request);
+  const settings = businessRequestEnvironment(actor.company, request, process.env);
+  if (!settings.inboxOnly) return companyBusinessData(actor, request);
+  if (actor.profile.identityScope !== 'company' || !['staff','admin'].includes(actor.companyRole)) {
+    throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
+  }
+  let config: ReturnType<typeof businessProject>;
+  try { config = businessProject(actor.company, false, settings.env); }
+  catch { throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED'); }
+  const {data:{session}, error} = await actor.supabase.auth.getSession();
+  if (error || !session || session.user.id !== actor.user.id) {
+    const status = authenticationFailureStatus(error);
+    throw new AccessError(status, status === 503 ? 'AUTH_UNAVAILABLE' : 'SIGN_IN_REQUIRED');
+  }
+  return {
+    publicKey: config.key, accessToken: session.access_token,
+    edgeUrl(service: string) {
+      if (service !== 'workspace') throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
+      return config.url + '/functions/v1/thawabet-inbox-snapshot';
+    },
+  };
 }
