@@ -19,6 +19,10 @@ export async function readCompanyReport(client: BusinessClient, company: Isolate
     if (response?.status===403) throw new AccessError(403,'COMPANY_ACCESS_DENIED');
     throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');
   }
+  return verifiedCompanyReport(data,company);
+}
+
+export function verifiedCompanyReport(data: CompanyReport|null, company: IsolatedCompanyId): CompanyReport {
   const counts = ['conversations','leads','passports','activePassports','interviews','staff','followupsToday','followupsOverdue'] as const;
   if (!data || data.company!==company || data.currency!=='BDT' ||
       counts.some(key=>!Number.isSafeInteger(data[key])||data[key]<0) ||
@@ -32,12 +36,17 @@ export async function readCompanyReport(client: BusinessClient, company: Isolate
   return data;
 }
 
-export async function readPortalCompanyReport(request: Request, company: IsolatedCompanyId, portal: PortalActor) {
+export async function requirePortalReportActor(request: Request, company: IsolatedCompanyId, portal: PortalActor) {
   const actor=await requireCompanyAccess(company,request);
   if (actor.company!==company || actor.companyRole==='operations' || actor.user.id!==portal.user.id ||
       (actor.profile.identityScope==='management' && actor.profile.organizationId!==portal.organizationId)) {
     throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   }
+  return actor;
+}
+
+export async function readPortalCompanyReport(request: Request, company: IsolatedCompanyId, portal: PortalActor) {
+  const actor=await requirePortalReportActor(request,company,portal);
   const {client}=await companyBusinessData(actor,request);
   return readCompanyReport(client,company,request.signal);
 }
