@@ -10,10 +10,10 @@ export function normalizePaymentKey(value:string){
  const key=value.trim();if(!key||/[\r\n]/.test(key))throw new PaymentProviderError('PAYMENT_SETUP_PENDING');return key;
 }
 export type CheckoutBinding={id:string;company:CompanyId;nonce:string;amount:number};
-export function paymentUrl(value:unknown):string {
+export function paymentUrl(value:unknown, expectedOrigin=merchantOrigin):string {
   if(typeof value!=='string')throw new PaymentProviderError('CHECKOUT_URL_MISSING');
   let url:URL;try{url=new URL(value);}catch{throw new PaymentProviderError('CHECKOUT_URL_INVALID');}
-  if(url.origin!==merchantOrigin||url.username||url.password||url.hash)throw new PaymentProviderError('CHECKOUT_URL_ORIGIN_INVALID');
+  if(url.origin!==expectedOrigin||url.username||url.password||url.hash)throw new PaymentProviderError('CHECKOUT_URL_ORIGIN_INVALID');
   if(!/^\/(?:payment\/[A-Za-z0-9_-]{10,200}|checkout\/[A-Za-z0-9]{40})$/.test(url.pathname))throw new PaymentProviderError('CHECKOUT_URL_PATH_UNSUPPORTED');
   if(url.search)throw new PaymentProviderError('CHECKOUT_URL_QUERY_UNSUPPORTED');
   return url.href;
@@ -37,10 +37,10 @@ export function verifiedPayment(value:unknown,binding:CheckoutBinding,invoiceId:
   if(charged<binding.amount*100||charged<binding.amount*100+fee||typeof v.transaction_id!=='string'||!/^[A-Za-z0-9_.:-]{1,160}$/.test(v.transaction_id)||typeof v.payment_method!=='string'||!/^[A-Za-z0-9 _-]{1,80}$/.test(v.payment_method))throw Error('INVALID_COMPLETED_PAYMENT');
   return {completed:true,status:'COMPLETED' as const,invoice_id:invoiceId,transaction_id:v.transaction_id,payment_method:v.payment_method,amount:binding.amount,fee_minor:fee,charged_minor:charged};
 }
-export async function merchantRequest(path:'checkout-v2'|'verify-payment',key:string,body:Record<string,unknown>,transport:typeof fetch=fetch){
+export async function merchantRequest(path:'checkout-v2'|'verify-payment',key:string,body:Record<string,unknown>,transport:typeof fetch=fetch,expectedOrigin=merchantOrigin){
   const safeKey=normalizePaymentKey(key);
   let response:Response;
-  try{response=await transport(`${merchantOrigin}/api/${path}`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','RT-UDDOKTAPAY-API-KEY':safeKey},body:JSON.stringify(body),redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});}catch{throw new PaymentProviderError('PAYMENT_PROVIDER_RESULT_UNKNOWN');}
+  try{response=await transport(`${expectedOrigin}/api/${path}`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','RT-UDDOKTAPAY-API-KEY':safeKey},body:JSON.stringify(body),redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});}catch{throw new PaymentProviderError('PAYMENT_PROVIDER_RESULT_UNKNOWN');}
   if(!response.ok)throw new PaymentProviderError(response.status===401||response.status===403?'PAYMENT_PROVIDER_ACCESS_DENIED':response.status===400||response.status===422?'PAYMENT_PROVIDER_REJECTED':'PAYMENT_PROVIDER_UNAVAILABLE',response.status);
   const text=await response.text();if(text.length>32768)throw new PaymentProviderError('INVALID_PROVIDER_RESPONSE',response.status);
   try{return JSON.parse(text) as unknown;}catch{throw new PaymentProviderError('INVALID_PROVIDER_RESPONSE',response.status);}

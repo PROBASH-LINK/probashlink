@@ -1,6 +1,7 @@
 'use client';
 import {usePathname} from 'next/navigation';
 import {useStoredLanguage} from './useStoredLanguage';
+import {uploadPassportFile} from '@/lib/passport-reader/upload-client';
 import PaymentPassengerPhoto from '@/components/medical-payments/PaymentPassengerPhoto';
 
 import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
@@ -27,6 +28,7 @@ export type PassportReaderRegistrationProps = {
   staffList?: Staff[];
   selectedCountry?: string;
   onClose: () => void;
+  onManualRegistration?: () => void;
   onSuccess: () => void;
   onRegistered?: (result: RegisteredPassport, input: RegistrationInput, options?: {medicalPayment?: true; medicalAlreadyCompleted?: true}) => Promise<void>;
 };
@@ -343,7 +345,11 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
   </section>;
 }
 
-export default function PassportReaderRegistration({company, currentUser, categoriesList = [], staffList = [], selectedCountry = 'Saudi Arabia', onClose, onSuccess, onRegistered}: PassportReaderRegistrationProps) {
+export default function PassportReaderRegistration(props: PassportReaderRegistrationProps) {
+  return <RegistrationForActor key={JSON.stringify([props.company,props.currentUser.id,props.currentUser.username,props.currentUser.role])} {...props}/>;
+}
+
+function RegistrationForActor({company, currentUser, categoriesList = [], staffList = [], selectedCountry = 'Saudi Arabia', onClose, onSuccess, onRegistered, onManualRegistration}: PassportReaderRegistrationProps) {
   const pathname=usePathname();
   const {language,setLanguage}=useStoredLanguage(passportRegistrationLanguageKey(currentUser.role,pathname));
   const [step, setStep] = useState<'upload' | 'review' | 'payment' | 'saved'>('upload');
@@ -369,6 +375,7 @@ export default function PassportReaderRegistration({company, currentUser, catego
   const [business, setBusiness] = useState({mobile: '', category: '', rateType: 'Normal', date: dhakaDate(), medical_fee: '', staff: ['Admin', 'HR', 'Operations'].includes(currentUser.role ?? '') ? '' : currentUser.name ?? ''});
   const dialog = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), additional = useRef<HTMLDetailsElement>(null), previousFocus = useRef<HTMLElement | null>(null);
   const pending = useRef<AbortController | null>(null), requestId = useRef<string | null>(null), saved = useRef<RegisteredPassport | null>(null), busyRef = useRef(false);
+  const reservations = useRef({passport:new WeakMap<File,string>(),photo:new WeakMap<File,string>()});
   const uploadCache = useRef({passport: new Map<File, string>(), photo: new Map<File, string>()}), readCompleted = useRef(false), uploaded = useRef<{passportRef: string; photoRef: string} | null>(null), extractionId = useRef<string | undefined>(undefined);
   const t = (bn: string, en: string) => language === 'bn' ? bn : en;
   const selectedCategory = categoriesList.find(category => category.trade === business.category && (category.type || 'Normal') === business.rateType);
@@ -414,11 +421,11 @@ export default function PassportReaderRegistration({company, currentUser, catego
   };
   const upload = async (kind: 'passport' | 'photo', file: File, signal: AbortSignal) => {
     const cached = uploadCache.current[kind].get(file); if (cached) return cached;
-    const result = await jsonRequest('/api/passport-reader/uploads', {company, kind, fileName: file.name, mimeType: file.type, byteSize: file.size}, signal);
-    if (typeof result.ref !== 'string' || typeof result.uploadUrl !== 'string') throw Error('UPLOAD_FAILED');
-    const response = await fetch(result.uploadUrl, {method: 'PUT', headers: {'Content-Type': file.type}, body: file, credentials: 'omit', signal});
-    if (!response.ok) throw Error('UPLOAD_FAILED');
-    uploadCache.current[kind].set(file, result.ref); return result.ref;
+    const reservation = company === 'alislah' ? undefined : reservations.current[kind].get(file) ?? crypto.randomUUID();
+    if (reservation) reservations.current[kind].set(file, reservation);
+    const ref = await uploadPassportFile(company, kind, file, reservation, signal);
+    uploadCache.current[kind].set(file, ref);
+    return ref;
   };
   const readPassport = async () => {
     if (busyRef.current || !passportFile || !photoFile) return;
@@ -541,7 +548,7 @@ export default function PassportReaderRegistration({company, currentUser, catego
         </div>
         <footer className={s.footer}>
           {step === 'review' ? <button className={s.button} type="button" disabled={!!busy} onClick={() => setStep('upload')}><ArrowLeft size={14}/>{t('পেছনে', 'Back')}</button> : step === 'payment' ? <span className={s.paymentNotice}>{t('রেজিস্ট্রেশন সংরক্ষিত আছে', 'Registration saved')}</span> : <span/>}
-          {step === 'upload' && <div className={s.footerActions}>{canEnterManually && <button className={s.button} type="button" disabled={!!busy} onClick={() => {readCompleted.current = true; setStep('review'); setError(null);}}>{t('নিজে পূরণ করুন', 'Enter manually')}</button>}<button className={`${s.button} ${s.primary}`} type="button" disabled={!!busy || !passportFile || !photoFile} onClick={readPassport}>{busy ? <Loader2 className={s.spinner} size={15}/> : <ScanText size={15}/>}<span>{busy === 'upload' ? t('আপলোড হচ্ছে…', 'Uploading…') : busy === 'read' ? t('পড়া হচ্ছে…', 'Reading…') : t('পরবর্তী', 'Next')}</span>{!busy && <ArrowRight size={14}/>}</button></div>}
+          {step === 'upload' && <div className={s.footerActions}>{onManualRegistration && !passportFile && !photoFile && <button className={s.button} type="button" disabled={!!busy} onClick={onManualRegistration}>{t('ম্যানুয়াল রেজিস্ট্রেশন', 'Manual registration')}</button>}{canEnterManually && <button className={s.button} type="button" disabled={!!busy} onClick={() => {readCompleted.current = true; setStep('review'); setError(null);}}>{t('নিজে পূরণ করুন', 'Enter manually')}</button>}<button className={`${s.button} ${s.primary}`} type="button" disabled={!!busy || !passportFile || !photoFile} onClick={readPassport}>{busy ? <Loader2 className={s.spinner} size={15}/> : <ScanText size={15}/>}<span>{busy === 'upload' ? t('আপলোড হচ্ছে…', 'Uploading…') : busy === 'read' ? t('পড়া হচ্ছে…', 'Reading…') : t('পরবর্তী', 'Next')}</span>{!busy && <ArrowRight size={14}/>}</button></div>}
           {step === 'review' && <button className={`${s.button} ${s.primary}`} type="submit" disabled={!!busy || !business.category || exemptionUnavailable}>{busy ? <Loader2 className={s.spinner} size={15}/> : showPaymentStep ? <ArrowRight size={15}/> : <Save size={15}/>}<span>{busy ? t('সংরক্ষণ হচ্ছে…', 'Saving…') : showPaymentStep ? t('পরবর্তী: পেমেন্ট', 'Next Payment') : t('সংরক্ষণ', 'Save')}</span></button>}
           {step === 'payment' && <button className={s.button} type="button" disabled={!!busy} onClick={close}>{t('বন্ধ করুন', 'Close')}</button>}
           {step === 'saved' && <button className={`${s.button} ${s.primary}`} type="button" disabled={!!busy} onClick={() => {onSuccess(); onClose();}}>{busy ? <Loader2 className={s.spinner} size={15}/> : <Check size={15}/>} {t('সম্পন্ন', 'Done')}</button>}

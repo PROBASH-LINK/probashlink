@@ -2,8 +2,10 @@ import 'server-only';
 import {createHash} from 'node:crypto';
 import {AccessError,requirePermission,authenticationFailureStatus} from '@/lib/security/access';
 import {requireCompanyAccess} from '@/lib/companies/access';
+import {requireLegacyWebsiteChannel} from '@/lib/companies/server-config';
 import {isCompanyId,type CompanyId} from '@/lib/companies/catalog';
 import {authConfiguration} from '@/lib/security/auth-config';
+import {ownerPilotOrigin} from '@/lib/security/owner-pilot';
 import {readBody,privateHeaders} from '@/lib/security/http';
 import {mediaRange} from '@/lib/live-chat/media-range';
 import {inspectWebsiteVoice} from '@/lib/live-chat/website-voice-format';
@@ -24,18 +26,19 @@ export async function websiteVoiceActor(request:Request,company:CompanyId){
  if(!claims||claims.sub!==actor.user.id||!voiceUuid(claims.session_id)||!['aal1','aal2'].includes(String(claims.aal)))throw new AccessError(401,'INVALID_SESSION');
  return {actor_id:actor.user.id,session_id:claims.session_id};
 }
-export async function websiteVoiceServer(){
+export async function websiteVoiceServer(company:CompanyId){
+ requireLegacyWebsiteChannel(company);
  const config=await authConfiguration();const service=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(config.preview||!service)throw new AccessError(503,'WEBSITE_VOICE_UNAVAILABLE');
+ if(config.preview||config.url!==ownerPilotOrigin||!service)throw new AccessError(503,'WEBSITE_VOICE_UNAVAILABLE');
  const headers={apikey:service,Authorization:`Bearer ${service}`};
- const rpc=async(company:CompanyId,action:string,data:Record<string,unknown>,timeout=15000)=>{
+ const rpc=async(action:string,data:Record<string,unknown>,timeout=15000)=>{
   const response=await fetch(`${config.url}/rest/v1/rpc/app_customer_website_voice`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({p_company:company,p_action:action,p_data:data}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(timeout)});
   const value=await response.json();
   if(!response.ok){const code=value?.message;throw new AccessError(code==='NOT_AUTHORIZED'?403:code==='SESSION_EXPIRED'?401:['REQUEST_CONFLICT','WEBSITE_SESSION_EXPIRED'].includes(code)?409:code==='RATE_LIMITED'?429:503,['NOT_AUTHORIZED','SESSION_EXPIRED','WEBSITE_SESSION_EXPIRED','REQUEST_CONFLICT','RATE_LIMITED','MEDIA_UNAVAILABLE'].includes(code)?code:'WEBSITE_VOICE_UNAVAILABLE');}
   return value;
  };
  const storageUrl=(path:string,read=false)=>{
-  if(!/^(alislah|thawabet|srp|mahmuda|ayman)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.ogg$/.test(path))throw new AccessError(503,'MEDIA_UNAVAILABLE');
+  if(typeof path!=='string'||!path.startsWith(company+'/')||!/^(alislah|thawabet|srp|mahmuda|ayman)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.ogg$/.test(path))throw new AccessError(503,'MEDIA_UNAVAILABLE');
   return `${config.url}/storage/v1/object/${read?'authenticated/':''}customer-website-voice/${path}`;
  };
  const read=async(path:string)=>{

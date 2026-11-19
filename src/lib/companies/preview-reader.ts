@@ -1,6 +1,14 @@
-import {companies,type IsolatedCompanyId} from '@/lib/companies/catalog';
+import {companies,isIsolatedCompanyId,type IsolatedCompanyId} from '@/lib/companies/catalog';
 export type CompanyPreviewRow=Record<string,unknown>;
 export type CompanyPreviewReader<Row extends CompanyPreviewRow = CompanyPreviewRow>={readOnly:true;load:(resource:string)=>Promise<Row[]>;company?:IsolatedCompanyId;name?:string;href?:(tab:string)=>string};
+export type CompanyReaderContext =
+  | {company:'alislah'; workspace?:never}
+  | {company:IsolatedCompanyId; workspace:CompanyPreviewReader};
+export function readerMatchesWorkspace({company,workspace}:CompanyReaderContext) {
+  if (company === 'alislah') return workspace === undefined;
+  return isIsolatedCompanyId(company) && workspace?.company === company && workspace.readOnly === true &&
+    typeof workspace.load === 'function' && typeof workspace.href === 'function';
+}
 const isRow = (value: unknown): value is CompanyPreviewRow => typeof value === 'object' && value !== null && !Array.isArray(value);
 const validRows = (value: unknown): value is CompanyPreviewRow[] => Array.isArray(value) && value.every(isRow);
 export function createCompanyReaders(company:IsolatedCompanyId){
@@ -20,7 +28,7 @@ async function readCompanyRows(resource:string,kind:'module'|'operations'='opera
  }while(rows.length<total!);
  return rows;
 }
-const thawabetOfficeReader:CompanyPreviewReader={readOnly:true,load:async resource=>{
+const thawabetOfficeReader:CompanyPreviewReader={readOnly:true,company,load:async resource=>{
  const rows=await readCompanyRows(resource==='work_categories'?'categories':resource,resource==='work_categories'?'module':'operations');
  return resource==='work_categories'?rows.map(row=>({...row,country:row.destination})):rows;
 },href:tab=>`/management/companies/${company}?module=office-categories&tab=${encodeURIComponent(tab)}`};
@@ -33,7 +41,7 @@ async function readCompanyWorkRows():Promise<CompanyPreviewRow[]>{
   total=data.total;if(rows.length+data.rows.length>total!)throw Error('Company record count is inconsistent.');if(!data.rows.length&&rows.length<total!)throw Error('Incomplete work records.');rows.push(...data.rows);page++;
  }while(rows.length<total!);return rows;
 }
-const thawabetWorkReader:CompanyPreviewReader={readOnly:true,load:readCompanyWorkRows,href:tab=>`/management/companies/${company}?module=work-center&tab=${encodeURIComponent(tab)}`};
+const thawabetWorkReader:CompanyPreviewReader={readOnly:true,company,load:readCompanyWorkRows,href:tab=>`/management/companies/${company}?module=work-center&tab=${encodeURIComponent(tab)}`};
 
 async function readCompanyPassportRows():Promise<CompanyPreviewRow[]>{
  const work=await readCompanyWorkRows();const rows:CompanyPreviewRow[]=[];let page=0,total:number|undefined;

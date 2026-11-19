@@ -1,0 +1,11 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useBrowserLocation } from '@/components/useBrowserLocation';
+import { isCompanyHome, isMarketPath } from './routes';
+
+export default function LegacyWidgets({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const { hostname } = useBrowserLocation();
+  return isMarketPath(path) && !isCompanyHome(hostname, path) ? null : children;
+}

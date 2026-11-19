@@ -15,6 +15,8 @@ export async function previewRequestAllowed(request: Request, preview: boolean) 
   if (path.startsWith('/api/cron/')) return false;
   const method = request.method.toUpperCase();
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return true;
+  // The loopback handler requires the real Master, an expiring, project-bound authorization and exactly one journal event.
+  if (method === 'POST' && /^\/api\/preview\/company-connection\/(thawabet|srp|mahmuda|ayman)\/master$/.test(path)) return true;
   // Owner commands only read records and produce signed drafts. Execution routes stay blocked.
   if (method === 'POST' && ['/api/ai-center/command', '/api/admin/ai/thawabet/command','/api/admin/ai/srp/command','/api/admin/ai/mahmuda/command','/api/admin/ai/ayman/command'].includes(path)) return true;
   if (method === 'POST' && path === '/api/live-chat/team') {

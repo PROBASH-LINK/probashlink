@@ -1,0 +1,51 @@
+.tabs,
+.note,
+.detail {
+  padding: 8px 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tabs button,
+.detail button,
+.scroll button,
+.detail select,
+.detail input {
+  font: inherit;
+  color: inherit;
+  background: var(--surface, white);
+  border: 1px solid var(--line, #cbd5df);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.tabs button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--purple, #523d91);
+}
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+.scroll td,
+.scroll th {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line, #dde2e7);
+}
+.detail form,
+.detail p {
+  margin: 8px 0;
+}
+.scroll td:first-child button {
+  white-space: nowrap;
+}

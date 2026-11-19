@@ -13,10 +13,10 @@ import { Wallet, DollarSign, Settings, Plus, Search, CheckCircle2, RefreshCw, Us
 
 import {checkedLegacyBalances, ksaLegacyGuidance, legacyWorkStatus, type LegacyBalances} from '@/lib/alislah-ksa-work/legacy';
 import type {KsaWorkspace} from '@/lib/company-finance/ksa-client';
-export default function KsaWorkExpensePage(props:{workspace?:KsaWorkspace;canOpenMaster?:boolean}={}) {
+export default function KsaWorkExpensePage(props:{workspace?:KsaWorkspace;canOpenMaster?:boolean;initialRepresentative?:string|null}={}) {
   return <WorkExpenseContent key={props.workspace?.company??'alislah'} {...props}/>;
 }
-function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorkspace;canOpenMaster?:boolean}) {
+function WorkExpenseContent({workspace,canOpenMaster=false,initialRepresentative}:{workspace?:KsaWorkspace;canOpenMaster?:boolean;initialRepresentative?:string|null}) {
   const queryInstance=useId();
   const supabase=workspace?.client??legacySupabase;
   const router = useRouter();
@@ -25,6 +25,7 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
   const canonical = !workspace;
   const [balances, setBalances] = useState<LegacyBalances | null>(null);
   const [balanceError, setBalanceError] = useState(false);
+  const [ratesFailed,setRatesFailed]=useState(false);
   const loadNumber = useRef(0);
   const posting = useRef(false);
   const paymentAttempts = useRef(new Map<string,string>());
@@ -36,7 +37,7 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
 
   // Data States
   const [rates, setRates] = useState<AssigneeRate[]>([]);
-  const [selectedAssignee, setSelectedAssignee] = useState<string>(workspace?"":"MEHEDI");
+  const [selectedAssignee, setSelectedAssignee] = useState<string>(workspace?(initialRepresentative??""):"MEHEDI");
   const [candidates, setCandidates] = useState<KsaCandidate[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [assigneeCounts, setAssigneeCounts] = useState<Record<string, number>>({});
@@ -96,8 +97,8 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
         .order("assignee_name", { ascending: true });
 
       if (!error && data && data.length > 0) {
-        const checkedRates=data.map(assigneeRate);setRates(checkedRates);if(workspace)setSelectedAssignee(current=>checkedRates.some(r=>r.assignee_name===current)?current:checkedRates[0].assignee_name);
-      } else if(workspace){setRates([]);setLoading(false);if(error)toast.error("KSA rates could not be loaded.");} else {
+        const checkedRates=data.map(assigneeRate);setRatesFailed(false);setRates(checkedRates);if(workspace)setSelectedAssignee(current=>checkedRates.some(r=>r.assignee_name===current)?current:checkedRates[0].assignee_name);
+      } else if(workspace){setRatesFailed(!!error);setRates([]);setSelectedAssignee("");setLoading(false);} else {
         const defaults: AssigneeRate[] = [
           { assignee_name: "MEHEDI", work_amount: 20000, kafala_amount: 29500 },
           { assignee_name: "SANY", work_amount: 0, kafala_amount: 49500 },
@@ -106,8 +107,8 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
         ];
         setRates(defaults);
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setRatesFailed(true);
     }
   }, [canonical, supabase, workspace]);
 
@@ -164,14 +165,8 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
         .not("ksa_status_note", "is", null)
         .order("id", { ascending: true });
 
-      if (ppErr) {
-        console.error("Passport Fetch Error:", ppErr);
-        toast.error("Database query failed: " + ppErr.message);
-        setCandidates([]);
-        setLoading(false);
-        return;
-      }
-
+      if(ppErr||!allPassports)throw Error('Could not verify the passport ledger.');
+      if(generation!==loadNumber.current)return;
       const validList = (allPassports || []).map(ksaCandidate);
 
       // Calculate tab count badges
@@ -199,17 +194,20 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
       setCandidates(myCandidates);
 
       // Fetch payment ledger
-      const { data: payData } = await supabase
+      const { data: payData,error:payError } = await supabase
         .from("ksa_assignee_payments")
         .select("*")
         .eq("assignee_name", selectedAssignee)
         .order("date", { ascending: false });
 
-      setPayments((payData || []).map(paymentRecord));
+      if(payError||!payData)throw Error('Could not verify the repayment ledger.');
+      if(generation!==loadNumber.current)return;
+      setPayments(payData.map(paymentRecord));
+      setBalanceError(false);
 
     } catch (err) {
       if (generation !== loadNumber.current) return;
-      if (canonical) { setBalanceError(true); setBalances(null); setCandidates([]); setPayments([]); setRates([]); }
+      setBalanceError(true);setBalances(null);setCandidates([]);setPayments([]);if(canonical)setRates([]);
       toast.error((err instanceof Error ? err.message : 'The ledger could not be verified.') || "Failed to load database records!");
     } finally {
       if (generation === loadNumber.current) setLoading(false);
@@ -569,6 +567,8 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
     };
   };
 
+  if(workspace && (ratesFailed||balanceError))return <p role="alert">কোম্পানির কাজের হিসাব যাচাই করা যায়নি। <button type="button" onClick={()=>void (ratesFailed?fetchRates():fetchData())}>আবার চেষ্টা করুন</button></p>;
+  if(workspace && loading)return <p role="status">কোম্পানির কাজের হিসাব লোড হচ্ছে…</p>;
   if (canonical && (!balances || balanceError)) return <div className="p-6" role="status">
     {balanceError ? <>Could not verify the AL ISLAH work ledger. <button type="button" onClick={() => void fetchData()}>Retry</button></> : 'Loading ledger…'}
   </div>;
@@ -890,9 +890,9 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
                           <td className="px-4 py-2.5 text-center">
                             <select
                               value={c.ksaStatus}
-                              disabled={canonical && (c.canonicalCharge?.managedTicket || !c.canonicalCharge?.legacy || c.canonicalCharge?.left || c.canonicalCharge?.completed)}
+                              disabled={workspace?.requiresDepartureCommand || canonical && (c.canonicalCharge?.managedTicket || !c.canonicalCharge?.legacy || c.canonicalCharge?.left || c.canonicalCharge?.completed)}
                               onChange={(e) => handleUpdateStatus(c.id, e.target.value)}
-                              title={canonical && c.canonicalCharge?.managedTicket ? "Managed in Master Work Expense" : undefined}
+                              title={workspace?.requiresDepartureCommand?"Departure service authorization required":canonical && c.canonicalCharge?.managedTicket ? "Managed in Master Work Expense" : undefined}
                               className={`px-3 py-1.5 rounded-xl font-black text-xs uppercase border outline-none cursor-pointer shadow-xs transition-all ${style.selectBg}`}
                             >
                               <option value="In Room">In Room (0 BDT)</option>
@@ -1009,9 +1009,9 @@ function WorkExpenseContent({workspace,canOpenMaster=false}:{workspace?:KsaWorks
                           <span className="text-xs print:text-[10px] font-bold text-ink-slate-500 uppercase">Work Status</span>
                           <select
                             value={c.ksaStatus}
-                              disabled={canonical && (c.canonicalCharge?.managedTicket || !c.canonicalCharge?.legacy || c.canonicalCharge?.left || c.canonicalCharge?.completed)}
+                              disabled={workspace?.requiresDepartureCommand || canonical && (c.canonicalCharge?.managedTicket || !c.canonicalCharge?.legacy || c.canonicalCharge?.left || c.canonicalCharge?.completed)}
                             onChange={(e) => handleUpdateStatus(c.id, e.target.value)}
-                              title={canonical && c.canonicalCharge?.managedTicket ? "Managed in Master Work Expense" : undefined}
+                              title={workspace?.requiresDepartureCommand?"Departure service authorization required":canonical && c.canonicalCharge?.managedTicket ? "Managed in Master Work Expense" : undefined}
                             className={`px-2.5 py-1 rounded-lg font-black text-xs print:text-[11px] uppercase border outline-none ${style.selectBg}`}
                           >
                             <option value="In Room">In Room</option>

@@ -9,7 +9,6 @@ import Footer from "@/components/Footer";
 import { CheckCircle2, User, FileText, MapPin, Phone, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
-import { supabase } from "@/lib/supabase";
 
 function ThankYouContent() {
   const searchParams = useSearchParams();
@@ -32,6 +31,10 @@ function ThankYouContent() {
       setIsSubmitting(true);
 
       try {
+          // Load the browser client only after an explicit form submission. This keeps
+          // the confirmation page statically renderable; missing auth configuration
+          // still rejects the submission and is shown to the user below.
+          const { supabase } = await import("@/lib/supabase");
           // ১. ডাটাবেসে সেভ করা
           const { error } = await supabase.from('online_payments').insert([{
               name: formData.name,

@@ -35,6 +35,10 @@
     {
       "path": "/api/cron/police-clearance",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/lead-routing",
+      "schedule": "* * * * *"
     }
   ]
 }

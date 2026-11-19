@@ -1,0 +1,55 @@
+import type { CompanyId } from '@/lib/companies/catalog';
+
+export type Bilingual = { bn: string; en: string };
+export type Country = Bilingual & { id: string; image: string };
+export type Work = Bilingual & { id: string; image: string };
+export type Agency = {
+  id: CompanyId;
+  name: string;
+  initial: string;
+  color: string;
+  image: string;
+  type: 'recruiting' | 'travel';
+};
+export type Offering = Bilingual & {
+  id: string;
+  country: string;
+  work: string;
+  agency: CompanyId;
+  image: string;
+};
+
+export const countries: Country[] = [
+  { id: 'saudi-arabia', bn: 'সৌদি আরব', en: 'Saudi Arabia', image: '/market/saudi-arabia.webp' },
+  { id: 'qatar', bn: 'কাতার', en: 'Qatar', image: '/market/qatar.webp' },
+  { id: 'uae', bn: 'সংযুক্ত আরব আমিরাত', en: 'United Arab Emirates', image: '/market/uae.webp' },
+  { id: 'malaysia', bn: 'মালয়েশিয়া', en: 'Malaysia', image: '/market/malaysia.webp' },
+];
+export const works: Work[] = [
+  { id: 'construction', bn: 'কারিগরি ও নির্মাণ', en: 'Construction & trades', image: '/market/construction.webp' },
+  { id: 'driving', bn: 'ড্রাইভিং ও পরিবহন', en: 'Driving & transport', image: '/market/driving.webp' },
+  { id: 'hospitality', bn: 'হোটেল ও সেবা', en: 'Hotels & hospitality', image: '/market/hospitality.webp' },
+  { id: 'logistics', bn: 'লজিস্টিকস ও গুদাম', en: 'Logistics & warehousing', image: '/market/logistics.webp' },
+  { id: 'electrical', bn: 'ইলেকট্রিক্যাল', en: 'Electrical work', image: '/market/technician.webp' },
+  { id: 'maintenance', bn: 'রক্ষণাবেক্ষণ', en: 'Maintenance', image: '/market/technician.webp' },
+  { id: 'support', bn: 'সেবা ও সাপোর্ট', en: 'Customer support', image: '/market/reception.webp' },
+];
+
+// Public display aliases share the existing company IDs. Photographs illustrate sectors.
+export const agencies: Agency[] = [
+  { id: 'alislah', name: 'AL ISLAH INTERNATIONAL', initial: 'A', color: '#0867bd', type: 'recruiting', image: '/market/construction.webp' },
+  { id: 'srp', name: 'SRP INTERNATIONAL', initial: 'S', color: '#007e67', type: 'recruiting', image: '/market/driving.webp' },
+  { id: 'thawabet', name: 'THAWABET RECRUITING AGENCY', initial: 'T', color: '#6646a4', type: 'recruiting', image: '/market/hospitality.webp' },
+  { id: 'mahmuda', name: 'MAHMUDA GLOBAL', initial: 'M', color: '#986008', type: 'recruiting', image: '/market/technician.webp' },
+  { id: 'ayman', name: 'FLYAYMAN', initial: 'F', color: '#087a81', type: 'travel', image: '/market/reception.webp' },
+];
+
+export type FilterValues = { country?: string; work?: string; agency?: string };
+export function matchesOffering(offer: Offering, values: FilterValues) {
+  return (!values.country || offer.country === values.country)
+    && (!values.work || offer.work === values.work)
+    && (!values.agency || offer.agency === values.agency);
+}
+export function offerContext(offer: Offering) {
+  return { country: offer.country, work: offer.work, agency: offer.agency, service: offer.id };
+}

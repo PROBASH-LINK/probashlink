@@ -21,6 +21,12 @@ function extract(file, name, bindings={}) {
  vm.runInNewContext(code,{module:holder,Request,Response,URL,AbortSignal,atob,headers:{'Content-Type':'application/json'},...bindings});
  return holder.exports;
 }
+const agencyOrigin = 'https://xwrkcgiqbeksczvwqgux.supabase.co';
+const aymanFile = 'ayman-workspace/workspace.ts';
+const aymanBindings = {operationObjectPath:extract(aymanFile,'operationObjectPath'),isAymanDatabase:extract(aymanFile,'isAymanDatabase',{centralOrigin:base,agencyOrigin})};
+const destinations={srp:'https://ubeopzisaiymwguqchvm.supabase.co',mahmuda:'https://pkvklrqjievifymscozs.supabase.co',thawabet:'https://yuiwevtkskpnadgxshoz.supabase.co'};
+const destinationRuntimeKey=extract('_shared/agency-gateway.ts','destinationRuntimeKey',{});
+const sharedDestination=extract('_shared/agency-gateway.ts','validDestination',{central:base,destinations});
 const config={centralUrl:base,databaseUrl:base,centralPublicKey:'fixture-public-key',serviceKey:'fixture-service-key'};
 const token='fixture.jwt.signature';
 const request=company=>new Request(`https://edge.invalid/${company}`,{headers:{Authorization:`Bearer ${token}`}});
@@ -37,7 +43,7 @@ function gatewayFixture(company, options={}) {
   if(url.endsWith('company_workspace_overview'))return Response.json({company,role:options.overviewRole??(member?.role==='staff'?'staff':'owner'),leads:4,newLeads:1},{status:options.overviewStatus??200});
   throw Error(`Unexpected transport path ${url}`);
  };
- const handler=extract(company==='thawabet'?'company-workspace/handler.ts':`${company}-workspace/index.ts`,'handleCompanyOverview');
+ const handler=extract(company==='thawabet'?'company-workspace/handler.ts':`${company}-workspace/workspace.ts`,'handleCompanyOverview', company==='ayman'?aymanBindings:{validDestination: sharedDestination});
  return {calls,handler,transport};
 }
 for(const company of ['thawabet','srp','mahmuda','ayman']) {
@@ -135,5 +141,80 @@ test('AI rejects ungranted Admin, wrong actor/org/staff, missing migration, dupl
 test('AI service credentials, invalid/unconfirmed identity, and invalid assurance never grant human authority',async()=>{
  for(const options of [{token:config.serviceKey},{authFails:true},{token:'not-a-jwt'},{user:{id:userId,email:'alwafint@gmail.com',email_confirmed_at:null}},{token:'header.'+Buffer.from(JSON.stringify({aal:'unknown'})).toString('base64url')+'.signature'}]){
   const f=aiFixture(options);await assert.rejects(f.owner(f.req),error=>[401,403].includes(error.status));assert.equal(f.calls.some(call=>call.url?.endsWith('/rpc/app_master_access')),false);
+ }
+});
+
+test('AYMAN destination requires an independent central key and preserves the original deployment', () => {
+ const values = {SUPABASE_URL:base,SUPABASE_ANON_KEY:'public-a',SUPABASE_SERVICE_ROLE_KEY:'service-b'};
+ const load = extract(aymanFile,'loadAymanConfig',{destinationRuntimeKey,
+  ...aymanBindings,centralOrigin:base,agencyOrigin,Deno:{env:{get:name=>values[name]}}
+ });
+ assert.equal(load().centralPublicKey,'public-a');
+ values.SUPABASE_URL=agencyOrigin;
+ assert.equal(load(),null);
+ values.AYMAN_CENTRAL_PUBLIC_KEY='public-central';
+ assert.equal(load().centralUrl,base);
+ assert.equal(load().allowWrites,false);
+ values.AYMAN_CENTRAL_AUTH_URL='https://wrong.invalid';
+ assert.equal(load(),null);
+ delete values.AYMAN_CENTRAL_AUTH_URL;
+ values.SUPABASE_URL='https://wrong.invalid';
+ assert.equal(load(),null);
+});
+
+test('AYMAN document signs only the same caller-authorized path on both backends',async()=>{
+ const handler=extract(aymanFile,'handleOperationsDocument',aymanBindings);
+ const settings={...config,databaseUrl:agencyOrigin,destinationPublicKey:'destination-public'};
+ const req=new Request('https://edge.invalid/?view=operations-document&id=123&field=passport_scan',{headers:{Authorization:'Bearer '+token}});
+ const path=userId+'/'+orgId, bucket='ayman-operations';
+ for(const mode of ['authorized','invalid-jwt','other-agency','path-conflict','bad-signature-path','offline']){
+  const calls=[];
+  const transport=async(url,init)=>{
+   calls.push(url);
+   if(url.startsWith(base+'/rest/')){
+    assert.equal(init.headers.apikey,settings.centralPublicKey);
+    assert.equal(init.headers.Authorization,'Bearer '+token);
+    return Response.json({path,bucket},{status:mode==='invalid-jwt'?401:200});
+   }
+   if(url.startsWith(agencyOrigin+'/rest/')){
+    assert.equal(init.headers.apikey,settings.destinationPublicKey);
+    assert.equal(init.headers.Authorization,'Bearer '+token);
+    if(mode==='offline')throw Error('offline');
+    return Response.json({path:mode==='path-conflict'?orgId+'/'+userId:path,bucket},{status:mode==='other-agency'?403:200});
+   }
+   assert.equal(url,agencyOrigin+'/storage/v1/object/sign/'+bucket+'/'+path);
+   assert.equal(init.headers.apikey,settings.serviceKey);
+   return Response.json({signedURL:'/object/sign/'+bucket+'/'+(mode==='bad-signature-path'?'wrong':path)+'?token=fixture'});
+  };
+  const result=await handler(req,settings,transport);
+  assert.equal(result.status,{'authorized':200,'invalid-jwt':401,'other-agency':403,'path-conflict':403,'bad-signature-path':503,'offline':503}[mode]);
+  assert.equal(calls.length,mode==='invalid-jwt'?1:['authorized','bad-signature-path'].includes(mode)?3:2);
+ }
+});
+
+test('AYMAN Storage requires a safe object path and an exact signed upload reservation',()=>{
+ const path=aymanBindings.operationObjectPath;
+ const sign=extract(aymanFile,'signedOperationUrl');
+ const target='/object/upload/sign/ayman-operations/'+userId+'/'+orgId;
+ assert.equal(path(userId+'/'+orgId),userId+'/'+orgId);
+ for(const unsafe of ['../receipt','a/%2F/b','a//b','a?name=b'])assert.throws(()=>path(unsafe));
+ assert.equal(sign(agencyOrigin,target+'?token=test',target),agencyOrigin+'/storage/v1'+target+'?token=test');
+ for(const wrong of [target+'2?token=test',target+'?token=a&token=b',target+'?token=',target+'?token=t#fragment'])assert.throws(()=>sign(agencyOrigin,wrong,target));
+});
+
+test('each workspace accepts only its assigned destination and central issuer',()=>{
+ const load=extract('_shared/agency-gateway.ts','gatewayConfig',{destinationRuntimeKey,central:base,validDestination:sharedDestination});
+ for(const [agency,url] of Object.entries(destinations)){
+  const env={SUPABASE_URL:url,SUPABASE_ANON_KEY:'target-public',SUPABASE_SERVICE_ROLE_KEY:'target-service'};
+  const get=()=>load(agency,k=>env[k],'legacy-public');
+  assert.equal(get(),null);
+  env[agency.toUpperCase()+'_CENTRAL_PUBLIC_KEY']='issuer-public';
+  assert.equal(get().databaseUrl,url);
+  assert.equal(get().allowWrites,false);
+  env.SUPABASE_URL=agencyOrigin;
+  assert.equal(get(),null);
+  env.SUPABASE_URL=base;
+  delete env[agency.toUpperCase()+'_CENTRAL_PUBLIC_KEY'];
+  assert.equal(get().centralPublicKey,'legacy-public');
  }
 });

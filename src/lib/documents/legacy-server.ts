@@ -33,6 +33,7 @@ export async function authorizeLegacyDocument(actor:Actor,ref:LegacyReference){
  if(!data||data.bucket!==ref.bucket||data.name!==ref.name)throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
 }
 async function reserve(actor:Actor,input:LegacyUpload):Promise<LegacyReference>{
+ await requirePrivateUploadBucket(storageAdmin(15000),input.bucket);
  const {data,error}=await actor.supabase.rpc('app_legacy_document_reserve',{p_bucket:input.bucket,p_record_type:input.recordType,p_record_id:input.recordId===null?null:Number(input.recordId),p_purpose:input.purpose,p_extension:input.extension});
  if(error)rpcError(error);
  if(!data||data.company!=='alislah')throw new LegacyDocumentError(503,'DOCUMENT_RESERVATION_INVALID');
@@ -42,6 +43,15 @@ function storageConfig(){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!(legacyStorageOrigins as readonly string[]).includes(url)||!key||previewRuntime(process.env))throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
  return {url,key};
+}
+function storageAdmin(timeout:number){
+ const {url,key}=storageConfig();
+ return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},
+  global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(timeout)})}});
+}
+async function requirePrivateUploadBucket(admin:ReturnType<typeof storageAdmin>,bucket:LegacyReference['bucket']){
+ const {data,error}=await admin.storage.getBucket(bucket);
+ if(error||data?.id!==bucket||data.public!==false)throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_BUCKET_NOT_PRIVATE');
 }
 /** Existing notification media keeps its 5 MB bound, independent of new uploads. */
 export async function downloadLegacyDocument(ref:LegacyReference):Promise<Uint8Array>{
@@ -70,12 +80,13 @@ async function inspect(bytes:Uint8Array){
  return kind;
 }
 async function upload(ref:LegacyReference,bytes:Uint8Array,mime:string){
- const {url,key}=storageConfig();const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000)})}});
+ const admin=storageAdmin(30000);
+ await requirePrivateUploadBucket(admin,ref.bucket);
  const {error}=await admin.storage.from(ref.bucket).upload(ref.name,bytes,{contentType:mime,upsert:false,cacheControl:'0'});
  if(error)throw new LegacyDocumentError(503,'DOCUMENT_UPLOAD_NOT_CONFIRMED');
 }
 async function signedUrl(ref:LegacyReference){
- const {url,key}=storageConfig();const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)})}});
+ const admin=storageAdmin(15000);
  const storage=admin.storage.from(ref.bucket),{data:info,error:infoError}=await storage.info(ref.name);
  if(infoError||!info)throw new LegacyDocumentError(404,'DOCUMENT_UNAVAILABLE');
  // Legacy files include large photos, HEIC and voice attachments. Preserve the

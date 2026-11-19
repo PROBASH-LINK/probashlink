@@ -1,20 +1,19 @@
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {privateHeaders,readJson} from '@/lib/security/http';
 import {isCompanyId} from '@/lib/companies/catalog';
+import {masterMedicalList,medicalListCursor} from '@/lib/medical-payments/master-list';
 import {getMedicalPayment,medicalPassportId,medicalPaymentConfiguration,medicalPaymentId,medicalPaymentRpc,requireMedicalPaymentActor,validatePayment} from '@/lib/medical-payments/server';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){try{
- const q=new URL(request.url).searchParams,actor=await requireMedicalPaymentActor(q.get('company'),request);
- if(actor.company==='all'){
-  const state=q.get('state'),rawCursor=q.get('cursor');let cursor:{createdAt:string;id:string}|null=null;
-  if(state&&!['awaiting_proof','pending','completed'].includes(state))throw new AccessError(400,'INVALID_PAYMENT_INPUT');
-  if(rawCursor){try{cursor=JSON.parse(rawCursor);if(!cursor||Object.keys(cursor).length!==2||typeof cursor.createdAt!=='string'||cursor.createdAt.length>40||!Number.isFinite(Date.parse(cursor.createdAt)))throw Error();medicalPaymentId(cursor.id);}catch{throw new AccessError(400,'INVALID_PAYMENT_INPUT');}}
-  const result=await medicalPaymentRpc(actor,'app_medical_payment_list',{p_state:state,p_cursor:cursor});
-  if(!result||!Array.isArray(result.payments))throw new AccessError(503,'INVALID_PAYMENT_RESPONSE');
-  for(const p of result.payments){if(!isCompanyId(p.company))throw new AccessError(503,'INVALID_PAYMENT_RESPONSE');validatePayment(p,p.company);}
-  return Response.json(result,{headers:privateHeaders});
+ const q=new URL(request.url).searchParams,company=q.get('company');
+ if(company==='all'){
+  const state=q.get('state');
+  if(state!==null&&!['awaiting_proof','pending','completed'].includes(state))throw new AccessError(400,'INVALID_PAYMENT_INPUT');
+  const page=await masterMedicalList(request,state,medicalListCursor(q.get('cursor')));
+  return Response.json(page,{headers:privateHeaders});
  }
+ const actor=await requireMedicalPaymentActor(company,request);
  if(!isCompanyId(actor.company))throw new AccessError(400,'INVALID_COMPANY');
  const configuration=medicalPaymentConfiguration(actor.company);
  if(q.get('action')==='config')return Response.json({configuration},{headers:privateHeaders});

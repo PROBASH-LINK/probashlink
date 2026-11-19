@@ -1,5 +1,5 @@
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {requestCompany} from '@/lib/companies/request-company';
-import {companyFunctionUrl} from '@/lib/companies/catalog';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {accessFailure,AccessError} from '@/lib/security/access';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
@@ -9,10 +9,10 @@ async function handle(request:Request){
  try{
   requireCompanyWorkspaces();const actor=await requireCompanyAccess(requestCompany(request),request);
   if(request.method==='POST'&&process.env.COMPANY_WORKSPACE_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
-  const {data:{session}}=await actor.supabase.auth.getSession();if(!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
+  const business=await companyBusinessData(actor,request);
   const query=new URLSearchParams({view:'followup'});if(request.method==='GET')query.set('id',new URL(request.url).searchParams.get('id')||'');
   const body=request.method==='POST'?await request.text():undefined;if(body&&body.length>10000)throw new AccessError(400,'INVALID_INPUT');
-  const response=await fetch(`${companyFunctionUrl(actor.company,'workspace')}?${query}`,{method:request.method,headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(40000)});
+  const response=await fetch(`${business.edgeUrl('workspace')}?${query}`,{method:request.method,headers:{apikey:business.publicKey,Authorization:`Bearer ${business.accessToken}`,'Content-Type':'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(40000)});
   return new Response(response.body,{status:response.status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','Vary':'Cookie'}});
  }catch(error){return accessFailure(error);}
 }

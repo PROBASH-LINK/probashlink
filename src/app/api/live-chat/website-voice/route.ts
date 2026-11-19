@@ -9,9 +9,9 @@ export async function GET(request:Request){
  try{
   const {q,company,conversation}=input(request),actor=await websiteVoiceActor(request,company);
   if(process.env.WEBSITE_CHAT_VOICE_ENABLED!=='true')return Response.json({composerVoiceEnabled:false},{headers:privateHeaders});
-  const server=await websiteVoiceServer();
-  if(q.has('message')){const message=q.get('message');if(!voiceUuid(message))throw new AccessError(400,'INVALID_INPUT');const value=await server.rpc(company,'staff-read',{...actor,conversation_id:conversation,message_id:message});return websiteVoiceResponse(await server.read(value.storage_path),request.headers.get('range'));}
-  await server.rpc(company,'authorize',{...actor,conversation_id:conversation});return Response.json({composerVoiceEnabled:true},{headers:privateHeaders});
+  const server=await websiteVoiceServer(company);
+  if(q.has('message')){const message=q.get('message');if(!voiceUuid(message))throw new AccessError(400,'INVALID_INPUT');const value=await server.rpc('staff-read',{...actor,conversation_id:conversation,message_id:message});return websiteVoiceResponse(await server.read(value.storage_path),request.headers.get('range'));}
+  await server.rpc('authorize',{...actor,conversation_id:conversation});return Response.json({composerVoiceEnabled:true},{headers:privateHeaders});
  }catch(error){return accessFailure(error);}
 }
 export async function POST(request:Request){
@@ -20,15 +20,15 @@ export async function POST(request:Request){
   const {q,company,conversation}=input(request),actor=await websiteVoiceActor(request,company);
   if(process.env.WEBSITE_CHAT_VOICE_ENABLED!=='true')throw new AccessError(409,'MEDIA_RELEASE_REQUIRED');
   const requestId=q.get('request_id');if(!voiceUuid(requestId))throw new AccessError(400,'INVALID_INPUT');
-  const server=await websiteVoiceServer();await server.rpc(company,'authorize',{...actor,conversation_id:conversation,request_id:requestId});
+  const server=await websiteVoiceServer(company);await server.rpc('authorize',{...actor,conversation_id:conversation,request_id:requestId});
   const bytes=await readBody(request,WEBSITE_VOICE_MAX),mime=(request.headers.get('content-type')||'').split(';')[0];
   const voice=websiteVoiceMetadata(bytes,mime);if(!voice)throw new AccessError(400,'INVALID_MEDIA');
   const sha256=createHash('sha256').update(bytes).digest('hex');
   const data={...actor,conversation_id:conversation,request_id:requestId,sha256,bytes:bytes.length,duration_ms:voice.durationMs};
-  const reserved=await server.rpc(company,'reserve',data);
+  const reserved=await server.rpc('reserve',data);
   if(reserved.state==='sent')return Response.json({ok:true,status:'sent',messageId:reserved.message_id},{headers:privateHeaders});
   await server.store(reserved.storage_path,bytes,sha256);
-  const sent=await server.rpc(company,'complete',data);
+  const sent=await server.rpc('complete',data);
   return Response.json({ok:true,status:'sent',messageId:sent.message_id},{headers:privateHeaders});
  }catch(error){return accessFailure(error);}
 }

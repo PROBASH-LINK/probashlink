@@ -12,11 +12,11 @@ import { Search, ShieldCheck, CheckCircle2, AlertCircle, X, Lock, Calculator, Pa
 
 const PRIMARY_COLOR_CLASS = "bg-[#059669]";
 
-import {companies,hasCompanyFinance} from '@/lib/companies/catalog';
+import {companies,hasCompanyFinance,type CompanyId} from '@/lib/companies/catalog';
 import type {OperationsAdapter} from '@/lib/companies/srp-operations';
-import {useWorkspaceCompany} from '@/components/companies/CompanyRuntime';
 const companyFeeReview = (name:string)=>`${name}-এর এই receipt-এ শুধু Visa Payment নেওয়া যাবে। Medical Fee, Takamol Fee এবং Tasheer, Police Clearance & BMET Fee-এর আলাদা হিসাবের জন্য HR/Admin-এর পর্যালোচনা প্রয়োজন। এগুলো ভিসার balance-এ যোগ করবেন না। Standalone Paid Services-এর হিসাব আলাদা।`;
 interface NewReceiptModalProps {
+    company:CompanyId;
     workspace?:OperationsAdapter;
     postingAccounts?:AccountView[];
     postingActorId?:string;
@@ -27,8 +27,8 @@ interface NewReceiptModalProps {
     selectedCountry: string;
 }
 
-export default function NewReceiptModal({ onClose, onSuccess, passports, isLedgerClosed, selectedCountry,workspace,postingAccounts,postingActorId }: NewReceiptModalProps) {
-    const company=useWorkspaceCompany();
+export default function NewReceiptModal({ company, onClose, onSuccess, passports, isLedgerClosed, selectedCountry,workspace,postingAccounts,postingActorId }: NewReceiptModalProps) {
+    if(company==='alislah'?workspace!==undefined:workspace?.company!==company||postingAccounts!==undefined)throw Error('Receipt workspace company mismatch.');
     const isolatedVisaReceipt=Boolean(workspace)&&(hasCompanyFinance(company)||company==='thawabet');
     const feeReview=companyFeeReview(companies[company].name);
     const submissionBusy=useRef(false);

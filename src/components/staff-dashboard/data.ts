@@ -32,9 +32,9 @@ export function staffIdentity(company:CompanyId,profile:ManagementProfile,sessio
 export function staffRequestKey(identity:string,options:StaffReadOptions&{revision:number}):string{
  return JSON.stringify([identity,options.filter,options.query,options.page,options.revision]);
 }
-function task(row:Record<string,unknown>,profile:ManagementProfile):StaffTask{
+function task(row:Record<string,unknown>,profile:ManagementProfile,company:CompanyId):StaffTask{
  const id=typeof row.id==='number'&&Number.isSafeInteger(row.id)&&row.id>0?String(row.id):typeof row.id==='string'&&/^[1-9]\d{0,17}$/.test(row.id)&&Number.isSafeInteger(Number(row.id))?row.id:null;
- const identities=[profile.username,profile.name].filter(nonempty);
+ const identities=company==='alislah'?[profile.username,profile.name].filter(nonempty):[profile.username];
  if(!id||!nonempty(row.assigned_to)||!identities.includes(row.assigned_to)||!nonempty(row.status))throw invalid();
  const dueDate=day(row.next_followup_date),created=instant(row.created_at);
  const customer=typeof row.name==='string'&&row.name.trim()?row.name.trim():'Unnamed lead';
@@ -54,7 +54,7 @@ export function parseStaffSnapshot(value:unknown,company:CompanyId,profile:Manag
  if(company==='alislah'?(value.company!==undefined&&value.company!==company):value.company!==company)throw invalid();
  const today=day(value.today),total=count(value.total);if(!today)throw invalid();
  if(total<value.rows.length||(value.rows.length>0&&total<options.page*pageSize+value.rows.length)||(options.page===0&&total>0&&value.rows.length===0))throw invalid();
- const tasks=value.rows.map(row=>{if(!record(row))throw invalid();return task(row,profile);});
+ const tasks=value.rows.map(row=>{if(!record(row))throw invalid();return task(row,profile,company);});
  if(new Set(tasks.map(row=>row.id)).size!==tasks.length)throw invalid();
  for(const item of tasks){
   if(options.filter==='new'&&item.status!=='New')throw invalid();
@@ -75,17 +75,22 @@ export async function loadStaffSnapshot(company:CompanyId,profile:ManagementProf
  if(signal.aborted)throw new DOMException('Aborted','AbortError');
  const endpoint=company==='alislah'?'/api/lead-center':`/api/companies/${company}/read-model`;
  const jobs=new Map<string,{options:StaffReadOptions;promise:Promise<StaffSnapshot>}>();
- function read(request:StaffReadOptions){
-  const key=JSON.stringify([request.filter,request.query,request.page]);const existing=jobs.get(key);if(existing)return existing.promise;
+ function read(request:StaffReadOptions,verifiedOnly=false){
+  const key=JSON.stringify([request.filter,request.query,request.page,verifiedOnly]);const existing=jobs.get(key);if(existing)return existing.promise;
   const query=new URLSearchParams({view:company==='alislah'?'inbox':'lead-inbox',status:request.filter,page:String(request.page),country:'All'});
   if(request.query)query.set('search',request.query);
+  if(verifiedOnly)query.set('lead_status','Verified');
   const promise=readJsonWithRetry(`${endpoint}?${query}`,signal).then(value=>{if(signal.aborted)throw new DOMException('Aborted','AbortError');return parseStaffSnapshot(value,company,profile,request);});
   jobs.set(key,{options:request,promise});return promise;
  }
  const selected=read(options),assigned=read({filter:'all',query:'',page:0}),today=read({filter:'today',query:'',page:0}),overdue=read({filter:'overdue',query:'',page:0});
- const [snapshot,allCount,todayCount,overdueCount]=await Promise.all([selected,assigned,today,overdue]);
+ const verified=read({filter:'all',query:'',page:0},true);
+ const [snapshot,allCount,todayCount,overdueCount,verifiedCount]=await Promise.all([selected,assigned,today,overdue,verified]);
  if(signal.aborted)throw new DOMException('Aborted','AbortError');
  const values=[allCount.total,todayCount.total,overdueCount.total];
- if(values.some(value=>value===null)||todayCount.total!>allCount.total!||overdueCount.total!>allCount.total!)throw invalid();
- return {...snapshot,metrics:snapshot.metrics.map((metric,index)=>({...metric,value:values[index]}))};
+ if(values.some(value=>value===null)||todayCount.total!>allCount.total!||overdueCount.total!>allCount.total!||
+  verifiedCount.total===null||verifiedCount.total>allCount.total!||verifiedCount.tasks.some(item=>item.status!=='Verified'))throw invalid();
+ const metrics=snapshot.metrics.map((metric,index)=>({...metric,value:values[index]}));
+ metrics.push({id:'verified',label:copy('আমার যাচাইকৃত লিড','My verified leads'),note:copy('বর্তমানে বরাদ্দ করা যাচাইকৃত লিড','Currently assigned leads with Verified status'),value:verifiedCount.total,tone:'done'});
+ return {...snapshot,metrics};
 }

@@ -3,7 +3,8 @@ import {combineCenterSlip} from './center-slip-pdf';
 import {createHash} from 'node:crypto';
 import {AccessError} from '@/lib/security/access';
 import {isUuid} from '@/lib/security/policy';
-import {passportReaderService} from '@/lib/passport-reader/server';
+import {isCompanyId} from '@/lib/companies/catalog';
+import {companyBusinessService} from '@/lib/companies/business-service';
 import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation';
 import {medicalPaymentRpc,requireMedicalPaymentActor,type MedicalPaymentActor} from './server';
 export const CENTER_SLIP_MAX_BYTES=5242880;
@@ -16,7 +17,8 @@ function metadata(value:unknown,actor:MedicalPaymentActor,passportId:number){
 async function registeredPassport(actor:MedicalPaymentActor,passportId:number){
  const passport=await medicalPaymentRpc(actor,'app_medical_center_slip_passport',{p_company:actor.company,p_passport_id:passportId});
  if(!passport||passport.company!==actor.company||passport.passport_id!==passportId||passport.kind!=='passport'||typeof passport.path!=='string'||!/^alislah\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(passport.path)||!mimes.includes(passport.mime_type)||!Number.isSafeInteger(passport.byte_size)||passport.byte_size<1||passport.byte_size>CENTER_SLIP_MAX_BYTES||!/^[a-f0-9]{64}$/.test(passport.sha256))throw new AccessError(503,'INVALID_PASSPORT_ATTACHMENT');
- const source=await passportReaderService().storage.from('passport-reader-private').download(passport.path);
+ if(!isCompanyId(actor.company))throw new AccessError(400,'INVALID_COMPANY');
+ const source=await companyBusinessService(actor.company,false).storage.from('passport-reader-private').download(passport.path);
  if(source.error||!source.data)throw new AccessError(503,'PASSPORT_ATTACHMENT_UNAVAILABLE');
  const passportBytes=new Uint8Array(await source.data.arrayBuffer());
  if(passportBytes.length!==passport.byte_size||createHash('sha256').update(passportBytes).digest('hex')!==passport.sha256)throw new AccessError(409,'PASSPORT_ATTACHMENT_CHANGED');
@@ -33,7 +35,7 @@ export async function uploadCenterSlip(actor:MedicalPaymentActor,passportId:numb
  const f=metadata(await medicalPaymentRpc(actor,replace?'app_medical_center_slip_revision_reserve':'app_medical_center_slip_reserve',{p_company:actor.company,p_passport_id:passportId,p_request_id:requestId,p_mime:'application/pdf',p_size:bytes.length,p_sha256:hash,p_original_mime:file.type,p_original_size:original.length,p_original_sha256:originalHash}),actor,passportId);
  if(f.actor_id!==actor.user.id||f.sha256!==hash||f.mime_type!=='application/pdf'||f.byte_size!==bytes.length||f.original_sha256!==originalHash||f.original_mime!==file.type||f.original_size!==original.length)throw new AccessError(409,'CENTER_SLIP_CHANGED');
  if(f.state!=='uploading')return medicalPaymentRpc(actor,'app_medical_center_slip_get',{p_company:actor.company,p_passport_id:passportId});
- const storage=passportReaderService().storage.from('medical-center-slips');
+ const storage=companyBusinessService(actor.company,true).storage.from('medical-center-slips');
  // Keep both the exact center-issued original and the combined PP + MC PDF.
  for(const savedFile of [{path:f.original_path,data:original,mime:f.original_mime,size:f.original_size,hash:originalHash},{path:f.path,data:bytes,mime:f.mime_type,size:f.byte_size,hash}]){
   const uploaded=await storage.upload(savedFile.path,savedFile.data,{contentType:savedFile.mime,upsert:false});
@@ -47,7 +49,8 @@ export async function uploadCenterSlip(actor:MedicalPaymentActor,passportId:numb
  await medicalPaymentRpc(fresh,'app_medical_payment_get',{p_company:actor.company,p_passport_id:passportId});
  const latestPassport=await medicalPaymentRpc(fresh,'app_medical_center_slip_passport',{p_company:actor.company,p_passport_id:passportId});
  if(latestPassport?.id!==passport.id||latestPassport?.sha256!==passport.sha256)throw new AccessError(409,'PASSPORT_ATTACHMENT_CHANGED');
- const verified=await passportReaderService().rpc('app_medical_center_slip_verify',{p_id:f.id,p_actor:actor.user.id,p_sha256:hash,p_size:bytes.length,p_original_sha256:originalHash,p_original_size:original.length});
+ if(fresh.company!==actor.company)throw new AccessError(403,'MEDICAL_PAYMENT_ACCESS_DENIED');
+ const verified=await companyBusinessService(actor.company,true).rpc('app_medical_center_slip_verify',{p_id:f.id,p_actor:actor.user.id,p_sha256:hash,p_size:bytes.length,p_original_sha256:originalHash,p_original_size:original.length});
  if(verified.error||verified.data!==true)throw new AccessError(503,'CENTER_SLIP_UPLOAD_INCOMPLETE');
  return medicalPaymentRpc(fresh,'app_medical_center_slip_commit',{p_company:actor.company,p_id:f.id});
 }
@@ -59,7 +62,8 @@ export async function readCenterSlip(actor:MedicalPaymentActor,passportId:number
   return {bytes:passport.bytes,mime:passport.record.mime_type as string,filename:`Passport-${passportId}.${ext}`};
  }
  const f=metadata(result,actor,passportId);
- const stored=await passportReaderService().storage.from('medical-center-slips').download(kind==='original'?f.original_path:f.path);if(stored.error||!stored.data)throw new AccessError(404,'CENTER_SLIP_NOT_FOUND');
+ if(!isCompanyId(actor.company))throw new AccessError(400,'INVALID_COMPANY');
+ const stored=await companyBusinessService(actor.company,false).storage.from('medical-center-slips').download(kind==='original'?f.original_path:f.path);if(stored.error||!stored.data)throw new AccessError(404,'CENTER_SLIP_NOT_FOUND');
  const bytes=new Uint8Array(await stored.data.arrayBuffer()),mime=kind==='original'?f.original_mime:f.mime_type;await validatePassportReaderBytes(bytes,{byte_size:kind==='original'?f.original_size:f.byte_size,mime_type:mime});
  if(createHash('sha256').update(bytes).digest('hex')!==(kind==='original'?f.original_sha256:f.sha256))throw new AccessError(409,'CENTER_SLIP_CHANGED');return {bytes,mime,filename:kind==='combined'?f.download_name:'medical-center-original.'+({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[mime]??'bin')};
 }

@@ -1,5 +1,8 @@
+import type {CompanyId} from '@/lib/companies/catalog';
+
 /** Public shape for an authenticated internal-record lookup, never a medical certificate. */
 export type PassportLookup = {
+  company?: CompanyId;
   passport: {
     id: number;
     name: string;
@@ -39,3 +42,7 @@ export function passportLookupInput(value: unknown): string {
 }
 
 export const passportLookupNotice = 'এগুলো অফিসে নথিভুক্ত অভ্যন্তরীণ তথ্য। Medical status ও examination date চিকিৎসাকেন্দ্র বা Wafid থেকে এখানে যাচাই করা হয়নি। Fit Card-এর UPDATED অবস্থাটি কাজের অগ্রগতি; এটি মেডিকেল ফল বা সনদ নয়।';
+
+export function passportLookupEndpoint(company: CompanyId) {
+  return company === 'alislah' ? '/api/tools/passport' : `/api/companies/${company}/fit-card`;
+}

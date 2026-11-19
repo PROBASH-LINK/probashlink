@@ -1,0 +1,19 @@
+-- Read-only scan contract verification.
+SELECT * FROM (
+SELECT 'app_private.operations_registration_scans' AS object_name, (EXISTS (SELECT FROM pg_class WHERE oid='app_private.operations_registration_scans'::regclass AND relrowsecurity AND relkind='r' AND relowner='postgres'::regrole)
+ AND (SELECT array_agg(attname||':'||format_type(atttypid,atttypmod) ORDER BY attnum)=ARRAY['actor:uuid','request_id:uuid','file_id:uuid','receipt:jsonb'] AND bool_and(attnotnull AND NOT atthasdef) FROM pg_attribute WHERE attrelid='app_private.operations_registration_scans'::regclass AND attnum>0 AND NOT attisdropped)
+ AND (SELECT count(*)=4 AND bool_and(convalidated AND ((conname='operations_registration_scans_pkey' AND regexp_replace(pg_get_constraintdef(oid),'REFERENCES public[.]','REFERENCES ')='PRIMARY KEY (actor, request_id)') OR (conname='operations_registration_scans_file_key' AND regexp_replace(pg_get_constraintdef(oid),'REFERENCES public[.]','REFERENCES ')='UNIQUE (file_id)') OR (conname='operations_registration_scans_request_fkey' AND regexp_replace(pg_get_constraintdef(oid),'REFERENCES public[.]','REFERENCES ')='FOREIGN KEY (actor, request_id) REFERENCES app_private.operations_passport_requests(actor, request_id)') OR (conname='operations_registration_scans_file_fkey' AND regexp_replace(pg_get_constraintdef(oid),'REFERENCES public[.]','REFERENCES ')='FOREIGN KEY (file_id) REFERENCES passport_reader_files(id)'))) FROM pg_constraint WHERE conrelid='app_private.operations_registration_scans'::regclass AND contype IN('p','c','u','f','x'))
+ AND NOT EXISTS(SELECT FROM pg_policy WHERE polrelid='app_private.operations_registration_scans'::regclass)
+ AND NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid='app_private.operations_registration_scans'::regclass AND NOT tgisinternal)
+ AND NOT EXISTS(SELECT FROM pg_class t CROSS JOIN LATERAL aclexplode(coalesce(t.relacl,acldefault('r',t.relowner))) p WHERE t.oid='app_private.operations_registration_scans'::regclass AND p.grantee<>t.relowner)) AS verified
+UNION ALL
+SELECT 'public.app_operations_passport_page(text,text,integer,text,text,text,bigint)' AS object_name, EXISTS (SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_passport_page(text,text,integer,text,text,text,bigint)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='5a81a51e936dcfc988e9730447733d45') AS verified
+UNION ALL
+SELECT 'public.app_operations_register_passport(text,uuid,jsonb)' AS object_name, EXISTS (SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_register_passport(text,uuid,jsonb)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='639f4d89cf354540fc5547a0297589a0') AS verified
+UNION ALL
+SELECT 'public.app_operations_passport_attach(text,bigint,uuid,text)' AS object_name, EXISTS (SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_passport_attach(text,bigint,uuid,text)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='45cc73fedc449eda209cf32f6c9f6775') AS verified
+UNION ALL
+SELECT 'public.app_operations_register_with_scan(text,uuid,jsonb,uuid)' AS object_name, EXISTS (SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_register_with_scan(text,uuid,jsonb,uuid)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='5657d29ae7cc911a47cf4d4013286bb0') AS verified
+UNION ALL
+SELECT 'public.app_operations_attachment_capabilities(text)' AS object_name, EXISTS (SELECT FROM pg_proc p WHERE p.oid=to_regprocedure('public.app_operations_attachment_capabilities(text)') AND p.proowner='postgres'::regrole AND p.proacl::text='{postgres=X/postgres}' AND md5(pg_get_functiondef(p.oid))='900a82c88eb2dcbd677b8b401055ef52') AS verified
+) checks ORDER BY object_name;

@@ -15,9 +15,11 @@ const legacyMenus:Record<'alislah'|'thawabet',Array<{label:string;links:Array<[s
   {label:'Reports & Settings',links:[['Reports','/management/dashboard/reports'],['My Profile','/management/dashboard/profile']]},
  ],
  thawabet:[
+  {label:'Passport Center',links:[['Workflow','/management/companies/thawabet?module=workflow']]},
   {label:'Finance',links:[['Finance Center','/management/companies/thawabet?module=expenses']]},
   {label:'Team & Operations',links:[['Staff Access','/admin/staff?company=thawabet'],['Rider Tasks','/management/companies/thawabet?module=rider'],['Work Center','/management/companies/thawabet?module=work-center'],['Office & Categories','/management/companies/thawabet?module=office-categories']]},
-  {label:'Reports & Settings',links:[['Reports','/management/companies/thawabet?module=reports']]},
+  {label:'Tools',links:[['Tools','/management/companies/thawabet?module=tools']]},
+  {label:'Reports & Settings',links:[['Reports','/management/companies/thawabet?module=reports'],['My Profile','/management/companies/thawabet?module=account']]},
  ],
 };
 

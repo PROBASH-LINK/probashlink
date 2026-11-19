@@ -1,3 +1,4 @@
+import {companies} from '../companies/catalog';
 import { normalizePassportNumber, type PassportLookup } from './passport';
 
 export type WafidVerificationInput = {
@@ -47,7 +48,7 @@ export function passportSummarySections(lookup: PassportLookup, verification: Wa
   const passport = lookup.passport;
   const value = (input: string | null) => input?.trim() || 'Not recorded';
   return [
-    { title: 'Applicant details', source: 'Source: AL ISLAH workspace', rows: [
+    { title: 'Applicant details', source: `Source: ${companies[lookup.company??'alislah'].name} workspace`, rows: [
       ['Full name', passport.name], ['Passport number', passport.passportNumber], ['Age', value(passport.age)],
       ['Job / trade', value(passport.trade)], ['Destination', value(passport.destination)],
     ] },

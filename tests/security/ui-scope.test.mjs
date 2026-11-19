@@ -29,6 +29,55 @@ const {createRefreshQueue}=localSource('src/lib/live-chat/refresh-queue.ts');
 const {createInboxPagination}=localSource('src/lib/live-chat/inbox-pagination.ts');
 const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
 
+test('company chat pages bind the returned page size and row count to the requested limit',()=>{
+ const {verifyCompanyInboxPage}=localSource('src/lib/companies/chat-inbox.ts');
+ const row={id:'00000000-0000-4000-8000-000000000001',phone_number:'fixture',is_ai_active:false};
+ const payload={company:'ayman',actor:{name:'Staff',username:'staff',admin:false},
+  draftScope:{company:'ayman',userId:row.id},rows:[row],selected:null,eligible:[],controlsAvailable:false,
+  counts:{unread:0,newLeads:0,overdue:0,groupUnread:0,total:0},
+  page:{hasMore:false,nextCursor:null,total:1,authorizedTotal:1,staffOptions:[],summary:{unread:0,unassigned:0,followup:0}}};
+ const page=(pageSize,rows=payload.rows)=>({...payload,rows,page:{...payload.page,pageSize}});
+ for(const size of [1,37,100])assert.equal(verifyCompanyInboxPage(page(size),'ayman',size).page.pageSize,size);
+ assert.equal(verifyCompanyInboxPage(page(100),'ayman').page.pageSize,100);
+ assert.throws(()=>verifyCompanyInboxPage(page(1),'ayman'));
+ assert.throws(()=>verifyCompanyInboxPage(page(100),'ayman',1));
+ assert.throws(()=>verifyCompanyInboxPage(page(1,[row,{...row,id:'second'}]),'ayman',1));
+ for(const size of [0,101,2.5,'1'])assert.throws(()=>verifyCompanyInboxPage(page(size),'ayman',size));
+});
+
+test('the Master CSV download requires a fresh complete snapshot for all five distinct companies',()=>{
+ const {portfolioCsv}=localSource('src/lib/master-dashboard/export.ts');
+ const checkedAt='2026-11-18T03:00:00Z';
+ const metrics={leads:0,newLeads:0,passports:0,staff:0,conversations:0,followupsToday:0,followupsOverdue:0};
+ const rows=['alislah','thawabet','srp','mahmuda','ayman'].map(id=>({id,status:'available',checkedAt,metrics}));
+ const csv=companies=>portfolioCsv({checkedAt,companies});
+ assert.equal(csv(rows).split('\r\n').length,6);
+ for(const row of rows){
+  const others=rows.filter(other=>other!==row);
+  assert.equal(csv(others),null);
+  assert.equal(csv([...others,others[0]]),null);
+  assert.equal(csv([...others,{...row,status:'unavailable',metrics:null}]),null);
+  assert.equal(csv([...others,{...row,metrics:{...metrics,leads:-1}}]),null);
+ }
+});
+
+test('company accounts keep exact poisha and withhold totals when any recorded value is unknown',()=>{
+ const {reportAmountMinor,reportBalanceMatches,reportColumnTotal,reportTaka}=localSource('src/lib/company-finance/report-amounts.ts');
+ assert.equal(reportBalanceMatches({amount:0.3,paid:0.1,due:0.2}),true);
+ assert.equal(reportBalanceMatches({amount:'0.30',paid:'0.10',due:'0.21'}),false);
+ assert.equal(reportBalanceMatches({amount:null,paid:'0',due:'0'}),false);
+ const total=values=>reportColumnTotal(values.map(amount=>({amount})),'amount');
+ assert.equal(total([]),0n);
+ assert.equal(total(['0.10',0.2,'-0.01']),29n);
+ for(const invalid of [null,undefined,false,'',' ',NaN,Infinity,'1.001',0.001]){
+  assert.equal(total(['21.35',invalid]),null);
+ }
+ assert.equal(reportTaka(reportAmountMinor('0'),'en','—'),'৳0');
+ assert.equal(reportTaka(null,'bn','—'),'—');
+ assert.equal(reportTaka(10000000000000000001n,'en','—'),'৳100,000,000,000,000,000.01');
+ assert.equal(reportTaka(-1n,'bn','—'),'৳-০.০১');
+});
+
 test('a committed report scope change prevents export of a previous complete snapshot',()=>{
  const gate=createReportScopeGate();gate.setScope('actor-a|Saudi Arabia');
  const read=gate.begin('actor-a|Saudi Arabia');gate.complete(read);const capture=gate.capture();

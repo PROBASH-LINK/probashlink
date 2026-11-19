@@ -1,3 +1,5 @@
+import {isCompanyId} from '../companies/catalog';
+import {isUuid} from '../security/policy';
 import {legacyDocumentUrl,parseLegacyDocument} from './legacy-client';
 
 /** Format hints affect display only; document permission remains server-side. */
@@ -21,7 +23,9 @@ export function passportScanPreview(value:unknown):{url:string;kind:'pdf'|'image
  if(legacy)return {url:legacyDocumentUrl(value),kind:isPdfDocument(value)?'pdf':'image'};
  try{
   const url=new URL(value,'https://probashlink.com');
-  const relative=value.startsWith('/api/operations/document?');
+  const reader=/^\/api\/passport-reader\/document\/([a-f0-9-]+)\.(jpg|png|webp|pdf)\?company=([a-z]+)$/i.exec(value);
+  const companyScan=/^\/api\/companies\/(thawabet|srp|mahmuda|ayman)\/passport-document\/[1-9]\d{0,15}$/.test(value);
+  const relative=companyScan||value.startsWith('/api/operations/document?')||!!reader&&isUuid(reader[1])&&isCompanyId(reader[3]);
   if(url.protocol!=='https:'||url.username||url.password||url.hash||(!relative&&!value.startsWith('https://')))return null;
   return {url:value,kind:isPdfDocument(value)?'pdf':'image'};
  }catch{return null;}

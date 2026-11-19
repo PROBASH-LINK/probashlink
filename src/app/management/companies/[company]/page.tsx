@@ -1,3 +1,5 @@
+import {isCompanyInboxReadOnly} from '@/lib/companies/inbox-readonly-mode';
+import AssignedInboxLink from '@/components/live-chat/AssignedInboxLink';
 import {canOpenCompanySection} from '@/lib/companies/module-access';
 import {companyLabels,isIsolatedCompanyId} from '@/lib/companies/catalog';
 import type {Metadata,Viewport} from 'next';
@@ -18,7 +20,7 @@ export async function generateMetadata({params}:{params:Promise<{company:string}
  return {...(company==='mahmuda'?mahmudaMetadata(title):company==='ayman'?aymanMetadata(title):{title:{absolute:title}}),robots:{index:false,follow:false}};
 }
 export default async function Page({params:routeParams,searchParams}:{params:Promise<{company:string}>;searchParams:Promise<{module?:string}>}){
- const {company}=await routeParams;if(!isIsolatedCompanyId(company))notFound();const params=await searchParams;const initialSection=params.module==='account'?'account':params.module==='tools'?'tools':params.module==='paid-services'?'paid-services':isCompanyModule(params.module)?params.module:params.module==='work-center'?'work-center':params.module==='office-categories'?'office-categories':params.module==='connections'?'connections':params.module==='reports'?'reports':'overview';
+ const {company}=await routeParams;if(!isIsolatedCompanyId(company))notFound();const params=await searchParams;const initialSection=params.module==='account'?'account':params.module==='tools'?'tools':params.module==='fit-card'?'fit-card':params.module==='paid-services'?'paid-services':isCompanyModule(params.module)?params.module:params.module==='work-center'?'work-center':params.module==='office-categories'?'office-categories':params.module==='connections'?'connections':params.module==='reports'?'reports':'overview';
  try{requireCompanyWorkspaces();}catch{notFound();}
  let profile;let companyRole;
  try{const actor=await requireCompanyAccess(company);profile={...actor.profile,authUserId:actor.user.id};companyRole=actor.companyRole;const {data:{session},error}=await actor.supabase.auth.getSession();if(error){const status=authenticationFailureStatus(error);throw new AccessError(status,status===503?'AUTH_UNAVAILABLE':'SIGN_IN_REQUIRED');}if(!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');}catch(error){
@@ -30,5 +32,5 @@ export default async function Page({params:routeParams,searchParams}:{params:Pro
  try{allowed=canOpenCompanySection(company,companyRole,initialSection);}catch{accessCheckFailed=true;}
  if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your company access. Please try again.</p><a href={`/management/companies/${company}`}>Try again</a></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><a href={`/management/companies/${company}`}>Return to your dashboard</a></main>;
-  return <CompanyWorkspace key={initialSection} profile={profile!} initialSection={initialSection} company={company}/>;
+  return <>{companyRole==='staff' && initialSection==='leads' && <AssignedInboxLink company={company}/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly(company)} key={initialSection} profile={profile!} initialSection={initialSection} company={company}/></>;
 }

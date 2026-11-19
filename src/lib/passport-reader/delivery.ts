@@ -28,6 +28,8 @@ async function binding(actor:Awaited<ReturnType<typeof legacyDocumentActor>>,ref
  * checked before storage access and again before an immutable copy is queued. */
 export async function passportReaderNotificationMedia(request:Request,source:string):Promise<{type:'image'|'document';source:string;filename:string}|null>{
   const ref=passportReaderDeliveryReference(source);if(!ref)return null;
+  // This sender belongs to the AL ISLAH owner notification queue.
+  if(ref.company!=='alislah')throw new AccessError(409,'COMPANY_DELIVERY_CHANNEL_REQUIRED');
   try{
   const actor=await legacyDocumentActor(request),file=await binding(actor,ref);
   const {data,error}=await passportReaderService().storage.from(PASSPORT_READER_BUCKET).download(file.path);

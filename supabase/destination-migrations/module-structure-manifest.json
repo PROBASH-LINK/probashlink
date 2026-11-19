@@ -1,0 +1,54 @@
+{
+  "basis": "Tested and separately applied destination SQL, 19 November 2026 (Asia/Dhaka).",
+  "order": [
+    "20261118184958_company_scalar_helpers.sql",
+    "20261118184959_company_business_tables.sql",
+    "20261118185000_company_module_structures.sql"
+  ],
+  "projects": {
+    "thawabet": {
+      "projectRef": "yuiwevtkskpnadgxshoz",
+      "newRlsTables": 49,
+      "newApplicationTableGrants": 0,
+      "heldExistingRelations": [],
+      "sqlSha256": {
+        "20261118184958_company_scalar_helpers.sql": "0b3eaae025026ef037058f977cd5b849907c3789ef457b0fa09afe624f19d070",
+        "20261118185000_company_module_structures.sql": "c902d4191b5ab7f2ac604569a7bb577d516a5a45199e5fc2d73eb7ff1a834903"
+      }
+    },
+    "mahmuda": {
+      "projectRef": "pkvklrqjievifymscozs",
+      "newRlsTables": 49,
+      "newApplicationTableGrants": 0,
+      "heldExistingRelations": [],
+      "sqlSha256": {
+        "20261118184958_company_scalar_helpers.sql": "ffcb73ecace1b2deace6902681bff38ad2cb1b7e6ff758056534a49d7a6f75f9",
+        "20261118185000_company_module_structures.sql": "617e36ad2176eead345aa774b6baca58c086ea91d263ac35c28a0396c4b258c9"
+      }
+    },
+    "ayman": {
+      "projectRef": "xwrkcgiqbeksczvwqgux",
+      "newRlsTables": 49,
+      "newApplicationTableGrants": 0,
+      "heldExistingRelations": [],
+      "sqlSha256": {
+        "20261118184958_company_scalar_helpers.sql": "07f0d41274e2d3a44261b31dbcfc9a6c3b07427a1c5d2ee50a482a87e00e35a8",
+        "20261118185000_company_module_structures.sql": "0ad1c6c2a728365c759e9d0b94f4130a8c7da8d37aa655d0d0d12ada621856ca"
+      }
+    },
+    "srp": {
+      "projectRef": "ubeopzisaiymwguqchvm",
+      "newRlsTables": 46,
+      "newApplicationTableGrants": 0,
+      "heldExistingRelations": [
+        "paid_services_private.audit",
+        "paid_services_private.payments",
+        "paid_services_private.requests"
+      ],
+      "sqlSha256": {
+        "20261118184958_company_scalar_helpers.sql": "7ed369b146c44d8c357cad029a88a5c7344ccd407378d5275202a73569cb942f",
+        "20261118185000_company_module_structures.sql": "db5192b0fa6d3dccec230d044a665db95aef0023458347a2e0b018270821db0b"
+      }
+    }
+  }
+}

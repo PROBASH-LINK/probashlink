@@ -1,17 +1,19 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
 import {AccessError,requirePermission} from '@/lib/security/access';
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
 import {authConfiguration} from '@/lib/security/auth-config';
 import {previewRuntime} from '@/lib/security/preview-write-policy';
 import {isCompanyId,type CompanyId} from '@/lib/companies/catalog';
 import {isUuid} from '@/lib/security/policy';
-import {passportReaderService} from '@/lib/passport-reader/server';
+import {companyBusinessService} from '@/lib/companies/business-service';
 import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation';
 import {PASSPORT_READER_MAX_BYTES} from '@/lib/passport-reader/registration-model';
 import type {MedicalPaymentDocumentData} from './pdf';
 import {MEDICAL_PROOF_BUCKET,MEDICAL_PROOF_MAX_BYTES,MEDICAL_PROOF_MIMES,paymentReference,type MedicalPayment,type MedicalPaymentConfiguration} from './model';
+import {medicalDocumentBrand} from './document-brand';
 import {assignedMedicalCenter} from './assigned-center';
 import {PRIME_MEDICAL_CLINIC} from './centers';
 
@@ -32,12 +34,17 @@ export async function requireMedicalPaymentActor(company:unknown,request:Request
  if(company==='all')actor=await requireMasterOwner(request);
  else if(company==='alislah')actor=await requirePermission('portal.management',request);
  else {
-  // Master can inspect a tenant's evidence without impersonating company staff.
-  try{actor=await requireMasterOwner(request);}catch(error){if(!(error instanceof AccessError)||error.status!==403)throw error;actor=await requireCompanyAccess(company,request);}
+  const membership=await requireCompanyAccess(company,request);
+  const {client}=await companyBusinessData(membership,request);
+  actor={user:membership.user,supabase:client};
  }
  const {data,error}=await actor.supabase.rpc('app_medical_payment_context',{p_company:company});
  if(error)medicalPaymentFailure(error);
  if(!data||data.company!==company||typeof data.master!=='boolean'||(company==='all'&&!data.master))throw new AccessError(403,'MEDICAL_PAYMENT_ACCESS_DENIED');
+ if(data.master&&company!=='all'&&company!=='alislah'){
+  const master=await requireMasterOwner(request);
+  if(master.user.id!==actor.user.id)throw new AccessError(403,'MEDICAL_PAYMENT_ACCESS_DENIED');
+ }
  return {...actor,company,master:data.master as boolean,appearanceRole:['Admin','HR','Staff','Operations'].includes(data.role)?String(data.role):undefined};
 }
 export type MedicalPaymentActor=Awaited<ReturnType<typeof requireMedicalPaymentActor>>;
@@ -72,7 +79,7 @@ export async function submitMedicalProof(actor:MedicalPaymentActor,input:{paymen
  const sha256=createHash('sha256').update(bytes).digest('hex');
  const proof=await medicalPaymentRpc(actor,'app_medical_payment_proof_reserve',{p_company:actor.company,p_payment_id:input.paymentId,p_request_id:input.requestId,p_reference:reference,p_mime:input.file.type,p_size:bytes.length,p_sha256:sha256});
  if(!proof||!isUuid(proof.id)||proof.company!==actor.company||proof.actor_id!==actor.user.id||proof.payment_id!==input.paymentId||proof.request_id!==input.requestId||proof.path!==`${actor.company}/${input.paymentId}/${proof.id}`||proof.sha256!==sha256||proof.byte_size!==bytes.length||proof.mime_type!==input.file.type||proof.reference!==reference)throw new AccessError(503,'INVALID_PROOF_RESPONSE');
- const service=passportReaderService(),storage=service.storage.from(MEDICAL_PROOF_BUCKET);
+ const service=companyBusinessService(actor.company,true),storage=service.storage.from(MEDICAL_PROOF_BUCKET);
  const upload=await storage.upload(proof.path,bytes,{contentType:input.file.type,upsert:false});
  // Every retry verifies the already stored immutable bytes, never overwrites evidence.
  if(upload.error&&String(upload.error.statusCode)!=='409'&&!/already exists|duplicate/i.test(upload.error.message))throw new AccessError(503,'PAYMENT_PROOF_UPLOAD_FAILED');
@@ -91,7 +98,7 @@ export async function medicalPaymentFile(actor:MedicalPaymentActor,id:string,kin
  const file=await medicalPaymentRpc(actor,'app_medical_payment_file',{p_company:actor.company,p_payment_id:medicalPaymentId(id),p_kind:kind});
  if(!file||file.bucket!==(kind==='proof'?MEDICAL_PROOF_BUCKET:'passport-reader-private')||typeof file.path!=='string'||!file.path.startsWith(`${actor.company}/`)||file.path.split('/').length!==3||!file.path.split('/').slice(1).every(isUuid)||!MEDICAL_PROOF_MIMES.includes(file.mimeType)||!Number.isSafeInteger(file.byteSize)||file.byteSize<1||file.byteSize>(kind==='proof'?MEDICAL_PROOF_MAX_BYTES:PASSPORT_READER_MAX_BYTES)||typeof file.sha256!=='string'||!/^[a-f0-9]{64}$/.test(file.sha256))throw new AccessError(404,'PAYMENT_FILE_NOT_FOUND');
  if(kind==='proof'&&!file.path.startsWith(`${actor.company}/${id}/`))throw new AccessError(404,'PAYMENT_FILE_NOT_FOUND');
- const stored=await passportReaderService().storage.from(file.bucket).download(file.path);if(stored.error||!stored.data)throw new AccessError(404,'PAYMENT_FILE_NOT_FOUND');
+ const stored=await companyBusinessService(actor.company,false).storage.from(file.bucket).download(file.path);if(stored.error||!stored.data)throw new AccessError(404,'PAYMENT_FILE_NOT_FOUND');
  const bytes=new Uint8Array(await stored.data.arrayBuffer());if(kind==='proof')await validateMedicalProof(bytes,file.mimeType,file.byteSize);else await validatePassportReaderBytes(bytes,{mime_type:file.mimeType,byte_size:file.byteSize});
  if(createHash('sha256').update(bytes).digest('hex')!==file.sha256)throw new AccessError(409,'PAYMENT_PROOF_CHANGED');
  return {bytes,mimeType:file.mimeType as string};
@@ -103,5 +110,5 @@ export async function medicalPaymentDocumentData(actor:MedicalPaymentActor,id:st
  if(!data||data.company!==actor.company||!data.passenger||!data.document||(kind==='slip'&&data.receipt)||(kind==='receipt'&&data.receipt?.status!=='completed'))throw new AccessError(503,'INVALID_DOCUMENT_RESPONSE');
  // Registration requires a separate verified passenger photo; never crop a passport here.
  const [photo,center]=await Promise.all([medicalPaymentFile(actor,id,'photo'),assignedMedicalCenter(actor.supabase,actor.company,id)]);
- return {language,company:{nameEn:'AL ISLAH INTERNATIONAL',nameBn:'আল ইসলাহ ইন্টারন্যাশনাল',rl:'1628'},clinic:center.clinic,passenger:{...data.passenger,photoBytes:photo.bytes},document:data.document,...(kind==='receipt'?{receipt:data.receipt}:{})};
+ return {language,company:medicalDocumentBrand(actor.company),clinic:center.clinic,passenger:{...data.passenger,photoBytes:photo.bytes},document:data.document,...(kind==='receipt'?{receipt:data.receipt}:{})};
 }

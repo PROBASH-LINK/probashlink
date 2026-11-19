@@ -1,9 +1,11 @@
 import 'server-only';
+import {AccessError} from '@/lib/security/access';
 import {createOwnerReader,type VerifiedOwnerRequest} from '@/lib/security/preview-reader';
-import {readThawabetReport} from '@/lib/companies/report-gateway';
+import {readPortalCompanyReport} from '@/lib/companies/report-gateway';
 import {dhakaDay} from '@/lib/dashboard/overview';
-import {companies, isIsolatedCompanyId, type CompanyId} from '@/lib/companies/catalog';
-import type {CompanyMetrics, CompanySnapshot, MasterSnapshot} from './model';
+import {companies,type CompanyId} from '@/lib/companies/catalog';
+import {masterOverviewSource,readCentralMasterReport} from './company-report';
+import type {CompanyMetrics,CompanyReadFailure,CompanySnapshot,MasterSnapshot} from './model';
 
 async function readAlIslah(request:Request,verifiedOwner?:VerifiedOwnerRequest):Promise<CompanyMetrics> {
   const read=await createOwnerReader(request,verifiedOwner), today=dhakaDay(new Date());
@@ -27,21 +29,39 @@ async function readAlIslah(request:Request,verifiedOwner?:VerifiedOwnerRequest):
   return result;
 }
 
-export async function loadMasterSnapshot(request:Request,token:string,verifiedOwner?:VerifiedOwnerRequest):Promise<MasterSnapshot> {
-  // Each company's adapter keeps its own authorization and query boundaries.
-  const readers:Record<CompanyId,()=>Promise<CompanyMetrics>>={
-    alislah:()=>readAlIslah(request,verifiedOwner),
-    ...Object.fromEntries(Object.keys(companies).filter(isIsolatedCompanyId).map(company=>[company,async()=>{
-      const data=await readThawabetReport(token,fetch,company);
-      return {leads:data.leads,newLeads:data.leadsByStatus.find(s=>s.label==='New')?.count??0,
-        passports:data.passports,staff:data.staff,conversations:data.conversations,
-        followupsToday:data.followupsToday,followupsOverdue:data.followupsOverdue};
-    }])) as Record<Exclude<CompanyId,'alislah'>,()=>Promise<CompanyMetrics>>,
-  };
-  const results=await Promise.all(Object.keys(companies).map(async key=>{
-    const id=key as CompanyId;
-    try{return {id,metrics:await readers[id](),status:'available',checkedAt:new Date().toISOString()} as CompanySnapshot;}
-    catch{return {id,metrics:null,status:'unavailable',checkedAt:new Date().toISOString()} as CompanySnapshot;}
+export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedOwnerRequest):Promise<MasterSnapshot> {
+  if(verifiedOwner.request!==request) throw new AccessError(403,'INVALID_AUTH_CONTEXT');
+  const ids=Object.keys(companies) as CompanyId[];
+  const results=await Promise.all(ids.map(async (id):Promise<CompanySnapshot>=>{
+    let source:CompanySnapshot['source'];
+    try {
+      let metrics:CompanyMetrics;
+      if(id==='alislah') {
+        metrics=await readAlIslah(request,verifiedOwner);
+      } else {
+        const selected=masterOverviewSource(id,process.env);
+        if(selected==='central-company-gateway') source=selected;
+        const data=source ? await readCentralMasterReport(request,id,verifiedOwner)
+          : await readPortalCompanyReport(request,id,verifiedOwner.actor);
+        metrics={leads:data.leads,newLeads:data.leadsByStatus.find(s=>s.label==='New')?.count??0,
+          passports:data.passports,staff:data.staff,conversations:data.conversations,
+          followupsToday:data.followupsToday,followupsOverdue:data.followupsOverdue};
+      }
+      return {id,metrics,status:'available',source,checkedAt:new Date().toISOString()};
+    } catch(error) {
+      return {id,metrics:null,status:'unavailable',source,reason:readFailure(error),checkedAt:new Date().toISOString()};
+    }
   }));
   return {checkedAt:new Date().toISOString(),companies:results};
+}
+
+function readFailure(error:unknown):CompanyReadFailure {
+  if(error instanceof AccessError) {
+    if(error.status===401) return 'session';
+    if(error.status===403) return 'access';
+    if(['COMPANY_DATA_NOT_CONFIGURED','COMPANY_DESTINATION_ISSUER_NOT_VERIFIED','MASTER_OVERVIEW_SOURCE_NOT_CONFIGURED'].includes(error.code)) {
+      return 'configuration';
+    }
+  }
+  return 'unavailable';
 }

@@ -1,4 +1,5 @@
 import {isCompanyId,type CompanyId} from './catalog';
+import {workspaceHostMatches} from '../security/workspace-origin';
 /** Public brand selection is independent of staff authorization. Cookies remain tenant-bound. */
 export function publicChatCompany(host:string,requested:unknown):CompanyId|null {
  const value=host.toLowerCase().replace(/^www\./,'').split(':')[0];
@@ -9,8 +10,12 @@ export function publicChatCompany(host:string,requested:unknown):CompanyId|null 
  if(value==='alislahint.com'||value==='probashlink.com')return requested===undefined?'alislah':isCompanyId(requested)?requested:null;
  return null;
 }
+export function publicRequestCompany(request:Request,requested?:unknown):CompanyId|null {
+ const url=new URL(request.url);
+ if(url.protocol!=='https:'||url.port||!workspaceHostMatches(request))return null;
+ return publicChatCompany(url.hostname,requested);
+}
 export function publicChatOrigin(request:Request):boolean {
- try{const origin=new URL(request.headers.get('origin')||'');const url=new URL(request.url);const host=request.headers.get('host')||url.host;
- return origin.protocol==='https:'&&origin.host.toLowerCase()===host.toLowerCase()&&publicChatCompany(host,undefined)!==null;
- }catch{return false;}
+ return publicRequestCompany(request)!==null&&request.headers.get('sec-fetch-site')!=='cross-site'&&
+   request.headers.get('origin')===new URL(request.url).origin;
 }

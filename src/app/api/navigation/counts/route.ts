@@ -1,7 +1,8 @@
-import {isCompanyId,isIsolatedCompanyId,companyFunctionUrl} from '@/lib/companies/catalog';
+import {isCompanyId,isIsolatedCompanyId,companyServices} from '@/lib/companies/catalog';
 import {createDashboardReader} from '@/lib/security/dashboard-reader';
 import {requireCompanyAccess} from '@/lib/companies/access';
-import {readThawabetReport} from '@/lib/companies/report-gateway';
+import {companyBusinessData} from '@/lib/companies/business-data';
+import {readCompanyReport} from '@/lib/companies/report-gateway';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 import {accessFailure,AccessError} from '@/lib/security/access';
 import {privateHeaders} from '@/lib/security/http';
@@ -14,12 +15,15 @@ export async function GET(request:Request){
   let passportsThisMonth:number|null=null,receiptsPending:number|null=null;
   if(isIsolatedCompanyId(company)){
    const actor=await requireCompanyAccess(company,request);requireCompanyWorkspaces();
-   const {data:{session},error}=await actor.supabase.auth.getSession();
-   if(error||!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
-   const token=session.access_token;
+   const {client}=await companyBusinessData(actor,request);
    const results=await Promise.allSettled([
-    (async()=>{const response=await fetch(`${companyFunctionUrl(company,'workspace')}?view=passports&page=0`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});if(!response.ok)throw Error('COUNT_UNAVAILABLE');const data=await response.json();if(data.company!==company)throw Error('COUNT_UNAVAILABLE');return checked(data.stats?.currentMonth);})(),
-    ['owner','admin'].includes(actor.companyRole)?readThawabetReport(token,fetch,company).then(data=>checked(data.receiptsByStatus.find(row=>row.label==='Pending')?.count??0)):Promise.resolve(null),
+    (async()=>{
+      const {data,error}=await client.functions.invoke(companyServices[company].functionPrefix+'-workspace?view=passports&page=0',
+        {method:'GET',signal:request.signal,timeout:25000});
+      if(error||data?.company!==company)throw Error('COUNT_UNAVAILABLE');
+      return checked(data.stats?.currentMonth);
+    })(),
+    ['owner','admin'].includes(actor.companyRole)?readCompanyReport(client,company,request.signal).then(data=>checked(data.receiptsByStatus.find(row=>row.label==='Pending')?.count??0)):Promise.resolve(null),
    ]);
    if(results[0].status==='fulfilled')passportsThisMonth=results[0].value;
    if(results[1].status==='fulfilled')receiptsPending=results[1].value;

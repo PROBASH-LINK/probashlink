@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {isCompanyId} from '../../src/lib/companies/catalog.ts';
+
+const routeSource = ts.transpileModule(readFileSync(
+  new URL('../../src/app/api/master/company-finance/route.ts', import.meta.url), 'utf8',
+), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+
+class AccessError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+function financeRoute(options = {}) {
+  const calls = [];
+  const user = {id: 'synthetic-master'};
+  const client = (database) => ({
+    async rpc(name, args) {
+      calls.push({database, name, args});
+      return {data: {company: args.p_company}, error: options.rpcError ?? null};
+    },
+  });
+  const modules = {
+    '@/lib/security/access': {AccessError, accessFailure: error => Response.json({error: error.message}, {status: error.status ?? 503})},
+    '@/lib/security/preview-write-policy': {previewRuntime: () => false},
+    '@/lib/security/http': {privateHeaders: {'Cache-Control':'private, no-store'}, readJson: request => request.json()},
+    '@/lib/security/master-owner': {requireMasterOwner: async () => {
+      if (options.masterDenied) throw new AccessError(403, 'MASTER_ACCESS_DENIED');
+      return {user, organizationId:'fixture-org',supabase:client('alislah')};
+    }},
+    '@/lib/finance/country-scope': {isSupportedCountry: country => country === 'Saudi Arabia'},
+    '@/lib/companies/catalog': {isCompanyId},
+    '@/lib/companies/access': {requireCompanyAccess: async company => {
+      if (options.membershipDenied) throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
+      return {user:options.mismatchedUser ? {id:'another-subject'} : user, company,
+        profile:{identityScope:'management',organizationId:options.mismatchedOrg?'another-org':'fixture-org'}};
+    }},
+    '@/lib/companies/master-workspace-rpc': {masterWorkspaceMode:()=>false},
+    '@/lib/companies/business-data': {companyBusinessData: async actor => {
+      if (options.unavailable) throw new AccessError(503, 'DESTINATION_UNAVAILABLE');
+      return {client:client(actor.company)};
+    }},
+  };
+  const mod = {exports:{}};
+  vm.runInNewContext(routeSource, {
+    module:mod, exports:mod.exports, URL, Response,
+    process:{env:{COMPANY_WORKSPACE_WRITES_ENABLED:'true'}},
+    require: name => { assert.ok(Object.hasOwn(modules,name), name); return modules[name]; },
+  });
+  const post = (company, key = 'c6187ed3-c4a9-47d0-89d7-289caa879ea1') => mod.exports.POST(new Request(
+    `https://fixture.invalid/api/master/company-finance?company=${company}&view=savings`, {
+      method:'POST', headers:{'Content-Type':'application/json','Idempotency-Key':key},
+      body:JSON.stringify({resource:'debt_repayments',action:'insert',input:{amount:'0.15'}}),
+    },
+  ));
+  const get = company => mod.exports.GET(new Request(`https://fixture.invalid/api/master/company-finance?company=${company}`));
+  return {get, post, calls};
+}
+
+test('Master finance reads AL ISLAH on its own client and sends each isolated RPC only to the resolved business client', async () => {
+  const fixture = financeRoute();
+  assert.equal((await fixture.get('alislah')).status, 200);
+  for (const company of ['thawabet','srp','mahmuda','ayman']) {
+    assert.equal((await fixture.get(company)).status, 200);
+    assert.equal((await fixture.post(company)).status, 200);
+  }
+  assert.equal(fixture.calls.length, 9);
+  for (const {database,name,args} of fixture.calls) {
+    assert.equal(database,args.p_company);
+    if (name === 'master_company_finance_save') assert.equal(args.p_request_id,'c6187ed3-c4a9-47d0-89d7-289caa879ea1');
+    else assert.equal(name,'master_company_finance_read');
+  }
+});
+
+test('financial RPCs stop on denied access, missing routes and inconsistent verified subjects', async () => {
+  for (const [options,status] of [[{masterDenied:true},403],[{membershipDenied:true},403],[{mismatchedUser:true},403],[{mismatchedOrg:true},403],[{unavailable:true},503]]) {
+    const fixture = financeRoute(options);
+    assert.equal((await fixture.get('srp')).status,status);
+    assert.equal((await fixture.post('srp')).status,status);
+    assert.equal(fixture.calls.length,0);
+  }
+  const fixture = financeRoute();
+  assert.equal((await fixture.post('srp','')).status,400);
+  assert.equal(fixture.calls.length,0);
+});
+
+test('a destination RPC denial or unavailable finance function never retries on Central', async () => {
+  for (const [code,status] of [['42501',403],['PGRST202',503]]) {
+    const fixture = financeRoute({rpcError:{code,message:'failed'}});
+    assert.equal((await fixture.post('ayman')).status,status);
+    assert.deepEqual(fixture.calls.map(call=>call.database),['ayman']);
+  }
+});

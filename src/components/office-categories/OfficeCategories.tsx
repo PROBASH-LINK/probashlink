@@ -1,7 +1,7 @@
 'use client';
 import {useMasterHref} from '@/components/master-dashboard/MasterModuleNavigation';
 import dynamic from 'next/dynamic';
-import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
+import {readerMatchesWorkspace,type CompanyReaderContext,type CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import Link from 'next/link';
 import {useRef,useState} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
@@ -15,7 +15,11 @@ const Work=dynamic(()=>import('./WorkCategories'),{loading});
 const Takamol=dynamic(()=>import('./TakamolCategories'),{loading});
 const tabs=[{id:'offices',label:'Processing offices',description:'অফিস ও প্রসেসিং ফি',Icon:Building2,Panel:Offices},{id:'work',label:'Work categories',description:'Normal ও B2B রেট',Icon:Tags,Panel:Work},{id:'takamol',label:'Takamol categories',description:'টেস্টের ধরন ও খরচ',Icon:BriefcaseBusiness,Panel:Takamol}] as const;
 type Tab=typeof tabs[number]['id'];
-export default function OfficeCategories({activeTab,workspace}:{activeTab:Tab;workspace?:CompanyPreviewReader}){
+export default function OfficeCategories(props:CompanyReaderContext & {activeTab:Tab}){
+ if(!readerMatchesWorkspace(props))return <p role="alert">এই কোম্পানির তথ্যের উৎস যাচাই করা যায়নি।</p>;
+ return <Panels key={props.company} activeTab={props.activeTab} workspace={props.workspace}/>;
+}
+function Panels({activeTab,workspace}:{activeTab:Tab;workspace?:CompanyPreviewReader}){
  const masterHref=useMasterHref();
  const {selectedCountry}=useCountry(),router=useRouter(),params=useSearchParams();
  const [visited,setVisited]=useState<Tab[]>([activeTab]);const tablist=useRef<HTMLDivElement>(null);

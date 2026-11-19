@@ -10,8 +10,12 @@ export async function GET(request:Request){
     requireCompanyWorkspaces();
     const {data:{session}}=await actor.supabase.auth.getSession();
     if(!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
-    const snapshot=await loadMasterSnapshot(request,session.access_token,{request,actor});
-    if(new URL(request.url).searchParams.get('format')==='csv')return new Response(portfolioCsv(snapshot),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename=company-portfolio-${snapshot.checkedAt.slice(0,10)}.csv`,'Cache-Control':'private, no-store','Vary':'Cookie'}});
+    const snapshot=await loadMasterSnapshot(request,{request,actor});
+    if(new URL(request.url).searchParams.get('format')==='csv'){
+      const csv=portfolioCsv(snapshot);
+      if(csv===null)throw new AccessError(503,'PORTFOLIO_REPORT_INCOMPLETE');
+      return new Response(csv,{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename=company-portfolio-${snapshot.checkedAt.slice(0,10)}.csv`,'Cache-Control':'private, no-store','Vary':'Cookie'}});
+    }
     return Response.json(snapshot,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
   }catch(error){return accessFailure(error);}
 }

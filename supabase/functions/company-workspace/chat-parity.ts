@@ -8,7 +8,7 @@ const views=['chat-inbox','chat-receipts','chat-context','conversation-reactions
 export function isChatParityView(view:string|null){return views.includes(view||'');}
 function ids(value:string|null,max:number,empty=false){const result=value?value.split(','):[];if((!empty&&!result.length)||result.length>max||result.some(id=>!uuid(id))||new Set(result).size!==result.length)throw Error('INVALID_FILTER');return result;}
 function queryOnly(q:URLSearchParams,allowed:string[]){for(const key of q.keys())if(!allowed.includes(key)||q.getAll(key).length!==1)throw Error('INVALID_FILTER');}
-function pageQuery(q:URLSearchParams){
+export function pageQuery(q:URLSearchParams){
  queryOnly(q,['view','q','channel','inbox','staff','stage','cursor','limit','conversation']);
  const phrase=(q.get('q')||'').trim(),channel=q.get('channel')||'all',inbox=q.get('inbox')||'all',staff=q.get('staff')||'all',stage=q.get('stage')||'all',limit=q.get('limit')||'100';
  if(phrase.length>1900||control.test(phrase)||!['all','whatsapp','messenger','website','instagram'].includes(channel)||!['all','unread','mine','unassigned','followup','closed'].includes(inbox)||staff.length>200||control.test(staff)||!['all','New','Active','Waiting','Follow-up','Closed'].includes(stage)||!/^[1-9]\d{0,2}$/.test(limit)||Number(limit)>100)throw Error('INVALID_FILTER');
@@ -34,8 +34,10 @@ export async function handleCompanyChatParity(request:Request,config:Config,over
   const verifiedTransport:typeof fetch=async(input,init)=>{
    const response=await transport(input,init);
    const target=input instanceof Request?input.url:String(input);
-   const method=String(init?.method||(input instanceof Request?input.method:'GET')).toUpperCase();
-   const headers=new Headers(init?.headers||(input instanceof Request?input.headers:undefined));
+   const requestMethod = init && 'method' in init ? init.method : undefined;
+   const method = String(requestMethod || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+   const requestHeaders = init && 'headers' in init ? init.headers : undefined;
+   const headers = new Headers(requestHeaders || (input instanceof Request ? input.headers : undefined));
    if(target===`${config.centralUrl}/auth/v1/user`&&method==='GET'&&headers.get('authorization')===authorization&&response.ok){
     try{const auth=await response.clone().json();if(uuid(auth?.id)&&auth.email_confirmed_at)verifiedUserId=auth.id;}catch{/* The unchanged overview handles its original response. */}
    }

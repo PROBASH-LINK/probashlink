@@ -23,7 +23,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
   const [timeTab, setTimeTab] = useState<"total" | "this_month" | "last_month">("this_month");
 
   const handleStatusChange = async (id: number, newStatus: string) => {
-      if(workspace?.readOnly)return;
+      if(workspace)return;
       setRequests(prev => prev.map(r => r.id === id ? { ...r, medical_progress: newStatus } : r));
       const { error } = await supabase.from('passport_list').update({ medical_progress: newStatus }).eq('id', id);
       if (error) toast.error("Failed to update status!");
@@ -298,7 +298,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
                                                 <td className="px-6 py-4 text-center">
                                                     <select
                                                         value={progress}
-                                                        disabled={workspace?.readOnly||isLocked}
+                                                        disabled={Boolean(workspace)||isLocked}
                                                         onChange={(e) => handleStatusChange(req.id, e.target.value)}
                                                         className={`px-3 py-1.5 rounded-lg text-xs print:text-[10px] font-black uppercase tracking-widest border outline-none shadow-sm transition-colors ${getStatusColor(progress)} ${isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
                                                     >
@@ -307,7 +307,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
                                                         {(isAdmin || progress === 'Complete') && <option value="Complete">Complete</option>}
                                                     </select>
                                                 </td>
-                                                <td className="px-6 py-4"><CenterSlipUpload passportId={req.id} name={req.name} passportNo={req.passport_no} readOnly={Boolean(workspace?.readOnly)}/></td>
+                                                <td className="px-6 py-4"><CenterSlipUpload passportId={req.id} name={req.name} passportNo={req.passport_no} readOnly={Boolean(workspace)}/></td>
                                             </tr>
                                         );
                                     })}
@@ -338,7 +338,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
                                             </div>
                                             <select
                                                 value={progress}
-                                                disabled={workspace?.readOnly||isLocked}
+                                                disabled={Boolean(workspace)||isLocked}
                                                 onChange={(e) => handleStatusChange(req.id, e.target.value)}
                                                 className={`px-2 py-1 rounded text-xs print:text-[9px] font-black uppercase tracking-widest border outline-none ${getStatusColor(progress)} ${isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
                                             >
@@ -369,7 +369,7 @@ export default function MedicalCenterPage({workspace}:{workspace?:CompanyPreview
                                                 </div>
                                             </div>
                                         </div>
-                                        <CenterSlipUpload passportId={req.id} name={req.name} passportNo={req.passport_no} readOnly={Boolean(workspace?.readOnly)}/>
+                                        <CenterSlipUpload passportId={req.id} name={req.name} passportNo={req.passport_no} readOnly={Boolean(workspace)}/>
                                     </div>
                                 );
                             })}

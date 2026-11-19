@@ -6,6 +6,7 @@ import {readCompanyLeadCenter,saveCompanyLeadAction} from '@/lib/companies/lead-
 import {createCompanyDeliveryFetch} from '@/lib/companies/chat-delivery-fetch';
 import {verifiedThawabetInbox} from '@/lib/companies/thawabet-inbox';
 import {readCompanyInboxPage,readCompanyChatReceipts,requireCompanyRead} from '@/lib/companies/chat-inbox';
+import {InboxAccessError} from '@/lib/live-chat/inbox-pagination';
 import {createCompanyInternalReactions} from '@/lib/companies/chat-reactions';
 import Providers from '@/app/providers';
 import ChatWorkspace,{type ChatCompanyAdapter,type Conversation,type ChatInboxData} from '@/components/live-chat/ChatWorkspace';
@@ -24,12 +25,13 @@ function chatConversation(value:unknown):Conversation{
 function chatEligible(rows:Record<string,unknown>[]){
  return rows.map(row=>{if(typeof row.username!=='string'||typeof row.name!=='string')throw Error('Invalid company staff.');return {username:row.username,name:row.name};});
 }
-export function createCompanyChatAdapter(company:IsolatedCompanyId):ChatCompanyAdapter{
-const {adapter:thawabetLeadAdapter,openLeadConversation}=createCompanyLeadAdapter(company);
+export function createCompanyChatAdapter(company:IsolatedCompanyId,inboxReadOnly=false):ChatCompanyAdapter{
+const readOnly=inboxReadOnly;
+const {adapter:thawabetLeadAdapter,openLeadConversation}=createCompanyLeadAdapter(company,readOnly);
 const followUpsAdapter=createCompanyFollowUps(company);const {readCompanyRows}=createCompanyReaders(company);
 async function chatRead(query:URLSearchParams,signal?:AbortSignal){
  const response=await fetch(`/api/companies/${company}/read-model?${query}`,{cache:'no-store',signal});
- requireCompanyRead(response);const data=await response.json();if(data.company!==company)throw Error('Could not verify company chats.');return data;
+ await requireCompanyRead(response);const data=await response.json();if(data.company!==company)throw new InboxAccessError('Could not verify company chats.');return data;
 }
 async function listChats(){
  const rows:Conversation[]=[];let total:number|undefined;const query=new URLSearchParams({view:'chat'});
@@ -56,7 +58,14 @@ function companyReactions(conversation:string){
   if(!response.ok||!value.ok)throw Error('Reaction not confirmed. Retry to check its status.');return value;
  }};
 }
-const messages:ChatCompanyAdapter['messages']=Object.assign(async(id:string,before?:{created_at:string;id:string},signal?:AbortSignal)=>{const query=new URLSearchParams({view:'chat',conversation:id});if(before){query.set('before',before.created_at);query.set('before_id',before.id);}const data=await chatRead(query,signal);if(data.conversationId!==id||!Array.isArray(data.messages))throw Error('Invalid company history.');return data.messages;},{readReceipts:(id:string,ids:string[],signal:AbortSignal)=>readCompanyChatReceipts(company,id,ids,signal)});
+const messages:ChatCompanyAdapter['messages']=Object.assign(async(id:string,before?:{created_at:string;id:string},signal?:AbortSignal)=>{
+ const query=new URLSearchParams({view:'chat',conversation:id});
+ if(before){query.set('before',before.created_at);query.set('before_id',before.id);}
+ const data=await chatRead(query,signal);
+ if(data.conversationId!==id)throw new InboxAccessError('Could not verify the selected conversation.');
+ if(!Array.isArray(data.messages))throw Error('Invalid company history.');
+ return data.messages;
+},{readReceipts:(id:string,ids:string[],signal:AbortSignal)=>readCompanyChatReceipts(company,id,ids,signal)});
 const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||company==='thawabet'?{callingCompany:company}:{}),showZeroLeadCount:(company==='mahmuda'||company==='ayman'),readInboxPage:(query,cursor,conversation,signal)=>readCompanyInboxPage(company,query,cursor,conversation,signal),assignmentHealth:()=>readCompanyLeadCenter('health',{},undefined,company),action:(action,data)=>saveCompanyLeadAction(action,data,company),reactions:companyReactions,internalReactions:conversation=>createCompanyInternalReactions(company,conversation),customerPanel:{request:customerRequest,leadHref:id=>`/management/companies/${company}?module=leads&view=leads&lead=${id}`},deliveryFetch:companyDeliveryFetch,groupReactions:{read:ids=>groupReactionRequest(ids),react:(id,emoji)=>groupReactionRequest(undefined,id,emoji)},markRead:async(conversationId,through)=>{await groupWrite('chat_read',{conversationId,through});},mediaSource:(conversation,message)=>`/api/companies/${company}/media?${new URLSearchParams({conversation,message:message.id,at:message.created_at})}`,send:async(conversationId,body,requestId,channel='whatsapp')=>{
  const response=await fetch(`/api/companies/${company}/send?channel=${encodeURIComponent(channel)}`,{method:'POST',signal:AbortSignal.timeout(55000),headers:{'Content-Type':'application/json'},body:JSON.stringify({conversationId,body,requestId})});
  const data=await response.json();
@@ -67,7 +76,7 @@ const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||co
  list:async()=>{
   if(company==='thawabet'){
    const response=await fetch('/api/companies/thawabet/chat-inbox',{cache:'no-store',signal:AbortSignal.timeout(15000)});
-   requireCompanyRead(response);
+   await requireCompanyRead(response);
    const value=verifiedThawabetInbox(await response.json());
    return {...value,rows:value.rows.map(chatConversation),eligible:chatEligible(value.eligible),counts:value.counts as ChatInboxData['counts'],actor:{name:'',username:'',admin:false}};
   }
@@ -80,6 +89,24 @@ const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||co
  messages,
  leads:{...thawabetLeadAdapter,href:path=>path==='overview'?`/management/companies/${company}`:`/management/companies/${company}?module=leads&view=${encodeURIComponent(path)}`,openConversation:openLeadConversation},followups:followUpsAdapter,reports:<LeadReports workspace={reports}/>,
 };
-return adapter;
+if(!readOnly)return adapter;
+return {
+ ...adapter,inboxReadOnly:true,leads:{...adapter.leads,href:thawabetLeadAdapter.href},
+ action:undefined,markRead:undefined,send:undefined,reactions:undefined,internalReactions:undefined,
+ assignmentHealth:undefined,customerPanel:undefined,deliveryFetch:undefined,mediaSource:undefined,callingCompany:undefined,
+};
 }
-export default function ThawabetChats({profile}:{profile:{name:string;username:string;role:string;authUserId?:string}}){const company=useWorkspaceCompany();const adapter=useMemo(()=>createCompanyChatAdapter(company),[company]);const scoped=useMemo(()=>({...adapter,leadCountScope:profile.authUserId?JSON.stringify([profile.authUserId,company,profile.username,profile.role]):undefined,list:async()=>{const result=await adapter.list();return {...result,draftScope:profile.authUserId?{userId:profile.authUserId,company}:null,actor:{name:profile.name,username:profile.username,admin:profile.role==='Admin'}};}}),[adapter,company,profile.authUserId,profile.name,profile.username,profile.role]);return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace workspace={scoped}/></Providers></main>;}
+export default function ThawabetChats({profile,inboxReadOnly=false}:{inboxReadOnly?:boolean;profile:{name:string;username:string;role:string;authUserId?:string}}){
+ const company=useWorkspaceCompany();
+ const adapter=useMemo(()=>createCompanyChatAdapter(company,inboxReadOnly),[company,inboxReadOnly]);
+ const scoped=useMemo(()=>{
+  const actor={name:profile.name,username:profile.username,admin:profile.role==='Admin'};
+  const readIdentity=profile.authUserId?{userId:profile.authUserId,username:profile.username,admin:actor.admin}:undefined;
+  return {...adapter,
+   leadCountScope:profile.authUserId?JSON.stringify([profile.authUserId,company,profile.username,profile.role]):undefined,
+   leads:{...adapter.leads,readIdentity},
+   list:async()=>({...await adapter.list(),draftScope:profile.authUserId?{userId:profile.authUserId,company}:null,actor}),
+  };
+ },[adapter,company,profile.authUserId,profile.name,profile.username,profile.role]);
+ return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace workspace={scoped}/></Providers></main>;
+}

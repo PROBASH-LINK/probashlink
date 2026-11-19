@@ -1,5 +1,5 @@
+import {companyBusinessData} from '@/lib/companies/business-data';
 import {requestCompany} from '@/lib/companies/request-company';
-import {companyFunctionUrl} from '@/lib/companies/catalog';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {previewRuntime,previewBlockedResponse} from '@/lib/security/preview-write-policy';
@@ -11,7 +11,7 @@ async function handle(request:Request){
  try{
   requireCompanyWorkspaces();const actor=await requireCompanyAccess(requestCompany(request),request);
   if(request.method==='POST'&&process.env.COMPANY_GROUP_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
-  const {data:{session},error}=await actor.supabase.auth.getSession();if(error||!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
+  const business=await companyBusinessData(actor,request);
   const query=new URLSearchParams({view:'conversation-reactions'});let body:string|undefined;
   if(request.method==='GET'){
    const source=new URL(request.url).searchParams,conversation=source.get('conversation')||'',ids=(source.get('ids')||'').split(',');
@@ -23,7 +23,7 @@ async function handle(request:Request){
    if(!value||Array.isArray(value)||Object.keys(value).sort().join(',')!=='conversation,emoji,id'||!uuid.test(value.conversation)||!uuid.test(value.id)||(value.emoji!==null&&!emoji.has(value.emoji)))throw new AccessError(400,'INVALID_INPUT');
    body=JSON.stringify(value);
   }
-  const response=await fetch(`${companyFunctionUrl(actor.company,'workspace')}?${query}`,{method:request.method,headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const response=await fetch(`${business.edgeUrl('workspace')}?${query}`,{method:request.method,headers:{apikey:business.publicKey,Authorization:`Bearer ${business.accessToken}`,'Content-Type':'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
   const value=await response.json();
   if(value?.company!==actor.company)throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');
   return Response.json(value,{status:response.status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});

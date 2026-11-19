@@ -59,7 +59,7 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
   const fetchOffices=()=>query.refetch();
 
   const openAddModal = () => {
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     const nextSerial = offices.length > 0 ? Math.max(...offices.map(o => o.serial_no || 0)) + 1 : 1;
     setFormData({
       serial_no: nextSerial,
@@ -77,7 +77,7 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
   };
 
   const openEditModal = (item: ProcessingOffice) => {
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     setFormData({
       serial_no: item.serial_no || 1,
       name: item.name,
@@ -95,7 +95,7 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(workspace?.readOnly)return;
+    if(workspace)return;
     if (!formData.name.trim()) {
       toast.error("অনুগ্রহ করে অফিসের নাম লিখুন!");
       return;
@@ -172,7 +172,7 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
               />
             </div>
             <button
-              disabled={workspace?.readOnly} onClick={openAddModal}
+              disabled={Boolean(workspace)} onClick={openAddModal}
               className="bg-action-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 shadow-md transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
             >
               <Plus size={16} /> Add Office
@@ -248,7 +248,7 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
                       <td className="px-5 py-4 text-center">
                         <div className="flex justify-center gap-2">
                           <button
-                            disabled={workspace?.readOnly} onClick={() => openEditModal(office)}
+                            disabled={Boolean(workspace)} onClick={() => openEditModal(office)}
                             className="p-2 bg-surface-gray-100 text-ink-gray-600 rounded-xl hover:bg-action-blue-600 hover:text-white transition shadow-sm cursor-pointer"
                             title="Edit"
                           >
@@ -297,7 +297,7 @@ export default function ProcessingOfficesPage({workspace}:{workspace?:CompanyPre
 
                   <div className="flex gap-2 pt-1">
                     <button
-                      disabled={workspace?.readOnly} onClick={() => openEditModal(office)}
+                      disabled={Boolean(workspace)} onClick={() => openEditModal(office)}
                       className="flex-1 bg-surface-gray-100 text-ink-gray-700 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5"
                     >
                       <Edit2 size={14}/> Edit

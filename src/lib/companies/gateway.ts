@@ -1,9 +1,9 @@
-import {companyFunctionUrl,type IsolatedCompanyId} from './catalog';
+import type {IsolatedCompanyId} from './catalog';
 /** Server-only caller passes its verified session; the remote gateway verifies it again. */
-export async function readThawabetOverview(accessToken:string,transport:typeof fetch=fetch,company:IsolatedCompanyId='thawabet'){
+export async function readThawabetOverview(accessToken:string,workspaceUrl:string,publicKey:string,company:IsolatedCompanyId,transport:typeof fetch=fetch){
  if(!accessToken||!/^[-A-Za-z0-9._]+$/.test(accessToken)||accessToken.length>9990)throw Error('INVALID_IDENTITY');
- const response=await transport(companyFunctionUrl(company,'workspace'),{
-  headers:{Authorization:`Bearer ${accessToken}`},cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(25000),
+ const response=await transport(workspaceUrl,{
+  headers:{apikey:publicKey,Authorization:`Bearer ${accessToken}`},cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(25000),
  });
  if(!response.ok)throw Error(response.status===401?'SIGN_IN_REQUIRED':response.status===403?'COMPANY_ACCESS_DENIED':'COMPANY_DATA_UNAVAILABLE');
  const value=await response.json();

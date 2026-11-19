@@ -1,5 +1,5 @@
-import {requireCompanyAccess} from '@/lib/companies/access';
-import {AccessError,accessFailure,requirePermission} from '@/lib/security/access';
+import {operationsBusinessClient} from '@/lib/operations/business-client';
+import {AccessError,accessFailure} from '@/lib/security/access';
 import {privateHeaders,readJson} from '@/lib/security/http';
 import {centralServiceAccess,centralRead,centralRpcFailure} from '@/lib/central-services/server';
 import {centralCompany} from '@/lib/central-services/contracts';
@@ -17,13 +17,13 @@ export async function POST(request:Request){
     (body.action==='passport_entry'&&!(typeof body.passportNo==='string'&&/^[A-Z0-9-]{4,24}$/.test(body.passportNo))))throw new AccessError(400,'INVALID_CENTRAL_CONTROL');
   if(body.operations===true){
    // Dedicated boolean preflight; never grants Operations the full central-service command API.
-   const actor=body.company==='alislah'?await requirePermission('portal.management',request):await requireCompanyAccess(body.company,request);
-   const {data,error}=await actor.supabase.rpc('app_operations_passport_entry_control',{p_company:body.company,p_passport_no:body.passportNo});
+   const client=await operationsBusinessClient(body.company,request,true);
+   const {data,error}=await client.rpc('app_operations_passport_entry_control',{p_company:body.company,p_passport_no:body.passportNo});
    if(error)centralRpcFailure(error);
    if(!data||data.company!==body.company||typeof data.enforced!=='boolean'||typeof data.entryReady!=='boolean')throw new AccessError(503,'CENTRAL_RESPONSE_NOT_VERIFIED');
    return Response.json({...data,enforced:process.env.CENTRAL_SERVICES_ENABLED==='true'&&!previewRuntime(process.env)&&data.enforced},{headers:privateHeaders});
   }
-  const actor=await centralServiceAccess(body.company,request);
+  const actor=await centralServiceAccess(body.company,request,true);
   // Before activation, existing operations keep their deployed behavior. After
   // activation, a failed read is an error, never permission to bypass the gate.
   if(process.env.CENTRAL_SERVICES_ENABLED!=='true'||previewRuntime(process.env))return Response.json({company:body.company,enforced:false,entryReady:false},{headers:privateHeaders});

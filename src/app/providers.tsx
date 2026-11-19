@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
+import WorkspaceSessionBoundary from '@/components/auth/WorkspaceSessionBoundary'
 import {StaffCallingHost} from '@/components/live-chat/StaffCallingHost'
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -17,7 +18,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StaffCallingHost>{children}</StaffCallingHost>
+      <WorkspaceSessionBoundary><StaffCallingHost>{children}</StaffCallingHost></WorkspaceSessionBoundary>
     </QueryClientProvider>
   )
 }

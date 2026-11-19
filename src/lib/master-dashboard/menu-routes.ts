@@ -1,19 +1,19 @@
 import type {CompanyId} from './companies';
 
 const moduleDefinitions = [
- {id:'workflow',label:'Workflow',group:'Visa & Workflow',alislah:'/passports/workflow',thawabet:null},
+ {id:'workflow',label:'Workflow',group:'Visa & Workflow',alislah:'/passports/workflow',thawabet:'workflow'},
  {id:'paid-services',label:'Paid Services',group:'Finance',alislah:'/paid-services',thawabet:'paid-services'},
- {id:'visa',label:'Visa Center',group:'Visa & Workflow',alislah:'/visa-apply',thawabet:'workflow'},
+ {id:'visa',label:'Visa Center',group:'Visa & Workflow',alislah:'/visa-apply',thawabet:null},
  {id:'finance',label:'Finance Center',group:'Finance',alislah:'/finance-center',thawabet:'expenses'},
  {id:'ksa',label:'KSA Expenses',group:'Finance',alislah:'/ksa-expenses',thawabet:'costs'},
  {id:'rider',label:'Rider Tasks',group:'Team & Operations',alislah:'/rider-tasks',thawabet:'rider'},
  {id:'work',label:'Work Center',group:'Team & Operations',alislah:'/work-center',thawabet:'work-center'},
  {id:'offices',label:'Office & Categories',group:'Team & Operations',alislah:'/office-categories',thawabet:'office-categories'},
  {id:'work-categories',label:'Work Categories',group:'Team & Operations',alislah:null,thawabet:null,mahmuda:'categories'},
- {id:'tools',label:'Tools',group:'Tools',alislah:'/tools',thawabet:null},
- {id:'fit-card',label:'Fit Card Summary',group:'Tools',alislah:'/tools/fit-card',thawabet:null},
+ {id:'tools',label:'Tools',group:'Tools',alislah:'/tools',thawabet:'tools'},
+ {id:'fit-card',label:'Fit Card Summary',group:'Tools',alislah:'/tools/fit-card',thawabet:'fit-card'},
  {id:'reports',label:'Reports',group:'Reports & Settings',alislah:'/reports',thawabet:'reports'},
- {id:'profile',label:'My Profile',group:'Reports & Settings',alislah:'/profile',thawabet:null},
+ {id:'profile',label:'My Profile',group:'Reports & Settings',alislah:'/profile',thawabet:'account'},
 ] as const;
 export const masterModules=moduleDefinitions.map(module=>({...module,srp:module.thawabet,mahmuda:'mahmuda' in module?module.mahmuda:module.thawabet,ayman:'mahmuda' in module?module.mahmuda:module.thawabet}));
 export type MasterModuleId = typeof masterModules[number]['id'];
