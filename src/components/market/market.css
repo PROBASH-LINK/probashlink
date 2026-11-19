@@ -122,6 +122,14 @@ body .market, body .market * { text-transform:none!important }
 .market .mk-theme-control:hover {background:var(--mk-soft)}
 .market .mk-theme-control:disabled {opacity:1;cursor:default}
 .market .mk-theme-control:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
+/* Same selectors as the colour scheme above: a dark site shows the sun, a light site the moon, before hydration too. */
+.market .mk-theme-control .mk-theme-sun {display:none}
+.market[data-market-theme=dark] .mk-theme-control .mk-theme-sun {display:block}
+.market[data-market-theme=dark] .mk-theme-control .mk-theme-moon {display:none}
+@media(prefers-color-scheme:dark) {
+  .market[data-market-theme=system] .mk-theme-control .mk-theme-sun {display:block}
+  .market[data-market-theme=system] .mk-theme-control .mk-theme-moon {display:none}
+}
 .market .mk-nav-actions {gap:6px}
 .market .mk-nav-actions .mk-lang {border:0;padding-right:0}
 .market .mk-mobile-actions {flex-wrap:wrap;gap:5px}

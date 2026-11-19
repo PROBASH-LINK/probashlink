@@ -55,16 +55,19 @@ function systemPrefersDark() {
 }
 
 // Icon-only toggle: the light site shows a moon (switch to dark), the dark site shows a sun (switch to light).
-// A stored "system" preference keeps following the OS until the visitor picks a theme here.
+// market.css picks the icon with the same selectors that set the colour scheme, so it is right before hydration
+// too, including a stored "system" preference, which keeps following the OS until the visitor picks a theme here.
 export function MarketThemeControl({ value }: { value: ThemePreference }) {
   const { t } = useMarket();
   const ready = useMarketReady();
   const systemDark = useSyncExternalStore(subscribeScheme, systemPrefersDark, () => false);
   const dark = value === 'dark' || (value === 'system' && systemDark);
-  const label = dark ? t('হালকা থিম চালু করুন', 'Switch to light theme') : t('গাঢ় থিম চালু করুন', 'Switch to dark theme');
-  const Icon = dark ? Sun : Moon;
+  // The OS scheme is unknown before hydration, so a stored "system" preference gets a neutral name until then.
+  const label = value === 'system' && !ready ? t('থিম বদলান', 'Change theme')
+    : dark ? t('হালকা থিম চালু করুন', 'Switch to light theme') : t('গাঢ় থিম চালু করুন', 'Switch to dark theme');
   return <button type="button" className="mk-theme-control" aria-label={label} title={label} disabled={!ready}
     onClick={() => setPreference(dark ? 'light' : 'dark')}>
-    <Icon aria-hidden="true" size={20} strokeWidth={1.9} />
+    <Moon className="mk-theme-moon" aria-hidden="true" size={20} strokeWidth={1.9} />
+    <Sun className="mk-theme-sun" aria-hidden="true" size={20} strokeWidth={1.9} />
   </button>;
 }
