@@ -29,6 +29,22 @@ const {createRefreshQueue}=localSource('src/lib/live-chat/refresh-queue.ts');
 const {createInboxPagination}=localSource('src/lib/live-chat/inbox-pagination.ts');
 const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
 
+test('company chat pages bind the returned page size and row count to the requested limit',()=>{
+ const {verifyCompanyInboxPage}=localSource('src/lib/companies/chat-inbox.ts');
+ const row={id:'00000000-0000-4000-8000-000000000001',phone_number:'fixture',is_ai_active:false};
+ const payload={company:'ayman',actor:{name:'Staff',username:'staff',admin:false},
+  draftScope:{company:'ayman',userId:row.id},rows:[row],selected:null,eligible:[],controlsAvailable:false,
+  counts:{unread:0,newLeads:0,overdue:0,groupUnread:0,total:0},
+  page:{hasMore:false,nextCursor:null,total:1,authorizedTotal:1,staffOptions:[],summary:{unread:0,unassigned:0,followup:0}}};
+ const page=(pageSize,rows=payload.rows)=>({...payload,rows,page:{...payload.page,pageSize}});
+ for(const size of [1,37,100])assert.equal(verifyCompanyInboxPage(page(size),'ayman',size).page.pageSize,size);
+ assert.equal(verifyCompanyInboxPage(page(100),'ayman').page.pageSize,100);
+ assert.throws(()=>verifyCompanyInboxPage(page(1),'ayman'));
+ assert.throws(()=>verifyCompanyInboxPage(page(100),'ayman',1));
+ assert.throws(()=>verifyCompanyInboxPage(page(1,[row,{...row,id:'second'}]),'ayman',1));
+ for(const size of [0,101,2.5,'1'])assert.throws(()=>verifyCompanyInboxPage(page(size),'ayman',size));
+});
+
 test('the Master CSV download requires a fresh complete snapshot for all five distinct companies',()=>{
  const {portfolioCsv}=localSource('src/lib/master-dashboard/export.ts');
  const checkedAt='2026-11-18T03:00:00Z';

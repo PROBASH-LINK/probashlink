@@ -21,8 +21,11 @@ export async function GET(request:Request){
   if([...query.keys()].some(key=>!allowed.has(key)||query.getAll(key).length!==1))throw new AccessError(400,'INVALID_FILTER');
   const view=query.get('view');
   if(actor.profile.role==='Operations'&&!['lead-inbox','chat','group','chat-inbox','chat-receipts'].includes(view??''))throw new AccessError(403,'COMPANY_ACCESS_DENIED');
-  if(view==='chat-inbox')readInboxRequest(query);
-  else if(view==='chat-receipts'){
+  let inboxPageSize=100;
+  if(view==='chat-inbox'){
+   const inbox=readInboxRequest(query);
+   if('limit' in inbox)inboxPageSize=inbox.limit;
+  }else if(view==='chat-receipts'){
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,ids=(query.get('ids')||'').split(',');
    if([...query.keys()].some(key=>!['view','conversation','ids'].includes(key))||!uuid.test(query.get('conversation')||'')||!ids.length||ids.length>100||new Set(ids).size!==ids.length||ids.some(id=>!uuid.test(id)))throw new AccessError(400,'INVALID_RECEIPT_QUERY');
   }else if(['q','channel','inbox','stage','cursor','limit','ids'].some(key=>query.has(key)))throw new AccessError(400,'INVALID_FILTER');
@@ -65,7 +68,7 @@ export async function GET(request:Request){
   }
   if(view==='chat-inbox'){
    try{
-    const payload=verifyCompanyInboxPage({...result,actor:{name:actor.profile.name,username:actor.profile.username,admin:actor.profile.role==='Admin'},draftScope:{userId:actor.user.id,company:actor.company}},actor.company);
+    const payload=verifyCompanyInboxPage({...result,actor:{name:actor.profile.name,username:actor.profile.username,admin:actor.profile.role==='Admin'},draftScope:{userId:actor.user.id,company:actor.company}},actor.company,inboxPageSize);
     return Response.json(payload,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
    }catch{throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');}
   }

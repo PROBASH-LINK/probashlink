@@ -30,10 +30,10 @@ export async function requireCompanyRead(response:Response,kind:'chats'|'leads'=
  throw Error(`Could not load company ${kind} (${response.status}). Please retry.`);
 }
 
-export function verifyCompanyInboxPage<Row extends {id:string|null}>(value:unknown,company:IsolatedCompanyId):CompanyInboxPayload<Row>{
+export function verifyCompanyInboxPage<Row extends {id:string|null}>(value:unknown,company:IsolatedCompanyId,expectedPageSize=100):CompanyInboxPayload<Row>{
  const data=value as CompanyInboxPayload<Row>;
  if(data?.company!==company)throw new InboxAccessError('Could not verify company chat access. Please refresh.');
- const verified=verifyInboxPayload(data);
+ const verified=verifyInboxPayload(data,expectedPageSize);
  const validRow=(row:Row)=>{const record=row as Record<string,unknown>;return typeof record.phone_number==='string'&&Boolean(record.phone_number)&&typeof record.is_ai_active==='boolean'&&
   ['contact_name','last_message','last_message_at','last_customer_message_at','assigned_staff'].every(key=>record[key]==null||typeof record[key]==='string')&&
   (record.unread_count==null||Number.isSafeInteger(record.unread_count)&&Number(record.unread_count)>=0)&&

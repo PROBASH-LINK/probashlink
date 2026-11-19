@@ -24,10 +24,11 @@ export function mergeInboxRows<Row extends {id:string|null}>(previous:Row[],inco
  return result;
 }
 
-export function verifyInboxPayload<Row extends {id:string|null}>(value:InboxPayload<Row>):InboxPayload<Row>{
+export function verifyInboxPayload<Row extends {id:string|null}>(value:InboxPayload<Row>,expectedPageSize=100):InboxPayload<Row>{
  const page=value?.page;
  if(!value?.actor||typeof value.actor.username!=='string'||!value.actor.username||typeof value.actor.admin!=='boolean')throw new InboxAccessError('Could not verify chat access. Please refresh.');
- if(!Array.isArray(value?.rows)||value.rows.length>100||value.rows.some(row=>!row||typeof row.id!=='string')||!page||typeof page.hasMore!=='boolean'||!Number.isSafeInteger(page.total)||page.total<0||page.pageSize!==100||
+ if(!Number.isSafeInteger(expectedPageSize)||expectedPageSize<1||expectedPageSize>100||
+  !Array.isArray(value?.rows)||value.rows.length>expectedPageSize||value.rows.some(row=>!row||typeof row.id!=='string')||!page||typeof page.hasMore!=='boolean'||!Number.isSafeInteger(page.total)||page.total<0||page.pageSize!==expectedPageSize||
   !Number.isSafeInteger(page.authorizedTotal)||page.authorizedTotal<page.total||!Array.isArray(page.staffOptions)||page.staffOptions.some(name=>typeof name!=='string')||
   !page.summary||['unread','unassigned','followup'].some(key=>!Number.isSafeInteger(page.summary[key as keyof typeof page.summary])||page.summary[key as keyof typeof page.summary]<0)||
   (page.hasMore?typeof page.nextCursor!=='string'||!page.nextCursor:page.nextCursor!==null)||
