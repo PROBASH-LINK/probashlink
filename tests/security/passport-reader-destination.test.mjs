@@ -13,15 +13,15 @@ const origin='https://qxuxaymcsrjpzjserwzd.supabase.co';
 const hash='1'.repeat(64);
 const read=(path)=>readFile(new URL('../../'+path,import.meta.url),'utf8');
 const source=await read('src/lib/passport-reader/storage-ticket.ts');
-const module={exports:{}};
+const loadedModule={exports:{}};
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-vm.runInNewContext(code,{exports:module.exports,module,URL,require:n=>({
+vm.runInNewContext(code,{exports:loadedModule.exports,module:loadedModule,URL,require:n=>({
   '@/lib/companies/business-project':{companyDataOrigin:c=>'https://'+refs[c]+'.supabase.co'},
   '@/lib/security/owner-pilot':{ownerPilotOrigin:origin},
   '@/lib/security/policy':{isUuid:x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x)},
   './registration-model':{PASSPORT_READER_BUCKET:'passport-reader-private'},
 }[n])});
-const validate=module.exports.passportUploadDestination;
+const validate=loadedModule.exports.passportUploadDestination;
 test('the ticket, actor, company, bucket, project and object must agree before bytes leave the browser',()=>{
   for(const [company,ref] of Object.entries({alislah:'qxuxaymcsrjpzjserwzd',...refs})){
     const ticket='https://'+ref+'.supabase.co/storage/v1/object/upload/sign/passport-reader-private/'+company+'/'+user+'/'+file+'?token=fixture';

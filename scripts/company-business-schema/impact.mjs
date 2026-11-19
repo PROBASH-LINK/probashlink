@@ -766,7 +766,7 @@ export function pathImpact(graph, path, priorText = null) {
     );
   }
   const previous = baseline.entries[path],
-    module =
+    moduleName =
       previous?.[0] ??
       (path.startsWith("src/lib/") || path.startsWith("src/components/")
         ? path.split("/").slice(0, 3).join("/")
@@ -1017,7 +1017,7 @@ export function pathImpact(graph, path, priorText = null) {
   return {
     path,
     sourceSha256: f.hash,
-    module,
+    module: moduleName,
     surface: f.kind,
     scheduled: graph.cron.includes(endpoint(path)),
     scope,

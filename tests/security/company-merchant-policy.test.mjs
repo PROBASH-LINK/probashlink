@@ -44,25 +44,25 @@ for (const [company, {projectRef}] of Object.entries(projects)) {
       const proof=(await db.exec(read(company+'/verify/'+name)))[0].rows[0];
       assert.ok(proof.project_verified&&proof.metadata_exact&&proof.browser_denied&&proof.service_read);
       assert.equal(Number(proof.configured_modules),0);
-      const module=company==='ayman'||company==='mahmuda'?'finance':'paid_services';
+      const merchantModule=company==='ayman'||company==='mahmuda'?'finance':'paid_services';
       const origin='https://'+company+'.test';
-      await db.query('INSERT INTO company_binding_private.payment_merchant VALUES($1,$2)',[module,origin]);
-      const lookup=async c=>(await db.query('SELECT public.company_payment_merchant($1,$2) AS v',[c,module])).rows[0].v;
-      assert.deepEqual(await lookup(company),{company,module,origin});
+      await db.query('INSERT INTO company_binding_private.payment_merchant VALUES($1,$2)',[merchantModule,origin]);
+      const lookup=async c=>(await db.query('SELECT public.company_payment_merchant($1,$2) AS v',[c,merchantModule])).rows[0].v;
+      assert.deepEqual(await lookup(company),{company,module:merchantModule,origin});
       assert.equal(await lookup('alislah'),null);
       const id='1d0eafa5-ae2d-4dfb-b980-b226381d6c24', nonce='2d3b66aa-9472-4d44-be9b-32ddc215bcb0';
       const link=origin+'/checkout/'+'a'.repeat(40);
-      const call=async (url,n)=>module==='finance'?
+      const call=async (url,n)=>merchantModule==='finance'?
         db.query('SELECT public.app_'+company+'_finance_checkout_ready_bound($1,$1,$2,$3)',[id,n,url]):
         db.query('SELECT public.app_paid_service_checkout_ready_bound($1,$2,$3,$4)',[company,id,n,url]);
-      if(module==='finance')await db.query('INSERT INTO '+company+'_private.finance_services VALUES($1,$2,\'checkout_creating\',NULL,1)',[id,nonce]);
+      if(merchantModule==='finance')await db.query('INSERT INTO '+company+'_private.finance_services VALUES($1,$2,\'checkout_creating\',NULL,1)',[id,nonce]);
       else await db.query("INSERT INTO paid_services_private.requests VALUES($1,$2,$3,'checkout_creating',NULL,NULL)",[id,company,nonce]);
       await assert.rejects(call('https://different.test/payment/1234567890',nonce),/INVALID_(PAYMENT|CHECKOUT)_URL/);
       await assert.rejects(call(link+'?extra=1',nonce),/INVALID_(PAYMENT|CHECKOUT)_URL/);
       await assert.rejects(call(link,id),/CHECKOUT_CHANGED/);
       await call(link,nonce);
       await db.exec(install);
-      assert.deepEqual(await lookup(company),{company,module,origin});
+      assert.deepEqual(await lookup(company),{company,module:merchantModule,origin});
     } finally { await db.close(); }
   });
 }
