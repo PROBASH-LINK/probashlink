@@ -7,8 +7,58 @@ import {businessProject, companyProjectRefs, nativeCentralIssuerConfigured} from
 
 type Actor = Awaited<ReturnType<typeof requireCompanyAccess>>;
 
+// The website's existing Overview and Leads handlers verify the company in the Edge response.
+// Keep all other requests on the existing resolver, including every mutation.
+async function centralOverviewOrLeads(actor: Actor, request: Request) {
+  if (request.method !== 'GET') return null;
+  const {pathname, searchParams} = new URL(request.url);
+  const root = '/api/companies/' + actor.company + '/';
+  const overview = pathname === root + 'overview' && searchParams.size === 0;
+  const leadFilters = ['view', 'page', 'status', 'search', 'country', 'lead_status', 'id', 'history'];
+  const leads = pathname === root + 'read-model' && searchParams.get('view') === 'lead-inbox' &&
+    [...searchParams.keys()].every(key => leadFilters.includes(key) && searchParams.getAll(key).length === 1);
+  if (!overview && !leads) return null;
+
+  const prefix = actor.company.toUpperCase();
+  const source = process.env[prefix + '_MASTER_OVERVIEW_SOURCE'];
+  if (source === undefined || source === 'destination') return null;
+  const writes = process.env[prefix + '_DATA_WRITES_ENABLED'];
+  if (source !== 'central-company-gateway' || process.env[prefix + '_WORKSPACE_DATA_MODE'] !== undefined ||
+      (writes !== undefined && writes !== 'false')) throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+
+  const [{authConfiguration}, {ownerPilotOrigin}, {previewRuntime}] = await Promise.all([
+    import('@/lib/security/auth-config'), import('@/lib/security/owner-pilot'), import('@/lib/security/preview-write-policy'),
+  ]);
+  if (previewRuntime(process.env) || process.env.VERCEL_ENV === 'preview') throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  const config = await authConfiguration();
+  if (config.preview || config.url !== ownerPilotOrigin) throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+
+  const {data: {session}, error: sessionError} = await actor.supabase.auth.getSession();
+  if (sessionError || !session?.access_token || session.user.id !== actor.user.id) {
+    const status = authenticationFailureStatus(sessionError);
+    throw new AccessError(status, status === 503 ? 'AUTH_UNAVAILABLE' : 'SIGN_IN_REQUIRED');
+  }
+  const {data: {user}, error} = await actor.supabase.auth.getUser(session.access_token);
+  if (error || user?.id !== actor.user.id) {
+    const status = authenticationFailureStatus(error);
+    throw new AccessError(status, status === 503 ? 'AUTH_UNAVAILABLE' : 'SIGN_IN_REQUIRED');
+  }
+
+  return {
+    origin: config.url, publicKey: config.key, accessToken: session.access_token,
+    // These handlers use the fixed Edge service. No unrestricted database client is authorized here.
+    get client(): never { throw new AccessError(403, 'COMPANY_ACCESS_DENIED'); },
+    edgeUrl(service: string) {
+      if (service !== 'workspace') throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
+      return ownerPilotOrigin + '/functions/v1/' + companyServices[actor.company].functionPrefix + '-workspace';
+    },
+  };
+}
+
 /** The destination verifies the bearer and independently grants record access in its own RPCs/RLS. */
 export async function companyBusinessData(actor: Actor, request: Request) {
+  const centralRead = await centralOverviewOrLeads(actor, request);
+  if (centralRead) return centralRead;
   const {company, profile} = actor;
   let config;
   try {
