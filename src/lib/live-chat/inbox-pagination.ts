@@ -1,10 +1,12 @@
+import {draftScopeKey} from './draft-store';
+
 export type InboxQuery={q:string;channel:string;inbox:string;staff:string;stage:string};
 export type InboxPage={hasMore:boolean;nextCursor:string|null;total:number;pageSize:number;staffOptions:string[];summary:{unread:number;unassigned:number;followup:number};authorizedTotal:number};
 export type InboxActor={username:string;name:string;admin:boolean};
 export type InboxPayload<Row>={rows:Row[];selected:Row|null;page:InboxPage;actor:InboxActor;eligible?:unknown[];[key:string]:unknown};
 export type InboxState<Row>={key:string;rows:Row[];page:InboxPage|null;payload:InboxPayload<Row>|null;selectedId:string|null;loading:boolean;refreshing:boolean;loadingMore:boolean;error:string|null;accessReset:boolean;change:'reset'|'refresh'|'more'};
 export class InboxAccessError extends Error {}
-const actorScope=(actor:InboxActor)=>JSON.stringify([actor.username,actor.admin]);
+const actorScope=(data:InboxPayload<unknown>)=>JSON.stringify([data.actor.username,data.actor.admin,draftScopeKey(data.draftScope)]);
 
 export function inboxQueryKey(query:InboxQuery){return JSON.stringify([query.q,query.channel,query.inbox,query.staff,query.stage]);}
 export function inboxListUrl(query:InboxQuery,options:{cursor?:string|null;conversation?:string|null;deferEligibility?:boolean}={}){
@@ -54,7 +56,7 @@ export function createInboxPagination<Row extends {id:string|null}>(options:{
   if(mode==='more'&&(!state.page?.hasMore||!state.page.nextCursor))return Promise.resolve(state.rows);
   controller?.abort();const requestController=new AbortController();controller=requestController;
   const revision=++generation,requestQuery={...query},expectedDepth=mode==='more'?1:depth;
-  const oldRows=state.rows,oldCursor=state.page?.nextCursor||null,previousScope=state.payload?actorScope(state.payload.actor):null;
+  const oldRows=state.rows,oldCursor=state.page?.nextCursor||null,previousScope=state.payload?actorScope(state.payload):null;
   publish({...state,loading:mode==='refresh'&&!state.payload,refreshing:mode==='refresh',loadingMore:mode==='more',error:null});
   const promise=(async()=>{
    try{
@@ -63,7 +65,7 @@ export function createInboxPagination<Row extends {id:string|null}>(options:{
     for(let index=0;index<expectedDepth;index++){
      const data=verifyInboxPayload(await options.read(requestQuery,cursor,selection,requestController.signal));
      if(revision!==generation||requestController.signal.aborted)return undefined;
-     const scope=actorScope(data.actor);
+     const scope=actorScope(data);
      // Pages from a previous actor or privilege level must never be retained or
      // appended after an authenticated response reveals that access changed.
      if((previousScope!==null&&scope!==previousScope)||(requestScope!==null&&scope!==requestScope))throw new InboxAccessError('Chat access changed. Please refresh to load your current chats.');

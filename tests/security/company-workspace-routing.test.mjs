@@ -34,6 +34,7 @@ test('each new embedded module and existing Visa bookmark checks the Master and 
  for(const company of agencies)for(const [routeId,section] of [['workflow','workflow'],['visa','workflow'],['tools','tools'],['profile','account'],['fit-card','fit-card']]){
   const calls=[];
   const {default:page}=load('src/app/admin/companies/[company]/[module]/page.tsx',{
+   '@/lib/companies/inbox-readonly-mode':load('src/lib/companies/inbox-readonly-mode.ts',{}),
    '@/lib/companies/catalog':catalog,
    '@/lib/master-dashboard/menu-routes':{masterModules},
    '@/lib/security/master-owner':{requireMasterOwner:async()=>{calls.push('master');return {user:{id:'master'},organizationId:'org'};}},

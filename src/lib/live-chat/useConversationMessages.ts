@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {supabase,isReadOnlyPreview} from '@/lib/supabase';
 import {MESSAGE_PAGE_SIZE,messageColumns,messageCursor,mergeMessages,unseenIncoming,readCompanyMessageRefresh,type ChatMessage} from './messages';
+import {InboxAccessError} from './inbox-pagination';
 
 import {createRefreshScheduler,bindRefreshVisibility} from './refresh-scheduler';
 
@@ -63,7 +64,16 @@ export function useConversationMessages(conversationId:string|null,enabled=true,
         setHistory(old=>({...old,rows:current,loading:false,older:false,error:false,hasMore:older||!initialized?page.length===100:old.hasMore}));
         initialized=true;setConnected(true);return true;
        }
-       catch{if(live){setConnected(false);setHistory(old=>({...old,loading:false,older:false,error:true}));}return false;}finally{busy=false;}
+       catch(error){
+        if(live){
+         if(error instanceof InboxAccessError){
+          current=[];initialized=false;unseen.current.clear();setNewCount(0);
+          setHistory({id:conversationId,rows:[],loading:false,older:false,hasMore:false,error:true});
+         }else setHistory(old=>({...old,loading:false,older:false,error:true}));
+         setConnected(false);
+        }
+        return false;
+       }finally{busy=false;}
       };
       refreshRef.current=async()=>{await read();};olderRef.current=async()=>{await read(true);};
       const scheduler=createRefreshScheduler(()=>read(),{visible:()=>enabledRef.current&&document.visibilityState==='visible'});schedulerRef.current=scheduler;const unbind=bindRefreshVisibility(scheduler);scheduler.start();

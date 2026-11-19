@@ -13,6 +13,9 @@ export async function POST(request:Request){
   requireCompanyWorkspaces();const actor=await requireCompanyAccess(requestCompany(request),request);
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')throw new AccessError(400,'INVALID_INPUT');
   const payload=await readJson(request,4096);
+  if (process.env.PROBASHLINK_DATABASE_MODE === undefined && process.env.PROBASHLINK_DASHBOARD_READ_MODE === 'central-read-only' && payload.action === 'lead.update') {
+    throw new AccessError(403,'COMPANY_DATA_WRITES_DISABLED');
+  }
   if(payload.action==='workflow.update'&&['police_status','fit_card_status'].includes(String(payload.field))){
    const master=await originalWorkspaceMaster(actor,request);
    if(master){

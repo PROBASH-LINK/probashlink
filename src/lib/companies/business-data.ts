@@ -7,24 +7,51 @@ import {businessProject, companyProjectRefs, nativeCentralIssuerConfigured} from
 
 type Actor = Awaited<ReturnType<typeof requireCompanyAccess>>;
 
-// The website's existing Overview and Leads handlers verify the company in the Edge response.
-// Keep all other requests on the existing resolver, including every mutation.
-async function centralOverviewOrLeads(actor: Actor, request: Request) {
-  if (request.method !== 'GET') return null;
+// The aggregate compatibility route predates the four Central-only Edge entrypoints.
+const inboxReadFilters: Record<string, readonly string[]> = {
+  'lead-inbox': ['page','status','search','country','lead_status','id','history'],
+  'chat-inbox': ['q','channel','inbox','staff','stage','cursor','limit','conversation'],
+  'chat': ['conversation','before','before_id'],
+  'chat-receipts': ['conversation','ids'],
+  'chat-context': ['conversation'],
+};
+
+const historicalInboxActions = new Set([
+  'lead-chat','lead-center','customer','followups','group','send','messaging','group-reactions','conversation-reactions',
+]);
+
+async function centralDashboardRead(actor: Actor, request: Request) {
+  if (process.env.PROBASHLINK_DATABASE_MODE !== undefined && process.env.PROBASHLINK_DASHBOARD_READ_MODE !== undefined) {
+    throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  }
   const {pathname, searchParams} = new URL(request.url);
   const root = '/api/companies/' + actor.company + '/';
-  const overview = pathname === root + 'overview' && searchParams.size === 0;
-  const leadFilters = ['view', 'page', 'status', 'search', 'country', 'lead_status', 'id', 'history'];
-  const leads = pathname === root + 'read-model' && searchParams.get('view') === 'lead-inbox' &&
-    [...searchParams.keys()].every(key => leadFilters.includes(key) && searchParams.getAll(key).length === 1);
-  if (!overview && !leads) return null;
+  if (!pathname.startsWith(root)) return null;
+  const route = pathname.slice(root.length);
+  const rollout = process.env.PROBASHLINK_DASHBOARD_READ_MODE;
+  if (rollout !== undefined && rollout !== 'central-read-only') throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  const staged = rollout === 'central-read-only';
+  if (request.method !== 'GET') {
+    if (staged && !['HEAD','OPTIONS'].includes(request.method) && historicalInboxActions.has(route)) {
+      throw new AccessError(403, 'COMPANY_DATA_WRITES_DISABLED');
+    }
+    return null;
+  }
+  const aggregate = (route === 'overview' || route === 'report') && !searchParams.size;
+  const view = searchParams.get('view') ?? '';
+  const readModel = route === 'read-model' && Object.hasOwn(inboxReadFilters,view) &&
+    [...searchParams.keys()].every(key => (key === 'view' || inboxReadFilters[view].includes(key)) && searchParams.getAll(key).length === 1);
+  const existingChat = route === 'lead-chat' && searchParams.size === 1 && /^[1-9]\d{0,14}$/.test(searchParams.get('id') ?? '');
+  if (!(aggregate || (readModel && (staged || view === 'lead-inbox')) || (staged && existingChat))) return null;
 
   const prefix = actor.company.toUpperCase();
   const source = process.env[prefix + '_MASTER_OVERVIEW_SOURCE'];
-  if (source === undefined || source === 'destination') return null;
+  if (!staged && (source === undefined || source === 'destination')) return null;
   const writes = process.env[prefix + '_DATA_WRITES_ENABLED'];
-  if (source !== 'central-company-gateway' || process.env[prefix + '_WORKSPACE_DATA_MODE'] !== undefined ||
-      (writes !== undefined && writes !== 'false')) throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  if ((!staged && source !== 'central-company-gateway') || process.env[prefix + '_WORKSPACE_DATA_MODE'] !== undefined ||
+      (writes !== undefined && writes !== 'false') || (staged && process.env[prefix + '_INBOX_DATA_MODE'] !== undefined)) {
+    throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  }
 
   const [{authConfiguration}, {ownerPilotOrigin}, {previewRuntime}] = await Promise.all([
     import('@/lib/security/auth-config'), import('@/lib/security/owner-pilot'), import('@/lib/security/preview-write-policy'),
@@ -50,14 +77,14 @@ async function centralOverviewOrLeads(actor: Actor, request: Request) {
     get client(): never { throw new AccessError(403, 'COMPANY_ACCESS_DENIED'); },
     edgeUrl(service: string) {
       if (service !== 'workspace') throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
-      return ownerPilotOrigin + '/functions/v1/' + companyServices[actor.company].functionPrefix + '-workspace';
+      return ownerPilotOrigin + '/functions/v1/' + (staged ? 'central-' : '') + companyServices[actor.company].functionPrefix + '-workspace';
     },
   };
 }
 
 /** The destination verifies the bearer and independently grants record access in its own RPCs/RLS. */
 export async function companyBusinessData(actor: Actor, request: Request) {
-  const centralRead = await centralOverviewOrLeads(actor, request);
+  const centralRead = await centralDashboardRead(actor, request);
   if (centralRead) return centralRead;
   const {company, profile} = actor;
   let config;

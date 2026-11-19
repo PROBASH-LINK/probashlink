@@ -42,7 +42,20 @@ export async function GET(request:Request){
   }
   const business=await companyBusinessData(actor,request);
   const upstream=await fetch(`${business.edgeUrl('workspace')}?${query}`,{headers:{apikey:business.publicKey,Authorization:`Bearer ${business.accessToken}`},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(40000)});
-  if(!upstream.ok)throw new AccessError(upstream.status===401?401:upstream.status===403?403:503,'COMPANY_DATA_UNAVAILABLE');
+  if(!upstream.ok){
+   if(upstream.status===401)throw new AccessError(401,'SIGN_IN_REQUIRED');
+   if(upstream.status===403)throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+   if(upstream.status===503){
+    const unavailable=await upstream.json().catch(()=>null);
+    if(['SNAPSHOT_OWNERSHIP_UNVERIFIED','AUTH_UNAVAILABLE','COMPANY_DATA_AUTHORIZATION_UNAVAILABLE'].includes(unavailable?.error))throw new AccessError(503,unavailable.error);
+    throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');
+   }
+   // A well-formed cursor can still belong to a different filter or session.
+   // Only the gateway's explicit client error is safe to return as a bad filter.
+   if(upstream.status===400 && (await upstream.json().catch(()=>null))?.error==='INVALID_FILTER')
+    throw new AccessError(400,'INVALID_FILTER');
+   throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');
+  }
   const result=await upstream.json();
   if(result?.company!==actor.company)throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');
   if(view==='passport-document'){

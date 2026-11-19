@@ -1,3 +1,4 @@
+import {isCompanyInboxReadOnly} from '@/lib/companies/inbox-readonly-mode';
 import AssignedInboxLink from '@/components/live-chat/AssignedInboxLink';
 import {canOpenCompanySection} from '@/lib/companies/module-access';
 import {companyLabels,isIsolatedCompanyId} from '@/lib/companies/catalog';
@@ -31,5 +32,5 @@ export default async function Page({params:routeParams,searchParams}:{params:Pro
  try{allowed=canOpenCompanySection(company,companyRole,initialSection);}catch{accessCheckFailed=true;}
  if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your company access. Please try again.</p><a href={`/management/companies/${company}`}>Try again</a></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><a href={`/management/companies/${company}`}>Return to your dashboard</a></main>;
-  return <>{companyRole==='staff' && initialSection==='leads' && <AssignedInboxLink company={company}/>}<CompanyWorkspace key={initialSection} profile={profile!} initialSection={initialSection} company={company}/></>;
+  return <>{companyRole==='staff' && initialSection==='leads' && <AssignedInboxLink company={company}/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly(company)} key={initialSection} profile={profile!} initialSection={initialSection} company={company}/></>;
 }

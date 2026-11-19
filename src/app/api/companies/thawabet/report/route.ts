@@ -2,15 +2,15 @@ import {requestCompany} from '@/lib/companies/request-company';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {companyBusinessData} from '@/lib/companies/business-data';
 import {accessFailure,AccessError} from '@/lib/security/access';
-import {readCompanyReport} from '@/lib/companies/report-gateway';
+import {readFixedCompanyReport} from '@/lib/companies/report-gateway';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
  try{
   const actor=await requireCompanyAccess(requestCompany(request),request);if(actor.profile.role==='Operations')throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   requireCompanyWorkspaces();
-  const {client}=await companyBusinessData(actor,request);
-  const result=await readCompanyReport(client,actor.company,request.signal);
+  const business=await companyBusinessData(actor,request);
+  const result=await readFixedCompanyReport(actor.company,business.edgeUrl('workspace'),business.publicKey,business.accessToken,request.signal);
   return Response.json(result,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
  }catch(error){
   if(error instanceof AccessError)return accessFailure(error);

@@ -22,6 +22,19 @@ export async function readCompanyReport(client: BusinessClient, company: Isolate
   return verifiedCompanyReport(data,company);
 }
 
+export async function readFixedCompanyReport(company: IsolatedCompanyId, url: string, key: string, token: string, signal: AbortSignal, transport: typeof fetch = fetch) {
+  const response = await transport(url + '?report=1', {
+    method:'GET', headers:{apikey:key, Authorization:'Bearer ' + token},
+    credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.any([signal, AbortSignal.timeout(40000)]),
+  });
+  if (!response.ok) {
+    if (response.status === 401) throw new AccessError(401, 'SIGN_IN_REQUIRED');
+    if (response.status === 403) throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
+    throw new AccessError(503, 'COMPANY_DATA_UNAVAILABLE');
+  }
+  return verifiedCompanyReport(await response.json(), company);
+}
+
 export function verifiedCompanyReport(data: CompanyReport|null, company: IsolatedCompanyId): CompanyReport {
   const counts = ['conversations','leads','passports','activePassports','interviews','staff','followupsToday','followupsOverdue'] as const;
   if (!data || data.company!==company || data.currency!=='BDT' ||
