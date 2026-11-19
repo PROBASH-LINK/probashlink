@@ -44,6 +44,22 @@ async function centralDashboardRead(actor: Actor, request: Request) {
   const existingChat = route === 'lead-chat' && searchParams.size === 1 && /^[1-9]\d{0,14}$/.test(searchParams.get('id') ?? '');
   if (!(aggregate || (readModel && (staged || view === 'lead-inbox')) || (staged && existingChat))) return null;
 
+  return fixedDashboardGateway(actor,staged);
+}
+
+// The aggregate management route has its own URL. Its verified company actor
+// selects the same fixed report gateway as the individual agency dashboard.
+export async function stagedPortalReportGateway(actor: Actor, request: Request) {
+  const mode = process.env.PROBASHLINK_DASHBOARD_READ_MODE;
+  if (mode === undefined) return null;
+  if (mode !== 'central-read-only' || process.env.PROBASHLINK_DATABASE_MODE !== undefined) {
+    throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  }
+  if (request.method !== 'GET') throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
+  return fixedDashboardGateway(actor,true);
+}
+
+async function fixedDashboardGateway(actor: Actor, staged: boolean) {
   const prefix = actor.company.toUpperCase();
   const source = process.env[prefix + '_MASTER_OVERVIEW_SOURCE'];
   if (!staged && (source === undefined || source === 'destination')) return null;

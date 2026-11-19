@@ -36,26 +36,32 @@ function fixture(options={}) {
       },
     }});
   }
-  const gateway=load('lib/companies/report-gateway.ts',{'server-only':{},'@/lib/security/access':{AccessError},'./catalog':{companyServices},
-    './access':{requireCompanyAccess:async(company)=>({company,companyRole:options.role??'owner',user:options.actorUser??principal.user,
-      supabase:{auth:{getSession:async()=>({data:{session:{user:options.sessionUser??principal.user,access_token:'fixture-user-jwt'}}}),
-        getUser:async token=>{assert.equal(token,'fixture-user-jwt');return {data:{user:options.verifiedUser??principal.user}};}}},
-      profile:{identityScope:'management',organizationId:options.actorOrg??principal.organizationId}})},
-    './business-data':{companyBusinessData:async actor=>({client:client(actor.company)})},
-  });
-  const central=load('lib/master-dashboard/company-report.ts',{'server-only':{},'@/lib/companies/catalog':{companyServices},
-    '@/lib/companies/report-gateway':gateway,'@/lib/security/access':{AccessError,authenticationFailureStatus:()=>401},
+  const readConfig={
     '@/lib/security/owner-pilot':{ownerPilotOrigin},'@/lib/security/preview-write-policy':{previewRuntime},
     '@/lib/security/auth-config':{authConfiguration:async()=>({url:options.centralOrigin??ownerPilotOrigin,key:'synthetic-public-key',preview:options.preview??false})},
-  },{process:{env:options.env??{}},AbortSignal,fetch:async(input,init)=>{
+  };
+  const globals={process:{env:options.env??{}},AbortSignal,fetch:async(input,init)=>{
     const url=new URL(input);
-    const company=Object.keys(companyServices).find(id=>url.pathname==='/functions/v1/'+companyServices[id].functionPrefix+'-workspace');
+    const company=Object.keys(companyServices).find(id=>url.pathname==='/functions/v1/'+(options.env?.PROBASHLINK_DASHBOARD_READ_MODE==='central-read-only'?'central-':'')+companyServices[id].functionPrefix+'-workspace');
     centralCalls.push({company,url,init});
     if(options.centralStatus)return Response.json({error:'sensitive upstream detail'},{status:options.centralStatus});
     return Response.json({company:options.centralCompany??company,currency:'BDT',leads:11,conversations:4,passports:7,activePassports:1,
       staff:2,interviews:1,followupsToday:2,followupsOverdue:1,processing:{},leadsBySource:[],receiptsByStatus:[],
       leadsByStatus:options.centralStages??[{label:'New',count:1},{label:'Contacted',count:10}]});
-  }});
+  }};
+  const business=load('lib/companies/business-data.ts',{'server-only':{},'./catalog':{companyServices},
+    '@supabase/supabase-js':{},'./business-project':{},'@/lib/security/access':{AccessError,authenticationFailureStatus:()=>401},...readConfig,
+  },globals);
+  const gateway=load('lib/companies/report-gateway.ts',{'server-only':{},'@/lib/security/access':{AccessError},'./catalog':{companyServices},
+    './access':{requireCompanyAccess:async(company)=>({company,companyRole:options.role??'owner',user:options.actorUser??principal.user,
+      supabase:{auth:{getSession:async()=>({data:{session:{user:options.sessionUser??principal.user,access_token:'fixture-user-jwt'}}}),
+        getUser:async token=>{assert.equal(token,'fixture-user-jwt');return {data:{user:options.verifiedUser??principal.user}};}}},
+      profile:{identityScope:'management',organizationId:options.actorOrg??principal.organizationId}})},
+    './business-data':{...business,companyBusinessData:async actor=>({client:client(actor.company)})},
+  },globals);
+  const central=load('lib/master-dashboard/company-report.ts',{'server-only':{},'@/lib/companies/catalog':{companyServices},
+    '@/lib/companies/report-gateway':gateway,'@/lib/security/access':{AccessError,authenticationFailureStatus:()=>401},...readConfig,
+  },globals);
   const overview=load('lib/master-dashboard/load.ts',{'server-only':{},'@/lib/companies/catalog':{companies},
     './company-report':central,'@/lib/security/access':{AccessError},
     '@/lib/dashboard/overview':{dhakaDay:()=>'2026-11-18'},'@/lib/companies/report-gateway':gateway,
@@ -117,6 +123,35 @@ test('combined management report publishes complete destination counts only',asy
     const failed=await fixture(options).management.GET(request);
     assert.equal(failed.status,status);
     assert.equal(Object.hasOwn(await failed.json(),'totalLeads'),false);
+  }
+});
+test('combined Central report uses each verified agency and the original AL ISLAH overview',async()=>{
+  const env={PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'};
+  const route=new Request('https://fixture.invalid/api/companies/report?company=outside&module=finance');
+  const {management,calls,centralCalls}=fixture({env});
+  const result=await management.GET(route);
+  assert.equal(result.status,200);
+  const report=await result.json();
+  assert.deepEqual(report.companies.map(row=>row.id).sort(),Object.keys(companies).sort());
+  assert.equal(report.totalLeads,49);
+  assert.equal(report.totalPassports,33);
+  assert.equal(calls.length,0);
+  assert.equal(centralCalls.length,4);
+  for(const {company,url,init} of centralCalls){
+    assert.equal(url.href,ownerPilotOrigin+'/functions/v1/central-'+companyServices[company].functionPrefix+'-workspace?report=1');
+    assert.equal(init.method,'GET');
+    assert.equal(init.headers.Authorization,'Bearer fixture-user-jwt');
+  }
+  for(const [options,status] of [
+    [{actorUser:{id:'unrelated'}},403],[{actorOrg:'unrelated'},403],[{role:'operations'},403],
+    [{verifiedUser:{id:'unrelated'}},401],[{centralCompany:'srp'},503],[{centralStatus:403},403],
+    [{env:{...env,PROBASHLINK_DATABASE_MODE:'central'}},503],
+  ]){
+    const denied=fixture({env,...options});
+    const response=await denied.management.GET(route);
+    assert.equal(response.status,status);
+    assert.equal(Object.hasOwn(await response.json(),'totalLeads'),false);
+    assert.equal(denied.calls.length,0);
   }
 });
 test('report checks destination membership denial, company identity, and complete lead grouping',async()=>{

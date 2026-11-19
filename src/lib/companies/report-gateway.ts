@@ -1,7 +1,7 @@
 import 'server-only';
 import {AccessError} from '@/lib/security/access';
 import {requireCompanyAccess} from './access';
-import {companyBusinessData} from './business-data';
+import {companyBusinessData,stagedPortalReportGateway} from './business-data';
 import {companyServices,type IsolatedCompanyId} from './catalog';
 
 export type CompanyReport={company:IsolatedCompanyId;currency:'BDT';generatedAt:string;conversations:number;leads:number;passports:number;activePassports:number;interviews:number;staff:number;followupsToday:number;followupsOverdue:number;processing:Record<string,number>;leadsByStatus:{label:string;count:number}[];leadsBySource:{label:string;count:number}[];receiptsByStatus:{label:string;count:number;amount:string}[];expenses:{count:number;amount:string}};
@@ -60,6 +60,8 @@ export async function requirePortalReportActor(request: Request, company: Isolat
 
 export async function readPortalCompanyReport(request: Request, company: IsolatedCompanyId, portal: PortalActor) {
   const actor=await requirePortalReportActor(request,company,portal);
+  const gateway=await stagedPortalReportGateway(actor,request);
+  if (gateway) return readFixedCompanyReport(company,gateway.edgeUrl('workspace'),gateway.publicKey,gateway.accessToken,request.signal);
   const {client}=await companyBusinessData(actor,request);
   return readCompanyReport(client,company,request.signal);
 }
