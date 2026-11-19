@@ -1,4 +1,4 @@
-import {companyBusinessData} from '@/lib/companies/business-data';
+import {companyWorkspaceReader} from '@/lib/companies/business-data';
 import {requestCompany} from '@/lib/companies/request-company';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {accessFailure,AccessError} from '@/lib/security/access';
@@ -9,7 +9,7 @@ async function handle(request:Request){
  try{
   requireCompanyWorkspaces();const actor=await requireCompanyAccess(requestCompany(request),request);
   if(request.method==='POST'&&process.env.COMPANY_WORKSPACE_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
-  const business=await companyBusinessData(actor,request);
+  const business=await companyWorkspaceReader(actor,request);
   const query=new URLSearchParams({view:'lead-chat'});if(request.method==='GET')query.set('id',new URL(request.url).searchParams.get('id')||'');
   const body=request.method==='POST'?await request.text():undefined;if(body&&body.length>10000)throw new AccessError(400,'INVALID_INPUT');
   const response=await fetch(`${business.edgeUrl('workspace')}?${query}`,{method:request.method,headers:{apikey:business.publicKey,Authorization:`Bearer ${business.accessToken}`,'Content-Type':'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(40000)});

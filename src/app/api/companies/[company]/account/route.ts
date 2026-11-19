@@ -30,7 +30,11 @@ async function ownPhone(actor:Awaited<ReturnType<typeof actorFor>>,request:Reque
   if (error?.message==='COMPANY_ACCOUNT_WRITES_MOVED') throw new AccessError(409,'COMPANY_ACCOUNT_WRITES_MOVED');
   if (error) throw new AccessError(error.code==='PT409'?409:error.code==='42501'?403:503,
     error.code==='PT409'?'ACCOUNT_CHANGED':error.code==='42501'?'COMPANY_ACCESS_DENIED':'ACCOUNT_UNAVAILABLE');
-  return verifiedPhone(actor,data,change);
+  const contact=verifiedPhone(actor,data,change);
+  if (!change && (process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED !== 'true' || process.env.VERCEL_ENV === 'preview')) {
+    return {...contact, can_edit_phone:false};
+  }
+  return contact;
  }
  const keyFor=(id:string)=>process.env[id.toUpperCase()+'_DATA_SERVICE_ROLE_KEY'];
  const service=keyFor(company);

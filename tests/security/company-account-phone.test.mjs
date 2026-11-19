@@ -22,7 +22,7 @@ function handler(company,options={}){
   '@/lib/companies/business-project':{companyProjectRefs:refs},
   '@/lib/companies/business-data':{companyBusinessData:async()=>{
    if(options.bindingDenied)throw new AccessError(403,'DENIED');
-   return {origin:'https://'+refs[company]+'.supabase.co'};
+   return {origin:'https://'+refs[company]+'.supabase.co',client:options.centralClient};
   }},
   '@/lib/security/access':{AccessError,accessFailure:error=>Response.json({error:error.message},{status:error.status||503})},
   '@/lib/security/auth-config':{authConfiguration:async()=>({preview:!!options.preview})},
@@ -108,4 +108,22 @@ test('destination SQL locks the bound verified membership, updates its own local
    await assert.rejects(mutate('wrong','other'),e=>e.code==='42501');
   }
  }finally{await db.close();}
+});
+
+test('Central account reads expose phone editing only when both the deployment and account permit it',async()=>{
+ const centralClient={rpc:async(name,args)=>{
+  assert.equal(name,'probashlink_staff_account');
+  assert.equal(args.p_update,false);
+  return {data:{company:'srp',phone:'old',can_edit_phone:true},error:null};
+ }};
+ for(const [flags,canEdit] of [
+  [{},false],
+  [{PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'},true],
+  [{PROBASHLINK_CENTRAL_WRITES_ENABLED:'true',VERCEL_ENV:'preview'},false]
+ ]){
+  const actor=handler('srp',{centralClient,env:{PROBASHLINK_DATABASE_MODE:'central',...flags}});
+  const response=await actor.get();
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).can_edit_phone,canEdit);
+ }
 });

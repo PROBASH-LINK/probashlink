@@ -314,3 +314,39 @@ test('dashboard-only rollout uses the fixed agency alias and current session for
     await assert.rejects(read('report'),/COMPANY_DATA_NOT_CONFIGURED/);
   }
 });
+
+test('THAWABET lead list and existing chat use the verified snapshot reader only for an eligible company session',async()=>{
+  const env={THAWABET_INBOX_DATA_MODE:'verified-snapshot-read-only',THAWABET_INBOX_DATA_PUBLIC_KEY:key,COMPANY_WORKSPACE_WRITES_ENABLED:'true'};
+  const actor={company:'thawabet',companyRole:'staff',user:{id:subject},profile:{role:'Staff',identityScope:'company'},
+    supabase:{auth:{getSession:async()=>({data:{session:{user:{id:subject},access_token:'fixture-token'}}})}}};
+  const visited=[];
+  const globals={process:{env},fetch:async(url,init)=>{
+    const target=new URL(url);
+    assert.equal(target.origin,routing.companyDataOrigin('thawabet'));
+    assert.equal(target.pathname,'/functions/v1/thawabet-inbox-snapshot');
+    assert.equal(init.headers.Authorization,'Bearer fixture-token');
+    assert.equal(init.method??'GET','GET');
+    visited.push(target.searchParams.get('view'));
+    return Response.json({company:'thawabet'});
+  }};
+  const deps={
+    'server-only':{},'./business-project':routing,'./catalog':{companyServices},
+    '@supabase/supabase-js':{createClient:denied},'@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+    '@/lib/security/access':{AccessError,accessFailure:e=>Response.json({error:e.message},{status:e.status??503})},
+    '@/lib/companies/access':{requireCompanyAccess:async()=>actor},'@/lib/companies/request-company':{requestCompany:()=>actor.company},
+    '@/lib/companies/server-config':{requireCompanyWorkspaces(){}},'@/lib/companies/passport-document':{},
+    '@/lib/companies/master-workspace-rpc':{},'@/lib/live-chat/inbox-request':{},'@/lib/companies/chat-inbox':{}
+  };
+  deps['@/lib/companies/business-data']=load('business-data',deps,globals);
+  const list=loadFile('src/app/api/companies/thawabet/read-model/route.ts',deps,globals);
+  const chat=loadFile('src/app/api/companies/thawabet/lead-chat/route.ts',deps,globals);
+  const request=(path,method='GET')=>new Request('https://fixture.invalid/api/companies/thawabet/'+path,{method});
+  assert.equal((await list.GET(request('read-model?view=lead-inbox'))).status,200);
+  assert.equal((await chat.GET(request('lead-chat?id=7'))).status,200);
+  actor.profile.identityScope='management';
+  assert.equal((await list.GET(request('read-model?view=lead-inbox'))).status,403);
+  assert.equal((await chat.GET(request('lead-chat?id=7'))).status,403);
+  actor.profile.identityScope='company';
+  assert.equal((await chat.POST(request('lead-chat','POST'))).status,403);
+  assert.deepEqual(visited,['lead-inbox','lead-chat']);
+});

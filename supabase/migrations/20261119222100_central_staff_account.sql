@@ -5,6 +5,7 @@ CREATE FUNCTION public.probashlink_staff_account(p_company text,p_update boolean
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   account jsonb;
+  can_edit boolean := false;
   stored_phone text;
 BEGIN
   IF auth.uid() IS NULL OR auth.jwt()->>'iss' IS DISTINCT FROM 'https://qxuxaymcsrjpzjserwzd.supabase.co/auth/v1'
@@ -37,7 +38,17 @@ BEGIN
       account := public.app_company_my_account(p_company,NULL,false);
     END IF;
   END IF;
-  RETURN jsonb_build_object('company',account->'company','phone',account->'phone','can_edit_phone',account->'can_edit_phone');
+  -- The read capability must agree with the write fence, including after a
+  -- single agency moves its account authority. An earlier schema can still read.
+  IF account->'can_edit_phone' = 'true'::jsonb
+     AND to_regprocedure('app_private.allow_legacy_company_account_write(text)') IS NOT NULL
+     AND to_regclass('app_private.company_account_write_fence') IS NOT NULL THEN
+    SELECT EXISTS (
+      SELECT 1 FROM app_private.company_account_write_fence
+      WHERE company = p_company AND fenced_at IS NULL
+    ) INTO can_edit;
+  END IF;
+  RETURN jsonb_build_object('company',account->'company','phone',account->'phone','can_edit_phone',can_edit);
 END $$;
 REVOKE ALL ON FUNCTION public.probashlink_staff_account(text,boolean,text,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.probashlink_staff_account(text,boolean,text,text) TO authenticated;

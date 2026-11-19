@@ -185,7 +185,7 @@ export async function companyBusinessData(actor: Actor, request: Request) {
 
 /** Only these GET routes may use the verified snapshot Edge. Record access is checked on each call there. */
 export async function companyWorkspaceReader(actor: Actor, request: Request) {
-  if (centralBusinessMode(process.env) || process.env.PROBASHLINK_DASHBOARD_READ_MODE !== undefined || actor.company !== 'thawabet' || request.method !== 'GET' ||
+  if (process.env.PROBASHLINK_DATABASE_MODE !== undefined || process.env.PROBASHLINK_DASHBOARD_READ_MODE !== undefined || actor.company !== 'thawabet' || request.method !== 'GET' ||
       process.env.THAWABET_INBOX_DATA_MODE !== 'verified-snapshot-read-only') return companyBusinessData(actor, request);
   const settings = businessRequestEnvironment(actor.company, request, process.env);
   if (!settings.inboxOnly) return companyBusinessData(actor, request);

@@ -167,3 +167,23 @@ test('destination binding uses invoker rights and exposes only an enabled mappin
     assert.deepEqual(acl,{writable:false,anonymous:false});
   } finally {await db.close();}
 });
+
+test('inbox write controls follow the selected Central or legacy read mode',()=>{
+  const writes={PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'};
+  for(const [env,expected] of [
+    [{},false], [writes,false], [{PROBASHLINK_DATABASE_MODE:'central'},true],
+    [{...writes,VERCEL_ENV:'preview'},true], [{...writes,APP_ENV:'isolated'},true],
+    [{...writes,UPGRADE_PREVIEW:'true'},true], [{...writes,PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'},true],
+    [{PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'},true], [{PROBASHLINK_DATABASE_MODE:'unknown'},true]
+  ]){
+    const {isCompanyInboxReadOnly}=load('inbox-readonly-mode',{'server-only':{}},{process:{env}});
+    for(const company of Object.keys(companyServices))assert.equal(isCompanyInboxReadOnly(company),expected);
+    assert.equal(isCompanyInboxReadOnly('alislah'),false);
+  }
+  for(const mode of ['destination-read-only','verified-snapshot-read-only','unknown']){
+    const env={THAWABET_INBOX_DATA_MODE:mode};
+    const {isCompanyInboxReadOnly}=load('inbox-readonly-mode',{'server-only':{}},{process:{env}});
+    assert.equal(isCompanyInboxReadOnly('thawabet'),true);
+    assert.equal(isCompanyInboxReadOnly('srp'),false);
+  }
+});

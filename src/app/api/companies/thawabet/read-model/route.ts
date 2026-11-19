@@ -1,7 +1,7 @@
 import {previewRuntime} from '@/lib/security/preview-write-policy';
 import {masterWorkspaceRpc,originalWorkspaceMaster} from '@/lib/companies/master-workspace-rpc';
 import {passportDocumentLink} from '@/lib/companies/passport-document';
-import {companyBusinessData} from '@/lib/companies/business-data';
+import {companyWorkspaceReader} from '@/lib/companies/business-data';
 import {requestCompany} from '@/lib/companies/request-company';
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {accessFailure,AccessError} from '@/lib/security/access';
@@ -43,7 +43,7 @@ export async function GET(request:Request){
     return Response.json({...data,editableSimpleStages:view==='workflow'&&canSave?['police_status']:[]},{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
    }
   }
-  const business=await companyBusinessData(actor,request);
+  const business=await companyWorkspaceReader(actor,request);
   const upstream=await fetch(`${business.edgeUrl('workspace')}?${query}`,{headers:{apikey:business.publicKey,Authorization:`Bearer ${business.accessToken}`},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(40000)});
   if(!upstream.ok){
    if(upstream.status===401)throw new AccessError(401,'SIGN_IN_REQUIRED');
