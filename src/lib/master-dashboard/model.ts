@@ -1,6 +1,8 @@
 import type {CompanyId} from '@/lib/companies/catalog';
 export type CompanyMetrics = {leads:number; newLeads:number; passports:number; staff:number; conversations:number; followupsToday:number; followupsOverdue:number};
-export type CompanySnapshot = {id:CompanyId; metrics:CompanyMetrics|null; status:'available'|'unavailable'; checkedAt:string};
+export type CompanyReadFailure = 'configuration'|'access'|'session'|'unavailable';
+export type CompanySnapshot = {id:CompanyId; metrics:CompanyMetrics|null; status:'available'|'unavailable'; checkedAt:string;
+  reason?:CompanyReadFailure; source?:'central-company-gateway'};
 export type MasterSnapshot = {checkedAt:string; companies:CompanySnapshot[]};
 export function combinedMetrics(rows:CompanySnapshot[]):CompanyMetrics|null {
   if (!rows.length || rows.some(row => !row.metrics || row.status !== 'available')) return null;
