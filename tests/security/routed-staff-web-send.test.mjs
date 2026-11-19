@@ -29,6 +29,8 @@ test('direct send gate requires explicit production web platform, release and mo
     if(!Object.keys(env).length)assert.equal(gate.staffSendEnabled(env),false);
     else assert.equal(gate.staffSendEnabled({...active,...env}),false);
   }
+  assert.equal(gate.staffSendEnabled({...active,PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_ROUTED_REPLY_MODE:undefined}),true);
+  assert.equal(gate.staffSendEnabled({...active,PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_ROUTED_REPLY_MODE:'off'}),false);
   for(const mode of ['smoke','enabled'])assert.equal(gate.staffSendEnabled({...active,PROBASHLINK_ROUTED_REPLY_MODE:mode}),true);
 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { agencies as legacyAgencies } from './catalog';
+import { agencies as legacyAgencies, countries as legacyCountries, works as legacyWorks, catalogWorkOptions } from './catalog';
 import { createContext, useContext } from 'react';
 import type { Agency, Offering } from './catalog';
 
@@ -14,7 +14,10 @@ export function PublicCatalogProvider({ catalog, children }: { catalog: PublicCa
 export function usePublicCatalog() {
   const catalog = useContext(CatalogContext);
   if (!catalog) throw new Error('Public catalog provider is required');
-  return { ...catalog, agencies: catalog.agencies ?? legacyAgencies };
+  const published = catalog.central && catalog.offerings.length>0;
+  return { ...catalog, agencies: catalog.agencies ?? legacyAgencies,
+    countries:published ? legacyCountries.filter(c=>catalog.offerings.some(o=>o.country===c.id)) : legacyCountries,
+    works:published ? catalogWorkOptions(catalog.offerings) : legacyWorks };
 }
 
 export function usePublicOfferings() {

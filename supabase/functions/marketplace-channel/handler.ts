@@ -1,3 +1,4 @@
+import { sendRoutedReply } from '../ai-channel/routed-reply.ts';
 import { equalToken, validSignature, whatsappReply } from '../ai-channel/protocol.ts';
 import { receiveMarketplacePage, officialPage } from './marketplace-messenger.ts';
 import { drainMarketplaceAgent } from './marketplace-agent.ts';
@@ -30,7 +31,11 @@ export function createMarketplaceChannel(env:(name:string)=>string|undefined,wai
      if(sent.recipient_id!==packet.recipient||!sent.message_id)throw Error('UNCONFIRMED');return sent.message_id as string;
    }
    if(packet.channel!=='whatsapp'||(env('PROBASHLINK_WA_ROUTING_BRIDGE')??'broker-v1')!=='broker-v1')throw Error('WA_UNAVAILABLE');
-   const token=env('WHATSAPP_ACCESS_TOKEN');if(!token)throw Error('WA_UNAVAILABLE');
+   const rows=await call(centralOrigin+'/rest/v1/ai_settings?select=key,value&key=in.(wa_phone_id,wa_token,wa_sender_changed_at,wa_previous_phone_id,training_mode)',{headers:{apikey:service,Authorization:'Bearer '+service}});
+   const c:Record<string,string>=Object.fromEntries(rows.map((row:{key:string;value:string})=>[row.key,row.value]));
+   if(c.wa_phone_id!==centralNumber||c.training_mode==='true')throw Error('WA_UNAVAILABLE');
+   const migrated=Boolean(c.wa_sender_changed_at && c.wa_previous_phone_id && c.wa_token);
+   const token=migrated?c.wa_token:env('WHATSAPP_ACCESS_TOKEN')||c.wa_token;if(!token)throw Error('WA_UNAVAILABLE');
    const sent=await call(`${graph}/${centralNumber}/messages`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(whatsappReply({id:key,peer:packet.recipient},packet.text))});
    if(!sent.messages?.[0]?.id)throw Error('UNCONFIRMED');return sent.messages[0].id as string;
  };
@@ -48,6 +53,23 @@ export function createMarketplaceChannel(env:(name:string)=>string|undefined,wai
    if(path==='drain'){
     if(req.method!=='POST'||!await equalToken(bearer,service))return json({error:'DENIED'},403);
     await drain();return json({processed:true});
+   }
+   if(path==='staff-wa-send'){
+    if(req.method!=='POST'||!bearer||bearer===service)return json({error:'DENIED'},403);
+    const input=JSON.parse(new TextDecoder().decode(await read(req,512)));
+    if(!Number.isSafeInteger(input?.id)||input.id<1||!uuid(input.request_id)||Object.keys(input).some(k=>k!=='id'&&k!=='request_id'))return json({error:'INVALID_REQUEST'},400);
+    if(!(await rpc('app_marketplace_channel_settings',{}))?.send_enabled)return json({error:'SEND_PAUSED'},503);
+    const result=await sendRoutedReply(input,{
+      env:k=>k==='PROBASHLINK_COMMUNICATION_MODE'?'central':k==='PROBASHLINK_ROUTED_REPLY_MODE'?(env(k)??'enabled'):env(k),
+      identity:async id=>{const o=await rpc('app_marketplace_reply_identity',{p_id:id},bearer);return o?.channel==='whatsapp'?o:null;},
+      rpc,readIntent:async()=>{throw Error('CENTRAL_INTENT_REQUIRED');},
+      send:async(recipient,text,key,inquiry)=>{
+       if(!(await rpc('app_marketplace_channel_settings',{}))?.send_enabled||!inquiry.staff)throw Error('SEND_PAUSED');
+       const label='PROBASH LINK · '+inquiry.agency.toUpperCase()+' · Inquiry #'+inquiry.id+' · Staff #'+inquiry.staff;
+       return send({channel:'whatsapp',recipient,text:label+'\n'+text},key);
+      },
+    });
+    return json(result,result.state==='accepted'?200:409);
    }
    if(path==='staff-page-send'||path==='staff-contact-send'){
     const linked=path==='staff-contact-send';

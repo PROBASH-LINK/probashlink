@@ -57,3 +57,20 @@
 }
 .metrics dt { color: var(--muted); font-size: 12px; }
 .metrics dd { font-size: 20px; font-weight: 700; margin: 0; }
+.setup {
+  margin: 12px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.setup summary { cursor: pointer; font-weight: 600; }
+.setup label { display: block; margin-block: 8px; }
+.setup fieldset { border: 1px solid var(--line, #dde2e7); padding: 12px; margin-block: 10px; }
+.setup input:not([type="checkbox"]), .setup select, .setup button {
+  font: inherit;
+  border: 1px solid var(--line, #cbd5df);
+  border-radius: 6px;
+  padding: 6px 10px;
+  max-width: 100%;
+  background: var(--surface, white);
+  color: inherit;
+}

@@ -12,6 +12,7 @@ export type Agency = {
   type: 'recruiting' | 'travel';
 };
 export type Offering = Bilingual & {
+  opportunityType?: 'information' | 'verified_service';
   id: string;
   country: string;
   work: string;
@@ -51,6 +52,22 @@ export function matchesOffering(offer: Offering, values: FilterValues) {
     && (!values.work || offer.work === values.work)
     && (!values.agency || offer.agency === values.agency);
 }
-export function offerContext(offer: Offering) {
-  return { country: offer.country, work: offer.work, agency: offer.agency, service: offer.id };
+export function offerContext(offer: Offering, chosenAgency?:string) {
+  return { country: offer.country, work: offer.work, agency: offer.opportunityType==='information' ? chosenAgency : offer.agency, service: offer.id };
+}
+
+export function catalogWorkOptions(offerings:Offering[]):Work[] {
+  const result=new Map<string,Work>();
+  for (const row of offerings) {
+    if (!result.has(row.work)) result.set(row.work,works.find(w=>w.id===row.work) ??
+      {id:row.work,bn:row.bn,en:row.en,image:row.image});
+  }
+  return [...result.values()];
+}
+
+export function inquiryTopicImage(work:string) {
+  if (work.startsWith('food-delivery-')) return '/market/delivery.webp';
+  if (['warehouse-worker','factory-worker'].includes(work)) return '/market/logistics.webp';
+  if (['hotel','restaurant','coffee-shop','cleaner'].some(word=>work.includes(word))) return '/market/hospitality.webp';
+  return '/market/guidance.webp';
 }

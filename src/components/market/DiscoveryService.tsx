@@ -5,7 +5,7 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, Building2, ClipboardCheck, Cli
 import { Flag, WhatsAppMark } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
-import { countries, matchesOffering, offerContext, works, type Offering } from './catalog';
+import { matchesOffering, offerContext, type Offering } from './catalog';
 import { Breadcrumbs, ExampleBadge, Photo, PreviewBadge, readFilters, Steps, Tile, workIcons } from './DiscoveryShared';
 import s from './discovery.module.css';
 
@@ -20,14 +20,15 @@ const descriptions: Record<string,[string,string]> = {
 };
 
 export default function DiscoveryService({ offer }: {offer: Offering}) {
-  const { offerings, mode, agencies } = usePublicCatalog();
+  const { offerings, mode, agencies, countries, works } = usePublicCatalog();
   const { t, params, href } = useMarket();
   const work = works.find(w => w.id === offer.work)!;
   const country = countries.find(c => c.id === offer.country)!;
   const agency = agencies.find(a => a.id === offer.agency)!;
   const Icon = workIcons[work.id] || BriefcaseBusiness;
-  const ctx = offerContext(offer);
   const selected = readFilters(params);
+  const ctx = offerContext(offer,selected.agency);
+  const openTopic=offer.opportunityType==='information' && !selected.agency;
   const path = '/jobs/' + offer.id;
   const conflict = !matchesOffering(offer,selected) || Boolean(params.get('service') && params.get('service') !== offer.id);
   const tabs = [
@@ -38,7 +39,7 @@ export default function DiscoveryService({ offer }: {offer: Offering}) {
   const tab = tabs.find(v => v.id === params.get('tab'))?.id || 'overview';
   const body = {
     overview: [
-      { icon:Icon, title:t('কাজের ধরন','About the work'), text:t(...descriptions[work.id]) },
+      { icon:Icon, title:t('কাজের ধরন','About the work'), text:descriptions[work.id] ? t(...descriptions[work.id]) : t('কাজের দায়িত্ব, প্রয়োজনীয় দক্ষতা ও বর্তমান সুযোগ সম্পর্কে প্রশ্ন করতে পারেন।','Ask about duties, skills and current opportunities in this occupation.') },
       { icon:UserRound, title:t('দক্ষতা ও অভিজ্ঞতা','Skills & experience'), text:t('আপনার আগের কাজের অভিজ্ঞতা, প্রশিক্ষণ ও কাজের পছন্দ এজেন্সিকে জানাতে পারেন।','Tell the agency about your previous work, training and preferences.') },
       { icon:ClipboardList, title:t('প্রয়োজনীয় তথ্য','Information to clarify'), text:t('কাজের নির্দিষ্ট দায়িত্ব, প্রয়োজনীয় কাগজপত্র ও অন্যান্য বিস্তারিত নিয়ে আলোচনা করুন।','Discuss the specific duties, requested documents and other details.') },
     ],
@@ -63,7 +64,7 @@ export default function DiscoveryService({ offer }: {offer: Offering}) {
       <div className={s.heroPicture}><Photo src={offer.id === 'driving' ? '/market/driving-hero.webp' : offer.image} alt={t(offer.bn,offer.en)} priority sizes="(max-width: 660px) 100vw, 60vw" /></div>
       <div className={'mk-wrap ' + s.heroInner}><div className={s.heroCopy}>
         <PreviewBadge /><Breadcrumbs items={[{label:t('কাজের তথ্য','Work information'),url:href('/jobs',selected)},{label:t(offer.bn,offer.en)}]} />
-        <ExampleBadge /><h1>{t(offer.bn,offer.en)}</h1>
+        <ExampleBadge information={offer.opportunityType==='information'}/><h1>{t(offer.bn,offer.en)}</h1>
         <p>{t('কাজের ধরন, প্রয়োজনীয় প্রস্তুতি ও এজেন্সির তথ্য জানুন।','Learn about the work, preparation and agency.')}</p>
         <div className={s.metaTags}><span><Flag country={country.id} />{t(country.bn,country.en)}</span><span><Icon size={15}/>{t(work.bn,work.en)}</span></div>
       </div></div>
@@ -78,20 +79,20 @@ export default function DiscoveryService({ offer }: {offer: Offering}) {
             <nav aria-label={t('সেবার তথ্য','Service information')} className={s.navTabs}>{tabs.map(item =>
               <Link key={item.id} href={activePath(item.id)} scroll={false} aria-current={tab === item.id ? 'page' : undefined}><item.icon size={20}/>{t(item.bn,item.en)}</Link>)}</nav>
             <div className={s.infoRows}>{body.map(b => <div key={b.title}><span><b.icon size={29}/></span><section><h2>{b.title}</h2><p>{b.text}</p></section></div>)}</div>
-            <h2 className={s.lowerHeading}>{t('৩ ধাপে এগিয়ে যান','Continue in three steps')}</h2><Steps service={offer} />
+            <h2 className={s.lowerHeading}>{t('৩ ধাপে এগিয়ে যান','Continue in three steps')}</h2><Steps service={offer} chosenAgency={selected.agency}/>
           </section>
           <aside className={s.contactPanel}>
-            <span className={s.initial} style={{color:agency.color}}>{agency.initial}</span><h2>{agency.name}</h2>
-            <span className={s.preview}>{mode === 'demo' ? t('উদাহরণ হিসেবে প্রদর্শিত','Shown as an example') : t('প্রকাশিত সেবার তথ্য','Published service information')}</span>
-            <Link className={s.profileLink} href={profile}>{t('এজেন্সির প্রোফাইল দেখুন','View agency profile')}<ArrowRight size={16}/></Link>
+            {!openTopic && <span className={s.initial} style={{color:agency.color}}>{agency.initial}</span>}<h2>{openTopic ? t('এই কাজ সম্পর্কে জানতে চান?','Have a question about this work?') : agency.name}</h2>
+            <span className={s.preview}>{offer.opportunityType==='information' ? t('কাজ সম্পর্কে তথ্য','Work information') : mode === 'demo' ? t('উদাহরণ হিসেবে প্রদর্শিত','Shown as an example') : t('প্রকাশিত সেবার তথ্য','Published service information')}</span>
+            {!openTopic && <Link className={s.profileLink} href={profile}>{t('এজেন্সির প্রোফাইল দেখুন','View agency profile')}<ArrowRight size={16}/></Link>}
             <dl><div><dt><MapPin size={18}/>{t('দেশ','Country')}</dt><dd>{t(country.bn,country.en)}</dd></div>
               <div><dt><BriefcaseBusiness size={18}/>{t('কাজ','Work')}</dt><dd>{t(work.bn,work.en)}</dd></div></dl>
-            <Link className={s.blueLink} href={href('/contact',ctx)}><WhatsAppMark size={20}/>{t('WhatsApp-এ আলোচনা করুন','Discuss on WhatsApp')}</Link>
-            <p>{t('PROBASH LINK-এর কেন্দ্রীয় নম্বরে, এই এজেন্সির প্রসঙ্গে।','Contact the central PROBASH LINK number about this agency.')}</p>
+            <Link className={s.blueLink} href={href('/contact',ctx)}><WhatsAppMark size={20}/>{t('অনুসন্ধান পাঠান','Send an inquiry')}</Link>
+            <p>{openTopic ? t('আপনি এজেন্সি বেছে নিতে পারেন, অথবা উপলব্ধ যোগ্য এজেন্সিকে অনুসন্ধানটি দিতে পারেন।','Choose an agency or let an available eligible agency receive your inquiry.') : t('নির্বাচিত এজেন্সি সম্পর্কে প্রশ্ন করতে পারেন।','Ask about the selected agency.')}</p>
           </aside>
         </div>
         {related.length > 0 && <section className={s.detailSection}><div className={s.sectionHeading}><h2>{t('আরও সেবার তথ্য','More services')}</h2><Link href={href('/jobs',{agency:selected.agency})}>{t('সব কাজ দেখুন','Browse work')}<ArrowRight size={16}/></Link></div>
-          <div className={s.tileGrid}>{related.map(row => <Tile key={row.id} href={href('/jobs/' + row.id,offerContext(row))} image={row.image} icon={workIcons[row.work]} title={t(row.bn,row.en)} />)}</div>
+          <div className={s.tileGrid}>{related.map(row => <Tile key={row.id} href={href('/jobs/' + row.id,offerContext(row,selected.agency))} image={row.image} icon={workIcons[row.work]} title={t(row.bn,row.en)} />)}</div>
         </section>}
       </>}
     </div>

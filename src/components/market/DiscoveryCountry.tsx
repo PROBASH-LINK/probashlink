@@ -5,12 +5,12 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, Building2, CircleHelp, Clipboa
 import { Flag, WhatsAppMark } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
-import { countries, matchesOffering, works, type Bilingual, type Country } from './catalog';
+import { matchesOffering, type Bilingual, type Country } from './catalog';
 import { Breadcrumbs, ExampleBadge, Faq, Photo, PreviewBadge, readFilters, Tile, workIcons } from './DiscoveryShared';
 import s from './discovery.module.css';
 
 export function CountryDirectory() {
-  const { offerings } = usePublicCatalog();
+  const { offerings, countries } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const filters = readFilters(params);
   const { work, agency } = filters;
@@ -50,7 +50,7 @@ function questions(country: Country): { question:Bilingual; answer:Bilingual }[]
 }
 
 export function CountryDetail({ country }: { country: Country }) {
-  const { offerings, mode, agencies } = usePublicCatalog();
+  const { offerings, mode, agencies, works } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const tab = params.get('tab') || 'work';
   const { work, agency } = readFilters(params);

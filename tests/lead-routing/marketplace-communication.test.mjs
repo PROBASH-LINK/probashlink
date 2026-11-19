@@ -137,3 +137,29 @@ test('WA proof only reaches dedicated redemption; quoted or malformed proofs nev
  }
  assert.deepEqual(proof,['a'.repeat(64),'','']);
 });
+
+test('native WhatsApp reply uses its verified owner, immutable draft and existing bound sender without a second provider secret',async()=>{
+ const config={SUPABASE_URL:'https://qxuxaymcsrjpzjserwzd.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service',SUPABASE_ANON_KEY:'synthetic-publishable'};
+ const key=randomUUID(),subject=randomUUID(),recipient='5555590021',owner={subject,agency:'srp',staff:'7',version:1,channel:'whatsapp'};
+ let saved=false,metaCalls=0,paused=false,wrongChannel=false;
+ const handler=createMarketplaceChannel(k=>config[k],()=>{},async(url,init)=>{
+  const u=new URL(url),name=u.pathname.split('/').at(-1),args=JSON.parse(init.body||'{}');
+  if(u.hostname==='graph.facebook.com'){
+   assert.match(u.pathname,/\/1316430438228100\/messages$/);assert.equal(init.headers.Authorization,'Bearer synthetic-stored-wa-token');
+   assert.equal(args.to,recipient);assert.equal(args.biz_opaque_callback_data,key);assert.match(args.text.body,/Inquiry #1.*Staff #7\nApproved staff draft/);metaCalls++;
+   return Response.json({messages:[{id:'wamid.synthetic'}]});
+  }
+  assert.equal(u.hostname,'qxuxaymcsrjpzjserwzd.supabase.co');
+  if(name==='app_marketplace_channel_settings')return Response.json({send_enabled:!paused});
+  if(name==='app_marketplace_reply_identity'){assert.equal(init.headers.Authorization,'Bearer synthetic-user');return Response.json({...owner,channel:wrongChannel?'website':'whatsapp'});}
+  if(name==='app_marketplace_verified_reply')return Response.json('Approved staff draft');
+  if(name==='app_routing_begin_reply')return Response.json(saved?{state:'accepted'}:{state:'ready',recipient});
+  if(name==='ai_settings')return Response.json([{key:'wa_phone_id',value:'1316430438228100'},{key:'wa_token',value:'synthetic-stored-wa-token'}]);
+  if(name==='app_routing_finish_reply'){assert.equal(args.p_provider,'wamid.synthetic');saved=true;return Response.json(true);}
+  throw Error('unexpected service');
+ });
+ const submit=()=>handler(new Request('https://fixture.invalid/functions/v1/marketplace-channel/staff-wa-send',{method:'POST',headers:{Authorization:'Bearer synthetic-user'},body:JSON.stringify({id:1,request_id:key})}));
+ paused=true;assert.equal((await submit()).status,503);paused=false;
+ wrongChannel=true;assert.notEqual((await submit()).status,200);wrongChannel=false;
+ assert.equal((await submit()).status,200);assert.equal((await submit()).status,200);assert.equal(metaCalls,1);
+});

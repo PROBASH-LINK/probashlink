@@ -8,7 +8,7 @@ import { Flag, WhatsAppMark } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
 import type { Bilingual, FilterValues, Offering } from './catalog';
-import { countries, offerContext, works } from './catalog';
+import { offerContext } from './catalog';
 import s from './discovery.module.css';
 
 export const workIcons: Record<string, LucideIcon> = {
@@ -26,10 +26,10 @@ export function PreviewBadge() {
   return <span className={s.preview}>{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য', 'Design preview • Sample information') : t('প্রকাশিত সেবার তথ্য', 'Published service information')}</span>;
 }
 
-export function ExampleBadge() {
+export function ExampleBadge({information=false}:{information?:boolean}={}) {
   const { mode } = usePublicCatalog();
   const { t } = useMarket();
-  return <span className={s.example}><Info size={16} />{mode === 'demo' ? t('সেবার উদাহরণ • সক্রিয় নিয়োগ নয়', 'Service example • No active vacancy') : t('প্রকাশিত সেবা • বর্তমান প্রাপ্যতা জেনে নিন', 'Published service • Confirm current availability')}</span>;
+  return <span className={s.example}><Info size={16} />{information ? t('কাজ সম্পর্কে তথ্য জানতে অনুসন্ধান করুন','Work information · Ask about current openings') : mode === 'demo' ? t('সেবার উদাহরণ • সক্রিয় নিয়োগ নয়', 'Service example • No active vacancy') : t('প্রকাশিত সেবা • বর্তমান প্রাপ্যতা জেনে নিন', 'Published service • Confirm current availability')}</span>;
 }
 
 export function Breadcrumbs({ items }: { items: { label: string; url?: string }[] }) {
@@ -51,14 +51,15 @@ export function Tile({ href, image, title, icon: Icon, country }: { href: string
   </Link>;
 }
 
-export function ServiceCard({ offer }: { offer: Offering }) {
-  const { agencies } = usePublicCatalog();
+export function ServiceCard({ offer, chosenAgency }: { offer: Offering; chosenAgency?:string }) {
+  const { agencies, countries, works } = usePublicCatalog();
   const { t, href } = useMarket();
   const country = countries.find(c => c.id === offer.country)!;
   const agency = agencies.find(a => a.id === offer.agency)!;
   const work = works.find(w => w.id === offer.work)!;
   const Icon = workIcons[work.id] || BriefcaseBusiness;
-  const ctx = offerContext(offer);
+  const ctx = offerContext(offer,chosenAgency);
+  const openTopic=offer.opportunityType==='information' && !chosenAgency;
   return <article className={s.serviceCard}>
     <Link className={s.resultPhoto} data-photo={offer.image} href={href('/jobs/' + offer.id, ctx)} aria-label={t(offer.bn, offer.en)} tabIndex={-1}>
       <Photo src={offer.image} alt="" sizes="(max-width: 600px) 90vw, (max-width: 1100px) 25vw, 16vw" />
@@ -66,11 +67,11 @@ export function ServiceCard({ offer }: { offer: Offering }) {
     <div className={s.resultInfo}>
       <span className={s.countryLabel}><Flag country={country.id} /> {t(country.bn, country.en)}</span>
       <h2><Link href={href('/jobs/' + offer.id, ctx)}>{t(offer.bn, offer.en)}</Link></h2>
-      <Link className={s.agencyName} href={href('/agencies/' + agency.id, ctx)} aria-label={t('এজেন্সির প্রোফাইল দেখুন', 'Agency profile') + ' · ' + agency.name}>{agency.name}</Link>
+      {openTopic ? <span className={s.agencyName}>{t('কাজ সম্পর্কে তথ্য','Work information')}</span> : <Link className={s.agencyName} href={href('/agencies/' + agency.id, ctx)} aria-label={t('এজেন্সির প্রোফাইল দেখুন', 'Agency profile') + ' · ' + agency.name}>{agency.name}</Link>}
       <span className={s.cardMeta}><Icon size={16} />{t(work.bn, work.en)}</span>
       <div className={s.cardActions}>
         <Link href={href('/jobs/' + offer.id, ctx)} className={s.outlineLink}>{t('বিস্তারিত', 'Details')}<ArrowRight size={15} /></Link>
-        <Link href={href('/agencies/' + agency.id, ctx)} className={s.blueLink}>{t('এজেন্সি দেখুন', 'Agency')}<Building2 size={15} /></Link>
+        <Link href={openTopic ? href('/contact',ctx) : href('/agencies/' + agency.id, ctx)} className={s.blueLink}>{openTopic ? t('তথ্য জানতে চাই','Ask a question') : t('এজেন্সি দেখুন', 'Agency')}<ArrowRight size={15} /></Link>
       </div>
     </div>
   </article>;
@@ -86,13 +87,13 @@ export function SupportStrip({ values }: { values: FilterValues }) {
   </section>;
 }
 
-export function Steps({ service }: { service?: Offering }) {
+export function Steps({ service, chosenAgency }: { service?: Offering; chosenAgency?:string }) {
   const { t, href } = useMarket();
-  const ctx = service ? offerContext(service) : {};
+  const ctx = service ? offerContext(service,chosenAgency) : {};
   return <div className={s.steps}>
     <Link href={href('/jobs', ctx)}><span><Search /></span><strong>{t('তথ্য দেখুন', 'Explore services')}</strong></Link>
-    <Link href={href(service ? '/agencies/' + service.agency : '/agencies', ctx)}><span><Building2 /></span><strong>{t('এজেন্সি জানুন', 'Meet the agency')}</strong></Link>
-    <Link href={href('/contact', ctx)}><span><WhatsAppMark size={24} /></span><strong>{t('WhatsApp-এ আলোচনা করুন', 'Discuss on WhatsApp')}</strong></Link>
+    <Link href={href(service && (chosenAgency || service.opportunityType!=='information') ? '/agencies/' + service.agency : '/agencies', ctx)}><span><Building2 /></span><strong>{t('এজেন্সি জানুন', 'Meet the agency')}</strong></Link>
+    <Link href={href('/contact', ctx)}><span><WhatsAppMark size={24} /></span><strong>{t('অনুসন্ধান পাঠান', 'Send an inquiry')}</strong></Link>
   </div>;
 }
 

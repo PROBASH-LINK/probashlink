@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BriefcaseBusiness, Building2, ChevronDown, FileText, Info, Landmark, MapPin, MessageCircle, Search, ShieldCheck } from 'lucide-react';
-import { countries, matchesOffering, offerContext, works } from './catalog';
+import { matchesOffering, offerContext } from './catalog';
 import { Flag, WhatsAppMark, WorkIcon } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
@@ -22,7 +22,7 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
 }) {
   const router = useRouter();
   const { lang, t, href, params } = useMarket();
-  const { offerings, mode, agencies } = usePublicCatalog();
+  const { offerings, mode, agencies, countries, works } = usePublicCatalog();
   const agency = agencies.find(item => item.id === id)!;
   const path = '/agencies/' + agency.id;
   const chosenService = params.get('service') || '';
@@ -81,12 +81,12 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
             <p><strong>{agency.name}</strong>{t(' সম্পর্কে জানতে এখানে প্রতিষ্ঠান, অফিস ও নিবন্ধনের তথ্য দেখুন। নিচের সেবাগুলো দেশ ও কাজ অনুযায়ী সাজানো হয়েছে।', ' has a directory profile with organisation, office and registration details. Browse its services by destination and work category below.')}</p>
           </section>}
           {(tab === 'services' || tab === 'overview') && <section>
-            <h2>{mode === 'demo' ? t('সেবার উদাহরণ', 'Example services') : t('প্রকাশিত সেবা', 'Published services')}</h2>
+            <h2>{mode === 'demo' ? t('সেবার উদাহরণ', 'Example services') : t('কাজ ও সেবার তথ্য', 'Work and service information')}</h2>
             <p className={s.subtle}>{mode === 'demo' ? t('সেবার উদাহরণ • সক্রিয় নিয়োগ নয়', 'Example service • Not an active vacancy') : t('বর্তমান প্রাপ্যতা জেনে নিন।', 'Confirm current availability.')}</p>
             {relevant.length > 0 ? <div className={s.offerGrid}>
               {relevant.map(item => {
                 const destination = countries.find(entry => entry.id === item.country)!;
-                return <Link className={'mk-card ' + s.offerCard} key={item.id} href={href('/jobs/' + item.id, offerContext(item))}>
+                return <Link className={'mk-card ' + s.offerCard} key={item.id} href={href('/jobs/' + item.id, offerContext(item,id))}>
                   <Image width={320} height={185} src={item.image} alt="" />
                   <div><span className={s.offerDestination}><Flag country={destination.id} width={24} />{destination[lang]}<ArrowRight size={17} /></span><strong><WorkIcon work={item.work} size={17} />{item[lang]}</strong></div>
                 </Link>;

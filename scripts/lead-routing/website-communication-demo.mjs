@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {setup} from '../../tests/lead-routing/central-marketplace-fixture.mjs';
 
+import {setupInformationDirectory} from '../../tests/lead-routing/information-routing-fixture.mjs';
+
 const db=new PGlite();
 await setup(db);
 await db.exec(`create table if not exists public.ai_settings(key text,value text);
@@ -19,6 +21,9 @@ for(const name of files){
 await db.exec(`update lead_routing.marketplace_profile set published=false where agency in ('agency-six','agency-seven');
   update lead_routing.marketplace_service set published_at=null;
   update lead_routing.marketplace_agent_control set enabled=true;`);
+await setupInformationDirectory(db);
+await db.exec(await readFile(new URL('../../supabase/migrations/20261121000200_marketplace_information_routing.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('./bootstrap-information-routing.sql',import.meta.url),'utf8'));
 const endpoints=new Map([
   ['app_marketplace_catalog',[]],
   ['app_marketplace_web_inquiry',['p_session','p_request','p_country','p_work','p_service','p_agency','p_text','p_parent','p_change_preference','p_new_inquiry']],

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BriefcaseBusiness, Building2, Check, CircleAlert, Clipboard, ExternalLink, MapPin, MessageSquareText } from 'lucide-react';
-import { countries, matchesOffering, works } from './catalog';
+import { matchesOffering } from './catalog';
 import { usePublicCatalog } from './PublicCatalog';
 import { MarketplaceInquiryForm } from './MarketplaceInquiryForm';
 import { useMarketContact } from './MarketContactContext';
@@ -15,7 +15,7 @@ import s from './support.module.css';
 export default function SupportContact() {
   const { t, href, params, lang } = useMarket();
   const contact = useMarketContact();
-  const { offerings, agencies, central, messengerReady } = usePublicCatalog();
+  const { offerings, agencies, central, messengerReady, countries, works } = usePublicCatalog();
   const [copied, setCopied] = useState('');
   const [manual, setManual] = useState('');
   const messageRef = useRef<HTMLTextAreaElement>(null);

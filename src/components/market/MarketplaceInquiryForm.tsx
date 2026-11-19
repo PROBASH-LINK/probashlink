@@ -191,7 +191,7 @@ export function MarketplaceInquiryForm({selection,options=[],agencies=[],whatsap
       <textarea value={text} disabled={closed || busy} onChange={event=>setText(event.target.value)} required maxLength={2000} rows={3}
         aria-label={t('আপনার বার্তা','Your message')}/></label>
     {(!saved || saved.state==='review') && !interest.service && available.length>0 &&
-      <label>{t('প্রকাশিত কাজের বিষয়ে জানতে চাইলে বেছে নিন','Choose a published opportunity, if relevant')}
+      <label>{t('কোন কাজ সম্পর্কে জানতে চান?','Which work would you like to ask about?')}
         <select value={choice} disabled={busy} onChange={event=>setChoice(event.target.value)}>
           <option value="">{t('সাধারণ অনুসন্ধান','General inquiry')}</option>
           {available.map(item=><option value={item.id} key={item.id}>{item.label}</option>)}

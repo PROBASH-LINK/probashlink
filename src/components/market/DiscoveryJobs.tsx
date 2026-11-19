@@ -6,7 +6,7 @@ import { ArrowDownUp, ChevronDown, Filter, Grid2X2, List, RotateCcw, Search, Sli
 import { WorkIcon } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
-import { countries, matchesOffering, works, type FilterValues } from './catalog';
+import { matchesOffering, type FilterValues } from './catalog';
 import { Breadcrumbs, fieldIcons, PreviewBadge, readFilters, ServiceCard, SupportStrip } from './DiscoveryShared';
 import s from './discovery.module.css';
 
@@ -16,7 +16,7 @@ const labels: Record<Dimension, readonly [string, string]> = { country: ['দে
 const all: Record<Dimension, readonly [string, string]> = { country: ['সব দেশ', 'All countries'], work: ['সব ধরনের কাজ', 'All work types'], agency: ['সব এজেন্সি', 'All agencies'] } as const;
 
 function useOptions() {
-  const { agencies } = usePublicCatalog();
+  const { agencies, countries, works } = usePublicCatalog();
   const { t } = useMarket();
   return {
     country: countries.map(c => ({ value: c.id, text: t(c.bn, c.en) })),
@@ -87,7 +87,7 @@ function SideFilters({ filters, apply }: { filters: FilterValues; apply: (values
 }
 
 export default function DiscoveryJobs() {
-  const { offerings, mode } = usePublicCatalog();
+  const { offerings, mode, countries } = usePublicCatalog();
   const { t, href, params, lang } = useMarket();
   const filters = readFilters(params);
   const sort = params.get('sort') || 'relevance';
@@ -97,7 +97,14 @@ export default function DiscoveryJobs() {
     const url = href('/jobs', { ...values, sort: nextSort === 'relevance' ? undefined : nextSort, view: nextView === 'grid' ? undefined : nextView });
     if (url !== location.pathname + location.search) window.history.pushState(null, '', url);
   }
-  const rows = offerings.filter(row => matchesOffering(row, filters));
+  const topics=new Set<string>();
+  const rows = offerings.filter(row => {
+    if (!matchesOffering(row,filters)) return false;
+    if (filters.agency || row.opportunityType!=='information') return true;
+    const key=row.serviceId ?? row.id;
+    if (topics.has(key)) return false;
+    topics.add(key);return true;
+  });
   if (sort === 'name' || sort === 'country') rows.sort((a, b) => {
     if (sort === 'name') return a[lang].localeCompare(b[lang], lang);
     const first = countries.find(c => c.id === a.country)!, second = countries.find(c => c.id === b.country)!;
@@ -130,8 +137,8 @@ export default function DiscoveryJobs() {
             <button key={mode} aria-pressed={view === mode} aria-label={mode === 'grid' ? t('গ্রিড', 'Grid view') : t('তালিকা', 'List view')} onClick={() => update(filters, sort, mode)}>{mode === 'grid' ? <Grid2X2 size={18} /> : <List size={18} />}</button>)}</div>
         </div>
       </div>
-      <p className={s.resultCount} aria-live="polite">{rows.length.toLocaleString(lang)} {mode === 'demo' ? t('টি নমুনা সেবা', rows.length === 1 ? 'sample service' : 'sample services') : t('টি প্রকাশিত সেবা', rows.length === 1 ? 'published service' : 'published services')}</p>
-      <div className={s.resultGrid} data-view={view}>{rows.map(row => <ServiceCard key={row.id} offer={row} />)}</div>
+      <p className={s.resultCount} aria-live="polite">{rows.length.toLocaleString(lang)} {mode === 'demo' ? t('টি নমুনা সেবা', rows.length === 1 ? 'sample service' : 'sample services') : t('টি বিষয়', rows.length === 1 ? 'topic' : 'topics')}</p>
+      <div className={s.resultGrid} data-view={view}>{rows.map(row => <ServiceCard key={row.id} offer={row} chosenAgency={filters.agency} />)}</div>
       {!rows.length && <section className={s.empty}><Search size={33} /><h2>{t('এই নির্বাচনে কোনো সেবা পাওয়া যায়নি', 'No services match this selection')}</h2>
         <p>{t('নির্বাচিত দেশ, কাজ ও এজেন্সির জন্য তালিকায় কোনো সেবা নেই। একটি ফিল্টার সরিয়ে আবার দেখুন।', 'This catalogue has no service for this combination. Remove a filter to see other options.')}</p>
         <Link href={href('/jobs')} className={s.outlineLink}>{t('সব কাজ দেখুন', 'Browse all work')}</Link></section>}

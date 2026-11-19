@@ -7,5 +7,5 @@ export function staffSendEnabled(env: NodeJS.ProcessEnv) {
     !env.ROUTING_FIXTURE_DATABASE &&
     env.UPGRADE_PREVIEW !== 'true' &&
     env.LEAD_ROUTING_STAFF_INBOX_ENABLED === 'true' &&
-    (mode === 'smoke' || mode === 'enabled');
+    (mode === 'smoke' || mode === 'enabled' || (mode === undefined && env.PROBASHLINK_COMMUNICATION_MODE === 'central'));
 }

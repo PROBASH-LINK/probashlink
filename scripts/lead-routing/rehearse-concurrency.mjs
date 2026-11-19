@@ -160,6 +160,22 @@ try{
     assert.equal(successors.size,1);
     assert.equal((await admin.query('select count(*)::int as n from lead_routing.conversation where closed_at is not null')).rows[0].n,1);
     evidence.customerConsent={proofAttempts:12,verifiedContacts:1,masterApprovalAttempts:12,successors:1};
+    const {setupInformationDirectory}=await import(pathToFileURL(join(repo,'tests/lead-routing/information-routing-fixture.mjs')).href);
+    await setupInformationDirectory({exec:q=>admin.query(q),query:(q,args)=>admin.query(q,args)});
+    for(const file of ['supabase/migrations/20261121000200_marketplace_information_routing.sql','scripts/lead-routing/bootstrap-information-routing.sql'])
+      await admin.query(await readFile(join(repo,file),'utf8'));
+    const informational=await admin.query("select count(*)::int n from lead_routing.marketplace_service where opportunity_type='information'");
+    assert.equal(informational.rows[0].n,13);
+    await Promise.all(actors.map(c=>c.query('reset role;set role service_role')));
+    const newQuestions=actors.map((_,i)=>[i,randomUUID()]);
+    await contested(admin,actors,newQuestions,async(c,i,key)=>{
+      const session=createHash('sha256').update('native-verified-information-'+i).digest('hex');
+      const {rows:[{r}]}=await c.query("select public.app_marketplace_web_inquiry($1,$2,'malaysia','factory-worker','info-malaysia-factory-worker',null,'Information',null,false,true) r",[session,key]);
+      assert.equal(r.state,'assigned');
+    });
+    const owners=await admin.query("select c.agency,count(*)::int n from lead_routing.conversation c join lead_routing.marketplace_inquiry i on i.conversation=c.id where i.service='info-malaysia-factory-worker' group by c.agency order by c.agency");
+    assert.deepEqual(owners.rows.map(r=>[r.agency,r.n]),[['alislah',3],['ayman',3],['mahmuda',3],['thawabet',3]]);
+    evidence.informationTopics={topics:13,verifiedFixtureAgencies:4,concurrentQuestions:12,assignmentsPerEligibleAgency:3};
   }else{
   await admin.query('create role authenticated; create role anon; create role service_role; create schema auth;create schema app_private;');
   // Auth-dependent reply routines compile but are intentionally unavailable in this intake-only test.

@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 import { centralCommunicationEnabled, communicationFixtureOrigin, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
 import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
-import { agencies, countries, works, type Agency, type Offering } from './catalog';
+import { agencies, countries, works, inquiryTopicImage, type Agency, type Offering } from './catalog';
 import { readPublicAgency, readPublicCatalog } from './public-catalog.server';
 
 type Profile = { id: string; legalName: string; registration: string; address?: string; logo?: string };
@@ -49,11 +49,14 @@ export function centralDirectory(value: unknown): Directory {
     const serviceId = slug(field.serviceId, 80);
     const agency = slug(field.agency, 60);
     const id = serviceId + '~' + agency;
-    const work = works.find(row => row.id === field.work);
+    const workId = slug(field.work,80);
+    const work = works.find(row => row.id === workId);
     const country = countries.find(row => row.id === field.country);
-    if (!ids.has(agency) || !work || !country || seen.has(id)) throw Error('MARKETPLACE_INVALID_CATALOG');
+    const kind=field.opportunityType??'verified_service';
+    if (!ids.has(agency) || (!work && kind!=='information') || !country || seen.has(id) ||
+      (kind!=='information' && kind!=='verified_service')) throw Error('MARKETPLACE_INVALID_CATALOG');
     seen.add(id);
-    return { id, serviceId, agency, country: country.id, work: work.id, image: work.image,
+    return { id, serviceId, agency, opportunityType:kind, country: country.id, work:workId, image:work?.image??inquiryTopicImage(workId),
       bn: text(field.bn, 180), en: text(field.en, 180) };
   });
   return { central:true, agencies: directory, profiles, mode:'published', offerings };

@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import s from './routing.module.css';
+import RoutingSetup from './RoutingSetup';
 import TransferRequests from './TransferRequests';
 
 type Staff = {id:string;assigned:number;awaiting:number;available:boolean};
@@ -58,7 +59,7 @@ export default function CommunicationMonitor({agency,canEdit}:{agency:string;can
           {member.id} · {member.assigned} assigned · {member.awaiting} awaiting reply · {member.available?'Available':'Unavailable'}
           {canEdit&&<button disabled={busy} onClick={()=>toggle(a.id,member.id,member.available)}>{member.available?'Pause':'Allow'} staff assignments</button>}
         </p>)}</details></td></tr>)}</tbody></table></div>
-      {agency==='all' && <TransferRequests canEdit={canEdit}/>}
+      {agency==='all' && <><RoutingSetup canEdit={canEdit}/><TransferRequests canEdit={canEdit}/></>}
       <details className={s.detail}><summary>Channel activity · Dhaka time</summary>
         {['website','messenger','whatsapp'].map(k=><p key={k}>{k==='messenger'?'Facebook Messenger':k==='whatsapp'?'WhatsApp':'Website'} · Last inbound message · {stamp(data.activity[k])}</p>)}
         <p>WhatsApp · Last outbound delivery update · {stamp([data.lastReceipt,data.receipts?.whatsapp].filter((v):v is string=>Boolean(v)).sort().at(-1))}</p>

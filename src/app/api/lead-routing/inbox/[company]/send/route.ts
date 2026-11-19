@@ -38,6 +38,7 @@ export async function POST(req:Request,{params}:{params:Promise<{company:string}
    if(identityError||!owner||owner.subject!==user.id||owner.agency!==company)throw new AccessError(403,'ASSIGNED_STAFF_REQUIRED');
    if(input.channel==='linked_whatsapp')endpoint='/functions/v1/marketplace-channel/staff-contact-send';
    else if(owner.channel==='messenger')endpoint='/functions/v1/marketplace-channel/staff-page-send';
+   else if(owner.channel==='whatsapp')endpoint='/functions/v1/marketplace-channel/staff-wa-send';
   }
   // The existing Edge handler resolves the current destination intent, owner and recipient.
   // Any failure after this boundary is ambiguous. Never retry it from this broker.

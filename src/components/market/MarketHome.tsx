@@ -4,14 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BriefcaseBusiness, ChevronDown, FileText, ShieldQuestionMark, ClipboardList, ConciergeBell, Globe2, HardHat, Layers3, Search, UsersRound, type LucideIcon } from 'lucide-react';
-import { countries, works } from './catalog';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket, useMarketReady } from './navigation';
 import { Flag, WhatsAppMark, WorkIcon, SteeringWheel } from './MarketIcons';
 import s from './home.module.css';
 
 function SearchPanel() {
-  const { agencies } = usePublicCatalog();
+  const { agencies, countries, works, central } = usePublicCatalog();
   const ready = useMarketReady();
   const { t, params, href } = useMarket();
   const router = useRouter();
@@ -36,7 +35,7 @@ function SearchPanel() {
   type Field = keyof typeof choices;
   const labels: Record<Field, string> = { country:t('দেশ নির্বাচন করুন','Destination country'), work:t('কাজের ধরন','Type of work'), agency:t('এজেন্সি (ঐচ্ছিক)','Agency (optional)') };
   const placeholders: Record<Field, string> = { country:t('দেশ নির্বাচন করুন','Select a country'), work:t('কাজের ধরন','Type of work'), agency:t('এজেন্সি (ঐচ্ছিক)','Agency (optional)') };
-  const chips = [
+  const chips = central ? works.slice(0,6).map(work=>[work.id,t(work.bn,work.en)]) : [
     ['construction', t('নির্মাণ','Construction')], ['electrical', t('ইলেকট্রিক্যাল','Electrical')],
     ['driving', t('ড্রাইভিং','Driving')], ['hospitality', t('হোটেল ও সেবা','Hospitality')],
     ['logistics', t('লজিস্টিকস','Logistics')], ['support', t('সেবা ও সাপোর্ট','Support')],
@@ -67,7 +66,7 @@ function SearchPanel() {
       </select><ChevronDown size={17}/></div></label>)}
       <button className="mk-btn" type="submit" disabled={!ready}><Search size={21}/>{t('তথ্য খুঁজুন','Find information')}</button>
     </form>
-    <div className={s.shortcuts}><strong>{t('জনপ্রিয় কাজের ধরন','Popular work')}</strong>{chips.map(([id, label])=>
+    <div className={s.shortcuts}><strong>{t('কাজের ধরন','Work categories')}</strong>{chips.map(([id, label])=>
       <Link key={id} href={href('/jobs', { ...choices, work:id })}><WorkIcon work={id}/>{label}</Link>)}</div>
   </section>;
 }
@@ -83,7 +82,7 @@ function PhotoCard({ image, name, to, country, icon: Icon }: {image:string;name:
 }
 
 export default function MarketHome() {
-  const { agencies, mode } = usePublicCatalog();
+  const { agencies, mode, countries, works, central } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const context = {country:params.get('country') || undefined, work:params.get('work') || undefined, agency:params.get('agency') || undefined};
   const process = [
@@ -103,7 +102,7 @@ export default function MarketHome() {
 
       </div>
       <div className={'mk-wrap '+s.heroInner}><div className={s.heroCopy}>
-        <span className="mk-kicker">{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য','Design preview • Sample data') : t('প্রকাশিত সেবার তথ্য', 'Published service information')}</span>
+        <span className="mk-kicker">{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য','Design preview • Sample data') : t('দেশ ও কাজের তথ্য', 'Country and work information')}</span>
         <h1>{t('আপনার দক্ষতা।','Your skills.')}<br/><em>{t('বিশ্বজুড়ে সম্ভাবনা!','Global possibilities!')}</em></h1>
         <p>{t('দেশ, কাজ ও এজেন্সির তথ্য জেনে এগিয়ে যান।','Explore destinations, services and agencies for your next step.')}</p>
       </div></div>
@@ -114,7 +113,7 @@ export default function MarketHome() {
         <div className={s.countries}>{countries.map(c=><PhotoCard key={c.id} image={'/market/home-'+c.id+'.webp'} name={t(c.bn,c.en)} country={c.id} to={href('/countries/'+c.id,{...context,country:c.id})}/>)}</div>
       </section>
       <section><SectionTitle title={t('আপনার দক্ষতার সঙ্গে মিলিয়ে খুঁজুন','Find work that fits your skills')} label={t('সব ধরনের কাজ দেখুন','All work types')} to={href('/jobs',context)}/>
-        <div className={s.works}>{works.slice(0,3).map(w=><PhotoCard key={w.id} icon={icons[w.id]} image={'/market/home-'+w.id+'.webp'} name={t(w.bn,w.en)} to={href('/jobs',{...context, work:w.id})}/>)}</div>
+        <div className={s.works}>{works.slice(0,3).map(w=><PhotoCard key={w.id} icon={icons[w.id]} image={central ? w.image : '/market/home-'+w.id+'.webp'} name={t(w.bn,w.en)} to={href('/jobs',{...context, work:w.id})}/>)}</div>
       </section>
       <section><SectionTitle title={t('সহযোগী এজেন্সির পরিচয়','Meet the agencies')} label={t('সব এজেন্সি দেখুন','All agencies')} to={href('/agencies',context)}/>
         <div className={s.agencies}>{agencies.map(a=><article key={a.id}><span className={s.initial} style={{color:a.color,backgroundColor:`light-dark(${a.color}16,color-mix(in srgb, ${a.color} 15%, white))`}}>{a.initial}</span><h3>{a.name.replace(/ (INTERNATIONAL|RECRUITING AGENCY|GLOBAL)$/, '\n$1')}</h3>
