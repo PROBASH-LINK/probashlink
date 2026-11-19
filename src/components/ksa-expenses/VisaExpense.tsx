@@ -305,8 +305,8 @@ function VisaExpenseContent({workspace,initialSupplier}:{workspace?:KsaWorkspace
     ? ["IBBL", "IFIC", "DBBL", "CITY", "ANIS", "RAKIB", "MIRJA CON"]
     : ["IBBL", "IFIC", "DBBL", "CITY", "BRAC", "AL ISLAH"];
 
-  if(workspace && ledgerFailed)return <p role="alert">কোম্পানির ভিসা হিসাব যাচাই করা যায়নি। <button type="button" onClick={()=>void fetchLedger()}>আবার চেষ্টা করুন</button></p>;
-  if(workspace && loading)return <p role="status">কোম্পানির ভিসা হিসাব লোড হচ্ছে…</p>;
+  if(workspace && ledgerFailed)return <p role="alert">এজেন্সির ভিসা হিসাব যাচাই করা যায়নি। <button type="button" onClick={()=>void fetchLedger()}>আবার চেষ্টা করুন</button></p>;
+  if(workspace && loading)return <p role="status">এজেন্সির ভিসা হিসাব লোড হচ্ছে…</p>;
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-f8fafc pb-24 font-sans text-ink-slate-800">
 

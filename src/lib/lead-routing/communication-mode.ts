@@ -1,0 +1,20 @@
+/** Communications can move to Central independently of the ERP databases. */
+export function centralCommunicationEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const mode = env.PROBASHLINK_COMMUNICATION_MODE;
+  return mode === 'central' || (mode === undefined && env.PROBASHLINK_DATABASE_MODE === 'central');
+}
+
+/** The isolated npm dev demo connects only to the disposable local RPC fixture. */
+export function localCommunicationDemo(env: NodeJS.ProcessEnv = process.env) {
+  return env.NODE_ENV === 'development' && env.APP_ENV === 'localqa' && !env.VERCEL && !env.VERCEL_ENV &&
+    env.PROBASHLINK_COMMUNICATION_DEMO === 'true' && env.APP_ORIGIN === 'http://localhost:3000';
+}
+
+export const communicationFixtureOrigin = 'http://127.0.0.1:39808';
+
+export function communicationWritesEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (!centralCommunicationEnabled(env)) return false;
+  const enabled = env.PROBASHLINK_COMMUNICATION_WRITES_ENABLED;
+  return enabled === 'true' || (enabled === undefined && env.PROBASHLINK_DATABASE_MODE === 'central' &&
+    env.PROBASHLINK_CENTRAL_WRITES_ENABLED === 'true');
+}

@@ -1,0 +1,20 @@
+import {centralCommunicationEnabled} from '@/lib/lead-routing/communication-mode';
+import {drainCommunicationAgent} from '@/lib/lead-routing/communication-worker';
+import {privateHeaders} from '@/lib/security/http';
+import {previewRuntime} from '@/lib/security/preview-write-policy';
+import {validCron} from '@/lib/security/secrets';
+
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+export const maxDuration=30;
+
+export async function GET(request:Request) {
+  const result=(state:string,status=200)=>Response.json({state},{status,headers:privateHeaders});
+  if (!validCron(request,process.env.CRON_SECRET)) return result('unauthorized',401);
+  if (process.env.VERCEL_ENV!=='production' || previewRuntime(process.env) || !centralCommunicationEnabled() ||
+      process.env.PROBASHLINK_MARKETPLACE_AGENT_MODE!=='enabled') return result('disabled');
+  try {
+    await drainCommunicationAgent();
+    return result('processed');
+  } catch {return result('retry',503);}
+}

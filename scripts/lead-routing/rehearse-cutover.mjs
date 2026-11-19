@@ -1,4 +1,4 @@
-// Real PostgreSQL routines and hosted /meta entry point, with no external HTTP.
+// Current PostgreSQL migrations and real /meta handler, with no external HTTP.
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
@@ -44,6 +44,7 @@ globalThis.fetch = async (address, init) => {
   if (u.origin === "https://graph.facebook.com") {
     assert.equal(u.pathname, "/v22.0/"+account+"/messages");
     assert.equal(JSON.parse(init.body).to, newPeer);
+    assert.match(JSON.parse(init.body).text.body,/^PROBASH LINK · ALISLAH · Inquiry #\d+ · Staff #1\nfixture reply$/);
     providerCalls++;
     return Response.json({messages:[{id:"wamid.offline.second"}]});
   }
@@ -157,7 +158,9 @@ try {
     create function auth.jwt() returns jsonb language sql as $$ select '{"aal":"aal1"}'::jsonb $$;
     create function app_private.session_is_active() returns boolean language sql as $$ select current_setting('fixture.active',true)='yes' $$;
     create table public.app_organizations(id uuid primary key,active boolean);
-    create table public.staff_list(id bigint primary key,role text);
+    create function app_private.master_identity(uuid,uuid) returns boolean language sql as $$select false$$;
+    create table auth.users(id uuid primary key,confirmed_at timestamptz,is_anonymous boolean,banned_until timestamptz,deleted_at timestamptz);
+    create table public.staff_list(id bigint primary key,role text,on_ad boolean);
     create table public.app_memberships(user_id uuid, organization_id uuid,active boolean,verified_at timestamptz,portal text,legacy_table text,legacy_id text,permissions text[]);
     create table app_private.employee_deletions(company text,staff_id bigint);
     create table app_private.employee_transfers(company text,staff_id bigint);
@@ -169,17 +172,26 @@ try {
   await target.exec(roles);
   const org=randomUUID();
   await q(central,"insert into public.app_organizations values($1,true)",[org]);
-  await central.exec("insert into public.staff_list values(1,'Staff')");
+  await central.exec("insert into public.staff_list values(1,'Staff',true)");
+  await q(central,"insert into auth.users values($1,now(),false,null,null)",[subject]);
   await q(central,"insert into public.app_memberships values($1,$2,true,now(),'management','staff_list','1',array['portal.management'])",[subject,org]);
   for (const f of [
     "202611180002_lead_routing_authority",
     "202611180003_lead_delivery",
     "202611180004_wa_ingress",
+    "202611180005_lead_projection_worker",
     "202611180006_controlled_reply",
+    "202611180007_master_routing_overview",
     "202611180008_staff_lead_scope",
+    "20261119090100_inquiry_routing",
+    "20261119090200_routing_inquiry_media",
+    "20261119090300_routing_roster_controls",
+    "20261119090400_inquiry_review",
+    "20261119090500_peer_claim_conflict",
+    "20261119090600_inquiry_overview",
   ])
     await install(central, "migrations/" + f + ".sql");
-  for (const f of ["202611180001_lead_inbox", "202611180004_verified_reply"])
+  for (const f of ["202611180001_lead_inbox", "202611180002_lead_projection_worker","202611180003_staff_lead_inbox","202611180004_verified_reply","20261119090200_routing_inquiry_media"])
     await install(target, "destination-migrations/" + f + ".sql");
   await central.exec(
     "insert into lead_routing.agency values('alislah',1,true,true,now()+interval '1 day',null)",
@@ -199,6 +211,8 @@ try {
     "insert into lead_inbox.staff values('alislah','1',$1,now()+interval '1 day',true)",
     [subject],
   );
+  await central.exec(`insert into lead_routing.campaign_agency values('fixture','alislah',true);
+    insert into lead_routing.intake_choice(campaign,topic,customer_text,enabled) values('fixture','first','fixture message',true);`);
   assert.equal(await inbound("legacy-before", oldPeer), 200);
   await central.exec(
     "update lead_routing.ingress_control set new_peer_lane='central'",
@@ -221,7 +235,7 @@ try {
     2,
   );
   console.log(
-    "PASS hosted signed intake, lane pin, storage failure without legacy fallback, replay, drain-back and sticky ownership",
+    "PASS local signed intake, lane pin, storage failure without legacy fallback, replay, drain-back and sticky ownership",
   );
   assert.equal(
     await first(central, "select public.app_routing_legacy_send_allowed($1)", [
@@ -348,7 +362,7 @@ try {
   assert.equal((await signedCallback(receipt.replace("1388377416316756","1000000000000000"))).status,503);
   assert.equal((await signedCallback(receipt)).status,200);
   assert.equal(await first(central,"select delivery from lead_routing.send_attempt where request_id=$1",[nextKey]),"read");
-  console.log("PASS hosted routed-reply identity+intent RPCs, same-key replay, signed account-bound callback and rejection of wrong WABA; provider emulator called exactly once");
+  console.log("PASS local routed-reply identity+intent RPCs, same-key replay, signed account-bound callback and rejection of wrong WABA; provider emulator called exactly once");
   await central.exec("set role authenticated");
   await assert.rejects(
     first(

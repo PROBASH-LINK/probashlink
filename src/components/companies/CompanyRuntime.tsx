@@ -6,6 +6,6 @@ const CompanyContext=createContext<IsolatedCompanyId|null>(null);
 export function CompanyRuntime({company,children}:{company:IsolatedCompanyId;children:ReactNode}){return <CompanyContext.Provider value={company}>{children}</CompanyContext.Provider>;}
 export function useWorkspaceCompany(){
  const company=useContext(CompanyContext);
- if(!company)throw Error('Company workspace is required.');
+ if(!company)throw Error('Agency workspace is required.');
  return company;
 }

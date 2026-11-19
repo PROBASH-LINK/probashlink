@@ -4,7 +4,7 @@ export type Bilingual = { bn: string; en: string };
 export type Country = Bilingual & { id: string; image: string };
 export type Work = Bilingual & { id: string; image: string };
 export type Agency = {
-  id: CompanyId;
+  id: string;
   name: string;
   initial: string;
   color: string;
@@ -15,7 +15,8 @@ export type Offering = Bilingual & {
   id: string;
   country: string;
   work: string;
-  agency: CompanyId;
+  agency: string;
+  serviceId?: string;
   image: string;
 };
 
@@ -36,7 +37,7 @@ export const works: Work[] = [
 ];
 
 // Public display aliases share the existing company IDs. Photographs illustrate sectors.
-export const agencies: Agency[] = [
+export const agencies: (Agency & { id: CompanyId })[] = [
   { id: 'alislah', name: 'AL ISLAH INTERNATIONAL', initial: 'A', color: '#0867bd', type: 'recruiting', image: '/market/construction.webp' },
   { id: 'srp', name: 'SRP INTERNATIONAL', initial: 'S', color: '#007e67', type: 'recruiting', image: '/market/driving.webp' },
   { id: 'thawabet', name: 'THAWABET RECRUITING AGENCY', initial: 'T', color: '#6646a4', type: 'recruiting', image: '/market/hospitality.webp' },

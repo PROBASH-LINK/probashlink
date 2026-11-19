@@ -31,7 +31,7 @@ export default function ThawabetShell(props:{profile:ManagementProfile;onSignOut
   publicSiteHref:company==='mahmuda'?'/mahmuda':company==='ayman'?'https://flyayman.com':undefined,
   profileHref:companyHref('/profile'),alertsHref:companyHref('/follow-ups'),
   footer:<>{companyLabels[company]}{company==='mahmuda'||company==='ayman'?<> <i>·</i> {companyDetails[company].affiliation}</>:companies[company].license&&<> <i>·</i> {companies[company].license}</>}</>,organizationCrumb:<span>{companyLabels[company]}</span>,
-  verificationLabel:'Verified company access',connectionEvent:`${company}-data-state`,initialConnection:'connected',
+  verificationLabel:'Verified agency access',connectionEvent:`${company}-data-state`,initialConnection:'connected',
   currentModule:activeModule(pathname,params.get('module')),available:visibleModules(props.profile,company),
   groups:navigationGroups,href:companyHref,overview:!params.get('module'),Navigation,
  }}/>;

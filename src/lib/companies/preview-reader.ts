@@ -18,12 +18,12 @@ async function readCompanyRows(resource:string,kind:'module'|'operations'='opera
  do{
   const query=new URLSearchParams(kind==='module'?{module:resource,page:String(page)}:{view:'operations',resource,page:String(page)});
   const response=await fetch(`/api/companies/${company}/${kind==='module'?'modules':'read-model'}?${query}`,{cache:'no-store',signal});
-  if(!response.ok)throw Error('Could not load company records. Please retry.');
+  if(!response.ok)throw Error('Could not load agency records. Please retry.');
   const value=await response.json();
-  if(value.company!==company||value.page!==page||!validRows(value.rows)||!Number.isSafeInteger(value.total)||value.total<0||value.pageSize!==30||(kind==='module'?value.module:value.resource)!==resource)throw Error('Could not verify company records.');
+  if(value.company!==company||value.page!==page||!validRows(value.rows)||!Number.isSafeInteger(value.total)||value.total<0||value.pageSize!==30||(kind==='module'?value.module:value.resource)!==resource)throw Error('Could not verify agency records.');
   if(total!==undefined&&total!==value.total)throw Error('Records changed while loading. Please retry.');
-  total=value.total;if(rows.length+value.rows.length>total!)throw Error('Company record count is inconsistent.');if(total!>100000)throw Error('This list is too large to load. Use a filtered report.');
-  if(!value.rows.length&&rows.length<total!)throw Error('Incomplete company records. Please retry.');
+  total=value.total;if(rows.length+value.rows.length>total!)throw Error('Agency record count is inconsistent.');if(total!>100000)throw Error('This list is too large to load. Use a filtered report.');
+  if(!value.rows.length&&rows.length<total!)throw Error('Incomplete agency records. Please retry.');
   rows.push(...value.rows);page++;
  }while(rows.length<total!);
  return rows;
@@ -38,7 +38,7 @@ async function readCompanyWorkRows():Promise<CompanyPreviewRow[]>{
   const response=await fetch(`/api/companies/${company}/read-model?view=work-center&page=${page}`,{cache:'no-store'});
   if(!response.ok)throw Error('Could not load work records.');const data=await response.json();
   if(data.company!==company||data.page!==page||!validRows(data.rows)||!Number.isSafeInteger(data.total)||data.total<0||data.total>100000||(total!==undefined&&total!==data.total))throw Error('Could not verify complete work records.');
-  total=data.total;if(rows.length+data.rows.length>total!)throw Error('Company record count is inconsistent.');if(!data.rows.length&&rows.length<total!)throw Error('Incomplete work records.');rows.push(...data.rows);page++;
+  total=data.total;if(rows.length+data.rows.length>total!)throw Error('Agency record count is inconsistent.');if(!data.rows.length&&rows.length<total!)throw Error('Incomplete work records.');rows.push(...data.rows);page++;
  }while(rows.length<total!);return rows;
 }
 const thawabetWorkReader:CompanyPreviewReader={readOnly:true,company,load:readCompanyWorkRows,href:tab=>`/management/companies/${company}?module=work-center&tab=${encodeURIComponent(tab)}`};
@@ -49,7 +49,7 @@ async function readCompanyPassportRows():Promise<CompanyPreviewRow[]>{
   const response=await fetch(`/api/companies/${company}/read-model?view=passports&page=${page}`,{cache:'no-store'});
   if(!response.ok)throw Error('Could not load passports.');const data=await response.json();
   if(data.company!==company||data.page!==page||data.pageSize!==10||!validRows(data.rows)||!Number.isSafeInteger(data.total)||data.total<0||data.total>100000||(total!==undefined&&total!==data.total))throw Error('Could not verify passports.');
-  total=data.total;if(rows.length+data.rows.length>total!)throw Error('Company record count is inconsistent.');if(!data.rows.length&&rows.length<total!)throw Error('Incomplete passports.');rows.push(...data.rows);page++;
+  total=data.total;if(rows.length+data.rows.length>total!)throw Error('Agency record count is inconsistent.');if(!data.rows.length&&rows.length<total!)throw Error('Incomplete passports.');rows.push(...data.rows);page++;
  }while(rows.length<total!);
  const details=new Map(work.map(row=>[row.id,row]));
  return rows.map(row=>{const detail=details.get(row.id);if(!detail)throw Error('Passport details changed. Retry.');return {...detail,...row};});
@@ -64,7 +64,7 @@ const thawabetFinanceReader:CompanyPreviewReader={readOnly:true,company,name:com
   return commissions.map(row=>({...row,passport_list:byId.get(row.passport_id)??null}));
  }
  if(resource==='after_ksa_list')return readCompanyRows(resource);
- throw Error('Unsupported company resource.');
+ throw Error('Unsupported agency resource.');
 },href:tab=>`/management/companies/${company}?module=expenses&tab=${encodeURIComponent(tab)}`};
 
 return {readCompanyRows,readCompanyWorkRows,readCompanyPassportRows,officeReader:thawabetOfficeReader,workReader:thawabetWorkReader,financeReader:thawabetFinanceReader};

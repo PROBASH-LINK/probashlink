@@ -17,13 +17,13 @@ import {mahmudaDashboardFontClass} from './mahmuda-dashboard-fonts';
 import dynamic from 'next/dynamic';
 const LeadReports=dynamic(()=>import('@/components/live-chat/LeadReports'),{loading:()=> <p role="status" className="p-6">Loading reports…</p>});
 function chatConversation(value:unknown):Conversation{
- if(!value||typeof value!=='object')throw Error('Invalid company conversation.');
+ if(!value||typeof value!=='object')throw Error('Invalid agency conversation.');
  const row=value as Record<string,unknown>;
- if(typeof row.id!=='string'||typeof row.phone_number!=='string')throw Error('Invalid company conversation.');
+ if(typeof row.id!=='string'||typeof row.phone_number!=='string')throw Error('Invalid agency conversation.');
  return {...row,id:row.id,phone_number:row.phone_number,contact_name:typeof row.contact_name==='string'?row.contact_name:null,last_message:typeof row.last_message==='string'?row.last_message:null,last_message_at:typeof row.last_message_at==='string'?row.last_message_at:null,is_ai_active:row.is_ai_active===true};
 }
 function chatEligible(rows:Record<string,unknown>[]){
- return rows.map(row=>{if(typeof row.username!=='string'||typeof row.name!=='string')throw Error('Invalid company staff.');return {username:row.username,name:row.name};});
+ return rows.map(row=>{if(typeof row.username!=='string'||typeof row.name!=='string')throw Error('Invalid agency staff.');return {username:row.username,name:row.name};});
 }
 export function createCompanyChatAdapter(company:IsolatedCompanyId,inboxReadOnly=false):ChatCompanyAdapter{
 const readOnly=inboxReadOnly;
@@ -31,12 +31,12 @@ const {adapter:thawabetLeadAdapter,openLeadConversation}=createCompanyLeadAdapte
 const followUpsAdapter=createCompanyFollowUps(company);const {readCompanyRows}=createCompanyReaders(company);
 async function chatRead(query:URLSearchParams,signal?:AbortSignal){
  const response=await fetch(`/api/companies/${company}/read-model?${query}`,{cache:'no-store',signal});
- await requireCompanyRead(response);const data=await response.json();if(data.company!==company)throw new InboxAccessError('Could not verify company chats.');return data;
+ await requireCompanyRead(response);const data=await response.json();if(data.company!==company)throw new InboxAccessError('Could not verify agency chats.');return data;
 }
 async function listChats(){
  const rows:Conversation[]=[];let total:number|undefined;const query=new URLSearchParams({view:'chat'});
- do{const data=await chatRead(query);if(!Array.isArray(data.conversations)||!Number.isSafeInteger(data.total)||data.total<0||data.total>100000||(total!==undefined&&total!==data.total))throw Error('Invalid company inbox.');total=data.total;
- if(!data.conversations.length&&rows.length<total!)throw Error('Incomplete company inbox.');rows.push(...data.conversations.map(chatConversation));const last=data.conversations.at(-1);if(last){query.set('before',last.last_message_at||last.created_at);query.set('before_id',last.id);}
+ do{const data=await chatRead(query);if(!Array.isArray(data.conversations)||!Number.isSafeInteger(data.total)||data.total<0||data.total>100000||(total!==undefined&&total!==data.total))throw Error('Invalid agency inbox.');total=data.total;
+ if(!data.conversations.length&&rows.length<total!)throw Error('Incomplete agency inbox.');rows.push(...data.conversations.map(chatConversation));const last=data.conversations.at(-1);if(last){query.set('before',last.last_message_at||last.created_at);query.set('before_id',last.id);}
  }while(rows.length<total!);return rows;
 }
 async function groupList(before?:number){const query=new URLSearchParams({view:'group'});if(before!==undefined)query.set('before',String(before));const data=await chatRead(query);if(!Array.isArray(data.rows)||!Number.isSafeInteger(data.unread)||data.unread<0||typeof data.user_id!=='string')throw Error('Could not verify team messages.');return data;}
@@ -63,7 +63,7 @@ const messages:ChatCompanyAdapter['messages']=Object.assign(async(id:string,befo
  if(before){query.set('before',before.created_at);query.set('before_id',before.id);}
  const data=await chatRead(query,signal);
  if(data.conversationId!==id)throw new InboxAccessError('Could not verify the selected conversation.');
- if(!Array.isArray(data.messages))throw Error('Invalid company history.');
+ if(!Array.isArray(data.messages))throw Error('Invalid agency history.');
  return data.messages;
 },{readReceipts:(id:string,ids:string[],signal:AbortSignal)=>readCompanyChatReceipts(company,id,ids,signal)});
 const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||company==='thawabet'?{callingCompany:company}:{}),showZeroLeadCount:(company==='mahmuda'||company==='ayman'),readInboxPage:(query,cursor,conversation,signal)=>readCompanyInboxPage(company,query,cursor,conversation,signal),assignmentHealth:()=>readCompanyLeadCenter('health',{},undefined,company),action:(action,data)=>saveCompanyLeadAction(action,data,company),reactions:companyReactions,internalReactions:conversation=>createCompanyInternalReactions(company,conversation),customerPanel:{request:customerRequest,leadHref:id=>`/management/companies/${company}?module=leads&view=leads&lead=${id}`},deliveryFetch:companyDeliveryFetch,groupReactions:{read:ids=>groupReactionRequest(ids),react:(id,emoji)=>groupReactionRequest(undefined,id,emoji)},markRead:async(conversationId,through)=>{await groupWrite('chat_read',{conversationId,through});},mediaSource:(conversation,message)=>`/api/companies/${company}/media?${new URLSearchParams({conversation,message:message.id,at:message.created_at})}`,send:async(conversationId,body,requestId,channel='whatsapp')=>{
@@ -85,7 +85,7 @@ const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||co
   const rows=chats.value,unread=rows.reduce((sum,row)=>sum+Number(row.unread_count||0),0),newLeads=leads.status==='fulfilled'?leads.value.total:null,overdueCount=overdue.status==='fulfilled'?overdue.value.total:null,groupUnread=group.status==='fulfilled'?group.value.unread:null;
   return {rows,counts:{unread,newLeads,overdue:overdueCount,groupUnread,total:newLeads===null||overdueCount===null||groupUnread===null?null:unread+newLeads+overdueCount+groupUnread},actor:{name:'',username:'',admin:false},eligible:controls.status==='fulfilled'?controls.value.eligible:[],controlsAvailable:controls.status==='fulfilled'};
  },
- staff:()=>readCompanyRows('staff','module').then(rows=>rows.map(row=>{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1||typeof row.name!=='string'||(row.phone!=null&&typeof row.phone!=='string'))throw Error('Company staff contact could not be verified.');return {id,name:row.name,phone:typeof row.phone==='string'?row.phone:null,image:null};})),
+ staff:()=>readCompanyRows('staff','module').then(rows=>rows.map(row=>{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1||typeof row.name!=='string'||(row.phone!=null&&typeof row.phone!=='string'))throw Error('Agency staff contact could not be verified.');return {id,name:row.name,phone:typeof row.phone==='string'?row.phone:null,image:null};})),
  messages,
  leads:{...thawabetLeadAdapter,href:path=>path==='overview'?`/management/companies/${company}`:`/management/companies/${company}?module=leads&view=${encodeURIComponent(path)}`,openConversation:openLeadConversation},followups:followUpsAdapter,reports:<LeadReports workspace={reports}/>,
 };

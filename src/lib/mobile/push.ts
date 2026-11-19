@@ -84,6 +84,6 @@ export async function sendAPNs(job:PushJob,bearer:string):Promise<PushResult>{
   const request=session.request({':method':'POST',':path':`/3/device/${job.token}`,authorization:`bearer ${bearer}`,'apns-topic':'com.probashlink.workspace','apns-push-type':'alert','apns-priority':'10','apns-expiration':String(Math.floor(Date.now()/1000)+300),'apns-collapse-id':`push:${job.id}`});
   request.on('error',()=>finish({state:'review'}));
   request.on('response',headers=>{const status=Number(headers[':status']);finish(status===200?{state:'sent',providerId:typeof headers['apns-id']==='string'?headers['apns-id']:undefined}:providerRejection(status,typeof headers['retry-after']==='string'?headers['retry-after']:null));});
-  request.end(JSON.stringify({aps:{alert:{title:'ProbashLink',body:payload.event_type==='notice'?'A new company notice is available.':payload.event_type==='followup'?'A scheduled follow-up needs your attention.':payload.event_type==='assignment'?'New work has been assigned to you.':'A new message is available.'},sound:'default'},...payload}));
+  request.end(JSON.stringify({aps:{alert:{title:'ProbashLink',body:payload.event_type==='notice'?'A new agency notice is available.':payload.event_type==='followup'?'A scheduled follow-up needs your attention.':payload.event_type==='assignment'?'New work has been assigned to you.':'A new message is available.'},sound:'default'},...payload}));
  });
 }

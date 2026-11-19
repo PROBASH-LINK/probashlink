@@ -1,3 +1,4 @@
+import { centralCommunicationEnabled } from '@/lib/lead-routing/communication-mode';
 import { accessFailure } from "@/lib/security/access";
 import { requireMasterOwner } from "@/lib/security/master-owner";
 import { isCompanyId } from "@/lib/companies/catalog";
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
     before = params.get("before");
   if (
     [...params.keys()].some((k) => !["scope", "view", "before"].includes(k)) ||
-    (!isCompanyId(scope) && scope !== "all") ||
+    (scope !== "all" && !isCompanyId(scope) && !(centralCommunicationEnabled() && scope.length <= 60 && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(scope))) ||
     !["assignments", "unassigned", "history", "processing"].includes(view) ||
     (before !== null &&
       (!/^[1-9][0-9]{0,18}$/.test(before) ||
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
               ? "ROUTING_ACCESS_DENIED"
               : "ROUTING_UNAVAILABLE",
         },
-        { status: error.code === "42501" ? 403 : 503, headers: noStore },
+        { status: error.code === "42501" ? 403 : error.code === "22023" ? 400 : 503, headers: noStore },
       );
     return Response.json(data, { headers: noStore });
   } catch (e) {

@@ -66,7 +66,7 @@ export type ReceiptWorkspaceAdapter={company:IsolatedCompanyId;name:string;brand
 type ReceiptProps={company:'alislah';workspace?:never}|{company:IsolatedCompanyId;workspace:ReceiptWorkspaceAdapter};
 export default function MoneyReceiptWorkspace({company,workspace}:ReceiptProps){
   const valid=company==='alislah'?workspace===undefined:isIsolatedCompanyId(company)&&workspace?.company===company&&(!workspace.operations||workspace.operations.company===company);
-  if(!valid)return <p role="alert">রসিদের কোম্পানি যাচাই করা যায়নি।</p>;
+  if(!valid)return <p role="alert">রসিদের এজেন্সি যাচাই করা যায়নি।</p>;
   return <ReceiptRecords key={company} company={company} workspace={workspace}/>;
 }
 function ReceiptRecords({company,workspace}:{company:CompanyId;workspace?:ReceiptWorkspaceAdapter}) {

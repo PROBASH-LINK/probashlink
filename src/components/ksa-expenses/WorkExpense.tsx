@@ -567,8 +567,8 @@ function WorkExpenseContent({workspace,canOpenMaster=false,initialRepresentative
     };
   };
 
-  if(workspace && (ratesFailed||balanceError))return <p role="alert">কোম্পানির কাজের হিসাব যাচাই করা যায়নি। <button type="button" onClick={()=>void (ratesFailed?fetchRates():fetchData())}>আবার চেষ্টা করুন</button></p>;
-  if(workspace && loading)return <p role="status">কোম্পানির কাজের হিসাব লোড হচ্ছে…</p>;
+  if(workspace && (ratesFailed||balanceError))return <p role="alert">এজেন্সির কাজের হিসাব যাচাই করা যায়নি। <button type="button" onClick={()=>void (ratesFailed?fetchRates():fetchData())}>আবার চেষ্টা করুন</button></p>;
+  if(workspace && loading)return <p role="status">এজেন্সির কাজের হিসাব লোড হচ্ছে…</p>;
   if (canonical && (!balances || balanceError)) return <div className="p-6" role="status">
     {balanceError ? <>Could not verify the AL ISLAH work ledger. <button type="button" onClick={() => void fetchData()}>Retry</button></> : 'Loading ledger…'}
   </div>;

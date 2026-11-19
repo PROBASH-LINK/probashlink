@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {setup} from './central-marketplace-fixture.mjs';
+import {communicationWritesEnabled} from '../../src/lib/lead-routing/communication-mode.ts';
+const source=name=>readFile(new URL('../../supabase/migrations/'+name+'.sql',import.meta.url),'utf8');
+
+test('communication write switch is independently scoped and an explicit pause wins',()=>{
+ const comm={PROBASHLINK_COMMUNICATION_MODE:'central'};
+ const full={PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'};
+ assert.equal(communicationWritesEnabled(comm),false);
+ assert.equal(communicationWritesEnabled({...comm,PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'}),false);
+ assert.equal(communicationWritesEnabled({...comm,PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true'}),true);
+ assert.equal(communicationWritesEnabled(full),true);
+ assert.equal(communicationWritesEnabled({...full,PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'false'}),false);
+ assert.equal(communicationWritesEnabled({...full,PROBASHLINK_COMMUNICATION_MODE:'off',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true'}),false);
+});
+
+test('Central staff, agency and Master roles see only their authorized communication and routing controls',async()=>{
+ const db=new PGlite();
+ try {
+  const users=await setup(db);
+  await db.exec(`create table public.ai_settings(key text,value text);
+    create table ai_private.channels(account_id text,channel text,enabled boolean,verified_at timestamptz,webhook_verified_at timestamptz);
+    create table ai_private.delivery_jobs(account_id text,channel text,peer text);`);
+  await db.exec(await source('20261120010000_marketplace_communication'));
+  await db.exec(await source('20261120032000_marketplace_contact_consent'));
+  await db.exec(await source('20261120040000_marketplace_linked_replies'));
+  await db.exec(await source('20261120235900_marketplace_communication_monitoring'));
+  await db.exec(await source('20261121000000_marketplace_agency_admin_access'));
+  await db.exec(await source('20261121000100_marketplace_private_roster_rls'));
+  const val=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
+  const master=randomUUID(),org=randomUUID();
+  await db.exec("create or replace function app_private.master_identity(uuid,uuid) returns boolean language sql stable as $$select $1='"+master+"'::uuid and $2='"+org+"'::uuid$$");
+  await db.query('insert into public.app_organizations(id,active) values ($1,true)',[org]);
+  await db.query('update lead_routing.master_read_control set organization_id=$1',[org]);
+  const thread=async(agency,session)=>{
+   await db.query("select public.app_marketplace_web_inquiry($1,$2,'saudi','drive','driver',$3,'Hello')",[session.repeat(64),randomUUID(),agency]);
+   return (await db.query('select c.id::text,c.agency,c.staff from lead_routing.conversation c where c.peer_key=$1',['web:'+session.repeat(64)])).rows[0];
+  };
+  const a=await thread('agency-six','1'),b=await thread('agency-seven','2');
+  const role=async(subject)=>{
+   await db.exec('reset role');await val("select set_config('test.subject',$1,false)",[subject]);await db.exec('set role authenticated');
+  };
+  await role(users[a.agency+a.staff]);
+  const activity=()=>val('select public.app_marketplace_inquiry_activity($1,$2)',[a.agency,a.id]);
+  const due=new Date(Date.now()+86400000).toISOString();
+  assert.equal((await activity()).followup,null);
+  await val('select public.app_marketplace_set_followup($1,$2,null,$3)',[a.agency,a.id,due]);
+  assert.equal(new Date((await activity()).followup).toISOString(),due);
+  assert.match((await activity()).history[0].decision,/followup_scheduled/);
+  await assert.rejects(val('select public.app_marketplace_set_followup($1,$2,null,null)',[a.agency,a.id]),e=>e.code==='40001');
+  await assert.rejects(val('select public.app_marketplace_inquiry_activity($1,$2)',[b.agency,b.id]),e=>e.code==='42501');
+  assert.deepEqual((await db.query('select agency,staff from public.communication_inbox_revision')).rows,[{agency:a.agency,staff:a.staff}]);
+  const tenantInbox=(agency,id=null)=>val('select public.app_marketplace_agency_inbox($1,null,$2)',[agency,id]);
+  await assert.rejects(tenantInbox(a.agency),e=>e.code==='42501');
+  await assert.rejects(val('select public.app_master_communication($1)',[org]),e=>e.code==='42501');
+  await db.exec('reset role');
+  const admin=users[a.agency+'two'];
+  await db.query("update lead_routing.marketplace_member set role='admin' where subject=$1",[admin]);
+  await role(admin);
+  assert.deepEqual((await tenantInbox(a.agency)).assignments.map(r=>r.id),[a.id]);
+  assert.equal((await tenantInbox(a.agency,a.id)).messages[0].body,'Hello');
+  await assert.rejects(tenantInbox(b.agency),e=>e.code==='42501');
+  await assert.rejects(tenantInbox(a.agency,b.id),e=>e.code==='42501');
+  await assert.rejects(val('select public.app_marketplace_staff_reply($1,$2,$3,$4)',[a.agency,a.id,randomUUID(),'test']),e=>e.code==='42501');
+  await db.exec('reset role');
+  const alAdmin=randomUUID();
+  await db.exec("insert into public.staff_list(id,role,on_ad) values(850,'Admin',false)");
+  await db.query("insert into public.app_memberships values($1,'staff_list','850',$2,true,now(),'management',array['portal.management'])",[org,alAdmin]);
+  await role(alAdmin);
+  assert.equal(await val("select public.app_marketplace_can_supervise('alislah')"),true);
+  assert.equal(await val("select public.app_marketplace_can_supervise('srp')"),false);
+  assert.deepEqual((await tenantInbox('alislah')).assignments,[]);
+  await db.exec("reset role; insert into app_private.employee_transfers values('alislah',850)");
+  await role(alAdmin);
+  assert.equal(await val("select public.app_marketplace_can_supervise('alislah')"),false);
+  await role(master);
+  const snap=await val('select public.app_master_communication($1)',[org]);
+  assert.equal(snap.totals.inquiries,2); assert.equal(snap.totals.leads,2);
+  assert.equal(snap.agencies.find(agency=>agency.id===a.agency).staff.find(s=>s.id===a.staff).awaiting,1);
+  assert.equal(snap.controls.agentEnabled,false);assert.equal(snap.lastReceipt,null);
+  assert.equal((await val('select public.app_master_communication($1,$2)',[org,b.agency])).totals.inquiries,1);
+  await val('select public.app_master_distribution_rule($1,$2,null,true,false)',[org,a.agency]);
+  await val('select public.app_master_distribution_rule($1,$2,$3,true,false)',[org,a.agency,a.staff]);
+  await db.exec('reset role');
+  assert.equal(await val('select count(*)::int from lead_routing.distribution_rule_audit'),2);
+  assert.equal(await val('select staff from lead_routing.conversation where id=$1',[a.id]),a.staff);
+ }finally{await db.close();}
+});

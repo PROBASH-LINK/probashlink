@@ -22,17 +22,17 @@ export async function executeThawabetAction(context:ThawabetAiContext,request:Re
   const current=typeof lead.next_followup_date==='string'?lead.next_followup_date.slice(0,10):null;
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date());
   if(action.nextDate<today||(Date.parse(action.nextDate)-Date.parse(today))/86400000>366)throw new AccessError(400,'INVALID_FOLLOWUP_DATE');
-  if(current===action.nextDate)return {success:true,status:'unchanged',message:'Company lead-এর follow-up তারিখ ইতোমধ্যে এই তারিখে আছে।'};
+  if(current===action.nextDate)return {success:true,status:'unchanged',message:'Agency lead-এর follow-up তারিখ ইতোমধ্যে এই তারিখে আছে।'};
   if(current!==action.currentDate)throw new AccessError(409,'COMMAND_RECORD_CHANGED');
   const response=await updateLead(new Request(new URL(`/api/companies/${company}/update`,request.url),{method:'POST',headers,body:JSON.stringify({action:'lead.update',id:action.leadId,requestId:input.requestId,expected:{next_followup_date:lead.next_followup_date},patch:{next_followup_date:`${action.nextDate}T09:00:00+06:00`}})}));
   const result=await response.json();if(!response.ok||result.company!==company||result.saved!==true)throw new AccessError(409,'COMMAND_NOT_SAVED');
-  return {success:true,status:'saved',message:`Company Lead #${action.leadId}-এর follow-up ${action.nextDate} সংরক্ষিত হয়েছে।`,reference:String(action.leadId)};
+  return {success:true,status:'saved',message:`Agency Lead #${action.leadId}-এর follow-up ${action.nextDate} সংরক্ষিত হয়েছে।`,reference:String(action.leadId)};
  }
  if(action.kind!=='whatsapp'||isUnsafePublicText(action.text))throw new AccessError(400,'INVALID_COMMAND_ACTION');
  const read=await context.read('chats',{field:'id',query:action.conversationId,channel:'whatsapp'});const chat=read.rows?.length===1?read.rows[0]:null;
  if(!chat||commandPhone(chat.phone_number)!==action.to||(chat.contact_name||'Customer')!==action.contactName)throw new AccessError(409,'COMMAND_RECORD_CHANGED');
  const response=await sendMessage(new Request(new URL(`/api/companies/${company}/send?channel=whatsapp`,request.url),{method:'POST',headers,body:JSON.stringify({requestId:input.requestId,conversationId:action.conversationId,body:action.text})}));
  const result=await response.json();
- if(result.company===company&&['accepted','sent','delivered','read','sending'].includes(result.state))return {success:true,status:result.state,message:result.state==='delivered'?'Company মেসেজ পৌঁছেছে।':result.state==='read'?'Company মেসেজ পড়া হয়েছে।':'Company message-এর অনুরোধ গ্রহণ করা হয়েছে। Chat-এ delivery অবস্থা দেখুন।',reference:result.provider_id};
- return {success:false,status:'unknown',message:'পাঠানোর ফল নিশ্চিত হয়নি। আবার পাঠানোর আগে Company Chat-এ অবস্থা যাচাই করুন।'};
+ if(result.company===company&&['accepted','sent','delivered','read','sending'].includes(result.state))return {success:true,status:result.state,message:result.state==='delivered'?'Agency মেসেজ পৌঁছেছে।':result.state==='read'?'Agency মেসেজ পড়া হয়েছে।':'Agency message-এর অনুরোধ গ্রহণ করা হয়েছে। Chat-এ delivery অবস্থা দেখুন।',reference:result.provider_id};
+ return {success:false,status:'unknown',message:'পাঠানোর ফল নিশ্চিত হয়নি। আবার পাঠানোর আগে Agency Chat-এ অবস্থা যাচাই করুন।'};
 }

@@ -221,7 +221,7 @@ export default function GeneralServicesPage() {
             <div className="absolute right-[-20px] top-[-20px] bg-emerald-500 w-24 h-24 rounded-full blur-3xl opacity-20"></div>
             <div className="relative z-10">
               <p className="text-xs print:text-[10px] font-bold text-ink-emerald-400 uppercase tracking-widest flex items-center gap-1">
-                <TrendingUp size={12}/> Company Profit
+                <TrendingUp size={12}/> Agency Profit
               </p>
               <h3 className="text-2xl font-black text-white">{totalCompanyProfit.toLocaleString()} SAR</h3>
               <p className="text-xs print:text-[10px] text-ink-gray-400 mt-0.5">Total: {totalPackageAmount.toLocaleString()} SAR</p>
@@ -414,7 +414,7 @@ export default function GeneralServicesPage() {
                             <span className="text-ink-orange-700 mt-0.5">Cost: {cost.toLocaleString()} SAR</span>
                           </div>
                           <div className="text-right">
-                            <p className="text-xs print:text-[9px] text-ink-gray-600 font-bold uppercase mb-0.5">Company Profit</p>
+                            <p className="text-xs print:text-[9px] text-ink-gray-600 font-bold uppercase mb-0.5">Agency Profit</p>
                             <span className={`text-base font-black ${companyProfit >= 0 ? 'text-ink-emerald-600' : 'text-ink-red-600'}`}>
                               {companyProfit.toLocaleString()} SAR
                             </span>
@@ -498,7 +498,7 @@ export default function GeneralServicesPage() {
               <div className="grid grid-cols-3 gap-2 text-center bg-surface-emerald-50 border border-line-emerald-200 text-ink-emerald-950 p-3.5 rounded-2xl">
                 <div><span className="text-xs print:text-[9px] text-ink-gray-500 font-bold block">Total Amount</span><strong className="text-sm">{viewingItem.total_amount || 0} SAR</strong></div>
                 <div><span className="text-xs print:text-[9px] text-ink-rose-600 font-bold block">Cost</span><strong className="text-sm text-ink-rose-600">{viewingItem.gov_fee || 0} SAR</strong></div>
-                <div><span className="text-xs print:text-[9px] text-ink-emerald-700 font-bold block">Company Profit</span><strong className="text-sm text-ink-emerald-700">{(Number(viewingItem.total_amount || 0) - Number(viewingItem.gov_fee || 0)).toLocaleString()} SAR</strong></div>
+                <div><span className="text-xs print:text-[9px] text-ink-emerald-700 font-bold block">Agency Profit</span><strong className="text-sm text-ink-emerald-700">{(Number(viewingItem.total_amount || 0) - Number(viewingItem.gov_fee || 0)).toLocaleString()} SAR</strong></div>
               </div>
 
               <div className="space-y-3 pt-2">

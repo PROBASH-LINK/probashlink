@@ -8,7 +8,7 @@ function category(value:unknown):value is MahmudaWorkCategory{
  return record(value)&&Number.isSafeInteger(value.id)&&Number(value.id)>0&&typeof value.trade==='string'&&value.trade.trim().length>0&&value.trade.length<=160&&typeof value.rate==='string'&&/^\d+(\.\d{1,2})?$/.test(value.rate)&&Number(value.rate)>0&&(value.type==='Normal'||value.type==='B2B')&&value.destination==='Saudi Arabia'&&typeof value.revision==='string'&&value.revision.length>0&&value.revision.length<=160;
 }
 export function parseMahmudaCategorySnapshot(value:unknown):MahmudaCategorySnapshot{
- if(!record(value)||value.company!=='mahmuda'||value.canEdit!==true||typeof value.saudiBaseAmount!=='number'||!Number.isFinite(value.saudiBaseAmount)||value.saudiBaseAmount<=0||!Array.isArray(value.categories)||!value.categories.every(category)||new Set(value.categories.map(row=>row.id)).size!==value.categories.length)throw new WorkCategoryRequestError('সঠিক কোম্পানির ক্যাটাগরি যাচাই করা যায়নি। আবার লোড করুন।');
+ if(!record(value)||value.company!=='mahmuda'||value.canEdit!==true||typeof value.saudiBaseAmount!=='number'||!Number.isFinite(value.saudiBaseAmount)||value.saudiBaseAmount<=0||!Array.isArray(value.categories)||!value.categories.every(category)||new Set(value.categories.map(row=>row.id)).size!==value.categories.length)throw new WorkCategoryRequestError('সঠিক এজেন্সির ক্যাটাগরি যাচাই করা যায়নি। আবার লোড করুন।');
  return value as MahmudaCategorySnapshot;
 }
 export class WorkCategoryRequestError extends Error{
@@ -17,7 +17,7 @@ export class WorkCategoryRequestError extends Error{
 function failure(status:number,value:unknown):WorkCategoryRequestError{
  const code=record(value)?String(value.code??value.error??''):'';
  if(status===401)return new WorkCategoryRequestError('আপনার সেশনের মেয়াদ শেষ হয়েছে। আবার সাইন ইন করুন।');
- if(status===403)return new WorkCategoryRequestError('শুধু Master ও মাহমুদার Company Admin এই ক্যাটাগরি পরিবর্তন করতে পারবেন।');
+ if(status===403)return new WorkCategoryRequestError('শুধু Master ও মাহমুদার Agency Admin এই ক্যাটাগরি পরিবর্তন করতে পারবেন।');
  if(/DUPLICATE|CATEGORY_EXISTS/.test(code))return new WorkCategoryRequestError('এই নাম ও ধরনের ক্যাটাগরি ইতিমধ্যে আছে। অন্য নাম দিন।');
  if(status===409||/STALE|REVISION|POLICY_CHANGED|RATE_POLICY/.test(code))return new WorkCategoryRequestError('ক্যাটাগরি বা অনুমোদিত প্যাকেজ রেট পরিবর্তিত হয়েছে। সর্বশেষ তথ্য লোড করে আবার সম্পাদনা করুন।',false,true);
  if(status>=500)return new WorkCategoryRequestError('সংরক্ষণের ফল নিশ্চিত করা যায়নি। একই অনুরোধ আবার পাঠান; নতুন অনুরোধ তৈরি হবে না।',true);

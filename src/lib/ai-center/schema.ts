@@ -2,7 +2,7 @@
 export const collections = {
   jobs: { table: 'ai_jobs', title: 'AI Jobs', description: 'চাকরি, বেতন ও প্রসেসিং খরচের অনুমোদিত তথ্য', fields: { job_title: 180, country: 100, salary: 300, duty_hours: 300, benefit: 3000, requirements: 5000, cost: 1000 }, required: ['job_title', 'country', 'salary', 'duty_hours'], active: true },
   faqs: { table: 'ai_faqs', title: 'FAQs', description: 'গ্রাহকদের সাধারণ প্রশ্নের নির্ভরযোগ্য উত্তর', fields: { question: 1000, answer: 10000 }, required: ['question', 'answer'], active: false },
-  info: { table: 'ai_company_info', title: 'Company Info', description: 'কোম্পানি, অফিস ও সেবার তথ্য', fields: { topic: 200, details: 10000 }, required: ['topic', 'details'], active: false },
+  info: { table: 'ai_company_info', title: 'Agency Info', description: 'এজেন্সি, অফিস ও সেবার তথ্য', fields: { topic: 200, details: 10000 }, required: ['topic', 'details'], active: false },
   moderation: { table: 'ai_bad_words', title: 'Auto Mod', description: 'অনুপযুক্ত শব্দ শনাক্ত করার বর্তমান তালিকা', fields: { word: 300 }, required: ['word'], active: false },
   instructions: { table: 'ai_instructions', title: 'AI Settings', description: 'উত্তর দেওয়ার নিয়ম ও ব্যবসার নির্দেশিকা', fields: { title: 200, content: 14000 }, required: ['title', 'content'], active: true },
 } as const;

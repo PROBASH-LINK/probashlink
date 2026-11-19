@@ -14,6 +14,24 @@ function fresh(proof,now){
   return proof && /^[a-f0-9]{64}$/.test(proof.evidenceSha256||"") &&
     Date.parse(proof.checkedAt)<=now && now<Date.parse(proof.validUntil);
 }
+// Optional policy changes require a fresh, reviewed declaration tied to this exact
+// identity. An older bundle without this field preserves already installed limits.
+function allocationPolicy(s, now) {
+  const policy = s.allocationPolicy;
+  if (policy === undefined) return null;
+  check(policy && fresh(policy, now) && policy.company === s.company && policy.subject === s.subject &&
+    (policy.maxOpenInquiries === null || position(policy.maxOpenInquiries)), "ALLOCATION_POLICY_UNVERIFIED");
+  let workingWindow = null;
+  let insideWindow = true;
+  if (policy.workingWindow !== null) {
+    const {from, until} = policy.workingWindow ?? {};
+    const zoned = value => typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value));
+    check(zoned(from) && zoned(until) && Date.parse(from) < Date.parse(until), "INVALID_WORKING_WINDOW");
+    insideWindow = Date.parse(from) <= now && now < Date.parse(until);
+    workingWindow = `[${new Date(from).toISOString()},${new Date(until).toISOString()})`;
+  }
+  return {maxOpenInquiries:policy.maxOpenInquiries, workingWindow, insideWindow, validUntil:policy.validUntil};
+}
 export function verifyRoster(raw,approvedDigest,now=Date.now()){
   check(digest(raw)===approvedDigest && /^[a-f0-9]{64}$/.test(approvedDigest),"UNAPPROVED_ROSTER_DIGEST");
   const input=JSON.parse(raw);
@@ -31,6 +49,7 @@ export function verifyRoster(raw,approvedDigest,now=Date.now()){
     const staff=a.staff.map(s=>{
       check(typeof s.id==="string" && /^[1-9]\d{0,17}$/.test(s.id) && uuid(s.subject) && position(s.position) &&
         s.company===a.company && s.destinationSubject===s.subject,"AMBIGUOUS_STAFF_CROSSWALK");
+      const policy = allocationPolicy(s, now);
       const membership=fresh(s.membership,now) && s.membership?.verified===true && s.role==="Staff" && s.active===true &&
         s.leadPermission===true && s.suspended===false && s.deleted===false && s.transferred===false;
       const destMember=fresh(s.destinationMembership,now) && s.destinationMembership?.verified===true &&
@@ -41,10 +60,11 @@ export function verifyRoster(raw,approvedDigest,now=Date.now()){
       const onDuty=fresh(s.duty,now) && s.duty?.onDuty===true && s.duty?.subject===s.subject && s.duty?.company===a.company &&
         typeof s.duty?.authority==="string" && s.duty.authority.trim().length>0;
       const earliest=(...proofs)=>new Date(Math.min(...proofs.map(p=>Date.parse(p.validUntil)))).toISOString();
-      return {id:s.id,subject:s.subject,position:s.position,member,ads,
+      return {id:s.id,subject:s.subject,position:s.position,member,ads,policy,
         membershipUntil:member?earliest(input.proof,s.membership,s.destinationMembership):null,
-        dutyUntil:onDuty?earliest(input.proof,s.duty):null,onLeave:s.onLeave!==false,available:s.available===true,
-        eligible:Boolean(connected && a.approved && a.receiving && member && ads && onDuty && s.onLeave===false && s.available===true)};
+        dutyUntil:onDuty?earliest(input.proof,s.duty,...(policy ? [policy] : [])):null,onLeave:s.onLeave!==false,available:s.available===true,
+        eligible:Boolean(connected && a.approved && a.receiving && member && ads && onDuty && s.onLeave===false && s.available===true &&
+          (!policy || (policy.insideWindow && policy.maxOpenInquiries !== 0)))};
     });
     result.push({company:a.company,projectRef:a.projectRef,position:a.position,approved:a.approved,receiving:a.receiving,
       connectedUntil:connected?new Date(Math.min(...[a.connection,input.proof,a.registryProof].map(p=>Date.parse(p.validUntil)))).toISOString():null,staff});
@@ -101,6 +121,10 @@ export async function applyReviewedRoster(central,destinationFor,raw,approvedDig
             available=excluded.available,duty_until=excluded.duty_until,staff_role=excluded.staff_role,
             active=excluded.active,lead_permission=excluded.lead_permission,suspended=excluded.suspended,on_leave=excluded.on_leave`,
             [a.company,s.id,s.position,s.subject,s.membershipUntil,s.ads,s.available,s.dutyUntil,s.member,s.onLeave]);
+          if (s.policy) {
+            await tx.query(`update lead_routing.staff set max_open_inquiries=$3,working_window=$4::tstzrange,allocation_policy_until=$5
+              where agency=$1 and id=$2`, [a.company,s.id,s.policy.maxOpenInquiries,s.policy.workingWindow,s.policy.validUntil]);
+          }
         }
       });
     }

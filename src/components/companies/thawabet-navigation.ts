@@ -3,7 +3,7 @@ import {hasCompanyFinance,type IsolatedCompanyId} from '@/lib/companies/catalog'
 import {canOpenCompanySection} from '@/lib/companies/module-access';
 export const navigationGroups=[...originalGroups,
  {id:'finance-center',label:'Finance Center',paths:['/finance-center']},
- {id:'reports',label:'Company reports',paths:['/reports']},
+ {id:'reports',label:'Agency reports',paths:['/reports']},
  {id:'work-center',label:'Work Center',paths:['/work-center']},
  {id:'staff',label:'Staff directory',paths:['/staff-list']},
  {id:'office',label:'Office & categories',paths:['/office-categories']},

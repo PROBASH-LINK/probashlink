@@ -16,7 +16,7 @@ const Bmet=dynamic(()=>import('./BmetCenter'),{loading});
 const tabs=[{id:'medical',label:'Medical',description:'মেডিকেল ও ফি',Icon:Activity,Panel:Medical},{id:'takamol',label:'Takamol',description:'টেস্ট ও টিকিট',Icon:ClipboardCheck,Panel:Takamol},{id:'bmet',label:'BMET',description:'ট্রেনিং ও ম্যানপাওয়ার',Icon:BriefcaseBusiness,Panel:Bmet}] as const;
 type Tab=typeof tabs[number]['id'];
 export default function WorkCenter(props:CompanyReaderContext & {activeTab:Tab}){
- if(!readerMatchesWorkspace(props))return <p role="alert">এই কোম্পানির তথ্যের উৎস যাচাই করা যায়নি।</p>;
+ if(!readerMatchesWorkspace(props))return <p role="alert">এই এজেন্সির তথ্যের উৎস যাচাই করা যায়নি।</p>;
  return <Panels key={props.company} activeTab={props.activeTab} workspace={props.workspace}/>;
 }
 function Panels({activeTab,workspace}:{activeTab:Tab;workspace?:CompanyPreviewReader}){

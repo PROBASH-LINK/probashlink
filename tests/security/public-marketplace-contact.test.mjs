@@ -27,11 +27,13 @@ const service = { id: 'fixture-service', bn: 'পরিবহন সেবা', 
 const catalog = { countries: [country], works: [work], agencies: [agency], offerings: [service] };
 
 function renderReview(contact, params = { service: service.id }, lang = 'bn') {
+  const navigation = {useMarket: () => ({t: (bn,en) => lang === 'bn' ? bn : en, href: path => path, lang, params: new URLSearchParams(params)})};
   const {default: Contact} = load('src/components/market/SupportContact.tsx', {
     './catalog': {...catalog, matchesOffering: (row, values) => Object.entries(values).every(([key, value]) => !value || row[key] === value)},
-    './PublicCatalog': {usePublicOfferings: () => catalog.offerings},
+    './PublicCatalog': {usePublicCatalog: () => ({...catalog, central:false})},
+    './MarketplaceInquiryForm': load('src/components/market/MarketplaceInquiryForm.tsx', {'./navigation':navigation}),
     './MarketContactContext': {useMarketContact: () => contact},
-    './navigation': {useMarket: () => ({t: (bn,en) => lang === 'bn' ? bn : en, href: path => path, lang, params: new URLSearchParams(params)})},
+    './navigation': navigation,
     './SupportCommon': {PreviewLabel: () => null, SupportCrumb: () => null},
     './MarketIcons': {WhatsAppMark: () => null},
     './support.module.css': {default: {}},

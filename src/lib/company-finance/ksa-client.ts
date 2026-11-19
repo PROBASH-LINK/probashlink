@@ -17,7 +17,7 @@ export function createKsaClient(company:IsolatedCompanyId,preview?:Record<string
        !resources.every(resource => Array.isArray(value.tables?.[resource])) ||
        !value.settings.every((row:Row|null) => row && typeof row.party==='string' && row.party.trim() &&
          ['number','string'].includes(typeof row.advance) && String(row.advance).trim() && Number.isFinite(Number(row.advance)) && Number(row.advance)>=0)) {
-    throw Error('Company KSA records could not be verified.');
+    throw Error('Agency KSA records could not be verified.');
    }
    return {tables:value.tables, settings:value.settings,requiresDepartureCommand:value.requiresDepartureCommand===true} as Snapshot;
   });

@@ -6,7 +6,6 @@ import {
   snapshot,
   RoutingError,
 } from "@/lib/lead-routing/store.mjs";
-import { requireMasterOwner } from "@/lib/security/master-owner";
 import { AccessError } from "@/lib/security/access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,18 +19,10 @@ async function handle(req) {
       },
     });
   const fixtures = new URL(req.url).searchParams.get("fixtures") === "1";
-  const expectedHost = fixtures ? "127.0.0.1:38181" : "localhost:3000";
-  if (
-    fixtures &&
-    (process.env.APP_ENV !== "isolated" ||
-      !process.env.ROUTING_FIXTURE_DATABASE)
-  )
-    return json({}, 404);
-  if (
-    process.env.NODE_ENV !== "development" ||
-    req.headers.get("host") !== expectedHost
-  )
-    return json({}, 404);
+  const expectedHost = "127.0.0.1:38181";
+  if (!fixtures || process.env.APP_ENV !== "isolated" ||
+      !process.env.ROUTING_FIXTURE_DATABASE || process.env.NODE_ENV !== "development" ||
+      req.headers.get("host") !== expectedHost) return json({}, 404);
   let db;
   try {
     if (
@@ -42,15 +33,8 @@ async function handle(req) {
       return json({}, 403);
     const embedded =
       req.headers.get("x-routing-context") === "master-dashboard";
-    if (embedded && !fixtures) await requireMasterOwner(req);
-    db = openAuthority(
-      fixtures ? process.env.ROUTING_FIXTURE_DATABASE : undefined,
-      fixtures,
-    );
-    const actor =
-      embedded && !fixtures
-        ? "Master"
-        : identity(db, req.headers.get("x-routing-session"));
+    db = openAuthority(process.env.ROUTING_FIXTURE_DATABASE, true);
+    const actor = identity(db, req.headers.get("x-routing-session"));
     if (embedded && actor !== "Master") return json({}, 403);
     if (req.method === "POST") {
       const raw = await req.text();
@@ -58,7 +42,6 @@ async function handle(req) {
       const action = JSON.parse(raw);
       if (!action || typeof action !== "object") return json({}, 400);
       if (
-        (!fixtures && action.type !== "retry") ||
         !["session", "retry", "reply", "followup"].includes(action.type)
       )
         return json({}, 403);

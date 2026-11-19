@@ -13,7 +13,7 @@ type Conversation={id:string;contact_name:string;is_ai_active:boolean;last_messa
 type Ops={config:{enabled:boolean;last_tick:string|null};summary:{leads:number;awaiting_acceptance:number;staff:{overdue:number}[]};work_total:number;work:{accepted_at:string|null}[];events:{state:string;delivery?:{state:string}[]|null}[]};
 const workspaceTabs=[['overview','Overview'],['conversations','Conversations'],['delivery','Delivery Monitor'],['performance','Performance']] as const;
 const controlTabs=[['assignment','Assignment Rules'],['followup','Follow-up Automation'],['knowledge','Knowledge & Offers'],['connections','Connections']] as const;
-const tools:[Tool,string][]=[['jobs','AI Jobs / Offers'],['faqs','FAQs'],['info','Company Info'],['instructions','AI Settings / Reply rules'],['moderation','Auto Mod'],['ai-agent','AI Agent Playground']];
+const tools:[Tool,string][]=[['jobs','AI Jobs / Offers'],['faqs','FAQs'],['info','Agency Info'],['instructions','AI Settings / Reply rules'],['moderation','Auto Mod'],['ai-agent','AI Agent Playground']];
 export default function CenterHub({page,renderTool,defaultTab}:{page:'workspace'|'control';renderTool:(tool:Tool)=>ReactNode;defaultTab?:'knowledge'}){
  const [tab,setTab]=useState(defaultTab||(page==='workspace'?'overview':'assignment')),[tool,setTool]=useState<Tool>('jobs'),[connection,setConnection]=useState<Tool>('connect-ai');
  const ops=useQuery({queryKey:['ai-center','operations'],queryFn:()=>aiRequest<Ops>('operations'),enabled:page==='workspace',refetchInterval:30000,retry:false});

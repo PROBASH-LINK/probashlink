@@ -11,7 +11,7 @@ export default function NotificationSettingsPage(){
   <ul className="space-y-5 text-sm leading-6">
    <li className="flex gap-3"><MessageCircle className="shrink-0" size={22}/><span><strong className="block text-base">Messages</strong>একই chat-এর নতুন message একসঙ্গে দেখাবে।</span></li>
    <li className="flex gap-3"><ClipboardList className="shrink-0" size={22}/><span><strong className="block text-base">New assigned leads</strong>Alert চাপলে আপনার assigned lead খুলবে।</span></li>
-   <li className="flex gap-3"><Bell className="shrink-0" size={22}/><span><strong className="block text-base">Office notices</strong>অনুমোদিত কোম্পানির নতুন নোটিশ আসলে alert পাবেন। নির্দিষ্ট নোটিশ খুললে পড়ার তথ্য সিঙ্ক হবে।</span></li>
+   <li className="flex gap-3"><Bell className="shrink-0" size={22}/><span><strong className="block text-base">Office notices</strong>অনুমোদিত এজেন্সির নতুন নোটিশ আসলে alert পাবেন। নির্দিষ্ট নোটিশ খুললে পড়ার তথ্য সিঙ্ক হবে।</span></li>
    <li className="flex gap-3"><CalendarClock className="shrink-0" size={22}/><span><strong className="block text-base">Follow-up reminders</strong>শুধু তারিখ দেওয়া থাকলে আগের দিন সন্ধ্যা ৬টায়, বাংলাদেশের সময়; সময় দেওয়া থাকলে সেই সময়েই reminder আসবে।</span></li>
    <li className="flex gap-3"><ShieldCheck className="shrink-0" size={22}/><span><strong className="block text-base">Privacy</strong>Message preview ও lock-screen preview আলাদা করে নিয়ন্ত্রণ করুন। Preview ডিফল্টভাবে বন্ধ থাকবে।</span></li>
   </ul>

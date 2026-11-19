@@ -9,9 +9,9 @@ export type CompanyInboxPayload<Row> = InboxPayload<Row> & {company:IsolatedComp
 /** Access loss must clear the former actor's data, rather than look like an ordinary offline refresh. */
 export async function requireCompanyRead(response:Response,kind:'chats'|'leads'='chats'){
  if(response.ok)return;
- if(response.status===401)throw new InboxAccessError(`Your session is no longer valid. Sign in again to load company ${kind}.`);
- if(response.status===403)throw new InboxAccessError(`Your account does not have access to these company ${kind}.`);
- if(response.status===404)throw new InboxAccessError(`The requested company ${kind} could not be found (404).`);
+ if(response.status===401)throw new InboxAccessError(`Your session is no longer valid. Sign in again to load agency ${kind}.`);
+ if(response.status===403)throw new InboxAccessError(`Your account does not have access to these agency ${kind}.`);
+ if(response.status===404)throw new InboxAccessError(`The requested agency ${kind} could not be found (404).`);
  if(response.status===400)throw Error('The filter or page could not be read (400). Reset the filters and retry.');
  if(response.status===503){
   const failure=await response.json().catch(()=>null);
@@ -19,29 +19,29 @@ export async function requireCompanyRead(response:Response,kind:'chats'|'leads'=
    case 'COMPANY_SETUP_PENDING':
    case 'COMPANY_DATA_NOT_CONFIGURED':
    case 'COMPANY_DESTINATION_ISSUER_NOT_VERIFIED':
-    throw Error('The company data connection is not configured (503). Contact your workspace administrator.');
+    throw Error('The agency data connection is not configured (503). Contact your workspace administrator.');
    case 'SNAPSHOT_OWNERSHIP_UNVERIFIED':
-    throw new InboxAccessError('Company records are waiting for ownership verification. Please retry.');
+    throw new InboxAccessError('Agency records are waiting for ownership verification. Please retry.');
    case 'COMPANY_DATA_AUTHORIZATION_UNAVAILABLE':
    case 'AUTH_UNAVAILABLE':
-    throw new InboxAccessError('Company access could not be verified (503). Please retry.');
+    throw new InboxAccessError('Agency access could not be verified (503). Please retry.');
   }
  }
- throw Error(`Could not load company ${kind} (${response.status}). Please retry.`);
+ throw Error(`Could not load agency ${kind} (${response.status}). Please retry.`);
 }
 
 export function verifyCompanyInboxPage<Row extends {id:string|null}>(value:unknown,company:IsolatedCompanyId,expectedPageSize=100):CompanyInboxPayload<Row>{
  const data=value as CompanyInboxPayload<Row>;
- if(data?.company!==company)throw new InboxAccessError('Could not verify company chat access. Please refresh.');
+ if(data?.company!==company)throw new InboxAccessError('Could not verify agency chat access. Please refresh.');
  const verified=verifyInboxPayload(data,expectedPageSize);
  const validRow=(row:Row)=>{const record=row as Record<string,unknown>;return typeof record.phone_number==='string'&&Boolean(record.phone_number)&&typeof record.is_ai_active==='boolean'&&
   ['contact_name','last_message','last_message_at','last_customer_message_at','assigned_staff'].every(key=>record[key]==null||typeof record[key]==='string')&&
   (record.unread_count==null||Number.isSafeInteger(record.unread_count)&&Number(record.unread_count)>=0)&&
   (record.lead_id==null||Number.isSafeInteger(record.lead_id)&&Number(record.lead_id)>0);};
- if(data.rows.some(row=>!validRow(row))||(data.selected&&!validRow(data.selected)))throw Error('Could not verify company chat rows.');
- if(!draftScopeKey(data.draftScope)||data.draftScope.company!==company)throw new InboxAccessError('Could not verify company chat identity. Please refresh.');
+ if(data.rows.some(row=>!validRow(row))||(data.selected&&!validRow(data.selected)))throw Error('Could not verify agency chat rows.');
+ if(!draftScopeKey(data.draftScope)||data.draftScope.company!==company)throw new InboxAccessError('Could not verify agency chat identity. Please refresh.');
  if(!data.counts||['unread','newLeads','overdue','groupUnread','total'].some(key=>!Number.isSafeInteger(data.counts[key as keyof CompanyCounts])||data.counts[key as keyof CompanyCounts]<0)||
-  data.counts.total!==data.counts.unread+data.counts.newLeads+data.counts.overdue+data.counts.groupUnread||typeof data.controlsAvailable!=='boolean'||!Array.isArray(data.eligible))throw Error('Could not verify company inbox.');
+  data.counts.total!==data.counts.unread+data.counts.newLeads+data.counts.overdue+data.counts.groupUnread||typeof data.controlsAvailable!=='boolean'||!Array.isArray(data.eligible))throw Error('Could not verify agency inbox.');
  return {...data,...verified,eligible:data.controlsAvailable?data.eligible:[]};
 }
 
@@ -60,7 +60,7 @@ export async function openCompanyLeadConversation(company:IsolatedCompanyId,lead
  const lookup=await transport(`${path}?id=${leadId}`,{cache:'no-store'});
  await requireCompanyRead(lookup,'leads');
  const existing=await lookup.json();
- if(existing?.company!==company)throw new InboxAccessError('Could not verify the company conversation.');
+ if(existing?.company!==company)throw new InboxAccessError('Could not verify the agency conversation.');
  if(typeof existing.conversationId==='string'&&uuid.test(existing.conversationId))return existing.conversationId;
  if(existing.conversationId!==null)throw Error('Could not verify the existing conversation.');
  if(readOnly)throw Error('No chat exists yet. Creating a chat requires write access.');
@@ -77,6 +77,6 @@ export async function readCompanyChatReceipts(company:IsolatedCompanyId,conversa
  const value=await response.json(),requested=new Set(ids);
  if(value?.company!==company||value.conversationId!==conversation)throw new InboxAccessError('Could not verify the selected conversation.');
  if(!Array.isArray(value.messages)||value.messages.length>ids.length||new Set(value.messages.map((row:ChatMessage)=>row?.id)).size!==value.messages.length||
-  value.messages.some((row:ChatMessage)=>!row||!requested.has(row.id)||typeof row.created_at!=='string'||typeof row.content!=='string'||!['staff','ai','admin','agent','system'].includes(row.sender_type)))throw Error('Could not verify company message status.');
+  value.messages.some((row:ChatMessage)=>!row||!requested.has(row.id)||typeof row.created_at!=='string'||typeof row.content!=='string'||!['staff','ai','admin','agent','system'].includes(row.sender_type)))throw Error('Could not verify agency message status.');
  return value.messages;
 }

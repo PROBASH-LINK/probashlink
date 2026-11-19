@@ -29,7 +29,7 @@ async function rpc(agency, keys, action, body, transport) {
 
 // Invocation gate plus bounded batch size allow an operator to stop the pump without dropping intake.
 export async function runQueue(env, transport = fetch, limit = 50) {
-  if (env.LEAD_ROUTING_WORKER_ENABLED !== "true")
+  if (env.LEAD_ROUTING_WORKER_ENABLED !== "true" || env.PROBASHLINK_DATABASE_MODE === "central")
     throw Error("WORKER_DISABLED");
   if (!Number.isInteger(limit) || limit < 1 || limit > 50)
     throw Error("INVALID_BATCH");

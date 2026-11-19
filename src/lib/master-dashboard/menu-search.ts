@@ -4,9 +4,9 @@ import {masterModules,masterModuleHref,type MasterModuleId} from './menu-routes'
 /** Navigation labels and destinations only; access is still checked by each page. */
 export const masterNavigation = [
  {id:'overview',label:'Overview',group:'Master management',keywords:['dashboard','home','summary','ড্যাশবোর্ড','সারাংশ']},
- {id:'companies',label:'Companies',group:'Master management',keywords:['company','offices','কোম্পানি','অফিস']},
+ {id:'companies',label:'Agencies',group:'Master management',keywords:['agency','company','offices','এজেন্সি','কোম্পানি','অফিস']},
  {id:'staff',label:'Staff Access',group:'Master management',keywords:['staff','team','permissions','HR','Admin','স্টাফ','কর্মী','অনুমতি']},
- {id:'menus',label:'Company menus',group:'Company operations',keywords:['company','menu','directory','কোম্পানি','মেনু']},
+ {id:'menus',label:'Agency menus',group:'Agency operations',keywords:['agency','company','menu','directory','কোম্পানি','মেনু']},
  {id:'operations',label:'Operations',group:'Master management',keywords:['work','follow-up','followups','leads','কাজ','লিড','ফলোআপ']},
  {id:'reports',label:'Portfolio report',group:'Master management',keywords:['reports','portfolio','comparison','export','রিপোর্ট','তুলনা']},
  {id:'settings',label:'Access & settings',group:'Account & settings',keywords:['settings','access','permissions','account','সেটিংস','অনুমতি']},
@@ -49,16 +49,16 @@ export function menuSearchItems(company:CompanyId):MenuSearchItem[] {
    keywords:[...item.keywords,...companyKeywords],kind:'master' as const,
   })),
   {id:'central:services',label:'কেন্দ্রীয় সার্ভিস ও ফি',group:'Central services',href:`/admin/central-services?company=${company}`,keywords:['medical','takamul','manpower','fees','payment','মেডিকেল','তাকামুল','মানপাওয়ার','সার্ভিস','ফি',...companyKeywords],kind:'workspace'},
-  ...(company==='alislah'?[{id:'medical:payments',label:'মেডিক্যাল পেমেন্ট যাচাই',group:'Company operations · finance',href:'/admin/medical-payments',keywords:['medical','payment','verification','bank','qr','proof','receipt','মেডিক্যাল','মেডিকেল','পেমেন্ট','যাচাই','ব্যাংক','স্ক্রিনশট','রসিদ',...companyKeywords],kind:'workspace' as const}]:[]),
-  ...(company==='alislah'&&process.env.NEXT_PUBLIC_TAKAMOL_WORKFLOW_ENABLED==='true'?[{id:'takamol:payments',label:'তাকামুল পেমেন্ট যাচাই',group:'Company operations · finance',href:'/admin/takamol-payments',keywords:['takamol','takamul','payment','verification','bank','proof','তাকামুল','তাকামোল','পেমেন্ট','যাচাই','ব্যাংক','প্রমাণ',...companyKeywords],kind:'workspace' as const}]:[]),
+  ...(company==='alislah'?[{id:'medical:payments',label:'মেডিক্যাল পেমেন্ট যাচাই',group:'Agency operations · finance',href:'/admin/medical-payments',keywords:['medical','payment','verification','bank','qr','proof','receipt','মেডিক্যাল','মেডিকেল','পেমেন্ট','যাচাই','ব্যাংক','স্ক্রিনশট','রসিদ',...companyKeywords],kind:'workspace' as const}]:[]),
+  ...(company==='alislah'&&process.env.NEXT_PUBLIC_TAKAMOL_WORKFLOW_ENABLED==='true'?[{id:'takamol:payments',label:'তাকামুল পেমেন্ট যাচাই',group:'Agency operations · finance',href:'/admin/takamol-payments',keywords:['takamol','takamul','payment','verification','bank','proof','তাকামুল','তাকামোল','পেমেন্ট','যাচাই','ব্যাংক','প্রমাণ',...companyKeywords],kind:'workspace' as const}]:[]),
   ...(company==='alislah'?[{id:'ai:marketing',label:'Marketing Agent',group:'AI & learning',href:'/admin/marketing?company=alislah',keywords:['marketing','ads','content','মার্কেটিং','বিজ্ঞাপন','কনটেন্ট','এজেন্ট',...companyKeywords],kind:'ai' as const}]:[]),
   {id:'ai:workspace',label:'AI Workspace',group:'AI & learning',href:`/admin/ai/workspace?company=${company}`,keywords:['AI','agent','marketing','এআই','মার্কেটিং',...companyKeywords],kind:'ai'},
   {id:'ai:learning',label:'Learning Studio',group:'AI & learning',href:`/admin/ai/control?company=${company}`,keywords:['AI','learning','lesson','শেখা','শিক্ষা','লেসন',...companyKeywords],kind:'ai'},
   ...masterModules.filter(item=>item[company]!==null).map(item=>({
-   id:`module:${item.id}`,label:item.label,group:`Company operations · ${item.group}`,
+   id:`module:${item.id}`,label:item.label,group:`Agency operations · ${item.group}`,
    href:masterModuleHref(company,item.id),keywords:[...moduleKeywords[item.id],...companyKeywords],kind:'module' as const,
   })),
-  {id:'workspace:company',label:`${companies[company].name} workspace`,group:'Company workspace',href:company==='alislah'?'/management/dashboard':`/management/companies/${company}`,keywords:['workspace','company','office','কোম্পানি','অফিস',...companyKeywords],kind:'workspace'},
+  {id:'workspace:company',label:`${companies[company].name} workspace`,group:'Agency workspace',href:company==='alislah'?'/management/dashboard':`/management/companies/${company}`,keywords:['workspace','company','office','এজেন্সি','কোম্পানি','অফিস',...companyKeywords],kind:'workspace'},
  ];
 }
 

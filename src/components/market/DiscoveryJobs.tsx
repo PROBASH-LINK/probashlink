@@ -6,7 +6,7 @@ import { ArrowDownUp, ChevronDown, Filter, Grid2X2, List, RotateCcw, Search, Sli
 import { WorkIcon } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
-import { agencies, countries, matchesOffering, works, type FilterValues } from './catalog';
+import { countries, matchesOffering, works, type FilterValues } from './catalog';
 import { Breadcrumbs, fieldIcons, PreviewBadge, readFilters, ServiceCard, SupportStrip } from './DiscoveryShared';
 import s from './discovery.module.css';
 
@@ -16,6 +16,7 @@ const labels: Record<Dimension, readonly [string, string]> = { country: ['দে
 const all: Record<Dimension, readonly [string, string]> = { country: ['সব দেশ', 'All countries'], work: ['সব ধরনের কাজ', 'All work types'], agency: ['সব এজেন্সি', 'All agencies'] } as const;
 
 function useOptions() {
+  const { agencies } = usePublicCatalog();
   const { t } = useMarket();
   return {
     country: countries.map(c => ({ value: c.id, text: t(c.bn, c.en) })),

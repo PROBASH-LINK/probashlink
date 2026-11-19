@@ -13,7 +13,7 @@ import {AccessError,authenticationFailureStatus} from '@/lib/security/access';
 import AccessUnavailable from '@/components/auth/AccessUnavailable';
 export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:'cover',interactiveWidget:'resizes-content'};
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:`${companyLabels.thawabet} · Company Workspace`},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:`${companyLabels.thawabet} · Agency Workspace`},robots:{index:false,follow:false}};
 export default async function Page({searchParams}:{searchParams:Promise<{module?:string}>}){
  const params=await searchParams;const initialSection=params.module==='account'?'account':params.module==='tools'?'tools':params.module==='fit-card'?'fit-card':params.module==='paid-services'?'paid-services':isCompanyModule(params.module)?params.module:params.module==='work-center'?'work-center':params.module==='office-categories'?'office-categories':params.module==='connections'?'connections':params.module==='reports'?'reports':'overview';
  try{requireCompanyWorkspaces();}catch{notFound();}
@@ -27,5 +27,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{module?
  try{allowed=canOpenCompanySection('thawabet',companyRole,initialSection);}catch{accessCheckFailed=true;}
  if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your Thawabet access. Please try again.</p><Link href="/management/companies/thawabet">Try again</Link> · <Link href="/management/dashboard">Return to AL ISLAH</Link></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><Link href="/management/companies/thawabet">Return to your dashboard</Link></main>;
-  return <>{companyRole==='staff' && initialSection==='leads' && <AssignedInboxLink company="thawabet"/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly('thawabet')} company="thawabet" key={initialSection} profile={profile!} initialSection={initialSection}/></>;
+  return <>{['staff','admin','owner'].includes(companyRole) && initialSection==='leads' && <AssignedInboxLink supervisor={companyRole!=='staff'} company="thawabet"/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly('thawabet')} company="thawabet" key={initialSection} profile={profile!} initialSection={initialSection}/></>;
 }

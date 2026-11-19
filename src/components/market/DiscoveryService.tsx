@@ -5,7 +5,7 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, Building2, ClipboardCheck, Cli
 import { Flag, WhatsAppMark } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
-import { agencies, countries, matchesOffering, offerContext, works, type Offering } from './catalog';
+import { countries, matchesOffering, offerContext, works, type Offering } from './catalog';
 import { Breadcrumbs, ExampleBadge, Photo, PreviewBadge, readFilters, Steps, Tile, workIcons } from './DiscoveryShared';
 import s from './discovery.module.css';
 
@@ -20,7 +20,7 @@ const descriptions: Record<string,[string,string]> = {
 };
 
 export default function DiscoveryService({ offer }: {offer: Offering}) {
-  const { offerings, mode } = usePublicCatalog();
+  const { offerings, mode, agencies } = usePublicCatalog();
   const { t, params, href } = useMarket();
   const work = works.find(w => w.id === offer.work)!;
   const country = countries.find(c => c.id === offer.country)!;

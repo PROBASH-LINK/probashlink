@@ -5,7 +5,7 @@ import {createServerSupabase} from '@/utils/supabase/server';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 import AccessUnavailable from '@/components/auth/AccessUnavailable';
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'Company workspace'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'Agency workspace'},robots:{index:false,follow:false}};
 export default async function Page(){
  try{await requireMasterOwner();redirect('/admin?view=companies');}catch(error){
  if(!(error instanceof AccessError))throw error;

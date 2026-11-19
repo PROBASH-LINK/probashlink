@@ -506,7 +506,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
 
   const handleSendMessage = async (e: React.SyntheticEvent,reviewPrevious=false) => {
     e.preventDefault();
-    if(workspace&&!workspace.send){toast.error('Messaging is not connected for this company yet.');return;}
+    if(workspace&&!workspace.send){toast.error('Messaging is not connected for this agency yet.');return;}
     const reply=reviewPrevious?draft.entry?.submission?.body:inputText;
     if (!reply?.trim() || !activeConv || sendLock.current) return;
     if(!draft.online){toast.error('You are offline. Your draft is kept; send it when the connection returns.');return;}

@@ -49,3 +49,11 @@
 .scroll td:first-child button {
   white-space: nowrap;
 }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px;
+  padding: 8px 14px;
+}
+.metrics dt { color: var(--muted); font-size: 12px; }
+.metrics dd { font-size: 20px; font-weight: 700; margin: 0; }

@@ -16,7 +16,7 @@ const Takamol=dynamic(()=>import('./TakamolCategories'),{loading});
 const tabs=[{id:'offices',label:'Processing offices',description:'অফিস ও প্রসেসিং ফি',Icon:Building2,Panel:Offices},{id:'work',label:'Work categories',description:'Normal ও B2B রেট',Icon:Tags,Panel:Work},{id:'takamol',label:'Takamol categories',description:'টেস্টের ধরন ও খরচ',Icon:BriefcaseBusiness,Panel:Takamol}] as const;
 type Tab=typeof tabs[number]['id'];
 export default function OfficeCategories(props:CompanyReaderContext & {activeTab:Tab}){
- if(!readerMatchesWorkspace(props))return <p role="alert">এই কোম্পানির তথ্যের উৎস যাচাই করা যায়নি।</p>;
+ if(!readerMatchesWorkspace(props))return <p role="alert">এই এজেন্সির তথ্যের উৎস যাচাই করা যায়নি।</p>;
  return <Panels key={props.company} activeTab={props.activeTab} workspace={props.workspace}/>;
 }
 function Panels({activeTab,workspace}:{activeTab:Tab;workspace?:CompanyPreviewReader}){

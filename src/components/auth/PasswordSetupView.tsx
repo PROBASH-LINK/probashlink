@@ -27,7 +27,7 @@ export function PasswordSetupView({state,password,confirm,busy,error,notice,prev
     <a className={s.back} href="/login">Back to sign in</a>
    </form>}
    {state==='success'&&<div role="status">{notice&&<p className={s.help}>{notice}</p>}<a className={s.primary} href="/login">Continue to sign in<ArrowRight size={18}/></a></div>}
-   <div className={s.security}><ShieldCheck size={16}/><span>Your company access stays managed by your administrator.</span></div>
+   <div className={s.security}><ShieldCheck size={16}/><span>Your agency access stays managed by your administrator.</span></div>
   </section>
   <footer className={s.footer}><span>PROBASHLINK</span><a href="/privacy-policy">Privacy Policy</a></footer>
  </div></main>;

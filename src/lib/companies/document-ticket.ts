@@ -2,18 +2,18 @@ import type {IsolatedCompanyId} from './catalog';
 import {centralBusinessOrigin,companyDataOrigin} from './business-project';
 
 export function companyDocumentUrl(company: IsolatedCompanyId, url: unknown, objectPath: unknown, upload: boolean, origin=companyDataOrigin(company)) {
-  if (origin !== companyDataOrigin(company) && origin !== centralBusinessOrigin) throw Error('Invalid company document destination.');
+  if (origin !== companyDataOrigin(company) && origin !== centralBusinessOrigin) throw Error('Invalid agency document destination.');
   if (typeof url !== 'string' || typeof objectPath !== 'string' || !objectPath || objectPath.length > 1024) {
-    throw Error('Invalid company document ticket.');
+    throw Error('Invalid agency document ticket.');
   }
   const parts = objectPath.split('/');
   if (parts.some(part => !part || part === '.' || part === '..' || /[\\?#%]/.test(part) ||
-      [...part].some(character => character.charCodeAt(0) < 32))) throw Error('Invalid company document path.');
+      [...part].some(character => character.charCodeAt(0) < 32))) throw Error('Invalid agency document path.');
   const target = new URL(url);
   const bucket = company === 'thawabet' ? 'thawabet-receipts' : company + '-operations';
   const expected = '/storage/v1/object/' + (upload ? 'upload/sign/' : 'sign/') + bucket + '/' + parts.map(encodeURIComponent).join('/');
   if (target.origin !== origin || target.pathname !== expected || target.username || target.password ||
-      target.hash || target.searchParams.size !== 1 || !target.searchParams.get('token')) throw Error('Invalid company document destination.');
+      target.hash || target.searchParams.size !== 1 || !target.searchParams.get('token')) throw Error('Invalid agency document destination.');
   return target.href;
 }
 
@@ -41,7 +41,7 @@ export function companyDocumentUploader(company: IsolatedCompanyId, save: Save) 
       const input = company === 'thawabet' ? {id,mime:file.type,size:file.size} : {id:id ?? null,purpose,mime:file.type,size:file.size};
       const ticket = attempt.ticket ??= await save('document-ticket',input,attempt.reservationId);
       if (typeof ticket.id !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(ticket.id)) {
-        throw Error('Invalid company document identifier.');
+        throw Error('Invalid agency document identifier.');
       }
       const url = companyDocumentUrl(company,ticket.uploadUrl,ticket.path,true,ticket.storageOrigin);
       const finalize = async () => {

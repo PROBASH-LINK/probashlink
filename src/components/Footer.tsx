@@ -90,7 +90,7 @@ const Footer = () => {
           </div>
 
           <div className="col-span-1">
-            <h4 className="font-bold text-ink-gray-900 mb-5 text-sm uppercase tracking-wide">Company</h4>
+            <h4 className="font-bold text-ink-gray-900 mb-5 text-sm uppercase tracking-wide">Agency</h4>
             <ul className="space-y-3 text-ink-slate-600 text-xs font-medium">
               <li><Link href="/company/about" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">About Us</Link></li>
               <li><Link href="/company/reviews" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Success Stories</Link></li>

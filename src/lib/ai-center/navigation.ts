@@ -9,7 +9,7 @@ export const aiSections = [
   { slug: 'auto-mod', label: 'Auto Mod', description: 'Moderation তালিকা', resource: 'moderation', icon: 'moderation' },
   { slug: 'ai-jobs', label: 'AI Jobs', description: 'Jobs ও services', resource: 'jobs', icon: 'jobs' },
   { slug: 'ai-faqs', label: 'FAQs', description: 'অনুমোদিত উত্তর', resource: 'faqs', icon: 'faqs' },
-  { slug: 'ai-info', label: 'Company Info', description: 'কোম্পানির তথ্য', resource: 'info', icon: 'info' },
+  { slug: 'ai-info', label: 'Agency Info', description: 'এজেন্সির তথ্য', resource: 'info', icon: 'info' },
   { slug: 'settings', label: 'AI Settings', description: 'Agent instructions', resource: 'instructions', icon: 'settings' },
 ] as const;
 export type AiSection = typeof aiSections[number]['slug'];

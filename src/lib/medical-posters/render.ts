@@ -175,7 +175,7 @@ export async function renderMedicalFitPoster(input:MedicalFitPosterInput):Promis
   });
   ctx.fillStyle='#103f30';ctx.beginPath();ctx.moveTo(0,y+24);ctx.bezierCurveTo(320,y+63,880,y+63,WIDTH,y+24);ctx.lineTo(WIDTH,height);ctx.lineTo(0,height);ctx.closePath();ctx.fill();
   ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,y+22);ctx.bezierCurveTo(320,y+61,880,y+61,WIDTH,y+22);ctx.stroke();
-  centered(ctx,'শুধু সংশ্লিষ্ট কোম্পানির Staff Group-এর জন্য',y+87,21,'#f6f1d8');
+  centered(ctx,'শুধু সংশ্লিষ্ট এজেন্সির Staff Group-এর জন্য',y+87,21,'#f6f1d8');
   centered(ctx,'PROBASHLINK  •  MEDICAL UPDATE',y+115,14,'#b1c9b9',true);
   const bytes=await sharp(await canvas.encode('png')).png({compressionLevel:9,adaptiveFiltering:false,palette:false}).toBuffer();
   if(bytes.length>MAX_BYTES)fail('MEDICAL_POSTER_TOO_LARGE');

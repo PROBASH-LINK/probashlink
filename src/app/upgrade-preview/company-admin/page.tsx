@@ -4,7 +4,7 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import CompanyAdminPreview,{type PreviewLayout,type PreviewScenario} from '@/components/company-admin/CompanyAdminPreview';
 
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'PROBASHLINK · Company Admin Preview'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'PROBASHLINK · Agency Admin Preview'},robots:{index:false,follow:false}};
 const scenarios:PreviewScenario[]=['normal','empty','loading','error','denied'];
 
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {

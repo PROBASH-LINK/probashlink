@@ -4,13 +4,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BriefcaseBusiness, ChevronDown, FileText, ShieldQuestionMark, ClipboardList, ConciergeBell, Globe2, HardHat, Layers3, Search, UsersRound, type LucideIcon } from 'lucide-react';
-import { agencies, countries, works } from './catalog';
+import { countries, works } from './catalog';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket, useMarketReady } from './navigation';
 import { Flag, WhatsAppMark, WorkIcon, SteeringWheel } from './MarketIcons';
 import s from './home.module.css';
 
 function SearchPanel() {
+  const { agencies } = usePublicCatalog();
   const ready = useMarketReady();
   const { t, params, href } = useMarket();
   const router = useRouter();
@@ -82,7 +83,7 @@ function PhotoCard({ image, name, to, country, icon: Icon }: {image:string;name:
 }
 
 export default function MarketHome() {
-  const { mode } = usePublicCatalog();
+  const { agencies, mode } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const context = {country:params.get('country') || undefined, work:params.get('work') || undefined, agency:params.get('agency') || undefined};
   const process = [

@@ -7,7 +7,7 @@ const ready={identity_verified:true,setup_complete:true,access_verified:true,rea
 const sample=(id:string,name:string,role:string,patch:Partial<EmployeeRow>={}):EmployeeRow=>({id,name,username:`sample_${id}`,email:`sample-${id}@example.invalid`,phone:'',department:'Operations',role,active:true,on_ad:true,status:'Active',readiness:ready,request_id:null,protected:false,...patch});
 const directory:StaffDirectory={company:'alislah',page:1,pageSize:20,total:7,readOnly:true,rows:[
  sample('7','Sample Master','Admin',{protected:true,department:'Management'}),
- sample('101','Sample Company Admin','Admin',{department:'Administration'}),
+ sample('101','Sample Agency Admin','Admin',{department:'Administration'}),
  sample('102','Sample Accounts','HR',{department:'Accounts',on_ad:true,readiness:{...ready,assignment_ready:false,activation_required:true,effective_ads_enabled:false}}),
  sample('103','Sample IT & Operations','Operations'),
  sample('104','Sample Staff','Staff'),

@@ -12,7 +12,7 @@ const passports=rawPassports.map(passportRecord);
 const ITEMS_PER_PAGE=10;
 const readOnly=requestedReadOnly||(company!=='alislah'&&!workspace);
 const [detailRecord,setDetailRecord]=useState<{company:string;id:number;name:string}|null>(null);
-  if(workspace&&workspace.company!==company)throw Error('Passport workspace company mismatch.');
+  if(workspace&&workspace.company!==company)throw Error('Passport workspace agency mismatch.');
   return (
     <div className="w-full flex flex-col min-h-screen bg-surface-slate-50 pb-20 relative font-sans text-ink-slate-900">
       <Toaster position="top-center" />

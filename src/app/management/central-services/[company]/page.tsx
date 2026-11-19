@@ -5,7 +5,7 @@ import {centralServiceSession} from '@/lib/central-services/server';
 import AccessUnavailable from '@/components/auth/AccessUnavailable';
 import CentralServicesWorkspace from '@/components/central-services/CentralServicesWorkspace';
 export const dynamic='force-dynamic';
-export const metadata={title:{absolute:'সার্ভিস ও ফি · কোম্পানি workspace'},robots:{index:false,follow:false}};
+export const metadata={title:{absolute:'সার্ভিস ও ফি · এজেন্সি workspace'},robots:{index:false,follow:false}};
 export default async function Page({params}:{params:Promise<{company:string}>}){
  const {company}=await params;if(!isCompanyId(company))notFound();
  try{await centralServiceSession(company);}catch(error){

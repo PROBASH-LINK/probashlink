@@ -18,6 +18,7 @@ export async function GET(request: Request) {
     process.env.NODE_ENV !== "production" ||
     process.env.VERCEL_ENV !== "production" ||
     process.env.LEAD_ROUTING_WORKER_ENABLED !== "true" ||
+    process.env.PROBASHLINK_DATABASE_MODE === "central" ||
     process.env.ROUTING_FIXTURE_DATABASE ||
     previewRuntime(process.env)
   ) {

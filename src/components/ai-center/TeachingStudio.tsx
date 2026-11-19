@@ -9,7 +9,7 @@ import { TEACHING_UPLOAD_ACCEPT, TEACHING_UPLOAD_MAX_BYTES, TEACHING_UPLOAD_MAX_
 import styles from './teaching.module.css';
 
 const labels: Record<string, string> = { job_title: 'চাকরির নাম', country: 'দেশ', salary: 'বেতন ও মুদ্রা', duty_hours: 'কাজের সময়', benefit: 'সুবিধা', requirements: 'শর্ত ও যোগ্যতা', cost: 'প্রসেসিং খরচ ও মুদ্রা', question: 'গ্রাহকের প্রশ্ন', answer: 'অনুমোদনের জন্য উত্তর', topic: 'বিষয়', details: 'বিস্তারিত তথ্য' };
-const resourceLabels = { jobs: 'চাকরির তথ্য', faqs: 'প্রশ্ন ও উত্তর', info: 'কোম্পানির তথ্য' };
+const resourceLabels = { jobs: 'চাকরির তথ্য', faqs: 'প্রশ্ন ও উত্তর', info: 'এজেন্সির তথ্য' };
 const editorLinks = { jobs: 'ai-jobs', faqs: 'ai-faqs', info: 'ai-info' };
 const errors: Record<string, string> = {
   AI_OWNER_REQUIRED: 'যাচাইকৃত মালিকের অ্যাকাউন্ট দিয়ে এই তথ্য পরিচালনা করুন।',
@@ -19,7 +19,7 @@ const errors: Record<string, string> = {
   AI_CREDENTIAL_OR_MODEL_REJECTED: 'AI সংযোগ বা model গ্রহণ করেনি। Connect AI থেকে যাচাই করুন।',
   AI_RATE_LIMITED: 'AI এখন ব্যস্ত। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
   AI_COLLECTION_LIMIT: 'বর্তমান জ্ঞানের তালিকা যাচাই করার সীমা ছাড়িয়েছে। বিদ্যমান সম্পাদক ব্যবহার করুন।',
-  TEACHING_PUBLIC_FACTS_ONLY: 'এই সংস্করণে শুধু গ্রাহককে জানানোর উপযোগী চাকরি, প্রশ্নোত্তর ও কোম্পানির তথ্য সংরক্ষণ করা যায়।',
+  TEACHING_PUBLIC_FACTS_ONLY: 'এই সংস্করণে শুধু গ্রাহককে জানানোর উপযোগী চাকরি, প্রশ্নোত্তর ও এজেন্সির তথ্য সংরক্ষণ করা যায়।',
   TEACHING_QUESTIONS_REMAIN: 'অমীমাংসিত প্রশ্নগুলোর উত্তর যোগ করে আবার খসড়া তৈরি করুন।',
   TEACHING_SELECT_EXISTING: 'একই নাম বা প্রশ্নের তথ্য আগে থেকেই আছে। নিচে নির্দিষ্ট রেকর্ড নির্বাচন করে পরীক্ষা করুন।',
   TEACHING_CONFLICTS_REMAIN: 'আগের তথ্যের সঙ্গে বিরোধ আছে। নিচের প্রশ্নগুলো মিলিয়ে খসড়া সংশোধন করুন অথবা যে একই রেকর্ডটি বদলাবেন সেটি স্পষ্ট করে নির্বাচন করুন।',
@@ -278,7 +278,7 @@ export default function TeachingStudio({ onOpenKnowledge }: { onOpenKnowledge?: 
       {!!fileWarnings.length && <div className={styles.fileWarnings} role="status"><strong>ফাইলের লেখা যাচাই করুন</strong><ul>{fileWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
       {extractedReview && <div className={styles.extractedReview}><div className={styles.cardHeading}><h3>ফাইল থেকে পাওয়া লেখা</h3><button type="button" className={styles.textButton} onClick={() => setExtractedReview(null)} disabled={!!busy}>এই অংশ বাদ দিন</button></div><p>{extractedReview.reason === 'length' ? 'বর্তমান লেখাসহ ১২,০০০ অক্ষরের সীমা ছাড়াচ্ছে। প্রয়োজনীয় অংশ ছোট করুন বা এই লেখা দিয়ে মূল লেখা বদলান।' : 'কিছু তথ্য স্পষ্ট নয়। নিচের লেখা ও সতর্কতা মিলিয়ে সংশোধন করে ব্যবহার করুন।'}</p><label htmlFor="teaching-extracted" className={styles.srOnly}>ফাইল থেকে পাওয়া সম্পাদনাযোগ্য লেখা</label><textarea id="teaching-extracted" rows={6} value={extractedReview.text} maxLength={12_000} disabled={!!busy} onChange={e => setExtractedReview({ ...extractedReview, text: e.target.value })}/><div className={styles.extractedActions}><button type="button" className={styles.secondary} disabled={!!busy || !extractedReview.text.trim()} onClick={() => applyExtractedText(false)}>যাচাই করা লেখা যোগ করুন</button>{text.trim() && <button type="button" className={styles.textButton} disabled={!!busy || !extractedReview.text.trim()} onClick={() => applyExtractedText(true)}>এই লেখা দিয়ে মূল লেখা বদলান</button>}</div></div>}
       {!attachment && <p className={styles.providerNote}>ছবি/PDF পড়ার বোতাম চাপলে ফাইলটি <strong>configured AI provider (OpenAI)</strong>-তে পাঠানো হবে। বেছে নিলেই পাঠানো হয় না।</p>}
-      <p className={styles.help}>JPEG, PNG বা PDF: সর্বোচ্চ {sizeLabel(TEACHING_UPLOAD_MAX_BYTES)}; PDF সর্বোচ্চ {TEACHING_UPLOAD_MAX_PDF_PAGES} পৃষ্ঠা। Text: ৪৮ KB। চাকরি, প্রশ্নোত্তর ও কোম্পানির প্রকাশযোগ্য তথ্য দিন; পরিচয়পত্র, ব্যক্তিগত তথ্য, পাসওয়ার্ড বা অভ্যন্তরীণ কাজের নিয়ম নয়।</p>
+      <p className={styles.help}>JPEG, PNG বা PDF: সর্বোচ্চ {sizeLabel(TEACHING_UPLOAD_MAX_BYTES)}; PDF সর্বোচ্চ {TEACHING_UPLOAD_MAX_PDF_PAGES} পৃষ্ঠা। Text: ৪৮ KB। চাকরি, প্রশ্নোত্তর ও এজেন্সির প্রকাশযোগ্য তথ্য দিন; পরিচয়পত্র, ব্যক্তিগত তথ্য, পাসওয়ার্ড বা অভ্যন্তরীণ কাজের নিয়ম নয়।</p>
     </form>}
     {preparation?.deferred && <div className={styles.notice}><strong>এই তথ্য এখন সংরক্ষণ করা হবে না</strong><p>{preparation.reason}</p><p>অভ্যন্তরীণ SOP ও স্বয়ংক্রিয় কাজের নিয়মের আলাদা ব্যবস্থাপনা পরবর্তী ধাপে যুক্ত হবে।</p></div>}
     {draft && !saved && <>

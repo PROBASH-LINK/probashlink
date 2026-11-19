@@ -25,8 +25,8 @@ const legacyMenus:Record<'alislah'|'thawabet',Array<{label:string;links:Array<[s
 
 function companyMenus(company:CompanyId){return company==='alislah'?legacyMenus.alislah:legacyMenus.thawabet.map(group=>({...group,links:[...group.links.map(([label,path])=>[label,path.replaceAll('thawabet',company)] as [string,string]),...((company==='mahmuda'||company==='ayman')&&group.label==='Team & Operations'?[['Work Categories',`/management/companies/${company}?module=categories`] as [string,string]]:[])]}));}
 export default function CompanyMenus({company}:{company:CompanyId}){
- return <section aria-label="Company menus">
-  <div className={s.sectionHeading}><div><h2>Company menus</h2><p>Select a company to open its existing pages.</p></div>
+ return <section aria-label="Agency menus">
+  <div className={s.sectionHeading}><div><h2>Agency menus</h2><p>Select an agency to open its existing pages.</p></div>
    <span className={s.selectedCompanyBadge}>{companies[company].name}{company==='mahmuda'?<> · {companyDetails.mahmuda.affiliation}</>:companies[company].license&&<> · {companies[company].license}</>}</span>
   </div>
   <div className={s.operationsGrid}>{companyMenus(company).map(group=><section className={s.panel} key={`${company}:${group.label}`}><div className={s.panelTitle}><div><h2>{group.label}</h2><p>{companies[company].name}</p></div></div><div className={s.companyMenuLinks}>{group.links.map(([label,href])=><a key={href} href={masterDestination(href,company)}><span>{label}</span><ArrowUpRight size={17}/></a>)}</div></section>)}</div>

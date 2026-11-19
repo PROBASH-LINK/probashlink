@@ -44,7 +44,7 @@ export default function MasterControlPreview({view,scope,scenario,leadRouting}:{
    navigate(isControlView(nextView)?nextView:'overview',isCompanyScope(nextScope)?nextScope:'all');return;
   }
   const matched=Object.keys(companies).flatMap(id=>controlLinks(id as keyof typeof companies)).find(item=>item.href===href);
-  openDestination(matched??{bn:href.includes('format=csv')?'সব কোম্পানির রিপোর্ট ডাউনলোড':'কোম্পানির পেজ',en:href.includes('format=csv')?'Export all companies':'Company workspace'});
+  openDestination(matched??{bn:href.includes('format=csv')?'সব এজেন্সির রিপোর্ট ডাউনলোড':'এজেন্সির পেজ',en:href.includes('format=csv')?'Export all agencies':'Agency workspace'});
  }
  function refresh(){setLoading(true);timer.current=setTimeout(()=>{setLoading(false);setRefreshed(true);},500);}
  return <div onClickCapture={intercept} onAuxClickCapture={intercept}>

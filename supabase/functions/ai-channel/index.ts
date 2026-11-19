@@ -1,5 +1,7 @@
+import { centralCommunication } from '../marketplace-channel/mode.ts';
+import { readRoutedMedia, downloadBoundMedia } from "./routed-media.ts";
 import { sendRoutedReply } from "./routed-reply.ts";
-import { dispatchIncoming, routeBoundWhatsApp, validateBoundEnvelope } from "./inbound-dispatch.ts";
+import { dispatchIncoming, routeBoundWhatsApp, validateBoundEnvelope, holdUnresolvedWhatsAppIdentities } from "./inbound-dispatch.ts";
 import {parseTakamolReceipts} from './takamol-receipts.ts';
 import {parseVisaReceipts} from './visa-receipts.ts';
 import {parseManualFingerReceipts} from './manual-finger-receipts.ts';
@@ -56,7 +58,7 @@ async function request(url:string,init:RequestInit={},timeout=20000){
   return data;
 }
 async function db(path:string,method='GET',body?:unknown,prefer?:string){
-  if(!/^[a-z_]+(?:\?.*)?$/.test(path)&&!['rpc/app_routing_reply_receipt','rpc/app_routing_begin_reply','rpc/app_routing_finish_reply','rpc/app_routing_legacy_send_allowed','rpc/app_route_bound_whatsapp','rpc/alislah_ksa_arrival_reply','rpc/alislah_ksa_notice_delivery','rpc/app_takamol_delivery_status','rpc/app_visa_delivery_status','rpc/app_mofa_manual_delivery_status','rpc/ai_whatsapp_call','rpc/ai_whatsapp_reaction','rpc/app_submit_apply','rpc/app_lead_alert_window','rpc/ai_whatsapp_send_tool','rpc/ai_channel_delivery','rpc/ai_manual_reply','rpc/ai_comment_delivery','rpc/app_whatsapp_notifications','rpc/app_rich_notifications','rpc/ai_legacy_notification_document','rpc/ai_openai_config','rpc/ai_voice_state','rpc/ai_voice_media','rpc/ai_voice_authorize_send','rpc/app_ultramsg_config','rpc/app_queue_rich_notification','rpc/app_live_chat_handover','rpc/app_operations_tick','rpc/app_operations_inbound','rpc/app_operations_admin','rpc/app_operations_knowledge','rpc/app_operations_allow_send','rpc/app_website_chat','rpc/app_customer_website_chat','rpc/app_staff_phone_login'].includes(path))throw new Failure('INVALID_DB_RESOURCE');
+  if(!/^[a-z_]+(?:\?.*)?$/.test(path)&&!['rpc/routing_private_media','rpc/app_routing_reply_receipt','rpc/app_routing_begin_reply','rpc/app_routing_finish_reply','rpc/app_routing_legacy_send_allowed','rpc/app_route_bound_whatsapp','rpc/app_marketplace_whatsapp','rpc/app_marketplace_connect_whatsapp','rpc/app_marketplace_transport_receipt','rpc/app_marketplace_identity_hold','rpc/app_marketplace_verified_reply','rpc/alislah_ksa_arrival_reply','rpc/alislah_ksa_notice_delivery','rpc/app_takamol_delivery_status','rpc/app_visa_delivery_status','rpc/app_mofa_manual_delivery_status','rpc/ai_whatsapp_call','rpc/ai_whatsapp_reaction','rpc/app_submit_apply','rpc/app_lead_alert_window','rpc/ai_whatsapp_send_tool','rpc/ai_channel_delivery','rpc/ai_manual_reply','rpc/ai_comment_delivery','rpc/app_whatsapp_notifications','rpc/app_rich_notifications','rpc/ai_legacy_notification_document','rpc/ai_openai_config','rpc/ai_voice_state','rpc/ai_voice_media','rpc/ai_voice_authorize_send','rpc/app_ultramsg_config','rpc/app_queue_rich_notification','rpc/app_live_chat_handover','rpc/app_operations_tick','rpc/app_operations_inbound','rpc/app_operations_admin','rpc/app_operations_knowledge','rpc/app_operations_allow_send','rpc/app_website_chat','rpc/app_customer_website_chat','rpc/app_staff_phone_login'].includes(path))throw new Failure('INVALID_DB_RESOURCE');
   return request(`${base}/rest/v1/${path}`,{method,headers:{apikey:service,...(service?.startsWith('sb_secret_')?{}:{Authorization:`Bearer ${service}`}),'Content-Type':'application/json',Prefer:prefer||'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});
 }
 const dispatch=(action:string,data:unknown={})=>db('rpc/ai_channel_delivery','POST',{p_action:action,p_data:data});
@@ -145,7 +147,8 @@ async function processJob(id:string){
 }
 async function checkLegacyRecipient(account:string,recipient:unknown){
   const mode=Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE');
-  if(!mode||account!=='1316430438228100')return;
+  if(account!=='1316430438228100')return;
+  if(!mode && !centralCommunication(key=>Deno.env.get(key)))return;
   if(mode!=='broker-v1'||typeof recipient!=='string'||await db('rpc/app_routing_legacy_send_allowed','POST',{p_recipient:recipient.replace(/^\+/,'')})!==true)
     throw new Failure('ROUTING_OWNER_REQUIRED',403);
 }
@@ -331,7 +334,11 @@ async function drainRichNotifications(){
   }catch(error){await dispatch('review',{id:j.id,lease:j.lease,code:error instanceof Failure||error instanceof LegacyMediaError?error.code:'SEND_OUTCOME_UNKNOWN'});}
  }
 }
-async function drain(){await db('rpc/app_operations_tick','POST',{}).catch(()=>{});const pending:string[]=await dispatch('pending');for(const id of pending)await processJob(id);const comments:string[]=await commentDispatch('pending');for(const id of comments)await processComment(id);await drainNotifications();await drainRichNotifications();}
+async function processMarketplaceAgent(){
+ if(base!=='https://qxuxaymcsrjpzjserwzd.supabase.co'||!centralCommunication(key=>Deno.env.get(key))||Deno.env.get('PROBASHLINK_MARKETPLACE_AGENT_MODE')!=='enabled')return;
+ await request(base+'/functions/v1/marketplace-channel/drain',{method:'POST',headers:{Authorization:'Bearer '+service}});
+}
+async function drain(){const marketplace=processMarketplaceAgent().catch(()=>{});await db('rpc/app_operations_tick','POST',{}).catch(()=>{});const pending:string[]=await dispatch('pending');for(const id of pending)await processJob(id);const comments:string[]=await commentDispatch('pending');for(const id of comments)await processComment(id);await drainNotifications();await drainRichNotifications();await marketplace;}
 async function whatsappHealth(c:Record<string,string>){
   if(!c.wa_token||!/^\d{5,30}$/.test(c.wa_phone_id||''))throw new Failure('WHATSAPP_SETUP_CREDENTIALS_REQUIRED',409);
   const result=await request(`${graph}/${c.wa_phone_id}?fields=health_status`,{headers:{Authorization:`Bearer ${c.wa_token}`}});
@@ -501,6 +508,22 @@ type LocalRoutingIntake = {
   binding: Binding;
   persist: (event: ReturnType<typeof parseMeta>[number]) => Promise<void>;
 };
+async function currentRoutedIdentity(bearer:string,id:number|string){
+  const userRpc=(name:string,args:unknown)=>request(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:publicKey,Authorization:bearer,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(centralCommunication(key=>Deno.env.get(key)))return userRpc('app_marketplace_reply_identity',{p_id:id});
+  const owner=await userRpc('app_routing_reply_identity',{p_id:id});
+  if(!owner)return null;
+  const scope=await userRpc('routing_my_scope',{p_agency:owner.agency,p_id:id,p_before:null});
+  if(!Array.isArray(scope)||scope.length!==1||scope[0].id!==String(id)||scope[0].version!==String(owner.version))return null;
+  if(owner.agency!=='alislah'){
+    const rpc:Record<string,string>={srp:'app_my_srp_access',thawabet:'app_my_thawabet_access',mahmuda:'app_my_mahmuda_access',ayman:'app_my_ayman_access'};
+    if(!Object.hasOwn(rpc,owner.agency))return null;
+    const grant=await userRpc(rpc[owner.agency],{});
+    if(grant?.company!==owner.agency||grant.role!=='staff'||String(grant.id)!==scope[0].staff)return null;
+  }
+  return {...owner,staff:scope[0].staff};
+}
+
 export function createChannelHandler(localRouting?: LocalRoutingIntake) {
  return async(req:Request)=>{
 
@@ -508,6 +531,27 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
     const url=new URL(req.url);
     if(localRouting && (url.hostname!=='localhost' || !url.pathname.endsWith('/meta') || req.method!=='POST'))
       return json({error:'LOCAL_INTAKE_ONLY'},403);
+    if(url.pathname.endsWith('/routed-media')){
+      if(req.method!=='GET')return json({error:'METHOD_NOT_ALLOWED'},405);
+      if(base!=='https://qxuxaymcsrjpzjserwzd.supabase.co'||Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE')!=='broker-v1'||
+         Deno.env.get('LEAD_ROUTING_STAFF_MEDIA_ENABLED')!=='true')return json({error:'MEDIA_UNAVAILABLE'},404);
+      const bearer=req.headers.get('authorization')||'';
+      if(!bearer.startsWith('Bearer ')||bearer==='Bearer '+service)return json({error:'SIGN_IN_REQUIRED'},401);
+      const result=await readRoutedMedia(url.searchParams,{
+        env:key=>Deno.env.get(key),
+        identity:id=>currentRoutedIdentity(bearer,id),
+        visible:(ref,key,data)=>request('https://'+ref+'.supabase.co/rest/v1/rpc/routing_visible_media',{
+          method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),
+            'Content-Type':'application/json'},body:JSON.stringify(data)}),
+        descriptor:args=>db('rpc/routing_private_media','POST',args),
+        download:async id=>{
+          const c=await config();
+          if(c.wa_phone_id!=='1316430438228100'||!c.wa_token)throw new Failure('MEDIA_UNAVAILABLE',503);
+          return downloadBoundMedia(id,graph,c.wa_token,request,readBounded);
+        }
+      });
+      return result??json({error:'MEDIA_UNAVAILABLE'},404);
+    }
     if(url.pathname.endsWith('/routed-reply')){
       if(req.method!=='POST')return json({error:'METHOD_NOT_ALLOWED'},405);
       if(Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE')!=='broker-v1'||!['smoke','enabled'].includes(Deno.env.get('PROBASHLINK_ROUTED_REPLY_MODE')||''))return json({error:'ROUTED_SEND_DISABLED'},403);
@@ -516,26 +560,15 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
       const input=JSON.parse(new TextDecoder().decode(await readBounded(req,1000)));
       const result=await sendRoutedReply(input,{
         env:key=>Deno.env.get(key),
-        identity:async id=>{
-          const userRpc=(name:string,args:unknown)=>request(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:publicKey,Authorization:bearer,'Content-Type':'application/json'},body:JSON.stringify(args)});
-          const owner=await userRpc('app_routing_reply_identity',{p_id:id});
-          if(!owner)return null;
-          const scope=await userRpc('routing_my_scope',{p_agency:owner.agency,p_id:id,p_before:null});
-          if(!Array.isArray(scope)||scope.length!==1||scope[0].id!==String(id)||scope[0].version!==String(owner.version))return null;
-          if(owner.agency!=='alislah'){
-            const rpc:Record<string,string>={srp:'app_my_srp_access',thawabet:'app_my_thawabet_access',mahmuda:'app_my_mahmuda_access',ayman:'app_my_ayman_access'};
-            if(!Object.hasOwn(rpc,owner.agency))return null;
-            const grant=await userRpc(rpc[owner.agency],{});
-            if(grant?.company!==owner.agency||grant.role!=='staff'||String(grant.id)!==scope[0].staff)return null;
-          }
-          return owner;
-        },
+        identity:id=>currentRoutedIdentity(bearer,id),
         rpc:(name,data)=>db('rpc/'+name,'POST',data),
         readIntent:(ref,key,data)=>request('https://'+ref+'.supabase.co/rest/v1/rpc/routing_verified_reply',{method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json'},body:JSON.stringify(data)}),
-        send:async(recipient,text,id)=>{
+        send:async(recipient,text,id,inquiry)=>{
           const c=await config();
           if(c.training_mode==='true'||c.wa_phone_id!=='1316430438228100'||!c.wa_token)throw new Failure('CHANNEL_NOT_READY');
-          const sent=await request(graph+'/1316430438228100/messages',{method:'POST',headers:{Authorization:'Bearer '+c.wa_token,'Content-Type':'application/json'},body:JSON.stringify(whatsappReply({id,peer:recipient},text))});
+          if(!inquiry.staff || !/^[\w.-]{1,100}$/.test(inquiry.staff))throw new Failure('STAFF_IDENTITY_REQUIRED');
+          const body='PROBASH LINK · '+inquiry.agency.toUpperCase()+' · Inquiry #'+inquiry.id+' · Staff #'+inquiry.staff+'\n'+text;
+          const sent=await request(graph+'/1316430438228100/messages',{method:'POST',headers:{Authorization:'Bearer '+c.wa_token,'Content-Type':'application/json'},body:JSON.stringify(whatsappReply({id,peer:recipient},body))});
           return sent.messages?.[0]?.id;
         }
       });
@@ -797,7 +830,18 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
       await dispatchIncoming(parseMeta(body,[b]),localRouting.persist);
       return json({received:true});
     }
-    const boundEnvelope=validateBoundEnvelope(body,Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE'));
+    const centralDatabase=centralCommunication(key=>Deno.env.get(key));
+    const bridge=Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE');
+    const boundEnvelope=validateBoundEnvelope(body,centralDatabase ? bridge||'missing-central-bridge' : bridge);
+    const intakeRpc=centralDatabase?'rpc/app_marketplace_whatsapp':'rpc/app_route_bound_whatsapp';
+    let boundStatus;
+    if(centralDatabase && boundEnvelope){
+      if(base!=='https://qxuxaymcsrjpzjserwzd.supabase.co')throw new Failure('CHANNEL_NOT_READY');
+      boundStatus=await dispatch('status');
+      if(!boundStatus.channels?.some((b:Binding)=>b.account_id==='1316430438228100'&&b.channel==='whatsapp'&&b.enabled&&b.verified_at&&b.webhook_verified_at))
+        throw new Failure('CHANNEL_NOT_READY');
+      body=await holdUnresolvedWhatsAppIdentities(body,args=>db('rpc/app_marketplace_identity_hold','POST',args));
+    }
     // Call signaling is independent of incoming text, AI queues and manual delivery.
     // Persist only after the existing Meta signature check; the parser binds WABA + phone.
     const callEvents=await parseCallEvents(body);
@@ -817,7 +861,7 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
       if(companyForwarded||outcome.forwarded)return json({received:true});
     }
     const flight=await flightNoticeBridge(body);body=flight.body;
-    const status=await dispatch('status');
+    const status=boundStatus??await dispatch('status');
     if(boundEnvelope&&!status.channels?.some((b:Binding)=>b.account_id==='1316430438228100'&&b.channel==='whatsapp'&&b.enabled&&b.verified_at&&b.webhook_verified_at))
       throw new Failure('CHANNEL_NOT_READY');
     const legacy=legacyWhatsAppEnvelope(body,c);
@@ -830,16 +874,24 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
     // Acknowledge only after durable ingestion. Meta can retry failed ingestion.
     for(const receipt of parseMessengerReceipts(body,status.channels as Binding[]))await dispatch('messenger_receipt',receipt);
     for(const receipt of receipts){
+      if(centralDatabase && receipt.account_id==='1316430438228100' && await db('rpc/app_marketplace_transport_receipt','POST',{p_channel:'whatsapp',p_account:receipt.account_id,p_peer:receipt.peer,p_key:receipt.job_id||null,p_provider:receipt.provider_id,p_status:receipt.status,p_at:receipt.event_time})===true)continue;
       if(receipt.account_id==='1316430438228100' && Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE')==='broker-v1' &&
          await db('rpc/app_routing_reply_receipt','POST',{p_account:receipt.account_id,p_recipient:receipt.peer,
            p_provider:receipt.provider_id,p_key:receipt.job_id||null,p_status:receipt.status,p_at:receipt.event_time})===true)continue;
       const reaction=await db('rpc/ai_whatsapp_reaction','POST',{p_action:'receipt',p_data:receipt});
       if(!reaction.handled)await dispatch('receipt',receipt);
     }
-    for(const reaction of parseReactions(body,receiptBindings as Binding[]))await db('rpc/ai_whatsapp_reaction','POST',{p_action:'ingest',p_data:reaction});
+    for(const reaction of parseReactions(body,receiptBindings as Binding[])){
+      const routed=await routeBoundWhatsApp({
+        channel:'whatsapp',account_id:reaction.account_id,event_id:reaction.event_id,peer:reaction.peer,
+        event_time:reaction.event_time,name:'',message_type:'reaction',text:reaction.emoji||'[reaction removed]',
+        routing:{replyTo:reaction.target_wamid},
+      },Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE'),status.channels,data=>db(intakeRpc,'POST',data));
+      if(!routed)await db('rpc/ai_whatsapp_reaction','POST',{p_action:'ingest',p_data:reaction});
+    }
     await dispatchIncoming(incoming,async event=>{
       const central=await routeBoundWhatsApp(event,Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE'),status.channels,
-        data=>db('rpc/app_route_bound_whatsapp','POST',data));
+        data=>db(intakeRpc,'POST',data),centralDatabase?data=>db('rpc/app_marketplace_connect_whatsapp','POST',data):undefined);
       if(central)return;
       const ingested=await dispatch('ingest',event);
       if(ingested.id&&Date.now()-Date.parse(event.event_time)<86400000)

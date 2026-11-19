@@ -16,7 +16,7 @@ export function groupImageCompany(workspace?: { groupCompany?: CompanyId }): Com
 }
 
 function endpoint(company: CompanyId): string {
-  if (!isCompanyId(company)) throw Error('Could not verify the company for this image.');
+  if (!isCompanyId(company)) throw Error('Could not verify the agency for this image.');
   return `/api/staff-group/images?${new URLSearchParams({ company })}`;
 }
 

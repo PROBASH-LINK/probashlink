@@ -11,7 +11,7 @@ export type MedicalCheckPort = {
   enqueue(passportNumber?: string): Promise<MedicalEnqueueResult>;
 };
 export type MedicalCommandResult = { reply: string; state?: MedicalCheckState; queued?: MedicalEnqueueResult };
-export const medicalCommandClarification = 'এই বার্তায় Wafid-এ মেডিকেল চেক শুরু করার নির্দেশের সঙ্গে একটি সঠিক পাসপোর্ট নম্বর, অথবা এই কোম্পানির সব Medical Pending পাসপোর্ট বলুন। দৈনিক চেক চালু/বন্ধ করার জন্য নিচের নিয়ন্ত্রণ ব্যবহার করুন।';
+export const medicalCommandClarification = 'এই বার্তায় Wafid-এ মেডিকেল চেক শুরু করার নির্দেশের সঙ্গে একটি সঠিক পাসপোর্ট নম্বর, অথবা এই এজেন্সির সব Medical Pending পাসপোর্ট বলুন। দৈনিক চেক চালু/বন্ধ করার জন্য নিচের নিয়ন্ত্রণ ব্যবহার করুন।';
 
 function currentInstruction(message: string): string {
   return message.normalize('NFKC').replace(/[০-৯]/g, value => String('০১২৩৪৫৬৭৮৯'.indexOf(value)))
@@ -48,7 +48,7 @@ export function medicalQueuedReply(result: MedicalEnqueueResult): string {
 
 export function medicalStatusReply(state: MedicalCheckState): string {
   const count = state.counts;
-  return `এই কোম্পানির দৈনিক Wafid চেক ${state.enabled ? 'চালু' : 'বন্ধ'}। সময়: সকাল ১০টা, ঢাকা। জাতীয়তা: বাংলাদেশি।\nসারিতে: ${count.queued}; চলছে: ${count.running}; সংরক্ষিত FIT: ${count.saved}; FIT নয়/অপেক্ষমাণ: ${count.not_fit}; ফল পাওয়া যায়নি: ${count.not_found}; আজ বাদ: ${count.blocked}; ব্যর্থ: ${count.failed}; রেকর্ড বদলেছে: ${count.conflict}।\nCAPTCHA-র নির্ধারিত চেষ্টা শেষ হলে সেই পাসপোর্ট আজ বাদ যাবে। দৈনিক চেক চালু থাকলে পরের দিন নতুন করে চেষ্টা হবে।`;
+  return `এই এজেন্সির দৈনিক Wafid চেক ${state.enabled ? 'চালু' : 'বন্ধ'}। সময়: সকাল ১০টা, ঢাকা। জাতীয়তা: বাংলাদেশি।\nসারিতে: ${count.queued}; চলছে: ${count.running}; সংরক্ষিত FIT: ${count.saved}; FIT নয়/অপেক্ষমাণ: ${count.not_fit}; ফল পাওয়া যায়নি: ${count.not_found}; আজ বাদ: ${count.blocked}; ব্যর্থ: ${count.failed}; রেকর্ড বদলেছে: ${count.conflict}।\nCAPTCHA-র নির্ধারিত চেষ্টা শেষ হলে সেই পাসপোর্ট আজ বাদ যাবে। দৈনিক চেক চালু থাকলে পরের দিন নতুন করে চেষ্টা হবে।`;
 }
 
 export function createMedicalCommandTools(load: (() => Promise<MedicalCheckPort>) | undefined, message: string, company: CompanyId) {

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BriefcaseBusiness, Building2, ChevronDown, FileText, Info, Landmark, MapPin, MessageCircle, Search, ShieldCheck } from 'lucide-react';
-import { agencies, countries, matchesOffering, offerContext, works } from './catalog';
+import { countries, matchesOffering, offerContext, works } from './catalog';
 import { Flag, WhatsAppMark, WorkIcon } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
@@ -22,7 +22,7 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
 }) {
   const router = useRouter();
   const { lang, t, href, params } = useMarket();
-  const { offerings, mode } = usePublicCatalog();
+  const { offerings, mode, agencies } = usePublicCatalog();
   const agency = agencies.find(item => item.id === id)!;
   const path = '/agencies/' + agency.id;
   const chosenService = params.get('service') || '';
@@ -108,7 +108,7 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
           </>}
           {tab === 'office' && <section className={'mk-card ' + s.infoPage}>
             <span className={s.infoIcon}><MapPin /></span><h2>{t('অফিসের তথ্য', 'Office information')}</h2><p className={s.subtle}>{t('প্রকাশিত অফিসের ঠিকানা', 'Directory office address')}</p><address>{officeText}</address>
-            {address && <p className={s.source}>{agency.id === 'alislah' ? t('উৎস · AL ISLAH-এর প্রকাশিত অফিসের ঠিকানা', 'Source · AL ISLAH public office listing') : t('উৎস · PROBASH LINK-এর কোম্পানি ডিরেক্টরি', 'Source · PROBASH LINK company directory')}</p>}
+            {address && <p className={s.source}>{agency.id === 'alislah' ? t('উৎস · AL ISLAH-এর প্রকাশিত অফিসের ঠিকানা', 'Source · AL ISLAH public office listing') : t('উৎস · PROBASH LINK-এর এজেন্সি ডিরেক্টরি', 'Source · PROBASH LINK agency directory')}</p>}
             <p>{t('অফিসে যাওয়ার আগে বর্তমান ঠিকানা, সময় ও যোগাযোগের ব্যবস্থা কেন্দ্রীয় WhatsApp-এ জেনে নিন।', 'Before visiting, confirm the current address, opening hours and contact arrangements through central WhatsApp.')}</p>
           </section>}
           {tab === 'licence' && <section className={'mk-card ' + s.infoPage}>

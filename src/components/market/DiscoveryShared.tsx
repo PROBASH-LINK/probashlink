@@ -8,7 +8,7 @@ import { Flag, WhatsAppMark } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
 import type { Bilingual, FilterValues, Offering } from './catalog';
-import { agencies, countries, offerContext, works } from './catalog';
+import { countries, offerContext, works } from './catalog';
 import s from './discovery.module.css';
 
 export const workIcons: Record<string, LucideIcon> = {
@@ -52,6 +52,7 @@ export function Tile({ href, image, title, icon: Icon, country }: { href: string
 }
 
 export function ServiceCard({ offer }: { offer: Offering }) {
+  const { agencies } = usePublicCatalog();
   const { t, href } = useMarket();
   const country = countries.find(c => c.id === offer.country)!;
   const agency = agencies.find(a => a.id === offer.agency)!;

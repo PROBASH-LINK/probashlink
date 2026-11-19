@@ -123,3 +123,31 @@ test('an aborted inbox response cannot republish a previous company query even i
  pending.resolve({actor:{username:'test',name:'Test',admin:false},rows:[{id:'old'}],selected:null,page:{hasMore:false,nextCursor:null,total:1,pageSize:100,staffOptions:[],summary:{unread:0,unassigned:0,followup:0},authorizedTotal:1}});
  assert.equal(await read,undefined);assert.equal(published.at(-1),stateAfterChange);assert.equal(pager.snapshot().rows.length,0);
 });
+
+test('company read errors distinguish missing session, denied membership and unavailable destination from an empty inbox',async()=>{
+ const {requireCompanyRead}=localSource('src/lib/companies/chat-inbox.ts');
+ const {InboxAccessError}=localSource('src/lib/live-chat/inbox-pagination.ts');
+ const reply=(status,error)=>Response.json({error},{status});
+ await requireCompanyRead(Response.json({rows:[]}));
+ await assert.rejects(requireCompanyRead(reply(401,'SIGN_IN_REQUIRED')),error=>error instanceof InboxAccessError&&/Sign in again/.test(error.message));
+ await assert.rejects(requireCompanyRead(reply(403,'COMPANY_ACCESS_DENIED'),'leads'),error=>error instanceof InboxAccessError&&/agency leads/.test(error.message));
+ await assert.rejects(requireCompanyRead(reply(503,'COMPANY_DATA_NOT_CONFIGURED')),/connection is not configured/);
+ await assert.rejects(requireCompanyRead(reply(503,'COMPANY_DATA_AUTHORIZATION_UNAVAILABLE')),InboxAccessError);
+ await assert.rejects(requireCompanyRead(reply(500,'do-not-display-raw-server-details')),/^Error: Could not load agency chats \(500\)/);
+});
+
+test('a retried company inbox starts an empty page after the authenticated subject changes under the same username',async()=>{
+ const draftScope={company:'thawabet',userId:'00000000-0000-4000-8000-000000000001'};
+ const page={hasMore:true,nextCursor:'first',total:2,pageSize:100,staffOptions:[],summary:{unread:0,unassigned:0,followup:0},authorizedTotal:2};
+ let data={actor:{username:'staff',name:'Staff',admin:false},draftScope,rows:[{id:'previous'}],selected:null,page};
+ const pager=createInboxPagination({read:async()=>data,changed:()=>{}});
+ await pager.refresh();
+ data={...data,rows:[{id:'current'}],draftScope:{...draftScope,userId:'00000000-0000-4000-8000-000000000002'},page:{...page,hasMore:false,nextCursor:null}};
+ await pager.more();
+ assert.equal(pager.snapshot().accessReset,true);
+ assert.equal(pager.snapshot().rows.length,0);
+ assert.equal(pager.snapshot().payload,null);
+ await pager.refresh();
+ assert.equal(pager.snapshot().rows.length,1);
+ assert.equal(pager.snapshot().rows[0].id,'current');
+});

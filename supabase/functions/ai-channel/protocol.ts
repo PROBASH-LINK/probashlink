@@ -1,11 +1,31 @@
 export type Channel = 'whatsapp'|'facebook_1'|'facebook_2'|'ultramsg';
 export type Binding = {channel:Channel;account_id:string;enabled:boolean;verified_at:string;webhook_verified_at:string|null};
-export type Incoming = {channel:Channel;account_id:string;event_id:string;peer:string;name:string;text:string;event_time:string;message_type?:string;media?:Record<string,string|boolean>};
+export type Incoming = {channel:Channel;account_id:string;event_id:string;peer:string;name:string;text:string;event_time:string;message_type?:string;media?:Record<string,string|boolean>;routing?:{replyTo?:string;source?:string;click?:string;uncertain?:boolean}};
 export type Receipt = {channel:'whatsapp';account_id:string;provider_id:string;peer:string;status:'sent'|'delivered'|'read'|'failed';event_time:string;job_id?:string;error_code?:string};
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
 const arr=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const str=(v:unknown)=>typeof v==='string'?v:'';
+// Only provider fields on a signature-verified, account-bound message enter routing.
+function whatsappRoutingContext(message: Obj): Incoming['routing'] {
+  const routing: NonNullable<Incoming['routing']> = {};
+  const context = obj(message.context);
+  const referral = obj(message.referral);
+  const providerId = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9+/=._:-]{1,500}$/.test(v);
+  if ('context' in message) {
+    if (providerId(context.id)) routing.replyTo = str(context.id);
+    if (!routing.replyTo || context.forwarded || context.frequently_forwarded) routing.uncertain = true;
+  }
+  if ('referral' in message) {
+    if (referral.source_type === 'ad' && providerId(referral.source_id)) routing.source = str(referral.source_id);
+    else routing.uncertain = true;
+    if ('ctwa_clid' in referral) {
+      if (providerId(referral.ctwa_clid)) routing.click = str(referral.ctwa_clid);
+      else routing.uncertain = true;
+    }
+  }
+  return Object.keys(routing).length ? routing : undefined;
+}
 export function parseMeta(body:unknown,bindings:Binding[],now=Date.now()):Incoming[]{
   const root=obj(body),out:Incoming[]=[];
   const push=(channel:Channel,account:string,event:string,peer:string,name:string,text:string,time:number)=>{
@@ -25,6 +45,8 @@ export function parseMeta(body:unknown,bindings:Binding[],now=Date.now()):Incomi
         const before=out.length;push('whatsapp',account,str(m.id),peer,str(obj(contact?.profile).name),content,Number(m.timestamp)*1000);
         if(out.length>before){
           out[out.length-1].message_type=type;
+          const routing = whatsappRoutingContext(m);
+          if (routing) out[out.length-1].routing = routing;
           const details:Record<string,string|boolean>=Object.fromEntries(['id','mime_type','sha256','filename'].flatMap(k=>typeof media[k]==='string'?[[k,(media[k] as string).slice(0,250)]]:[]));
           if(type==='audio'&&typeof media.voice==='boolean')details.voice=media.voice;
           if(type==='location'&&typeof media.latitude==='number'&&typeof media.longitude==='number'&&Number.isFinite(media.latitude)&&Number.isFinite(media.longitude)&&Math.abs(media.latitude)<=90&&Math.abs(media.longitude)<=180){

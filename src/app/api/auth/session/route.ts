@@ -1,3 +1,4 @@
+import {centralCommunicationEnabled} from '@/lib/lead-routing/communication-mode';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -21,6 +22,12 @@ export async function GET(){
   if(mappingError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
   if(data?.length===0){
     const {data:company,error:companyError}=await client.rpc('app_my_isolated_company_access');
+    if(centralCommunicationEnabled() && !isIsolatedCompanyId(company?.company) &&
+       (!companyError || companyError.code==='42501')) {
+      const {myMarketplaceAgencies}=await import('@/lib/companies/marketplace-membership');
+      if((await myMarketplaceAgencies(client)).length>0)
+        return NextResponse.json({portal:'management',marketplace:true},{headers:{'Cache-Control':'private, no-store'}});
+    }
     if(companyError)throw new AccessError(companyError.code==='42501'?403:503,companyError.code==='42501'?'ACCESS_MAPPING_REQUIRED':'ACCESS_MAPPING_NOT_READY');
     if(!isIsolatedCompanyId(company?.company))throw new AccessError(403,'ACCESS_MAPPING_REQUIRED');
     return NextResponse.json({portal:'management',company:company.company,companyRole:company.role,masterDashboard:false},{headers:{'Cache-Control':'private, no-store'}});

@@ -75,7 +75,7 @@ export function teachingUploadResult(result: unknown, source: TeachingUploadExtr
     if (facts.length) throw invalid();
     return { status: 'unreadable', text: '', warnings: ['ফাইলের লেখা নির্ভরযোগ্যভাবে পড়া যায়নি। পরিষ্কার ছবি/PDF দিন অথবা তথ্য নিজে লিখুন।'], source, pagesUsed: [] };
   }
-  if (!data.publicBusinessOnly) return { status: 'blocked', text: '', warnings: ['শুধু প্রকাশযোগ্য চাকরি, FAQ বা কোম্পানির তথ্য শেখানো যাবে। এই ফাইল থেকে knowledge নেওয়া হয়নি।'], source, pagesUsed: [] };
+  if (!data.publicBusinessOnly) return { status: 'blocked', text: '', warnings: ['শুধু প্রকাশযোগ্য চাকরি, FAQ বা এজেন্সির তথ্য শেখানো যাবে। এই ফাইল থেকে knowledge নেওয়া হয়নি।'], source, pagesUsed: [] };
   if (!facts.length) return { status: 'unreadable', text: '', warnings: ['ফাইল থেকে শেখানোর মতো স্পষ্ট business facts পাওয়া যায়নি।'], source, pagesUsed: [] };
   const pagesUsed = [...new Set(facts.flatMap(fact => fact.pages))].sort((a, b) => a - b);
   const needsReview = data.uncertain || unreadablePages.length > 0 || pagesUsed.length < source.pageCount;

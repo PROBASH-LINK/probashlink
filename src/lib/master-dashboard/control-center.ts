@@ -27,7 +27,7 @@ export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   staff:{bn:'টিম',en:'People'},
   settings:{bn:'সেটআপ',en:'Setup'},
   reports:{bn:'রিপোর্ট',en:'Reports'},
-  menus:{bn:'কোম্পানির সব পেজ',en:'Company pages'},
+  menus:{bn:'এজেন্সির সব পেজ',en:'Agency pages'},
 };
 
 export function isControlView(value:unknown):value is ControlView {
@@ -89,7 +89,7 @@ const moduleText:Record<MasterModuleId,LinkText> = {
   workflow:{group:'work',bn:'ওয়ার্কফ্লো',en:'Workflow',descriptionBn:'মেডিকেল থেকে ম্যানপাওয়ার পর্যন্ত পাসপোর্টের প্রতিটি ধাপ।',descriptionEn:'Medical, Takamol, MOFA, OKALA, VISA and Manpower processing.'},
   'paid-services':{group:'finance',bn:'পেইড সার্ভিস',en:'Paid Services',descriptionBn:'সার্ভিসের আবেদন ও পেমেন্ট।',descriptionEn:'Service requests and payments.'},
   visa:{group:'work',bn:'ভিসা সেন্টার',en:'Visa Center',descriptionBn:'ভিসা ও প্রসেসিংয়ের কাজ দেখুন।',descriptionEn:'Open visa applications and processing.'},
-  finance:{group:'finance',bn:'ফাইন্যান্স সেন্টার',en:'Finance Center',descriptionBn:'কোম্পানির বিদ্যমান হিসাব খুলুন।',descriptionEn:'Open the company’s existing finance pages.'},
+  finance:{group:'finance',bn:'ফাইন্যান্স সেন্টার',en:'Finance Center',descriptionBn:'এজেন্সির বিদ্যমান হিসাব খুলুন।',descriptionEn:'Open the agency’s existing finance pages.'},
   ksa:{group:'finance',bn:'সৌদি আরবের খরচ',en:'KSA Expenses',descriptionBn:'সৌদি আরবের খরচের রেকর্ড দেখুন।',descriptionEn:'Review expense records for Saudi Arabia.'},
   rider:{group:'work',bn:'রাইডারের কাজ',en:'Rider Tasks',descriptionBn:'রাইডারের দায়িত্ব ও কাজ পরিচালনা করুন।',descriptionEn:'Manage rider assignments and tasks.'},
   work:{group:'work',bn:'ওয়ার্ক সেন্টার',en:'Work Center',descriptionBn:'মেডিকেল, তাকামুল ও BMET-এর কাজ।',descriptionEn:'Medical, Takamol and BMET workflows.'},
@@ -97,7 +97,7 @@ const moduleText:Record<MasterModuleId,LinkText> = {
   'work-categories':{group:'setup',bn:'কাজের ক্যাটাগরি',en:'Work Categories',descriptionBn:'Normal ও B2B কাজের ক্যাটাগরি দেখুন।',descriptionEn:'Manage Normal and B2B work categories.'},
   tools:{group:'work',bn:'প্রয়োজনীয় টুলস',en:'Tools',descriptionBn:'নথি ও পাসপোর্টের সহায়ক টুলস।',descriptionEn:'Document and passport utilities.'},
   'fit-card':{group:'work',bn:'ফিট কার্ডের সারাংশ',en:'Fit Card Summary',descriptionBn:'অফিসের মেডিকেল সারাংশ PDF তৈরি করুন।',descriptionEn:'Prepare an office medical summary PDF.'},
-  reports:{group:'reports',bn:'কোম্পানির রিপোর্ট',en:'Company reports',descriptionBn:'নির্বাচিত কোম্পানির বিস্তারিত রিপোর্ট।',descriptionEn:'Read reports for the selected company.'},
+  reports:{group:'reports',bn:'এজেন্সির রিপোর্ট',en:'Agency reports',descriptionBn:'নির্বাচিত এজেন্সির বিস্তারিত রিপোর্ট।',descriptionEn:'Read reports for the selected agency.'},
   profile:{group:'setup',bn:'আমার প্রোফাইল',en:'My Profile',descriptionBn:'নিজের প্রোফাইলের তথ্য পরিচালনা করুন।',descriptionEn:'Manage your profile information.'},
 };
 
@@ -107,25 +107,25 @@ export function controlLinks(company:CompanyId):ControlLink[] {
   const companyModule = (legacy:string,isolated:string) => company==='alislah' ? `/management/dashboard${legacy}` : `/management/companies/${company}?module=${isolated}`;
   const links:ControlLink[] = [
     {id:'hourly-assignments',group:'reports',bn:'দৈনিক স্টাফ বরাদ্দ',en:'Daily staff assignments',descriptionBn:'প্রতিদিনের চ্যাট বরাদ্দ, স্টাফের উত্তর ও উত্তর বাকি।',descriptionEn:'Daily chat assignments, staff replies and chats awaiting reply.',href:`/admin/reports/hourly?company=${company}`},
-    {id:'passports',group:'work',bn:'পাসপোর্ট তালিকা',en:'Passport List',descriptionBn:'কোম্পানির পাসপোর্ট রেকর্ড খুলুন।',descriptionEn:'Open the company’s passport records.',href:companyModule('/passports','passports')},
+    {id:'passports',group:'work',bn:'পাসপোর্ট তালিকা',en:'Passport List',descriptionBn:'এজেন্সির পাসপোর্ট রেকর্ড খুলুন।',descriptionEn:'Open the agency’s passport records.',href:companyModule('/passports','passports')},
     {id:'central-services',group:'work',bn:'কেন্দ্রীয় সার্ভিস ও ফি',en:'Central Services & Fees',descriptionBn:'মেডিকেল, তাকামুল ও মানপাওয়ারের আবেদন।',descriptionEn:'Medical, Takamul and manpower requests.',href:`/admin/central-services?company=${company}`},
-    {id:'chat',group:'inbox',bn:'কোম্পানির চ্যাট',en:'Company Chats',descriptionBn:'নির্বাচিত কোম্পানির কথোপকথন খুলুন।',descriptionEn:'Open conversations for this company.',href:inboxHref(company)},
+    {id:'chat',group:'inbox',bn:'এজেন্সির চ্যাট',en:'Agency Chats',descriptionBn:'নির্বাচিত এজেন্সির কথোপকথন খুলুন।',descriptionEn:'Open conversations for this agency.',href:inboxHref(company)},
     {id:'leads',group:'inbox',bn:'লিড ইনবক্স',en:'Lead Inbox',descriptionBn:'লিড ও দায়িত্বপ্রাপ্ত স্টাফের তথ্য দেখুন।',descriptionEn:'Review leads and their assigned staff.',href:inboxHref(company,'leads')},
     {id:'followups',group:'inbox',bn:'ফলো-আপ',en:'Follow-ups',descriptionBn:'আজকের ও বকেয়া যোগাযোগের কাজ।',descriptionEn:'Review today’s and overdue follow-ups.',href:inboxHref(company,'followups')},
     {id:'receipts',group:'finance',bn:'পাসপোর্ট পেমেন্ট যাচাই',en:'PASSPORT PAYMENT VERIFICATION',descriptionBn:'রসিদ ও যাচাইয়ের বর্তমান অবস্থা দেখুন।',descriptionEn:'Review receipts and verification status.',href:company==='alislah'?'/admin/passport-payments?company=alislah':companyModule('/money-receipt','receipts')},
-    {id:'staff',group:'people',bn:'স্টাফ ও প্রবেশাধিকার',en:'Staff Access',descriptionBn:'কোম্পানির টিম ও অনুমতি পরিচালনা করুন।',descriptionEn:'Manage company staff and their access.',href:`/admin/staff?company=${company}`},
-    {id:'workspace',group:'setup',bn:'কোম্পানির ড্যাশবোর্ড',en:'Company workspace',descriptionBn:'কোম্পানির নিজস্ব ড্যাশবোর্ড খুলুন।',descriptionEn:'Open the company’s own dashboard.',href:company==='alislah'?'/management/dashboard':`/management/companies/${company}`},
-    {id:'ai-workspace',group:'setup',bn:'AI ও যোগাযোগ',en:'AI Workspace',descriptionBn:'কোম্পানির AI ও যোগাযোগের নিয়ন্ত্রণ।',descriptionEn:'Company AI and communication controls.',href:`/admin/ai/workspace?company=${company}`},
+    {id:'staff',group:'people',bn:'স্টাফ ও প্রবেশাধিকার',en:'Staff Access',descriptionBn:'এজেন্সির টিম ও অনুমতি পরিচালনা করুন।',descriptionEn:'Manage agency staff and their access.',href:`/admin/staff?company=${company}`},
+    {id:'workspace',group:'setup',bn:'এজেন্সির ড্যাশবোর্ড',en:'Agency workspace',descriptionBn:'এজেন্সির নিজস্ব ড্যাশবোর্ড খুলুন।',descriptionEn:'Open the agency’s own dashboard.',href:company==='alislah'?'/management/dashboard':`/management/companies/${company}`},
+    {id:'ai-workspace',group:'setup',bn:'AI ও যোগাযোগ',en:'AI Workspace',descriptionBn:'এজেন্সির AI ও যোগাযোগের নিয়ন্ত্রণ।',descriptionEn:'Agency AI and communication controls.',href:`/admin/ai/workspace?company=${company}`},
     {id:'learning',group:'setup',bn:'লার্নিং স্টুডিও',en:'Learning Studio',descriptionBn:'AI-এর উত্তর পর্যালোচনা ও শেখানো।',descriptionEn:'Review AI replies and manage learning.',href:`/admin/ai/control?company=${company}`},
-    {id:'settings',group:'setup',bn:'প্রবেশাধিকার ও সেটিংস',en:'Access & Settings',descriptionBn:'মাস্টার অ্যাকাউন্ট ও কোম্পানির পরিচিতি।',descriptionEn:'Owner account and company identities.',href:`/admin?view=settings&company=${company}`},
-    {id:'menus',group:'setup',bn:'কোম্পানির সব পেজ',en:'Company Pages',descriptionBn:'কোম্পানির বিদ্যমান পেজগুলো খুঁজুন।',descriptionEn:'Browse the company’s existing pages.',href:`/admin?view=menus&company=${company}`},
-    {id:'portfolio-report',group:'reports',bn:'কোম্পানিগুলোর তুলনামূলক রিপোর্ট',en:'Portfolio report',descriptionBn:'কোম্পানিভিত্তিক রেকর্ড ও ফলো-আপ তুলনা।',descriptionEn:'Compare company records and follow-ups.',href:`/admin?view=reports&company=${company}`},
-    {id:'export',group:'reports',bn:'সব কোম্পানির রিপোর্ট ডাউনলোড',en:'Export all companies',descriptionBn:'সব পাঁচ কোম্পানির বর্তমান CSV রিপোর্ট।',descriptionEn:'Download a current CSV for all five companies.',href:'/api/admin/overview?format=csv'},
+    {id:'settings',group:'setup',bn:'প্রবেশাধিকার ও সেটিংস',en:'Access & Settings',descriptionBn:'মাস্টার অ্যাকাউন্ট ও এজেন্সির পরিচিতি।',descriptionEn:'Owner account and agency identities.',href:`/admin?view=settings&company=${company}`},
+    {id:'menus',group:'setup',bn:'এজেন্সির সব পেজ',en:'Agency Pages',descriptionBn:'এজেন্সির বিদ্যমান পেজগুলো খুঁজুন।',descriptionEn:'Browse the agency’s existing pages.',href:`/admin?view=menus&company=${company}`},
+    {id:'portfolio-report',group:'reports',bn:'এজেন্সিগুলোর তুলনামূলক রিপোর্ট',en:'Portfolio report',descriptionBn:'এজেন্সিভিত্তিক রেকর্ড ও ফলো-আপ তুলনা।',descriptionEn:'Compare agency records and follow-ups.',href:`/admin?view=reports&company=${company}`},
+    {id:'export',group:'reports',bn:'সব এজেন্সির রিপোর্ট ডাউনলোড',en:'Export all agencies',descriptionBn:'সব পাঁচ এজেন্সির বর্তমান CSV রিপোর্ট।',descriptionEn:'Download a current CSV for all five agencies.',href:'/api/admin/overview?format=csv'},
     ...masterModules.filter(module=>module[company]!==null).map(module=>({id:module.id,...moduleText[module.id],href:masterModuleHref(company,module.id)})),
   ];
   if(company==='alislah')links.push({id:'marketing',group:'setup',bn:'মার্কেটিং এজেন্ট',en:'Marketing Agent',descriptionBn:'ব্যবসার নির্দেশনা, কনটেন্ট পরিকল্পনা ও খসড়া।',descriptionEn:'Business guidance, content planning and drafts.',href:'/admin/marketing?company=alislah'});
   if(company==='alislah')links.push({id:'medical-payments',group:'finance',bn:'মেডিক্যাল পেমেন্ট যাচাই',en:'Medical Payment Verification',descriptionBn:'ব্যাংকের জমা ও স্ক্রিনশট মিলিয়ে পেমেন্ট নিশ্চিত করুন।',descriptionEn:'Verify bank credits and payment screenshots.',href:'/admin/medical-payments'});
   if(company==='alislah'&&process.env.NEXT_PUBLIC_TAKAMOL_WORKFLOW_ENABLED==='true')links.push({id:'takamol-payments',group:'finance',bn:'তাকামুল পেমেন্ট যাচাই',en:'Takamol Payment Verification',descriptionBn:'তাকামুলের জমা ও প্রমাণ মিলিয়ে পেমেন্ট নিশ্চিত করুন।',descriptionEn:'Verify Takamol bank credits and payment evidence.',href:'/admin/takamol-payments'});
-  links.push({id:'owner-finance',group:'finance',bn:'সঞ্চয় ও দেনা',en:'Savings & Debt',descriptionBn:'নিজ কোম্পানির জমা ও দেনা পরিশোধ খুলুন।',descriptionEn:'Open this company’s savings deposits and debt repayments.',href:masterModuleHref(company,'finance')+'?tab=savings'});
+  links.push({id:'owner-finance',group:'finance',bn:'সঞ্চয় ও দেনা',en:'Savings & Debt',descriptionBn:'নিজ এজেন্সির জমা ও দেনা পরিশোধ খুলুন।',descriptionEn:'Open this agency’s savings deposits and debt repayments.',href:masterModuleHref(company,'finance')+'?tab=savings'});
   return links;
 }

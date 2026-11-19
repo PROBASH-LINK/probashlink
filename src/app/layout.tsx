@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     google: "AbLJNwkMADhQYczwsZNjN--dKvvBr5Lxo81PzNSYThU",
   },
   applicationName: "PROBASHLINK",
-  description: "PROBASHLINK connects approved company teams, recruitment workflows and daily business operations.",
+  description: "PROBASHLINK connects approved agency teams, recruitment workflows and daily business operations.",
 
   // ১. SEO Keywords
   keywords: [
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   // ৪. OpenGraph
   openGraph: {
     title: "PROBASHLINK | Team operations",
-    description: "Secure company workspaces for recruitment and daily operations.",
+    description: "Secure agency workspaces for recruitment and daily operations.",
     url: "https://probashlink.com",
     siteName: "PROBASHLINK",
     images: [
@@ -85,7 +85,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "PROBASHLINK | Team operations",
-    description: "Secure company workspaces for recruitment and daily operations.",
+    description: "Secure agency workspaces for recruitment and daily operations.",
     images: ["/images/logo.png"],
   },
 

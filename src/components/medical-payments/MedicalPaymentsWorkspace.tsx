@@ -111,7 +111,7 @@ export default function MedicalPaymentsWorkspace({transport = browserTransport}:
       <div className={s.toolbar}><label><span>{t('অবস্থা', 'Status')}</span><select value={filter} disabled={saving || moreBusy} onChange={event => changeFilter(event.target.value as MedicalPaymentState | '')}><option value="pending">{t('যাচাইয়ের অপেক্ষায়', 'Awaiting verification')}</option><option value="awaiting_proof">{t('স্ক্রিনশট জমা হয়নি', 'Awaiting screenshot')}</option><option value="completed">{t('পেমেন্ট সম্পূর্ণ', 'Payment completed')}</option><option value="">{t('সব', 'All')}</option></select></label><button className={s.button} type="button" disabled={loading || saving || moreBusy} onClick={refresh}><RefreshCw size={15} className={loading ? s.spinner : undefined}/>{t('হালনাগাদ', 'Refresh')}</button></div>
     </header>
     {error && <p className={s.error} role="alert">{errorMessage}</p>}
-    {!!unavailable.length && <p role="status" className={s.notice}>{t('আংশিক তালিকা। তথ্য পাওয়া যায়নি', 'Partial list. Unavailable companies')} — {unavailable.map(c=>companies[c].name).join(', ')}</p>}
+    {!!unavailable.length && <p role="status" className={s.notice}>{t('আংশিক তালিকা। তথ্য পাওয়া যায়নি', 'Partial list. Unavailable agencies')} — {unavailable.map(c=>companies[c].name).join(', ')}</p>}
     {notice && <p className={s.notice} role="status">{t('পেমেন্ট সম্পূর্ণ হয়েছে। রসিদ এখন পাওয়া যাবে।', 'Payment is completed. The receipt is now available.')}</p>}
     <div className={s.layout}>
       <section className={s.queue} aria-label={t('পেমেন্টের তালিকা', 'Payment queue')} aria-busy={loading || moreBusy}>

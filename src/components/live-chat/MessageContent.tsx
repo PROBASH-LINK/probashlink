@@ -47,7 +47,7 @@ export const MessageContent = memo(function MessageContent({message: m,companyMe
   const websiteSource = websiteVoice && typeof media.website_voice_id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(media.website_voice_id) && mediaSource?.startsWith('/api/live-chat/website-voice?') ? mediaSource : null;
   const medicalDocument = type === 'document' && media.medical_document === true;
   const hasMedia = medicalDocument || (websiteVoice ? Boolean(websiteSource) : (typeof media.id === 'string' && /^\d{5,40}$/.test(media.id)) || (typeof media.url === 'string' && Boolean(safeLink(media.url))));
-  if(companyMediaUnavailable&&['audio','voice','image','video','document','sticker'].includes(type))return <p>Media is not connected for this company yet.</p>;
+  if(companyMediaUnavailable&&['audio','voice','image','video','document','sticker'].includes(type))return <p>Media is not connected for this agency yet.</p>;
   const base = websiteVoice ? websiteSource || '' : mediaSource || `/api/live-chat/media/${m.id}`;
   const source = `${base}${attempt ? `${base.includes("?")?"&":"?"}attempt=${attempt}` : ""}`;
   const isVisual = ['image', 'sticker', 'video'].includes(type);

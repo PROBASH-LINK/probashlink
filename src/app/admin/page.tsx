@@ -1,8 +1,8 @@
+import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
 import {isCompanyId} from '@/lib/companies/catalog';
 import {isControlView} from '@/lib/master-dashboard/control-center';
-import {headers} from 'next/headers';
+import CentralAgencyRegistry from './lead-routing/CentralAgencyRegistry';
 import MasterRoutingRead from './lead-routing/MasterRoutingRead';
-import RoutingDashboard from './lead-routing/Dashboard';
 import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
@@ -28,10 +28,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   if(enterThroughLogin)redirect(query.app==='probashlink'?'/login?app=probashlink':'/login');
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
-  const localRouting=process.env.NODE_ENV==='development' && (await headers()).get('host')==='localhost:3000';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
   const routingPanel = process.env.PROBASHLINK_MASTER_ROUTING_READ==='enabled'
-    ? <MasterRoutingRead key={scope} scope={scope}/>
-    : localRouting ? <RoutingDashboard key={scope} embedded scope={scope}/> : undefined;
-  return <MasterDashboard leadRouting={initialView==='companies'?routingPanel:undefined} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
+    ? <MasterRoutingRead key={scope} scope={scope} central={centralCommunicationEnabled()} canEdit={communicationWritesEnabled()}/>
+    : undefined;
+  const centralPanel = centralCommunicationEnabled()
+    ? <><CentralAgencyRegistry canRegister={process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED==='true'}/>{routingPanel}</>
+    : routingPanel;
+  return <MasterDashboard leadRouting={initialView==='companies'?centralPanel:undefined} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
 }

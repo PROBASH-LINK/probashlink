@@ -56,7 +56,7 @@ function PrivateFinanceContent({data,command,passportScope}:{data:FinanceSnapsho
   setNotice('খরচের রেকর্ড সংরক্ষণ হয়েছে।');setAmount('');setNote('');setProof('');setCampaign('');setCovered(false);
  }catch(err){setError(err instanceof Error?err.message:'খরচ সংরক্ষণ নিশ্চিত হয়নি।');}finally{setBusy(false);}}
  return <>
-  <div className={s.notice}><LockKeyhole size={17}/><span>এই অংশ শুধু আপনার Master অ্যাকাউন্টে দেখা যায়। কোম্পানির Admin, HR ও Staff এই খরচ বা লাভের তথ্য পান না।</span></div>
+  <div className={s.notice}><LockKeyhole size={17}/><span>এই অংশ শুধু আপনার Master অ্যাকাউন্টে দেখা যায়। এজেন্সির Admin, HR ও Staff এই খরচ বা লাভের তথ্য পান না।</span></div>
   {(summary.unrecordedBaseCostCount>0||summary.openPremiumRiskCount>0)&&<div className={s.warning}>মূল সেবাখরচ নথিভুক্ত হয়নি: {summary.unrecordedBaseCostCount.toLocaleString('bn-BD')}টি। প্রিমিয়াম তাকামুলের অবশিষ্ট বুকিংয়ের ঝুঁকি আছে: {summary.openPremiumRiskCount.toLocaleString('bn-BD')}টি। কাজ শেষ বা খরচ নিশ্চিত না হওয়া পর্যন্ত চূড়ান্ত লাভ দেখানো হচ্ছে না।</div>}
   {(summary.openMedicalRiskCount??0)>0&&<div className={s.warning}>{summary.openMedicalRiskCount?.toLocaleString('bn-BD')}টি মেডিকেলের অতিরিক্ত খরচের দায়িত্ব এখনো খোলা আছে। কাজ সম্পন্নের প্রমাণ নথিভুক্ত না হওয়া পর্যন্ত চূড়ান্ত লাভ দেখানো হচ্ছে না।</div>}
   {summary.unresolvedManpowerCount>0&&<div className={s.warning}>{summary.unresolvedManpowerCount.toLocaleString('bn-BD')}টি মানপাওয়ার সেবায় অফিস বা যাত্রীর আলাদা সরকারি/গেটওয়ে খরচের প্রমাণ নথিভুক্ত বাকি। প্রসেসিং সার্ভিস চার্জ আপনার আয়; আলাদা পরিশোধের প্রমাণ বা আপনার প্রকৃত ব্যয় নথিভুক্ত না হওয়া পর্যন্ত চূড়ান্ত লাভ অসম্পূর্ণ।</div>}

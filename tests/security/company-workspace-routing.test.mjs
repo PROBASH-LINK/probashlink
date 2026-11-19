@@ -99,7 +99,7 @@ test('passport details keep an explicit company when the workspace has no write 
  const al=view({...props,company:'alislah'});
  assert.equal(typeof elements(al,e=>e.type==='passport-table')[0].props.handleViewDetails,'function');
  assert.equal(elements(al,e=>e.type==='passport-form').length,1);
- assert.throws(()=>view({...props,company:'thawabet',workspace:{company:'srp'}}),/company mismatch/);
+ assert.throws(()=>view({...props,company:'thawabet',workspace:{company:'srp'}}),/agency mismatch/);
 });
 test('receipt rendering rejects absent or mismatched adapters before starting any business query',()=>{
  const {default:view}=load('src/components/finance-center/MoneyReceiptWorkspace.tsx',{'@/lib/companies/catalog':catalog});

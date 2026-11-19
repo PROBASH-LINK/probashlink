@@ -10,7 +10,7 @@ const definitions:readonly Definition[]=[
  {id:'takamol',bn:'তাকামল সেন্টার',en:'Takamol center',icon:'takamol'},
  {id:'bmet',bn:'বিএমইটি সেন্টার',en:'BMET center',icon:'bmet'},
  {id:'services',bn:'পেইড সার্ভিস',en:'Paid services',icon:'services'},
- {id:'inbox',bn:'কোম্পানির ইনবক্স',en:'My assigned inbox',icon:'inbox'},
+ {id:'inbox',bn:'এজেন্সির ইনবক্স',en:'My assigned inbox',icon:'inbox'},
  {id:'followups',bn:'ফলো-আপ',en:'Follow-ups',icon:'followups'},
  {id:'tools',bn:'সহায়ক টুলস',en:'Tools',icon:'tools'},
  {id:'fit-card',bn:'ফিট কার্ড সারাংশ',en:'Fit Card summary',icon:'fit-card'},

@@ -44,6 +44,7 @@ function broker({env=active,agency='srp',companyRole='staff',needsLogin=false,gr
     '@/lib/security/access':{AccessError,accessFailure,requirePermission:authorize},
     '@/lib/security/auth-config':{authConfiguration:async()=>({url:authUrl,key:'synthetic-public-key',preview:false})},
     '@/lib/security/http':http,'@/lib/security/policy':policy,'@/lib/lead-routing/project-refs.mjs':{projectRefs},
+    '@/lib/lead-routing/communication-mode':compile('src/lib/lead-routing/communication-mode.ts'),
     '@/lib/lead-routing/staff-send-gate':gate
   },{process:{env},fetch:async(url,init)=>{calls.push({url,init});
     if(outcome==='timeout')throw new Error('synthetic timeout');

@@ -15,4 +15,4 @@ function createAdapter(company:import('@/lib/companies/catalog').IsolatedCompany
  return rows;
 }};}
 export default function ThawabetStaffDirectory(){
- const company=useWorkspaceCompany();return <><p className="px-6 py-3 text-sm">Company staff directory</p><StaffDirectory workspace={createAdapter(company)}/></>;}
+ const company=useWorkspaceCompany();return <><p className="px-6 py-3 text-sm">Agency staff directory</p><StaffDirectory workspace={createAdapter(company)}/></>;}

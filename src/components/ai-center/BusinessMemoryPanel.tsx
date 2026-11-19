@@ -6,7 +6,7 @@ import { BookOpen, ChevronDown, CircleHelp, Loader2, LockKeyhole, RefreshCw } fr
 import type { BusinessMemory } from '@/lib/ai-center/business-memory';
 import styles from './business-memory.module.css';
 
-const sourceLabels = { jobs: 'চাকরি', faqs: 'প্রশ্নোত্তর', info: 'কোম্পানির তথ্য', instructions: 'নির্দেশিকা' };
+const sourceLabels = { jobs: 'চাকরি', faqs: 'প্রশ্নোত্তর', info: 'এজেন্সির তথ্য', instructions: 'নির্দেশিকা' };
 const failure = 'ব্যবসার সংরক্ষিত প্রসঙ্গ এখন পড়া যাচ্ছে না। আবার চেষ্টা করুন।';
 async function fetchMemory(signal: AbortSignal): Promise<BusinessMemory | null> {
   try {

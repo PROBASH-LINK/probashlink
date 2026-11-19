@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+import ts from 'typescript';
+import vm from 'node:vm';
+import {centralCommunicationEnabled} from '../../src/lib/lead-routing/communication-mode.ts';
+
+const root = new URL('../../', import.meta.url);
+const sql = name => readFile(new URL('supabase/migrations/' + name, root), 'utf8');
+const ref = 'https://qxuxaymcsrjpzjserwzd.supabase.co';
+class AccessError extends Error {
+  constructor(status, code) { super(code); this.status = status; }
+}
+const errors = { AccessError, accessFailure: e => Response.json({}, { status: e.status || 503 }) };
+
+async function loadRoute(path, modules, env) {
+  const src = await readFile(new URL(path, root), 'utf8');
+  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const exports = {};
+  vm.runInNewContext(js, { exports, Response, Request, URL, fetch: () => { throw Error('unexpected transport'); },
+    process: { env }, require(key) { assert.ok(Object.hasOwn(modules,key), key); return modules[key]; } }, {filename:path});
+  return exports;
+}
+
+test('Master registration and public catalog use one database without provisioning a new staff, grant or work assignment', async () => {
+  const db = new PGlite();
+  const master = randomUUID(), org = randomUUID(), staff = randomUUID();
+  try {
+    await db.exec(`create role anon; create role authenticated; create role service_role;
+      create schema auth; create schema app_private;
+      create table auth.users(id uuid primary key,confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean);
+      create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.subject',true),'')::uuid$$;
+      create function auth.jwt() returns jsonb language sql as $$select '{"aal":"aal2"}'::jsonb$$;
+      create function app_private.session_is_active() returns boolean language sql as $$select true$$;
+      create function app_private.master_identity(uuid,uuid) returns boolean language sql as $$select $1='${master}' and $2='${org}'$$;`);
+    await db.exec(await sql('202611180002_lead_routing_authority.sql'));
+    await db.exec(await sql('202611180003_lead_delivery.sql'));
+    await db.exec(`create table lead_routing.master_read_control(organization_id uuid); insert into lead_routing.master_read_control values('${org}');
+      create table lead_routing.campaign_agency(campaign text,agency text references lead_routing.agency, enabled boolean, primary key(campaign,agency));`);
+    await db.exec(await sql('20261119232000_central_marketplace_catalog.sql'));
+    const val = async (q,args=[]) => Object.values((await db.query(q,args)).rows[0])[0];
+    const catalog = () => val('select public.app_marketplace_catalog()');
+    assert.equal((await catalog()).agencies.length,5);
+    assert.equal((await catalog()).offerings.length,0);
+    await db.exec(`set test.subject='${master}'; set role authenticated;`);
+    const env={PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'};
+    const req = (id='sixth-agency',name='Sixth Agency',publish=true) => new Request('https://probashlink.com/api/admin/marketplace-agencies',{
+      method:'POST',headers:{Origin:'https://probashlink.com','Content-Type':'application/json'},body:JSON.stringify({id,name,registration:'',kind:'recruiting',publish})});
+    const route=await loadRoute('src/app/api/admin/marketplace-agencies/route.ts',{
+      '@/lib/security/master-owner':{requireMasterOwner:async()=>({organizationId:org,supabase:{rpc:async (name,args)=>{
+        try {
+          const data= name==='app_master_marketplace_agencies' ? await val('select public.app_master_marketplace_agencies($1)',[org]) :
+            await val('select public.app_register_marketplace_agency($1,$2,$3,$4,$5,$6)',Object.values(args));
+          return {data};
+        } catch(e) { return {error:{code:e.code}}; }
+      }}})},
+      '@/lib/security/access':errors,'@/lib/security/http':{privateHeaders:{},readJson:r=>r.json(),textField:v=>v},
+      '@/lib/security/auth-config':{authConfiguration:async()=>({url:ref})},'@/lib/security/owner-pilot':{ownerPilotOrigin:ref},
+      '@/lib/security/workspace-origin':{workspaceReadOrigin:()=>true,workspaceSameOrigin:()=>true},
+      '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>centralCommunicationEnabled(env)},
+    },env);
+    assert.equal((await route.POST(req())).status,403);
+    await db.exec('reset role; update lead_routing.marketplace_control set registry_writes_enabled=true; set role authenticated;');
+    assert.equal((await route.POST(req())).status,200);
+    assert.equal((await route.POST(req())).status,200);
+    assert.equal((await route.POST(req('sixth-agency','Changed'))).status,409);
+    assert.equal((await route.POST(req('private-agency','Private',false))).status,200);
+    await db.exec(`set test.subject='${staff}'`);
+    assert.equal((await route.POST(req('unapproved'))).status,403);
+    assert.equal((await route.GET(new Request('https://probashlink.com/api/admin/marketplace-agencies'))).status,403);
+    await db.exec('reset role');
+    assert.equal(await val('select count(*)::int from lead_routing.marketplace_registry_audit'),2);
+    assert.deepEqual((await db.query("select approved,receiving from lead_routing.agency where id='sixth-agency'")).rows,[{approved:false,receiving:false}]);
+    await db.exec(`insert into lead_routing.campaign_agency values('fixture','sixth-agency',true),('fixture','private-agency',true);
+      insert into lead_routing.marketplace_service values('service-six','fixture','qatar','driving','পরীক্ষা','Fixture','reviewed fixture',now(),null),
+      ('old-service','fixture','qatar','driving','পুরোনো','Expired','fixture',now()-interval '2 days',now()-interval '1 day');
+      set role anon;`);
+    const published=await catalog();
+    assert.equal(published.agencies.length,6);
+    assert.deepEqual(published.offerings.map(x=>[x.serviceId,x.agency]),[['service-six','sixth-agency']]);
+    assert.ok(!JSON.stringify(published).includes('private-agency'));
+    await assert.rejects(val('select count(*) from lead_routing.marketplace_member'),/permission denied/);
+    await assert.rejects(val("select public.app_master_marketplace_agencies($1)",[org]),/permission denied/);
+    await db.exec(`reset role; insert into auth.users values('${staff}',now(),null,null,false);
+      insert into lead_routing.staff(agency,id,position,auth_user_id,membership_verified_until,active,suspended) values('sixth-agency','1',1,'${staff}',now()+interval '1 day',true,false);
+      insert into lead_routing.marketplace_member values('sixth-agency','1','${staff}','staff',true,now()+interval '1 day');`);
+    const scope = (agency,subject=staff) => val('select lead_routing.marketplace_member_role($1,$2,$3)',[agency,'1',subject]);
+    assert.equal(await scope('sixth-agency'),'staff');
+    assert.deepEqual((await db.query('select * from public.app_marketplace_my_agencies()')).rows,[{id:'sixth-agency',name:'Sixth Agency',role:'staff'}]);
+    await assert.rejects(val('select * from public.app_marketplace_agency_team($1)',['sixth-agency']),/AGENCY_TEAM_ACCESS_DENIED/);
+    await db.exec("update lead_routing.marketplace_member set role='manager'");
+    assert.deepEqual((await db.query("select staff,member_role,assigned_open::int from public.app_marketplace_agency_team('sixth-agency')")).rows,[{staff:'1',member_role:'manager',assigned_open:0}]);
+    await assert.rejects(val('select * from public.app_marketplace_agency_team($1)',['srp']),/AGENCY_TEAM_ACCESS_DENIED/);
+    await db.exec("update lead_routing.staff set suspended=true");
+    assert.equal((await db.query('select * from public.app_marketplace_my_agencies()')).rows.length,0);
+    await db.exec("update lead_routing.staff set suspended=false");
+    assert.equal(await scope('srp'),null);
+    assert.equal(await scope('sixth-agency',master),null);
+    await db.exec("update auth.users set banned_until=now()+interval '1 hour'");
+    assert.equal(await scope('sixth-agency'),null);
+    assert.equal((await db.query('select * from public.app_marketplace_my_agencies()')).rows.length,0);
+    await db.exec("update auth.users set banned_until=null; update lead_routing.marketplace_member set verified_until=now()-interval '1 second'");
+    assert.equal(await scope('sixth-agency'),null);
+  } finally {await db.close();}
+});
+
+test('Central assistant uses the selected inquiry, rechecks scope, and returns a handoff when context changes',async()=>{
+  let state='assist', version='1', calls=0, changeAfter=false, denied=false;
+  const rpc=async(name,params)=>{
+    assert.equal(name,'app_marketplace_ai_context');assert.deepEqual(Object.values(params),['sixth-agency','21']);
+    if(denied)return {error:{code:'42501'}};
+    return {data:{state,version,agency:'sixth-agency',country:'qatar',work:'driving',service:'fixture-job',customer:'MUST_NOT_LEAVE',body:'MUST_NOT_LEAVE'}};
+  };
+  const env={PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_AI_MODE:'draft',OPENAI_API_KEY:'fixture'};
+  const route=await loadRoute('src/app/api/lead-routing/inbox/[company]/assistant/route.ts',{
+    '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>centralCommunicationEnabled(env)},
+    '@/lib/security/access':errors,'@/lib/security/auth-config':{authConfiguration:async()=>({url:ref})},
+    '@/lib/security/http':{privateHeaders:{},readJson:req=>req.json()},
+    '@/lib/security/workspace-origin':{workspaceSameOrigin:()=>true},'@/lib/security/owner-pilot':{ownerPilotOrigin:ref},
+    '@/utils/supabase/server':{createServerSupabase:async()=>({rpc,auth:{getUser:async()=>({data:{user:{id:'fixture'}}})}})},
+    '@/lib/ai-center/openai-wire':{responsesRequest:async(_key,prompt)=>{
+      calls++;assert.deepEqual(JSON.parse(prompt.contents[0].parts[0].text),{country:'qatar',work:'driving',service:'fixture-job'});
+      if(changeAfter)version='2';return {candidates:[{content:{parts:[{text:'Fixture draft.'}]}}]};
+    }},
+  },env);
+  const post=()=>route.POST(new Request('https://probashlink.com/api/test',{method:'POST',body:'{"id":"21"}'}),{params:Promise.resolve({company:'sixth-agency'})});
+  assert.deepEqual(await (await post()).json(),{state:'draft',draft:'Fixture draft.'});
+  state='handoff'; assert.deepEqual(await (await post()).json(),{state:'handoff'});assert.equal(calls,1);
+  state='assist';changeAfter=true;assert.deepEqual(await (await post()).json(),{state:'handoff'});
+  denied=true;assert.equal((await post()).status,403);assert.equal(calls,2);
+});

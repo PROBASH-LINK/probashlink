@@ -28,7 +28,7 @@ interface NewReceiptModalProps {
 }
 
 export default function NewReceiptModal({ company, onClose, onSuccess, passports, isLedgerClosed, selectedCountry,workspace,postingAccounts,postingActorId }: NewReceiptModalProps) {
-    if(company==='alislah'?workspace!==undefined:workspace?.company!==company||postingAccounts!==undefined)throw Error('Receipt workspace company mismatch.');
+    if(company==='alislah'?workspace!==undefined:workspace?.company!==company||postingAccounts!==undefined)throw Error('Receipt workspace agency mismatch.');
     const isolatedVisaReceipt=Boolean(workspace)&&(hasCompanyFinance(company)||company==='thawabet');
     const feeReview=companyFeeReview(companies[company].name);
     const submissionBusy=useRef(false);

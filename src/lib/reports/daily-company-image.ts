@@ -69,7 +69,7 @@ export async function createDailyCompanyReportPng(input: DailyCompanyImageInput,
   const incomplete = [company.coverage.chatAssignments, company.coverage.replies, company.coverage.unanswered].some(value => value !== 'complete') ||
     company.staff.some(staff => {const row = staff.totals; return !row || row.staffReplies === null || row.unansweredChats === null;});
   const warnings = [
-    ...(sample ? [t('নমুনা প্রিভিউ · কাল্পনিক সংখ্যা, আসল কোম্পানির রিপোর্ট নয়।', 'SAMPLE PREVIEW · Fictional figures, not actual company results.')] : []),
+    ...(sample ? [t('নমুনা প্রিভিউ · কাল্পনিক সংখ্যা, আসল এজেন্সির রিপোর্ট নয়।', 'SAMPLE PREVIEW · Fictional figures, not actual agency results.')] : []),
     ...(currentDay ? [t('চলতি দিন · এখন পর্যন্ত পাওয়া হিসাব; দিনটি এখনো শেষ হয়নি।', 'CURRENT DAY · Figures so far; this day is not complete.')] : []),
     ...(incomplete ? [t('আংশিক বা অসম্পূর্ণ ইতিহাস · কিছু হিসাব পাওয়া যায়নি। “—” মানে তথ্য অজানা, শূন্য নয়।', 'PARTIAL OR INCOMPLETE HISTORY · Some figures are unavailable. “—” means unknown, not zero.')] : []),
   ];

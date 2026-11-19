@@ -8,6 +8,7 @@ export async function persistInbound(database, event) {
   const peer = createHash("sha256").update(event.peer).digest("hex");
   const content = { text: event.text, type: event.message_type || "text" };
   if (event.media) content.media = event.media;
+  if (event.routing) content.routing = event.routing;
   await database.query(
     "select lead_routing.persist_message($1,$2,$3,$4,$5::jsonb)",
     [

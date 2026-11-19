@@ -43,16 +43,16 @@ export async function runThawabetCommand(context:ThawabetAiContext,request:Reque
   return {medicalCheck:result};
  }
  if(name==='get_priorities'){
-  source('Company business report','reports');
+  source('Agency business report','reports');
   const {staff,...report}=await context.read('report');
   footnotes.add('Staff directory-এর সংখ্যা পুরোনো সংরক্ষিত রেকর্ডসহ; এটি সক্রিয় login account-এর সংখ্যা নয়।');
   return {data:{...report,staffDirectoryRecords:staff,staffCountScope:'Stored directory records including historical staff; active login account count is not provided.'}};
  }
- if(name==='get_business_facts'){source('Company approved knowledge','connections');return {data:await knowledge()};}
+ if(name==='get_business_facts'){source('Agency approved knowledge','connections');return {data:await knowledge()};}
  if(name==='get_passport_work'||name==='find_passports'){
-  if(name==='find_passports'&&!['name','passport_no'].includes(String(args.field)))return {clarification:'Company passport search-এর জন্য passport number বা নাম দিন।'};
+  if(name==='find_passports'&&!['name','passport_no'].includes(String(args.field)))return {clarification:'Agency passport search-এর জন্য passport number বা নাম দিন।'};
   const result=await context.read('passports',{search:name==='find_passports'?commandText(args.query,80):''});
-  source('Company passport records','passports');footnotes.add('পাসপোর্টের তালিকা প্রথম পৃষ্ঠার নমুনা; status একা বিলম্বের কারণ প্রমাণ করে না।');
+  source('Agency passport records','passports');footnotes.add('পাসপোর্টের তালিকা প্রথম পৃষ্ঠার নমুনা; status একা বিলম্বের কারণ প্রমাণ করে না।');
   return {data:{total:result.total,rows:Array.isArray(result.rows)?result.rows.map((r:Row)=>Object.fromEntries(['id','name','passport_no','status','medical_status','takamol_status','visa_status','bmet_status'].map(k=>[k,r[k]??null]))):[],scope:'First page only'}};
  }
  if(name==='find_leads'||name==='get_followups'){
@@ -60,12 +60,12 @@ export async function runThawabetCommand(context:ThawabetAiContext,request:Reque
   if(name==='find_leads'){
    if(args.field==='id')filters.id=commandId(Number(args.query));else if(['name','mobile'].includes(String(args.field)))filters.search=commandText(args.query,80);else throw new AccessError(400,'AI_TOOL_DENIED');
   }else{
-   if(!['today','overdue'].includes(String(args.when))||args.assignedTo)return {clarification:'Company follow-up-এর জন্য today বা overdue বলুন। নির্দিষ্ট lead-এর জন্য Lead ID দিন।'};
+   if(!['today','overdue'].includes(String(args.when))||args.assignedTo)return {clarification:'Agency follow-up-এর জন্য today বা overdue বলুন। নির্দিষ্ট lead-এর জন্য Lead ID দিন।'};
    filters.status=args.when;
   }
   const result=await context.read('leads',filters);if(!Array.isArray(result.rows)||!Number.isSafeInteger(result.total))throw new AccessError(503,'COMPANY_DATA_UNAVAILABLE');
   if(name==='find_leads'&&result.total!==1)ambiguous=true;
-  result.rows.forEach((r:Row)=>leads.set(Number(r.id),r));source('Company leads & follow-ups','leads&view=followups');
+  result.rows.forEach((r:Row)=>leads.set(Number(r.id),r));source('Agency leads & follow-ups','leads&view=followups');
   footnotes.add('Lead তালিকায় সর্বোচ্চ ৩০টি রেকর্ড দেখানো হয়; total সম্পূর্ণ matching গণনা।');
   return {data:{...result,shown:result.rows.length,complete:result.total<=result.rows.length}};
  }
@@ -75,7 +75,7 @@ export async function runThawabetCommand(context:ThawabetAiContext,request:Reque
   else if(args.conversationId){filters.field='id';filters.query=commandUuid(args.conversationId);}else if(args.leadId||args.assignedTo)return {clarification:'এই chat রিপোর্টে সঠিক conversation ID দিন, অথবা পুরো সাম্প্রতিক chat report চান।'};
   const result=await context.read('chats',filters);
   if(name==='find_whatsapp'&&result.total!==1)ambiguous=true;
-  result.rows.forEach((r:Row)=>chats.set(String(r.id),r));source('Company conversation status','leads');
+  result.rows.forEach((r:Row)=>chats.set(String(r.id),r));source('Agency conversation status','leads');
   footnotes.add('Chat রিপোর্ট সর্বশেষ ২০টি matching conversation-এর নমুনা; unread মানেই উত্তর বাকি নয়।');
   return {data:result};
  }

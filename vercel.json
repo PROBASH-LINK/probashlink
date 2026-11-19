@@ -37,6 +37,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron/marketplace-communication",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/lead-routing",
       "schedule": "* * * * *"
     }

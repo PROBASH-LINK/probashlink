@@ -56,7 +56,7 @@ export default function AppDownloadPage() {
       </section>
       <section className={styles.notes} aria-label="ইনস্টল ও ব্যবহার">
         <article><span className={styles.noteIcon}><RefreshCw size={22} aria-hidden="true" /></span><div><h2>আগের অ্যাপ আছে?</h2><p>ডাউনলোড করা ফাইল খুলে <strong>Update</strong> দিন। পুরোনো PROBASHLINK অ্যাপ Uninstall করার প্রয়োজন নেই।</p></div></article>
-        <article><span className={styles.noteIcon}><ShieldCheck size={22} aria-hidden="true" /></span><div><h2>আপনার পরিচয়, আপনার কাজ</h2><p>বিদ্যমান অ্যাকাউন্ট দিয়ে লগইন করুন। আপনার কোম্পানি ও দায়িত্ব অনুযায়ী ড্যাশবোর্ড খুলবে।</p></div></article>
+        <article><span className={styles.noteIcon}><ShieldCheck size={22} aria-hidden="true" /></span><div><h2>আপনার পরিচয়, আপনার কাজ</h2><p>বিদ্যমান অ্যাকাউন্ট দিয়ে লগইন করুন। আপনার এজেন্সি ও দায়িত্ব অনুযায়ী ড্যাশবোর্ড খুলবে।</p></div></article>
       </section>
     </main>
     <footer className={styles.footer}><span>PROBASHLINK <span aria-hidden="true">·</span> অফিসিয়াল Android অ্যাপ</span><Link href="/privacy-policy">গোপনীয়তা নীতি <ArrowUpRight size={14} aria-hidden="true" /></Link></footer>

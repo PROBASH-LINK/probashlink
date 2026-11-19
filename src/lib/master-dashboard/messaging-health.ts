@@ -24,8 +24,8 @@ export function messagingHealth(value:unknown,scope:MessagingCompany|null=null):
  return {checked_at:value.checked_at,companies,devices:{registered:value.devices.registered,never_collected:value.devices.never_collected,oldest_collection:value.devices.oldest_collection as string|null,batch_limit:value.devices.batch_limit}};
 }
 export function messagingNextAction(source:string,state:string):string{
- if(state==='pending_sender')return 'কোম্পানির verified WhatsApp sender সেটআপ সম্পন্ন করুন; এর মধ্যে Lead Center-এর কাজ দেখুন।';
- if(state==='pending_window')return 'স্টাফ নিজের WhatsApp থেকে কোম্পানিকে মেসেজ করে reply window খুলবেন; এর মধ্যে in-app কাজ দেখুন।';
+ if(state==='pending_sender')return 'এজেন্সির verified WhatsApp sender সেটআপ সম্পন্ন করুন; এর মধ্যে Lead Center-এর কাজ দেখুন।';
+ if(state==='pending_window')return 'স্টাফ নিজের WhatsApp থেকে এজেন্সিকে মেসেজ করে reply window খুলবেন; এর মধ্যে in-app কাজ দেখুন।';
  if(['uncertain','review','pending_over_5m','sending','claimed','processing'].includes(state))return 'Provider result ও callback মিলিয়ে যাচাই করুন। নিশ্চিত ফল ছাড়া একই মেসেজ আবার পাঠাবেন না।';
  if(state==='failed')return 'ব্যর্থতার কারণ ও provider result যাচাই করে নিরাপদ পরবর্তী পদক্ষেপ ঠিক করুন।';
  if(state==='paused')return 'কেন স্থগিত আছে এবং human notification policy মিলিয়ে দেখুন।';

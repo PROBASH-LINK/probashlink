@@ -32,7 +32,7 @@ import MasterWorkflowWorkspace from '@/components/master-dashboard/MasterWorkflo
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}:{params:Promise<{company:string}>}):Promise<Metadata>{
  const {company}=await params;
- return {...(company==='mahmuda'?mahmudaMetadata('Mahmuda Global · Master Dashboard'):company==='ayman'?aymanMetadata('AYMAN TOURS & TRAVELS · Master Dashboard'):{title:{absolute:'Company management · Master Dashboard'}}),robots:{index:false,follow:false}};
+ return {...(company==='mahmuda'?mahmudaMetadata('Mahmuda Global · Master Dashboard'):company==='ayman'?aymanMetadata('AYMAN TOURS & TRAVELS · Master Dashboard'):{title:{absolute:'Agency management · Master Dashboard'}}),robots:{index:false,follow:false}};
 }
 export default async function Page({params,searchParams}:{params:Promise<{company:string;module:string}>;searchParams:Promise<{tab?:string|string[];legacy?:string}>}){
  let master;

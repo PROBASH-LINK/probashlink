@@ -14,7 +14,7 @@ import {isUuid} from '@/lib/security/policy';
 type Row=WorkflowRow&{id:number;editVersion?:string;passport_scan?:string|null;[key:string]:unknown};
 type Snapshot={company:CompanyId;destinationReadOnly?:boolean;operationsRegistrationReady?:boolean;operationsScanReady?:boolean;page:number;total:number;rows:Row[];stats:{total:number;currentMonth:number;previousMonth:number};staff:{id:string|number;name:string;username:string}[];categories:{trade:string;type:string;rate:string}[]};
 type Preview={data:Snapshot};
-async function decode(response:Response,company:CompanyId){const value=await response.json();if(!response.ok)throw Error(value.error==='RECORD_CHANGED'?'তথ্য বদলেছে। তালিকা রিফ্রেশ করে আবার খুলুন।':value.error==='PASSPORT_ALREADY_EXISTS'?'এই পাসপোর্ট আগে এন্ট্রি হয়েছে।':'পাসপোর্টের কাজ সম্পন্ন হয়নি। আবার চেষ্টা করুন।');if(value.company!==company)throw Error('কোম্পানির তথ্য মেলেনি।');return value;}
+async function decode(response:Response,company:CompanyId){const value=await response.json();if(!response.ok)throw Error(value.error==='RECORD_CHANGED'?'তথ্য বদলেছে। তালিকা রিফ্রেশ করে আবার খুলুন।':value.error==='PASSPORT_ALREADY_EXISTS'?'এই পাসপোর্ট আগে এন্ট্রি হয়েছে।':'পাসপোর্টের কাজ সম্পন্ন হয়নি। আবার চেষ্টা করুন।');if(value.company!==company)throw Error('এজেন্সির তথ্য মেলেনি।');return value;}
 const imageData=(file:File)=>new Promise<string>((resolve,reject)=>{if(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type))return reject(Error('সর্বোচ্চ ৫ MB-এর JPG, PNG বা WebP ছবি দিন।'));const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error('ছবি পড়া যায়নি।'));reader.readAsDataURL(file);});
 /** Data/access adapter only: renders the original PassportListView and WorkflowView for every tenant. */
 type WorkspaceProps={company:CompanyId;profile:ManagementProfile&{authUserId?:string};workflow?:boolean;preview?:Preview};
@@ -34,7 +34,7 @@ function ScopedPassportWorkspace({company,profile,workflow=false,preview}:Worksp
  const recordRequest=useRef<AbortController|null>(null);
  useEffect(()=>()=>recordRequest.current?.abort(),[]);
  const beginRecordRequest=()=>{recordRequest.current?.abort();const abort=new AbortController();recordRequest.current=abort;return abort;};
- const readRecord=async(id:number,signal:AbortSignal)=>{if(preview){if(preview.data.company!==company)throw Error('Preview company mismatch');const row=preview.data.rows.find(r=>r.id===id);if(!row)throw Error('Preview record missing');return {...row,editVersion:'preview'};}const value=await decode(await fetch(`/api/operations/passports?${new URLSearchParams({company,view:'record',id:String(id)})}`,{cache:'no-store',signal}),company);if(value.passport?.id!==id||!/^[a-f0-9]{32}$/.test(value.passport?.editVersion??''))throw Error('পাসপোর্টের তথ্য যাচাই হয়নি।');return value.passport as Row;};
+ const readRecord=async(id:number,signal:AbortSignal)=>{if(preview){if(preview.data.company!==company)throw Error('Preview agency mismatch');const row=preview.data.rows.find(r=>r.id===id);if(!row)throw Error('Preview record missing');return {...row,editVersion:'preview'};}const value=await decode(await fetch(`/api/operations/passports?${new URLSearchParams({company,view:'record',id:String(id)})}`,{cache:'no-store',signal}),company);if(value.passport?.id!==id||!/^[a-f0-9]{32}$/.test(value.passport?.editVersion??''))throw Error('পাসপোর্টের তথ্য যাচাই হয়নি।');return value.passport as Row;};
  const active=!!data&&!preview&&data.destinationReadOnly!==true&&profile.role==='Operations';
  const scanReady=active&&(company==='alislah'||data.operationsScanReady===true);
  const registrationReady=active&&(company==='alislah'||data.operationsRegistrationReady===true);
@@ -60,7 +60,7 @@ function ScopedPassportWorkspace({company,profile,workflow=false,preview}:Worksp
    }
    if(action!=='passport-create'||!registrationReady)throw Error('রেজিস্ট্রেশনের অনুমতি পাওয়া যায়নি।');
    const staff=data?.staff.find(member=>company==='alislah'?(member.name===input.staff||member.username===input.staff):String(member.id)===input.staff);
-   if(!staff)throw Error('নিজ কোম্পানির অনুমোদিত স্টাফ নির্বাচন করুন।');
+   if(!staff)throw Error('নিজ এজেন্সির অনুমোদিত স্টাফ নির্বাচন করুন।');
    const payload={name:input.name,passport_no:input.passport_no,mobile:input.mobile,category:input.category,rateType:input.rateType,date:input.date,medical_fee:input.medical_fee,staffId:String(staff.id)};
    if(company!=='alislah'&&input.scan!=null&&(!scanReady||!isUuid(input.scan)))throw Error('স্ক্যান যাচাই হয়নি।');
    const scanFile=company!=='alislah'&&isUuid(input.scan)?input.scan:undefined;

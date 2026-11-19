@@ -1,0 +1,76 @@
+import 'server-only';
+import { cache } from 'react';
+import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
+import { centralCommunicationEnabled, communicationFixtureOrigin, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
+import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
+import { agencies, countries, works, type Agency, type Offering } from './catalog';
+import { readPublicAgency, readPublicCatalog } from './public-catalog.server';
+
+type Profile = { id: string; legalName: string; registration: string; address?: string; logo?: string };
+type Directory = { central?: boolean; agencies: Agency[]; profiles: Profile[]; mode: 'published' | 'demo'; offerings: Offering[] };
+type Entry = Record<string, unknown>;
+
+function record(value: unknown): Entry {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('MARKETPLACE_INVALID_CATALOG');
+  return value as Entry;
+}
+function text(value: unknown, max: number, required = true) {
+  if (typeof value !== 'string' || value.length > max || (required && !value.trim())) throw Error('MARKETPLACE_INVALID_CATALOG');
+  return value.trim();
+}
+function slug(value: unknown, max: number) {
+  const id = text(value, max);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw Error('MARKETPLACE_INVALID_CATALOG');
+  return id;
+}
+
+// Only approved public fields cross the server/client boundary.
+export function centralDirectory(value: unknown): Directory {
+  const payload = record(value);
+  if (!Array.isArray(payload.agencies) || !Array.isArray(payload.offerings)) throw Error('MARKETPLACE_INVALID_CATALOG');
+  const profiles: Profile[] = [];
+  const ids = new Set<string>();
+  const directory = payload.agencies.map((item: unknown): Agency => {
+    const field = record(item);
+    const id = slug(field.id, 60);
+    const name = text(field.name, 120);
+    const registration = text(field.registration, 80, false);
+    if (ids.has(id) || !['recruiting','travel'].includes(String(field.type))) throw Error('MARKETPLACE_INVALID_CATALOG');
+    ids.add(id);
+    const brand = agencies.find(row => row.id === id);
+    const existing = readPublicAgency(id);
+    profiles.push({ ...existing, id, legalName: name, registration });
+    return { id, name, type: field.type as Agency['type'], initial: brand?.initial || name.slice(0,1),
+      color: brand?.color || '#0867bd', image: brand?.image || '/market/reception.webp' };
+  });
+  const seen = new Set<string>();
+  const offerings = payload.offerings.map((item: unknown): Offering => {
+    const field = record(item);
+    const serviceId = slug(field.serviceId, 80);
+    const agency = slug(field.agency, 60);
+    const id = serviceId + '~' + agency;
+    const work = works.find(row => row.id === field.work);
+    const country = countries.find(row => row.id === field.country);
+    if (!ids.has(agency) || !work || !country || seen.has(id)) throw Error('MARKETPLACE_INVALID_CATALOG');
+    seen.add(id);
+    return { id, serviceId, agency, country: country.id, work: work.id, image: work.image,
+      bn: text(field.bn, 180), en: text(field.en, 180) };
+  });
+  return { central:true, agencies: directory, profiles, mode:'published', offerings };
+}
+
+export const loadMarketplaceDirectory = cache(async (): Promise<Directory> => {
+  if (!centralCommunicationEnabled()) {
+    return { ...readPublicCatalog(), agencies, profiles: agencies.map(agency => readPublicAgency(agency.id)!) };
+  }
+  const {url, key} = publicAuthConfiguration({url:process.env.NEXT_PUBLIC_SUPABASE_URL,
+    publishableKey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, anonKey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY});
+  if (url !== ownerPilotOrigin) throw Error('MARKETPLACE_CENTRAL_PROJECT_REQUIRED');
+  const demo = localCommunicationDemo();
+  const response = await fetch((demo ? communicationFixtureOrigin : url) + '/rest/v1/rpc/app_marketplace_catalog', {
+    method:'POST', headers:{apikey:demo ? 'local-communication-fixture' : key,'Content-Type':'application/json'}, body:'{}',
+    credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw Error('MARKETPLACE_CATALOG_UNAVAILABLE');
+  return centralDirectory(await response.json());
+});

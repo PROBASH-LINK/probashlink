@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Building2, FileText, Info, Layers3, Search, UsersRound } from 'lucide-react';
-import { agencies, countries, matchesOffering, works } from './catalog';
+import { countries, matchesOffering, works } from './catalog';
 import { WhatsAppMark, WorkIcon } from './MarketIcons';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
@@ -12,7 +12,7 @@ import s from './agency.module.css';
 const normalise = (name: string) => name.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 export default function AgencyDirectory({ legalNames }: { legalNames: Record<string, string> }) {
-  const { offerings, mode } = usePublicCatalog();
+  const { offerings, mode, agencies } = usePublicCatalog();
   const { lang, t, href, params } = useMarket();
   const query = params.get('q') || '';
   const country = params.get('country') || '';

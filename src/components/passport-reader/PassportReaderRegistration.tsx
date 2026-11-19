@@ -125,16 +125,16 @@ function invalidFields(fields: PassportReaderFields) {
 }
 function errorText(code: string) {
   const messages: Record<string, [string, string]> = {
-    PASSPORT_ALREADY_EXISTS: ['এই কোম্পানিতে পাসপোর্টটি আগে থেকেই আছে।', 'This passport is already registered in this company.'],
+    PASSPORT_ALREADY_EXISTS: ['এই এজেন্সিতে পাসপোর্টটি আগে থেকেই আছে।', 'This passport is already registered in this agency.'],
     PREVIEW_READ_ONLY: ['প্রিভিউতে রেজিস্ট্রেশন সংরক্ষণ করা যাবে না।', 'Registration cannot be saved in preview mode.'],
-    PASSPORT_READER_DISABLED: ['এই কোম্পানির পাসপোর্ট রিডার বন্ধ আছে।', 'Passport Reader is disabled for this company.'],
-    READER_DISABLED: ['এই কোম্পানির পাসপোর্ট রিডার বন্ধ আছে।', 'Passport Reader is disabled for this company.'],
+    PASSPORT_READER_DISABLED: ['এই এজেন্সির পাসপোর্ট রিডার বন্ধ আছে।', 'Passport Reader is disabled for this agency.'],
+    READER_DISABLED: ['এই এজেন্সির পাসপোর্ট রিডার বন্ধ আছে।', 'Passport Reader is disabled for this agency.'],
     UPLOAD_FAILED: ['ফাইল আপলোড হয়নি। আবার চেষ্টা করুন।', 'The file could not be uploaded. Please retry.'],
     CENTRAL_SERVICE_REQUIRED: ['আগে প্রয়োজনীয় কেন্দ্রীয় সেবা সম্পন্ন করুন।', 'Complete the required central service first.'],
     STAFF_OWN_ASSIGNMENT_REQUIRED: ['শুধু নিজের নামে পাসপোর্ট এন্ট্রি করা যাবে।', 'You can register passports only under your own staff name.'],
     CENTRAL_SERVICE_PAYMENT_REQUIRED: ['প্রয়োজনীয় কেন্দ্রীয় সেবার পেমেন্ট বাকি আছে।', 'Payment for the required central service is pending.'],
     CATEGORY_RATE_UNAVAILABLE: ['এই ক্যাটাগরির রেট পাওয়া যায়নি।', 'The rate for this category is unavailable.'],
-    SELECT_COMPANY_STAFF: ['এই কোম্পানির অনুমোদিত স্টাফ নির্বাচন করুন।', 'Select an approved staff member from this company.'],
+    SELECT_COMPANY_STAFF: ['এই এজেন্সির অনুমোদিত স্টাফ নির্বাচন করুন।', 'Select an approved staff member from this agency.'],
     UNAUTHORIZED: ['আবার লগইন করে চেষ্টা করুন।', 'Please sign in again and retry.'],
     FORBIDDEN: ['এই কাজের অনুমতি নেই।', 'You do not have permission for this action.'],
     MEDICAL_EXEMPTION_MONTHLY_LIMIT: ['এই মাসে AL ISLAH-এর মেডিকেল ছাড়া ১০টি এন্ট্রির সীমা পূর্ণ হয়েছে।', 'AL ISLAH has reached this month’s limit of 10 entries without a new medical.'],
@@ -313,7 +313,7 @@ function PassportMedicalPaymentContent({company, passportId, language = 'bn', in
   const errorMessage = visibleError === 'PAYMENT_PROOF_INVALID' || visibleError === 'INVALID_PAYMENT_PROOF'
     ? t(`${proofLimit} এমবির মধ্যে সঠিক JPG, PNG বা WebP স্ক্রিনশট দিন।`, `Choose a valid JPG, PNG or WebP screenshot up to ${proofLimit} MB.`)
     : visibleError === 'PAYMENT_NOT_CONFIGURED' || visibleError === 'MEDICAL_PAYMENT_NOT_CONFIGURED' || !configured && !!configuration
-      ? t('এই কোম্পানির পেমেন্ট কিউআর এখনো প্রস্তুত নয়। পেমেন্ট পাঠাবেন না।', 'This company’s payment QR is not ready. Do not send a payment.')
+      ? t('এই এজেন্সির পেমেন্ট কিউআর এখনো প্রস্তুত নয়। পেমেন্ট পাঠাবেন না।', 'This agency’s payment QR is not ready. Do not send a payment.')
       : specificError ? t(...specificError) : t('পেমেন্টের সর্বশেষ অবস্থা পাওয়া যায়নি। অবস্থা হালনাগাদ করে আবার চেষ্টা করুন; আবার টাকা পাঠাবেন না বা রেজিস্ট্রেশন করবেন না।', 'The latest payment status could not be retrieved. Refresh the status and retry; do not pay or register again.');
   const documentUrl = (kind: 'slip' | 'receipt') => paymentDocumentUrl(payment!, kind);
   const photo = payment?.photoUrl || initialPhotoUrl;

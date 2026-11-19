@@ -1,24 +1,19 @@
+import { centralCommunication } from '../marketplace-channel/mode.ts';
 // Every identifier except the conversation and idempotency key is resolved server-side.
-const refs: Record<string, string> = {
-  alislah: "qxuxaymcsrjpzjserwzd",
-  srp: "ubeopzisaiymwguqchvm",
-  thawabet: "yuiwevtkskpnadgxshoz",
-  mahmuda: "pkvklrqjievifymscozs",
-  ayman: "xwrkcgiqbeksczvwqgux",
-};
+import { routingTarget } from "./routed-target.ts";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Context = {
   env: (key: string) => string | undefined;
   identity: (
     id: number,
-  ) => Promise<{ subject: string; agency: string; version: number } | null>;
+  ) => Promise<{ subject: string; agency: string; version: number; staff?: string } | null>;
   rpc: (name: string, data: Record<string, unknown>) => Promise<unknown>;
   readIntent: (
     ref: string,
     key: string,
     data: Record<string, unknown>,
   ) => Promise<unknown>;
-  send: (recipient: string, text: string, id: string) => Promise<string>;
+  send: (recipient: string, text: string, id: string, inquiry:{id:number;agency:string;staff?:string}) => Promise<string>;
 };
 
 export async function sendRoutedReply(
@@ -42,7 +37,6 @@ export async function sendRoutedReply(
   if (
     !owner ||
     !uuid.test(owner.subject) ||
-    !Object.hasOwn(refs, owner.agency) ||
     !Number.isSafeInteger(owner.version)
   )
     throw Error("REPLY_DENIED");
@@ -55,26 +49,20 @@ export async function sendRoutedReply(
       !/^\d{5,30}$/.test(smoke))
   )
     throw Error("SMOKE_TARGET_REQUIRED");
-  const keys = Object.keys(refs).map((a) =>
-    ctx.env("LEAD_ROUTING_" + a.toUpperCase() + "_WORKER_KEY"),
-  );
-  if (
-    keys.some((k) => !k || /\s/.test(k)) ||
-    new Set(keys).size !== keys.length
-  )
-    throw Error("DESTINATION_NOT_CONFIGURED");
-  const ref = refs[owner.agency],
-    targetKey = ctx.env(
-      "LEAD_ROUTING_" + owner.agency.toUpperCase() + "_WORKER_KEY",
-    )!;
-  const text = await ctx.readIntent(ref, targetKey, {
-    p_ref: ref,
+  const intent = {
     p_agency: owner.agency,
     p_id: id,
     p_version: owner.version,
     p_subject: owner.subject,
     p_key: key,
-  });
+  };
+  const readIntent = () => {
+    if(centralCommunication(ctx.env))
+      return ctx.rpc("app_marketplace_verified_reply",intent);
+    const {ref,key:targetKey}=routingTarget(owner.agency,ctx.env);
+    return ctx.readIntent(ref,targetKey,{p_ref:ref,...intent});
+  };
+  const text = await readIntent();
   if (typeof text !== "string" || !text.trim() || text.length > 1900)
     throw Error("REPLY_DENIED");
   const attempt = await ctx.rpc("app_routing_begin_reply", {
@@ -97,7 +85,12 @@ export async function sendRoutedReply(
     return { state: "review" };
   let provider: string | null = null;
   try {
-    provider = await ctx.send(attempt.recipient, text, key);
+    // Recheck both current grants after obtaining the unique send reservation.
+    const current = await ctx.identity(id);
+    if (!current || current.subject !== owner.subject || current.agency !== owner.agency ||
+        current.version !== owner.version || await readIntent() !== text)
+      throw Error("REPLY_DENIED");
+    provider = await ctx.send(attempt.recipient, text, key,{id,agency:current.agency,staff:current.staff});
   } catch {
     /* Ambiguous outcome is held for receipt reconciliation. */
   }

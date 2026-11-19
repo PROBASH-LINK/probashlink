@@ -16,7 +16,7 @@ export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}:{params:Promise<{company:string}>}):Promise<Metadata>{
  const {company}=await params;
- const title=isIsolatedCompanyId(company)?`${companyLabels[company]} · Company Workspace`:'Company Workspace';
+ const title=isIsolatedCompanyId(company)?`${companyLabels[company]} · Agency Workspace`:'Agency Workspace';
  return {...(company==='mahmuda'?mahmudaMetadata(title):company==='ayman'?aymanMetadata(title):{title:{absolute:title}}),robots:{index:false,follow:false}};
 }
 export default async function Page({params:routeParams,searchParams}:{params:Promise<{company:string}>;searchParams:Promise<{module?:string}>}){
@@ -30,7 +30,7 @@ export default async function Page({params:routeParams,searchParams}:{params:Pro
  let allowed=false;
  let accessCheckFailed=false;
  try{allowed=canOpenCompanySection(company,companyRole,initialSection);}catch{accessCheckFailed=true;}
- if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your company access. Please try again.</p><a href={`/management/companies/${company}`}>Try again</a></main>;
+ if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your agency access. Please try again.</p><a href={`/management/companies/${company}`}>Try again</a></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><a href={`/management/companies/${company}`}>Return to your dashboard</a></main>;
-  return <>{companyRole==='staff' && initialSection==='leads' && <AssignedInboxLink company={company}/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly(company)} key={initialSection} profile={profile!} initialSection={initialSection} company={company}/></>;
+  return <>{['staff','admin','owner'].includes(companyRole) && initialSection==='leads' && <AssignedInboxLink supervisor={companyRole!=='staff'} company={company}/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly(company)} key={initialSection} profile={profile!} initialSection={initialSection} company={company}/></>;
 }

@@ -1,14 +1,14 @@
 import AgencyDirectory from '@/components/market/AgencyDirectory';
 
-import { agencies } from '@/components/market/catalog';
-import { readPublicAgency } from '@/components/market/public-catalog.server';
+import { loadMarketplaceDirectory } from '@/components/market/central-catalog.server';
 
 export const metadata = {
   title: 'এজেন্সি ডিরেক্টরি',
   alternates: { canonical: '/agencies' },
 };
 
-export default function Page() {
-  const legalNames = Object.fromEntries(agencies.map(agency => [agency.id, readPublicAgency(agency.id)?.legalName || agency.name]));
+export default async function Page() {
+  const { profiles } = await loadMarketplaceDirectory();
+  const legalNames = Object.fromEntries(profiles.map(agency => [agency.id, agency.legalName]));
   return <AgencyDirectory legalNames={legalNames} />;
 }

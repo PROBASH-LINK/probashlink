@@ -10,10 +10,10 @@ export class MedicalPanelError extends Error {
 }
 const messages: Record<string, string> = {
   PREVIEW_READ_ONLY: 'এই প্রিভিউতে মেডিকেল চেক চালু বা শুরু করা যাবে না।',
-  MEDICAL_CHECK_DISABLED: 'আগে এই কোম্পানির স্বয়ংক্রিয় মেডিকেল চেক চালু করুন।',
-  MEDICAL_DISABLED: 'আগে এই কোম্পানির স্বয়ংক্রিয় মেডিকেল চেক চালু করুন।',
+  MEDICAL_CHECK_DISABLED: 'আগে এই এজেন্সির স্বয়ংক্রিয় মেডিকেল চেক চালু করুন।',
+  MEDICAL_DISABLED: 'আগে এই এজেন্সির স্বয়ংক্রিয় মেডিকেল চেক চালু করুন।',
   MASTER_ACCESS_DENIED: 'এই কাজের জন্য বর্তমান Master অনুমতি প্রয়োজন।',
-  COMPANY_ACCESS_DENIED: 'এই কোম্পানির বর্তমান অনুমতি পাওয়া যায়নি।',
+  COMPANY_ACCESS_DENIED: 'এই এজেন্সির বর্তমান অনুমতি পাওয়া যায়নি।',
   SIGN_IN_REQUIRED: 'আবার লগইন করে একই অনুরোধের ফল যাচাই করুন।',
 };
 
@@ -36,5 +36,5 @@ export async function medicalPanelRequest(company: CompanyId, body?: MedicalPane
   if (body?.operation === 'enqueue') {
     if (validMedicalEnqueue(data, company, body.requestId)) return data;
   } else if (validMedicalState(data, company)) return data;
-  throw new MedicalPanelError('এই কোম্পানির সঠিক ফল পাওয়া যায়নি। একই অনুরোধ আবার যাচাই করুন।', Boolean(body));
+  throw new MedicalPanelError('এই এজেন্সির সঠিক ফল পাওয়া যায়নি। একই অনুরোধ আবার যাচাই করুন।', Boolean(body));
 }

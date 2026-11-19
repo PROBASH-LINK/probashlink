@@ -68,7 +68,7 @@ export default function MasterModuleNavigation({company,module,collapsed=false,o
     <div id={panelId} className={s.moduleGroupItems} aria-labelledby={toggleId} hidden={!isOpen}>
      {masterModules.filter(item=>item.group===group&&(item.id!=='work-categories'||company==='mahmuda'||company==='ayman')).map(item=>item[company]!==null?
       <Link className={s.moduleLink} prefetch={false} onNavigate={()=>onNavigate?.()} aria-current={module===item.id?'page':undefined} key={item.id} href={masterModuleHref(company,item.id)}>{item.label}</Link>:
-      <span className={s.unavailableModule} key={item.id}>{item.label}<small>Not connected for this company</small></span>
+      <span className={s.unavailableModule} key={item.id}>{item.label}<small>Not connected for this agency</small></span>
      )}
     </div>
    </div>;
