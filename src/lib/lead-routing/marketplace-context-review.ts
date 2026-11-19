@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Binding, Incoming } from '../../../supabase/functions/ai-channel/protocol';
+import type { Binding, Incoming } from './channel-types';
 import type { Agency, Country, Offering, Work } from '@/components/market/catalog';
 
 type ReviewCatalog = {

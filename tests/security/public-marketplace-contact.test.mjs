@@ -97,3 +97,12 @@ test('Co. & Inbox accepts only the bound event; editable marketplace text remain
   await assert.rejects(()=>persistInbound(db,{...event,account_id:'other'}),/INVALID_CHANNEL/);
   assert.equal(calls.length,1);
 });
+
+test('the app-side channel types stay identical to the Edge protocol definitions', () => {
+  // Vercel uploads exclude /supabase (.vercelignore), so the app keeps its own copy of these type lines.
+  const pick = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8').split('\n')
+    .filter(line => /^export type (Channel|Binding|Incoming) =/.test(line));
+  const app = pick('src/lib/lead-routing/channel-types.ts');
+  assert.equal(app.length, 3);
+  assert.deepEqual(app, pick('supabase/functions/ai-channel/protocol.ts'));
+});

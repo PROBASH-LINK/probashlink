@@ -2,7 +2,9 @@ import 'server-only';
 import {publicAuthConfiguration} from '@/lib/security/public-auth-config';
 import {AccessError} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
-import {signPrincipalRequest} from '../../../supabase/functions/_shared/principal-signature';
+// App-side copy of supabase/functions/_shared/principal-signature.ts: Vercel uploads exclude /supabase
+// (.vercelignore). tests/security/company-principal-app.test.mjs keeps the two files byte-identical.
+import {signPrincipalRequest} from './principal-signature';
 import type {requireCompanyAccess} from './access';
 import {businessProject,companyProjectRefs} from './business-project';
 import type {CompanyRows} from './modules';

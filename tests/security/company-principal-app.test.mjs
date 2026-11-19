@@ -13,7 +13,7 @@ test('normal app sends the original session exclusively to a matching company Ed
  const actor={company,companyRole:'owner',profile:{identityScope:'company'},user:{id:sub},supabase:{auth:{getSession:async()=>({data:{session:{user:{id:sub},access_token:token}}})}}};
  const master={user:{id:sub},organizationId:org,masterStaffId:'7'},calls=[];
  const deps={'server-only':{},'@/lib/security/access':{AccessError},'@/lib/security/master-owner':{requireMasterOwner:async()=>master},
-  '../../../supabase/functions/_shared/principal-signature':{signPrincipalRequest},'@/lib/security/public-auth-config':{publicAuthConfiguration},
+  './principal-signature':{signPrincipalRequest},'@/lib/security/public-auth-config':{publicAuthConfiguration},
   './business-project':{companyProjectRefs:{mahmuda:ref,srp:'another'},businessProject:()=>({url,key:'sb_publishable_fixture01234567890123'})}};
  const mod={exports:{}},source=readFileSync(new URL('../../src/lib/companies/primary-business.ts',import.meta.url),'utf8');
  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -58,7 +58,7 @@ test('finance handoff uses the verified Central clock and stops before dispatch 
    rpc:async(name,args)=>{assert.equal(name,'company_finance_caller');assert.equal(args.p_company,company);return {data:authority,error:null};},
  }};
  const deps={'server-only':{},'@/lib/security/access':{AccessError},'@/lib/security/master-owner':{},
-  '../../../supabase/functions/_shared/principal-signature':{signPrincipalRequest},'@/lib/security/public-auth-config':{publicAuthConfiguration},
+  './principal-signature':{signPrincipalRequest},'@/lib/security/public-auth-config':{publicAuthConfiguration},
   './business-project':{companyProjectRefs:{ayman:ref},businessProject:(agency,write,env)=>{
     assert.equal(agency,company);assert.equal(write,false);assert.equal(env.AYMAN_DATA_WRITES_ENABLED,'false');
     return {url,key:'sb_publishable_synthetic012345678901'};
@@ -79,4 +79,11 @@ test('finance handoff uses the verified Central clock and stops before dispatch 
    authority=original;
  }
  assert.equal(sent,1);
+});
+
+test('the application signer stays a byte-identical copy of the Edge function signer',()=>{
+ // Vercel uploads exclude /supabase (.vercelignore), so the app imports its own copy of the shared signer.
+ const app=readFileSync(new URL('../../src/lib/companies/principal-signature.ts',import.meta.url),'utf8');
+ const edge=readFileSync(new URL('../../supabase/functions/_shared/principal-signature.ts',import.meta.url),'utf8');
+ assert.equal(app,edge);
 });
