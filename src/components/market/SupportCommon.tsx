@@ -5,6 +5,7 @@ import { ArrowRight, ChevronDown, CircleHelp, Home } from 'lucide-react';
 import { useMarket } from './navigation';
 import { WhatsAppMark } from './MarketIcons';
 import { useMarketContact } from './MarketContactContext';
+import { usePublicCatalog } from './PublicCatalog';
 import s from './support.module.css';
 
 export function contactSelection(params: Pick<URLSearchParams, 'get'>) {
@@ -16,6 +17,8 @@ export type Question = { question: Copy; answer: Copy };
 
 export function PreviewLabel() {
   const { t } = useMarket();
+  const { mode } = usePublicCatalog();
+  if (mode === 'published') return null;
   return <span className="mk-kicker">{t('ডিজাইন প্রিভিউ • নমুনা তথ্য', 'Design preview • Sample information')}</span>;
 }
 

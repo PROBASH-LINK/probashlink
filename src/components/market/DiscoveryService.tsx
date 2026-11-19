@@ -56,7 +56,11 @@ export default function DiscoveryService({ offer }: {offer: Offering}) {
   }[tab as 'overview'|'preparation'|'next'];
   const profile = href('/agencies/' + agency.id,ctx);
   // Related cards explicitly name another service. A previously selected agency is kept.
-  const candidates = offerings.filter(row => row.id !== offer.id && (!selected.agency || row.agency === selected.agency));
+  const candidates = offerings.filter(row =>
+    row.id !== offer.id &&
+    !(offer.opportunityType === 'information' && offer.serviceId && row.serviceId === offer.serviceId) &&
+    (!selected.agency || row.agency === selected.agency)
+  );
   const related = candidates.filter((row,index) => candidates.findIndex(other => other.work === row.work) === index).slice(0,3);
   const activePath = (id:string) => href(path,{ ...selected, service:params.get('service') || undefined, tab:id });
   return <div>

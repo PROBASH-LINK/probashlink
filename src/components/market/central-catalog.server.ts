@@ -7,7 +7,7 @@ import { agencies, countries, works, inquiryTopicImage, type Agency, type Offeri
 import { readPublicAgency, readPublicCatalog } from './public-catalog.server';
 
 type Profile = { id: string; legalName: string; registration: string; address?: string; logo?: string };
-type Directory = { central?: boolean; agencies: Agency[]; profiles: Profile[]; mode: 'published' | 'demo'; offerings: Offering[] };
+type Directory = { central?: boolean; whatsappReady?: boolean; agencies: Agency[]; profiles: Profile[]; mode: 'published' | 'demo'; offerings: Offering[] };
 type Entry = Record<string, unknown>;
 
 function record(value: unknown): Entry {
@@ -59,7 +59,7 @@ export function centralDirectory(value: unknown): Directory {
     return { id, serviceId, agency, opportunityType:kind, country: country.id, work:workId, image:work?.image??inquiryTopicImage(workId),
       bn: text(field.bn, 180), en: text(field.en, 180) };
   });
-  return { central:true, agencies: directory, profiles, mode:'published', offerings };
+  return { central:true, whatsappReady:payload.whatsappReady === true, agencies: directory, profiles, mode:'published', offerings };
 }
 
 export const loadMarketplaceDirectory = cache(async (): Promise<Directory> => {

@@ -3,9 +3,13 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import * as react from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import {renderToStaticMarkup} from 'react-dom/server';
+import * as icons from 'lucide-react';
 function load(filename,deps={}) {
   const source=readFileSync(new URL('../../src/components/market/'+filename,import.meta.url),'utf8');
-  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   const exports={}; vm.runInNewContext(js,{exports,require:name=>{
     if(name==='server-only')return {};
     if(!Object.hasOwn(deps,name))throw Error('Unexpected dependency '+name);
@@ -33,4 +37,30 @@ test('country/work topics carry only their reviewed public labels, share one fil
 test('a previously published agency-specific service keeps its stable public ID and normal agency context',()=>{
   const parsed=server.centralDirectory({agencies,offerings:[{...row,agency:'alislah',work:'driving',opportunityType:undefined}]});
   const offer=parsed.offerings[0];assert.equal(offer.id,row.serviceId+'~alislah');assert.equal(catalog.offerContext(offer).agency,'alislah');
+});
+
+test('the work list renders new published topics once and handles an empty Central catalogue',()=>{
+  const params=new URLSearchParams();
+  const market={t:(_bn,en)=>en,lang:'en',params,href:(path,values={})=>{
+    const query=new URLSearchParams();
+    for(const [key,value] of Object.entries(values))if(value)query.set(key,value);
+    return query.size ? path+'?'+query : path;
+  }};
+  const platform={react,'react/jsx-runtime':jsxRuntime,'lucide-react':icons,'./catalog':catalog,
+    './navigation':{useMarket:()=>market},'./discovery.module.css':{default:{}},
+    'next/image':{default:()=>null},'next/link':{default:({children,href})=>react.createElement('a',{href},children)}};
+  const publicCatalog=load('PublicCatalog.tsx',platform);
+  const viewDeps={...platform,'./PublicCatalog':publicCatalog,'./MarketIcons':load('MarketIcons.tsx',platform)};
+  const Jobs=load('DiscoveryJobs.tsx',{...viewDeps,'./DiscoveryShared':load('DiscoveryShared.tsx',viewDeps)}).default;
+  const render=(offerings)=>renderToStaticMarkup(react.createElement(publicCatalog.PublicCatalogProvider,
+    {catalog:server.centralDirectory({agencies,offerings})},react.createElement(Jobs)));
+  const available=render(agencies.map(a=>({...row,agency:a.id})));
+  assert.match(available,/aria-label="Factory worker"/);
+  assert.match(available,/1 topic</);
+  assert.equal((available.match(/<article/g)||[]).length,1);
+  assert.doesNotMatch(available,/agency=|aria-label="Driving"/);
+  const empty=render([]);
+  assert.match(empty,/0 topics</);
+  assert.match(empty,/No services match this selection/);
+  assert.doesNotMatch(empty,/<article|aria-label="Driving"/);
 });

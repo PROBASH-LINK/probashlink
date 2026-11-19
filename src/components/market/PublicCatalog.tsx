@@ -14,7 +14,7 @@ export function PublicCatalogProvider({ catalog, children }: { catalog: PublicCa
 export function usePublicCatalog() {
   const catalog = useContext(CatalogContext);
   if (!catalog) throw new Error('Public catalog provider is required');
-  const published = catalog.central && catalog.offerings.length>0;
+  const published = catalog.central;
   return { ...catalog, agencies: catalog.agencies ?? legacyAgencies,
     countries:published ? legacyCountries.filter(c=>catalog.offerings.some(o=>o.country===c.id)) : legacyCountries,
     works:published ? catalogWorkOptions(catalog.offerings) : legacyWorks };

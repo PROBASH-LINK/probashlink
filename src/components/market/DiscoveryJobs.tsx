@@ -123,7 +123,7 @@ export default function DiscoveryJobs() {
         <label className={s.mobileSelect}><ArrowDownUp size={19} /><span>{t('সাজান', 'Sort')}</span><select aria-label={t('সাজান', 'Sort')} value={sort} onChange={e => update(filters, e.target.value)}>{sortOptions}</select></label>
       </div>
       <div className={s.quick}>
-        {[{ value: '', text: t('সব', 'All') }, ...['driving', 'construction', 'hospitality', 'logistics', 'electrical', 'maintenance', 'support'].map(id => options.work.find(o => o.value === id)!)].map(o =>
+        {[{ value: '', text: t('সব', 'All') }, ...options.work].map(o =>
           <button key={o.value} aria-label={o.text} aria-pressed={(filters.work || '') === o.value} onClick={() => update({ ...filters, work: o.value || undefined })}>{shortNames[o.value] || o.text}</button>)}
       </div>
       <div className={s.toolbar}>

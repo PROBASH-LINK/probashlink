@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { ArrowLeft, Menu, UserRoundPlus, X } from 'lucide-react';
 import { useMarket, useMarketReady } from './navigation';
 import { usePublicOfferings } from './PublicCatalog';
+import { offerContext } from './catalog';
 import { WhatsAppMark } from './MarketIcons';
 import { useMarketContact } from './MarketContactContext';
 import type { ThemePreference } from '@/components/theme/ThemeProvider';
@@ -20,7 +21,7 @@ function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>
   return {
     country: params.get('country') || (section === 'countries' ? slug : service?.country),
     work: params.get('work') || service?.work,
-    agency: params.get('agency') || (section === 'agencies' ? slug : service?.agency),
+    agency: params.get('agency') || (section === 'agencies' ? slug : service && offerContext(service).agency),
     service: params.get('service') || service?.id,
   };
 }

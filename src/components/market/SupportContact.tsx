@@ -87,7 +87,7 @@ export default function SupportContact() {
           <button type="button" className={target ? 'mk-btn secondary' : 'mk-btn'} onClick={copyMessage}>{copied === message ? <Check size={19}/> : <Clipboard size={19}/>}<span>{t('বার্তা কপি করুন','Copy message')}</span></button>
         </div>
         <div role="status" aria-live="polite" className={s.copyState}>{copied === message ? t('বার্তা কপি হয়েছে।','Message copied.') : manual === message ? t('বার্তাটি নির্বাচন করা হয়েছে। ডিভাইসের কপি অপশন ব্যবহার করুন।','Message selected. Use your device’s Copy command.') : ''}</div>
-      </> : <div className={s.setup} role="alert"><CircleAlert size={22}/><div><strong>{t('এই নির্বাচনের সঙ্গে কোনো সেবা মেলেনি','No service matches these selections')}</strong><p>{t('দেশ, কাজ ও এজেন্সির এই সমন্বয়টি নমুনা তালিকায় নেই। নিচে ফলাফলে ফিরে আপনার পছন্দ নিজেই পরিবর্তন করতে পারেন।','The sample catalogue has no matching combination. Return to the results to change your own selection.')}</p></div></div>}
+      </> : <div className={s.setup} role="alert"><CircleAlert size={22}/><div><strong>{t('এই নির্বাচনের সঙ্গে কোনো সেবা মেলেনি','No service matches these selections')}</strong><p>{t('দেশ, কাজ ও এজেন্সির এই সমন্বয়টি তালিকায় নেই। নিচে ফলাফলে ফিরে আপনার পছন্দ নিজেই পরিবর্তন করতে পারেন।','The catalogue has no matching combination. Return to the results to change your own selection.')}</p></div></div>}
       <Link href={href('/jobs', selection)} className={s.textLink}>{t('নির্বাচন পরিবর্তন করুন','Change selections')}<ArrowRight size={16}/></Link>
     </div>
   </div></section>;
