@@ -1,6 +1,6 @@
 'use client';
 
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import type { ThemePreference } from '@/components/theme/ThemeProvider';
 import { useMarket, useMarketReady } from './navigation';
@@ -42,19 +42,29 @@ function setPreference(value: ThemePreference) {
   window.dispatchEvent(new Event(changed));
 }
 
+const darkScheme = '(prefers-color-scheme: dark)';
+
+function subscribeScheme(listener: () => void) {
+  const media = window.matchMedia(darkScheme);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
+}
+
+function systemPrefersDark() {
+  try { return window.matchMedia(darkScheme).matches; } catch { return false; }
+}
+
+// Icon-only toggle: the light site shows a moon (switch to dark), the dark site shows a sun (switch to light).
+// A stored "system" preference keeps following the OS until the visitor picks a theme here.
 export function MarketThemeControl({ value }: { value: ThemePreference }) {
   const { t } = useMarket();
   const ready = useMarketReady();
-  const label = t('পাবলিক সাইটের থিম', 'Public site theme');
-  const choices = {
-    light: t('হালকা', 'Light'), dark: t('গাঢ়', 'Dark'), system: t('সিস্টেম', 'System'),
-  };
-  const Icon = value === 'dark' ? Moon : value === 'system' ? Monitor : Sun;
-  return <label className="mk-theme-control" title={label + ' · ' + choices[value]}>
-    <Icon aria-hidden="true" size={19} strokeWidth={1.9} />
-    <span aria-hidden="true">{choices[value]}</span>
-    <select aria-label={label} disabled={!ready} value={value} onChange={e => setPreference(publicThemePreference(e.target.value))}>
-      {(Object.keys(choices) as ThemePreference[]).map(choice => <option key={choice} value={choice}>{choices[choice]}</option>)}
-    </select>
-  </label>;
+  const systemDark = useSyncExternalStore(subscribeScheme, systemPrefersDark, () => false);
+  const dark = value === 'dark' || (value === 'system' && systemDark);
+  const label = dark ? t('হালকা থিম চালু করুন', 'Switch to light theme') : t('গাঢ় থিম চালু করুন', 'Switch to dark theme');
+  const Icon = dark ? Sun : Moon;
+  return <button type="button" className="mk-theme-control" aria-label={label} title={label} disabled={!ready}
+    onClick={() => setPreference(dark ? 'light' : 'dark')}>
+    <Icon aria-hidden="true" size={20} strokeWidth={1.9} />
+  </button>;
 }

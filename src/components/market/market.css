@@ -31,7 +31,7 @@ body .market, body .market * { text-transform:none!important }
 .market .mk-header nav,.market .mk-nav-actions,.market .mk-footer nav {display:flex;align-items:center;gap:clamp(10px,2vw,30px)}
 .market .mk-header nav > a,.market .mk-lang,.market .mk-footer nav a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:650}
 .market .mk-header nav > a:hover,.market .mk-header nav > a[aria-current] {color:var(--blue)}
-.market .mk-lang {font:500 14px/1 "Plus Jakarta Sans",sans-serif;gap:4px;min-width:58px;color:light-dark(#4d6280,var(--mk-night-muted))}
+.market .mk-lang {font:500 14px/1 "Plus Jakarta Sans",sans-serif;gap:4px;min-width:44px;color:light-dark(#4d6280,var(--mk-night-muted))}
 .market .mk-lang b[data-active=true] {color:var(--blue);font-weight:800}
 .market .mk-nav-actions {gap:16px}
 .market .mk-nav-actions .secondary {border-color:var(--blue);color:var(--blue);font-size:15px}
@@ -115,20 +115,18 @@ body .market, body .market * { text-transform:none!important }
   .market[data-market-theme=system] {color-scheme:dark}
 }
 .market .mk-theme-control {
-  display:inline-flex;position:relative;flex:none;align-items:center;justify-content:center;gap:5px;
-  min-width:44px;min-height:44px;padding:5px 7px;border-radius:9px;cursor:pointer;
-  color:var(--navy);font-size:14px;font-weight:600;
+  display:inline-grid;flex:none;place-items:center;
+  width:44px;height:44px;padding:0;border:0;border-radius:9px;cursor:pointer;
+  background:transparent;color:var(--navy);
 }
 .market .mk-theme-control:hover {background:var(--mk-soft)}
-.market .mk-theme-control select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.market .mk-theme-control select:disabled {opacity:0}
-.market .mk-theme-control:focus-within {outline:3px solid var(--blue);outline-offset:2px}
+.market .mk-theme-control:disabled {opacity:1;cursor:default}
+.market .mk-theme-control:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
 .market .mk-nav-actions {gap:6px}
 .market .mk-nav-actions .mk-lang {border:0;padding-right:0}
 .market .mk-mobile-actions {flex-wrap:wrap;gap:5px}
 .market :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
 .market :is(button,input,select,textarea):disabled {opacity:.65;cursor:not-allowed}
 @media (min-width:801px) and (max-width:1150px) {
-  .market .mk-theme-control>span {display:none}
   .market .mk-header-row {gap:12px}
 }

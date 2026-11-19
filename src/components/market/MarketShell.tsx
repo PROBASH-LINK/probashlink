@@ -65,7 +65,8 @@ function Header({ theme }: { theme: ThemePreference }) {
         router.push(path + (search ? '?' + search : ''), { scroll: false });
       }}
       aria-label={t('Switch to English', 'বাংলা ভাষায় দেখুন')} hrefLang={nextLang || 'bn'}>
-      <b data-active={lang === 'bn'}>BN</b><span>/</span><b data-active={lang === 'en'}>EN</b>
+      {/* Shows only the current language; a click switches it (BN becomes EN, EN becomes BN). */}
+      <b data-active="true">{lang === 'bn' ? 'BN' : 'EN'}</b>
     </Link>
     <MarketThemeControl value={theme} />
     <Link className="mk-btn secondary" href={href('/agency-join')}><UserRoundPlus size={17}/>{t('এজেন্সি হিসেবে যুক্ত হন', 'Join as an agency')}</Link>
