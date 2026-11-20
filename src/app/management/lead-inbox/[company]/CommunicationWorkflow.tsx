@@ -3,7 +3,7 @@
 import {useEffect,useState} from 'react';
 
 const states={
-  ai_active:'AI উত্তর দিচ্ছে',handover_requested:'মানব সহায়তা চাওয়া হয়েছে',
+  ai_active:'AI সক্রিয়',handover_requested:'মানব সহায়তা চাওয়া হয়েছে',
   waiting_for_staff:'Staff-এর গ্রহণের অপেক্ষায়',staff_active:'Staff দায়িত্বে আছেন',resolved:'সমাধান হয়েছে',
 };
 const labels:Record<string,string>={
