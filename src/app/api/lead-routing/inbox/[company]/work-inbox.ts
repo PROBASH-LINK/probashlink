@@ -68,8 +68,14 @@ export async function readWorkInbox(client: Client, agency: string, query: URLSe
     p_counts_only: countsOnly,
   });
   if (error || !page) fail(error?.code, "INBOX_UNAVAILABLE");
+  if (!inboxViews.every(key => Number.isSafeInteger(page.counts?.[key]) && page.counts[key] >= 0)) {
+    fail(undefined, "INBOX_UNAVAILABLE");
+  }
   if (countsOnly) return {counts: page.counts};
-  if (!Array.isArray(page.assignments)) fail(undefined, "INBOX_UNAVAILABLE");
+  if (!Array.isArray(page.assignments) || page.assignments.length > 50 ||
+      page.assignments.some((row: {agency?: unknown} | null) => row?.agency !== agency)) {
+    fail(undefined, "INBOX_UNAVAILABLE");
+  }
   return page;
 }
 

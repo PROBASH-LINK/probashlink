@@ -90,9 +90,11 @@ begin
       'unassigned', (counts->>'unassigned')::bigint + waiting_count,
       'clarifications', coalesce((counts->>'clarifications')::bigint, 0) + clarification_count));
     if p_view in ('assignments', 'unassigned') and waiting_count + clarification_count > 0 then
-      select coalesce(jsonb_agg(jsonb_build_object('lead', w.id::text, 'state', w.state) order by w.id desc), '[]'::jsonb)
+      select coalesce(jsonb_agg(jsonb_build_object('lead', w.id::text, 'state', w.state,
+        'pending_scope_agency', w.scope_agency) order by w.id desc), '[]'::jsonb)
       into pending from (
-        select c.id, coalesce(c.pending_reason, 'unassigned') as state
+        select c.id, coalesce(c.pending_reason, 'unassigned') as state,
+          case when c.preferred_agency = p_agency then c.preferred_agency else i.requested_agency end as scope_agency
         from lead_routing.conversation c join lead_routing.marketplace_inquiry i on i.conversation = c.id
         where c.account='1316430438228100' and c.closed_at is null and c.agency is null and c.staff is null and
           (c.preferred_agency = p_agency or (c.kind = 'clarification' and i.requested_agency = p_agency))

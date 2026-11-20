@@ -46,14 +46,23 @@ export async function GET(request: Request) {
         },
         { status: error.code === "42501" ? 403 : error.code === "22023" ? 400 : 503, headers: noStore },
       );
-    if(accountLedger) {
-      if(!data || !Array.isArray(data.rows) || data.rows.length>25 || !data.counts || (data.next!==null && !recordId(data.next)) ||
-        !['total','assigned','unassigned'].every(key=>Number.isSafeInteger(data.counts[key])&&data.counts[key]>=0) ||
-        data.rows.some((row:{agency?:string|null;lead?:unknown}|null)=>!row || !recordId(row.lead) || (scope!=='all'&&row.agency!==scope)))
-        return Response.json({error:'ROUTING_UNAVAILABLE'},{status:503,headers:noStore});
-      return Response.json({...data,mode:'account-ledger'},{headers:noStore});
-    }
-    return Response.json(data, { headers: noStore });
+    const includesWaiting = overview === "app_master_marketplace_routing_results" && !accountLedger &&
+      (view === "assignments" || view === "unassigned");
+    const validRow = (row: {lead?: unknown; agency?: unknown; staff?: unknown; state?: unknown;
+      pending_scope_agency?: unknown; requested_agency?: unknown} | null) => {
+      if (!row || !recordId(row.lead)) return false;
+      if (scope === "all" || row.agency === scope) return true;
+      // Customer consent can change the current routing preference while preserving the original request.
+      const pendingAgency = Object.hasOwn(row, "pending_scope_agency") ? row.pending_scope_agency : row.requested_agency;
+      return includesWaiting && row.agency == null && row.staff == null && typeof row.state === "string" &&
+        row.state.length > 0 && pendingAgency === scope;
+    };
+    if (!data || !Array.isArray(data.rows) || data.rows.length > 25 || !data.counts ||
+        (data.next !== null && !recordId(data.next)) ||
+        !["total", "assigned", "unassigned"].every(key => Number.isSafeInteger(data.counts[key]) && data.counts[key] >= 0) ||
+        !data.rows.every(validRow))
+      return Response.json({error: "ROUTING_UNAVAILABLE"}, {status: 503, headers: noStore});
+    return Response.json(accountLedger ? {...data, mode: "account-ledger"} : data, {headers: noStore});
   } catch (e) {
     return accessFailure(e);
   }

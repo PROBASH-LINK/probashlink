@@ -7,6 +7,8 @@ import {previewRuntime} from '../../src/lib/security/preview-write-policy.ts';
 import * as mode from '../../src/lib/lead-routing/communication-mode.ts';
 import * as operations from '../../src/lib/lead-routing/operations-policy.ts';
 import {missingMasterRpc} from '../../src/lib/lead-routing/missing-master-rpc.ts';
+import * as inboxWork from '../../src/lib/lead-routing/inbox-work.ts';
+import {staffSendEnabled} from '../../src/lib/lead-routing/staff-send-gate.ts';
 
 const origin='https://fixture.invalid';
 const setupRpc='app_master_phase4_routing_setup', ledgerRpc='app_master_marketplace_routing_results';
@@ -29,7 +31,8 @@ class AccessError extends Error {constructor(status,code){super(code);this.statu
 function fixture(results,overrides={}) {
   const calls=[];
   const env={PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_MASTER_ROUTING_READ:'enabled',
-    PROBASHLINK_ROUTING_REVIEW:'enabled',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true',...overrides.env};
+    PROBASHLINK_ROUTING_REVIEW:'enabled',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true',
+    LEAD_ROUTING_STAFF_INBOX_ENABLED:'true',...overrides.env};
   const actor={organizationId:'fixture-org',supabase:{rpc:async(name,args)=>{
     calls.push({name,args:structuredClone(args)});
     return results[name]??{error:{code:'UNEXPECTED_RPC'}};
@@ -38,13 +41,16 @@ function fixture(results,overrides={}) {
     '@/lib/security/preview-write-policy':{previewRuntime},'./communication-mode':mode,
   },env);
   const trusted=request=>request.headers.get('origin')===origin;
+  const report=load('lib/lead-routing/agency-report-csv.ts',{
+    './master-communication-report':load('lib/lead-routing/master-communication-report.ts',{'./inbox-work':inboxWork},env),
+  },env);
   const imports={
     '@/lib/lead-routing/agency-intake-policy':policy,
     '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>mode.centralCommunicationEnabled(env),
       communicationWritesEnabled:()=>mode.communicationWritesEnabled(env)},
     '@/lib/lead-routing/missing-master-rpc':{missingMasterRpc},
     '@/lib/lead-routing/operations-policy':operations,
-    '@/lib/lead-routing/agency-report-csv':{agencyMetricNames:{}},
+    '@/lib/lead-routing/agency-report-csv':report,
     '@/lib/companies/catalog':{isCompanyId:id=>['alislah','srp','ayman','thawabet','mahmuda'].includes(id)},
     '@/lib/security/http':{privateHeaders:{'Cache-Control':'private, no-store'},readJson:r=>r.json(),textField:v=>v},
     '@/lib/security/workspace-origin':{workspaceReadOrigin:trusted,workspaceSameOrigin:trusted},
@@ -62,12 +68,114 @@ function fixture(results,overrides={}) {
       method,headers:{origin:requestOrigin,'content-type':'application/json'},body:JSON.stringify(body),
     }));
   };
-  return {calls,invoke};
+  const inbox=(company,query='')=>{
+    const staffImports={...imports,
+      '@/lib/companies/access':{},'@/lib/security/policy':{},
+      '@/lib/lead-routing/inbox-work':inboxWork,'@/lib/lead-routing/staff-send-gate':{staffSendEnabled},
+      '@/lib/lead-routing/project-refs.mjs':{projectRefs:{alislah:'fixture'}},
+      '@/lib/security/auth-config':{authConfiguration:async()=>({url:'https://fixture.supabase.co'})},
+      '@/utils/supabase/server':{createServerSupabase:async()=>({...actor.supabase,auth:{
+        getUser:async()=>({data:{user:overrides.signedOut?null:{id:'fixture-user'}}}),
+      }})},
+    };
+    staffImports['./work-inbox']=load('app/api/lead-routing/inbox/[company]/work-inbox.ts',staffImports,env);
+    const request=new Request(origin+'/api/lead-routing/inbox/'+company+query,{headers:{origin}});
+    return load('app/api/lead-routing/inbox/[company]/route.ts',staffImports,env).GET(request,{params:Promise.resolve({company})});
+  };
+  return {calls,invoke,inbox,metricKeys:Object.keys(report.agencyMetricNames)};
 }
 const baseSetup={agencies:[{id:'srp',name:'One'},{id:'ayman',name:'Two'}],
   topics:[{id:'first',agencies:['srp','ayman']},{id:'second',agencies:['ayman']}],
   staff:[{id:'1',agency:'ayman'},{id:'2',agency:'srp'}]};
 const ledger={counts:{total:1,assigned:1,unassigned:0},next:null,rows:[{lead:'1',agency:'srp'}]};
+const agencies=['alislah','thawabet','srp','mahmuda','ayman'];
+const inboxRpc='app_marketplace_work_inbox', detailRpc='app_marketplace_inbox_detail';
+const reportRpc='app_master_inquiry_report', failuresRpc='app_master_marketplace_channel_failures';
+const inboxCounts=Object.fromEntries(inboxWork.inboxViews.map(view=>[view,view==='all'||view==='assigned'?1:0]));
+
+test('restored read models serve authorized Master, Agency and Staff requests with the selected agency',async()=>{
+  for(const agency of agencies){
+    const results={},f=fixture(results);
+    const counts=Object.fromEntries(f.metricKeys.map(key=>[key,key==='inquiries'?1:0]));
+    const summary={revision:'a'.repeat(64),asOf:'2026-11-01T00:00:00Z',totals:counts,
+      agencies:[{id:agency,name:'Fixture agency',counts}],staff:[],
+      dataGaps:{assignmentTime:0,completionTime:0,receiptTime:0,firstReplyTime:0}};
+    results[reportRpc]={data:summary};
+    const report=await f.invoke('communication/report','?agency='+agency+'&channel=whatsapp');
+    assert.equal(report.status,200);assert.deepEqual(await report.json(),summary);
+    assert.equal(f.calls.at(-1).args.p_agency,agency);assert.equal(f.calls.at(-1).args.p_channel,'whatsapp');
+    const originalAgency=agencies.find(id=>id!==agency);
+    const page={counts:{total:3,assigned:1,unassigned:2},next:null,rows:[
+      {lead:'1',agency,staff:'fixture-staff'},{lead:'2',requested_agency:agency,state:'unassigned'},
+      {lead:'3',pending_scope_agency:agency,requested_agency:originalAgency,state:'allocation_paused'},
+    ]};
+    results[ledgerRpc]={data:page};
+    const result=await f.invoke('lead-routing','?scope='+agency+'&view=assignments');
+    assert.equal(result.status,200);assert.deepEqual(await result.json(),page);
+    assert.deepEqual(f.calls.at(-1).args,{p_org:'fixture-org',p_agency:agency,p_view:'assignments',p_before:null});
+    const inboxPage={counts:inboxCounts,assignments:[{id:'1',agency,staff:'fixture-staff'}],nextBefore:null};
+    results[inboxRpc]={data:inboxPage};
+    results[detailRpc]={data:{lead:{id:'1',agency},messages:[]}};
+    for(const [query,scope] of [['','staff'],['?scope=agency','agency']]){
+      const response=await f.inbox(agency,query);
+      assert.equal(response.status,200);assert.deepEqual(await response.json(),inboxPage);
+      assert.equal(f.calls.at(-1).args.p_scope,scope);assert.equal(f.calls.at(-1).args.p_agency,agency);
+      const detail=await f.inbox(agency,query?query+'&id=1':'?id=1');
+      assert.equal(detail.status,200);assert.equal((await detail.json()).lead.agency,agency);
+      assert.deepEqual([f.calls.at(-1).name,f.calls.at(-1).args.p_id],[detailRpc,'1']);
+    }
+    const totals=await f.inbox(agency,'?scope=agency&summary=counts');
+    assert.deepEqual(await totals.json(),{counts:inboxCounts});assert.equal(f.calls.at(-1).args.p_counts_only,true);
+  }
+  const key='event:'+'a'.repeat(64),at='2026-11-01T00:00:00Z';
+  const f=fixture({[failuresRpc]:{data:[{issue_key:key,occurred_at:at,reason:'fixture',channel:'whatsapp',
+    conversation:null,attempts:1,receipt_status:null}]}});
+  const failures=await f.invoke('communication','?view=channel-failures');
+  assert.equal(failures.status,200);assert.deepEqual((await failures.json()).items,
+    [{id:key,at,reason:'fixture',code:null,channel:'whatsapp',inquiry:null,attempts:1,receipt:null}]);
+  assert.deepEqual(f.calls[0],{name:failuresRpc,args:{p_org:'fixture-org',p_before_time:null,p_before_key:null}});
+  assert.equal((await f.invoke('communication','?view=channel-failures&agency=srp')).status,400);
+  assert.equal(f.calls.length,1);
+});
+
+test('missing, denied and invalid database reads never become an empty or cross-agency success',async()=>{
+  for(const agency of agencies){
+    for(const [rpc,query] of [[inboxRpc,''],[inboxRpc,'?scope=agency'],[detailRpc,'?id=1']]){
+      for(const [result,status] of [[missing(rpc),503],[{error:{code:'42501'}},403]]){
+        const f=fixture({[rpc]:result});
+        assert.equal((await f.inbox(agency,query)).status,status);
+        assert.deepEqual(f.calls.map(c=>[c.name,c.args.p_agency]),[[rpc,agency]]);
+      }
+    }
+    const signedOut=fixture({},{signedOut:true});
+    assert.equal((await signedOut.inbox(agency)).status,401);assert.equal(signedOut.calls.length,0);
+  }
+  const denied=fixture({},{denied:true});
+  for(const [path,query] of [['communication/report','?agency=srp'],['communication','?view=channel-failures'],['lead-routing','?scope=srp']])
+    assert.equal((await denied.invoke(path,query)).status,403);
+  assert.equal(denied.calls.length,0);
+  const unowned={lead:'2',state:'unassigned'};
+  const invalidPending=[unowned,{...unowned,requested_agency:'ayman'},
+    {...unowned,pending_scope_agency:'ayman',requested_agency:'srp'},
+    {...unowned,pending_scope_agency:null,requested_agency:'srp'},
+    {lead:'2',requested_agency:'srp'},{...unowned,requested_agency:'srp',staff:'fixture-staff'}];
+  for(const data of [null,{}, {...ledger,rows:[{lead:'1',agency:'ayman'}]}, {...ledger,next:'invalid'},
+    ...invalidPending.map(row=>({...ledger,rows:[row]}))]){
+    const f=fixture({[ledgerRpc]:{data}});
+    assert.equal((await f.invoke('lead-routing','?scope=srp')).status,503);
+    assert.deepEqual(f.calls.map(c=>c.name),[ledgerRpc]);
+  }
+  const empty=fixture({[inboxRpc]:{data:{counts:Object.fromEntries(inboxWork.inboxViews.map(view=>[view,0])),assignments:[],nextBefore:null}}});
+  assert.equal((await empty.inbox('srp')).status,200);
+  for(const [query,page] of [['?scope=agency&summary=counts',{}],
+    ['?scope=agency&summary=counts',{counts:{...inboxCounts,overdue:-1}}],
+    ['',{counts:inboxCounts,assignments:[{id:'1',agency:'ayman'}]}],
+    ['',{counts:inboxCounts,assignments:Array.from({length:51},()=>({id:'1',agency:'srp'}))}]]){
+    const f=fixture({[inboxRpc]:{data:page}});
+    assert.equal((await f.inbox('srp',query)).status,503);
+    assert.deepEqual(f.calls.map(c=>c.name),[inboxRpc]);
+  }
+});
 
 test('Master can read original scoped setup and account ledger for the exact missing extension',async()=>{
   const results={[setupRpc]:missing(setupRpc),app_master_communication_setup:{data:baseSetup},

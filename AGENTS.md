@@ -11,8 +11,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Owner-approved development and production workflow
 
 - Make all PROBASH LINK frontend, backend, dashboard, database and deployment source changes in the verified VS Code repository at `/Users/miraj/probashlink`. Check the open folder, Git root and origin when workspace identity is uncertain. Another checkout requires explicit owner direction.
+- Reuse the project's running development server. If it is stopped, run `npm run dev` from this root in VS Code's integrated terminal. Preview at `http://localhost:3000/admin?view=companies&scope=all`, run focused tests and review the diff before committing.
 - The production repository is `https://github.com/PROBASH-LINK/probashlink.git`. Before a release, compare the reviewed changes with current GitHub `main`, account for local untracked files and unrelated edits, and run the required production checks. Preserve agency isolation, Supabase permissions and production data.
-- A sync or local preview stays local. For production, obtain explicit release authorization, commit the reviewed scope in this repository and integrate it into GitHub `main`. Let the existing Vercel Git integration build project `probashlink/probashlink`. Verify the deployment commit and checks, then promote that release to `probashlink.com` and verify the domain. The production environment currently requires manual domain promotion.
+- A sync or local preview stays local. For production, verify the rollback deployment, obtain explicit release authorization and integrate the reviewed commit into GitHub `main` through a pull request. Production database migrations need separate approval. Let the existing Vercel Git integration build project `probashlink/probashlink`. Verify the deployment commit and checks, then promote that release to `probashlink.com` and verify the domain. The production environment currently requires manual domain promotion.
 
 ## User-requested release worklist workflow
 
