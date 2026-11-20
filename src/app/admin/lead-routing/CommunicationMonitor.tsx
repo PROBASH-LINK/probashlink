@@ -1,4 +1,5 @@
 'use client';
+import MetaChannelActivity from '@/components/communication/MetaChannelActivity';
 import WhatsAppDelivery from '@/components/communication/WhatsAppDelivery';
 import {useEffect,useState} from 'react';
 import s from './routing.module.css';
@@ -61,6 +62,7 @@ export default function CommunicationMonitor({agency,canEdit}:{agency:string;can
           {canEdit&&<button disabled={busy} onClick={()=>toggle(a.id,member.id,member.available)}>{member.available?'Pause':'Allow'} staff assignments</button>}
         </p>)}</details></td></tr>)}</tbody></table></div>
       {agency==='all' && <><RoutingSetup canEdit={canEdit}/><TransferRequests canEdit={canEdit}/></>}
+      <MetaChannelActivity agency={agency}/>
       <WhatsAppDelivery agency={agency}/>
       <details className={s.detail}><summary>Channel activity · Dhaka time</summary>
         {['website','messenger','whatsapp'].map(k=><p key={k}>{k==='messenger'?'Facebook Messenger':k==='whatsapp'?'WhatsApp':'Website'} · Last inbound message · {stamp(data.activity[k])}</p>)}

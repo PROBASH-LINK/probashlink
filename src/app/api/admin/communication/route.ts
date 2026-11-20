@@ -37,6 +37,14 @@ async function handle(request: Request) {
       }
     } else {
       const query = new URL(request.url).searchParams;
+      if (query.get('view') === 'meta-activity') {
+        if ([...query.keys()].some(k => !['agency','view'].includes(k) || query.getAll(k).length !== 1))
+          throw new AccessError(400,'INVALID_SCOPE');
+        const agency = query.has('agency') ? textField(query.get('agency'),60) : null;
+        const {data,error} = await supabase.rpc('app_master_meta_channel_activity',{p_org:organizationId,p_agency:agency});
+        if (error) throw new AccessError(error.code==='42501'?403:error.code==='22023'?400:503,'META_ACTIVITY_UNAVAILABLE');
+        return Response.json(data,{headers:privateHeaders});
+      }
       if (query.get('view')==='transfers') {
         if ([...query.keys()].some(k=>!['view','before'].includes(k)||query.getAll(k).length!==1) ||
             (query.has('before')&&!/^[1-9][0-9]{0,17}$/.test(query.get('before')!))) throw new AccessError(400,'INVALID_CURSOR');
