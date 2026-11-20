@@ -6,7 +6,7 @@ import TransferRequests from './TransferRequests';
 
 type Staff = {id:string;assigned:number;awaiting:number;available:boolean};
 type Agency = {id:string;name:string;assigned:number;responded:number;receiving:boolean;approved:boolean;verified:boolean;staff:Staff[]};
-type Snapshot = {totals:Record<string,number>;agencies:Agency[];activity:Record<string,string|null>;receipts?:Record<string,string|null>;controls:{facebookEnabled:boolean;facebookVerifiedAt:string|null;whatsappLane:string;agentEnabled:boolean};lastReceipt:string|null;asOf:string};
+type Snapshot = {totals:Record<string,number>;agencies:Agency[];activity:Record<string,string|null>;receipts?:Record<string,string|null>;controls:{facebookEnabled:boolean|null;facebookVerifiedAt:string|null;whatsappLane:string;agentEnabled:boolean};lastReceipt:string|null;asOf:string};
 const metrics = {inquiries:'Customer inquiries',leads:'Leads',active:'Open conversations',unassigned:'Unassigned',
   aiPublished:'AI replies published or accepted',handover:'Awaiting human handover'};
 const stamp=(value:string|null|undefined)=>value ? new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'}) : 'No event observed';
@@ -64,7 +64,8 @@ export default function CommunicationMonitor({agency,canEdit}:{agency:string;can
         {['website','messenger','whatsapp'].map(k=><p key={k}>{k==='messenger'?'Facebook Messenger':k==='whatsapp'?'WhatsApp':'Website'} · Last inbound message · {stamp(data.activity[k])}</p>)}
         <p>WhatsApp · Last outbound delivery update · {stamp([data.lastReceipt,data.receipts?.whatsapp].filter((v):v is string=>Boolean(v)).sort().at(-1))}</p>
         <p>Facebook Messenger · Last outbound delivery update · {stamp(data.receipts?.messenger)}</p>
-        <p>Facebook Page intake · {data.controls.facebookEnabled?'Enabled':'Paused'} · Webhook verification · {stamp(data.controls.facebookVerifiedAt)}</p>
+        <p>ProbashLinkBD Messenger intake setting · {data.controls.facebookEnabled==null?'Page binding unavailable':data.controls.facebookEnabled?'Enabled':'Paused'}</p>
+        {data.controls.facebookEnabled!=null&&<p>Last recorded webhook verification · {data.controls.facebookVerifiedAt?stamp(data.controls.facebookVerifiedAt):'No verification recorded'}</p>}
         <p>WhatsApp intake for new customers · {data.controls.whatsappLane}</p><p>Central AI · {data.controls.agentEnabled?'Enabled':'Paused'}</p>
         <p>Database snapshot · {stamp(data.asOf)}</p>
       </details>

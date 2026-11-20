@@ -18,6 +18,7 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
  const scope=useRef(0);
  const [linked,setLinked]=useState(false);
  const [profileCursor,setProfileCursor]=useState('');
+ const [handover,setHandover]=useState<{summary:string|null}|null>(null);
  const endpoint='/api/lead-routing/inbox/'+company;
  useEffect(()=>{
   const controller=new AbortController();
@@ -54,7 +55,7 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
  },[endpoint,id,cursor,revision,agencyView,profileCursor,central,company]);
  function navigate(next:string,after=''){
   if(submitting.current)return;
-  scope.current++;setPrepared(false);setReview(false);
+  scope.current++;setPrepared(false);setReview(false);setHandover(null);
   setProfileCursor('');setLinked(false);setId(next);setCursor(after);setData(null);setError('');setDraft('');requestKey.current='';setStatus('');setSending(false);
  }
  async function queue(){
@@ -89,6 +90,29 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
    if(scope.current===active){setReview(true);setStatus('পাঠানোর ফল যাচাই বাকি। পর্যালোচনার রেফারেন্স '+requestKey.current);}
   }finally{submitting.current=false;if(scope.current===active)setSending(false);}
  }
+ async function takeOverPage(){
+   if(submitting.current||!central||agencyView||!canSend||!canReply||data?.profile?.channel!=='messenger')return;
+   submitting.current=true;
+   setSending(true);
+   setStatus('');
+   const active=scope.current;
+   try{
+     const response=await fetch(endpoint+'/page-takeover',{method:'POST',cache:'no-store',
+       headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+     if(!response.ok)throw Error();
+     const result=await response.json();
+     if(result?.state!=='staff_active')throw Error();
+     if(scope.current===active){
+       setHandover({summary:typeof result.summary==='string'?result.summary:null});
+       reload(n=>n+1);
+     }
+   }catch{
+     if(scope.current===active)setStatus('কথোপকথন গ্রহণ নিশ্চিত করা যায়নি। বর্তমান বরাদ্দ ও সংযোগ যাচাই করুন।');
+   }finally{
+     submitting.current=false;
+     if(scope.current===active)setSending(false);
+   }
+ }
  async function setFollowup(due:string|null){
    if(submitting.current||!data?.activity)return;
    submitting.current=true;setSending(true);
@@ -110,6 +134,14 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
    </div>:<>
     <h2>লিড {id}</h2>
     {data.lead&&<p>{[data.lead.channel,data.lead.country,data.lead.work,data.lead.staff].filter(Boolean).join(' · ')}</p>}
+    {central&&!agencyView&&canSend&&canReply&&data.profile?.channel==='messenger'&&<section>
+      {handover?<><p role="status">কথোপকথন গ্রহণ করেছেন। AI-এর স্বয়ংক্রিয় উত্তর বন্ধ।</p>
+        {handover.summary&&<p>হস্তান্তরের সারাংশ · {handover.summary}</p>}</>:
+        <button type="button" disabled={sending} onClick={()=>void takeOverPage()}>
+          {data.activity?.history.some(item=>item.decision==='official_page_staff_takeover')?
+            'হস্তান্তরের সারাংশ দেখুন':'কথোপকথন গ্রহণ করুন'}
+        </button>}
+    </section>}
     {data.profile?.customer&&<details><summary>গ্রাহকের প্রোফাইল · {data.profile.customer.slice(0,12)}</summary>
       <p>আপনার বরাদ্দ করা অনুসন্ধান</p>
       {data.profile.inquiries.map(item=><p key={item.id}><button disabled={item.id===id} onClick={()=>navigate(item.id)}>
