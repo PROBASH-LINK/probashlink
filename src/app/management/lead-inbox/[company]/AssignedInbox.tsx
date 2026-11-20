@@ -1,4 +1,6 @@
 'use client';
+import WhatsAppTemplateReply from './WhatsAppTemplateReply';
+import WhatsAppDelivery from '@/components/communication/WhatsAppDelivery';
 import {createClient} from '@/utils/supabase/client';
 import CentralAssistant from "./CentralAssistant";
 import {useEffect,useRef,useState} from 'react';
@@ -90,14 +92,16 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
    if(scope.current===active){setReview(true);setStatus('পাঠানোর ফল যাচাই বাকি। পর্যালোচনার রেফারেন্স '+requestKey.current);}
   }finally{submitting.current=false;if(scope.current===active)setSending(false);}
  }
- async function takeOverPage(){
-   if(submitting.current||!central||agencyView||!canSend||!canReply||data?.profile?.channel!=='messenger')return;
+ const takeoverChannel=data?.profile?.channel;
+ const canTakeOverChannel=takeoverChannel==='messenger'||takeoverChannel==='whatsapp';
+ async function takeOverChannel(){
+   if(submitting.current||!central||agencyView||!canSend||!canReply||!canTakeOverChannel)return;
    submitting.current=true;
    setSending(true);
    setStatus('');
    const active=scope.current;
    try{
-     const response=await fetch(endpoint+'/page-takeover',{method:'POST',cache:'no-store',
+     const response=await fetch(endpoint+(takeoverChannel==='whatsapp'?'/whatsapp-takeover':'/page-takeover'),{method:'POST',cache:'no-store',
        headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
      if(!response.ok)throw Error();
      const result=await response.json();
@@ -134,11 +138,15 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
    </div>:<>
     <h2>লিড {id}</h2>
     {data.lead&&<p>{[data.lead.channel,data.lead.country,data.lead.work,data.lead.staff].filter(Boolean).join(' · ')}</p>}
-    {central&&!agencyView&&canSend&&canReply&&data.profile?.channel==='messenger'&&<section>
+    {central && !agencyView && canSend && canReply && data.profile && takeoverChannel === 'whatsapp' &&
+      <WhatsAppTemplateReply key={company+':'+id} id={id} endpoint={endpoint}/>}
+    {central && !agencyView && data.profile && (takeoverChannel === 'whatsapp' || data.linkedWhatsapp) &&
+      <WhatsAppDelivery key={company+':'+id} agency={company} inquiry={id}/>}
+    {central&&!agencyView&&canSend&&canReply&&canTakeOverChannel&&<section>
       {handover?<><p role="status">কথোপকথন গ্রহণ করেছেন। AI-এর স্বয়ংক্রিয় উত্তর বন্ধ।</p>
         {handover.summary&&<p>হস্তান্তরের সারাংশ · {handover.summary}</p>}</>:
-        <button type="button" disabled={sending} onClick={()=>void takeOverPage()}>
-          {data.activity?.history.some(item=>item.decision==='official_page_staff_takeover')?
+        <button type="button" disabled={sending} onClick={()=>void takeOverChannel()}>
+          {data.activity?.history.some(item=>item.decision===(takeoverChannel==='whatsapp'?'official_whatsapp_staff_takeover':'official_page_staff_takeover'))?
             'হস্তান্তরের সারাংশ দেখুন':'কথোপকথন গ্রহণ করুন'}
         </button>}
     </section>}
