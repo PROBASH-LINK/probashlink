@@ -2,7 +2,7 @@
 
 import type {ReactNode} from 'react';
 import {ArrowLeft,Moon,Sun} from 'lucide-react';
-import ProbashLinkBrand from '@/components/branding/ProbashLinkBrand';
+import BrandLogo from '@/components/branding/BrandLogo';
 import {useTheme} from '@/components/theme/ThemeProvider';
 import master from '@/components/master-dashboard/master-control-center.module.css';
 import {usePaymentLanguage} from './usePaymentLanguage';
@@ -14,7 +14,7 @@ export default function PaymentReviewShell({service,children}:{service:'medical'
  return <div className={`${master.shell} ${s.shell}`} data-theme={theme} lang={language}>
   <a className={s.skip} href="#payment-review-content">{t('মূল কনটেন্টে যান','Skip to content')}</a>
   <header className={s.topbar}>
-   <a className={s.brand} href="/admin?view=finance&scope=all" aria-label={t('মাস্টার ফাইন্যান্স খুলুন','Open Master Finance')}><ProbashLinkBrand role="master" theme={theme}/></a>
+   <a className={s.brand} href="/admin?view=finance&scope=all" aria-label={t('মাস্টার ফাইন্যান্স খুলুন','Open Master Finance')}><BrandLogo role="master" theme={theme}/></a>
    <span className={s.context}>{t('মাস্টার','Master')} / {t('অর্থ ও হিসাব','Finance')}</span>
    <div className={s.preferences}>
     <div className={s.segment} role="group" aria-label={t('ভাষা','Language')}>

@@ -62,7 +62,7 @@
   color: var(--muted);
   font-size: 13px;
 }
-.setup summary { cursor: pointer; font-weight: 600; }
+.setup summary:not(:has(>svg)) { cursor: pointer; font-weight: 600; }
 .setup label { display: block; margin-block: 8px; }
 .setup fieldset { border: 1px solid var(--line, #dde2e7); padding: 12px; margin-block: 10px; }
 .setup input:not([type="checkbox"]), .setup select, .setup button {
@@ -74,3 +74,63 @@
   background: var(--surface, white);
   color: inherit;
 }
+
+.monitor { min-width: 0; }
+.reportFilters, .reportActions, .handoverCounts, .reportDetails header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+  padding: .55rem .9rem;
+}
+.reportFilters label { display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.reportFilters select, .reportFilters input, .reportActions button, .reportDetails button, .reportNotice button {
+  max-width: 100%; font: inherit; padding: .35rem .6rem;
+  color: inherit; background: var(--surface, white); border: 1px solid var(--line, #cbd5df); border-radius: 6px;
+}
+.reportActions, .reportNote, .reportNotice { color: var(--muted); font-size: .82rem; }
+.reportActions { margin-bottom: .4rem; }
+.reportActions span { margin-inline-end: auto; }
+.reportActions button, .reportDetails button, .reportNotice button, .handoverCounts button { cursor: pointer; }
+.reportTable caption, .reportSubheading { text-align: start; padding: .7rem .9rem .35rem; font-weight: 650; font-size: .95rem; }
+.reportTable thead, .reportTable tfoot { background: var(--surface, #f5f7fa); }
+.reportTable td { font-variant-numeric: tabular-nums; }
+.reportTable .reportNumber, .handoverCounts .reportNumber {
+  border: 0; background: transparent; padding: .25rem .4rem; color: var(--purple, #523d91);
+  font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.handoverCounts > div { display: flex; align-items: center; gap: .35rem; }
+.reportDetails { margin: .6rem .9rem; border: 1px solid var(--line, #cbd5df); border-radius: 8px; }
+.reportDetails header { justify-content: space-between; }
+.reportDetails h4 { margin: 0; }
+.reportDetails > p, .reportNote, .reportNotice { margin: .45rem .9rem; }
+.reportDetails td small, .reportDetails th small { display: block; color: var(--muted); margin-top: .2rem; font-weight: normal; }
+.reportDetails td button { display: block; margin-top: .4rem; }
+.reportDetails th { vertical-align: top; }
+.routingOptions { margin: .5rem 0; padding: 0; list-style: none; }
+.routingOptions li + li { margin-top: .6rem; border-top: 1px solid var(--line, #cbd5df); padding-top: .45rem; }
+
+
+/* Keep the original action styling inside the shared accordion layout. */
+:is(.detail,.setup):has(>summary svg) { padding: 0; margin: 0; }
+.registry > summary { width: fit-content; cursor: pointer; font-size: 13px; font-weight: 600; padding-block: 6px; }
+.registry form { max-width: 36rem; }
+.registry label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.registry :is(input:not([type=checkbox]),select,button) {
+  padding: 5px 9px;
+  min-height: 42px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.registry button { justify-self: start; }
+
+.filterNotice { flex-basis: 100%; margin-inline: 0; }
+.reportFilters label { min-width: 0; flex-wrap: wrap; }
+.reportFilters :is(select,input), .reportActions button { min-height: 40px; }
+.reportTable { min-width: 650px; }
+.reportTable :is(thead,tfoot) { background: var(--soft,var(--surface)); }
+
+:is(.detail,.setup):has(>summary svg) > div > button { justify-self: start; min-height: 40px; }

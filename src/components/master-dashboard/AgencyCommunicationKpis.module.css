@@ -1,0 +1,5 @@
+.summary { min-width:0; container-type:inline-size; }
+.summary .columns { grid-template-columns:repeat(6,minmax(0,1fr)); }
+@container (max-width:54rem) { .summary .columns { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (max-width:31rem) { .summary .columns { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (max-width:19rem) { .summary .columns { grid-template-columns:1fr; } }

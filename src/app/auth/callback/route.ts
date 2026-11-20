@@ -69,6 +69,11 @@ export async function GET(request: Request) {
       // Use the same existing selector as session resume, including SRP. This
       // self-access RPC proves private membership; it never provisions an account.
       const {data:company,error:companyError}=await client.rpc('app_my_isolated_company_access');
+      if(process.env.PROBASHLINK_DATABASE_MODE==='central' && !isIsolatedCompanyId(company?.company) &&
+         (!companyError || companyError.code==='42501')) {
+        const {myMarketplaceAgencies}=await import('@/lib/companies/marketplace-membership');
+        if((await myMarketplaceAgencies(client)).length>0)return finish();
+      }
       if(companyError)return deny(companyError.code==='42501'?'GOOGLE_ACCOUNT_NOT_REGISTERED':'ACCESS_MAPPING_NOT_READY');
       if(!isIsolatedCompanyId(company?.company)||!['owner','admin','hr','staff','operations'].includes(company.role))return deny('GOOGLE_ACCOUNT_NOT_REGISTERED');
     }

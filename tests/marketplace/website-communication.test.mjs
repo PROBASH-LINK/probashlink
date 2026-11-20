@@ -19,7 +19,7 @@ function fixture(env={}) {
     SUPABASE_SERVICE_ROLE_KEY:'synthetic-fixture',...env};
   const process={env:config};
   const mode=compiled('src/lib/lead-routing/communication-mode.ts',{process});
-  const calls=[],jar=new Map();
+  const calls=[],jar=new Map(),receiptOwners=new Map();
   class AccessError extends Error { constructor(status,code){super(code);this.status=status;} }
   const modules={
     '@/lib/lead-routing/communication-worker':{drainCommunicationAgent:()=>{throw Error('unexpected drain');}},
@@ -35,8 +35,20 @@ function fixture(env={}) {
   const request=async(url,options)=>{
     assert.ok(url.startsWith(central+'/rest/v1/rpc/'));
     const args=JSON.parse(options.body),name=url.split('/').pop();calls.push({name,args});
-    if(name==='app_marketplace_web_inquiry')return Response.json({receipt:args.p_request,state:'review'});
-    if(name==='app_marketplace_web_history')return Response.json([{body:'Welcome',source:'assistant',created_at:'demo',private:'hidden'}]);
+    if(name==='app_marketplace_web_inquiry'){
+      receiptOwners.set(args.p_request,args.p_session);
+      return Response.json({receipt:args.p_request,threadReceipt:args.p_request,state:'review'});
+    }
+    if(name==='app_marketplace_web_followup'){
+      assert.equal(receiptOwners.get(args.p_parent),args.p_session);
+      return Response.json({receipt:args.p_request,threadReceipt:args.p_parent,state:'review'});
+    }
+    if(name==='app_marketplace_web_thread'){
+      if(receiptOwners.get(args.p_receipt)!==args.p_session)return Response.json(null);
+      return Response.json({state:'review',closed:false,contactStopped:false,private:'internal',
+        interest:{country:null,work:null,service:null,agency:null},
+        replies:[{body:'Welcome',source:'assistant',created_at:'demo',private:'hidden'}]});
+    }
     if(name==='app_marketplace_web_contact_token')return Response.json({token:'a'.repeat(64),expiresIn:600});
     if(name==='app_marketplace_web_transfer')return Response.json({request:args.p_request,state:'pending'});
     throw Error('unexpected RPC');
@@ -56,16 +68,30 @@ test('public website intake is independent of ERP mode and private replies use t
   assert.equal(ready.status,200);
   assert.equal(jar.get('__Host-probashlink-inquiry').options.httpOnly,true);
   assert.equal(jar.get('__Host-probashlink-inquiry').options.secure,true);
-  assert.deepEqual(await (await post(data)).json(),{receipt:request,state:'review'});
+  assert.deepEqual(await (await post(data)).json(),{receipt:request,threadReceipt:request,state:'review'});
   assert.equal(calls[0].args.p_country,null);assert.equal(calls[0].args.p_work,null);
   assert.equal(calls[0].args.p_new_inquiry,false);
-  await post({...data,newInquiry:true});
+  assert.equal((await post({...data,request:crypto.randomUUID(),newInquiry:true})).status,200);
   assert.equal(calls.at(-1).args.p_new_inquiry,true);
+  const followup=crypto.randomUUID();
+  const reply=await post({request:followup,parent:request,replyOnly:true,text:'One more question',confirm:true});
+  assert.equal(reply.status,200);
+  assert.deepEqual(await reply.json(),{receipt:followup,threadReceipt:request,state:'review'});
+  assert.equal(calls.at(-1).name,'app_marketplace_web_followup');
   const response=await route.GET(new Request(path+'?receipt='+request));
-  assert.deepEqual(await response.json(),{replies:[{body:'Welcome',created_at:'demo',source:'assistant'}]});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{state:'review',closed:false,contactStopped:false,assignedAgency:null,
+    requestedAgency:null,waitReason:null,interest:{country:null,work:null,service:null,agency:null},
+    replies:[{body:'Welcome',created_at:'demo',source:'assistant'}]});
   assert.match(response.headers.get('Cache-Control'),/no-store/);
-  assert.equal(calls[0].args.p_session,calls.at(-1).args.p_session);
+  assert.deepEqual(calls.at(-1),{name:'app_marketplace_web_thread',args:{p_receipt:request,p_session:calls[0].args.p_session}});
   assert.notEqual(calls[0].args.p_session,jar.get('__Host-probashlink-inquiry').value);
+  jar.clear();
+  await route.GET(new Request(path));
+  const otherSession=await route.GET(new Request(path+'?receipt='+request));
+  assert.equal(otherSession.status,200);
+  assert.deepEqual(await otherSession.json(),{replies:[]});
+  assert.notEqual(calls.at(-1).args.p_session,calls[0].args.p_session);
 });
 
 test('consent requires an explicit same-origin action and preserves the current agency on ordinary messages',async()=>{

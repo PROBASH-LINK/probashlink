@@ -15,13 +15,13 @@ export const CallingLauncherContext=createContext<CallingLauncherContextValue|nu
 export const useCallingLauncherState=()=>useContext(CallingLauncherContext);
 const readOnlyPreview=process.env.NODE_ENV==='development'&&process.env.NEXT_PUBLIC_SUPABASE_URL==='http://127.0.0.1:54329';
 /** One host survives internal dashboard navigation; there is never one peer per chat view. */
-export function StaffCallingHost({children}:{children:ReactNode}){
+export function StaffCallingHost({children,allowThawabetCalling}:{children:ReactNode;allowThawabetCalling:boolean}){
  const parent=useContext(TargetContext);
  const pathname=usePathname()||'', [target,setTarget]=useState<Target|null>(null);
  // A target from the previous route must never select the next company's host.
  const currentTarget=target?.pathname===pathname?target:null;
  const company=currentTarget?.company??callingPathCompany(pathname);
- const enabled=callingWorkspace(pathname)&&!readOnlyPreview;
+ const enabled=callingWorkspace(pathname)&&!readOnlyPreview&&(company!=='thawabet'||allowThawabetCalling);
  const activeScope=enabled?company:null;
  const [scope,setScope]=useState(activeScope);
  const [published,setPublished]=useState<CallingLauncherState|null>(null);

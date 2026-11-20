@@ -1,3 +1,4 @@
+import { readWorkInbox, saveInquiryWork } from "./work-inbox";
 import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
 import { isCompanyId, type CompanyId } from "@/lib/companies/catalog";
 import { requireCompanyAccess } from "@/lib/companies/access";
@@ -64,6 +65,8 @@ async function handle(request: Request, context: Context) {
   try {
     const { company } = await context.params;
     const central = centralCommunicationEnabled();
+    const q = new URL(request.url).searchParams;
+    if (!central && q.has("summary")) return new Response(null, {status: 404, headers: privateHeaders});
     if (central && !(await import("@/lib/security/workspace-origin")).workspaceSameOrigin(request,process.env.APP_ORIGIN))
       throw new AccessError(403,"INVALID_ORIGIN");
     if (central ? !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(company) : !isCompanyId(company))
@@ -81,7 +84,6 @@ async function handle(request: Request, context: Context) {
       throw new AccessError(403, "ASSIGNED_STAFF_REQUIRED");
     const client = actor?.supabase ?? await (await import("@/utils/supabase/server")).createServerSupabase();
     if (central && !(await client.auth.getUser()).data.user) throw new AccessError(401,"SIGN_IN_REQUIRED");
-    const q = new URL(request.url).searchParams;
     if (q.has("workflow")) {
       if (!central) throw new AccessError(404,"UNKNOWN_ACTION");
       const view=q.get("workflow");
@@ -125,7 +127,7 @@ async function handle(request: Request, context: Context) {
     if (
       [...q.keys()].some(
         (k) =>
-          !["id", "before", "beforeEvent", "beforeTime", ...(central ? ["scope","profileBefore"] : [])].includes(k) ||
+          !["id", "before", "beforeEvent", "beforeTime", ...(central ? ["scope", "profileBefore", "view", "status", "staff", "summary"] : [])].includes(k) ||
           q.getAll(k).length !== 1,
       )
     )
@@ -136,12 +138,16 @@ async function handle(request: Request, context: Context) {
     if (central && mutation && !communicationWritesEnabled())
       throw new AccessError(403,"CENTRAL_WRITES_PAUSED");
     const body = mutation ? await readJson(request, 11000) : null;
-    if (
-      body &&
-      ([...q.keys()].length ||
-        Object.keys(body).some((k) => !(followup?["id","due","expected"]:["id", "requestId", "text",...(central?["channel"]:[])]).includes(k)))
-    )
-      throw new AccessError(400, "INVALID_REPLY");
+    if (body) {
+      let fields = ["id", "requestId", "text", ...(central ? ["channel", "version"] : [])];
+      if (followup) {
+        if (body.action === "save_work") fields = ["id", "action", "status", "due", "note", "expected", "version"];
+        else if (body.action === "takeover") fields = ["id", "action"];
+        else fields = ["id", "due", "expected"];
+      }
+      if (q.size || Object.keys(body).some(key => !fields.includes(key)))
+        throw new AccessError(400, "INVALID_REPLY");
+    }
     const id = body
       ? integerId(body.id)
       : q.has("id")
@@ -159,15 +165,13 @@ async function handle(request: Request, context: Context) {
       throw new AccessError(400, "INVALID_CURSOR");
     const profileBefore = q.has("profileBefore") ? integerId(q.get("profileBefore")) : null;
     if (q.has("scope") && q.get("scope") !== "agency") throw new AccessError(400,"INVALID_SCOPE");
-    if (profileBefore && (!id || q.has("scope"))) throw new AccessError(400,"INVALID_CURSOR");
-    if (central && q.get("scope") === "agency") {
-      const {data:overview,error} = await client.rpc("app_marketplace_agency_inbox",{
-        p_agency:company,p_before:before,p_id:id,p_before_time:beforeTime,p_before_event:beforeEvent,
-      });
-      if (error) throw new AccessError(error.code==="42501"?403:503,"AGENCY_INBOX_UNAVAILABLE");
-      return Response.json(overview,{headers:privateHeaders});
+    if (profileBefore && !id) throw new AccessError(400, "INVALID_CURSOR");
+    if (central && !mutation) {
+      const inbox = await readWorkInbox(client, company, q, id, before, profileBefore);
+      return Response.json(inbox, {headers: privateHeaders});
     }
-    const { data, error } = await client.rpc(central ? "app_marketplace_staff_scope" : "routing_my_scope", {
+    const scopeRpc = central ? "app_marketplace_staff_scope" : "routing_my_scope";
+    const { data, error } = await client.rpc(scopeRpc, {
       p_agency: company,
       p_id: id,
       p_before: before,
@@ -184,9 +188,14 @@ async function handle(request: Request, context: Context) {
       return reply({ assignments: [], nextBefore: null });
     }
     if (central) {
-      if (!id) return reply({assignments:grants,nextBefore:grants.length===50?grants.at(-1)!.id:null});
-      if (grants.length!==1) throw new AccessError(403,"ASSIGNED_STAFF_REQUIRED");
+      if (!id || grants.length!==1) throw new AccessError(403,"ASSIGNED_STAFF_REQUIRED");
       if (body && followup) {
+        if (body.action === "save_work") return reply(await saveInquiryWork(client, company, id, body));
+        if(body.action==="takeover"){
+          const {data:detail,error}=await client.rpc("app_marketplace_take_over",{p_agency:company,p_id:id});
+          if(error || detail?.state!=="staff_active") throw new AccessError(error?.code==="42501"?403:error?.code==="55000"?409:503,"TAKEOVER_UNAVAILABLE");
+          return reply({handover:detail});
+        }
         const valid = (value:unknown) => value===null || (typeof value==="string" && value.length<60 && Number.isFinite(Date.parse(value)));
         if (!valid(body.due) || !valid(body.expected)) throw new AccessError(400,"INVALID_FOLLOWUP");
         const {data:activity,error}=await client.rpc("app_marketplace_set_followup",{
@@ -198,26 +207,18 @@ async function handle(request: Request, context: Context) {
       if (body) {
         if (!isUuid(body.requestId)) throw new AccessError(400,"INVALID_REQUEST_ID");
         if (body.channel!==undefined && body.channel!=="linked_whatsapp") throw new AccessError(400,"INVALID_CHANNEL");
-        const {data:status,error:failure}=await client.rpc(body.channel==="linked_whatsapp"?"app_marketplace_contact_reply":"app_marketplace_staff_reply",{
+        if (typeof body.version!=="string" || body.version!==grants[0].version)
+          throw new AccessError(409,"ASSIGNMENT_CHANGED");
+        const {data:status,error:failure}=await client.rpc("app_marketplace_prepare_inbox_reply",{
           p_agency:company,p_id:id,p_key:body.requestId,p_body:textField(body.text,1900),
+          p_version:body.version,p_linked:body.channel==="linked_whatsapp",
         });
+        if (failure?.code==="55000" && failure.message==="WEBSITE_CONTACT_STOPPED")
+          throw new AccessError(409,"WEBSITE_CONTACT_STOPPED");
         if (failure || !["website","queued","messenger","linked_whatsapp"].includes(status)) throw new AccessError(failure?.code==="23505"?409:403,"REPLY_NOT_CONFIRMED");
         return reply({status});
       }
-      const {data:rows,error:failure}=await client.rpc("app_marketplace_staff_messages",{
-        p_agency:company,p_id:id,p_before_time:beforeTime,p_before_event:beforeEvent,
-      });
-      if (failure || !Array.isArray(rows)) throw new AccessError(503,"CENTRAL_ROUTING_UNAVAILABLE");
-      const {data:profile,error:profileError}=await client.rpc("app_marketplace_customer_profile",{
-        p_agency:company,p_id:id,p_before:profileBefore
-      });
-      if (profileError || !profile) throw new AccessError(profileError?.code==="42501"?403:503,"CUSTOMER_PROFILE_UNAVAILABLE");
-      const {data:activity,error:activityError}=await client.rpc("app_marketplace_inquiry_activity",{p_agency:company,p_id:id});
-      if(activityError) throw new AccessError(activityError.code==="42501"?403:503,"INQUIRY_ACTIVITY_UNAVAILABLE");
-      const last=rows.at(-1);
-      const {data:contactAvailable,error:contactError}=await client.rpc("app_marketplace_contact_available",{p_agency:company,p_id:id});
-      // Linked contact is optional. Omit that transport when consent cannot be verified.
-      return reply({profile,activity,linkedWhatsapp:!contactError && contactAvailable===true,messages:rows,next:rows.length===50 && last?{beforeTime:last.occurred_at,beforeEvent:last.provider_event}:null});
+      throw new AccessError(400, "INVALID_INBOX_ACTION");
     }
     if (!actor || !isCompanyId(company)) throw new AccessError(403,"ASSIGNED_STAFF_REQUIRED");
     const subject = { p_subject: actor.user.id, p_agency: company };

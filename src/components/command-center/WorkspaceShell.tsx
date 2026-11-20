@@ -3,7 +3,7 @@ import NotificationBell from '@/components/notifications/NotificationCenter';
 import {isCompanyId} from '@/lib/companies/catalog';
 import Link from 'next/link';
 import {DashboardScope} from './DashboardScope';
-import Image from 'next/image';
+import BrandLogo from '@/components/branding/BrandLogo';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject, type ComponentType } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowUpRight, Bot, ChevronDown, ChevronRight, FileText, FolderClosed, LayoutDashboard, LogOut, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings2, ShieldCheck, Star, Sun, Users, Wallet, X } from 'lucide-react';
@@ -130,8 +130,13 @@ export default function WorkspaceShell({ profile, onSignOut, children, counts, w
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }}>
-      <Link href={workspace?.homeHref ?? "/"} className={`${styles.brand} ${nav.fullBrand}`}><Image src={workspace?.logo ?? "/images/logo.png"} alt={workspace?.brand ?? "AL ISLAH"} width={140} height={50} priority />{workspace?.key==='srp'&&<span>SRP INT</span>}{workspace?.key==='mahmuda'&&<span>Mahmuda<br/>Global</span>}{workspace?.key==='ayman'&&<span>AYMAN<br/>TOURS &amp; TRAVELS</span>}</Link>
-      <Link href={href('')} className={nav.miniBrand} aria-label={`${workspace?.brand ?? 'AL ISLAH'} Dashboard`}><Image src={workspace?.logo ?? "/images/logo.png"} alt={workspace?.brand ?? "AL ISLAH"} width={48} height={28} /></Link>
+      <Link href={workspace?.homeHref ?? "/"} className={`${nav.platformBrand} ${nav.fullBrand}`} aria-label={`${workspace?.brand ?? 'AL ISLAH'} workspace`}>
+        <BrandLogo role="company-admin" theme={theme} decorative/>
+        <small>{workspace?.brand ?? 'AL ISLAH INTERNATIONAL'}</small>
+      </Link>
+      <Link href={href('')} className={nav.miniBrand} aria-label={`${workspace?.brand ?? 'AL ISLAH'} Dashboard`}>
+        <BrandLogo role="company-admin" theme={theme} mode="mark" decorative/>
+      </Link>
       <button data-nav-close className={styles.mobileClose} aria-label="Close navigation" onClick={() => setDrawer(false)}><X size={19} /></button>
       <Navigation currentUser={profile} closeSidebar={closeNavigation} compact={!mobile && preferences.sidebar==='compact'} counts={counts}/>
       <button className={nav.sidebarSettings} onClick={() => openDialog(settingsDialog)} aria-label="Customize navigation"><Settings2 size={17} /><span>Navigation সাজান</span></button>

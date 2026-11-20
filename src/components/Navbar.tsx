@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useCachedDisplayUser} from '@/components/session/useCachedDisplayUser';
-import Image from 'next/image';
+import BrandLogo from '@/components/branding/BrandLogo';
 import { useState, useEffect, useCallback, useId, useRef, type FocusEvent } from "react";
 import { usePathname } from 'next/navigation';
 
@@ -204,15 +204,7 @@ const Navbar = () => {
           {/* === ১. লোগো === */}
           <div className="flex-shrink-0 flex items-center">
             <Link ref={brandRef} href="/" className="flex flex-col items-start gap-1 cursor-pointer group">
-              <Image
-                src="/images/logo.png"
-                alt="AL ISLAH Logo"
-                width={160}
-                height={55}
-                className="h-10 w-auto sm:h-12 object-contain transition-transform group-hover:scale-105"
-                priority
-              />
-              <span className="text-[10px] font-bold tracking-wider text-ink-slate-700">PROBASHLINK</span>
+              <BrandLogo surface="header"/>
             </Link>
           </div>
 

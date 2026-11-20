@@ -1,0 +1,48 @@
+.section {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+  color: var(--ink);
+}
+.section h4, .section p, .section dl, .section ol { margin: 0; }
+.section h4 { font-size: .85rem; }
+.section small, .section dt, .section figcaption { color: var(--muted); }
+.pipeline, .board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(5.5rem, 1fr);
+  gap: .35rem;
+  padding: 0 0 .25rem;
+  overflow-x: auto;
+  list-style: none;
+}
+.pipeline li, .board > div, .stats > div {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  padding: .45rem .55rem;
+  min-width: 0;
+}
+.pipeline li { font-size: .75rem; font-weight: 600; }
+.pipeline li span { display: block; color: var(--purple); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem,1fr)); gap: .45rem; }
+.stats dd { margin: .15rem 0 0; font-weight: 700; }
+.board { grid-auto-columns: minmax(9rem,1fr); }
+.board dt { font-size: .76rem; font-weight: 700; text-transform: capitalize; }
+.board dd { margin: .3rem 0 0; font-size: .78rem; }
+.board ul { margin: .25rem 0 0; padding-inline-start: 1rem; }
+.timeline { padding-inline-start: 1.25rem; }
+.timeline li { padding-block: .2rem; }
+.timeline time, .section small { font-size: .75rem; }
+.timeline time { display: block; color: var(--muted); }
+.table { max-height: 18rem; min-width: 0; overflow: auto; }
+.table table { width: 100%; border-collapse: collapse; text-align: start; font-size: .78rem; }
+.table caption { text-align: start; font-weight: 700; margin-block-end: .35rem; }
+.table :is(th,td) { padding: .35rem .5rem; text-align: start; border-bottom: 1px solid var(--line); }
+.table small { display: block; }
+.recordFields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .5rem; }
+.recordFields dt { color: var(--muted); }
+.recordFields dd { margin: 0; overflow-wrap: anywhere; }
+.board .recordLink { color: var(--purple); text-decoration: underline; }
+.statusFilters { margin-inline: 0; }
+.statusFilters select { max-width: 100%; }

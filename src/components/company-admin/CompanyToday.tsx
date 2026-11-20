@@ -8,12 +8,13 @@ import type {Overview} from '@/lib/dashboard/overview';
 import {useCompanyAdminLanguage} from './CompanyAdminPreferences';
 import styles from './today.module.css';
 import CompanyWorkBoard from './CompanyWorkBoard';
+import AgencyInquiryQueues from './AgencyInquiryQueues';
 
 type Language='bn'|'en';
 type CountKey='new'|'today'|'overdue'|'receipts';
 type Filter='all'|'followups'|'receipts'|'new';
 export type TodayCounts=Record<CountKey,number|null>;
-export type CompanyTodayProps={data:Overview|null;company:CompanyId;href:(path:string)=>string;refreshing:boolean;denied:boolean;failed:boolean;onRefresh:()=>void;pendingReceipts?:number|null;preview?:boolean};
+export type CompanyTodayProps={data:Overview|null;company:CompanyId;href:(path:string)=>string;refreshing:boolean;denied:boolean;failed:boolean;onRefresh:()=>void;pendingReceipts?:number|null;preview?:boolean; showInquiries?:boolean};
 const root='/management/dashboard';
 const routes={leads:`${root}/whatsapp-chat?view=leads`,followups:`${root}/whatsapp-chat?view=followups`,inbox:`${root}/whatsapp-chat`,passports:`${root}/passports`,workflow:`${root}/passports/workflow`,receipts:`${root}/money-receipt`};
 const icons={new:MessageSquare,today:CalendarDays,overdue:Clock3,receipts:WalletCards};
@@ -38,7 +39,7 @@ const copy={
 } as const;
 const stageNames:Record<string,{bn:string;en:string}>={'New':{bn:'নতুন',en:'New'},'Contacted':{bn:'যোগাযোগ হয়েছে',en:'Contacted'},'Interested':{bn:'আগ্রহী',en:'Interested'},'Will Visit Office':{bn:'অফিসে আসবেন',en:'Will visit office'},'Verified':{bn:'যাচাইকৃত',en:'Verified'},'Not Interested':{bn:'আগ্রহী নন',en:'Not interested'},'Recycled':{bn:'রিসাইকেল',en:'Recycled'}};
 
-export default function CompanyToday({data:incoming,company,href,refreshing,denied,failed,onRefresh,pendingReceipts,preview=false}:CompanyTodayProps) {
+export default function CompanyToday({data:incoming,company,href,refreshing,denied,failed,onRefresh,pendingReceipts,preview=false,showInquiries=false}:CompanyTodayProps) {
   const {language}=useCompanyAdminLanguage();
   const lang:Language=language==='en'?'en':'bn',t=copy[lang];
   const [filter,setFilter]=useState<Filter>('all');
@@ -64,6 +65,7 @@ export default function CompanyToday({data:incoming,company,href,refreshing,deni
       </div>
     </div>
     {(denied||failed)&&<div role="alert" className={styles.error}><CircleAlert size={19}/><div><strong>{denied?t.denied:t.failed}</strong>{data&&<p>{t.stale}</p>}</div></div>}
+    {showInquiries && !denied && <AgencyInquiryQueues key={company} agency={company} language={lang} refreshKey={data?.checkedAt}/>}
     {company==='thawabet'&&<p className={styles.readOnly}>{preview?t.previewAccess:t.passportAccess}</p>}
     {!data?<section className={styles.loading} role="status" aria-label={denied||failed?t.unavailable:t.loading}><p>{denied||failed?t.unavailable:t.loading}</p>{!denied&&!failed&&<div className={styles.skeletons} aria-hidden="true">{[0,1,2,3].map(key=><span key={key}/>)}</div>}</section>:<>
       <section className={styles.metrics} aria-label={t.aggregate}>{(['overdue','new','today','receipts'] as const).map(key=>{const Icon=icons[key];return <Link key={key} href={href(key==='receipts'?routes.receipts:key==='new'?routes.leads:routes.followups)} className={styles.metric} data-tone={key}>

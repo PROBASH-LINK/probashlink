@@ -76,19 +76,31 @@ export function parseMeta(body:unknown,bindings:Binding[],now=Date.now()):Incomi
 export function parseReceipts(body:unknown,bindings:Binding[],now=Date.now()):Receipt[]{
   const root=obj(body),out:Receipt[]=[];
   if(root.object!=='whatsapp_business_account')return out;
-  for(const ev of arr(root.entry).slice(0,50))for(const cv of arr(obj(ev).changes).slice(0,100)){
-    const change=obj(cv),value=obj(change.value),account=str(obj(value.metadata).phone_number_id);
-    if(change.field!=='messages'||!bindings.some(b=>b.channel==='whatsapp'&&b.account_id===account))continue;
-    for(const sv of arr(value.statuses).slice(0,100)){
-      const s=obj(sv),id=str(s.id),peer=str(s.recipient_id),status=str(s.status),time=Number(s.timestamp)*1000;
-      if(!id||id.length>500||!/^\d{5,30}$/.test(peer)||!['sent','delivered','read','failed'].includes(status)||!Number.isFinite(time)||time<=0||time>now+300_000)continue;
-      const callback=str(s.biz_opaque_callback_data),code=obj(arr(s.errors)[0]).code;
-      out.push({channel:'whatsapp',account_id:account,provider_id:id,peer,status:status as Receipt['status'],event_time:new Date(time).toISOString(),
-        ...(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(callback)?{job_id:callback}:{}),
-        ...(status==='failed'&&typeof code==='number'&&Number.isSafeInteger(code)&&code>=0&&code<=2147483647?{error_code:`META_ERROR_${code}`}:{})});
+  const accounts=new Set(bindings.filter(b=>b.channel==='whatsapp').map(b=>b.account_id));
+  // The webhook already bounds the signed body. Never acknowledge only a prefix of
+  // the official number's receipts. Keep the previous budgets for other senders.
+  let otherReceiptCount=0;
+  for(const [entryIndex,rawEntry] of arr(root.entry).entries()){
+    const entry=obj(rawEntry);
+    for(const [changeIndex,rawChange] of arr(entry.changes).entries()){
+      const change=obj(rawChange),value=obj(change.value),account=str(obj(value.metadata).phone_number_id);
+      if(change.field!=='messages'||!accounts.has(account))continue;
+      const official=entry.id==='1388377416316756' && account==='1316430438228100' && value.messaging_product==='whatsapp';
+      const inSharedChange=entryIndex<50 && changeIndex<100;
+      for(const [statusIndex,rawStatus] of arr(value.statuses).entries()){
+        const inSharedWindow=inSharedChange && statusIndex<100 && otherReceiptCount<100;
+        if(!official && !inSharedWindow)break;
+        const s=obj(rawStatus),id=str(s.id),peer=str(s.recipient_id),status=str(s.status),time=Number(s.timestamp)*1000;
+        if(!id||id.length>500||!/^\d{5,30}$/.test(peer)||!['sent','delivered','read','failed'].includes(status)||!Number.isFinite(time)||time<=0||time>now+300_000)continue;
+        if(!official)otherReceiptCount++;
+        const callback=str(s.biz_opaque_callback_data),code=obj(arr(s.errors)[0]).code;
+        out.push({channel:'whatsapp',account_id:account,provider_id:id,peer,status:status as Receipt['status'],event_time:new Date(time).toISOString(),
+          ...(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(callback)?{job_id:callback}:{}),
+          ...(status==='failed'&&typeof code==='number'&&Number.isSafeInteger(code)&&code>=0&&code<=2147483647?{error_code:`META_ERROR_${code}`}:{})});
+      }
     }
   }
-  return out.slice(0,100);
+  return out;
 }
 
 export function whatsappReply(job:{id:string;peer:string;event_id?:string},text:string){

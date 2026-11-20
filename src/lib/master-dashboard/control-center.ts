@@ -20,7 +20,7 @@ export type ControlLink = {
 export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   'paid-services':{bn:'পেইড সার্ভিস',en:'Paid Services'},
   overview:{bn:'নিয়ন্ত্রণ',en:'Control'},
-  companies:{bn:'Co. & Inbox',en:'Co. & Inbox'},
+  companies:{bn:'এজেন্সি ও ইনবক্স',en:'Agencies & Inbox'},
   operations:{bn:'কাজ',en:'Work'},
   inbox:{bn:'ইনবক্স',en:'Inbox'},
   finance:{bn:'অর্থ ও হিসাব',en:'Finance'},

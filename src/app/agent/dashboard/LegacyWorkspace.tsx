@@ -4,7 +4,7 @@ import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
 
 import { loadVerifiedProfile, signOut } from "@/lib/security/browser-session";
 import Link from "next/link";
-import Image from "next/image";
+import BrandLogo from '@/components/branding/BrandLogo';
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
@@ -45,7 +45,7 @@ export default function AgentDashboardLayout({ children }: { children: React.Rea
         <div className="h-20 flex items-center justify-between px-6 border-b border-line-slate-50 sticky top-0 bg-surface-white z-10">
           {/* === LOGO === */}
           <Link href="/agent/dashboard" onClick={closeSidebar} className="flex items-center gap-2 hover:opacity-80 transition">
-            <Image src="/images/logo.png" alt="Dashboard Logo" width={140} height={50} className="object-contain h-10 w-auto" />
+            <BrandLogo role="company-admin"/>
           </Link>
           <button onClick={closeSidebar} className="md:hidden text-ink-slate-600 hover:text-ink-red-500 text-2xl">✕</button>
         </div>

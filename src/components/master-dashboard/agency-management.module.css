@@ -1,0 +1,68 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.card {
+  min-width: 0;
+  container: management / inline-size;
+}
+
+.subtitle {
+  display: block;
+  margin: 0;
+  font-weight: normal;
+}
+
+.actionBar {
+  padding: 6px 12px 10px;
+}
+
+.statusLine { margin: 0 0 6px; }
+
+.actionGrid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,10rem));
+  gap: 6px;
+}
+
+.actionGrid > button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actionGrid svg { flex: none; }
+
+@container (max-width: 760px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+}
+
+@container management (max-width: 29rem) {
+  .actionGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .actionGrid > button { min-height: 44px; }
+}
+
+.card > details:is([data-management-card=access],[data-management-card=database],[data-management-card=channel],[data-management-card=sla]) > summary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(104deg,var(--agency-surface) 52%,color-mix(in srgb,var(--agency-surface) 89%,var(--agency-purple)));
+}
+.card > details:is([data-management-card=access],[data-management-card=database],[data-management-card=channel],[data-management-card=sla]) > summary::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 18%;
+  background: linear-gradient(125deg,transparent 16%,color-mix(in srgb,var(--agency-purple) 23%,transparent) 17%,color-mix(in srgb,var(--agency-purple) 9%,transparent) 73%,transparent 74%);
+  pointer-events: none;
+}
+.card > details:is([data-management-card=access],[data-management-card=database],[data-management-card=channel],[data-management-card=sla]) > summary > span:first-child {
+  width: 35px;
+  height: 35px;
+  color: white;
+  background: linear-gradient(146deg,var(--agency-purple) 12%,var(--agency-blue));
+  box-shadow: 0 2px 5px color-mix(in srgb,var(--agency-purple) 25%,transparent);
+}

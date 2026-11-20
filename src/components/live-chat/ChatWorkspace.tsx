@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from '@/components/branding/BrandLogo';
 import {StaffChatAvatar} from './StaffChatAvatar';
 import {EditableChatName} from './EditableChatName';
 import {staffChatNumber} from '@/lib/live-chat/chat-identity';
@@ -740,7 +741,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
           {workspace&&<button className={chatTheme.icon} title="Theme" aria-label={theme==='dark'?'Use light theme':'Use dark theme'} onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={22}/>:<Moon size={22}/>}</button>}
           <button className={chatTheme.icon} aria-label="Open chat settings" title="Settings" aria-haspopup="dialog" onClick={()=>setSettingsOpen(true)}><Settings size={22}/></button>
           {workspace&&<Link className={chatTheme.icon} href={workspace.home} aria-label="Back to dashboard" title="Back to dashboard"><LayoutDashboard size={22}/></Link>}
-          <span className={chatTheme.brandAvatar} title={workspace?.name??'AL ISLAH INTERNATIONAL'}><Image src={workspace?.logo??'/images/logo.png'} width={34} height={34} alt={workspace?.name??'AL ISLAH'}/></span>
+          <span className={chatTheme.brandAvatar} title={workspace?.name??'AL ISLAH INTERNATIONAL'}><BrandLogo role="staff" theme={theme} mode="mark"/></span>
         </div>
       </nav>
       {workspacePanelOpen?<section className={chatTheme.embeddedWorkspace} aria-label={searchParams.get('view')==='followups'?'Follow-ups workspace':'Work reports'}><header className={chatTheme.embeddedHeader}><button onClick={showChats}><ChevronLeft size={20}/> Back to chats</button><Link href={workspace?.home??"/management/dashboard"}>Dashboard</Link></header>{searchParams.get('view')==='followups'?<FollowUpsWorkspace workspace={workspace?.followups}/>:(workspace?workspace.reports:<LeadReports/>)}</section>:leadInboxOpen?<LeadInbox workspace={workspace?.leads} readAccessError={companyAccessError} verifiedUserId={draftScope?.userId} actorUnavailable={!loading&&!actor} onReconnect={()=>void fetchConversations(true)} actor={actor} selectedId={leadId} onSelect={id=>navigateInbox(leadInboxHref(id))} onBack={showChats} onOpenConversation={async(id,snapshot)=>{
@@ -761,6 +762,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
               {inboxTopVisible&&channelFilter!=='staff'&&!inboxLoading&&filteredConversations.length>0&&<button type="button" className={chatTheme.inboxTop} onClick={returnInboxToTop}><ArrowUp size={16} aria-hidden="true"/><span>ওপরে ফিরুন</span></button>}
               {!workspace?.inboxReadOnly&&<button className={chatTheme.newChatAction} aria-label="Start new WhatsApp chat" title="New chat" onClick={()=>setIsNewChatModal(true)}><Plus size={27}/></button>}
             </div>
+            <BrandLogo role="staff" theme={theme} compact/>
             <h1>{channelFilter==='staff'?'Staff':'Chats'}</h1>
           </header>
           {typeof snapshotAt==='string'&&<p className={chatTheme.caption}>Records as of {new Date(snapshotAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})} (Dhaka)</p>}

@@ -15,7 +15,7 @@ const sample:MasterSnapshot={checkedAt:'2026-10-24T05:30:00.000Z',companies:Obje
  id:id as keyof typeof companies,status:'available' as const,checkedAt:'2026-10-24T05:30:00.000Z',
  metrics:{leads:[124,82,64,96,53][index],newLeads:[72,15,18,24,12][index],passports:[360,80,96,88,61][index],staff:[12,8,6,10,7][index],conversations:[96,48,32,67,36][index],followupsToday:[3,2,1,1,3][index],followupsOverdue:[12,2,4,5,3][index]},
 }))};
-export default function MasterControlPreview({view,scope,scenario,leadRouting}:{view:ControlView;scope:CompanyScope;scenario:string;leadRouting?:ReactNode}){
+export default function MasterControlPreview({view,scope,scenario,leadRouting,previewPath='/upgrade-preview/master'}:{view:ControlView;scope:CompanyScope;scenario:string;leadRouting?:ReactNode;previewPath?:string}){
  const router=useRouter(),dialog=useRef<HTMLDialogElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [language,setLanguage]=useState<Language>('bn'),[loading,setLoading]=useState(false),[refreshed,setRefreshed]=useState(false);
  const [destination,setDestination]=useState<{bn:string;en:string}|null>(null);
@@ -29,8 +29,9 @@ export default function MasterControlPreview({view,scope,scenario,leadRouting}:{
  function navigate(nextView:ControlView,nextScope:CompanyScope){
   const params=new URLSearchParams({view:nextView,scope:nextScope});
   if(scenario!=='normal')params.set('scenario',scenario);
-  if(leadRouting)params.set('routing','fixtures');
-  router.push(`${leadRouting?'/admin':'/upgrade-preview/master'}?${params}`,{scroll:true});
+  const destination=new URL(previewPath,window.location.origin);
+  params.forEach((value,key)=>destination.searchParams.set(key,value));
+  router.push(destination.pathname+destination.search,{scroll:true});
  }
  function openDestination(value:{bn:string;en:string}){setDestination(value);dialog.current?.showModal();}
  function intercept(event:MouseEvent<HTMLDivElement>){

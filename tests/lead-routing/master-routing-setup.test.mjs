@@ -73,6 +73,8 @@ test('Master setup HTTP requires trusted origin and verified Master, rejects add
  class AccessError extends Error {constructor(status,code){super(code);this.status=status;}}
  const auth={central:'https://fixture-central.invalid',allowed:true};
  const modules={
+   '@/lib/lead-routing/agency-intake-policy':{masterManagementReadOnly:()=>false},
+   '@/lib/lead-routing/missing-master-rpc':{},
    '@/lib/companies/catalog':{isCompanyId:v=>['alislah','srp','thawabet','ayman','mahmuda'].includes(v)},
    '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>true,communicationWritesEnabled:()=>writable.current},
    '@/lib/security/access':{AccessError,accessFailure:e=>Response.json({},{status:e.status??503})},

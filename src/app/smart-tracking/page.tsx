@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import Link from "next/link";
+import BrandLogo from "@/components/branding/BrandLogo";
 import { normalizePassportNumber } from "@/lib/tools/passport";
 
 type TrackingPassport = {
@@ -208,6 +209,7 @@ export default function SmartTrackingPage() {
 
   return (
     <div className="max-w-5xl mx-auto">
+      <div className="mb-3"><BrandLogo surface="header"/></div>
       <Link href="/management/dashboard/tools" className="mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-ink-blue-700">← Tools-এ ফিরুন</Link>
 
       {/* Header Banner */}
