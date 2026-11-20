@@ -82,6 +82,46 @@ async function handle(request: Request, context: Context) {
     const client = actor?.supabase ?? await (await import("@/utils/supabase/server")).createServerSupabase();
     if (central && !(await client.auth.getUser()).data.user) throw new AccessError(401,"SIGN_IN_REQUIRED");
     const q = new URL(request.url).searchParams;
+    if (q.has("workflow")) {
+      if (!central) throw new AccessError(404,"UNKNOWN_ACTION");
+      const view=q.get("workflow");
+      const allowed=view==="escalations"?["workflow","before"]:["workflow","id"];
+      if ([...q.keys()].some(k=>!allowed.includes(k)||q.getAll(k).length!==1))
+        throw new AccessError(400,"INVALID_QUERY");
+      const args={p_agency:company};
+      const answer=(data:unknown)=>Response.json(data,{headers:privateHeaders});
+      const unavailable=(code?:string)=>new AccessError(code==="42501"?403:
+        code==="40001"||code==="55000"?409:503,"WORKFLOW_UNAVAILABLE");
+      if (view==="escalations"&&request.method==="GET") {
+        const before=q.has("before")?integerId(q.get("before")):null;
+        const {data,error}=await client.rpc("app_marketplace_agency_escalations",{...args,p_before:before});
+        if(error)throw unavailable(error.code);
+        return answer(data);
+      }
+      if(view!=="status"||!q.has("id"))throw new AccessError(400,"INVALID_QUERY");
+      const inquiry={...args,p_id:integerId(q.get("id"))};
+      if(request.method==="GET"){
+        const [detail,operations]=await Promise.all([
+          client.rpc("app_marketplace_communication_detail",inquiry),
+          client.rpc("app_marketplace_operations",inquiry),
+        ]);
+        if(detail.error)throw unavailable(detail.error.code);
+        return answer({detail:detail.data,operations:operations.error?null:operations.data});
+      }
+      if(request.method!=="PATCH")throw new AccessError(400,"INVALID_ACTION");
+      if(!communicationWritesEnabled())throw new AccessError(403,"CENTRAL_WRITES_PAUSED");
+      const body=await readJson(request,512);
+      if(Object.keys(body).some(k=>!["action","version","revision"].includes(k))||
+        !["accept_website","resolve"].includes(String(body.action))||
+        typeof body.version!=="string"||!/^\d{1,18}$/.test(body.version)||
+        typeof body.revision!=="string"||!/^[a-f0-9]{64}$/.test(body.revision))
+        throw new AccessError(400,"INVALID_TRANSITION");
+      const {data,error}=await client.rpc("app_marketplace_communication_action",{...inquiry,
+        p_action:body.action,p_version:body.version,p_revision:body.revision});
+      if(error)throw unavailable(error.code);
+      return answer(data);
+    }
+
     if (
       [...q.keys()].some(
         (k) =>

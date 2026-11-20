@@ -1,4 +1,5 @@
 'use client';
+import MarketplaceOperations from '@/components/communication/MarketplaceOperations';
 import MetaChannelActivity from '@/components/communication/MetaChannelActivity';
 import WhatsAppDelivery from '@/components/communication/WhatsAppDelivery';
 import {useEffect,useState} from 'react';
@@ -63,6 +64,7 @@ export default function CommunicationMonitor({agency,canEdit}:{agency:string;can
         </p>)}</details></td></tr>)}</tbody></table></div>
       {agency==='all' && <><RoutingSetup canEdit={canEdit}/><TransferRequests canEdit={canEdit}/></>}
       <MetaChannelActivity agency={agency}/>
+      <MarketplaceOperations agency={agency} canEdit={canEdit}/>
       <WhatsAppDelivery agency={agency}/>
       <details className={s.detail}><summary>Channel activity · Dhaka time</summary>
         {['website','messenger','whatsapp'].map(k=><p key={k}>{k==='messenger'?'Facebook Messenger':k==='whatsapp'?'WhatsApp':'Website'} · Last inbound message · {stamp(data.activity[k])}</p>)}

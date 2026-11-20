@@ -6,6 +6,9 @@ import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 import { privateHeaders, readJson, textField } from '@/lib/security/http';
 import { workspaceReadOrigin, workspaceSameOrigin } from '@/lib/security/workspace-origin';
 
+import { isCompanyId } from '@/lib/companies/catalog';
+import { isSlaKind, supportsStaffReminder, validMinutes } from '@/lib/lead-routing/operations-policy';
+
 export const dynamic = 'force-dynamic';
 async function handle(request: Request) {
   if (!centralCommunicationEnabled() || process.env.PROBASHLINK_MASTER_ROUTING_READ !== 'enabled')
@@ -22,6 +25,21 @@ async function handle(request: Request) {
     if (write) {
       if (!communicationWritesEnabled()) throw new AccessError(403,'RULE_WRITES_PAUSED');
       const body = await readJson(request,2048);
+      if (body.action === 'sla-policy') {
+        if (new URL(request.url).searchParams.size || Object.keys(body).length !== 6 ||
+            !isCompanyId(body.agency) || !isSlaKind(body.kind) ||
+            (!supportsStaffReminder(body.kind) && body.staffMinutes !== null) ||
+            !Number.isSafeInteger(body.expected) || Number(body.expected) < 0 ||
+            !validMinutes(body.staffMinutes) || !validMinutes(body.managerMinutes) ||
+            (body.staffMinutes !== null && body.managerMinutes !== null && body.managerMinutes < body.staffMinutes))
+          throw new AccessError(400,'INVALID_SLA_POLICY');
+        const {data,error} = await supabase.rpc('app_master_marketplace_sla',{
+          p_org:organizationId,p_agency:body.agency,p_kind:body.kind,p_expected:body.expected,
+          p_staff_minutes:body.staffMinutes,p_manager_minutes:body.managerMinutes,
+        });
+        if (error) throw new AccessError(error.code==='40001'?409:error.code==='42501'?403:error.code==='22023'?400:503,'SLA_POLICY_UNAVAILABLE');
+        return Response.json(data,{headers:privateHeaders});
+      }
       if (body.action==='transfer') {
         if (Object.keys(body).some(k=>!['action','id','approve'].includes(k)) || typeof body.id!=='string' ||
             !/^[1-9][0-9]{0,17}$/.test(body.id) || typeof body.approve!=='boolean') throw new AccessError(400,'INVALID_TRANSFER');
@@ -37,6 +55,24 @@ async function handle(request: Request) {
       }
     } else {
       const query = new URL(request.url).searchParams;
+      if (query.get('view') === 'operations') {
+        if ([...query.keys()].some(k=>!['agency','view'].includes(k) || query.getAll(k).length!==1) ||
+            (query.has('agency') && !isCompanyId(query.get('agency')))) throw new AccessError(400,'INVALID_SCOPE');
+        const scope = {p_org:organizationId,p_agency:query.get('agency')};
+        const [operations,distribution] = await Promise.all([
+          supabase.rpc('app_master_marketplace_operations',scope),
+          supabase.rpc('app_master_communication',scope),
+        ]);
+        if (operations.error || distribution.error) {
+          const code = (operations.error ?? distribution.error)?.code;
+          throw new AccessError(code==='42501'?403:code==='22023'?400:503,'OPERATIONS_UNAVAILABLE');
+        }
+        if (!Array.isArray(distribution.data?.agencies)) throw new AccessError(503,'OPERATIONS_UNAVAILABLE');
+        const agencies = distribution.data.agencies.map((row:{id:string;name:string;assigned:number;responded:number})=>({
+          id:row.id,name:row.name,assigned:row.assigned,responded:row.responded,
+        }));
+        return Response.json({...operations.data,agencies},{headers:privateHeaders});
+      }
       if (query.get('view') === 'meta-activity') {
         if ([...query.keys()].some(k => !['agency','view'].includes(k) || query.getAll(k).length !== 1))
           throw new AccessError(400,'INVALID_SCOPE');

@@ -1,4 +1,5 @@
 'use client';
+import {AgencyEscalations,CommunicationWorkflow} from './CommunicationWorkflow';
 import WhatsAppTemplateReply from './WhatsAppTemplateReply';
 import WhatsAppDelivery from '@/components/communication/WhatsAppDelivery';
 import {createClient} from '@/utils/supabase/client';
@@ -128,8 +129,11 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
    finally{submitting.current=false;setSending(false);}
  }
  const channel=linked?'whatsapp':data?.profile?.channel||data?.lead?.channel;
+ const workflowChannel=data?.profile?.channel||data?.lead?.channel;
+ const showWorkflow=central&&(workflowChannel==='website'||workflowChannel==='whatsapp');
  const provider=!central||channel==='whatsapp'||channel==='messenger';
  return <section className="space-y-3 rounded-xl border p-4" aria-label={agencyView?"Agency inbox":"Assigned inquiries"}>
+  {central&&agencyView&&!id&&data&&!error&&<AgencyEscalations key={endpoint} endpoint={endpoint} openInquiry={value=>navigate(value)}/>}
   {id&&<button onClick={()=>navigate('')}>← {agencyView?'এজেন্সির লিড':'আমার লিড'}</button>}
   {error?<p role="alert">{error} <button onClick={()=>reload(n=>n+1)}>আবার চেষ্টা করুন</button></p>:!data?<p role="status">ইনবক্স খোলা হচ্ছে…</p>:!id?<div className="space-y-2">
     {!data.assignments?.length&&<p>{agencyView?'এই পাতায় এজেন্সির লিড নেই।':'এই পাতায় আপনার বরাদ্দ করা লিড নেই।'}</p>}
@@ -137,12 +141,13 @@ export default function AssignedInbox({company,canSend,canOpenMedia,canDraft,cen
     {data.nextBefore&&<button onClick={()=>navigate('',new URLSearchParams({before:data.nextBefore!}).toString())}>আরও লিড</button>}
    </div>:<>
     <h2>লিড {id}</h2>
+    {showWorkflow&&<CommunicationWorkflow key={company+id} endpoint={endpoint} id={id} editable={!agencyView&&canReply} canSend={canSend}/>}
     {data.lead&&<p>{[data.lead.channel,data.lead.country,data.lead.work,data.lead.staff].filter(Boolean).join(' · ')}</p>}
     {central && !agencyView && canSend && canReply && data.profile && takeoverChannel === 'whatsapp' &&
       <WhatsAppTemplateReply key={company+':'+id} id={id} endpoint={endpoint}/>}
     {central && !agencyView && data.profile && (takeoverChannel === 'whatsapp' || data.linkedWhatsapp) &&
       <WhatsAppDelivery key={company+':'+id} agency={company} inquiry={id}/>}
-    {central&&!agencyView&&canSend&&canReply&&canTakeOverChannel&&<section>
+    {!showWorkflow&&central&&!agencyView&&canSend&&canReply&&canTakeOverChannel&&<section>
       {handover?<><p role="status">কথোপকথন গ্রহণ করেছেন। AI-এর স্বয়ংক্রিয় উত্তর বন্ধ।</p>
         {handover.summary&&<p>হস্তান্তরের সারাংশ · {handover.summary}</p>}</>:
         <button type="button" disabled={sending} onClick={()=>void takeOverChannel()}>
