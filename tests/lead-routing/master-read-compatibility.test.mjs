@@ -120,7 +120,8 @@ test('detailed report, failure log and rule history require their own read model
   for(const [path,query,rpc] of [['communication/report','?agency=srp&channel=website','app_master_inquiry_report'],
     ['communication','?view=channel-failures','app_master_marketplace_channel_failures'],
     ['communication/setup','?view=history','app_master_routing_rule_history']]){
-    const f=fixture({[rpc]:missing(rpc)});assert.equal((await f.invoke(path,query)).status,503);
+    const f=fixture({[rpc]:missing(rpc)});const res=await f.invoke(path,query);assert.equal(res.status,503);
+    if (rpc==='app_master_marketplace_channel_failures') assert.equal((await res.json()).error,'CHANNEL_FAILURES_SCHEMA_UNAVAILABLE');
     assert.deepEqual(f.calls.map(c=>c.name),[rpc]);
   }
   const rpc='app_master_distribution_rule',f=fixture({[rpc]:missing(rpc)});

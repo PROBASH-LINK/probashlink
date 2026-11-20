@@ -1,3 +1,5 @@
+import {nativeWhatsAppReply} from '@/lib/companies/native-whatsapp-reply';
+import {isCentralCompanyInbox} from '@/lib/companies/inbox-readonly-mode';
 import {companyProjectRefs} from '@/lib/companies/business-project';
 import {isUuid} from '@/lib/security/policy';
 import {companyBusinessData} from '@/lib/companies/business-data';
@@ -6,14 +8,25 @@ import {requireCompanyAccess} from '@/lib/companies/access';
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {previewRuntime,previewBlockedResponse} from '@/lib/security/preview-write-policy';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
+export async function GET(request:Request){
+ try{
+  requireCompanyWorkspaces();
+  const actor=await requireCompanyAccess(requestCompany(request),request);
+  return await nativeWhatsAppReply(request,actor);
+ }catch(error){return accessFailure(error);}
+}
 export async function POST(request:Request){
- if(previewRuntime(process.env))return previewBlockedResponse();
+ if(previewRuntime(process.env) || process.env.VERCEL_ENV==='preview' || process.env.APP_ENV==='localqa' ||
+    process.env.PROBASHLINK_COMMUNICATION_DEMO==='true')return previewBlockedResponse();
  try{
   requireCompanyWorkspaces();const actor=await requireCompanyAccess(requestCompany(request),request);
   if(process.env.COMPANY_MESSAGING_WRITES_ENABLED!=='true')throw new AccessError(403,'WRITES_NOT_ENABLED');
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')throw new AccessError(400,'INVALID_INPUT');
-  const raw=await request.text();if(raw.length>18000)throw new AccessError(400,'INVALID_INPUT');
   const channel=new URL(request.url).searchParams.get('channel')||'whatsapp';if(!['whatsapp','messenger','website'].includes(channel))throw new AccessError(400,'INVALID_INPUT');
+  if(channel==='whatsapp' && process.env[actor.company.toUpperCase()+'_INBOX_DATA_MODE']!==undefined)
+    throw new AccessError(403,'COMPANY_DATA_WRITES_DISABLED');
+  if(channel==='whatsapp' && isCentralCompanyInbox())return await nativeWhatsAppReply(request,actor);
+  const raw=await request.text();if(raw.length>18000)throw new AccessError(400,'INVALID_INPUT');
   const business=await companyBusinessData(actor,request);
   if(channel==='website'){
    let payload;

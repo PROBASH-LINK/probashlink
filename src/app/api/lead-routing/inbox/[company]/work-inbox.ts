@@ -1,6 +1,8 @@
 import type { createServerSupabase } from "@/utils/supabase/server";
 import { AccessError } from "@/lib/security/access";
 import { inboxViews, workStatuses } from "@/lib/lead-routing/inbox-work";
+import { communicationWritesEnabled } from "@/lib/lead-routing/communication-mode";
+import { staffSendEnabled } from "@/lib/lead-routing/staff-send-gate";
 import { textField } from "@/lib/security/http";
 
 type Client = Awaited<ReturnType<typeof createServerSupabase>>;
@@ -10,6 +12,25 @@ function fail(code: string | undefined, reason: string): never {
   const status = code === "42501" || code === "P0002" ? 403 :
     code === "40001" || code === "55000" ? 409 : code === "22023" ? 400 : 503;
   throw new AccessError(status, reason);
+}
+
+/** A supervisor may also hold the personal Staff grant for this exact assignment. */
+async function canOpenAssignedReply(client: Client, agency: string, id: string, lead: {
+  channel?: string; open?: boolean; staff?: string; version?: string;
+}) {
+  if (!communicationWritesEnabled() || !staffSendEnabled(process.env) || lead.channel !== "whatsapp" ||
+      lead.open !== true || typeof lead.staff !== "string" || !lead.staff ||
+      typeof lead.version !== "string" || !/^(?:0|[1-9]\d{0,18})$/.test(lead.version)) return false;
+  try {
+    const {data, error} = await client.rpc("app_marketplace_staff_scope", {
+      p_agency: agency, p_id: id, p_before: null,
+    });
+    const grant = Array.isArray(data) && data.length === 1 ? data[0] : null;
+    return !error && grant?.id === id && grant.agency === agency &&
+      grant.staff === lead.staff && grant.version === lead.version;
+  } catch {
+    return false;
+  }
 }
 
 export async function readWorkInbox(client: Client, agency: string, query: URLSearchParams, id: string | null,
@@ -36,6 +57,9 @@ export async function readWorkInbox(client: Client, agency: string, query: URLSe
     if (error || !data) fail(error?.code, "INQUIRY_UNAVAILABLE");
     if (data.lead?.id !== id || data.lead?.agency !== agency || !Array.isArray(data.messages)) {
       throw new AccessError(403, "INQUIRY_ACCESS_REQUIRED");
+    }
+    if (scope === "agency") {
+      return {...data, canOpenAssignedReply: await canOpenAssignedReply(client, agency, id, data.lead)};
     }
     return data;
   }

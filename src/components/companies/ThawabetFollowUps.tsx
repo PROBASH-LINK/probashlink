@@ -4,6 +4,7 @@ import {useWorkspaceCompany} from './CompanyRuntime';
 import {companies,type IsolatedCompanyId} from '@/lib/companies/catalog';
 import {isReadOnlyPreview} from '@/lib/supabase';
 import {readCompanyLeadCenter} from '@/lib/companies/lead-center-client';
+import {companyReplyResponse} from '@/lib/companies/chat-delivery-fetch';
 export function createCompanyFollowUps(company:IsolatedCompanyId){
 const pending=new Map<string,string>();
 async function save(input:Record<string,unknown>){
@@ -15,8 +16,8 @@ async function save(input:Record<string,unknown>){
 async function send(input:Record<string,unknown>){
  const context=await fetch(`/api/companies/${company}/followups?id=${encodeURIComponent(String(input.lead_id))}`,{cache:'no-store'});const value=await context.json();
  if(!context.ok||value.company!==company||!value.conversationId)return Response.json({success:false,error:value.error||'CONVERSATION_CONFLICT'},{status:409});
- const response=await fetch(`/api/companies/${company}/send?channel=whatsapp`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({conversationId:value.conversationId,body:input.message_text,requestId:input.request_id})});const data=await response.json();
- return Response.json({success:response.ok&&data.company===company&&['accepted','delivered'].includes(data.state),error:data.error||(data.state==='uncertain'?'SEND_NEEDS_REVIEW':'SEND_NOT_CONFIRMED')},{status:response.status});
+ const response=await fetch(`/api/companies/${company}/send?channel=whatsapp`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({conversationId:value.conversationId,body:input.message_text,requestId:input.request_id})});
+ return companyReplyResponse(response,company,'whatsapp');
 }
 const followUpsAdapter:FollowUpsAdapter={readOnly:isReadOnlyPreview,save,send,name:companies[company].name,load:({period,page,search,country})=>readCompanyLeadCenter('followups',{period,page:String(page),search,country},undefined,company)};
 return followUpsAdapter;

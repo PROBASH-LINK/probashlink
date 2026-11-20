@@ -20,6 +20,7 @@ type Profile = {
 };
 type Activity = { followup: string | null; history: { id: string; decision: string; created_at: string; staff: string }[] };
 type Result = QueueData & {
+  canOpenAssignedReply?: boolean;
   linkedWhatsapp?: boolean; handover?: HandoverDetail | null; activity?: Activity; profile?: Profile;
   work?: InquiryWork; lead?: Assignment; messages?: InboxMessage[]; next?: { beforeTime: string; beforeEvent: string } | null;
 };
@@ -176,6 +177,11 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
    : <>
     <h2 className="text-lg font-semibold">{inquiryTitle(data.lead ?? { id })}</h2>
     {data.lead && <AssignmentSummary lead={data.lead}/>}
+    {central && agencyView && canReply && canSend && !intakeOnly && data.canOpenAssignedReply===true && data.lead?.id===id &&
+      <Link prefetch={false} className="inline-flex items-center py-2 font-medium underline"
+        href={'/management/lead-inbox/'+encodeURIComponent(company)+'?'+new URLSearchParams({id})}>
+        আমার বরাদ্দ ইনবক্সে উত্তর খুলুন
+      </Link>}
     {central && !agencyView && canSend && canReply && data.profile && originalChannel === 'whatsapp' &&
       <WhatsAppTemplateReply key={company+':'+id} id={id} endpoint={endpoint}/>}
     {central && !agencyView && data.profile && (originalChannel === 'whatsapp' || data.linkedWhatsapp) &&

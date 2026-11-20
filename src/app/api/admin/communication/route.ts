@@ -1,4 +1,5 @@
 import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
+import { missingMasterRpc } from '@/lib/lead-routing/missing-master-rpc';
 import { masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
 import { requireMasterOwner } from '@/lib/security/master-owner';
 import { AccessError, accessFailure } from '@/lib/security/access';
@@ -152,6 +153,8 @@ async function handle(request: Request) {
       }
     }
     const {data,error} = await supabase.rpc(rpc,args);
+    if (failures && error && missingMasterRpc(error,'app_master_marketplace_channel_failures'))
+      throw new AccessError(503,'CHANNEL_FAILURES_SCHEMA_UNAVAILABLE');
     if (error) throw new AccessError(error.code==='42501'?403:error.code==='22023'?400:error.code==='40001'?409:503,'COMMUNICATION_UNAVAILABLE');
     if(failures){
       if(!Array.isArray(data) || data.length>50) throw new AccessError(503,'COMMUNICATION_UNAVAILABLE');

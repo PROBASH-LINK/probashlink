@@ -46,6 +46,7 @@ export function duration(seconds:number|null) {
 const messages:Record<string,string>={
   INVALID_REPORT_FILTER:'সময়, এজেন্সি বা চ্যানেলের ফিল্টার গ্রহণ করা যায়নি।',
   REPORT_CHANGED:'রিপোর্টের তথ্য বদলেছে। হালনাগাদ করে আবার খুলুন।',
+  CHANNEL_FAILURES_SCHEMA_UNAVAILABLE:'চ্যানেলের ব্যর্থ বার্তার তালিকা পড়ার ডেটাবেস ফাংশনটি এখনও চালু হয়নি।',
   REPORT_SCHEMA_UNAVAILABLE:'রিপোর্টের প্রয়োজনীয় ডেটাবেস migration এই পরিবেশে পাওয়া যায়নি।',
   REPORT_QUERY_TIMEOUT:'নির্ধারিত সময়ের মধ্যে ডেটাবেস উত্তর দেয়নি।',
   REPORT_DATA_UNAVAILABLE:'ডেটাবেস থেকে রিপোর্ট পড়া যায়নি।',

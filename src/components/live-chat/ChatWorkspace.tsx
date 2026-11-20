@@ -18,6 +18,7 @@ import {createClient as createAuthClient} from '@/utils/supabase/client';
 import {websiteVoiceEndpoint} from '@/lib/live-chat/website-voice-delivery';
 import {isCompanyId,type CompanyId} from '@/lib/companies/catalog';
 import {usePersistentDraft} from '@/lib/live-chat/use-persistent-draft';
+import NativeWhatsAppReply, {type NativeWhatsAppScope} from './NativeWhatsAppReply';
 import {textSendOutcome} from '@/lib/live-chat/send-outcome';
 import {bindComposerSize,cancelTopChatDialog,consumeMobileChatBack,mobileLeadListLocation,navigateConversationHistory,pushConversationHistory,returnConversationToInbox,submitComposerOnEnter} from '@/lib/live-chat/mobile-layout';
 import dynamic from 'next/dynamic';
@@ -118,10 +119,11 @@ function navigateWorkspace(href:string,push=true){
   if(push)window.history.pushState(null,'',href);else window.history.replaceState(null,'',href);
 }
 
-export default function ChatWorkspace({workspace}:{workspace?:ChatCompanyAdapter}={}){
-  return <Suspense fallback={<div role="status" className="p-8">Loading workspace…</div>}><WhatsAppLiveInbox key={workspace?.leadCountScope||workspace?.leads.key||'alislah'} workspace={workspace}/></Suspense>;
+type ChatWorkspaceProps={workspace?:ChatCompanyAdapter;assignedInboxLink?:ReactNode;nativeWhatsApp?:NativeWhatsAppScope};
+export default function ChatWorkspace(props:ChatWorkspaceProps={}){
+  return <Suspense fallback={<div role="status" className="p-8">Loading workspace…</div>}><WhatsAppLiveInbox key={props.workspace?.leadCountScope||props.workspace?.leads.key||'alislah'} {...props}/></Suspense>;
 }
-function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
+function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWorkspaceProps) {
   const usesPagedInbox=!workspace||Boolean(workspace.readInboxPage);
   const workspaceRoot = useRef<HTMLDivElement>(null);
   useEffect(() => { if (workspaceRoot.current) return bindChatViewport(workspaceRoot.current); }, []);
@@ -292,6 +294,10 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
     committedVoiceOwner.current?.owner===owner&&
     committedVoiceOwner.current.route===voiceRouteKey(window.location)&&
     selectedConversationId()===owner.conversation),[selectedConversationId]);
+  const nativeThread=Boolean(nativeWhatsApp && activeConv && channelOf(activeConv.phone_number)==='WhatsApp');
+  const isCurrentNativeThread=useCallback(()=>isCurrentVoiceOwner(voiceOwner),[isCurrentVoiceOwner,voiceOwner]);
+  const nativeActorVerified=Boolean(!isReadOnlyPreview && nativeWhatsApp?.actorId && voiceOwner &&
+    nativeWhatsApp.actorId===voiceAuthUser && voiceOwner.userId===voiceAuthUser && voiceOwner.company===nativeWhatsApp.company);
   const receiveRecordedVoice=useCallback((owner:VoiceCaptureOwner|null,file:File)=>{
     if(!owner||!isCurrentVoiceOwner(owner))return;
     setVoiceFile({owner,file});setComposerTools(false);setEmojiOpen(false);
@@ -507,7 +513,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
 
   const handleSendMessage = async (e: React.SyntheticEvent,reviewPrevious=false) => {
     e.preventDefault();
-    if(workspace&&!workspace.send){toast.error('Messaging is not connected for this agency yet.');return;}
+    if(nativeThread || (workspace&&!workspace.send)){toast.error('Messaging is not connected for this agency yet.');return;}
     const reply=reviewPrevious?draft.entry?.submission?.body:inputText;
     if (!reply?.trim() || !activeConv || sendLock.current) return;
     if(!draft.online){toast.error('You are offline. Your draft is kept; send it when the connection returns.');return;}
@@ -765,6 +771,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
             <BrandLogo role="staff" theme={theme} compact/>
             <h1>{channelFilter==='staff'?'Staff':'Chats'}</h1>
           </header>
+          {assignedInboxLink}
           {typeof snapshotAt==='string'&&<p className={chatTheme.caption}>Records as of {new Date(snapshotAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})} (Dhaka)</p>}
           {workspace?.showZeroLeadCount&&<CompanyLeadTotal source={workspace.leads} actorKey={workspace.leadCountScope??null}/>}
           <div className={chatTheme.searchWrap}><Search size={21}/><input aria-label="Search conversations" value={searchTerm} maxLength={1900} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search"/>{searchTerm&&<button aria-label="Clear search" onClick={()=>setSearchTerm('')}><X size={18}/></button>}</div>
@@ -815,7 +822,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
             <button className={chatTheme.icon} aria-label="Conversation actions" title="Conversation actions" aria-expanded={actionsOpen} onClick={()=>setActionsOpen(!actionsOpen)}><MoreVertical size={22}/></button>
           </header>
           {actionsOpen&&<div className={chatTheme.actionMenu}>
-            <p className={chatTheme.conversationMeta}><strong>{activeConv.phone_number}</strong><span>{activeConv.assigned_staff||'Unassigned'} · {workspace?.inboxReadOnly?'Read-only history':activeConv.is_ai_active?'AI assistant':'Staff conversation'}</span></p>
+            <p className={chatTheme.conversationMeta}><strong>{activeConv.phone_number}</strong><span>{activeConv.assigned_staff||'Unassigned'} · {nativeThread&&nativeWhatsApp?.actorId?'WhatsApp history':workspace?.inboxReadOnly?'Read-only history':activeConv.is_ai_active?'AI assistant':'Staff conversation'}</span></p>
             {workspace?.customerPanel&&<button onClick={()=>{openDetails();setActionsOpen(false);}}><PanelRight size={18}/>Customer / Lead</button>}
             {(!workspace||workspace.mediaSource)&&<button onClick={()=>{setSharedMediaOpen(true);setActionsOpen(false);}}><Images size={18}/>{workspace?'Media, links and docs':'Files & links'}</button>}
             {workspace?.customerPanel&&<button onClick={()=>{openDetails(true);setActionsOpen(false);}}><Clock3 size={18}/>Schedule follow-up</button>}
@@ -835,9 +842,13 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
             </div>
           </div>
           {teamReactions.error&&<p className={chatTheme.teamNotice} role="alert">{teamReactions.error}</p>}
-          {workspace?.inboxReadOnly?<div className={chatTheme.composerArea}>
+          {workspace?.inboxReadOnly||nativeThread?<div className={chatTheme.composerArea}>
             {historyAway&&<button className={chatTheme.jumpLatest} aria-label="Jump to latest message" onClick={historyJump}><ChevronDown size={24}/></button>}
-            <p className={chatTheme.teamNotice}>Read-only inbox</p>
+            {nativeThread && nativeWhatsApp && nativeActorVerified && voiceOwner && !activeConv.staff_contact
+              ? <NativeWhatsAppReply key={voiceOwner.key} company={nativeWhatsApp.company} conversation={voiceOwner.conversation}
+                  isCurrent={isCurrentNativeThread} draft={draft} assignedInboxLink={assignedInboxLink}
+                  onSent={()=>{void historyRefresh();void fetchConversations(false);}}/>
+              : <><p className={chatTheme.teamNotice}>This conversation history is read-only.</p>{assignedInboxLink}</>}
           </div>:<div className={chatTheme.composerArea}>
           {activeConv.id&&!activeConv.phone_number.startsWith('web:')&&mediaPermission.status!=='ready'&&<div className={chatTheme.mediaPermission} role="status" aria-live="polite">
             {mediaPermission.status==='loading'&&<Loader2 size={15} className="animate-spin" aria-hidden="true"/>}
@@ -879,6 +890,7 @@ function WhatsAppLiveInbox({workspace}:{workspace?:ChatCompanyAdapter}) {
         <button aria-haspopup="dialog" onClick={()=>setSettingsOpen(true)}><span><Settings size={26}/></span><small>Settings</small></button>
       </nav>
       {workspace&&workMenuOpen&&<ChatNavigationDialog title="Work" onClose={()=>setWorkMenuOpen(false)}>
+        {assignedInboxLink}
         {(!workspace||workspace.callingCompany)&&<CallingLauncher iconSize={23} label="Call center" beforeOpen={()=>setWorkMenuOpen(false)}/>}
         {workspace&&<button onPointerEnter={()=>{void loadLeadInbox();}} onFocus={()=>{void loadLeadInbox();}} onClick={()=>{setWorkMenuOpen(false);showLeads();}}><ClipboardList size={23}/><span><strong>Lead Inbox</strong><small>Your assigned leads</small></span>{centerCounts.newLeads!==null&&<b>{centerCounts.newLeads}</b>}<ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>}
         {workspace&&!workspace.inboxReadOnly&&<button onClick={()=>{setWorkMenuOpen(false);showFollowUps();}}><Clock3 size={23}/><span><strong>Follow-ups</strong><small>Calls and next actions</small></span>{!!centerCounts.overdue&&<b>{centerCounts.overdue}</b>}<ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>}

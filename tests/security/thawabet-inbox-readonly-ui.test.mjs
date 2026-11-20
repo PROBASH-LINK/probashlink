@@ -22,6 +22,66 @@ function moduleUnderTest(path,dependencies,globals={}) {
   return exports;
 }
 
+test('the five historical chat entries open only the current agency or personal inbox',async()=>{
+  let central=true,proof={data:false,error:null};
+  const env={LEAD_ROUTING_STAFF_INBOX_ENABLED:'true'};
+  const calls=[];
+  const {default:entry}=moduleUnderTest('src/components/live-chat/AssignedInboxLink.tsx',{
+    'react/jsx-runtime':jsx,'next/link':{default:'a'},
+    '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>central},
+    '@/utils/supabase/server':{createServerSupabase:async()=>({rpc:async(name,args)=>{
+      calls.push([name,args.p_agency]);return proof;
+    }})},
+  },{process:{env}});
+  for(const company of Object.keys(catalog.companies)){
+    const base='/management/lead-inbox/'+company;
+    const staff=await entry({company,supervisor:false});
+    assert.equal(staff.props.href,base);
+    assert.equal(staff.props.prefetch,false);
+    proof={data:true,error:null};
+    assert.equal((await entry({company,supervisor:true})).props.href,base+'?scope=agency');
+    assert.deepEqual(calls.at(-1),['app_marketplace_can_supervise',company]);
+    proof={data:false,error:null};
+    assert.equal(await entry({company,supervisor:true}),null);
+  }
+  proof={data:null,error:{code:'PGRST202'}};
+  assert.equal(await entry({company:'alislah'}),null);
+  central=false;
+  assert.equal(await entry({company:'thawabet',supervisor:true}),null);
+  assert.equal((await entry({company:'thawabet',supervisor:false})).props.href,'/management/lead-inbox/thawabet');
+  env.LEAD_ROUTING_STAFF_INBOX_ENABLED='false';
+  assert.equal(await entry({company:'thawabet',supervisor:false}),null);
+});
+
+test('an agency detail links only the proven personal WhatsApp reply and keeps its own composer hidden',()=>{
+  let detail;
+  const {default:AssignedInbox}=moduleUnderTest('src/app/management/lead-inbox/[company]/AssignedInbox.tsx',{
+    react:{...React,useState:initial=>{
+      if(initial===null && detail){const loaded=detail;detail=null;return React.useState(loaded);}
+      return React.useState(initial);
+    }},
+    'react/jsx-runtime':jsx,'next/link':{default:({href,children})=>React.createElement('a',{href},children)},
+    'next/navigation':{useRouter:()=>({})},
+    './InquiryQueue':{AssignmentSummary:()=>null,inquiryTitle:()=>''},
+    './CommunicationWorkflow':{CommunicationWorkflow:()=>null},
+  });
+  function render(company,overrides={},props={}){
+    detail={lead:{id:'17',channel:'whatsapp'},canOpenAssignedReply:true,...overrides};
+    return renderToStaticMarkup(React.createElement(AssignedInbox,{
+      company,pageQuery:'scope=agency&id=17&staff=other&view=active',central:true,agencyView:true,canReply:true,canSend:true,...props,
+    }));
+  }
+  for(const company of Object.keys(catalog.companies)){
+    const markup=render(company);
+    assert.ok(markup.includes('href="/management/lead-inbox/'+company+'?id=17"'));
+    assert.ok(!markup.includes('<textarea'));
+  }
+  for(const [data,props] of [[{canOpenAssignedReply:false},{}],[{canOpenAssignedReply:undefined},{}],
+    [{lead:{id:'18',channel:'whatsapp'}},{}],[{}, {canReply:false}],[{}, {canSend:false}]]){
+    assert.ok(!render('srp',data,props).includes('href="/management/lead-inbox/srp?id=17"'));
+  }
+});
+
 test('the four Central and legacy THAWABET inboxes receive the server-side read-only flag',()=>{
   const compare=(env,expected)=>{
     const {isCompanyInboxReadOnly}=moduleUnderTest('src/lib/companies/inbox-readonly-mode.ts',{}, {process:{env}});
@@ -78,8 +138,13 @@ test('read-only chat adapter preserves company reads, removes messaging writes a
       ...chatHelpers,openCompanyLeadConversation:(company,id,readOnly)=>chatHelpers.openCompanyLeadConversation(company,id,readOnly,fakeFetch),
     },
   });
-  const {createCompanyChatAdapter}=moduleUnderTest('src/components/companies/ThawabetChats.tsx',{
-    'react/jsx-runtime':{jsx:()=>null},
+  const {default:ChatWorkspace}=moduleUnderTest('src/components/live-chat/ChatWorkspace.tsx',{
+    react:React,'react/jsx-runtime':jsx,'next/dynamic':{default:()=>null},
+  });
+  const {createCompanyChatAdapter,default:Chats}=moduleUnderTest('src/components/companies/ThawabetChats.tsx',{
+    'react/jsx-runtime':jsx,react:{useMemo:factory=>factory()},
+    './CompanyRuntime':{useWorkspaceCompany:()=>'thawabet'},
+    '@/components/live-chat/ChatWorkspace':{default:ChatWorkspace},
     'next/dynamic':{default:()=>null},
     './ThawabetLeadInbox':leads,
     './ThawabetFollowUps':{createCompanyFollowUps:()=>({})},
@@ -100,4 +165,20 @@ test('read-only chat adapter preserves company reads, removes messaging writes a
     assert.equal(createCompanyChatAdapter('srp',true)[operation],undefined);
   }
   for(const read of ['messages','readInboxPage','groupRead'])assert.equal(typeof scoped[read],'function');
+  const profile={role:'Staff',identityScope:'company',authUserId:'f0000000-0000-4000-8000-000000000001'};
+  const slot=React.createElement('a',{href:'/management/lead-inbox/thawabet'});
+  for(const [mode,identityScope,role,expected] of [
+    ['native','company','Staff',profile.authUserId],['native','company','Admin',profile.authUserId],
+    ['native','management','Admin',undefined],['native','company','HR',undefined],['read-only','company','Staff',undefined],
+    [undefined,'company','Staff',undefined],
+  ]){
+    const wrapper=Chats({profile:{...profile,identityScope,role},inboxReadOnly:true,assignedInboxLink:slot,nativeWhatsAppMode:mode});
+    const chat=wrapper.props.children.props.children;
+    assert.equal(chat.type,ChatWorkspace);
+    const live=ChatWorkspace(chat.props).props.children.props;
+    assert.equal(live.assignedInboxLink,slot);
+    assert.equal(live.nativeWhatsApp?.company,mode?'thawabet':undefined);
+    assert.equal(live.nativeWhatsApp?.actorId,expected);
+    assert.equal(live.workspace.send,undefined);
+  }
 });

@@ -1,5 +1,45 @@
 import {isIsolatedCompanyId,type IsolatedCompanyId} from './catalog';
+import {isDefiniteSendRejection} from '../live-chat/send-outcome';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const acceptedProviderStates = new Set(['accepted', 'sent', 'delivered', 'read']);
+
+export async function companyReplyResponse(response: Response, company: IsolatedCompanyId, channel: string) {
+ const receipt = await response.json().catch(() => null);
+ const review = () => Response.json({success:false,error:'SEND_NEEDS_REVIEW'}, {status:503});
+ if (!receipt || typeof receipt !== 'object' || (receipt.company !== undefined && receipt.company !== company)) return review();
+
+ if (receipt.state !== undefined) {
+  if (receipt.company !== company) return review();
+  const accepted = channel === 'website' ? receipt.state === 'sent' : acceptedProviderStates.has(receipt.state);
+  if (response.ok && accepted) return Response.json({success:true});
+  if (receipt.state === 'failed' && (response.ok || response.status === 502)) {
+   return Response.json({success:false,error:'MESSAGE_DELIVERY_FAILED'}, {status:502});
+  }
+  return review();
+ }
+
+ // Authorization and other pre-dispatch denials can come directly from the API without a company receipt.
+ if (response.status === 403 && (receipt.error === 'NATIVE_REPLY_NOT_PERMITTED' ||
+     receipt.error === 'COMPANY_ACCESS_DENIED' || receipt.error === 'ACCESS_DENIED')) {
+  return Response.json({success:false,error:'PERMISSION_DENIED'}, {status:403});
+ }
+ if (response.status === 403 && receipt.error === 'COMPANY_DATA_WRITES_DISABLED') {
+  return Response.json({success:false,error:'WRITES_NOT_ENABLED'}, {status:403});
+ }
+ if (receipt.error === 'CHANNEL_NOT_READY') {
+  return response.status === 409 && receipt.company === company
+   ? Response.json({success:false,error:'CHANNEL_NOT_READY'}, {status:409}) : review();
+ }
+ if (receipt.error === 'NATIVE_REPLY_UNAVAILABLE') {
+  return (response.status === 403 || response.status === 503) && receipt.company === undefined
+   ? Response.json({success:false,error:'NATIVE_REPLY_UNAVAILABLE'}, {status:response.status}) : review();
+ }
+ if (!response.ok && isDefiniteSendRejection(receipt.error)) {
+  return Response.json({success:false,error:receipt.error}, {status:response.status});
+ }
+ return review();
+}
+
 /** Route shared composer requests only through the company-authorized endpoint. */
 export function createCompanyDeliveryFetch(transport:typeof fetch=fetch,company:IsolatedCompanyId='thawabet'):typeof fetch {
  if(!isIsolatedCompanyId(company))throw Error('Unsupported agency messaging request');
@@ -13,9 +53,7 @@ export function createCompanyDeliveryFetch(transport:typeof fetch=fetch,company:
   let data:Record<string,unknown>;try{data=JSON.parse(init.body);}catch{throw Error('Invalid agency message');}
   if(!data||Array.isArray(data)||Object.keys(data).sort().join(',')!=='conversation_id,message_text,request_id'||!uuid.test(String(data.conversation_id))||!uuid.test(String(data.request_id))||typeof data.message_text!=='string'||!data.message_text.trim()||data.message_text.length>1900)throw Error('Invalid agency message');
   const response=await transport(`/api/companies/${company}/send?channel=messenger`,{...init,body:JSON.stringify({conversationId:data.conversation_id,body:data.message_text,requestId:data.request_id})});
-  const result=await response.json();
-  if(result?.company!==company)return Response.json({success:false,error:'SEND_NEEDS_REVIEW'},{status:503});
-  return Response.json({success:response.ok&&['accepted','sent','delivered','read'].includes(result.state),error:result.state==='uncertain'?'SEND_NEEDS_REVIEW':result.error},{status:response.status});
+  return companyReplyResponse(response,company,'messenger');
  }
  if(url.pathname==='/api/live-chat/capabilities'){
   if(method!=='GET'||[...url.searchParams.keys()].some(key=>key!=='conversation'))throw Error('Unsupported agency messaging request');
