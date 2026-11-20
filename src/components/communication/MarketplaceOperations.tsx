@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { companies, isCompanyId } from '@/lib/companies/catalog';
 import { isSlaKind, slaLabels, supportsStaffReminder, validMinutes, type SlaKind } from '@/lib/lead-routing/operations-policy';
 
@@ -117,7 +117,10 @@ function OperationsBody({agency,canEdit}: {agency:string;canEdit:boolean}) {
 
 export default function MarketplaceOperations({agency,canEdit=false}: {agency:string;canEdit?:boolean}) {
   const [open,setOpen] = useState(false);
-  return <details onToggle={e=>setOpen(e.currentTarget.open)}>
+  const restoreOpen = useCallback((element: HTMLDetailsElement | null) => {
+    if (element?.open) setOpen(true);
+  }, []);
+  return <details ref={restoreOpen} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>AI, Staff হস্তান্তর ও ফলো-আপ</summary>
     {open && <OperationsBody key={agency} agency={agency} canEdit={canEdit}/>}
   </details>;
