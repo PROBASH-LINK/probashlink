@@ -60,8 +60,12 @@ export async function earlyNativeDatabase({baseOnly=false}={}){
     pg('initdb',['-D',data,'-U','postgres','--no-locale','--auth-local=scram-sha-256','--auth-host=reject','--pwfile='+pw]);
     await rm(pw);await writeFile(join(data,'postgresql.auto.conf'),"listen_addresses=''\nunix_socket_directories='"+socket+"'\nunix_socket_permissions=0700\nport="+port+"\n",{mode:0o600});
     pg('pg_ctl',['-D',data,'-l',join(dir,'pg.log'),'-w','start']);pgStarted=true;
-    client=new Client({user:'postgres',database:'postgres',password,host:socket,port});await client.connect();
-    const db={exec:text=>client.query(text),query:(text,values)=>client.query(text,values),close:async()=>{}};
+    const connect=async()=>{
+      const connection=new Client({user:'postgres',database:'postgres',password,host:socket,port});
+      await connection.connect();return connection;
+    };
+    client=await connect();
+    const db={exec:text=>client.query(text),query:(text,values)=>client.query(text,values),connect,close:async()=>{}};
     const {subjects,members}=await referenceDatabase({observedBase:true,db});
     await db.exec(`create schema cron;create table cron.job(jobid bigserial,jobname text,schedule text,command text,
       username text default current_user,database text default current_database(),active boolean default true,unique(jobname,username));

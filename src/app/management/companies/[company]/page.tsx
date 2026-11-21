@@ -1,4 +1,5 @@
 import {isCompanyInboxReadOnly,companyWhatsAppTextMode} from '@/lib/companies/inbox-readonly-mode';
+import {centralCommunicationEnabled} from '@/lib/lead-routing/communication-mode';
 import AssignedInboxLink from '@/components/live-chat/AssignedInboxLink';
 import {canOpenCompanySection} from '@/lib/companies/module-access';
 import {companyLabels,isIsolatedCompanyId} from '@/lib/companies/catalog';
@@ -34,5 +35,6 @@ export default async function Page({params:routeParams,searchParams}:{params:Pro
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><a href={`/management/companies/${company}`}>Return to your dashboard</a></main>;
   const assignedInboxLink = initialSection==='leads' && ['staff','admin','owner'].includes(companyRole)
     ? <AssignedInboxLink supervisor={companyRole!=='staff'} company={company}/> : null;
-  return <CompanyWorkspace assignedInboxLink={assignedInboxLink} nativeWhatsAppMode={companyWhatsAppTextMode(company)} inboxReadOnly={isCompanyInboxReadOnly(company)} key={initialSection} profile={profile!} initialSection={initialSection} company={company}/>;
+  const centralInquiryEnabled=company==='mahmuda'&&Boolean(assignedInboxLink)&&centralCommunicationEnabled()&&process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED==='true';
+  return <CompanyWorkspace centralInquiryEnabled={centralInquiryEnabled} assignedInboxLink={assignedInboxLink} nativeWhatsAppMode={companyWhatsAppTextMode(company)} inboxReadOnly={isCompanyInboxReadOnly(company)} key={initialSection} profile={profile!} initialSection={initialSection} company={company}/>;
 }
