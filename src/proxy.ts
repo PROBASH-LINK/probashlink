@@ -79,7 +79,7 @@ export async function proxy(request: NextRequest) {
   }
   return response;
 }
-export const config={matcher:['/((?!_next/static|_next/image|.*\\..*).*)','/api/:path*',
+export const config={matcher:['/((?!_next/static|_next/image|.*\\..*).*)','/api/:path*','/management/:company/:staffSlug/customer-chat',
   // Include dot/file paths only on AYMAN so another public brand cannot bypass the guard.
   {source:'/:path*',has:[{type:'host',value:'flyayman.com'}]},
   {source:'/:path*',has:[{type:'host',value:'www.flyayman.com'}]},

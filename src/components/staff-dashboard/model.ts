@@ -1,6 +1,6 @@
 import type {CompanyId} from '@/lib/companies/catalog';
 export type Copy={bn:string;en:string};
-export type StaffDestination='today'|'leads'|'passports'|'inbox'|'followups'|'services'|'tools'|'profile'|'commissions';
+export type StaffDestination='today'|'chat'|'leads'|'passports'|'inbox'|'followups'|'services'|'tools'|'profile'|'commissions';
 export type StaffFilter='all'|'today'|'overdue'|'new';
 export type StaffState='todo'|'waiting'|'done'|'unknown';
 export type StaffConversation={channel:'whatsapp'|'messenger'|'website';owner:string;aiState:'paused'|'active'|'unknown';messages:Array<{id:string;from:'customer'|'staff';body:Copy;at:string}>};

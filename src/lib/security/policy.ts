@@ -18,6 +18,7 @@ export function permits(membership: Membership | null, userId: string, organizat
 }
 
 export function isPrivatePath(pathname: string): boolean {
+  if (/^\/management\/(?:customer-chat\/[^/]+|[^/]+\/[^/]+\/customer-chat)\/?$/.test(pathname)) return true;
   return /^\/medical-reports(?:\/|$)/.test(pathname) || /^\/admin(?:\/|$)/.test(pathname) || pathname.startsWith('/management/companies') || pathname === '/smart-tracking' || /^\/(management|ksa|agent|remote)\/dashboard(?:\/|$)/.test(pathname) || /^\/api(?:\/|$)/.test(pathname) || /(?:^|\/)login(?:\/|$)/.test(pathname);
 }
 

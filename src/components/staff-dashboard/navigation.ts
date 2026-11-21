@@ -1,4 +1,5 @@
 import {hasCompanyFinance,isCompanyId,type CompanyId} from '@/lib/companies/catalog';
+import {staffCustomerChatHref} from '@/lib/lead-routing/customer-chat-path';
 import {leadInboxHref} from '@/lib/leads/navigation';
 import {canOpenManagementPath} from '@/lib/security/management-access';
 import type {Copy,StaffDestination} from './model';
@@ -6,6 +7,7 @@ import type {Copy,StaffDestination} from './model';
 export type StaffNavItem={id:StaffDestination;label:Copy};
 const definitions:readonly StaffNavItem[]=[
  {id:'today',label:{bn:'আজকের কাজ',en:'Today'}},
+ {id:'chat',label:{bn:'চ্যাট',en:'Chat'}},
  {id:'leads',label:{bn:'আমার লিড',en:'My leads'}},
  {id:'passports',label:{bn:'আমার পাসপোর্ট',en:'My passports'}},
  {id:'inbox',label:{bn:'ইনবক্স',en:'Inbox'}},
@@ -31,12 +33,13 @@ function safeLeadId(value:string):string|null {
 }
 
 /** Presentation links only. Existing destination pages verify the Staff actor and company. */
-export function staffHref(company:CompanyId,destination:StaffDestination,recordId?:string):string|null {
+export function staffHref(company:CompanyId,destination:StaffDestination,recordId?:string,username?:string):string|null {
  if(!isCompanyId(company)||!definitions.some(item=>item.id===destination))return null;
  // Only the existing lead inbox has a verified record selector. Never carry a
  // caller-supplied selector into passport, payment, profile or company URLs.
  const selected=destination==='leads'&&recordId!==undefined?safeLeadId(recordId):undefined;
  if(selected===null)return null;
+ if(destination==='chat')return staffCustomerChatHref(company,username);
  if(company==='alislah'){
   if(destination==='leads')return leadInboxHref(selected);
   const suffix=Object.hasOwn(legacy,destination)?legacy[destination]:undefined;
@@ -56,6 +59,6 @@ export function staffHref(company:CompanyId,destination:StaffDestination,recordI
  return `${pathname}?${query}`;
 }
 
-export function staffNavItems(company:CompanyId):StaffNavItem[] {
- return definitions.filter(item=>!['inbox','leads','followups'].includes(item.id)).flatMap(item=>staffHref(company,item.id)?[{...item,label:{...item.label}}]:[]);
+export function staffNavItems(company:CompanyId,username?:string):StaffNavItem[] {
+ return definitions.filter(item=>!['inbox','leads','followups'].includes(item.id)).flatMap(item=>staffHref(company,item.id,undefined,username)?[{...item,label:{...item.label}}]:[]);
 }
