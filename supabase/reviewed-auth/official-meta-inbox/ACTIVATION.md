@@ -38,6 +38,13 @@ The former cross-portfolio app is superseded for this candidate. The ingress acc
 - Once separately approved and selectable, obtain the shortest practical expiring App-bound credential with only the required WhatsApp scopes using Meta's secure flow. Keep it outside logs, chat, source and Production until separately authorized. Use GET-only WABA and Phone verification with the authorized identity; inspect messaging health at the App, WABA/business and phone levels. Record error codes and evidence without credential values. Verify Business App coexistence independently of Registered status.
 - Keep the three other channels outside the allowlist during the WhatsApp-only rollout.
 
+## Phase 19 permission diagnosis
+
+- The App is Unpublished. Publish is disabled and lists a Privacy policy URL requirement. This is a visible publishing blocker. Meta did not link it to the missing token scope.
+- The owner System User has Full access on App 1712145657110928, phone account 1637663038100799 and WABA 1124770890155238, but Installed apps is empty. Asset assignment and app installation are separate checks. The supported System User token wizard explicitly installs the selected app when Generate Token is submitted. Do not treat that installation as an already authorized action.
+- The WhatsApp use case lists `whatsapp_business_messaging` as Ready for testing and offers Add to App Review. Meta did not state which prerequisite filters it from the System User token wizard. Confirm with Meta whether the app's access tier, publication or another eligibility gate controls that option. Prepare privacy policy and permission review separately where required. Keep owner/asset assignment and App Mode unchanged until explicitly approved.
+- After Meta makes both required scopes available, obtain separate approval to use the supported app installation/token flow. If an existing authorized credential for this App is available, use it before creating one. Read WABA `health_status` and verify the exact Phone ID with `is_on_biz_app` and `platform_type`. Keep all sends, subscriptions and other channels disabled through verification.
+
 ## Order after separate approvals
 
 1. Rehearse on an isolated hosted Supabase stack. Confirm baseline schema, Auth with assigned and unassigned Staff, tenant-scoped Realtime, duplicate/retried webhook delivery and scheduler behavior. Confirm the Meta webhook reaches its own signature/token checks and the scheduler reaches the worker's dedicated token validation. Supabase's gateway JWT check must be configured for these non-Supabase callers on this function only. Confirm Staff interactions still require the user's JWT, authenticated RPC scope and the exact approved origin. Preserve the existing legacy sender and routes.
