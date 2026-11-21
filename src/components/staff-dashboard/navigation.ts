@@ -57,5 +57,5 @@ export function staffHref(company:CompanyId,destination:StaffDestination,recordI
 }
 
 export function staffNavItems(company:CompanyId):StaffNavItem[] {
- return definitions.flatMap(item=>staffHref(company,item.id)?[{...item,label:{...item.label}}]:[]);
+ return definitions.filter(item=>!['inbox','leads','followups'].includes(item.id)).flatMap(item=>staffHref(company,item.id)?[{...item,label:{...item.label}}]:[]);
 }

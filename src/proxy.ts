@@ -5,14 +5,21 @@ import { isPrivatePath } from '@/lib/security/policy';
 import { authConfiguration } from '@/lib/security/auth-config';
 import { ownerAuthFetch } from '@/lib/security/owner-pilot';
 import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/workspace-routing';
-import {disconnectedMetaRoute} from '@/lib/lead-routing/disconnected-meta-routes';
+import {disconnectedMetaRoute,retiredCommunicationPage} from '@/lib/lead-routing/disconnected-meta-routes';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
 export async function proxy(request: NextRequest) {
-  if (disconnectedMetaRoute(request.nextUrl.pathname)) {
+  if (disconnectedMetaRoute(request.nextUrl.pathname, request.nextUrl.searchParams)) {
     return NextResponse.json({error:'META_CHANNEL_DISCONNECTED'}, {
       status:410,headers:{'Cache-Control':'no-store'},
     });
+  }
+  if (retiredCommunicationPage(request.nextUrl.pathname, request.nextUrl.searchParams)) {
+    const destination = new URL(request.url);
+    const agency = destination.pathname.match(/^\/management\/(companies|agencies)\/([^/]+)\/?$/);
+    destination.pathname = agency ? agency[0] : destination.pathname.startsWith('/admin') ? '/admin' : '/management/dashboard';
+    destination.search = '';
+    return NextResponse.redirect(destination,{status:307,headers:{'Cache-Control':'private, no-store'}});
   }
   // Fail closed before auth/config loading; client headers cannot enable preview writes.
   if (!await previewRequestAllowed(request, previewRuntime(process.env))) return previewBlockedResponse();

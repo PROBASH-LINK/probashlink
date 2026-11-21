@@ -164,9 +164,7 @@ export default function WorkspaceShell({ profile, onSignOut, children, counts, w
           </div>
         </header>
         {preferences.showPinnedBar && <nav className={nav.pinnedBar} aria-label="Pinned shortcuts"><Star size={14} aria-hidden="true" /><div>{pinned.map(([label, suffix]) => {
-          const count=suffix==='/whatsapp-chat'?counts.total:null;
-          const countLabel='pending items';
-          return <Link key={suffix} href={href(suffix)} aria-current={currentModule?.[1] === suffix ? 'page' : undefined}><ModuleIcon suffix={suffix} />{label}{count!==null&&count>0&&<small className={nav.shortcutCount} style={suffix==='/whatsapp-chat'?{background:'#dc2626',color:'#fff'}:undefined} aria-label={`${count} ${countLabel}`}>{count.toLocaleString()}</small>}</Link>;
+          return <Link key={suffix} href={href(suffix)} aria-current={currentModule?.[1] === suffix ? 'page' : undefined}><ModuleIcon suffix={suffix} />{label}</Link>;
         })}{!pinned.length && <button onClick={() => openDialog(settingsDialog)}>পছন্দের মেনু pin করুন</button>}</div><button className={nav.editPins} onClick={() => openDialog(settingsDialog)} aria-label="Edit pinned shortcuts" title="Shortcuts সাজান"><Settings2 size={16} /></button></nav>}
       </div>
       <main id="command-main" className={`${styles.main} ${(workspace?.overview ?? (pathname === '/management/dashboard')) ? styles.overviewMain : styles.legacyMain}`}><DashboardScope identity={`${workspace?.key??'alislah'}:${profile.id}:${profile.username??''}:${profile.role??''}`}>{children}</DashboardScope></main>
