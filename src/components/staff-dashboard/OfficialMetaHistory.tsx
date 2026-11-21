@@ -95,8 +95,7 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
   const pending=history.filter(row=>pendingStates.has(row.delivery_status??''));
   const shown=pendingOnly?pending:history;
 
-  const ChannelIcon=(id:string)=>id==='messenger'?MessagesSquare:MessageCircle;
-  const ThreadIcon=ChannelIcon(thread.channel);
+  const ThreadIcon=thread.channel==='messenger'?MessagesSquare:MessageCircle;
   return <div className={styles.inbox} data-view={mobileView}>
     <aside className={styles.list} aria-label={t('কথোপকথন','Conversation')}>
       <div className={styles.listHead}>
@@ -120,7 +119,7 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
       </div>}
       <ul className={styles.threads} role="list">
         {threads.map(row=>{
-          const RowIcon=ChannelIcon(row.channel);
+          const RowIcon=(row.channel==='messenger'?MessagesSquare:MessageCircle);
           const unread=rows.some(entry=>entry.thread===row.thread&&entry.direction==='inbound'&&!readIds.has(entry.id));
           return <li key={row.thread}>
             <button type="button" data-channel={row.channel} aria-current={row.thread===thread.thread?'true':undefined}
