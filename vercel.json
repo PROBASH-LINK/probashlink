@@ -9,14 +9,6 @@
       "schedule": "* * * * *"
     },
     {
-      "path": "/api/cron/medical-slips",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/cron/medical-receipts",
-      "schedule": "* * * * *"
-    },
-    {
       "path": "/api/cron/takamol",
       "schedule": "* * * * *"
     },
@@ -34,14 +26,6 @@
     },
     {
       "path": "/api/cron/police-clearance",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/cron/marketplace-communication",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/cron/lead-routing",
       "schedule": "* * * * *"
     }
   ]

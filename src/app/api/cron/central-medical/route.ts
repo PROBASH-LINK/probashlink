@@ -12,7 +12,8 @@ export async function GET(request:Request){
  const unavailable:CentralCompany[]=[],setupRequired:CentralCompany[]=[];
  const candidates=await Promise.all(centralCompanies.map(async company=>{
   const selection=companyMedicalSender(company,process.env);
-  if(!selection){setupRequired.push(company);return null;}
+  const phoneId=selection?.source==='dedicated'?selection.config.phoneId:selection?.phoneId;
+  if(!selection||phoneId==='1316430438228100'){setupRequired.push(company);return null;}
   try{
    const store=companyBusinessService(company,true);
    const config=await resolveCentralMetaConfig(store,selection);

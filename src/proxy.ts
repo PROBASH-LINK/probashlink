@@ -5,9 +5,15 @@ import { isPrivatePath } from '@/lib/security/policy';
 import { authConfiguration } from '@/lib/security/auth-config';
 import { ownerAuthFetch } from '@/lib/security/owner-pilot';
 import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/workspace-routing';
+import {disconnectedMetaRoute} from '@/lib/lead-routing/disconnected-meta-routes';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
 export async function proxy(request: NextRequest) {
+  if (disconnectedMetaRoute(request.nextUrl.pathname)) {
+    return NextResponse.json({error:'META_CHANNEL_DISCONNECTED'}, {
+      status:410,headers:{'Cache-Control':'no-store'},
+    });
+  }
   // Fail closed before auth/config loading; client headers cannot enable preview writes.
   if (!await previewRequestAllowed(request, previewRuntime(process.env))) return previewBlockedResponse();
   // Site-wide retention rule, including forged requests from stale browser code.
