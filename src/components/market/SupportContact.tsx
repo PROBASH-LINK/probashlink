@@ -15,7 +15,7 @@ import s from './support.module.css';
 export default function SupportContact() {
   const { t, href, params, lang } = useMarket();
   const contact = useMarketContact();
-  const { offerings, agencies, central, messengerReady, countries, works } = usePublicCatalog();
+  const { offerings, agencies, central, countries, works } = usePublicCatalog();
   const [copied, setCopied] = useState('');
   const [manual, setManual] = useState('');
   const [activeReceipt,setActiveReceipt] = useState<string|null>(null);
@@ -75,17 +75,14 @@ export default function SupportContact() {
   }
   return <section className={s.contactPage}><div className="mk-wrap"><PreviewLabel/><SupportCrumb label={t('আলোচনা শুরু','Start a conversation')}/>
     <div className={`mk-card ${s.review}`}><div className={s.reviewHead}><div className={s.waWell}><WhatsAppMark size={37}/></div><h1>{t('আপনার নির্বাচিত তথ্য','Review your selections')}</h1>
-      <p>{t('এই তথ্য নিয়ে PROBASH LINK-এর কেন্দ্রীয় নম্বরে আলোচনা করুন।','Discuss these details through the central PROBASH LINK number.')}</p></div>
+      <p>{t('নির্বাচিত তথ্য দেখে ওয়েবসাইট থেকে অনুসন্ধান জমা দিন।','Review these details and submit an inquiry on the website.')}</p></div>
       <dl className={s.selection}>{rows.map(row => <div key={row.label}><row.icon size={23}/><div><dt>{row.label}</dt><dd>{row.value}</dd></div></div>)}</dl>
       {valid ? <>
         {canSubmit && <MarketplaceInquiryForm key={JSON.stringify(inquiry)} selection={inquiry} options={options} agencies={agencies.map(({id,name})=>({id,name}))} whatsappNumber={contact?.number} onReceiptChange={setActiveReceipt}/>}
-        {messengerReady && <a href="https://www.messenger.com/t/1444015505466912" rel="noopener noreferrer" target="_blank" className={s.textLink}>
-          <MessageSquareText size={18}/>{t('Facebook Messenger-এ Probash Link খুলুন','Open Probash Link on Facebook Messenger')}<ExternalLink size={15}/>
-        </a>}
         {!(canSubmit && activeReceipt) && <><div className={s.messagePreview}><label htmlFor="market-contact-message"><MessageSquareText size={21}/>{t('পাঠানোর বার্তার নমুনা','Message preview')}</label>
           <textarea id="market-contact-message" ref={messageRef} readOnly value={message} rows={service ? 7 : 6}/></div>
         {contact && <div className={s.recipient}><strong>{t('WhatsApp-এ যে অ্যাকাউন্টটি খুলবে', 'WhatsApp account that will open')}</strong>{contact.accountLabel && <span>{contact.accountLabel}</span>}<bdi dir="ltr">{contact.display}</bdi></div>}
-        {!contact && <p className={s.setup} role="status"><CircleAlert size={20}/><span><strong>{t('সংযোগ সেটআপ বাকি','Connection setup pending')}</strong><br/>{t('কেন্দ্রীয় নম্বর যুক্ত হলে WhatsApp খোলা যাবে। এখন বার্তাটি কপি করে রাখতে পারেন।','WhatsApp can open once the central number is connected. You can copy this message now.')}</span></p>}
+        {!contact && <p className={s.setup} role="status"><CircleAlert size={20}/><span><strong>{t('সংযুক্ত নেই','Not connected')}</strong><br/>{t('WhatsApp ও Messenger এখন সংযুক্ত নেই।','WhatsApp and Messenger are currently disconnected.')}</span></p>}
         <div className={s.contactActions}>{target && <a href={target} target="_blank" rel="noopener noreferrer" className="mk-btn"><WhatsAppMark size={20}/>{t('WhatsApp খুলুন','Open WhatsApp')}<ExternalLink size={17}/></a>}
           <button type="button" className={target ? 'mk-btn secondary' : 'mk-btn'} onClick={copyMessage}>{copied === message ? <Check size={19}/> : <Clipboard size={19}/>}<span>{t('বার্তা কপি করুন','Copy message')}</span></button>
         </div>
