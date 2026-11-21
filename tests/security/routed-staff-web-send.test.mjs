@@ -7,6 +7,7 @@ import {projectRefs} from '../../src/lib/lead-routing/project-refs.mjs';
 
 const key='10000000-0000-4000-8000-000000000011';
 const active={NODE_ENV:'production',VERCEL_ENV:'production',LEAD_ROUTING_STAFF_INBOX_ENABLED:'true',PROBASHLINK_ROUTED_REPLY_MODE:'smoke'};
+const central={...active,PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_ROUTED_REPLY_MODE:'enabled'};
 
 function compile(file,imports={},globals={}){
   const source=readFileSync(new URL('../../'+file,import.meta.url),'utf8');
@@ -35,10 +36,15 @@ test('direct send gate requires explicit production web platform, release and mo
 });
 
 function broker({env=active,agency='srp',companyRole='staff',needsLogin=false,grants=[{id:'42',agency}],sessionUser='u',
-  authUrl='https://'+projectRefs.alislah+'.supabase.co',outcome='accepted'}={}){
+  owner={subject:'u',agency,version:1,staff:'7',channel:'whatsapp'},authUrl='https://'+projectRefs.alislah+'.supabase.co',outcome='accepted'}={}){
   const calls=[],auth=[];
-  const actor={user:{id:'u'},companyRole,supabase:{rpc:async(name,p)=>{auth.push([name,p]);return {data:grants};},
-    auth:{getSession:async()=>({data:{session:{user:{id:sessionUser},access_token:'synthetic-user-session'}}})}}};
+  const actor={user:{id:'u'},companyRole,supabase:{rpc:async(name,p)=>{
+    auth.push([name,p]);
+    if(name==='app_marketplace_reply_identity')return {data:owner};
+    assert.ok(['app_marketplace_staff_scope','routing_my_scope'].includes(name),name);
+    return {data:grants};
+  },auth:{getUser:async()=>({data:{user:needsLogin?null:{id:'u'}}}),
+    getSession:async()=>({data:{session:{user:{id:sessionUser},access_token:'synthetic-user-session'}}})}}};
   const authorize=async scope=>{auth.push(scope);if(needsLogin)throw new AccessError(401,'SIGN_IN_REQUIRED');return actor;};
   const {POST}=compile('src/app/api/lead-routing/inbox/[company]/send/route.ts',{
     '@/lib/companies/catalog':{isCompanyId:value=>Object.hasOwn(projectRefs,value)},
@@ -46,14 +52,16 @@ function broker({env=active,agency='srp',companyRole='staff',needsLogin=false,gr
     '@/lib/security/access':{AccessError,accessFailure,requirePermission:authorize},
     '@/lib/security/auth-config':{authConfiguration:async()=>({url:authUrl,key:'synthetic-public-key',preview:false})},
     '@/lib/security/http':http,'@/lib/security/policy':policy,'@/lib/lead-routing/project-refs.mjs':{projectRefs},
+    '@/lib/security/workspace-origin':compile('src/lib/security/workspace-origin.ts',{'./policy':policy}),
+    '@/utils/supabase/server':{createServerSupabase:async()=>actor.supabase},
     '@/lib/lead-routing/communication-mode':compile('src/lib/lead-routing/communication-mode.ts'),
     '@/lib/lead-routing/staff-send-gate':gate
   },{process:{env},fetch:async(url,init)=>{calls.push({url,init});
     if(outcome==='timeout')throw new Error('synthetic timeout');
     return Response.json({state:outcome},{status:outcome==='denied'?403:200});
   }});
-  return {calls,auth,post:(body={id:'42',requestId:key},company=agency)=>POST(new Request('https://localhost/example',{
-    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),{params:Promise.resolve({company})})};
+  return {calls,auth,post:(body={id:'42',requestId:key},company=agency)=>POST(new Request('https://probashlink.com/api/lead-routing/inbox/'+company+'/send',{
+    method:'POST',headers:{'content-type':'application/json',origin:'https://probashlink.com'},body:JSON.stringify(body)}),{params:Promise.resolve({company})})};
 }
 test('disabled broker, untrusted company/session, forged fields and unsafe IDs never dispatch',async()=>{
   for(const [config,body,company,status] of [
@@ -87,5 +95,42 @@ test('timeout, edge rejection and ambiguous provider state hold the attempt with
   for(const outcome of ['timeout','denied','review']){
     const b=broker({outcome});const r=await b.post();
     assert.equal(r.status,409);assert.deepEqual(await r.json(),{state:'review'});assert.equal(b.calls.length,1);
+  }
+});
+
+test('Mahmuda WhatsApp inquiry uses only the official marketplace sender with its scoped intent',async()=>{
+  const b=broker({env:central,agency:'mahmuda'});
+  assert.equal((await b.post()).status,200);
+  assert.deepEqual(b.auth.map(([operation])=>operation),['app_marketplace_staff_scope','app_marketplace_reply_identity']);
+  assert.equal(b.auth[0][1].p_agency,'mahmuda');
+  assert.equal(b.auth[1][1].p_id,'42');
+  assert.equal(b.calls.length,1);
+  const [{url,init}]=b.calls;
+  assert.equal(url,'https://'+projectRefs.alislah+'.supabase.co/functions/v1/marketplace-channel/staff-wa-send');
+  assert.deepEqual(JSON.parse(init.body),{id:42,request_id:key});
+  assert.equal(init.headers.Authorization,'Bearer synthetic-user-session');
+});
+
+test('Mahmuda unverified origin, unauthorized ownership and client sender selection stop before dispatch',async()=>{
+  const owner={subject:'u',agency:'mahmuda',staff:'7',version:1};
+  const valid={id:'42',requestId:key};
+  for(const [records,body,expected] of [
+    [{owner:{...owner,channel:null}},valid,400], [{owner},valid,400], [{owner:{...owner,channel:'unknown'}},valid,400],
+    [{owner:null},valid,403], [{owner:{...owner,agency:'srp',channel:'whatsapp'}},valid,403],
+    [{grants:[{id:'42',agency:'srp'}]},valid,403], [{owner:{...owner,subject:'other',channel:'whatsapp'}},valid,403],
+    [{},{...valid,sender:'mahmuda'},400], [{},{...valid,origin:'whatsapp'},400], [{},{...valid,channel:'linked_whatsapp'},400],
+  ]){
+    const b=broker({env:central,agency:'mahmuda',...records});
+    assert.equal((await b.post(body)).status,expected);
+    assert.equal(b.calls.length,0);
+  }
+});
+
+test('other agencies retain their historical route when marketplace origin is absent',async()=>{
+  for(const agency of ['alislah','thawabet','srp','ayman']){
+    const b=broker({env:central,agency,owner:{subject:'u',agency,channel:null}});
+    assert.equal((await b.post()).status,200);
+    assert.equal(b.calls.length,1);
+    assert.equal(b.calls[0].url,'https://'+projectRefs.alislah+'.supabase.co/functions/v1/ai-channel/routed-reply');
   }
 });

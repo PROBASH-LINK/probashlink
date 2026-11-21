@@ -38,6 +38,7 @@ export async function sendRoutedReply(
     !owner ||
     !uuid.test(owner.subject) ||
     (owner.channel != null && owner.channel !== "whatsapp") ||
+    (owner.channel == null && owner.agency === "mahmuda" && centralCommunication(ctx.env)) ||
     !Number.isSafeInteger(owner.version)
   )
     throw Error("REPLY_DENIED");

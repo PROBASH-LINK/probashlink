@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {setup} from './central-marketplace-fixture.mjs';
 import {createMarketplaceChannel} from '../../supabase/functions/marketplace-channel/handler.ts';
+import {sendRoutedReply} from '../../supabase/functions/ai-channel/routed-reply.ts';
 import {officialPage} from '../../supabase/functions/marketplace-channel/marketplace-messenger.ts';
 import {classifyInterest} from '../../supabase/functions/marketplace-channel/marketplace-agent.ts';
 
@@ -189,10 +190,11 @@ test('WA proof only reaches dedicated redemption; quoted or malformed proofs nev
  assert.deepEqual(proof,['a'.repeat(64),'','']);
 });
 
-test('native WhatsApp reply uses its verified owner, immutable draft and existing bound sender without a second provider secret',async()=>{
+for(const agency of ['srp','mahmuda']) test(agency+' Central WhatsApp reply uses its verified owner and bound sender exactly once',async()=>{
  const config={SUPABASE_URL:'https://qxuxaymcsrjpzjserwzd.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service',SUPABASE_ANON_KEY:'synthetic-publishable'};
- const key=randomUUID(),subject=randomUUID(),recipient='5555590021',owner={subject,agency:'srp',staff:'7',version:1,channel:'whatsapp'};
+ const key=randomUUID(),subject=randomUUID(),recipient='5555590021',owner={subject,agency,staff:'7',version:1,channel:'whatsapp'};
  const deniedKey=randomUUID(),provider='wamid.synthetic',dispatches=[],problems=[],unconfirmed=[];
+ let phoneId='1316430438228100',waToken='synthetic-stored-wa-token';
  let saved=false,metaCalls=0,paused=false,wrongChannel=false;
  const handler=createMarketplaceChannel(k=>config[k],()=>{},async(url,init)=>{
   const u=new URL(url),name=u.pathname.split('/').at(-1),args=JSON.parse(init.body||'{}');
@@ -214,7 +216,7 @@ test('native WhatsApp reply uses its verified owner, immutable draft and existin
    assert.equal(args.p_body,'Approved staff draft');
    return Response.json(saved&&args.p_key===key?{state:'accepted'}:{state:'ready',recipient});
   }
-  if(name==='ai_settings')return Response.json([{key:'wa_phone_id',value:'1316430438228100'},{key:'wa_token',value:'synthetic-stored-wa-token'}]);
+  if(name==='ai_settings')return Response.json([{key:'wa_phone_id',value:phoneId},{key:'wa_token',value:waToken}]);
   if(name==='app_marketplace_staff_can_dispatch'){
    assert.equal(init.headers.Authorization,'Bearer synthetic-user');
    const {p_key,...target}=args;
@@ -243,4 +245,22 @@ test('native WhatsApp reply uses its verified owner, immutable draft and existin
   assert.equal(response.status,200);assert.deepEqual(await response.json(),{state:'accepted'});
  }
  assert.deepEqual(dispatches,[deniedKey,key]);assert.equal(metaCalls,1);
+ for(const [account,token] of [['7002','synthetic-native-token'],['1316430438228100','']]){
+  phoneId=account;waToken=token;
+  const unavailable=randomUUID();
+  assert.equal((await submit(unavailable)).status,409);
+  assert.deepEqual(problems.at(-1),{p_key:unavailable,p_code:'WA_UNAVAILABLE'});
+  assert.equal(metaCalls,1);
+ }
+});
+
+test('MAHMUDA legacy Edge entry rejects a missing Central inquiry origin before reserving or sending',async()=>{
+ const owner={subject:randomUUID(),agency:'mahmuda',staff:'7',version:1};
+ const env={PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_ROUTED_REPLY_MODE:'enabled'};
+ for(const identity of [owner,{...owner,channel:null}]){
+  await assert.rejects(sendRoutedReply({id:1,request_id:randomUUID()},{
+   env:key=>env[key],identity:async()=>identity,
+   rpc:assert.fail,readIntent:assert.fail,send:assert.fail,
+  }),{message:'REPLY_DENIED'});
+ }
 });
