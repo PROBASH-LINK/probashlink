@@ -44,10 +44,21 @@ export function createOfficialMetaInbox(env: (name: string) => string | undefine
         if (key) return [{...base, key, peer, kind: message.is_echo === true ? 'echo' : 'message', payload: event}];
         const delivery = object(event.delivery);
         const read = object(event.read);
-        const watermark = delivery.watermark ?? read.watermark;
-        if (typeof watermark !== 'number' || !Number.isSafeInteger(watermark) || watermark <= 0) return [];
-        const kind = delivery.watermark ? 'delivery' : 'read';
-        return [{...base, key: kind + ':' + peer + ':' + watermark, peer, kind: 'receipt', payload: event}];
+        const deliveries = Array.isArray(delivery.mids)
+          ? Array.from(new Set(delivery.mids.map(id).filter((mid): mid is string => mid !== null)))
+          : [];
+        const receipts: Array<typeof base & {key: string; peer: string; kind: string; payload: Json}> = deliveries.map(mid => ({
+          ...base, key: 'delivery:' + mid, peer, kind: 'receipt',
+          payload: {sender: event.sender, recipient: event.recipient, delivery: {...delivery, mids: [mid]}},
+        }));
+        const watermark = read.watermark;
+        if (typeof watermark === 'number' && Number.isSafeInteger(watermark) && watermark > 0) {
+          receipts.push({
+            ...base, key: 'read:' + peer + ':' + watermark, peer, kind: 'receipt',
+            payload: {sender: event.sender, recipient: event.recipient, read},
+          });
+        }
+        return receipts;
       }));
       const interactions=await parseOfficialInteractions(entries);
       async function persist(name:string,values:unknown[]){

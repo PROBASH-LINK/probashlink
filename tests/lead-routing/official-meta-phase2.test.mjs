@@ -47,6 +47,28 @@ test('Edge retries storage failures and only acknowledges persisted batches',asy
  assert.equal((await disabled(request())).status,200);
 });
 
+test('Messenger delivery batches sharing a watermark retain each message and deduplicate retries',async()=>{
+ const persisted=new Map();
+ const handler=createOfficialMetaInbox(env,async(url,init)=>{
+  assert.equal(url.pathname,'/rest/v1/rpc/official_meta_accept');
+  for(const event of JSON.parse(init.body).events)persisted.set(event.key,event);
+  return new Response(null,{status:204});
+ });
+ const page='1444015505466912';
+ const watermark=Date.now();
+ const event={sender:{id:peer},recipient:{id:page}};
+ const pack=(mids,read=false)=>post({object:'page',entry:[{id:page,messaging:[
+  {...event,delivery:{mids,watermark},...(read?{read:{watermark}}:{})},
+ ]}]});
+ assert.equal((await handler(pack(['mid.first','mid.first']))).status,200);
+ assert.equal((await handler(pack(['mid.second'],true))).status,200);
+ assert.equal((await handler(pack(['mid.first']))).status,200);
+ assert.deepEqual(Array.from(persisted.keys()),['delivery:mid.first','delivery:mid.second','read:'+peer+':'+watermark]);
+ assert.deepEqual(persisted.get('delivery:mid.second').payload.delivery.mids,['mid.second']);
+ assert.equal(persisted.get('delivery:mid.second').payload.read,undefined);
+ assert.equal(persisted.get('read:'+peer+':'+watermark).payload.delivery,undefined);
+});
+
 test('sender requires worker access and distinguishes explicit throttling from ambiguous failures',async()=>{
  let result;
  let graphCode=429;
