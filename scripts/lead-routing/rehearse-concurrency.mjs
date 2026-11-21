@@ -90,7 +90,10 @@ try{
   assert.equal((await admin.query('show unix_socket_permissions')).rows[0].unix_socket_permissions,'0700');
   evidence.postgres=(await admin.query('show server_version')).rows[0].server_version;
   evidence.transport='private Unix socket, TCP disabled, SCRAM authentication';
-  if(process.argv[5]==='--marketplace'){
+  if(process.argv[5]==='--agency-intake'){
+    const {verifyAgencyIntakeCutover}=await import(pathToFileURL(join(repo,'tests/lead-routing/agency-intake-cutover.mjs')).href);
+    evidence.agencyIntake=await verifyAgencyIntakeCutover(admin,connect);
+  }else if(process.argv[5]==='--marketplace'){
     const {setup}=await import(pathToFileURL(join(repo,'tests/lead-routing/central-marketplace-fixture.mjs')).href);
     await setup({exec:q=>admin.query(q),query:(q,args)=>admin.query(q,args)});
     await admin.query('insert into lead_routing.cursor(account) values($1)',[account]);

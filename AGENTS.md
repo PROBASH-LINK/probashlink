@@ -8,9 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Owner-approved development and production workflow
+
+- Make all PROBASH LINK frontend, backend, dashboard, database and deployment source changes in the verified VS Code repository at `/Users/miraj/probashlink`. Check the open folder, Git root and origin when workspace identity is uncertain. Another checkout requires explicit owner direction.
+- Reuse the project's running development server. If it is stopped, run `npm run dev` from this root in VS Code's integrated terminal. Preview at `http://localhost:3000/admin?view=companies&scope=all`, run focused tests and review the diff before committing.
+- The production repository is `https://github.com/PROBASH-LINK/probashlink.git`. Before a release, compare the reviewed changes with current GitHub `main`, account for local untracked files and unrelated edits, and run the required production checks. Preserve agency isolation, Supabase permissions and production data.
+- A sync or local preview stays local. For production, verify the rollback deployment, obtain explicit release authorization and integrate the reviewed commit into GitHub `main` through a pull request. Production database migrations need separate approval. Let the existing Vercel Git integration build project `probashlink/probashlink`. Verify the deployment commit and checks, then promote that release to `probashlink.com` and verify the domain. The production environment currently requires manual domain promotion.
+
 ## User-requested release worklist workflow
 
-For this AL ISLAH registration/medical-payment workstream, the canonical release queue is `../../MEDICAL-PAYMENT-WORKLIST.md` (relative to this checkout). Read it when continuing relevant work.
+For this AL ISLAH registration/medical-payment workstream, the canonical release queue is `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/MEDICAL-PAYMENT-WORKLIST.md`. Read it when continuing relevant work.
 
 - Automatically add every new change that needs a later production release to that worklist; the user must not have to remind the agent.
 - Keep its implementation, preview/test, migration/configuration, blocker, and deployed status accurate. Do not mark a preview or a simulated send as live delivery.
@@ -23,8 +30,8 @@ For this AL ISLAH registration/medical-payment workstream, the canonical release
 
 The owner alternates between ChatGPT (Codex) and Claude. The shared rules and the shared session log live in ChatGPT's workspace, not in this checkout:
 
-- Rules: `/Users/miraj/Documents/ChatGPT/AL ISLAH WEB PROJECT/AGENTS.md`
-- Session log (read first, update last): `/Users/miraj/Documents/ChatGPT/AL ISLAH WEB PROJECT/SHARED-HANDOFF.md`
-- Detailed worklist: `/Users/miraj/Documents/ChatGPT/AL ISLAH WEB PROJECT/MEDICAL-PAYMENT-WORKLIST.md`
+- Rules: `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/AGENTS.md`
+- Session log (read first, update last): `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/SHARED-HANDOFF.md`
+- Detailed worklist: `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/MEDICAL-PAYMENT-WORKLIST.md`
 
-When the owner says only "continue from ChatGPT's last work" (Bengali: "chatgpt এর শেষ কাজ থেকে কাজ শুরু করো"), follow the start steps in those rules. This checkout can be older than the newest `releases/` checkout in that workspace; compare dates before working here. `AI-HANDOFF.md` in this checkout describes the 9 November export only.
+When the owner says only "continue from ChatGPT's last work" (Bengali: "chatgpt এর শেষ কাজ থেকে কাজ শুরু করো"), follow the start steps in those rules. Owner's rule (19 November 2026): all PROBASH LINK code updates go into this checkout, `/Users/miraj/probashlink`. Do not change code in that workspace's `releases/` checkouts or in other worktrees. The latest session summary is `handoff/closeout-20261119/README.md`. `AI-HANDOFF.md` in this checkout describes the 9 November export only.

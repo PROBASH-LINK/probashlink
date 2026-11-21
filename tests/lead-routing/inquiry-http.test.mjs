@@ -40,17 +40,21 @@ const mediaPath = 'src/app/api/lead-routing/inbox/[company]/media/route.ts';
 
 function reviewHandler(rpc, options = {}) {
   const guards = [];
+  const env={PROBASHLINK_ROUTING_REVIEW:'enabled',...options.env};
+  const managementPolicy=load('src/lib/lead-routing/agency-intake-policy.ts',{
+    '@/lib/security/preview-write-policy':preview,'./communication-mode':{},
+  },{process:{env}});
   const routes = load(reviewPath,{
     '@/lib/security/access':{AccessError,accessFailure}, '@/lib/security/http':http,
     '@/lib/security/auth-config':{authConfiguration:async()=>({url:options.url??central,preview:!!options.preview})},
-    '@/lib/security/policy':policy, '@/lib/security/preview-write-policy':preview,
+    '@/lib/security/policy':policy, '@/lib/lead-routing/agency-intake-policy':managementPolicy,
     '@/lib/lead-routing/project-refs.mjs':{projectRefs},
     '@/lib/security/master-owner':{requireMasterOwner:async request=>{
       guards.push(request.method);
       if(options.denied)throw new AccessError(403,'MASTER_ACCESS_DENIED');
       return {user:{id:operator},organizationId:org,supabase:{rpc}};
     }},
-  },{process:{env:{PROBASHLINK_ROUTING_REVIEW:'enabled',...options.env}}});
+  },{process:{env}});
   return {...routes,guards};
 }
 const get = query => new Request(origin+'/api/admin/lead-routing/review?'+query);
@@ -67,7 +71,11 @@ test('Master review validates request, Central project, preview pause, RPC error
     assert.equal((await noRpc.POST(post(body))).status,400);
   assert.equal((await reviewHandler(blocked,{url:'https://'+projectRefs.srp+'.supabase.co'}).GET(get('lead=1'))).status,503);
   assert.equal((await reviewHandler(blocked,{env:{PROBASHLINK_ROUTING_REVIEW:''}}).GET(get('lead=1'))).status,404);
-  assert.equal((await reviewHandler(blocked,{env:{APP_ENV:'isolated'}}).POST(post(retry()))).status,403);
+  for (const env of [{APP_ENV:'isolated'},{VERCEL_ENV:'preview'},{PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'}]) {
+    const held=reviewHandler(blocked,{env});
+    assert.equal((await held.POST(post(retry()))).status,403);
+    assert.equal(held.guards.length,0);
+  }
   assert.equal((await reviewHandler(blocked,{denied:true}).GET(get('lead=1'))).status,403);
   for(const [status,code] of [[403,'42501'],[409,'55000'],[503,'08006']]){
     const r = await reviewHandler(async()=>({error:{code}})).POST(post(retry()));

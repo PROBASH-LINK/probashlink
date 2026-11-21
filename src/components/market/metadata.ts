@@ -12,7 +12,6 @@ export const marketMetadata: Metadata = {
   keywords: ['PROBASH LINK', 'বিদেশে কাজ', 'এজেন্সির তথ্য'],
   authors: [{ name: 'PROBASH LINK' }],
   alternates: { canonical: null },
-  icons: { icon: '/market/mark.webp', apple: '/market/mark.webp' },
   openGraph: { type: 'website', siteName: 'PROBASH LINK', title, description, locale: 'bn_BD', images: ['/market/home-hero.webp'] },
   twitter: { card: 'summary', title, description, images: ['/market/home-hero.webp'] },
   robots: { index: false, follow: false },

@@ -16,9 +16,9 @@ import {useMasterLanguage} from './MasterDashboardPreferences';
 const MasterStaff=dynamic(()=>import('@/components/master-staff/MasterStaff'));
 
 /** Auth remains in the existing server pages and snapshot API. This container only presents their data. */
-export default function MasterDashboard({initialView='overview',initialCompany='alislah',initialScope,moduleCompany,moduleId,children,leadRouting,hourlyReport=false}:{
+export default function MasterDashboard({initialView='overview',initialCompany='alislah',initialScope,moduleCompany,moduleId,children,leadRouting,agencyRegistry,agencyIntake,hasCentralRouting,hourlyReport=false}:{
  initialView?:ControlView;initialCompany?:CompanyId;initialScope?:CompanyScope;
- moduleCompany?:CompanyId;moduleId?:string;leadRouting?:ReactNode;children?:ReactNode;hourlyReport?:boolean;
+ moduleCompany?:CompanyId;moduleId?:string;leadRouting?:ReactNode;agencyRegistry?:ReactNode;agencyIntake?:'read'|'write';hasCentralRouting?:boolean;children?:ReactNode;hourlyReport?:boolean;
 }) {
  const router=useRouter();
  const {language}=useMasterLanguage();
@@ -56,14 +56,18 @@ export default function MasterDashboard({initialView='overview',initialCompany='
    router.push(masterModuleHref(next,nextModule??'reports'));
   }else navigate(embedded?'overview':initialView,next);
  }
- function refresh(){if(loading)return;setLoading(true);setRevision(value=>value+1);}
+ function refresh(){
+  if(loading)return;
+  if(initialView==='companies' && agencyIntake) window.dispatchEvent(new Event('probashlink:refresh-agency-intake'));
+  setLoading(true);setRevision(value=>value+1);
+ }
  async function signOut(){
   if(signingOut)return;
   setSigningOut(true);
   try{const client=await createClient();const result=await client.auth.signOut();if(result.error)throw result.error;window.location.replace('/login');}
   catch{setError('signout');setSigningOut(false);}
  }
- return <MasterControlCenter leadRouting={leadRouting} snapshot={snapshot} loading={!embedded&&!staffView&&!hourlyReport&&loading} error={error}
+ return <MasterControlCenter leadRouting={leadRouting} agencyRegistry={agencyRegistry} agencyIntake={agencyIntake} hasCentralRouting={hasCentralRouting} snapshot={snapshot} loading={!embedded&&!staffView&&!hourlyReport&&loading} error={error}
   view={initialView} scope={scope} onScope={changeScope} onView={view=>navigate(view,staffView&&view==='staff'?'all':scope)}
   onRefresh={refresh} onSignOut={signOut} signingOut={signingOut}
   embeddedTitle={hourlyReport?(language==='bn'?'দৈনিক স্টাফ বরাদ্দ':'Daily staff assignments'):embedded?activeModule?.label:undefined} compactStaff={staffView}>

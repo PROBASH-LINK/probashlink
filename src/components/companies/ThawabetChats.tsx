@@ -1,9 +1,9 @@
  'use client';
 import {useWorkspaceCompany} from './CompanyRuntime';
 import {companies,companyLabels,companyDetails,type IsolatedCompanyId} from '@/lib/companies/catalog';
-import {useMemo} from 'react';
+import {useMemo,type ReactNode} from 'react';
 import {readCompanyLeadCenter,saveCompanyLeadAction} from '@/lib/companies/lead-center-client';
-import {createCompanyDeliveryFetch} from '@/lib/companies/chat-delivery-fetch';
+import {companyReplyResponse,createCompanyDeliveryFetch} from '@/lib/companies/chat-delivery-fetch';
 import {verifiedThawabetInbox} from '@/lib/companies/thawabet-inbox';
 import {readCompanyInboxPage,readCompanyChatReceipts,requireCompanyRead} from '@/lib/companies/chat-inbox';
 import {InboxAccessError} from '@/lib/live-chat/inbox-pagination';
@@ -68,9 +68,7 @@ const messages:ChatCompanyAdapter['messages']=Object.assign(async(id:string,befo
 },{readReceipts:(id:string,ids:string[],signal:AbortSignal)=>readCompanyChatReceipts(company,id,ids,signal)});
 const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||company==='thawabet'?{callingCompany:company}:{}),showZeroLeadCount:(company==='mahmuda'||company==='ayman'),readInboxPage:(query,cursor,conversation,signal)=>readCompanyInboxPage(company,query,cursor,conversation,signal),assignmentHealth:()=>readCompanyLeadCenter('health',{},undefined,company),action:(action,data)=>saveCompanyLeadAction(action,data,company),reactions:companyReactions,internalReactions:conversation=>createCompanyInternalReactions(company,conversation),customerPanel:{request:customerRequest,leadHref:id=>`/management/companies/${company}?module=leads&view=leads&lead=${id}`},deliveryFetch:companyDeliveryFetch,groupReactions:{read:ids=>groupReactionRequest(ids),react:(id,emoji)=>groupReactionRequest(undefined,id,emoji)},markRead:async(conversationId,through)=>{await groupWrite('chat_read',{conversationId,through});},mediaSource:(conversation,message)=>`/api/companies/${company}/media?${new URLSearchParams({conversation,message:message.id,at:message.created_at})}`,send:async(conversationId,body,requestId,channel='whatsapp')=>{
  const response=await fetch(`/api/companies/${company}/send?channel=${encodeURIComponent(channel)}`,{method:'POST',signal:AbortSignal.timeout(55000),headers:{'Content-Type':'application/json'},body:JSON.stringify({conversationId,body,requestId})});
- const data=await response.json();
- const success=response.ok&&data.company===company&&(channel==='website'?data.state==='sent':['accepted','delivered'].includes(data.state));
- return Response.json({success,error:data.state==='uncertain'?'SEND_NEEDS_REVIEW':data.error}, {status:response.status});
+ return companyReplyResponse(response,company,channel);
 },groupCompany:company,groupList,groupSend:async(body,requestId)=>(await groupWrite('send',{body,requestId})).message,groupRead:async(messageId)=>{await groupWrite('read',{messageId});},name:companies[company].name,shortName:companyLabels[company],logo:companyDetails[company].logo,home:`/management/companies/${company}`,
  href:href=>{const u=new URL(href,'https://preview.invalid');const query=new URLSearchParams(u.search);query.set('module','leads');return `/management/companies/${company}?${query}`;},
  list:async()=>{
@@ -96,7 +94,7 @@ return {
  assignmentHealth:undefined,customerPanel:undefined,deliveryFetch:undefined,mediaSource:undefined,callingCompany:undefined,
 };
 }
-export default function ThawabetChats({profile,inboxReadOnly=false}:{inboxReadOnly?:boolean;profile:{name:string;username:string;role:string;authUserId?:string}}){
+export default function ThawabetChats({profile,inboxReadOnly=false,assignedInboxLink,nativeWhatsAppMode}:{inboxReadOnly?:boolean;assignedInboxLink?:ReactNode;nativeWhatsAppMode?:'native'|'read-only';profile:{name:string;username:string;role:string;authUserId?:string;identityScope?:'company'|'management'}}){
  const company=useWorkspaceCompany();
  const adapter=useMemo(()=>createCompanyChatAdapter(company,inboxReadOnly),[company,inboxReadOnly]);
  const scoped=useMemo(()=>{
@@ -108,5 +106,8 @@ export default function ThawabetChats({profile,inboxReadOnly=false}:{inboxReadOn
    list:async()=>({...await adapter.list(),draftScope:profile.authUserId?{userId:profile.authUserId,company}:null,actor}),
   };
  },[adapter,company,profile.authUserId,profile.name,profile.username,profile.role]);
- return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace workspace={scoped}/></Providers></main>;
+ const nativeWhatsApp=nativeWhatsAppMode?{company,
+   actorId:nativeWhatsAppMode==='native' && profile.identityScope==='company' && ['Staff','Admin'].includes(profile.role) ? profile.authUserId?.toLowerCase() : undefined,
+ }:undefined;
+ return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace workspace={scoped} assignedInboxLink={assignedInboxLink} nativeWhatsApp={nativeWhatsApp}/></Providers></main>;
 }

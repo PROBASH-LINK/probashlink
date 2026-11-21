@@ -2,7 +2,7 @@
 "use client";
 
 import Link from 'next/link';
-import Image from 'next/image';
+import BrandLogo from '@/components/branding/BrandLogo';
 
 const Footer = () => {
   return (
@@ -21,14 +21,7 @@ const Footer = () => {
           {/* === ১. ব্র্যান্ডিং ও সোশ্যাল === */}
           <div className="col-span-2 md:col-span-1 lg:col-span-1 flex flex-col items-start">
             <Link href="/" className="inline-block mb-6 cursor-pointer hover:opacity-80 transition">
-              <Image
-                src="/images/logo.png"
-                alt="AL ISLAH INT. Logo"
-                width={180}
-                height={70}
-                className="h-12 w-auto object-contain"
-              />
-              <span className="mt-2 block text-xs font-bold tracking-wider text-ink-slate-700">PROBASHLINK</span>
+              <BrandLogo surface="footer"/>
             </Link>
 
             {/* Social Media Links */}

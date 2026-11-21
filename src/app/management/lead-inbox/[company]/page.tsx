@@ -1,26 +1,37 @@
+import BrandLogo from '@/components/branding/BrandLogo';
 import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
 import { staffSendEnabled } from "@/lib/lead-routing/staff-send-gate";
 import { AccessError } from "@/lib/security/access";
 import { myMarketplaceAgencies } from "@/lib/companies/marketplace-membership";
 import { notFound,redirect } from "next/navigation";
 import { companyLabels, isCompanyId } from "@/lib/companies/catalog";
+import InquiryNotifications from '@/components/notifications/InquiryNotifications';
 import AssignedInbox from "./AssignedInbox";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "আমার WhatsApp ইনবক্স",
+  title: "অনুসন্ধান ইনবক্স",
   robots: { index: false, follow: false },
 };
 export default async function Page({
   params, searchParams,
 }: {
   params: Promise<{ company: string }>;
-  searchParams: Promise<{scope?:string}>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED !== "true") notFound();
   const { company } = await params;
   const central = centralCommunicationEnabled();
-  const agencyView=central && (await searchParams).scope==='agency';
+  const incoming = await searchParams;
+  const agencyView = central && incoming.scope === 'agency';
+  const query = new URLSearchParams();
+  if (agencyView) query.set('scope', 'agency');
+  for (const key of ['id', 'before', ...(central ? ['view', 'status'] : []), ...(agencyView ? ['staff'] : [])]) {
+    const value = incoming[key];
+    if (value === undefined || value === '') continue;
+    if (typeof value !== 'string' || value.length > 200) notFound();
+    query.set(key, value);
+  }
   let label:string;
   if (central && !isCompanyId(company)) {
     const agencies = await myMarketplaceAgencies().catch(error => {
@@ -35,12 +46,15 @@ export default async function Page({
     label=companyLabels[company];
   }
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4">
+    <main lang="bn" className="mx-auto max-w-3xl space-y-4 p-4">
+      <BrandLogo role="staff" surface="header"/>
       <h1 className="text-xl font-semibold">
-        {label} · {agencyView?'এজেন্সির অনুসন্ধান':central?'আমার অনুসন্ধান':'আমার WhatsApp ইনবক্স'}
+        {label} · {agencyView?'এজেন্সির অনুসন্ধান ড্যাশবোর্ড':central?'আমার অনুসন্ধান ইনবক্স':'আমার WhatsApp ইনবক্স'}
       </h1>
+      {central && !query.has('id') && <InquiryNotifications company={company} scope={agencyView ? 'agency' : 'staff'}/>}
       <AssignedInbox
-        key={company}
+        key={company + ':' + query.toString()}
+        pageQuery={query.toString()}
         company={company}
         central={central}
         agencyView={agencyView}

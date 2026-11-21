@@ -1,4 +1,5 @@
 import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
+import { agencyIntakeWritesEnabled, masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
 import {isCompanyId} from '@/lib/companies/catalog';
 import {isControlView} from '@/lib/master-dashboard/control-center';
 import CentralAgencyRegistry from './lead-routing/CentralAgencyRegistry';
@@ -29,11 +30,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
-  const routingPanel = process.env.PROBASHLINK_MASTER_ROUTING_READ==='enabled'
-    ? <MasterRoutingRead key={scope} scope={scope} central={centralCommunicationEnabled()} canEdit={communicationWritesEnabled()}/>
+  const central = centralCommunicationEnabled();
+  const routingPanel = initialView==='companies' && process.env.PROBASHLINK_MASTER_ROUTING_READ==='enabled'
+    ? <MasterRoutingRead key={scope} scope={scope} central={central} canEdit={communicationWritesEnabled()&&!masterManagementReadOnly()}/>
     : undefined;
-  const centralPanel = centralCommunicationEnabled()
-    ? <><CentralAgencyRegistry canRegister={process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED==='true'}/>{routingPanel}</>
-    : routingPanel;
-  return <MasterDashboard leadRouting={initialView==='companies'?centralPanel:undefined} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
+  const showDirectory = initialView==='companies' && central;
+  const agencyIntake = showDirectory ? (agencyIntakeWritesEnabled() ? 'write' : 'read') : undefined;
+  const registry = showDirectory && process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED==='true' && !masterManagementReadOnly()
+    ? <CentralAgencyRegistry/>
+    : undefined;
+  return <MasterDashboard leadRouting={routingPanel} agencyRegistry={registry} agencyIntake={agencyIntake} hasCentralRouting={central&&Boolean(routingPanel)} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
 }

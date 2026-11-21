@@ -41,6 +41,7 @@
     "supabase/functions",
     "supabase/ayman-workers",
     "artifacts",
+    "output",
     "deployments/*/supabase/functions",
     "edge-functions"
   ]

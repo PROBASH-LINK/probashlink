@@ -75,7 +75,7 @@
 .shell[data-theme=dark] .sidebarBottom>.themeToggle button[aria-pressed=true]{background:var(--primary-fill);color:#fff}
 .settingsLink{margin-bottom:10px}
 .owner{display:flex;align-items:center;gap:10px;padding:10px 8px 5px}
-.owner>div{flex:1;min-width:0}.owner strong{display:block;font-size:12px}.owner small{display:block;font-size:10px;color:var(--nav-muted);margin-top:1px}.owner>svg{color:var(--nav-muted)}
+.owner>div{flex:1;min-width:0}.owner strong{display:block;font-size:12px}.owner small{display:block;font-size:10px;color:var(--owner-caption,var(--nav-muted));margin-top:1px}.owner>svg{color:var(--nav-muted)}
 .avatar,.topAvatar{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:50%;color:#fff;background:var(--primary-fill);font-size:13px;font-weight:600}
 .ownerControls{display:flex;gap:5px}.ownerControls button{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:0;border-radius:7px;color:var(--nav-muted);background:transparent;font-size:11px}
 .ownerControls button:first-child{flex:1}.ownerControls button:hover{background:var(--nav-hover)}
@@ -138,7 +138,7 @@
 .kpiIcon{display:grid;place-items:center;flex:none;width:32px;height:34px}.kpiIcon svg{width:25px;height:25px}
 .kpiCopy{min-width:0}.kpiCopy>span,.kpiCopy>small{display:block;color:var(--ink);font-size:11px;line-height:1.5}
 .kpiValue{display:block;color:var(--ink);font-size:27px;font-weight:700;line-height:1.15;letter-spacing:-.5px;margin-top:3px;font-variant-numeric:tabular-nums}
-.overdue{color:var(--red);background:var(--red-soft)}.today{color:var(--amber);background:var(--amber-soft)}.new{color:var(--purple);background:var(--purple-soft)}.passports{color:var(--green);background:var(--green-soft)}
+.overdue{color:var(--red);background:var(--red-soft)}.today{color:var(--amber);background:var(--amber-soft)}.new{color:var(--purple);background:var(--purple-soft)}.passports{color:var(--passports-ink,var(--green));background:var(--passport-soft,var(--green-soft))}
 .shell[data-theme=dark] .kpiCard{border-color:var(--line)}
 .controlGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,32%);gap:16px;align-items:start}
 .primaryColumn,.sideColumn{display:grid;gap:14px;min-width:0}
@@ -204,7 +204,7 @@
 .detailSummary p{font-size:11px;color:var(--muted);line-height:1.7;margin-top:3px}
 .detailNumber{display:block;font-size:28px;line-height:1.25;font-weight:700;margin:7px 0 2px}
 .detailMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
-.detailMetrics>div{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:9px 11px;background:var(--soft);border-radius:6px}.detailMetrics>div>svg{color:var(--purple)}.detailMetrics>div:nth-child(2)>svg{color:var(--green)}.detailMetrics>div>span{min-width:0}.detailMetrics small{font-size:10px;color:var(--muted);line-height:1.4}
+.detailMetrics>div{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:9px 11px;background:var(--soft);border-radius:6px}.detailMetrics>div>svg{color:var(--purple)}.detailMetrics>div:nth-child(2)>svg{color:var(--passports-ink,var(--green))}.detailMetrics>div>span{min-width:0}.detailMetrics small{font-size:10px;color:var(--muted);line-height:1.4}
 .detailMetrics span{font-size:10px;color:var(--muted)}.detailMetrics strong{display:block;font-size:20px;font-weight:700;line-height:1.2;margin-top:3px}
 .primaryButton,.secondaryButton{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:8px 12px;border:1px solid var(--primary-fill);border-radius:6px;font-size:12px;font-weight:600;line-height:1.5}
 .shell a.primaryButton,.primaryButton{background:var(--primary-fill);color:#fff}.primaryButton:hover{background:var(--primary-hover)}
@@ -320,29 +320,77 @@
   --aur-icon:#64cfff26;--aur-shine:#9cddff24;
   background:radial-gradient(ellipse at 38% -12%,#52358f66,transparent 46%),radial-gradient(ellipse at 97% 14%,#12627648,transparent 45%),radial-gradient(ellipse at 56% 97%,#29256833,transparent 52%),var(--bg);
  }
+ /* Only the Master shell opts in; standalone company and payment screens reuse this module. */
+ .shell[data-workspace-palette] {
+  color-scheme:inherit; /* The pre-paint html theme is authoritative before hydration. */
+  --bg:var(--ui-canvas);--surface:var(--ui-surface);--soft:var(--ui-raised);
+  --ink:var(--ui-ink);--muted:var(--ui-muted);--line:var(--ui-line);--focus:var(--ui-focus);
+  --purple:var(--ui-primary);--purple-dark:var(--ui-primary);--purple-soft:color-mix(in srgb,var(--purple) 11%,var(--surface));
+  --red:var(--ui-danger);--amber:var(--ui-warning);--green:var(--ui-success);
+  --red-soft:color-mix(in srgb,var(--red) 12%,var(--surface));
+  --amber-soft:color-mix(in srgb,var(--amber) 12%,var(--surface));
+  --green-soft:color-mix(in srgb,var(--green) 12%,var(--surface));
+  --nav-bg:color-mix(in srgb,var(--surface) 52%,var(--bg));--nav-ink:var(--ink);--nav-muted:color-mix(in srgb,var(--muted) 82%,var(--ink));
+  --nav-line:var(--line);--nav-soft:var(--soft);--nav-hover:var(--purple-soft);--nav-scroll:var(--line);
+  --nav-accent:var(--purple);--nav-badge:var(--purple-soft);--nav-active:var(--purple-soft);
+  --primary-fill:var(--purple);--primary-hover:var(--purple-dark);--shadow:var(--ui-shadow);
+  --aur-primary:var(--ui-accent-gradient);--aur-on-primary:var(--ui-on-accent);
+  --aur-control:linear-gradient(125deg,var(--surface),var(--soft));--aur-shadow:var(--ui-shadow);
+  --aur-panel:linear-gradient(145deg,var(--surface) 60%,color-mix(in srgb,var(--surface) 78%,var(--soft)));
+  --aur-edge:linear-gradient(120deg,color-mix(in srgb,var(--ui-cyan) 21%,var(--line)),var(--line) 52%,color-mix(in srgb,var(--purple) 22%,var(--line)));
+  /* Curves are painted backgrounds, confined to the rail foot and canvas margins. */
+  --wave-purple:light-dark(#8a43df42,#9a43ff94);--wave-cyan:light-dark(#238cbc35,#18adc769);
+  --aur-nav:radial-gradient(ellipse 130% 96% at 89% 134%,transparent 70%,var(--wave-purple) 72%,transparent 83%) bottom/100% 134px no-repeat,
+    radial-gradient(ellipse 100% 96% at 10% 150%,var(--wave-cyan) 53%,transparent 77%) bottom/100% 110px no-repeat,
+    linear-gradient(150deg,var(--nav-bg),var(--bg));
+  --aur-highlight:linear-gradient(100deg,var(--ink) 45%,var(--purple));
+  --aur-icon:var(--ui-halo);--aur-shine:color-mix(in srgb,var(--ui-cyan) 8%,transparent);
+  --overview-fill:var(--aur-panel);--overview-edge:var(--line);--overview-shadow:var(--aur-shadow);
+  --owner-caption:var(--nav-ink);--sidebar-paint:var(--aur-nav);--nav-item-fill:var(--aur-control);--nav-current-fill:var(--ui-active-gradient);--nav-selected-ink:white;
+  --chrome-paint:var(--aur-panel);--control-line:var(--ui-control-line);
+  --passports-ink:var(--ui-cyan);--passport-soft:color-mix(in srgb,var(--ui-cyan) 13%,var(--surface));
+  background:radial-gradient(ellipse 69% 130% at 29% 165%,transparent 71%,var(--wave-purple) 72%,transparent 83%) bottom/100% 94px no-repeat,
+    radial-gradient(ellipse 64% 112% at 74% 140%,var(--wave-cyan) 43%,transparent 72%) bottom/100% 74px no-repeat,
+    radial-gradient(ellipse 54% 195px at 96% 0%,color-mix(in srgb,var(--purple) 13%,transparent),transparent),var(--bg);
+ }
+ .shell[data-workspace-palette] .kpiCard {
+  --kpi-start:light-dark(color-mix(in srgb,var(--kpi-pigment) 15%,var(--surface)),color-mix(in srgb,var(--kpi-pigment) 45%,var(--surface)));
+  --kpi-end:light-dark(var(--surface),color-mix(in srgb,var(--kpi-pigment) 20%,var(--surface)));
+  --overview-fill:radial-gradient(ellipse 52% 135% at 108% 159%,transparent 64%,color-mix(in srgb,currentColor 21%,transparent) 66%,transparent 78%),
+    radial-gradient(ellipse 57% 138% at 107% 171%,transparent 65%,color-mix(in srgb,currentColor 15%,transparent) 67%,transparent 78%),
+    linear-gradient(112deg,var(--kpi-start),var(--kpi-end));
+  --overview-edge:color-mix(in srgb,currentColor 66%,var(--control-line));--overview-bevel:transparent;
+  --overview-shadow:inset 0 0 0 1px var(--overview-edge),inset 0 1px 0 var(--aur-shine),0 5px 16px color-mix(in srgb,currentColor 9%,transparent);
+ }
+ .kpiCard.overdue {--kpi-pigment:#aa1684}
+ .kpiCard.today {--kpi-pigment:#bd761b}
+ .kpiCard.new {--kpi-pigment:#4842b6}
+ .kpiCard.passports {--kpi-pigment:#008678}
+ .shell[data-workspace-palette] .kpiCard:hover {--overview-edge:currentColor}
+ .shell[data-workspace-palette] .kpiCard:active {--overview-edge:var(--focus);--overview-shadow:inset 0 0 0 1px var(--focus)}
  .sidebar {background:var(--aur-nav);box-shadow:inset -1px 0 0 #a9c3fb12,8px 0 40px #06122712}
  .topbar,.scopebar {background:var(--aur-panel);box-shadow:0 1px 0 #8cacf00c}
  .brandLines>* {background:var(--aur-primary);box-shadow:0 2px 8px var(--aur-icon)}
  .navigation :is(button,.navLink),.settingsLink {border-radius:12px}
- .navigation :is(button,.navLink).navActive {color:var(--aur-on-primary);background:var(--aur-primary);box-shadow:inset 0 1px 0 #ffffff66,0 5px 20px var(--aur-icon)}
- .navigation .navActive::before {background:var(--aur-on-primary)}
+ .navigation :is(button,.navLink).navActive {color:var(--nav-selected-ink,var(--aur-on-primary));background:var(--nav-current-fill,var(--aur-primary));box-shadow:inset 0 1px 0 #ffffff66,0 5px 20px var(--aur-icon)}
+ .navigation .navActive::before {background:var(--nav-selected-ink,var(--aur-on-primary))}
  .heading h1 {background:var(--aur-highlight);background-clip:text;-webkit-background-clip:text;color:transparent}
  .panel,.detailPanel,.aiPanel,.pinnedModules,.recordStrip,.moduleCard,.searchResults,.accountPanel,.mobileAiShortcut {
   border-radius:18px;border-color:transparent;background:var(--aur-panel) padding-box,var(--aur-edge) border-box;box-shadow:var(--aur-shadow);
  }
  .kpiCard {border-radius:17px;border-color:color-mix(in srgb,currentColor 35%,transparent);background-image:radial-gradient(ellipse at 0% 0%,var(--aur-shine),transparent 67%);box-shadow:inset 0 1px 0 var(--aur-shine),0 10px 25px color-mix(in srgb,currentColor 8%,transparent)}
  .kpiIcon svg {filter:drop-shadow(0 0 7px color-mix(in srgb,currentColor 32%,transparent))}
- .shell[data-theme=dark] .kpiCard.overdue {background:linear-gradient(118deg,#3c2443,#241b38);border-color:#754568}
- .shell[data-theme=dark] .kpiCard.today {background:linear-gradient(118deg,#39323e,#25243a);border-color:#70634e}
- .shell[data-theme=dark] .kpiCard.new {background:linear-gradient(118deg,#302850,#1f2147);border-color:#625693}
- .shell[data-theme=dark] .kpiCard.passports {background:linear-gradient(118deg,#15383f,#14263b);border-color:#3f787f}
+ .shell[data-theme=dark]:not([data-workspace-palette]) .kpiCard.overdue {background:linear-gradient(118deg,#3c2443,#241b38);border-color:#754568}
+ .shell[data-theme=dark]:not([data-workspace-palette]) .kpiCard.today {background:linear-gradient(118deg,#39323e,#25243a);border-color:#70634e}
+ .shell[data-theme=dark]:not([data-workspace-palette]) .kpiCard.new {background:linear-gradient(118deg,#302850,#1f2147);border-color:#625693}
+ .shell[data-theme=dark]:not([data-workspace-palette]) .kpiCard.passports {background:linear-gradient(118deg,#15383f,#14263b);border-color:#3f787f}
  .kpiValue {color:var(--ink)}
  .actionRow {background:transparent}
  .actionRow.actionSelected {background:linear-gradient(115deg,var(--purple-soft),var(--surface));border-radius:12px;border-color:var(--line);box-shadow:inset 0 1px 0 var(--aur-shine),0 5px 15px #0b123510}
  .actionIcon,.companyMark,.detailSymbol,.summaryIcon {border-radius:10px;background-image:linear-gradient(135deg,var(--aur-shine),transparent 66%);box-shadow:inset 0 1px 0 var(--aur-shine),0 0 14px var(--aur-icon)}
  .actionIcon svg,.summaryIcon svg {filter:drop-shadow(0 0 5px var(--aur-icon))}
  .detailMetrics>div {border-radius:12px;background:var(--aur-control);box-shadow:inset 0 1px 0 var(--aur-shine)}
- .shell a.actionCta,.customizeButton,.secondaryButton,.quickControls a,.aiLinks a,.pinnedModules a,.filters button,.syncState button {border-radius:999px;background:var(--aur-control);border-color:var(--line);box-shadow:inset 0 1px 0 var(--aur-shine)}
+ .shell a.actionCta,.customizeButton,.secondaryButton,.quickControls a,.aiLinks a,.pinnedModules a,.filters button,.syncState button {border-radius:999px;background:var(--aur-control);border-color:var(--control-line,var(--line));box-shadow:inset 0 1px 0 var(--aur-shine)}
  .filters button.filterActive {background:var(--purple-soft);color:var(--purple);border-color:var(--purple);box-shadow:inset 0 1px 0 var(--aur-shine),0 0 12px var(--aur-icon)}
  .shell a.primaryButton,.primaryButton,.shell .actionSelected a.actionCta,.languageButton .languageActive {border-radius:999px;background:var(--aur-primary);color:var(--aur-on-primary);border-color:transparent;box-shadow:inset 0 1px 0 #ffffff66,0 5px 18px var(--aur-icon)}
  .shell a.primaryButton:hover,.primaryButton:hover,.shell .actionSelected a.actionCta:hover {background:var(--aur-primary);color:var(--aur-on-primary);box-shadow:inset 0 1px 0 #ffffff80,0 5px 24px var(--aur-icon)}
@@ -354,10 +402,35 @@
  .pulseRow:hover,.pulseSelected {background:var(--soft);border-radius:9px}
  .statusPill,.detailCompany {border-radius:999px;background-image:linear-gradient(135deg,var(--aur-shine),transparent);box-shadow:inset 0 1px 0 var(--aur-shine)}
  .mobileBottom {background:var(--aur-nav);box-shadow:inset 0 1px 0 var(--aur-shine),0 -10px 30px #03092024}
- .mobileBottom [aria-current=page] {background:var(--aur-primary);color:var(--aur-on-primary);border-radius:14px;box-shadow:0 0 18px var(--aur-icon)}
+ .mobileBottom [aria-current=page] {background:var(--nav-current-fill,var(--aur-primary));color:var(--nav-selected-ink,var(--aur-on-primary));border-radius:14px;box-shadow:0 0 18px var(--aur-icon)}
  .detailDialog,.customizeDialog,.drawerDialog {background:var(--aur-panel);border-radius:20px;border-color:var(--line);box-shadow:var(--aur-shadow),0 30px 100px #02071970}
  .shell :is(button,a):focus-visible {outline-color:var(--focus)}
+ .shell[data-workspace-palette] :is(.actionCta,.primaryButton,.secondaryButton,.customizeButton,.pinnedLink,.quickControls a,.aiLinks a,.filters button,.syncState button):hover {
+  border-color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple);
+ }
+ .shell[data-workspace-palette] :is(.actionCta,.primaryButton,.secondaryButton,.customizeButton,.pinnedLink,.filters button,.quickControls a,.aiLinks a,.syncState button):active {
+  box-shadow:inset 0 2px 4px color-mix(in srgb,var(--ink) 28%,transparent);
+ }
  .shell button:disabled {box-shadow:none;filter:none}
+ .shell[data-workspace-palette] button:disabled {opacity:1;background:var(--soft);color:var(--muted);border-color:var(--line);cursor:default}
+ .shell[data-workspace-palette] button:disabled .spinning {color:var(--purple)}
+ .shell[data-workspace-palette] .navigation :is(button,.navLink):not(.navActive):hover {background:var(--nav-hover);border-color:var(--purple)}
+ .shell[data-workspace-palette] .navigation :is(button,.navLink):active {box-shadow:inset 0 2px 4px #15102f3d}
+ .shell[data-workspace-palette] .topbar .headerSearch:focus-within {border-color:var(--focus);box-shadow:0 0 0 2px var(--focus)}
+ .shell[data-workspace-palette] .selectWrap select {color-scheme:inherit}
+ .shell[data-workspace-palette] .selectWrap option {background:var(--surface);color:var(--ink)}
+ .shell[data-workspace-palette] .actionRow.actionSelected {border-inline-start-color:var(--purple)}
+ .shell[data-workspace-palette] .pulseSelected {background:var(--purple-soft);box-shadow:inset 3px 0 var(--purple)}
+ .shell[data-workspace-palette] .pulseRow:hover {background:var(--soft)}
+ .shell[data-workspace-palette] .actionIcon {color:var(--purple);background-color:var(--purple-soft)}
+ .shell[data-workspace-palette] .actionIcon.overdue {color:var(--red);background-color:var(--red-soft)}
+ .shell[data-workspace-palette] .actionIcon.today {color:var(--amber);background-color:var(--amber-soft)}
+ .shell[data-workspace-palette] .detailMetrics strong {color:var(--ink)}
+ .shell[data-workspace-palette] .statusPill {background-image:none}
+ .shell[data-workspace-palette] .companyMark:has(img) {background:#fff;box-shadow:0 0 0 1px var(--line)}
+ .shell[data-workspace-palette] .displayToggle input {accent-color:var(--purple)}
+ .shell[data-workspace-palette] .displayToggle:has(:checked) {border-color:var(--purple);background:var(--purple-soft)}
+
 }
 
 
@@ -443,10 +516,13 @@
 
 .scopebar[data-company-inbox=true]{min-height:36px;gap:8px}.scopebar[data-company-inbox=true] :is(.scopeCount,.scopeDate){display:none}.scopebar[data-company-inbox=true] .scopeSelector select{min-height:34px;padding-top:3px;padding-bottom:3px}.scopebar[data-company-inbox=true] .syncState button{min-height:32px;padding-top:3px;padding-bottom:3px}.main[data-compact=true][data-company-inbox=true]{padding-top:0}
 
-.shell[data-view="overview"] :is(.kpiCard,.panel,.detailPanel,.aiPanel,.mobileAiShortcut,.pinnedModules,.searchResults){background:linear-gradient(145deg,var(--surface) 0%,var(--surface) 65%,color-mix(in srgb,var(--surface) 85%,#829bc7) 100%);border:1px solid var(--line);border-bottom:5px solid color-mix(in srgb,var(--line) 80%,#8498b8);border-right:3px solid var(--line);box-shadow:0 10px 0 -5px color-mix(in srgb,var(--line) 80%,#8498b8),0 15px 22px -5px #354d7940,inset 0 2px 1px #ffffff25;border-radius:14px}.shell[data-view="overview"] .kpiGrid{row-gap:18px}.shell[data-view="overview"] :is(.primaryColumn,.sideColumn){gap:20px}.shell[data-view="overview"] .kpiSection{margin-bottom:20px}.shell[data-view="overview"] .pinnedModules{margin-top:20px}
+.shell[data-view="overview"] :is(.kpiCard,.panel,.detailPanel,.aiPanel,.mobileAiShortcut,.pinnedModules,.searchResults){background:var(--overview-fill,linear-gradient(145deg,var(--surface) 0%,var(--surface) 65%,color-mix(in srgb,var(--surface) 85%,#829bc7) 100%));border:1px solid var(--overview-edge,var(--line));border-bottom:5px solid var(--overview-bevel,var(--overview-edge,color-mix(in srgb,var(--line) 80%,#8498b8)));border-right:3px solid var(--overview-bevel,var(--overview-edge,var(--line)));box-shadow:var(--overview-shadow,0 10px 0 -5px color-mix(in srgb,var(--line) 80%,#8498b8),0 15px 22px -5px #354d7940,inset 0 2px 1px #ffffff25);border-radius:14px}.shell[data-view="overview"] .kpiGrid{row-gap:18px}.shell[data-view="overview"] :is(.primaryColumn,.sideColumn){gap:20px}.shell[data-view="overview"] .kpiSection{margin-bottom:20px}.shell[data-view="overview"] .pinnedModules{margin-top:20px}
 
-.sidebar{background:linear-gradient(105deg,var(--nav-bg) 0%,var(--nav-bg) 70%,color-mix(in srgb,var(--nav-bg) 88%,#829bc7) 100%);border-right:3px solid var(--nav-line);box-shadow:5px 0 18px #263b631c,inset -1px 0 0 #ffffff40}.navigation{gap:8px}.navigation button,.navigation .navLink{border:1px solid var(--nav-line);border-bottom:3px solid color-mix(in srgb,var(--nav-line) 85%,#8498b8);background:linear-gradient(145deg,var(--nav-bg),color-mix(in srgb,var(--nav-bg) 91%,#829bc7));box-shadow:0 3px 5px #263b6312,inset 0 1px 0 #ffffff40}.navigation button.navActive,.navigation .navLink[aria-current="page"]{background:var(--primary-fill);color:#fff;border-color:color-mix(in srgb,var(--primary-fill) 65%,#273c68);border-bottom-width:4px;box-shadow:0 5px 9px #354d7930,inset 0 1px 0 #ffffff30}.settingsLink{border:1px solid var(--nav-line);border-bottom:3px solid var(--nav-line);box-shadow:0 3px 5px #263b6312}
+.sidebar{background:var(--sidebar-paint,linear-gradient(105deg,var(--nav-bg) 0%,var(--nav-bg) 70%,color-mix(in srgb,var(--nav-bg) 88%,#829bc7) 100%));border-right:3px solid var(--nav-line);box-shadow:5px 0 18px #263b631c,inset -1px 0 0 #ffffff40}.navigation{gap:8px}.navigation button,.navigation .navLink{border:1px solid var(--nav-line);border-bottom:3px solid color-mix(in srgb,var(--nav-line) 85%,#8498b8);background:var(--nav-item-fill,linear-gradient(145deg,var(--nav-bg),color-mix(in srgb,var(--nav-bg) 91%,#829bc7)));box-shadow:0 3px 5px #263b6312,inset 0 1px 0 #ffffff40}.navigation button.navActive,.navigation .navLink[aria-current="page"]{background:var(--nav-current-fill,var(--primary-fill));color:#fff;border-color:var(--purple);border-bottom-width:4px;box-shadow:0 5px 9px #354d7930,inset 0 1px 0 #ffffff30}.settingsLink{border:1px solid var(--nav-line);border-bottom:3px solid var(--nav-line);box-shadow:0 3px 5px #263b6312}
 
-.topbar{background:linear-gradient(165deg,var(--surface) 0%,var(--surface) 65%,color-mix(in srgb,var(--surface) 90%,#829bc7) 100%);border-bottom:3px solid var(--line);box-shadow:0 5px 12px #263b6318,inset 0 1px 0 #ffffff40}.topbar :is(.languageButton,.themeToggle,.headerSearch){border:1px solid var(--line);border-bottom:3px solid color-mix(in srgb,var(--line) 85%,#8498b8);box-shadow:0 3px 5px #263b6314,inset 0 1px 0 #ffffff40}.topbar :is(.avatar,.topOwner){box-shadow:0 4px 7px #263b632b,inset 0 1px 0 #ffffff40}.topbar :is(.languageActive,.themeToggle button[aria-pressed=true]){box-shadow:0 3px 6px #354d7933,inset 0 1px 0 #ffffff35}
+.topbar{background:var(--chrome-paint,linear-gradient(165deg,var(--surface) 0%,var(--surface) 65%,color-mix(in srgb,var(--surface) 90%,#829bc7) 100%));border-bottom:3px solid var(--line);box-shadow:0 5px 12px #263b6318,inset 0 1px 0 #ffffff40}.topbar :is(.languageButton,.themeToggle,.headerSearch){border:1px solid var(--control-line,var(--line));border-bottom:3px solid var(--control-line,color-mix(in srgb,var(--line) 85%,#8498b8));box-shadow:0 3px 5px #263b6314,inset 0 1px 0 #ffffff40}.topbar :is(.avatar,.topOwner){box-shadow:0 4px 7px #263b632b,inset 0 1px 0 #ffffff40}.topbar :is(.languageActive,.themeToggle button[aria-pressed=true]){box-shadow:0 3px 6px #354d7933,inset 0 1px 0 #ffffff35}
 
-.shell :is(.detailDialog,.customizeDialog,.accountPanel){background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--surface) 90%,#829bc7));border:1px solid var(--line);border-bottom:4px solid var(--line);box-shadow:0 12px 30px #263b6338,inset 0 1px 0 #ffffff30}.shell :is(.primaryButton,.secondaryButton,.customizeButton,.quickGrid>a,.aiLinks>a,.pinnedLink){box-shadow:0 3px 5px #263b631a,inset 0 1px 0 #ffffff30;border-bottom-width:3px}.scopebar,.mobileBottom{box-shadow:0 4px 9px #263b6315,inset 0 1px 0 #ffffff30}.mobileBottom button{box-shadow:0 2px 4px #263b6314;border:1px solid var(--nav-line);border-bottom-width:3px}.shell[data-view="overview"] .kpiCard[aria-pressed=true]{border-color:var(--purple)}
+.shell :is(.detailDialog,.customizeDialog,.accountPanel){background:var(--overview-fill,linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--surface) 90%,#829bc7)));border:1px solid var(--line);border-bottom:4px solid var(--line);box-shadow:0 12px 30px #263b6338,inset 0 1px 0 #ffffff30}.shell :is(.primaryButton,.secondaryButton,.customizeButton,.quickGrid>a,.aiLinks>a,.pinnedLink){box-shadow:0 3px 5px #263b631a,inset 0 1px 0 #ffffff30;border-bottom-width:3px}.scopebar,.mobileBottom{box-shadow:0 4px 9px #263b6315,inset 0 1px 0 #ffffff30}.mobileBottom button{box-shadow:0 2px 4px #263b6314;border:1px solid var(--nav-line);border-bottom-width:3px}.shell[data-view="overview"] .kpiCard[aria-pressed=true]{border-color:var(--purple)}
+
+.shell[data-view=companies][data-theme=light] .workspace { background: #f8f9ff; color-scheme: light; }
+.main[data-compact=true][data-company-inbox=true] { padding-top: 12px; }

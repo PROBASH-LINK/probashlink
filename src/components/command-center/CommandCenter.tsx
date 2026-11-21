@@ -70,7 +70,7 @@ export default function CommandCenter({workspace,companyAdmin=false,company='ali
   const openAssistant = (prompt = '') => { setQuestion(prompt); setAsked(prompt); setAssistantOpen(true); };
   // The new presentation is selected by a verified caller, never local storage.
   // Existing role, query scope and server authorization remain unchanged.
-  if(companyAdmin&&(verifiedRole??workspace?.role)==='Admin')return <CompanyToday data={data} company={company} href={href} refreshing={refreshing} denied={denied} failed={!!query.error} onRefresh={refresh} pendingReceipts={pendingReceipts}/>;
+  if(companyAdmin&&(verifiedRole??workspace?.role)==='Admin')return <CompanyToday showInquiries data={data} company={company} href={href} refreshing={refreshing} denied={denied} failed={!!query.error} onRefresh={refresh} pendingReceipts={pendingReceipts}/>;
   return <div className={styles.commandCenter}>
     <h1 className="sr-only">Dashboard</h1>
     {data&&<p role="status" className="text-xs text-ink-slate-500">Last updated {new Date(data.checkedAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})}{refreshing?' · Updating…':''} <button onClick={refresh} disabled={refreshing}>Refresh</button></p>}

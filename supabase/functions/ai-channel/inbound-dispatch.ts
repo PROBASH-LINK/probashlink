@@ -67,29 +67,38 @@ export async function routeBoundWhatsApp(
   return decision === "central";
 }
 
-/** The older parser bounds its batches. Reject an oversized routed envelope before it can acknowledge a partial batch. */
+/** The legacy parsers bound messages and shared-number receipts. Official receipts
+ * use the signed request's byte limit and can be processed past those windows. */
 export function validateBoundEnvelope(body: unknown, mode: string | undefined): boolean {
   if (!mode || !body || typeof body !== "object" || !("object" in body)
       || body.object !== "whatsapp_business_account" || !("entry" in body) || !Array.isArray(body.entry)) return false;
   let relevant = false;
-  let outsideParserBounds = body.entry.length > 50;
+  let outsideParserBounds = false;
   let messages = 0;
-  let receipts = 0;
-  for (const entry of body.entry) {
+  let otherReceipts = 0;
+  for (const [entryIndex, entry] of body.entry.entries()) {
     if (!Array.isArray(entry?.changes)) continue;
-    if (entry.changes.length > 100) outsideParserBounds = true;
-    for (const change of entry.changes) {
+    for (const [changeIndex, change] of entry.changes.entries()) {
+      const value = change?.value;
+      const official = change?.field === "messages" && value?.metadata?.phone_number_id === verifiedPhoneAccount;
+      if (entryIndex >= 50 || changeIndex >= 100) {
+        const receiptOnly = official && Array.isArray(value.statuses)
+          && (!("messages" in value) || (Array.isArray(value.messages) && !value.messages.length))
+          && Object.keys(value).every(key => ["messaging_product", "metadata", "statuses", "messages", "contacts"].includes(key));
+        if (!receiptOnly) outsideParserBounds = true;
+      }
       if (change?.field !== "messages") continue;
-      const value = change.value;
       if (Array.isArray(value?.messages)) messages += value.messages.length;
-      if (Array.isArray(value?.statuses)) receipts += value.statuses.length;
-      if (value?.metadata?.phone_number_id !== "1316430438228100") continue;
+      if (!official) {
+        if (Array.isArray(value?.statuses)) otherReceipts += value.statuses.length;
+        continue;
+      }
       relevant = true;
-      if (entry.id !== "1388377416316756" || value.messaging_product !== "whatsapp" || mode !== "broker-v1")
+      if (entry.id !== verifiedBusiness || value.messaging_product !== "whatsapp" || mode !== "broker-v1")
         throw Error("UNVERIFIED_ROUTING_ENVELOPE");
     }
   }
-  if (relevant && (outsideParserBounds || messages > 100 || receipts > 100)) throw Error("ROUTING_BATCH_EXCEEDS_LIMIT");
+  if (relevant && (outsideParserBounds || messages > 100 || otherReceipts > 100)) throw Error("ROUTING_BATCH_EXCEEDS_LIMIT");
   return relevant;
 }
 
@@ -100,6 +109,16 @@ const object = (value:unknown):Record<string,unknown> =>
 const items = (value:unknown):unknown[] => Array.isArray(value) ? value : [];
 const businessIdentityKeys = ['user_id','bsuid','from_user_id','recipient_user_id','business_scoped_user_id','parent_user_id'];
 const hasBusinessIdentity = (value:unknown) => businessIdentityKeys.some(k=>Object.hasOwn(object(value),k));
+
+function isMatchedTextSender(row:Record<string,unknown>, contacts:unknown[]):boolean {
+  if (row.type !== 'text' || contacts.length !== 1 || typeof row.from !== 'string' || !/^[1-9][0-9]{4,14}$/.test(row.from)) return false;
+  const contact = object(contacts[0]);
+  const scopedId = row.from_user_id;
+  if (contact.wa_id !== row.from || typeof scopedId !== 'string' || !/^[A-Z]{2}\.[A-Za-z0-9]{1,128}$/.test(scopedId) || contact.user_id !== scopedId) return false;
+  const extraIdentity = (value:Record<string,unknown>, allowed:string) =>
+    Object.keys(value).some(key => key !== allowed && /(?:^|_)(?:bsuid|user_id)$/.test(key));
+  return !extraIdentity(row, 'from_user_id') && !extraIdentity(contact, 'user_id');
+}
 
 /** Run only after signature, WABA/account and active channel checks. Never coerce a scoped identifier into a phone address. */
 export async function holdUnresolvedWhatsAppIdentities(body:unknown, persist:PersistDecision):Promise<unknown> {
@@ -125,8 +144,9 @@ export async function holdUnresolvedWhatsAppIdentities(body:unknown, persist:Per
           const peer=key==='messages'?row.from:row.recipient_id;
           const contacts=key==='messages'?items(value.contacts):[];
           // A contacts array that cannot be unambiguously associated with its message is not an identity bridge.
-          const uncertain=typeof peer!=='string' || !/^\d{5,30}$/.test(peer) || hasBusinessIdentity(row) ||
-            contacts.some(contact=>hasBusinessIdentity(contact)) ||
+          const hasScopedIdentity=hasBusinessIdentity(row) || contacts.some(hasBusinessIdentity);
+          const uncertain=typeof peer!=='string' || !/^\d{5,30}$/.test(peer) ||
+            (hasScopedIdentity && !(key==='messages' && isMatchedTextSender(row,contacts))) ||
             (contacts.length>0 && !contacts.some(contact=>object(contact).wa_id===peer));
           if(!uncertain){kept.push(rowValue);continue;}
           if(typeof row.id!=='string' || !row.id || row.id.length>500)throw Error('UNRESOLVED_PROVIDER_EVENT');

@@ -36,9 +36,15 @@ export async function POST(req:Request,{params}:{params:Promise<{company:string}
   if(central){
    const {data:owner,error:identityError}=await client.rpc('app_marketplace_reply_identity',{p_id:input.id});
    if(identityError||!owner||owner.subject!==user.id||owner.agency!==company)throw new AccessError(403,'ASSIGNED_STAFF_REQUIRED');
-   if(input.channel==='linked_whatsapp')endpoint='/functions/v1/marketplace-channel/staff-contact-send';
+   if(input.channel==='linked_whatsapp'){
+    if(owner.channel!=='website'&&owner.channel!=='messenger')throw new AccessError(400,'INVALID_REPLY_CHANNEL');
+    endpoint='/functions/v1/marketplace-channel/staff-contact-send';
+   }
    else if(owner.channel==='messenger')endpoint='/functions/v1/marketplace-channel/staff-page-send';
    else if(owner.channel==='whatsapp')endpoint='/functions/v1/marketplace-channel/staff-wa-send';
+   // A website reply already belongs to its authenticated receipt at save time.
+   // Only a historical conversation without a marketplace source uses the older broker.
+   else if(owner.channel!==null)throw new AccessError(400,'INVALID_REPLY_CHANNEL');
   }
   // The existing Edge handler resolves the current destination intent, owner and recipient.
   // Any failure after this boundary is ambiguous. Never retry it from this broker.

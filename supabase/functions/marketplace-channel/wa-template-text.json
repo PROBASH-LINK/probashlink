@@ -1,0 +1,26 @@
+{
+  "inquiry_ack": {
+    "bn": "আপনার অনুসন্ধানটি পেয়েছি। এর রেফারেন্স নম্বর {{1}}। এই অনুসন্ধান সম্পর্কে কিছু যোগ করতে চাইলে এই বার্তায় উত্তর দিন।",
+    "en_US": "We received your inquiry. Its reference is {{1}}. Reply to this message if you would like to add information about this inquiry."
+  },
+  "requested_followup": {
+    "bn": "আপনার {{1}} নম্বর অনুসন্ধান সম্পর্কে আপনি আবার যোগাযোগ করতে বলেছিলেন। আপনার সঙ্গে কথা বলার নির্ধারিত সময় {{2}}। সময় বদলাতে চাইলে এই বার্তায় জানান।",
+    "en_US": "You asked us to follow up about inquiry {{1}}. We agreed to speak at {{2}}. Reply here if you need to change the time."
+  },
+  "document_request": {
+    "bn": "আপনার {{1}} নম্বর আবেদনের নথি পর্যালোচনার জন্য {{2}} প্রয়োজন। কীভাবে জমা দেবেন জানতে এই বার্তায় উত্তর দিন।",
+    "en_US": "We need the following document to review application {{1}}: {{2}}. Reply here for submission instructions."
+  },
+  "application_status": {
+    "bn": "আপনার {{1}} নম্বর আবেদনের অবস্থা হালনাগাদ হয়েছে। বর্তমান অবস্থা ‘{{2}}’। এ বিষয়ে জানতে এই বার্তায় উত্তর দিন।",
+    "en_US": "The status of application {{1}} has changed to “{{2}}”. Reply here if you have a question about this update."
+  },
+  "appointment_reminder": {
+    "bn": "আপনার {{1}} নম্বর আবেদনের সাক্ষাতের কথা মনে করিয়ে দিচ্ছি। নির্ধারিত সময় {{2}} এবং স্থান {{3}}। সময় বদলানোর প্রয়োজন হলে এই বার্তায় জানান।",
+    "en_US": "This is a reminder about the appointment for application {{1}}. It is scheduled for {{2}} at {{3}}. Reply here if you need to reschedule."
+  },
+  "processing_update": {
+    "bn": "আপনার {{1}} নম্বর আবেদনের ‘{{2}}’ ধাপ শেষ হয়েছে। পরবর্তী ধাপ ‘{{3}}’। এই আপডেট সম্পর্কে প্রশ্ন থাকলে এখানে জানান।",
+    "en_US": "For application {{1}}, the “{{2}}” step is complete. The next recorded step is “{{3}}”. Reply here with any questions about this update."
+  }
+}

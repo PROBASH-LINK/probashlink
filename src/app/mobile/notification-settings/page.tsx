@@ -1,3 +1,4 @@
+import BrandLogo from '@/components/branding/BrandLogo';
 import Link from 'next/link';
 import {Bell,MessageCircle,ClipboardList,CalendarClock,ShieldCheck} from 'lucide-react';
 
@@ -6,6 +7,7 @@ export const metadata={title:'App notification settings',robots:{index:false,fol
 /** Android opens its own controls when this ordinary link is tapped in the app. */
 export default function NotificationSettingsPage(){
  return <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-slate-950 px-5 py-8 text-slate-100">
+  <BrandLogo theme="dark" surface="header"/>
   <header className="flex items-center gap-3"><Bell size={28}/><h1 className="text-2xl font-semibold">App notifications</h1></header>
   <p className="leading-7">PROBASHLINK Android app-এ Chats → Settings → App notifications খুলে আপনার ফোনের alert নিয়ন্ত্রণ করুন।</p>
   <ul className="space-y-5 text-sm leading-6">

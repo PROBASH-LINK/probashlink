@@ -4,7 +4,7 @@ import { privateHeaders, readJson } from '@/lib/security/http';
 import { requireMasterOwner } from '@/lib/security/master-owner';
 import { isUuid } from '@/lib/security/policy';
 import { projectRefs } from '@/lib/lead-routing/project-refs.mjs';
-import { previewRuntime } from '@/lib/security/preview-write-policy';
+import { masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
 
 function leadId(value: unknown): value is string {
   return typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value) &&
@@ -19,7 +19,7 @@ function reviewError(code: string) {
 
 async function centralReviewActor(request: Request) {
   const config = await authConfiguration();
-  if (request.method === 'POST' && (previewRuntime(process.env) || config.preview))
+  if (request.method === 'POST' && (masterManagementReadOnly() || config.preview))
     throw new AccessError(403,'PREVIEW_READ_ONLY');
   if (config.url !== 'https://' + projectRefs.alislah + '.supabase.co')
     throw new AccessError(503,'CENTRAL_AUTH_NOT_CONFIGURED');

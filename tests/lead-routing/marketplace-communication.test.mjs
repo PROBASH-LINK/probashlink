@@ -71,25 +71,76 @@ test('dedicated callback verifies exact Page token identity, authenticates signe
  let page=officialPage,decision='central';const writes=[];
  const handler=createMarketplaceChannel(k=>env[k],()=>{},async(url,init)=>{
   const endpoint=new URL(url);if(endpoint.hostname==='graph.facebook.com'){assert.equal(endpoint.pathname,'/v22.0/me');return Response.json({id:page});}
+  assert.equal(endpoint.origin,env.SUPABASE_URL);
   if(endpoint.pathname.endsWith('/app_marketplace_page_verify'))return Response.json(true);
-  assert.ok(endpoint.pathname.endsWith('/app_marketplace_messenger'));writes.push(JSON.parse(init.body));return Response.json(decision);
+  assert.equal(endpoint.pathname,'/rest/v1/rpc/app_marketplace_accept_signed_event');
+  writes.push(JSON.parse(init.body));
+  return Response.json(decision);
  });
  const url='https://fixture.invalid/functions/v1/marketplace-channel/page';
  const verify=()=>handler(new Request(url+'?hub.mode=subscribe&hub.challenge=12345&hub.verify_token=offline-verify-fixture'));
  assert.equal(await (await verify()).text(),'12345');page='5555500000';assert.equal((await verify()).status,503);
- const payload=(pageId=officialPage)=>({object:'page',entry:[{id:pageId,messaging:[{recipient:{id:pageId},sender:{id:'5555500001'},timestamp:Date.now(),message:{mid:'m1',text:'hello'}}]}]});
+ const timestamp=Date.now();
+ const payload=(pageId=officialPage)=>({object:'page',entry:[{id:pageId,messaging:[{recipient:{id:pageId},sender:{id:'5555500001'},timestamp,message:{mid:'m1',text:'hello'}}]}]});
  const post=(value,secret='test-key')=>{const body=JSON.stringify(value);return handler(new Request(url,{method:'POST',body,headers:{'x-hub-signature-256':'sha256='+createHmac('sha256',secret).update(body).digest('hex')}}));};
  assert.equal((await post(payload(),'invalid')).status,401);assert.equal((await post(payload('5555500000'))).status,403);assert.equal(writes.length,0);
- assert.equal((await post(payload())).status,200);assert.equal(writes.length,1);assert.equal(writes[0].p_page,officialPage);
+ const mixed=payload();
+ mixed.entry[0].messaging.push({...mixed.entry[0].messaging[0],recipient:{id:'5555500000'}});
+ assert.equal((await post(mixed)).status,403);
+ assert.equal(writes.length,0);
+ env.PROBASHLINK_MARKETPLACE_PAGE_APP_ID='5555500000';
+ assert.equal((await post(payload())).status,503);
+ assert.equal(writes.length,0);
+ delete env.PROBASHLINK_MARKETPLACE_PAGE_APP_ID;
+ assert.equal((await post(payload())).status,200);
+ assert.deepEqual(writes,[{p_channel:'messenger',p_kind:'message',p_args:{
+   p_page:officialPage,p_peer:'5555500001',p_event:'m1',p_at:new Date(timestamp).toISOString(),p_content:{type:'text',text:'hello'},
+ }}]);
+ decision='pending';assert.equal((await post(payload())).status,200);
  decision='legacy';assert.equal((await post(payload())).status,503);
 });
 
+test('Page enrollment checks verified Central dependencies before a Meta subscription change',async()=>{
+ const db=new PGlite();
+ try {
+   await fixture(db);
+   await db.exec(await readFile(new URL('../../supabase/migrations/20261121008000_marketplace_page_enrollment_readiness.sql',import.meta.url),'utf8'));
+   const env={SUPABASE_URL:'https://qxuxaymcsrjpzjserwzd.supabase.co',SUPABASE_SERVICE_ROLE_KEY:randomUUID(),
+     PROBASHLINK_MARKETPLACE_PAGE_TOKEN:randomUUID(),PROBASHLINK_MARKETPLACE_PAGE_APP_SECRET:randomUUID(),PROBASHLINK_MARKETPLACE_PAGE_VERIFY_TOKEN:randomUUID()};
+   const handler=createMarketplaceChannel(k=>env[k],()=>{},async(url,init)=>{
+     assert.equal(url,env.SUPABASE_URL+'/rest/v1/rpc/app_marketplace_page_enrollment_ready');
+     return Response.json(await scalar(db,'select public.app_marketplace_page_enrollment_ready($1)',[JSON.parse(init.body).p_require_challenge]));
+   });
+   const req=()=>new Request('https://fixture.invalid/page-subscription',{method:'POST',headers:{Authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY}});
+   assert.equal((await handler(req())).status,409);
+   await db.exec('update lead_routing.marketplace_page set enabled=true,verified_at=now(),webhook_verified_at=now()');
+   assert.equal((await handler(req())).status,409);
+   assert.equal(await scalar(db,"select has_function_privilege('authenticated','public.app_marketplace_page_enrollment_ready(boolean)','execute')"),false);
+ } finally {await db.close();}
+});
+
 test('model output cannot create an unapproved service, hand out unrequested agency, or send its own prose',async()=>{
- const job={disposition:'clarification',text:'I want a driving job in Saudi Arabia',offers:[{service:'driver',country:'saudi',work:'drive',agency:'agency-six',name:'Agency Six',bn:'চালক',en:'Driver'}]};
- const predict=async proposal=>classifyInterest(job,'sk-'+'f'.repeat(32),async()=>Response.json({status:'completed',model:'gpt-6.1-sol',output:[{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:JSON.stringify(proposal)}]}]}));
- assert.equal((await predict({choice:'service',service:'fictional',agency:null,text:'unverified promise'})).p_choice,'clarification');
- assert.equal((await predict({choice:'service',service:'driver',agency:'agency-six'})).p_choice,'clarification');
- assert.deepEqual(await predict({choice:'service',service:'driver'}),{p_choice:'service',p_service:'driver',p_agency:null});
+ const job={disposition:'clarification',text:'I want to work in Saudi Arabia',offers:[
+   {service:'driver',country:'saudi',work:'drive',agency:'agency-six',name:'Agency Six',bn:'চালক',en:'Driver'},
+ ]};
+ const predict=proposal=>classifyInterest(job,'sk-'+'f'.repeat(32),async(_url,init)=>{
+   const body=JSON.parse(init.body);
+   assert.equal(body.model,'gpt-6-luna');
+   assert.equal(body.max_output_tokens,256);
+   assert.equal(body.text.format.type,'json_object');
+   assert.deepEqual(JSON.parse(body.input[0].content[0].text),{response_format:'JSON',catalogue:job.offers,inquiry:job.text});
+   return Response.json({status:'completed',model:'gpt-6-luna',output:[{type:'message',role:'assistant',status:'completed',
+     content:[{type:'output_text',text:JSON.stringify(proposal)}]}]});
+ });
+ assert.deepEqual(await predict({choice:'service',service:'fictional',text:'unverified promise'}),
+   {p_choice:'clarification',p_service:null,p_agency:null});
+ const suggestion={p_choice:'suggestion',p_service:'driver',p_agency:null};
+ assert.deepEqual(await predict({choice:'service',service:'driver',agency:'agency-six',text:'unverified promise'}),suggestion);
+ assert.deepEqual(await predict({choice:'service',service:'driver'}),suggestion);
+
+ const explicit={...job,text:'I want a driver job in Saudi Arabia with Agency Six'};
+ assert.deepEqual(await classifyInterest(explicit,'',async()=>assert.fail('unexpected model request')),
+   {p_choice:'service',p_service:'driver',p_agency:'agency-six'});
 });
 
 test('explicit Messenger to WhatsApp consent authorizes a separate staff draft, while ownership, secrets and response windows stay scoped',async()=>{
@@ -141,25 +192,55 @@ test('WA proof only reaches dedicated redemption; quoted or malformed proofs nev
 test('native WhatsApp reply uses its verified owner, immutable draft and existing bound sender without a second provider secret',async()=>{
  const config={SUPABASE_URL:'https://qxuxaymcsrjpzjserwzd.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service',SUPABASE_ANON_KEY:'synthetic-publishable'};
  const key=randomUUID(),subject=randomUUID(),recipient='5555590021',owner={subject,agency:'srp',staff:'7',version:1,channel:'whatsapp'};
+ const deniedKey=randomUUID(),provider='wamid.synthetic',dispatches=[],problems=[],unconfirmed=[];
  let saved=false,metaCalls=0,paused=false,wrongChannel=false;
  const handler=createMarketplaceChannel(k=>config[k],()=>{},async(url,init)=>{
   const u=new URL(url),name=u.pathname.split('/').at(-1),args=JSON.parse(init.body||'{}');
   if(u.hostname==='graph.facebook.com'){
+   metaCalls++;
    assert.match(u.pathname,/\/1316430438228100\/messages$/);assert.equal(init.headers.Authorization,'Bearer synthetic-stored-wa-token');
-   assert.equal(args.to,recipient);assert.equal(args.biz_opaque_callback_data,key);assert.match(args.text.body,/Inquiry #1.*Staff #7\nApproved staff draft/);metaCalls++;
-   return Response.json({messages:[{id:'wamid.synthetic'}]});
+   assert.equal(dispatches.at(-1),key);
+   assert.equal(args.to,recipient);assert.equal(args.biz_opaque_callback_data,key);assert.match(args.text.body,/Inquiry #1.*Staff #7\nApproved staff draft/);
+   return Response.json({messaging_product:'whatsapp',contacts:[{wa_id:recipient}],messages:[{id:provider,message_status:'accepted'}]});
   }
   assert.equal(u.hostname,'qxuxaymcsrjpzjserwzd.supabase.co');
   if(name==='app_marketplace_channel_settings')return Response.json({send_enabled:!paused});
   if(name==='app_marketplace_reply_identity'){assert.equal(init.headers.Authorization,'Bearer synthetic-user');return Response.json({...owner,channel:wrongChannel?'website':'whatsapp'});}
-  if(name==='app_marketplace_verified_reply')return Response.json('Approved staff draft');
-  if(name==='app_routing_begin_reply')return Response.json(saved?{state:'accepted'}:{state:'ready',recipient});
+  if(name==='app_marketplace_verified_reply'){
+   assert.equal(args.p_subject,subject);assert.equal(args.p_agency,owner.agency);assert.equal(args.p_version,owner.version);
+   return Response.json('Approved staff draft');
+  }
+  if(name==='app_routing_begin_reply'){
+   assert.equal(args.p_body,'Approved staff draft');
+   return Response.json(saved&&args.p_key===key?{state:'accepted'}:{state:'ready',recipient});
+  }
   if(name==='ai_settings')return Response.json([{key:'wa_phone_id',value:'1316430438228100'},{key:'wa_token',value:'synthetic-stored-wa-token'}]);
-  if(name==='app_routing_finish_reply'){assert.equal(args.p_provider,'wamid.synthetic');saved=true;return Response.json(true);}
+  if(name==='app_marketplace_staff_can_dispatch'){
+   assert.equal(init.headers.Authorization,'Bearer synthetic-user');
+   const {p_key,...target}=args;
+   assert.deepEqual(target,{p_id:1,p_route:'whatsapp',p_recipient:recipient});
+   dispatches.push(p_key);
+   return Response.json(p_key===key);
+  }
+  if(name==='app_phase4_finish_staff_reply'){
+   assert.equal(args.p_route,'whatsapp');assert.equal(args.p_key,key);assert.equal(args.p_provider,provider);
+   assert.equal(new Date(args.p_accepted_at).toISOString(),args.p_accepted_at);
+   saved=true;return Response.json(true);
+  }
+  if(name==='app_marketplace_unsent_problem'){problems.push(args);return Response.json(true);}
+  if(name==='app_routing_finish_reply'){unconfirmed.push(args);return Response.json(true);}
   throw Error('unexpected service');
  });
- const submit=()=>handler(new Request('https://fixture.invalid/functions/v1/marketplace-channel/staff-wa-send',{method:'POST',headers:{Authorization:'Bearer synthetic-user'},body:JSON.stringify({id:1,request_id:key})}));
+ const submit=(requestId=key)=>handler(new Request('https://fixture.invalid/functions/v1/marketplace-channel/staff-wa-send',{method:'POST',headers:{Authorization:'Bearer synthetic-user'},body:JSON.stringify({id:1,request_id:requestId})}));
  paused=true;assert.equal((await submit()).status,503);paused=false;
  wrongChannel=true;assert.notEqual((await submit()).status,200);wrongChannel=false;
- assert.equal((await submit()).status,200);assert.equal((await submit()).status,200);assert.equal(metaCalls,1);
+ const denied=await submit(deniedKey);
+ assert.equal(denied.status,409);assert.deepEqual(await denied.json(),{state:'review'});
+ assert.deepEqual(problems,[{p_key:deniedKey,p_code:'STAFF_DISPATCH_DENIED'}]);
+ assert.deepEqual(unconfirmed,[{p_key:deniedKey,p_provider:null}]);assert.equal(metaCalls,0);
+ for(let attempt=0;attempt<2;attempt++){
+  const response=await submit();
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{state:'accepted'});
+ }
+ assert.deepEqual(dispatches,[deniedKey,key]);assert.equal(metaCalls,1);
 });

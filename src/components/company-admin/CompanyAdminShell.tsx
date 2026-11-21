@@ -1,6 +1,6 @@
 'use client';
 import NotificationBell from '@/components/notifications/NotificationCenter';
-import ProbashLinkBrand from '@/components/branding/ProbashLinkBrand';
+import BrandLogo from '@/components/branding/BrandLogo';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -89,7 +89,7 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
   return <div className={s.shell} lang={language} data-theme={theme} data-company={company}>
     <a className={s.skip} href="#command-main">{t('skip')}</a>
     <aside className={s.sidebar} aria-label={t('nav')}>
-      <Link href={homeHref} prefetch={false} className={s.brand}><div><ProbashLinkBrand role="company-admin" theme={theme}/><small>{t('workspace')}</small></div></Link>
+      <Link href={homeHref} prefetch={false} className={s.brand}><div><BrandLogo role="company-admin" theme={theme}/><small>{t('workspace')}</small></div></Link>
       {companyCard}
       <p className={s.caption}>{t('nav')}</p>
       <nav className={s.navigation} aria-label={t('nav')}>{coreNavigation()}</nav>
@@ -100,12 +100,12 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
     <div className={s.workspace}>
       <header className={s.topbar}>
         <button type="button" className={`${s.iconButton} ${s.mobileMenu}`} aria-label={t('menu')} aria-haspopup="dialog" aria-controls="company-admin-more" onClick={()=>openDialog(moreDialog)}><Menu size={21}/></button>
-        <Link href={homeHref} prefetch={false} className={s.mobileBrand}><ProbashLinkBrand role="company-admin" theme={theme} compact/></Link>
+        <Link href={homeHref} prefetch={false} className={s.mobileBrand}><BrandLogo role="company-admin" theme={theme} compact/></Link>
         <div className={s.breadcrumb}><span>{companyName}</span><ChevronRight size={14} aria-hidden="true"/><strong>{current?.[language]??t('unknownPage')}</strong></div>
         <div className={s.topActions}>
           <button type="button" className={`${s.iconButton} ${s.searchTrigger}`} aria-label={t('search')} title={`${t('search')} · Ctrl / ⌘ K`} aria-haspopup="dialog" onClick={()=>openDialog(searchDialog)}><Search size={19}/></button>
           <div className={s.language} role="group" aria-label={t('language')}><button type="button" lang="bn" aria-pressed={language==='bn'} onClick={()=>setLanguage('bn')}>বাংলা</button><span aria-hidden="true">|</span><button type="button" lang="en" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button></div>
-          <NotificationBell company={company} identity={identity} language={language} className={s.iconButton}/>
+          <NotificationBell inquiryScope="agency" company={company} identity={identity} language={language} className={s.iconButton}/>
           <button type="button" className={s.iconButton} aria-label={theme==='dark'?t('light'):t('dark')} onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button>
           <button type="button" className={`${s.avatar} ${s.topAccount}`} aria-label={t('account')} aria-haspopup="dialog" onClick={()=>openDialog(accountDialog)}>{profile.name?.charAt(0)||'A'}</button>
         </div>

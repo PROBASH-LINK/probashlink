@@ -1,0 +1,55 @@
+const reasonLabels: Record<string, string> = {
+  agency_not_receiving: 'The agency is not accepting new leads',
+  agency_connection_expired: 'The agency connection needs verification',
+  topic_not_covered: 'The agency does not accept this inquiry topic',
+  staff_identity_missing: 'No Staff identity is recorded for this agency',
+  verified_membership_missing: 'A verified, active agency Staff membership is missing',
+  staff_mapping_missing: 'The verified agency Staff identity has no routing roster mapping',
+  staff_lead_permission_missing: 'No eligible Staff member has permission to receive this lead',
+  staff_on_leave: 'Eligible Staff are on leave',
+  staff_off_duty: 'No eligible Staff member is on duty and available',
+  staff_capacity_full: 'Eligible Staff have reached their open lead limit',
+  staff_crm_unavailable: 'No Staff member currently meets the CRM receiving rules',
+  staff_topic_not_qualified: 'No eligible Staff member is approved for this inquiry topic',
+  allocation_paused: 'Lead assignment is paused',
+  no_eligible_campaign_staff: 'No agency covering this topic currently has an eligible Staff member',
+  preferred_agency_unavailable_consent_required: 'Waiting for the preferred agency. Customer consent is required to switch.',
+  inquiry_context_required: 'Waiting for the customer to identify the inquiry topic',
+  human_context_review_required: 'Waiting for the inquiry details needed to assign Staff',
+  unconfirmed_reply_context: 'Waiting for the customer to select an open inquiry',
+  confirm_new_inquiry_or_change_of_preference: 'Waiting for the customer to confirm the inquiry or agency preference',
+};
+
+const bengaliReasons: Record<string,string> = {
+  agency_not_receiving: 'এজেন্সিতে নতুন Lead গ্রহণ বন্ধ আছে',
+  agency_connection_expired: 'এজেন্সির সংযোগ আবার যাচাই করতে হবে',
+  topic_not_covered: 'এই দেশ ও কাজের বিষয়টি এজেন্সির অনুমোদিত তালিকায় নেই',
+  staff_identity_missing: 'এজেন্সিতে কোনো Staff পরিচয় নথিভুক্ত নেই',
+  verified_membership_missing: 'যাচাইকৃত সক্রিয় Staff সদস্যপদ প্রয়োজন',
+  staff_mapping_missing: 'অনুমোদিত Staff পরিচয় রোস্টারে যুক্ত হয়নি',
+  staff_lead_permission_missing: 'উপলব্ধ Staff-এর Lead গ্রহণের অনুমতি নেই',
+  staff_on_leave: 'যোগ্য Staff ছুটিতে আছেন',
+  staff_off_duty: 'যোগ্য Staff এখন ডিউটিতে নেই',
+  staff_capacity_full: 'যোগ্য Staff-এর খোলা Lead নেওয়ার সীমা পূর্ণ',
+  staff_crm_unavailable: 'CRM-এর বর্তমান নিয়মে কোনো Staff Lead নিতে পারছেন না',
+  staff_topic_not_qualified: 'এই বিষয়ে Lead নেওয়ার অনুমোদন কোনো Staff-এর নেই',
+  allocation_paused: 'বরাদ্দ আপাতত বন্ধ আছে',
+  no_eligible_campaign_staff: 'এই বিষয়ের জন্য যোগ্য Staff পাওয়া যায়নি',
+  preferred_agency_unavailable_consent_required: 'পছন্দের এজেন্সি এখন Lead নিতে পারছে না',
+  inquiry_context_required: 'গ্রাহকের কাছ থেকে অনুসন্ধানের বিষয় জানা বাকি',
+  human_context_review_required: 'Staff বরাদ্দের জন্য অনুসন্ধানের বিস্তারিত প্রয়োজন',
+  unconfirmed_reply_context: 'কোন অনুসন্ধান নিয়ে কথা হচ্ছে, গ্রাহকের নিশ্চিতকরণ প্রয়োজন',
+  confirm_new_inquiry_or_change_of_preference: 'নতুন অনুসন্ধান বা এজেন্সির পছন্দ গ্রাহককে নিশ্চিত করতে হবে',
+  ready_for_retry: 'যোগ্য Staff পাওয়া গেছে। পরবর্তী বরাদ্দে একই Lead আবার বিবেচিত হবে।',
+  retry_scheduled: 'যোগ্য Staff আছেন। এই Lead আবার বরাদ্দের নির্ধারিত সময় এখনও আসেনি।',
+  central_writes_paused: 'কেন্দ্রীয় সিস্টেমে পরিবর্তন সংরক্ষণ এখন বন্ধ আছে',
+  routing_cursor_missing: 'বরাদ্দ চালানোর জন্য কেন্দ্রীয় রাউটিং সেটআপ অসম্পূর্ণ',
+  customer_opted_out: 'গ্রাহক যোগাযোগ বন্ধ রাখতে বলেছেন',
+  conflicting_preference: 'এজেন্সির পছন্দ নিয়ে গ্রাহকের নিশ্চিতকরণ বাকি',
+  routing_review_required: 'এই অনুসন্ধানের বরাদ্দ পর্যালোচনা প্রয়োজন',
+};
+
+export function routingReason(code?: string | null, language: 'en'|'bn' = 'en') {
+  if (!code) return '';
+  return (language === 'bn' ? bengaliReasons[code] : undefined) ?? reasonLabels[code] ?? code.replaceAll('_', ' ');
+}

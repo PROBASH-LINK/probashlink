@@ -1,9 +1,37 @@
 import { parseMessengerReceipts } from '../ai-channel/messenger-receipts.ts';
 export const officialPage = '1444015505466912';
+export const officialApp = '4339647366290571';
 
 type Data = Record<string, unknown>;
 const record = (v: unknown): Data => v && typeof v === 'object' && !Array.isArray(v) ? v as Data : {};
 const digits = (v: unknown): v is string => typeof v === 'string' && /^\d{5,30}$/.test(v);
+
+export function pageAudience(env: (key: string) => string | undefined) {
+  if (env('PROBASHLINK_MARKETPLACE_PAGE_AUDIENCE') !== 'reviewers' ||
+      env('PROBASHLINK_MARKETPLACE_PAGE_BRIDGE') !== 'enabled') return null;
+  const testers = (env('PROBASHLINK_MARKETPLACE_PAGE_TESTERS') ?? '').split(',').map(value => value.trim());
+  if (!testers.every(peer => digits(peer) && peer !== officialPage)) return null;
+  const approved = new Set(testers);
+  return (peer: string) => approved.has(peer);
+}
+
+/** Check the whole batch before any message, postback, receipt or lead is persisted. */
+export function isOfficialPageEnvelope(body: unknown): boolean {
+  const root = record(body);
+  if (root.object !== 'page' || !Array.isArray(root.entry) || !root.entry.length) return false;
+  return root.entry.every(value => {
+    const entry = record(value);
+    if (entry.id !== officialPage) return false;
+    if (entry.messaging === undefined) return true;
+    if (!Array.isArray(entry.messaging)) return false;
+    return entry.messaging.every(value => {
+      const item = record(value);
+      if (!item.message && !item.postback && !item.delivery && !item.read) return true;
+      const pageSide = record(item.message).is_echo === true ? item.sender : item.recipient;
+      return record(pageSide).id === officialPage;
+    });
+  });
+}
 
 /** Process signed private Messenger events from the dedicated official Page callback. */
 export async function receiveMarketplacePage(body: unknown, page: string | undefined,
@@ -16,13 +44,27 @@ export async function receiveMarketplacePage(body: unknown, page: string | undef
     if (!Array.isArray(data.messaging)) continue;
     for (const raw of data.messaging) {
       const item = record(raw), message = record(item.message), postback = record(item.postback);
+      if(message.is_echo===true){
+        const key=typeof message.metadata==='string'&&/^pl-reply:([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(message.metadata)?.[1];
+        if(!key)continue;
+        const peer=record(item.recipient).id, time=item.timestamp;
+        if(record(item.sender).id!==page||!digits(peer)||typeof message.mid!=='string'||!message.mid||message.mid.length>500||
+           typeof time!=='number'||!Number.isSafeInteger(time)||time<946684800000||time>now+300000)throw Error('INVALID_PAGE_ECHO');
+        await receipt({p_channel:'messenger',p_account:page,p_peer:peer,p_provider:message.mid,p_status:'sent',p_at:new Date(time).toISOString(),p_key:key});
+        continue;
+      }
       if (item.delivery || item.read) {
-        const events=parseMessengerReceipts({object:'page',entry:[{id:page,messaging:[item]}]},[{channel:'facebook_1',account_id:page,enabled:true,verified_at:'signed',webhook_verified_at:'signed'}],now);
+        const delivery=record(item.delivery);
+        // Explicit MIDs identify a delivery even when Meta omits its watermark.
+        // An event time alone never advances an entire customer's conversation.
+        const event=delivery.watermark===undefined && Array.isArray(delivery.mids) && delivery.mids.length>0
+          ? {...item,delivery:{...delivery,watermark:item.timestamp}} : item;
+        const events=parseMessengerReceipts({object:'page',entry:[{id:page,messaging:[event]}]},[{channel:'facebook_1',account_id:page,enabled:true,verified_at:'signed',webhook_verified_at:'signed'}],now);
         if (!events.length) throw Error('UNRESOLVED_PAGE_RECEIPT');
         for(const e of events)for(const mid of e.provider_ids||[null])await receipt({p_channel:'messenger',p_account:page,p_peer:e.peer,p_provider:mid,p_status:e.receipt_kind==='read'?'read':'delivered',p_at:e.event_time,p_key:null});
         continue;
       }
-      if ((!item.message && !item.postback) || message.is_echo === true || record(item.recipient).id !== page) continue;
+      if ((!item.message && !item.postback) || record(item.recipient).id !== page) continue;
       const peer = record(item.sender).id, mid = message.mid || postback.mid;
       const time = item.timestamp;
       if (!digits(peer) || typeof time !== 'number' || !Number.isSafeInteger(time) || time < 946684800000 || time > now + 300000) throw Error('INVALID_PAGE_EVENT');

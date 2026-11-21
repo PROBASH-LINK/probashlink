@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { PGlite } from '@electric-sql/pglite';
+import { projectPublicContact } from '../../src/components/market/contact-settings.ts';
 import { setup } from '../lead-routing/central-marketplace-fixture.mjs';
 import { setupInformationDirectory } from '../lead-routing/information-routing-fixture.mjs';
 
@@ -57,7 +58,7 @@ test('server-side link requires affirmative catalog and release switches for cen
   const parser=await load('src/components/market/central-catalog.server.ts');
   const dependencies={
     'server-only':{},react:{cache:f=>f},'react/jsx-runtime':{jsx:(type,props)=>props},
-    './MarketContactContext':{},'./contact-settings':{projectPublicContact:()=>({ready:true})},
+    './MarketContactContext':{},'./contact-settings':{projectPublicContact},
     '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>true},
     '@/lib/security/owner-pilot':{},'@/lib/security/public-auth-config':{},'./catalog':{},'./public-catalog.server':{},
   };
@@ -72,10 +73,20 @@ test('server-side link requires affirmative catalog and release switches for cen
   const component=compile(config,env).default;
   for(const value of [undefined,null,'true',false,true]){
     const {whatsappReady}=centralDirectory({offerings:[],agencies:[],whatsappReady:value});
-    assert.equal(Boolean(component({whatsappReady}).value),value===true);
+    const contact=component({whatsappReady}).value;
+    if(value===true) assert.equal(contact?.number,'8801321586501');
+    else assert.equal(contact,null);
   }
+  env.PROBASHLINK_WA_ROUTING_PHONE_ID='5550100';
+  assert.equal(component({whatsappReady:true}).value,null);
+  env.PROBASHLINK_WA_ROUTING_PHONE_ID='1316430438228100';
+  assert.equal(component({whatsappReady:true}).value?.number,'8801321586501');
+  env.NEXT_PUBLIC_PROBASHLINK_WA_NUMBER='15550100123';
+  assert.equal(component({whatsappReady:true}).value,null);
+  delete env.NEXT_PUBLIC_PROBASHLINK_WA_NUMBER;
   delete env.PROBASHLINK_MARKETPLACE_WHATSAPP_ENTRY;
   assert.equal(component({whatsappReady:true}).value,null);
   dependencies['@/lib/lead-routing/communication-mode'].centralCommunicationEnabled=()=>false;
-  assert.ok(component({}).value);
+  env.NEXT_PUBLIC_PROBASHLINK_WA_NUMBER='15550100123';
+  assert.equal(component({}).value?.number,'15550100123');
 });

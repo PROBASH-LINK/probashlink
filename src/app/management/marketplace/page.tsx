@@ -1,5 +1,8 @@
 import { centralCommunicationEnabled } from '@/lib/lead-routing/communication-mode';
 import Link from 'next/link';
+import InquiryNotifications from '@/components/notifications/InquiryNotifications';
+import AgencyInquiryQueues from '@/components/company-admin/AgencyInquiryQueues';
+import todayStyles from '@/components/company-admin/today.module.css';
 import { notFound, redirect } from 'next/navigation';
 import { myMarketplaceAgencies } from '@/lib/companies/marketplace-membership';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -31,7 +34,10 @@ export default async function MarketplaceWorkspace() {
         <thead><tr><th>স্টাফ আইডি</th><th>ভূমিকা</th><th>চলমান অনুসন্ধান</th></tr></thead>
         <tbody>{teams[index].map(row => <tr key={row.staff}><td>{row.staff}</td><td>{row.member_role}</td><td>{row.assigned_open}</td></tr>)}</tbody>
       </table> : <p>টিমের তথ্য যাচাই করা যায়নি।</p>)}
-      {process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED==='true' && m.role!=='manager' && <Link href={'/management/lead-inbox/'+m.id+(m.role==='admin'?'?scope=agency':'')}>{m.role==='admin'?'এজেন্সির অনুসন্ধান':'আমার বরাদ্দ করা অনুসন্ধান'}</Link>}
+      {process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED==='true' && m.role==='admin' &&
+        <div className={todayStyles.today}><AgencyInquiryQueues agency={m.id} language="bn"/></div>}
+      {process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED==='true' && m.role==='staff' &&
+        <><InquiryNotifications company={m.id} scope="staff" compact/><Link href={'/management/lead-inbox/'+m.id}>আমার বরাদ্দ করা অনুসন্ধান</Link></>}
     </section>)}
   </main>;
 }
