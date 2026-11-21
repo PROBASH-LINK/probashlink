@@ -43,7 +43,7 @@ export async function fixtureHostedPins(db,sql){
       }
       return sql;
     }
-export async function earlyNativeDatabase(){
+export async function earlyNativeDatabase({baseOnly=false}={}){
   const bin=process.env.PROBASH_TEST_PG_BIN,clientPath=process.env.PROBASH_TEST_PG_CLIENT;
   if(!bin||!clientPath)throw Error('Set PROBASH_TEST_PG_BIN and PROBASH_TEST_PG_CLIENT to local PostgreSQL 17 binaries and pg client.');
   assert.match(execFileSync(join(bin,'postgres'),['--version'],{encoding:'utf8'}),/PostgreSQL\) 17\./);
@@ -69,6 +69,7 @@ export async function earlyNativeDatabase(){
         values($1,$2,$3) on conflict(jobname,username) do update set schedule=excluded.schedule,command=excluded.command returning jobid$$;
       create function cron.unschedule(bigint) returns boolean language sql as $$delete from cron.job where jobid=$1 returning true$$;`);
     for(const name of official)await db.exec(await readFile(new URL('../../supabase/migrations/'+name+'.sql',import.meta.url),'utf8'));
+    if(baseOnly)return {db,subjects,members,close};
     const stages=await reviewedStages();
     await assert.rejects(db.exec(stages.get('ledger')),e=>e.code==='55000'&&e.detail.includes('hosted authority'));await db.exec('rollback');
     for(const sql of stages.values())await db.exec(await fixtureHostedPins(db,sql));

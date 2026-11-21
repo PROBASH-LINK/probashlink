@@ -217,6 +217,8 @@ async function handle(request: Request, context: Context) {
           throw new AccessError(409,"CUSTOMER_CONTACT_STOPPED");
         if (failure?.code==="55000" && failure.message==="WEBSITE_CONTACT_STOPPED")
           throw new AccessError(409,"WEBSITE_CONTACT_STOPPED");
+        if (failure?.code==="55000" && ["CHANNEL_REPLY_NOT_READY","REPLY_ROUTE_UNAVAILABLE"].includes(failure.message))
+          throw new AccessError(409,"REPLY_ROUTE_UNAVAILABLE");
         if (failure || !["website","queued","messenger","linked_whatsapp"].includes(status)) throw new AccessError(failure?.code==="23505"?409:403,"REPLY_NOT_CONFIRMED");
         return reply({status});
       }

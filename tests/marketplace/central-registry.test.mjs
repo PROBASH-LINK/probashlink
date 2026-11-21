@@ -189,6 +189,23 @@ test('directory PATCH controls only the requested receiving rule, independently 
     assert.equal((await patch(change)).status,403,key);
     if (original===undefined) delete env[key]; else env[key]=original;
   }
+  delete env.PROBASHLINK_DATABASE_MODE;
+  Object.assign(env,{NODE_ENV:'production',VERCEL_ENV:'production',APP_ENV:'production',
+    PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true',
+    PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'});
+  delete env.PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED;
+  assert.equal((await patch(change)).status,403);
+  env.PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED='true';
+  assert.equal(intake.masterManagementReadOnly(env),true);
+  assert.equal((await route.POST(new Request(url,{method:'POST',headers:{origin:env.APP_ORIGIN}}))).status,403);
+  assert.equal((await patch(change)).status,200);
+  assert.deepEqual((await read()).filter(row=>!row.receiving).map(row=>row.id),['alislah']);
+  assert.equal((await patch({...change,expected:false,enabled:true})).status,200);
+  for (const [key,value] of [['VERCEL_ENV','preview'],['NODE_ENV','development'],['APP_ENV','localqa'],
+    ['APP_ENV','isolated'],['UPGRADE_PREVIEW','true'],['PROBASHLINK_COMMUNICATION_DEMO','true'],
+    ['ROUTING_FIXTURE_DATABASE','fixture'],['PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED','false']]) {
+    assert.equal(intake.agencyIntakeWritesEnabled({...env,[key]:value}),false,key);
+  }
   assert.ok((await read()).every(row=>row.receiving));
 });
 

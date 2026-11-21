@@ -93,7 +93,7 @@ test('four agency-native WhatsApp senders dispatch once with a verified session,
    {Authorization:'Bearer unrelated-browser-value',apikey:'unrelated', 'x-organization-id':'foreign'});
   assert.equal(sent.status,200);
   assert.deepEqual(await sent.json(),{company,state:'accepted'});
-  assert.ok(client.rpcCalls.every(([name,args])=>name==='app_my_native_whatsapp_reply' && args.p_company===company && args.p_conversation===conversationId));
+  assert.ok(client.rpcCalls.every(([name,args])=>name==='app_my_native_whatsapp_reply_v2' && args.p_company===company && args.p_conversation===conversationId));
   assert.ok(client.rpcCalls.length>=2);
   assert.equal(client.requests.length,1);
   const [{url,init,body}] = client.requests;
@@ -110,7 +110,7 @@ test('the web route checks current company membership and same origin before dis
  for (const company of Object.keys(companyPrefixes)) {
   const valid=fixture(company);
   assert.equal((await valid.request('POST','?channel=whatsapp',message,{},true)).status,200);
-  assert.deepEqual(valid.rpcCalls.map(([name])=>name),['app_my_'+company+'_access','app_my_native_whatsapp_reply']);
+  assert.deepEqual(valid.rpcCalls.map(([name])=>name),['app_my_'+company+'_access','app_my_native_whatsapp_reply_v2']);
   assert.equal(valid.requests.length,1);
 
   const restricted=fixture(company,{membership:{company:'alislah',role:'admin',id:'23',name:'Fixture',username:'fixture'}});
@@ -238,6 +238,11 @@ test('existing THAWABET Edge resolves the recipient from its claim and stores th
   if (name === 'app_my_thawabet_access') return rpc({company:'thawabet',role:'staff'});
   if (name === 'company_workspace_overview') return rpc({company:'thawabet',role:'staff',leads:1,newLeads:1});
   if (name === 'company_whatsapp_config') return rpc({enabled:true,token:'fixture_token',secret:'fixture_hmac',account:'fixture-account'});
+  if (name === 'app_my_native_whatsapp_dispatch') {
+   assert.equal(options.headers.Authorization,'Bearer '+token);
+   assert.equal(options.headers.apikey,publicKey);
+   return rpc(true);
+  }
   if (name === 'company_whatsapp_claim') {
    assert.deepEqual(JSON.parse(options.body),{p_auth_user_id:subject,p_request_id:requestId,p_conversation_id:conversationId,p_body:message.body});
    return rpc(providerIds.length ? {send:false,state:'accepted'} : {send:true,to:'15550100123',account:'fixture-account'});

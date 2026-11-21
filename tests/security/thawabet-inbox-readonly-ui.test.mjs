@@ -64,6 +64,7 @@ test('an agency detail links only the proven personal WhatsApp reply and keeps i
     'next/navigation':{useRouter:()=>({})},
     './InquiryQueue':{AssignmentSummary:()=>null,inquiryTitle:()=>''},
     './CommunicationWorkflow':{CommunicationWorkflow:()=>null},
+    './InquiryDocuments':{default:()=>null},
   });
   function render(company,overrides={},props={}){
     detail={lead:{id:'17',channel:'whatsapp'},canOpenAssignedReply:true,...overrides};
@@ -80,6 +81,16 @@ test('an agency detail links only the proven personal WhatsApp reply and keeps i
     [{lead:{id:'18',channel:'whatsapp'}},{}],[{}, {canReply:false}],[{}, {canSend:false}]]){
     assert.ok(!render('srp',data,props).includes('href="/management/lead-inbox/srp?id=17"'));
   }
+  const personal={agencyView:false,canSend:false};
+  const stopped=render('srp',{replyRoutes:[]},personal);
+  assert.ok(!stopped.includes('<textarea'));
+  assert.ok(render('srp',{replyRoutes:['whatsapp']},personal).includes('<textarea'));
+  const linked=render('thawabet',{
+    lead:{id:'17',channel:'website'},replyRoutes:['linked_whatsapp'],linkedWhatsapp:true,
+  },personal);
+  assert.ok(linked.includes('<textarea'));
+  assert.ok(!linked.includes('<select'));
+  assert.ok(!linked.includes('ওয়েবসাইটে উত্তর দিন'));
 });
 
 test('the four Central and legacy THAWABET inboxes receive the server-side read-only flag',()=>{

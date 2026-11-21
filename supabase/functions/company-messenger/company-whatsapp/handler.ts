@@ -1,3 +1,4 @@
+import {nativeTextMayDispatch} from './native-text-dispatch.ts';
 import {handleCompanyOverview} from '../company-workspace/handler.ts';
 type Config=Parameters<typeof handleCompanyOverview>[1];
 const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -30,6 +31,12 @@ export async function handleWhatsApp(request:Request,config:Config,transport:typ
   const claim=await rpc('company_whatsapp_claim',{p_auth_user_id:user.id,p_request_id:input.requestId,p_conversation_id:input.conversationId,p_body:input.body});
   if(!claim.send)return reply({company:'thawabet',...claim});
   if(claim.account!==c.account)throw Error('CHANNEL_MISMATCH');
+  if (!await nativeTextMayDispatch({centralUrl:config.centralUrl,publicKey:config.centralPublicKey,
+    authorization:request.headers.get('authorization')||'',company:'thawabet',conversation:input.conversationId,
+    requestId:input.requestId,account:c.account,peer:claim.to,body:input.body.trim()},transport)) {
+    await rpc('company_whatsapp_complete',{p_request_id:input.requestId,p_state:'failed',p_provider_id:null,p_error:'DISPATCH_NOT_AUTHORIZED'});
+    return reply({company:'thawabet',error:'ACCESS_DENIED'},403);
+  }
   let state='uncertain',providerId:string|null=null,error:string|null=null;
   try{const sent=await transport(`https://graph.facebook.com/v25.0/${c.account}/messages`,{method:'POST',headers:{Authorization:`Bearer ${c.token}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:claim.to,type:'text',text:{body:input.body.trim()}}),signal:AbortSignal.timeout(20000),redirect:'error'});const value=await sent.json();if(sent.ok&&typeof value.messages?.[0]?.id==='string'){state='accepted';providerId=value.messages[0].id;}else if(sent.status>=400&&sent.status<500){state='failed';error=String(value.error?.code||sent.status);}}
   catch{/* Unknown provider outcome must not automatically resend. */}
