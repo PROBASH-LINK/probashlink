@@ -1,5 +1,6 @@
 const retiredEndpoints = new Set([
   '/api/cron/lead-routing',
+  '/api/apply',
   '/api/cron/medical-slips',
   '/api/cron/medical-receipts',
   '/api/cron/marketplace-communication',
