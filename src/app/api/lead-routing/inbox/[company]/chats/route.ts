@@ -1,6 +1,7 @@
 import {requireCompanyAccess} from '@/lib/companies/access';
 import {centralCommunicationEnabled, communicationWritesEnabled} from '@/lib/lead-routing/communication-mode';
 import {projectRefs} from '@/lib/lead-routing/project-refs.mjs';
+import {staffSendEnabled} from '@/lib/lead-routing/staff-send-gate';
 import {AccessError, accessFailure} from '@/lib/security/access';
 import {authConfiguration} from '@/lib/security/auth-config';
 import {privateHeaders, readJson} from '@/lib/security/http';
@@ -61,7 +62,7 @@ async function handle(request: Request, {params}: Context) {
     }
     if (result.error || (marking ? result.data !== true : result.data?.actor !== actor.user.id || !Array.isArray(result.data?.rows)))
       throw new AccessError(result.error?.code === '42501' ? 403 : 503,'ASSIGNED_CHATS_UNAVAILABLE');
-    return Response.json(marking ? {ok:true} : {...result.data,canMarkSeen}, {headers:privateHeaders});
+    return Response.json(marking ? {ok:true} : {...result.data,canMarkSeen,canSendReply:canMarkSeen && staffSendEnabled(env)}, {headers:privateHeaders});
   } catch (error) {
     return accessFailure(error);
   }

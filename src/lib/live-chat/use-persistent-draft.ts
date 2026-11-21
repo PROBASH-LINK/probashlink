@@ -2,12 +2,12 @@
 import {useCallback,useEffect,useMemo,useState,useSyncExternalStore} from 'react';
 import {createClient} from '@/utils/supabase/client';
 import {useConnectivity} from './use-connectivity';
-import {createDraftStore,draftClearEvent,draftScopeKey,validDraftConversation,type DraftAttempt,type DraftScope} from './draft-store';
+import {createDraftStore,draftClearEvent,draftScopeKey,validDraftKey,type DraftAttempt,type DraftScope} from './draft-store';
 const emptySnapshot={entry:null,saved:false,enabled:true};
 const noEntry=()=>emptySnapshot;
 
 export function usePersistentDraft(scope:DraftScope|null,conversation:string){
- const scopeKey=draftScopeKey(scope),validConversation=validDraftConversation(conversation);
+ const scopeKey=draftScopeKey(scope),validConversation=validDraftKey(conversation,scope);
  const store=useMemo(()=>scopeKey&&scope?createDraftStore(()=>window.localStorage,scope):null,[scopeKey,scope]);
  const [temporary,setTemporary]=useState<{scope:string|null;conversation:string;text:string}>({scope:null,conversation:'',text:''});
  const subscribe=useCallback((notify:()=>void)=>store?store.subscribe(notify):()=>{},[store]);

@@ -9,14 +9,16 @@ import {bindRefreshVisibility,createRefreshScheduler} from '@/lib/live-chat/refr
 import {isReadOnlyPreview} from '@/lib/supabase';
 import {inboxTime} from '@/lib/live-chat/messages';
 import type {InboxMessage} from '@/app/management/lead-inbox/[company]/ConversationHistory';
+import CentralInquiryReply from './CentralInquiryReply';
+import WhatsAppTemplateReply from '@/app/management/lead-inbox/[company]/WhatsAppTemplateReply';
 import styles from '@/app/management/dashboard/whatsapp-chat/chat-theme.module.css';
 
 const endpoint='/api/lead-routing/inbox/mahmuda';
 const feedPath=endpoint+'/chats';
 export type InquiryChatAccess={scope:'staff'|'agency';actor:string};
 export type InquiryChatRow={id:string;version:string;staff:string;staffName:string|null;lastAt:string;preview:string|null;unread:number};
-type FeedPage={rows:InquiryChatRow[];actor:string;canMarkSeen:boolean;unreadTotal:number;unreadChats:number;total:number;next:{beforeTime:string;beforeId:string}|null};
-type Detail={lead:{id:string;agency:string;staff:string;staff_name?:string|null;version:string;channel:string};messages:InboxMessage[];next:{beforeTime:string;beforeEvent:string}|null};
+type FeedPage={rows:InquiryChatRow[];actor:string;canMarkSeen:boolean;canSendReply:boolean;unreadTotal:number;unreadChats:number;total:number;next:{beforeTime:string;beforeId:string}|null};
+type Detail={mode?:'recorded';replyRoutes?:string[];canOpenAssignedReply?:boolean;lead:{id:string;agency:string;staff:string;staff_name?:string|null;version:string;channel:string;open:boolean};messages:InboxMessage[];next:{beforeTime:string;beforeEvent:string}|null};
 const noRows:InquiryChatRow[]=[];
 
 async function query<T>(url:string,signal:AbortSignal):Promise<T>{
@@ -107,7 +109,7 @@ export function InquiryChatRowButton({row,active,onSelect}:{row:InquiryChatRow;a
  </button>;
 }
 
-export function MahmudaInquiryThread({id,access,row,mobile,back,revision,onRead,canMarkSeen}:{canMarkSeen:boolean;row?:InquiryChatRow;id:string;access:InquiryChatAccess;mobile:boolean;back:()=>void;revision:number;onRead:()=>void}){
+export function MahmudaInquiryThread({id,access,row,mobile,back,revision,onRead,canMarkSeen,canSendReply}:{canMarkSeen:boolean;canSendReply:boolean;row?:InquiryChatRow;id:string;access:InquiryChatAccess;mobile:boolean;back:()=>void;revision:number;onRead:()=>void}){
  const [cursor,setCursor]=useState(''),[search,setSearch]=useState<string|null>(null);
  const [readError,setReadError]=useState(false),[retry,retryRead]=useState(0);
  const through=useRef<HTMLDivElement>(null),saved=useRef('');
@@ -164,6 +166,8 @@ export function MahmudaInquiryThread({id,access,row,mobile,back,revision,onRead,
   return ()=>{controller.abort();observer.disconnect();document.removeEventListener('visibilitychange',mark);};
  },[id,access.actor,access.scope,canMarkSeen,data?.unread,cursor,search,newestEvent,newestTime,version,retry,onRead]);
  const next=data?.next;
+ const ownerCanReply=canSendReply&&!isReadOnlyPreview&&data?.mode!=='recorded'&&data?.lead.open===true&&Array.isArray(data.replyRoutes)&&
+   (access.scope==='staff'||data.canOpenAssignedReply===true);
  return <section className={styles.thread+(!mobile?' '+styles.mobileHidden:'')} aria-label="Active inquiry">
   <header className={styles.threadHeader}><button className={styles.icon+' '+styles.mobileOnly} aria-label="Back to conversations" onClick={back}><ChevronLeft/></button>
    <div className={styles.contactHeader}><span className={styles.smallAvatar}><MessageCircle/></span><span><strong>Inquiry #{id}</strong><small>Central WhatsApp{data?' · '+(data.lead.staff_name||data.lead.staff):''}</small></span></div>
@@ -182,6 +186,11 @@ export function MahmudaInquiryThread({id,access,row,mobile,back,revision,onRead,
    </>}
   </div>
   {readError&&Boolean(data?.unread)&&<p role="status">Read status could not sync. <button onClick={()=>retryRead(n=>n+1)}>Retry</button></p>}
-  {data&&<div className={styles.composerArea}><Link prefetch={false} className="p-3 underline" href={'/management/lead-inbox/mahmuda?'+new URLSearchParams({id,...(access.scope==='agency'?{scope:'agency'}:{})})}>Open assigned inquiry</Link></div>}
+  {data&&<div className={styles.composerArea}>
+   {ownerCanReply&&data.replyRoutes?.includes('whatsapp')&&<CentralInquiryReply key={access.actor+':'+id+':'+data.lead.version}
+     actor={access.actor} id={id} version={data.lead.version} onSent={onRead}/>}
+   {ownerCanReply&&<WhatsAppTemplateReply key={id+':'+data.lead.version} id={id} endpoint={endpoint}/>}
+   <Link prefetch={false} className="p-3 underline" href={'/management/lead-inbox/mahmuda?'+new URLSearchParams({id,...(access.scope==='agency'?{scope:'agency'}:{})})}>Open assigned inquiry</Link>
+  </div>}
  </section>;
 }

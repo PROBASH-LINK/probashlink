@@ -127,7 +127,12 @@ const native = {
   lead_id: 11,
   unread_count: 0,
 };
-const fixtureState = { arrived: false, revoked: false, unread: 1, canMarkSeen: true, detailStaff: '2', detailAgency: 'mahmuda' };
+const fixtureState = {
+  arrived: false, revoked: false, unread: 1, canMarkSeen: true, detailStaff: '2', detailAgency: 'mahmuda',
+  canSendReply: true, supervisorIsOwner: false, stopBeforePrepare: false, dispatchUnknown: false,
+};
+const inboxPath = '/api/lead-routing/inbox/mahmuda';
+const prepared = [], dispatched = [];
 const seen = [];
 const errors = [];
 const requests = [];
@@ -186,20 +191,34 @@ const server = createServer(async (req, res) => {
         unread: fixtureState.unread,
       };
     const match =
-      fixtureState.arrived &&
+      fixtureState.arrived && (!p.has('id') || p.get('id') === id) &&
       (!p.get('q') || [topic, id].some((k) => k.toLowerCase().includes(p.get('q').toLowerCase()))) &&
       (!p.has('unread') || fixtureState.unread);
     return json({
       rows: match ? [row] : [],
       total: match ? 1 : 0,
       canMarkSeen: fixtureState.canMarkSeen,
+      canSendReply: fixtureState.canSendReply,
       unreadTotal: fixtureState.arrived ? fixtureState.unread : 0,
       unreadChats: fixtureState.arrived ? fixtureState.unread : 0,
       actor,
       next: null,
     });
   }
-  if (url.pathname === '/api/lead-routing/inbox/mahmuda') {
+  if (req.method === 'POST' && [inboxPath, inboxPath + '/send'].includes(url.pathname)) {
+    const pieces = [];
+    for await (const piece of req) pieces.push(piece);
+    const body = JSON.parse(Buffer.concat(pieces).toString());
+    if (url.pathname === inboxPath) {
+      prepared.push(body);
+      if (fixtureState.revoked) return json({error:'ASSIGNED_STAFF_REQUIRED'},403);
+      if (fixtureState.stopBeforePrepare) return json({error:'CUSTOMER_CONTACT_STOPPED'},409);
+      return json({status:'queued'});
+    }
+    dispatched.push(body);
+    return fixtureState.dispatchUnknown ? json({state:'review'},409) : json({state:'accepted'});
+  }
+  if (url.pathname === inboxPath) {
     if (fixtureState.revoked || p.get('id') !== '11') return json({ error: 'INQUIRY_UNAVAILABLE' }, 403);
     return json({
       success: true,
@@ -227,7 +246,8 @@ const server = createServer(async (req, res) => {
         },
       ],
       next: null,
-      replyRoutes: [],
+      replyRoutes: ['whatsapp'],
+      canOpenAssignedReply: p.get('scope') === 'agency' && fixtureState.supervisorIsOwner,
     });
   }
   if (url.pathname === `/api/companies/${company}/read-model` && p.get('view') === 'chat-inbox') {
@@ -327,8 +347,10 @@ try {
   console.log('PASS My chats, Unread and marker search use the scoped Central feed');
   await page.click(row);
   await wait((selector, marker) => document.querySelector(selector)?.innerText.includes(marker), history, topic);
-  assert.equal((await text(history)).split(topic).length - 1, 1, 'Only one message bubble for this inbound');
   await wait((selector) => !document.querySelector(selector + ' b'), row);
+  // The Unread result may drop the selected row as its acknowledgement commits.
+  // The still-open thread rechecks its exact grant before showing the history again.
+  await wait((selector, marker) => document.querySelector(selector)?.textContent.split(marker).length === 2, history, topic);
   assert.equal(seen.length, 1);
   assert.deepEqual(seen[0], { id: '11', version: '1', throughTime: timestamp, throughEvent: 'fixture.msg.11', scope: 'staff' });
   const wrongNative = requests.filter(
@@ -413,6 +435,7 @@ try {
   console.log('PASS a new inquiry also appears without Realtime via the visible-tab fallback');
   const marksBefore = seen.length;
   fixtureState.canMarkSeen = false;
+  fixtureState.canSendReply = false;
   await page.goto(origin + '/management/companies/mahmuda?module=leads&preview=1');
   await page.waitForSelector(row);
   await page.click(row);
@@ -421,6 +444,85 @@ try {
   await wait(() => window.countSubscriptions?.() > 0);
   assert.equal(seen.length, marksBefore, 'Preview must not mark customer messages as read');
   console.log('PASS isolated preview opens the message without updating the read marker');
+
+  const sendButton = 'button[aria-label="Send Central WhatsApp reply"]';
+  const draft = 'textarea[aria-label="Reply to customer"]';
+  const form = 'form[aria-label="Central WhatsApp reply"]';
+  const thread = origin + '/management/companies/mahmuda?module=leads&conversation=inquiry:11';
+  async function openThread(role) {
+    await page.goto(thread + (role ? '&role=' + role : ''));
+    await wait((el, marker) => document.querySelector(el)?.textContent.includes(marker), history, topic);
+  }
+  async function submitReply(message) {
+    await page.waitForSelector(draft, {visible:true});
+    await page.click(draft,{clickCount:3});
+    await page.keyboard.press('Backspace');
+    await page.type(draft,message);
+    await page.waitForSelector(sendButton + ':not(:disabled)');
+    await page.$eval(sendButton, button=>{button.click();button.click();});
+  }
+  const cannotCompose = () => page.$eval('body', (body, selector) => !body.querySelector(selector + ':not(:disabled)'), draft);
+  assert.equal(await cannotCompose(),true,'Read-only preview cannot compose');
+  fixtureState.canSendReply = true;
+  // Here #7 is deliberately outside the synthetic personal grant.
+  await page.goto(origin+'/management/companies/mahmuda?module=leads&conversation=inquiry:7');
+  await wait(el=>document.querySelector(el+' [role="alert"]'),history);
+  assert.equal(await cannotCompose(),true);
+  assert.ok(!(await text(history)).includes(topic));
+  assert.ok(!requests.some(([,path,qs])=>path===inboxPath && new URLSearchParams(qs).get('id')==='7'));
+  await openThread('Admin');
+  assert.equal(await cannotCompose(),true,'Agency oversight alone cannot send as the assigned staff');
+  assert.equal(prepared.length,0);
+  assert.equal(dispatched.length,0);
+  console.log('PASS agency oversight and read-only preview show history with no reply capability');
+
+  fixtureState.supervisorIsOwner = true;
+  await openThread('Admin');
+  await page.waitForSelector(draft,{visible:true});
+  fixtureState.supervisorIsOwner = false;
+  await openThread('Staff');
+  await submitReply('Synthetic authorised reply');
+  await wait(()=>document.body.textContent.includes('WhatsApp accepted your reply.'));
+  assert.equal(prepared.length,1);
+  assert.equal(dispatched.length,1);
+  const [intent] = prepared;
+  assert.deepEqual(Object.keys(intent).sort(),['id','requestId','text','version']);
+  assert.match(intent.requestId,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.deepEqual(intent,{id:'11',version:'1',requestId:intent.requestId,text:'Synthetic authorised reply'});
+  assert.deepEqual(dispatched[0],{id:'11',requestId:intent.requestId});
+  console.log('PASS verified personal owner sends one Central intent and one dispatch under rapid repeated clicks');
+
+  await openThread('Staff');
+  fixtureState.stopBeforePrepare = true;
+  await submitReply('Synthetic blocked reply');
+  await wait(()=>document.body.textContent.includes('This customer has stopped WhatsApp messages.'));
+  assert.equal(prepared.length,2);
+  assert.equal(dispatched.length,1);
+  fixtureState.stopBeforePrepare = false;
+  await openThread('Staff');
+  await page.waitForSelector(draft,{visible:true});
+  fixtureState.revoked = true;
+  await submitReply('Synthetic revoked reply');
+  await wait(()=>document.body.textContent.includes('Reply unavailable.') ||
+    !document.querySelector('form[aria-label="Central WhatsApp reply"]'));
+  assert.equal(prepared.length,3);
+  assert.equal(dispatched.length,1);
+  console.log('PASS STOP and revoked personal access deny preparation with zero additional dispatches');
+
+  fixtureState.revoked = false;
+  fixtureState.dispatchUnknown = true;
+  await openThread('Staff');
+  await submitReply('Synthetic uncertain result');
+  await wait(()=>document.body.textContent.includes('Delivery unconfirmed'));
+  assert.equal(dispatched.length,2);
+  await page.evaluate(() => window.fireRevision());
+  await openThread('Staff');
+  await wait(()=>document.body.textContent.includes('Delivery unconfirmed'));
+  assert.equal(await page.$eval(form, el => !el.querySelector('button[aria-label="Send Central WhatsApp reply"]:not(:disabled)')),true);
+  assert.equal(dispatched.length,2,'Unconfirmed dispatch was never repeated');
+  assert.ok(requests.every(([method,path])=> method==='GET' || [inboxPath+'/chats',inboxPath,inboxPath+'/send'].includes(path)));
+  assert.deepEqual(errors,[]);
+  console.log('PASS unconfirmed dispatch is held across refresh and reopen; zero native or external sends');
 } catch (e) {
   console.error('Page errors:', errors, 'Recent requests:', requests.slice(-12));
   throw e;

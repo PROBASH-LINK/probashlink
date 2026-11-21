@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {centralCommunicationEnabled,communicationWritesEnabled} from '../../src/lib/lead-routing/communication-mode.ts';
+import {staffSendEnabled} from '../../src/lib/lead-routing/staff-send-gate.ts';
 
 const path='../../src/app/api/lead-routing/inbox/[company]/chats/route.ts';
 const compiled=ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{
@@ -24,6 +25,7 @@ function fixture(overrides={},role='staff',returnedUser=user){
   const modules={
     '@/lib/companies/access':{requireCompanyAccess:async(company)=>{assert.equal(company,'mahmuda');return actor;}},
     '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>centralCommunicationEnabled(env),communicationWritesEnabled:()=>communicationWritesEnabled(env)},
+    '@/lib/lead-routing/staff-send-gate':{staffSendEnabled},
     '@/lib/lead-routing/project-refs.mjs':{projectRefs:{alislah:ref}},
     '@/lib/security/access':{AccessError,accessFailure:e=>Response.json({error:e.message},{status:e.status??500})},
     '@/lib/security/auth-config':{authConfiguration:async()=>({url:'https://'+ref+'.supabase.co'})},
@@ -41,7 +43,7 @@ function fixture(overrides={},role='staff',returnedUser=user){
 test('CHATS GET uses personal scope, exact inquiry ID and the verified actor',async()=>{
   const f=fixture();const response=await f.request('GET','?id=11');
   assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/no-store/);
-  const data=await response.json();assert.equal(data.actor,user);assert.equal(data.canMarkSeen,true);
+  const data=await response.json();assert.equal(data.actor,user);assert.equal(data.canMarkSeen,true);assert.equal(data.canSendReply,true);
   assert.equal(f.calls[0].name,'app_mahmuda_assigned_chats');assert.equal(f.calls[0].args.p_id,'11');assert.equal(f.calls[0].args.p_scope,'staff');
   assert.equal((await fixture({},'staff','different subject').request()).status,503);
 });
@@ -61,9 +63,16 @@ test('central read acknowledgements require a verified production release and en
   for(const env of [{NODE_ENV:'development'},{VERCEL_ENV:'preview'},{APP_ENV:'localqa'},{APP_ENV:'isolated'},
     {UPGRADE_PREVIEW:'true'},{PROBASHLINK_COMMUNICATION_DEMO:'true'},{ROUTING_FIXTURE_DATABASE:'fixture'},
     {PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'false'}]){
-    const f=fixture(env);assert.equal((await (await f.request()).json()).canMarkSeen,false);
+    const f=fixture(env);const data=await (await f.request()).json();assert.equal(data.canMarkSeen,false);assert.equal(data.canSendReply,false);
     assert.equal((await f.request('POST')).status,403);assert.equal(f.calls.length,1);assert.equal(f.calls[0].name,'app_mahmuda_assigned_chats');
   }
   const f=fixture();assert.equal((await f.request('POST','',{...mark,actor:user})).status,400);assert.equal(f.calls.length,0);
   assert.equal((await f.request('POST')).status,200);assert.equal(f.calls[0].args.p_event,'wamid.synthetic');
+});
+
+test('disabling routed replies leaves private read acknowledgements available',async()=>{
+  const f=fixture({PROBASHLINK_ROUTED_REPLY_MODE:'disabled'});
+  const data=await (await f.request()).json();
+  assert.equal(data.canMarkSeen,true);
+  assert.equal(data.canSendReply,false);
 });
