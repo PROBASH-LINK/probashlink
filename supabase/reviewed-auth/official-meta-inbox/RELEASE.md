@@ -1,5 +1,7 @@
 # Official Meta Staff Inbox release candidate
 
+The WhatsApp candidate uses owner-side App `1712145657110928`, WABA `1124770890155238` and Phone `1495328603655136`. See [activation order and asset mapping](ACTIVATION.md).
+
 Preview disables live channel UI and attachment proxying. Use the isolated fixture for dispatch tests.
 
 1. Rehearse migrations 20261121204909, 20261121205756 and 20261121214348 in order. Verify isolated Supabase Auth, ownership, Realtime, scheduler and rollback.
