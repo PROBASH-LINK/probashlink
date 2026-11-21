@@ -213,6 +213,8 @@ async function handle(request: Request, context: Context) {
           p_agency:company,p_id:id,p_key:body.requestId,p_body:textField(body.text,1900),
           p_version:body.version,p_linked:body.channel==="linked_whatsapp",
         });
+        if (failure?.code==="55000" && failure.message==="CUSTOMER_CONTACT_STOPPED")
+          throw new AccessError(409,"CUSTOMER_CONTACT_STOPPED");
         if (failure?.code==="55000" && failure.message==="WEBSITE_CONTACT_STOPPED")
           throw new AccessError(409,"WEBSITE_CONTACT_STOPPED");
         if (failure || !["website","queued","messenger","linked_whatsapp"].includes(status)) throw new AccessError(failure?.code==="23505"?409:403,"REPLY_NOT_CONFIRMED");

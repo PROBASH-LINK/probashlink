@@ -7,6 +7,7 @@ import {PGlite} from '@electric-sql/pglite';
 import ts from 'typescript';
 import {communicationWritesEnabled} from '../../src/lib/lead-routing/communication-mode.ts';
 import * as sendGate from '../../src/lib/lead-routing/staff-send-gate.ts';
+import {missingMasterRpc} from '../../src/lib/lead-routing/missing-master-rpc.ts';
 import * as work from '../../src/lib/lead-routing/inbox-work.ts';
 import {setup} from './central-marketplace-fixture.mjs';
 import {setupInformationDirectory} from './information-routing-fixture.mjs';
@@ -15,7 +16,7 @@ const source=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const env={NODE_ENV:'production',VERCEL_ENV:'production',PROBASHLINK_COMMUNICATION_MODE:'central',
   PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true',LEAD_ROUTING_STAFF_INBOX_ENABLED:'true'};
 class AccessError extends Error { constructor(status,code){super(code); this.status=status;} }
-const imports={'@/lib/security/access':{AccessError},'@/lib/security/http':{},'@/lib/lead-routing/inbox-work':work,
+const imports={'@/lib/lead-routing/missing-master-rpc':{missingMasterRpc},'./recorded-inbox':{},'@/lib/security/access':{AccessError},'@/lib/security/http':{},'@/lib/lead-routing/inbox-work':work,
   '@/lib/lead-routing/communication-mode':{communicationWritesEnabled:()=>communicationWritesEnabled(env)},
   '@/lib/lead-routing/staff-send-gate':sendGate};
 const api={};

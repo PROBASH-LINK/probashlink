@@ -10,6 +10,8 @@ import {channelNames,duration,getReportResponse,metricLabels,reportPath,stamp,ty
 import s from './routing.module.css';
 
 const stateNames:Record<string,string>={ai:'AI',awaiting_staff:'মানব সহায়তা চাওয়া হয়েছে',staff_active:'Staff দায়িত্ব নিয়েছেন',untracked:'রেকর্ড নেই'};
+const transferStates={pending:'সিদ্ধান্তের অপেক্ষায়',approved:'অনুমোদিত',declined:'প্রত্যাখ্যাত'};
+const retryStates={scheduled:'পুনরায় প্রক্রিয়ার অপেক্ষায়',failed:'ব্যর্থ',conflict:'তথ্য অমিল',recovered:'সম্পন্ন',unknown:'অবস্থা অজানা'};
 type Page={items:InquiryRow[];next:string|null;matchedCount:number};
 type Props={
   search:string;report:Report;drill:Drill;onClose:()=>void;onRefresh:()=>void;
@@ -102,8 +104,26 @@ export default function CommunicationReportDetails({search,report,drill,onClose,
             {!sampleReportReader&&<MessageStatus id={row.id}/>}</th>
           <td>{agencyName(row.agency)}<small>{row.staffName||row.staff||'Staff বরাদ্দ হয়নি'}</small>
             {(waiting||row.requestedAgency)&&<small>পছন্দের এজেন্সি · {row.requestedAgency?agencyName(row.requestedAgency):'পছন্দ জানাননি'}</small>}
+            {row.transfer&&<small>গ্রাহকের স্থানান্তর অনুরোধ · {agencyName(row.transfer.fromAgency)} → {agencyName(row.transfer.toAgency)}
+              {' · '}{stamp(row.transfer.requestedAt)} · {transferStates[row.transfer.state]}
+              {row.transfer.reviewedAt&&' · '+stamp(row.transfer.reviewedAt)}</small>}
+            {row.fallbackConsent==='recorded_change'&&<small>এজেন্সি পছন্দ বদলের সম্মতি নথিভুক্ত · {stamp(row.fallbackConsentAt)}</small>}
+            {row.fallbackConsent==='unknown'&&!row.transfer&&row.requestedAgency&&row.agency&&row.requestedAgency!==row.agency&&
+              <small>এজেন্সি বদলের সম্মতির রেকর্ড পাওয়া যায়নি।</small>}
+            {row.customerRequestedAt&&<small>গ্রাহক Staff-এর সহায়তা চেয়েছেন · <time dateTime={row.customerRequestedAt} title={row.customerRequestedAt}>{stamp(row.customerRequestedAt)}</time></small>}
+            {report.coverage==='recorded'&&!handover&&row.requestedAt&&<small>মানব সহায়তা চাওয়া · {stamp(row.requestedAt)}</small>}
+            {report.coverage==='recorded'&&!handover&&row.takenAt&&<small>Staff দায়িত্ব নিয়েছেন · {stamp(row.takenAt)}</small>}
+            {row.priorTakenAt&&<small>এই এজেন্সির আগের বরাদ্দে Staff দায়িত্ব নিয়েছিলেন · {stamp(row.priorTakenAt)}</small>}
             {handover&&<small>{stateNames[row.handover??'untracked']??row.handover}</small>}</td>
-          <td>{stamp(row.lastInboundAt)}</td>
+          <td>{stamp(row.lastInboundAt)}
+            {row.ingressRetry&&<small>WhatsApp গ্রহণের সর্বশেষ নথিভুক্ত retry · {retryStates[row.ingressRetry.state]}
+              {' · '}এই বার্তার চেষ্টা {row.ingressRetry.totalAttempts.toLocaleString('bn-BD')}
+              {row.ingressRetry.receivedAt&&' · কিউতে নথিভুক্ত '+stamp(row.ingressRetry.receivedAt)}
+              {row.ingressRetry.nextAt&&' · পরের নির্ধারিত চেষ্টা '+stamp(row.ingressRetry.nextAt)}
+              {row.ingressRetry.failedAt&&' · ব্যর্থতার সময় '+stamp(row.ingressRetry.failedAt)}
+              {row.ingressRetry.conflictAt&&' · অমিলের সময় '+stamp(row.ingressRetry.conflictAt)}
+              {row.ingressRetry.state==='recovered'&&' · সফল চেষ্টার সময় নথিভুক্ত নেই'}</small>}
+          </td>
           {waiting?<><td>{duration(row.waitingSeconds)}</td>
             <td><PendingRules row={row} agencyName={agencyName} onSetup={onSetup}/></td></>:
             <><td>{stamp(row.assignedAt)}</td>{handover&&<><td>{stamp(row.requestedAt)}</td><td>{stamp(row.takenAt)}{row.takenBy&&<small>{row.takenBy}</small>}</td></>}

@@ -20,7 +20,7 @@ type Profile = {
 };
 type Activity = { followup: string | null; history: { id: string; decision: string; created_at: string; staff: string }[] };
 type Result = QueueData & {
-  canOpenAssignedReply?: boolean;
+  mode?: 'recorded'; canOpenAssignedReply?: boolean;
   linkedWhatsapp?: boolean; handover?: HandoverDetail | null; activity?: Activity; profile?: Profile;
   work?: InquiryWork; lead?: Assignment; messages?: InboxMessage[]; next?: { beforeTime: string; beforeEvent: string } | null;
 };
@@ -94,7 +94,7 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
    return '/management/lead-inbox/' + encodeURIComponent(company) + (search ? '?' + search : '');
  }
  async function queue(){
-  if(!draft.trim()||submitting.current||prepared||review||(linked&&!data?.linkedWhatsapp))return;
+  if(data?.mode==='recorded'||!draft.trim()||submitting.current||prepared||review||(linked&&!data?.linkedWhatsapp))return;
   submitting.current=true;
   setSending(true);setStatus('');
   requestKey.current ||= crypto.randomUUID();
@@ -103,7 +103,7 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
    const {status:replyStatus,error:replyError}=await result.json();
    if (result.status===403 || result.status===409) {
      setPrepared(false); setDraft(''); draftVersion.current=''; requestKey.current='';
-     setStatus(replyError==='WEBSITE_CONTACT_STOPPED'?'গ্রাহক ওয়েবসাইটে যোগাযোগ বন্ধ রেখেছেন। উত্তর প্রকাশিত হয়নি।':
+     setStatus(replyError==='CUSTOMER_CONTACT_STOPPED'?'গ্রাহক যোগাযোগ বন্ধ রেখেছেন। উত্তর সারিতে রাখা হয়নি।':replyError==='WEBSITE_CONTACT_STOPPED'?'গ্রাহক ওয়েবসাইটে যোগাযোগ বন্ধ রেখেছেন। উত্তর প্রকাশিত হয়নি।':
        'উত্তর সংরক্ষিত হয়নি। বর্তমান বরাদ্দ ও কথোপকথন আবার দেখুন।'); reload(n=>n+1); return;
    }
    if(!result.ok || !['queued','website','messenger','linked_whatsapp'].includes(replyStatus))throw Error();
@@ -133,6 +133,7 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
    setReview(true);setStatus('পাঠানোর ফল যাচাই বাকি। পর্যালোচনার রেফারেন্স '+requestKey.current);
   }finally{submitting.current=false;setSending(false);}
  }
+ const recorded = data?.mode === 'recorded';
  const originalChannel = data?.profile?.channel || data?.lead?.channel;
  const dedicatedTakeover = central && (originalChannel === 'messenger' || originalChannel === 'whatsapp') &&
    (!data?.lead?.channel || data.lead.channel === originalChannel);
@@ -162,16 +163,17 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
  const intakeOnly = central && (data?.lead?.channel === 'lead_ads' || originalChannel === 'lead_ads');
  const channel = linked ? 'whatsapp' : originalChannel;
  const workflowChannel=originalChannel;
- const showWorkflow=central&&(workflowChannel==='website'||workflowChannel==='whatsapp');
+ const showWorkflow=central&&!recorded&&(workflowChannel==='website'||workflowChannel==='whatsapp');
  const provider = !central || channel === 'whatsapp' || channel === 'messenger';
  return <section className="space-y-3 rounded-xl border p-4" aria-label={agencyView?"Agency inbox":"Assigned inquiries"}>
-  {central&&agencyView&&!id&&data&&!error&&<AgencyEscalations key={endpoint} endpoint={endpoint} openInquiry={value=>router.push(href({id:value}))}/>}
-  {central && !id && !error && data && <InquirySearch endpoint={endpoint} agencyView={agencyView} href={found=>href({id:found})}/>}
+  {!recorded&&central&&agencyView&&!id&&data&&!error&&<AgencyEscalations key={endpoint} endpoint={endpoint} openInquiry={value=>router.push(href({id:value}))}/>}
+  {!recorded && central && !id && !error && data && <InquirySearch endpoint={endpoint} agencyView={agencyView} href={found=>href({id:found})}/>}
   {id && <Link prefetch={false} href={href({ id: '' })} className="underline">← {agencyView?'এজেন্সির অনুসন্ধান':'আমার অনুসন্ধান'}</Link>}
+  {recorded && !error && <p role="status">বর্তমান বরাদ্দ ও সংরক্ষিত কথোপকথনের ইতিহাস। এই দৃশ্যে উত্তর পাঠানো ও কাজের ফিল্টার অনুপলব্ধ।</p>}
   {error && <p role="alert">{error} <button onClick={() => reload(n => n + 1)}>আবার চেষ্টা করুন</button></p>}
   <div hidden={Boolean(error)} className="space-y-3">
    {!data ? <p role="status">ইনবক্স খোলা হচ্ছে…</p>
-   : !id ? <InquiryQueue data={data} central={Boolean(central)} agencyView={agencyView}
+   : !id ? <InquiryQueue data={data} central={Boolean(central && !recorded)} agencyView={agencyView}
       view={query.get('view') || ''} staff={query.get('staff') || ''} status={query.get('status') || ''} before={query.get('before') || ''}
       href={href} filter={changes => router.push(href(changes))}/>
    : <>
@@ -190,7 +192,7 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
     {!showWorkflow && data.handover && <HandoverCard detail={dedicatedTakeover && currentChannelHandover ?
       {...data.handover,state:'staff_active',summary:currentChannelHandover.summary ?? data.handover.summary} : data.handover}
       busy={sending} onTakeover={!dedicatedTakeover&&!agencyView&&canReply?takeOver:undefined}/>}
-    {!showWorkflow&&dedicatedTakeover&&!agencyView&&canSend&&canReply&&<section>
+    {!recorded&&!showWorkflow&&dedicatedTakeover&&!agencyView&&canSend&&canReply&&<section>
       {currentChannelHandover ? !data.handover&&<><p role="status">কথোপকথন গ্রহণ করেছেন। AI-এর স্বয়ংক্রিয় উত্তর বন্ধ।</p>
         {currentChannelHandover.summary&&<p>হস্তান্তরের সারাংশ · {currentChannelHandover.summary}</p>}</> :
         <button type="button" disabled={sending} onClick={()=>void takeOver()}>
@@ -218,10 +220,10 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
         <time dateTime={h.created_at}>{dhakaTime(h.created_at)} (ঢাকা)</time> · {h.staff} · {h.decision.replaceAll('_', ' ')}
       </li>)}</ul>
     </details>}
-    {data.messages&&<ConversationHistory messages={data.messages} mediaUrl={!agencyView&&canOpenMedia?(event)=>endpoint+'/media?'+new URLSearchParams({id,event}):undefined}/>}
+    {data.messages&&<ConversationHistory messages={data.messages} mediaUrl={!recorded&&!agencyView&&canOpenMedia?(event)=>endpoint+'/media?'+new URLSearchParams({id,event}):undefined}/>}
     {data.next&&<button onClick={()=>setCursor(new URLSearchParams(data.next!).toString())}>আগের বার্তা</button>}{cursor&&<button onClick={()=>setCursor('')}>সাম্প্রতিক বার্তা</button>}
     {intakeOnly&&<p className="text-sm">Facebook Lead Ads ফর্ম থেকে পাওয়া অনুসন্ধান। ফর্মের উত্তরে প্রযোজ্য সম্মতি দেখে পরবর্তী যোগাযোগের মাধ্যম নির্ধারণ করুন।</p>}
-    {!intakeOnly&&!agencyView&&canReply&&<form aria-label="গ্রাহককে উত্তর" className="space-y-2 rounded-lg border p-3" onSubmit={e=>{e.preventDefault();void queue();}}>
+    {!recorded&&!intakeOnly&&!agencyView&&canReply&&<form aria-label="গ্রাহককে উত্তর" className="space-y-2 rounded-lg border p-3" onSubmit={e=>{e.preventDefault();void queue();}}>
      <h3 className="font-semibold">গ্রাহককে উত্তর</h3>
      {central && <p className="text-sm">{channel==='website'?'এই অনুসন্ধানের ওয়েবসাইট রসিদে প্রকাশ হবে।':
        channel==='messenger'?'এই গ্রাহকের Messenger Page কথোপকথনে পাঠানো হবে।':
@@ -232,10 +234,10 @@ export default function AssignedInbox({company,pageQuery,canSend,canOpenMedia,ca
        <option value="whatsapp">গ্রাহকের সম্মত WhatsApp</option></select></label>}
      <label>উত্তর <textarea className="block w-full rounded border p-2" value={draft} maxLength={1900} disabled={sending||prepared||review} required onChange={e=>{if(!draft.trim())draftVersion.current=data.lead?.version??'';setDraft(e.target.value);requestKey.current='';setStatus('');}}/></label>
      {!prepared&&<button disabled={!draft.trim()||sending||review||(linked&&!data.linkedWhatsapp)}>{channel==='website'?'ওয়েবসাইটে উত্তর দিন':canSend&&provider?'উত্তর প্রস্তুত করুন':'উত্তর সারিতে রাখুন'}</button>}
-    </form>}{!agencyView&&provider&&canSend&&prepared&&!review&&<button disabled={sending} onClick={()=>void dispatch()}>{channel==='messenger'?'Messenger-এ উত্তর পাঠান':'WhatsApp-এ উত্তর পাঠান'}</button>}{status&&<p role="status">{status}</p>}
+    </form>}{!recorded&&!agencyView&&provider&&canSend&&prepared&&!review&&<button disabled={sending} onClick={()=>void dispatch()}>{channel==='messenger'?'Messenger-এ উত্তর পাঠান':'WhatsApp-এ উত্তর পাঠান'}</button>}{status&&<p role="status">{status}</p>}
    </>}
   </div>
-  {!agencyView && central && id && !error && data && <InquiryDocuments key={company+":"+id} company={company} id={id}/>}
-  {!agencyView && canDraft && id && !error && data && <CentralAssistant key={company+":"+id} company={company} id={id}/>}
+  {!recorded && !agencyView && central && id && !error && data && <InquiryDocuments key={company+":"+id} company={company} id={id}/>}
+  {!recorded && !agencyView && canDraft && id && !error && data && <CentralAssistant key={company+":"+id} company={company} id={id}/>}
  </section>;
 }

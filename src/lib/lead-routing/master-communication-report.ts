@@ -12,18 +12,26 @@ export type Metric=keyof typeof metricLabels;
 export type Counts=Record<Metric,number>;
 export type AgencyRow={id:string;name:string;counts:Counts};
 export type StaffRow={id:string;name:string|null;agency:string;counts:Counts;avgFirstReplySeconds:number|null;longestWaitSeconds:number|null};
-export type Report={asOf:string;revision:string;totals:Counts;agencies:AgencyRow[];staff:StaffRow[];dataGaps:{
+export type Report={coverage?:'recorded';asOf:string;revision:string;totals:Counts;agencies:AgencyRow[];staff:StaffRow[];dataGaps:{
   completionTime:number;assignmentTime:number;firstReplyTime:number;receiptTime:number;
 }};
 export type Drill={metric:Metric;agency?:string;staff?:string;label:string;count:number};
+type IngressRetry={
+  state:'scheduled'|'failed'|'conflict'|'recovered'|'unknown';receivedAt:string|null;nextAt:string|null;
+  failedAt:string|null;conflictAt:string|null;attempts:number;totalAttempts:number;
+};
 export type InquiryRow={
   id:string;customer:string|null;channel:string;country:string|null;work:string|null;topic:string|null;service:string|null;
   requestedAgency:string|null;routingPreference:string|null;agency:string|null;staff:string|null;staffName:string|null;receivedAt:string|null;
   assignedAt:string|null;lastInboundAt:string|null;firstReplyAt:string|null;requestedAt:string|null;takenAt:string|null;
-  takenBy:string|null;dueAt:string|null;completedAt:string|null;handover:string|null;waitReason:string|null;firstReplySeconds:number|null;
+  takenBy:string|null;priorTakenAt?:string|null;customerRequestedAt?:string|null;
+  dueAt:string|null;completedAt:string|null;handover:string|null;waitReason:string|null;firstReplySeconds:number|null;
   lastWaitReason?:string|null;routingBlocker?:string|null;routingOptions?:{agency:string;reason:string}[];
   workStatus:WorkStatus|null;chatOpen:boolean;hasStaffReply:boolean;firstReplyTimeUnknown:boolean;
   firstWaitSeconds:number|null;waitingSeconds:number|null;
+  fallbackConsent?:'recorded_change'|'unknown';fallbackConsentAt?:string|null;
+  transfer?:{state:'pending'|'approved'|'declined';fromAgency:string;toAgency:string;requestedAt:string;reviewedAt:string|null}|null;
+  ingressRetry?:IngressRetry|null;
 };
 export const activityMetrics:Metric[]=['inquiries','assigned','awaiting','pending','firstReplies','followups','completed'];
 export const workloadMetrics:Metric[]=['open','awaiting','today','overdue'];

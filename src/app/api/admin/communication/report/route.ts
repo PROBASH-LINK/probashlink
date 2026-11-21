@@ -6,11 +6,14 @@ import { requireMasterOwner } from '@/lib/security/master-owner';
 import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 import { workspaceReadOrigin } from '@/lib/security/workspace-origin';
 import {agencyMetricNames as metrics, agencyReportCsv} from '@/lib/lead-routing/agency-report-csv';
+import {missingMasterRpc} from '@/lib/lead-routing/missing-master-rpc';
+import type {InquiryRow} from '@/lib/lead-routing/master-communication-report';
 
 export const dynamic = 'force-dynamic';
 
 type Counts = Record<keyof typeof metrics, number>;
 type Summary = {revision:string;asOf:string;totals:Counts;agencies:{id:string;name:string;counts:Counts}[]};
+type DetailRow = {id?:string;agency?:string|null;routingPreference?:string|null;channel?:string;staff?:string|null};
 
 const allowedAgencies = ['alislah','thawabet','srp','mahmuda','ayman','__central'];
 const allowedKeys = new Set(['from','to','startTime','endTime','agency','channel','metric','drillAgency','staff','before','asOf','revision','format']);
@@ -64,6 +67,22 @@ function hasRoutingDetails(row:unknown) {
       option && typeof option.agency==='string' && typeof option.reason==='string');
 }
 
+const recordedTime=(value:unknown)=>value===null || (typeof value==='string' && Number.isFinite(Date.parse(value)));
+function hasRecordedEvidence(row:Partial<InquiryRow>) {
+  const {transfer,ingressRetry}=row;
+  return recordedTime(row.priorTakenAt) && recordedTime(row.customerRequestedAt) &&
+    ((row.fallbackConsent==='unknown' && row.fallbackConsentAt===null) ||
+      (row.fallbackConsent==='recorded_change' && typeof row.fallbackConsentAt==='string' && recordedTime(row.fallbackConsentAt))) &&
+    (transfer===null || (transfer && ['pending','approved','declined'].includes(transfer.state) &&
+      [transfer.fromAgency,transfer.toAgency].every(id=>allowedAgencies.includes(id) && id!=='__central') &&
+      typeof transfer.requestedAt==='string' && recordedTime(transfer.requestedAt) && recordedTime(transfer.reviewedAt))) &&
+    (ingressRetry===null || (ingressRetry && row.channel==='whatsapp' &&
+      ['scheduled','failed','conflict','recovered','unknown'].includes(ingressRetry.state) &&
+      Number.isSafeInteger(ingressRetry.attempts) && ingressRetry.attempts>=0 &&
+      Number.isSafeInteger(ingressRetry.totalAttempts) && ingressRetry.totalAttempts>=ingressRetry.attempts &&
+      [ingressRetry.receivedAt,ingressRetry.nextAt,ingressRetry.failedAt,ingressRetry.conflictAt].every(recordedTime)));
+}
+
 export async function GET(request:Request) {
   try {
     if (!centralCommunicationEnabled() || process.env.PROBASHLINK_MASTER_ROUTING_READ!=='enabled')
@@ -73,11 +92,17 @@ export async function GET(request:Request) {
     if (auth.preview || auth.url!==ownerPilotOrigin) throw new AccessError(503,'CENTRAL_PROJECT_REQUIRED');
     const {supabase,organizationId}=await requireMasterOwner(request);
     const f=readFilters(new URL(request.url).searchParams);
-    const {data,error}=await supabase.rpc('app_master_inquiry_report',{
+    const args={
       p_org:organizationId,p_from:f.from,p_to:f.to,p_start_time:f.startTime,p_end_time:f.endTime,
       p_agency:f.agency,p_channel:f.channel,p_metric:f.metric,p_drill_agency:f.drillAgency,p_staff:f.staff,
       p_before:f.before,p_as_of:f.asOf,p_revision:f.revision,
-    });
+    };
+    const primary='app_master_inquiry_report';
+    let {data,error}=await supabase.rpc(primary,args);
+    const recorded=error && missingMasterRpc(error,primary);
+    if (recorded) {
+      ({data,error}=await supabase.rpc('app_master_recorded_inquiry_report',args));
+    }
     if (error) {
       if (error.code==='42501') throw new AccessError(403,'MASTER_ACCESS_DENIED');
       if (error.code==='40001') throw new AccessError(409,'REPORT_CHANGED');
@@ -88,12 +113,20 @@ export async function GET(request:Request) {
       if (error.message==='REPORT_AGENCY_DIRECTORY_INCOMPLETE') throw new AccessError(503,'REPORT_AGENCY_DIRECTORY_INCOMPLETE');
       throw new AccessError(503,'REPORT_DATA_UNAVAILABLE');
     }
-    if (!data || typeof data.revision!=='string' || !/^[a-f0-9]{64}$/.test(data.revision) ||
+    if (!data || (recorded && data.coverage!=='recorded') ||
+        typeof data.revision!=='string' || !/^[a-f0-9]{64}$/.test(data.revision) ||
         typeof data.asOf!=='string' || !Number.isFinite(Date.parse(data.asOf)))
       throw new AccessError(503,'REPORT_DATA_UNAVAILABLE');
     if (f.metric) {
+      const agency=f.drillAgency??f.agency;
       if (!Number.isSafeInteger(data.matchedCount) || data.matchedCount<0 || !Array.isArray(data.items) ||
-          data.items.length>data.matchedCount || (f.metric==='pending' && !data.items.every(hasRoutingDetails)) ||
+          data.items.length>Math.min(50,data.matchedCount) ||
+          !data.items.every((row:DetailRow|null)=>row && typeof row.id==='string' && /^[1-9]\d{0,18}$/.test(row.id) &&
+            (!agency || (row.agency??row.routingPreference??'__central')===agency) &&
+            (!f.channel || row.channel===f.channel) && (!f.staff || row.staff===f.staff)) ||
+          new Set(data.items.map((row:DetailRow)=>row.id)).size!==data.items.length ||
+          (recorded && !data.items.every(hasRecordedEvidence)) ||
+          (f.metric==='pending' && !data.items.every(hasRoutingDetails)) ||
           (data.next!==null && (typeof data.next!=='string' || !/^[1-9][0-9]{0,17}$/.test(data.next))))
         throw new AccessError(503,'REPORT_DATA_UNAVAILABLE');
     } else {
@@ -101,8 +134,9 @@ export async function GET(request:Request) {
           !['assignmentTime','completionTime','receiptTime','firstReplyTime'].every(key=>
             Number.isSafeInteger(data.dataGaps?.[key]) && data.dataGaps[key]>=0) ||
           !data.agencies.every((agency:Summary['agencies'][number])=>agency && typeof agency.id==='string' &&
+            (!f.agency || f.agency===agency.id) &&
             typeof agency.name==='string' && counts(agency.counts)) ||
-          !data.staff.every((staff:{counts?:unknown})=>staff && counts(staff.counts)))
+          !data.staff.every((staff:{counts?:unknown;agency?:string})=>staff && (!f.agency || f.agency===staff.agency) && counts(staff.counts)))
         throw new AccessError(503,'REPORT_DATA_UNAVAILABLE');
       if (f.format==='csv') return agencyReportCsv(data,f,privateHeaders);
     }

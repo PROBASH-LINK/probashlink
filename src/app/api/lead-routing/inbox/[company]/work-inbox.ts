@@ -1,3 +1,5 @@
+import {missingMasterRpc} from "@/lib/lead-routing/missing-master-rpc";
+import {readRecordedInbox} from "./recorded-inbox";
 import type { createServerSupabase } from "@/utils/supabase/server";
 import { AccessError } from "@/lib/security/access";
 import { inboxViews, workStatuses } from "@/lib/lead-routing/inbox-work";
@@ -54,6 +56,9 @@ export async function readWorkInbox(client: Client, agency: string, query: URLSe
       p_agency: agency, p_scope: scope, p_id: id, p_before_time: query.get("beforeTime"),
       p_before_event: query.get("beforeEvent"), p_profile_before: profileBefore,
     });
+    if (error && missingMasterRpc(error,"app_marketplace_inbox_detail")) {
+      return readRecordedInbox(client,agency,scope,query,id,before);
+    }
     if (error || !data) fail(error?.code, "INQUIRY_UNAVAILABLE");
     if (data.lead?.id !== id || data.lead?.agency !== agency || !Array.isArray(data.messages)) {
       throw new AccessError(403, "INQUIRY_ACCESS_REQUIRED");
@@ -67,6 +72,9 @@ export async function readWorkInbox(client: Client, agency: string, query: URLSe
     p_agency: agency, p_scope: scope, p_staff: staff, p_view: view, p_status: status, p_before: before, p_id: id,
     p_counts_only: countsOnly,
   });
+  if (error && missingMasterRpc(error,"app_marketplace_work_inbox")) {
+    return readRecordedInbox(client,agency,scope,query,id,before);
+  }
   if (error || !page) fail(error?.code, "INBOX_UNAVAILABLE");
   if (!inboxViews.every(key => Number.isSafeInteger(page.counts?.[key]) && page.counts[key] >= 0)) {
     fail(undefined, "INBOX_UNAVAILABLE");

@@ -17,8 +17,7 @@ import {setupInformationDirectory} from '../../tests/lead-routing/information-ro
 const migrations=new URL('../../supabase/migrations/',import.meta.url);
 const baseline=['20261120010000','20261120031000','20261120032000','20261120040000','20261120235900',
   '20261121000000','20261121000100','20261121000200','20261121000300','20261121002000','20261121002100'];
-export async function referenceDatabase({observedBase=false}={}){
-  const db=new PGlite();
+export async function referenceDatabase({observedBase=false,db=new PGlite()}={}){
   try{
     const members=await setup(db),subjects=await setupInformationDirectory(db);
     // Only dependencies of the historical migrations are simulated. No fixture-only
@@ -97,6 +96,10 @@ const hosted={
 const hostedProbe=key=>`(select jsonb_build_array(md5(pg_get_functiondef(p.oid)),pg_get_userbyid(p.proowner),p.prosecdef,
   has_function_privilege('anon',p.oid,'EXECUTE'),has_function_privilege('authenticated',p.oid,'EXECUTE'),
   has_function_privilege('service_role',p.oid,'EXECUTE')) from pg_proc p where p.oid=to_regprocedure(${quote(key)}))`;
+export function hostedAuthorityCondition(key){
+  if(!Object.hasOwn(hosted,key))throw Error('Unpinned hosted authority: '+key);
+  return hostedProbe(key)+' is not distinct from '+quote(JSON.stringify(hosted[key]))+'::jsonb';
+}
 const oldLedger={key:'public.app_master_marketplace_routing_results(uuid,text,text,bigint)',definition:'4028a6b592ac201fce97afd4341d8eaf',body:'3083177eb5ef952ed35d9a33fe37ec0d'};
 const acl = (column,owner,kind) => `(select coalesce(jsonb_agg(jsonb_build_array(case when a.grantee=0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end,
   a.privilege_type,a.is_grantable) order by a.grantee=0,pg_get_userbyid(a.grantee)::text collate "C",a.privilege_type collate "C"),'[]') from

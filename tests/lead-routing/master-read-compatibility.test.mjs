@@ -78,6 +78,7 @@ function fixture(results,overrides={}) {
         getUser:async()=>({data:{user:overrides.signedOut?null:{id:'fixture-user'}}}),
       }})},
     };
+    staffImports['./recorded-inbox']=load('app/api/lead-routing/inbox/[company]/recorded-inbox.ts',staffImports,env);
     staffImports['./work-inbox']=load('app/api/lead-routing/inbox/[company]/work-inbox.ts',staffImports,env);
     const request=new Request(origin+'/api/lead-routing/inbox/'+company+query,{headers:{origin}});
     return load('app/api/lead-routing/inbox/[company]/route.ts',staffImports,env).GET(request,{params:Promise.resolve({company})});
@@ -138,18 +139,40 @@ test('restored read models serve authorized Master, Agency and Staff requests wi
   assert.equal(f.calls.length,1);
 });
 
-test('missing, denied and invalid database reads never become an empty or cross-agency success',async()=>{
+test('recorded inbox only serves the requested role and assignment after a named missing reader',async()=>{
+  const recorded='app_marketplace_recorded_inbox';
   for(const agency of agencies){
     for(const [rpc,query] of [[inboxRpc,''],[inboxRpc,'?scope=agency'],[detailRpc,'?id=1']]){
       for(const [result,status] of [[missing(rpc),503],[{error:{code:'42501'}},403]]){
-        const f=fixture({[rpc]:result});
+        const f=fixture({[rpc]:result,[recorded]:missing(recorded)});
         assert.equal((await f.inbox(agency,query)).status,status);
-        assert.deepEqual(f.calls.map(c=>[c.name,c.args.p_agency]),[[rpc,agency]]);
+        assert.deepEqual(f.calls.map(c=>[c.name,c.args.p_agency]),status===503?[[rpc,agency],[recorded,agency]]:[[rpc,agency]]);
       }
     }
     const signedOut=fixture({},{signedOut:true});
     assert.equal((await signedOut.inbox(agency)).status,401);assert.equal(signedOut.calls.length,0);
+    const lead={id:'1',agency,staff:'fixture-staff',version:'3',open:true,channel:'whatsapp',country:null,work:null};
+    for(const role of ['staff','agency']){
+      const scope=role==='agency'?'scope=agency':'';
+      const list={mode:'recorded',assignments:[lead],nextBefore:null};
+      const history={mode:'recorded',lead,messages:[],next:null};
+      for(const [rpc,query,data] of [[inboxRpc,'?'+scope,list],[detailRpc,'?id=1'+(scope?'&'+scope:''),history]]){
+        const f=fixture({[rpc]:missing(rpc),[recorded]:{data}});
+        const response=await f.inbox(agency,query);
+        assert.equal(response.status,200);assert.deepEqual(await response.json(),data);
+        assert.deepEqual(f.calls.map(c=>[c.name,c.args.p_agency,c.args.p_scope]),[[rpc,agency,role],[recorded,agency,role]]);
+      }
+    }
+    const foreign=fixture({[detailRpc]:missing(detailRpc),[recorded]:{data:{mode:'recorded',lead:{...lead,agency:'foreign'},messages:[],next:null}}});
+    assert.equal((await foreign.inbox(agency,'?id=1')).status,503);
+    const denied=fixture({[detailRpc]:missing(detailRpc),[recorded]:{error:{code:'42501'}}});
+    assert.equal((await denied.inbox(agency,'?id=1')).status,403);
+    const nested=fixture({[detailRpc]:missing('private_nested_dependency')});
+    assert.equal((await nested.inbox(agency,'?id=1')).status,503);assert.equal(nested.calls.length,1);
   }
+});
+
+test('missing, denied and invalid database reads never become an empty or cross-agency success',async()=>{
   const denied=fixture({},{denied:true});
   for(const [path,query] of [['communication/report','?agency=srp'],['communication','?view=channel-failures'],['lead-routing','?scope=srp']])
     assert.equal((await denied.invoke(path,query)).status,403);
@@ -224,9 +247,52 @@ test('denied, nested failures, schema cache ambiguity and malformed account rows
   assert.equal(invalidOrigin.calls.length,0);
 });
 
-test('detailed report, failure log and rule history require their own read models; saves have no alternate RPC',async()=>{
-  for(const [path,query,rpc] of [['communication/report','?agency=srp&channel=website','app_master_inquiry_report'],
-    ['communication','?view=channel-failures','app_master_marketplace_channel_failures'],
+test('recorded inquiry report preserves Master scope, revision and coverage for summaries, drills and CSV',async()=>{
+  const recorded='app_master_recorded_inquiry_report';
+  const results={[reportRpc]:missing(reportRpc),[recorded]:missing(recorded)};
+  const f=fixture(results),query='?agency=srp&channel=whatsapp',path='communication/report';
+  const absent=await f.invoke(path,query);
+  assert.equal(absent.status,503);
+  assert.equal((await absent.json()).error,'REPORT_SCHEMA_UNAVAILABLE');
+  const counts=Object.fromEntries(f.metricKeys.map(key=>[key,key==='inquiries'?1:0]));
+  const asOf='2026-11-01T00:00:00Z',revision='b'.repeat(64);
+  const summary={asOf,revision,coverage:'recorded',totals:counts,agencies:[{id:'srp',name:'Fixture',counts}],staff:[],
+    dataGaps:{assignmentTime:0,completionTime:0,receiptTime:0,firstReplyTime:0}};
+  results[recorded]={data:summary};
+  const response=await f.invoke(path,query);
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),summary);
+  assert.deepEqual(f.calls.at(-1),{name:recorded,args:f.calls.at(-2).args});
+  assert.equal(f.calls.at(-1).args.p_agency,'srp');
+  const snapshot=query+'&asOf='+asOf+'&revision='+revision;
+  const csv=await f.invoke(path,snapshot+'&format=csv');
+  assert.equal(csv.status,200);assert.match(await csv.text(),/Historical coverage/);
+  const row={id:'7',agency:'srp',channel:'whatsapp',priorTakenAt:null,customerRequestedAt:null,
+    transfer:null,ingressRetry:null,fallbackConsent:'unknown',fallbackConsentAt:null};
+  const page={asOf,revision,coverage:'recorded',items:[row],matchedCount:1,next:null};
+  results[recorded]={data:page};
+  const drill=await f.invoke(path,snapshot+'&metric=inquiries&drillAgency=srp');
+  assert.equal(drill.status,200);assert.equal((await drill.json()).items[0].id,'7');
+  assert.equal(f.calls.at(-1).args.p_revision,revision);
+  const recordedRetry={state:'recovered',attempts:2,totalAttempts:2,receivedAt:asOf,nextAt:null,failedAt:null,conflictAt:null};
+  results[recorded]={data:{...page,items:[{...row,priorTakenAt:asOf,customerRequestedAt:asOf,ingressRetry:recordedRetry}]}};
+  assert.equal((await f.invoke(path,snapshot+'&metric=inquiries')).status,200);
+  for(const invalid of [[row,row],[{...row,agency:'ayman'}],[{...row,fallbackConsent:'recorded_change'}],
+    [{...row,ingressRetry:{...recordedRetry,totalAttempts:1}}],[{...row,ingressRetry:{...recordedRetry,nextAt:'invalid'}}]]) {
+    results[recorded]={data:{...page,items:invalid,matchedCount:invalid.length}};
+    assert.equal((await f.invoke(path,snapshot+'&metric=inquiries')).status,503);
+  }
+  results[recorded]={error:{code:'40001'}};assert.equal((await f.invoke(path,snapshot+'&metric=inquiries')).status,409);
+  results[recorded]={data:{...summary,coverage:undefined}};assert.equal((await f.invoke(path,query)).status,503);
+  const denied=fixture(results,{denied:true});
+  assert.equal((await denied.invoke(path,query)).status,403);assert.equal(denied.calls.length,0);
+  for(const [error,status] of [[missing('nested_reader').error,503],[{code:'42501'},403],[{code:'57014'},503]]){
+    const nested=fixture({[reportRpc]:{error},[recorded]:{data:summary}});
+    assert.equal((await nested.invoke(path,query)).status,status);assert.equal(nested.calls.length,1);
+  }
+});
+
+test('failure log and rule history require their own read models; saves have no alternate RPC',async()=>{
+  for(const [path,query,rpc] of [['communication','?view=channel-failures','app_master_marketplace_channel_failures'],
     ['communication/setup','?view=history','app_master_routing_rule_history']]){
     const f=fixture({[rpc]:missing(rpc)});const res=await f.invoke(path,query);assert.equal(res.status,503);
     if (rpc==='app_master_marketplace_channel_failures') assert.equal((await res.json()).error,'CHANNEL_FAILURES_SCHEMA_UNAVAILABLE');

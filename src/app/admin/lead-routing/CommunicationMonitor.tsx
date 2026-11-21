@@ -155,6 +155,10 @@ function FilteredReport({search,onSetup,sampleReportReader,visual=false}:{
     <div className={s.reportActions}><span>হিসাবের সময় · {stamp(report.asOf)} (ঢাকা)</span>
       <button type="button" onClick={refresh}>{label(['রিপোর্ট হালনাগাদ','Refresh report'])}</button>
       <button type="button" disabled={exporting} onClick={downloadCsv}>{exporting?label(['CSV তৈরি হচ্ছে…','Preparing CSV…']):label(['রিপোর্ট CSV','Report CSV'])}</button></div>
+    {report.coverage==='recorded'&&<p className={s.reportNotice}>{label([
+      'হিসাবটি সংরক্ষিত রেকর্ড থেকে তৈরি। কিছু পুরোনো হস্তান্তর, সম্মতি ও retry-এর সময় অজানা থাকতে পারে।',
+      'This report uses recorded events. Some historical handovers, consent records and retry times may be unavailable.',
+    ])}</p>}
     {visual&&<InquiryReceiptTrend search={search} report={report}/>}
     {exportError&&<p className={s.reportNotice} role="alert">{exportError} <button type="button" onClick={refresh}>হালনাগাদ করুন</button></p>}
     <div className={s.scroll}><table className={s.reportTable}>

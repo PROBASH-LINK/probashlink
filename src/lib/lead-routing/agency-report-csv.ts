@@ -30,14 +30,16 @@ function csvCell(value:string|number|null) {
 }
 
 export function agencyReportCsv(
-  report:Pick<Report,'asOf'|'agencies'|'totals'>, filters:ReportCsvFilters, headers:Record<string,string>={},
+  report:Pick<Report,'asOf'|'agencies'|'totals'|'coverage'>, filters:ReportCsvFilters, headers:Record<string,string>={},
 ) {
   const keys=activityMetrics;
+  const recorded=report.coverage==='recorded';
   const columns=['Row','Agency ID','Agency','Period start (Dhaka, inclusive)','Period end (Dhaka, inclusive minute)',
-    'Channel filter','Agency filter','Report time (ISO 8601)',...keys.map(key=>agencyMetricNames[key])];
+    'Channel filter','Agency filter','Report time (ISO 8601)',...(recorded?['Historical coverage']:[]),...keys.map(key=>agencyMetricNames[key])];
   const periodStart=filters.from ? filters.from+' '+(filters.startTime??'00:00') : 'All time';
   const periodEnd=filters.to ? filters.to+' '+(filters.endTime??'23:59') : 'All time';
   const details=[periodStart,periodEnd,filters.channel??'All',filters.agency??'All',report.asOf];
+  if (recorded) details.push('Recorded evidence only. Earlier events may be unavailable.');
   const rows:(string|number|null)[][]=[columns];
   for (const agency of report.agencies) {
     rows.push(['Agency',agency.id,agency.name,...details,...keys.map(key=>agency.counts[key])]);
