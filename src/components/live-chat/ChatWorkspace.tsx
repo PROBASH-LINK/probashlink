@@ -18,6 +18,7 @@ import {createClient as createAuthClient} from '@/utils/supabase/client';
 import {websiteVoiceEndpoint} from '@/lib/live-chat/website-voice-delivery';
 import {isCompanyId,type CompanyId} from '@/lib/companies/catalog';
 import {usePersistentDraft} from '@/lib/live-chat/use-persistent-draft';
+import {InquiryChatRowButton,MahmudaInquiryThread,useMahmudaChatFeed,type InquiryChatAccess} from './MahmudaInquiryChats';
 import NativeWhatsAppReply, {type NativeWhatsAppScope} from './NativeWhatsAppReply';
 import {textSendOutcome} from '@/lib/live-chat/send-outcome';
 import {bindComposerSize,cancelTopChatDialog,consumeMobileChatBack,mobileLeadListLocation,navigateConversationHistory,pushConversationHistory,returnConversationToInbox,submitComposerOnEnter} from '@/lib/live-chat/mobile-layout';
@@ -119,11 +120,11 @@ function navigateWorkspace(href:string,push=true){
   if(push)window.history.pushState(null,'',href);else window.history.replaceState(null,'',href);
 }
 
-type ChatWorkspaceProps={workspace?:ChatCompanyAdapter;assignedInboxLink?:ReactNode;nativeWhatsApp?:NativeWhatsAppScope};
+type ChatWorkspaceProps={centralChats?:InquiryChatAccess;workspace?:ChatCompanyAdapter;assignedInboxLink?:ReactNode;nativeWhatsApp?:NativeWhatsAppScope};
 export default function ChatWorkspace(props:ChatWorkspaceProps={}){
   return <Suspense fallback={<div role="status" className="p-8">Loading workspace…</div>}><WhatsAppLiveInbox key={props.workspace?.leadCountScope||props.workspace?.leads.key||'alislah'} {...props}/></Suspense>;
 }
-function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWorkspaceProps) {
+function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralChats}:ChatWorkspaceProps) {
   const usesPagedInbox=!workspace||Boolean(workspace.readInboxPage);
   const workspaceRoot = useRef<HTMLDivElement>(null);
   useEffect(() => { if (workspaceRoot.current) return bindChatViewport(workspaceRoot.current); }, []);
@@ -134,7 +135,9 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
   const workspacePanelOpen=!workspace?.inboxReadOnly&&['followups','reports'].includes(searchParams.get('view')||'');
   const showFollowUps=()=>{setStaffGroupOpen(false);navigateInbox(`${leadInboxPath}?view=followups`);};
   const leadId=searchParams.get('lead');
-  const linkedConversationId=searchParams.get('conversation');
+  const threadParam=searchParams.get('conversation');
+  const inquiryId=centralChats&&/^inquiry:[1-9]\d{0,17}$/.test(threadParam||'')?threadParam!.slice(8):null;
+  const linkedConversationId=inquiryId?null:threadParam;
   const [consumedConversationLink,setConsumedConversationLink]=useState<string|null>(null);
   const showChats=()=>navigateInbox(leadInboxPath);
   const showLeads=()=>{setStaffGroupOpen(false);navigateInbox(leadInboxHref());};
@@ -197,8 +200,6 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
   const centerCounts=workspace?companyCounts:originalCounts;
   const queryCache=useQueryClient();
   const unreadSnapshot=useRef<{actor:string;query?:string;rows:Map<string,number>}|null>(null);
-  const unreadCount=centerCounts.unread??undefined;
-  const countText=`${unreadCount===undefined?'…':unreadCount} unread messages`;
   const [takingOver,setTakingOver]=useState(false);
   const [controlsAvailable,setControlsAvailable]=useState(!workspace);
   const [eligible,setEligible]=useState<{username:string;name:string}[]>([]);
@@ -212,9 +213,17 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
   const [serverSearch,setServerSearch]=useState('');
   useEffect(()=>{const timer=setTimeout(()=>setServerSearch(searchTerm.trim()),250);return()=>clearTimeout(timer);},[searchTerm]);
   const alInboxQuery=useMemo<InboxQuery>(()=>({q:serverSearch,channel:channelFilter==='staff'?'all':channelFilter,inbox:inboxFilter,staff:staffFilter,stage:stageFilter}),[serverSearch,channelFilter,inboxFilter,staffFilter,stageFilter]);
+  const centralFiltersMatch=['all','whatsapp'].includes(channelFilter)&&['all','mine','unread'].includes(inboxFilter)&&staffFilter==='all'&&stageFilter==='all';
+  const centralQuery=new URLSearchParams();
+  if(serverSearch)centralQuery.set('q',serverSearch);
+  if(inboxFilter==='unread')centralQuery.set('unread','1');
+  if(inboxFilter==='mine')centralQuery.set('mine','1');
+  const [companyAccessError,setCompanyAccessError]=useState<string|null>(null);
+  const centralFeed=useMahmudaChatFeed(conversationPanelActive&&!companyAccessError?centralChats:undefined,centralFiltersMatch?centralQuery.toString():'');
+  const unreadCount=centerCounts.unread==null?undefined:centerCounts.unread+(centralFeed.page?.unreadTotal??0);
+  const countText=`${unreadCount===undefined?'…':unreadCount} unread messages`;
   const alInboxKey=inboxQueryKey(alInboxQuery);
   const [alInboxState,setAlInboxState]=useState<InboxState<Conversation>|null>(null);
-  const [companyAccessError,setCompanyAccessError]=useState<string|null>(null);
   const applyInboxSnapshot=useRef<(state:InboxState<Conversation>)=>void>(()=>{});
   const inboxPagerRef=useRef<ReturnType<typeof createInboxPagination<Conversation>>|null>(null);
   useLayoutEffect(()=>{const pager=createInboxPagination<Conversation>({read:async(query,cursor,conversation,signal)=>{
@@ -238,7 +247,10 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
   const requestedConversationRef=useRef<string|null>(null);
   const leadConversationRequest=useRef(0);
   useLayoutEffect(()=>{activeConversationRef.current=activeConv;},[activeConv]);
-  const selectedConversationId=useCallback(()=>requestedConversationRef.current||new URLSearchParams(window.location.search).get('conversation')||activeConversationRef.current?.id||null,[]);
+  const selectedConversationId=useCallback(()=>{
+    const id=requestedConversationRef.current||new URLSearchParams(window.location.search).get('conversation');
+    return centralChats&&id?.startsWith('inquiry:')?null:id||activeConversationRef.current?.id||null;
+  },[centralChats]);
   useEffect(()=>{
     if(!actor)return;
     if(usesPagedInbox&&(!alInboxState?.payload||alInboxState.key!==alInboxKey||alInboxState.rows!==conversations))return;
@@ -247,7 +259,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
     if(incomingUnread(previous,conversations))playChatAlert();
     unreadSnapshot.current={actor:actor.username,query:usesPagedInbox?alInboxKey:undefined,rows:new Map(conversations.filter(row=>row.id).map(row=>[row.id!,row.unread_count||0]))};
   },[actor,conversations,workspace,usesPagedInbox,alInboxKey,alInboxState]);
-  const [mobileThread,setMobileThread]=useState(false);
+  const [mobileThread,setMobileThread]=useState(Boolean(inquiryId));
   const [voiceFile,setVoiceFile]=useState<{owner:VoiceCaptureOwner;file:File}|null>(null);
   const [voiceActive,setVoiceActive]=useState(false);
   const [voicePending,setVoicePending]=useState(false);
@@ -693,11 +705,20 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
     const mobile=window.matchMedia('(max-width: 767px)').matches;
     navigateConversationHistory(window.history,window.location.href,workspace?workspace.href(href):href,pushConversationHistory(push,mobile,mobileThread,conversation.id),mobile);
   },[linkedConversationId,mobileThread,workspace,inboxScrollScope,setMobileThread]);
-  const navigationScope=JSON.stringify([linkedConversationId,leadInboxOpen,workspacePanelOpen]);
+  const chooseInquiry=(id:string)=>{
+    if(!workspace||!centralChats)return;
+    setActiveConv(null);setMobileThread(true);setShowDetails(false);setSharedMediaOpen(false);
+    const mobile=window.matchMedia('(max-width: 767px)').matches;
+    if(mobile)inboxPosition.current=captureInboxScroll(inboxListRef.current,inboxScrollScope);
+    navigateConversationHistory(window.history,window.location.href,workspace.href(leadInboxPath+'?conversation=inquiry:'+id),
+      pushConversationHistory(false,mobile,mobileThread,id),mobile);
+  };
+  const navigationScope=JSON.stringify([threadParam,leadInboxOpen,workspacePanelOpen]);
   const [previousNavigationScope,setPreviousNavigationScope]=useState(navigationScope);
   if(previousNavigationScope!==navigationScope){
     setPreviousNavigationScope(navigationScope);
-    if(!linkedConversationId&&!leadInboxOpen&&!workspacePanelOpen&&typeof window!=='undefined'&&window.matchMedia('(max-width: 767px)').matches)setMobileThread(false);
+    if(inquiryId){setActiveConv(null);setMobileThread(true);}
+    if(!threadParam&&!leadInboxOpen&&!workspacePanelOpen&&typeof window!=='undefined'&&window.matchMedia('(max-width: 767px)').matches)setMobileThread(false);
   }
   const canSelectLinked=!leadInboxOpen&&!workspacePanelOpen&&Boolean(linkedConversationId)&&!(usesPagedInbox&&alInboxState?.accessReset);
   const linkedSelection=canSelectLinked?conversations.find(item=>item.id===linkedConversationId):undefined;
@@ -717,6 +738,11 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
                 </span>
               </button>;
             }),[filteredConversations,customerContexts,activeConv?.phone_number,channelFilter,now,chooseConversation,workspace]);
+  const visibleInquiries=centralFiltersMatch&&serverSearch===searchTerm.trim()?centralFeed.rows:[];
+  const combinedRows=visibleInquiries.length?[
+    ...conversationRows.map((node,index)=>({at:Date.parse(filteredConversations[index].last_message_at||'')||0,node})),
+    ...visibleInquiries.map(row=>({at:Date.parse(row.lastAt)||0,node:<InquiryChatRowButton key={'inquiry:'+row.id} row={row} active={inquiryId===row.id} onSelect={()=>chooseInquiry(row.id)}/>})),
+  ].sort((a,b)=>b.at-a.at).map(item=>item.node):conversationRows;
   useLayoutEffect(() => {
     const input = composerRef.current;
     if (!input || !workspaceRoot.current) return;
@@ -789,19 +815,21 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
               {workspace&&!workspace.inboxReadOnly&&<label>Status<select aria-label="Filter by conversation status" value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option value="all">All statuses</option>{['New','Active','Waiting','Follow-up','Closed'].map(stage=><option key={stage}>{stage}</option>)}</select></label>}
               {actor?.admin&&<label>Staff<select aria-label="Filter by assigned staff" value={staffFilter} onChange={e=>setStaffFilter(e.target.value)}><option value="all">All staff</option>{(usesPagedInbox?alInboxState?.page?.staffOptions||[]:[...new Set(conversations.map(c=>c.assigned_staff).filter(Boolean))].sort()).map(name=><option key={name!} value={name!}>{name}</option>)}</select></label>}
             </div>}
-            {workspace&&(!usesPagedInbox?<p className={chatTheme.caption}>Loaded {conversations.length} · Unread {summary.unread} · Unassigned {summary.unassigned} · Due{isReadOnlyPreview?' (local)':''} {summary.followup}</p>:<p className={chatTheme.caption}>Accessible chats {alInboxCurrent?alInboxState?.page?.authorizedTotal??'…':'…'} · Unread chats {alInboxCurrent?alInboxState?.page?.summary.unread??'…':'…'}{!workspace.inboxReadOnly&&<> · Unassigned {alInboxCurrent?alInboxState?.page?.summary.unassigned??'…':'…'} · Due {alInboxCurrent?alInboxState?.page?.summary.followup??'…':'…'}</>}</p>)}
+            {workspace&&(!usesPagedInbox?<p className={chatTheme.caption}>Loaded {conversations.length} · Unread {summary.unread} · Unassigned {summary.unassigned} · Due{isReadOnlyPreview?' (local)':''} {summary.followup}</p>:<p className={chatTheme.caption}>Accessible chats {alInboxCurrent && alInboxState?.page?alInboxState.page.authorizedTotal:'…'} · Unread chats {alInboxCurrent&&alInboxState?.page?alInboxState.page.summary.unread+(centralFeed.page?.unreadChats??0):'…'}{!workspace.inboxReadOnly&&<> · Unassigned {alInboxCurrent?alInboxState?.page?.summary.unassigned??'…':'…'} · Due {alInboxCurrent?alInboxState?.page?.summary.followup??'…':'…'}</>}</p>)}
             {actor?.admin&&workspace?.assignmentHealth&&<ChatAssignmentHealth load={workspace.assignmentHealth}/>}
             {workspace&&<div className={chatTheme.settingsRow}><button onClick={()=>void fetchConversations(true)} disabled={loading}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh</button><button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}Theme</button></div>}
           </div>}
           {(channelFilter!=='all'||!['all','unread','mine'].includes(inboxFilter)||staffFilter!=='all'||stageFilter!=='all')&&<button className={chatTheme.activeFilter} onClick={()=>{setChannelFilter('all');setInboxFilter('all');setStaffFilter('all');setStageFilter('all');}}>{channelFilter!=='all'?channelFilter:inboxFilter} · {staffFilter!=='all'?staffFilter:stageFilter!=='all'?stageFilter:'Filtered'}<X size={14}/></button>}
           {channelFilter==='staff'&&staffError&&<p role="alert" className="p-3 text-sm text-ink-red-700">Could not load staff. Please retry.</p>}
           <div ref={inboxListRef} onScroll={updateInboxTop} className={`${chatTheme.conversationList} custom-scrollbar`}>
-            {usesPagedInbox&&alInboxCurrent&&alInboxState?.error&&<div role="alert" className="p-3 text-sm text-ink-red-700">{alInboxState.error} <button className="underline" onClick={()=>void fetchConversations(true)}>Retry</button></div>}
-            {(inboxLoading||(channelFilter==='staff'&&staffLoading))?<div aria-label="Loading conversations" className="space-y-5 p-4">{Array.from({length:7},(_,i)=><div key={i} className="flex animate-pulse items-center gap-3"><span className="h-12 w-12 rounded-full bg-surface-slate-200"/><span className="flex-1 space-y-3"><i className="block h-3 w-2/3 rounded bg-surface-slate-200"/><i className="block h-2 w-full rounded bg-surface-slate-100"/></span></div>)}</div>:filteredConversations.length===0?(usesPagedInbox&&alInboxState?.error?null:<p className={chatTheme.emptyList}>{channelFilter==='instagram'?'Instagram is not connected yet. Conversations will appear here after setup.':'No conversations found.'}</p>):conversationRows}
-            {workspace&&usesPagedInbox&&channelFilter!=='staff'&&!inboxLoading&&alInboxCurrent&&alInboxState?.page&&<div className="p-3 text-center text-sm">{workspace&&<p role="status" className={chatTheme.caption}>Showing {filteredConversations.length} of {alInboxState.page.total} matching chats</p>}{alInboxState.page.hasMore&&<button className="inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2" disabled={alInboxState.loadingMore||alInboxState.refreshing} onClick={()=>void loadMoreConversations()}>{alInboxState.loadingMore?<><Loader2 size={16} className="animate-spin"/>Loading more…</>:'Load more chats'}</button>}</div>}
+            {centralChats&&centralFeed.failed&&<div role="alert" className="p-3 text-sm">Central inquiries could not be loaded. <button className="underline" onClick={centralFeed.refresh}>Retry</button></div>}
+            {usesPagedInbox&&alInboxCurrent&&alInboxState?.error&&<div role="alert"  className="p-3 text-sm text-ink-red-700">{alInboxState.error} <button className="underline" onClick={()=>void fetchConversations(true)}>Retry</button></div>}
+            {((inboxLoading&&!visibleInquiries.length)||(channelFilter==='staff'&&staffLoading))?<div aria-label="Loading conversations" className="space-y-5 p-4">{Array.from({length:7},(_,i)=><div key={i} className="flex animate-pulse items-center gap-3"><span className="h-12 w-12 rounded-full bg-surface-slate-200"/><span className="flex-1 space-y-3"><i className="block h-3 w-2/3 rounded bg-surface-slate-200"/><i className="block h-2 w-full rounded bg-surface-slate-100"/></span></div>)}</div>:combinedRows.length===0?(usesPagedInbox&&alInboxState?.error?null:<p className={chatTheme.emptyList}>{channelFilter==='instagram'?'Instagram is not connected yet. Conversations will appear here after setup.':'No conversations found.'}</p>):combinedRows}
+            {centralFiltersMatch&&centralFeed.page?.next&&<button type="button" className="p-3 underline" onClick={centralFeed.more}>Load more Central inquiries</button>}
+            {workspace&&usesPagedInbox&&channelFilter!=='staff'&&!inboxLoading&&alInboxCurrent&&alInboxState?.page&&<div className="p-3 text-center text-sm">{workspace&&<p role="status" className={chatTheme.caption}>Showing {filteredConversations.length+visibleInquiries.length} of {alInboxState.page.total+(centralFiltersMatch?(centralFeed.page?.total??0):0)} matching chats</p>}{alInboxState.page.hasMore&&<button className="inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2" disabled={alInboxState.loadingMore||alInboxState.refreshing} onClick={()=>void loadMoreConversations()}>{alInboxState.loadingMore?<><Loader2 size={16} className="animate-spin"/>Loading more…</>:'Load more chats'}</button>}</div>}
           </div>
         </section>
-        {activeConv?<section className={`${chatTheme.thread} ${!mobileThread?chatTheme.mobileHidden:''}`} aria-label="Active conversation">
+        {inquiryId&&centralChats&&centralFeed.page?<MahmudaInquiryThread key={centralChats.actor+':'+centralChats.scope+':'+inquiryId} id={inquiryId} canMarkSeen={centralFeed.page.canMarkSeen===true} row={centralFeed.rows.find(row=>row.id===inquiryId)} access={centralChats} mobile={mobileThread} back={returnToInbox} revision={centralFeed.revision} onRead={centralFeed.refresh}/>:activeConv?<section className={`${chatTheme.thread} ${!mobileThread?chatTheme.mobileHidden:''}`} aria-label="Active conversation">
           <header className={chatTheme.threadHeader}>
             <button className={`${chatTheme.icon} ${chatTheme.mobileOnly}`} aria-label="Back to conversations" onClick={returnToInbox}><ChevronLeft size={24}/></button>
             {workspace?.customerPanel?<button className={chatTheme.contactHeader} onPointerEnter={()=>void import('./CustomerPanel')} onFocus={()=>void import('./CustomerPanel')} onClick={()=>openDetails()} aria-label="Open customer and lead details">
@@ -883,7 +911,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp}:ChatWork
         </section>}
         {workspace?.customerPanel&&activeConv&&showDetails&&<div className={chatTheme.customerPanel}><CustomerPanel workspace={workspace.customerPanel} key={activeConv.id||activeConv.phone_number} contact={activeConv} preview={isReadOnlyPreview} cached={customerContexts[activeConv.id||'']} onContext={(id,value)=>setCustomerContexts(prev=>({...prev,[id]:value}))} onClose={()=>setShowDetails(false)} focusFollowup={followupFocus}/></div>}
       </div>}
-      <nav className={`${chatTheme.mobileNavigation} ${activeConv&&mobileThread&&!leadInboxOpen&&!workspacePanelOpen&&!staffGroupOpen?chatTheme.hideMobileNav:''}`} aria-label="Workspace navigation">
+      <nav className={`${chatTheme.mobileNavigation} ${(activeConv||inquiryId)&&mobileThread&&!leadInboxOpen&&!workspacePanelOpen&&!staffGroupOpen?chatTheme.hideMobileNav:''}`} aria-label="Workspace navigation">
         <button aria-current={!leadInboxOpen&&!workspacePanelOpen&&!staffGroupOpen?'page':undefined} onClick={()=>{showChats();setStaffGroupOpen(false);setMobileThread(false);}}><span><MessageCircle size={26}/>{!!unreadCount&&<b>{unreadCount>99?'99+':unreadCount}</b>}</span><small>Chats</small></button>
         {!workspace?.inboxReadOnly&&<button aria-current={staffGroupOpen&&!leadInboxOpen&&!workspacePanelOpen?'page':undefined} onClick={()=>{showChats();setStaffGroupOpen(true);}}><span><MessagesSquare size={26}/>{!!centerCounts.groupUnread&&<b>{centerCounts.groupUnread>99?'99+':centerCounts.groupUnread}</b>}</span><small>Groups</small></button>}
         {workspace?<button aria-current={leadInboxOpen||workspacePanelOpen?'page':undefined} aria-haspopup="dialog" onClick={()=>setWorkMenuOpen(true)}><span><BriefcaseBusiness size={26}/><LeadCountBadge count={centerCounts.newLeads} showZero={workspace.showZeroLeadCount} as="b"/></span><small>Work</small></button>:<CallingLauncher navigationItem iconSize={26} label="Calls"/>}
