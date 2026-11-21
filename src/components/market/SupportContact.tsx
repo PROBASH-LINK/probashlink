@@ -18,9 +18,12 @@ export default function SupportContact() {
   const { offerings, agencies, central, messengerReady, countries, works } = usePublicCatalog();
   const [copied, setCopied] = useState('');
   const [manual, setManual] = useState('');
+  const [activeReceipt,setActiveReceipt] = useState<string|null>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const serviceId = params.get('service') || '';
-  const service = offerings.find(row => row.id === serviceId);
+  const service = offerings.find(row => row.id === serviceId) ?? offerings.find(row =>
+    row.serviceId===serviceId && matchesOffering(row,{country:params.get('country') || undefined,
+      work:params.get('work') || undefined,agency:params.get('agency') || undefined}));
   const countryId = params.get('country') || service?.country || '';
   const workId = params.get('work') || service?.work || '';
   const agencyId = params.get('agency') || (central ? '' : service?.agency) || '';
@@ -75,18 +78,18 @@ export default function SupportContact() {
       <p>{t('এই তথ্য নিয়ে PROBASH LINK-এর কেন্দ্রীয় নম্বরে আলোচনা করুন।','Discuss these details through the central PROBASH LINK number.')}</p></div>
       <dl className={s.selection}>{rows.map(row => <div key={row.label}><row.icon size={23}/><div><dt>{row.label}</dt><dd>{row.value}</dd></div></div>)}</dl>
       {valid ? <>
-        {canSubmit && <MarketplaceInquiryForm key={JSON.stringify(inquiry)} selection={inquiry} options={options} agencies={agencies.map(({id,name})=>({id,name}))} whatsappNumber={contact?.number}/>}
+        {canSubmit && <MarketplaceInquiryForm key={JSON.stringify(inquiry)} selection={inquiry} options={options} agencies={agencies.map(({id,name})=>({id,name}))} whatsappNumber={contact?.number} onReceiptChange={setActiveReceipt}/>}
         {messengerReady && <a href="https://www.messenger.com/t/1444015505466912" rel="noopener noreferrer" target="_blank" className={s.textLink}>
           <MessageSquareText size={18}/>{t('Facebook Messenger-এ Probash Link খুলুন','Open Probash Link on Facebook Messenger')}<ExternalLink size={15}/>
         </a>}
-        <div className={s.messagePreview}><label htmlFor="market-contact-message"><MessageSquareText size={21}/>{t('পাঠানোর বার্তার নমুনা','Message preview')}</label>
+        {!(canSubmit && activeReceipt) && <><div className={s.messagePreview}><label htmlFor="market-contact-message"><MessageSquareText size={21}/>{t('পাঠানোর বার্তার নমুনা','Message preview')}</label>
           <textarea id="market-contact-message" ref={messageRef} readOnly value={message} rows={service ? 7 : 6}/></div>
         {contact && <div className={s.recipient}><strong>{t('WhatsApp-এ যে অ্যাকাউন্টটি খুলবে', 'WhatsApp account that will open')}</strong>{contact.accountLabel && <span>{contact.accountLabel}</span>}<bdi dir="ltr">{contact.display}</bdi></div>}
         {!contact && <p className={s.setup} role="status"><CircleAlert size={20}/><span><strong>{t('সংযোগ সেটআপ বাকি','Connection setup pending')}</strong><br/>{t('কেন্দ্রীয় নম্বর যুক্ত হলে WhatsApp খোলা যাবে। এখন বার্তাটি কপি করে রাখতে পারেন।','WhatsApp can open once the central number is connected. You can copy this message now.')}</span></p>}
         <div className={s.contactActions}>{target && <a href={target} target="_blank" rel="noopener noreferrer" className="mk-btn"><WhatsAppMark size={20}/>{t('WhatsApp খুলুন','Open WhatsApp')}<ExternalLink size={17}/></a>}
           <button type="button" className={target ? 'mk-btn secondary' : 'mk-btn'} onClick={copyMessage}>{copied === message ? <Check size={19}/> : <Clipboard size={19}/>}<span>{t('বার্তা কপি করুন','Copy message')}</span></button>
         </div>
-        <div role="status" aria-live="polite" className={s.copyState}>{copied === message ? t('বার্তা কপি হয়েছে।','Message copied.') : manual === message ? t('বার্তাটি নির্বাচন করা হয়েছে। ডিভাইসের কপি অপশন ব্যবহার করুন।','Message selected. Use your device’s Copy command.') : ''}</div>
+        <div role="status" aria-live="polite" className={s.copyState}>{copied === message ? t('বার্তা কপি হয়েছে।','Message copied.') : manual === message ? t('বার্তাটি নির্বাচন করা হয়েছে। ডিভাইসের কপি অপশন ব্যবহার করুন।','Message selected. Use your device’s Copy command.') : ''}</div></>}
       </> : <div className={s.setup} role="alert"><CircleAlert size={22}/><div><strong>{t('এই নির্বাচনের সঙ্গে কোনো সেবা মেলেনি','No service matches these selections')}</strong><p>{t('দেশ, কাজ ও এজেন্সির এই সমন্বয়টি তালিকায় নেই। নিচে ফলাফলে ফিরে আপনার পছন্দ নিজেই পরিবর্তন করতে পারেন।','The catalogue has no matching combination. Return to the results to change your own selection.')}</p></div></div>}
       <Link href={href('/jobs', selection)} className={s.textLink}>{t('নির্বাচন পরিবর্তন করুন','Change selections')}<ArrowRight size={16}/></Link>
     </div>

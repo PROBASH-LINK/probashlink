@@ -24,10 +24,24 @@ await db.exec(`update lead_routing.marketplace_profile set published=false where
 await setupInformationDirectory(db);
 await db.exec(await readFile(new URL('../../supabase/migrations/20261121000200_marketplace_information_routing.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('./bootstrap-information-routing.sql',import.meta.url),'utf8'));
+for (const migration of [
+  '20261121000300_marketplace_setup_editor',
+  '20261121003000_marketplace_human_handover',
+  '20261121003100_marketplace_web_thread_and_page_binding',
+  '20261121004000_phase2_waiting_lead_allocation',
+  '20261121004100_phase2_inquiry_conversations',
+  '20261121004200_phase2_routing_dashboard',
+  '20261121004300_phase2_customer_threads',
+]) {
+  await db.exec(await readFile(new URL('../../supabase/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+}
 const endpoints=new Map([
   ['app_marketplace_catalog',[]],
   ['app_marketplace_web_inquiry',['p_session','p_request','p_country','p_work','p_service','p_agency','p_text','p_parent','p_change_preference','p_new_inquiry']],
   ['app_marketplace_web_history',['p_session','p_receipt']],
+  ['app_marketplace_web_thread',['p_session','p_receipt']],
+  ['app_marketplace_web_open_threads',['p_session','p_before']],
+  ['app_marketplace_web_followup',['p_session','p_parent','p_request','p_text']],
   ['app_marketplace_web_contact_token',['p_session','p_receipt','p_confirmed']],
   ['app_marketplace_web_transfer',['p_session','p_receipt','p_request','p_agency','p_confirmed']],
 ]);
@@ -49,7 +63,8 @@ const svc=http.createServer(async(req,res)=>{
     const result=await db.query(statement,args.map(k=>data[k]??null));
     res.end(JSON.stringify(list?result.rows:Object.values(result.rows[0])[0]));
   }catch(error){
-    res.writeHead(400);res.end(JSON.stringify({code:error.code||'22023'}));
+    res.writeHead(400);res.end(JSON.stringify({code:error.code||'22023',
+      message:error.code==='PT409'?'CHOOSE_INQUIRY':undefined}));
   }
 });
 svc.listen(39808,'127.0.0.1',()=>console.log('Website demo database ready on loopback'));

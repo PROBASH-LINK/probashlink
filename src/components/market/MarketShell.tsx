@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import BrandLogo from '@/components/branding/BrandLogo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -24,13 +24,6 @@ function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>
     agency: params.get('agency') || (section === 'agencies' ? slug : service && offerContext(service).agency),
     service: params.get('service') || service?.id,
   };
-}
-
-function Brand({ footer = false }: { footer?: boolean }) {
-  return <span className="mk-brand">
-    <Image src={footer ? '/market/mark-footer.webp' : '/market/mark.webp'} alt="" width={44} height={37} unoptimized />
-    <span>PROBASH <b>LINK</b></span>
-  </span>;
 }
 
 function Header({ theme }: { theme: ThemePreference }) {
@@ -76,7 +69,7 @@ function Header({ theme }: { theme: ThemePreference }) {
     if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
   }}>
     <div className="mk-wrap mk-header-row" data-detail={Boolean(section)}>
-      <Link className="mk-header-brand" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><Brand /></Link>
+      <Link className="mk-header-brand" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><BrandLogo theme={theme} surface="header" decorative/></Link>
       {section && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22}/></Link><strong>{titles[section]}</strong></div>}
       <nav id="market-nav" data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
         {nav.map(([url, label]) => <Link key={url} href={href(url, backFilters)} aria-current={path === url || path.startsWith(url + '/') ? 'page' : undefined}>{label}</Link>)}
@@ -99,7 +92,7 @@ function Footer() {
       <path fill="url(#market-wave-blue)" d="M0 22C17 22 24 5 47 5c47-4 73 8 104 18l-2 9H0z"/>
       <path fill="#07366b" d="M0 28c79-20 158-6 242-8 189-5 318-8 561-6 141 1 174-5 221 2v16H0z"/>
     </svg><div className="mk-wrap mk-footer-row">
-    <Link href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><Brand footer /></Link>
+    <Link href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><BrandLogo theme="dark" surface="footer" decorative/></Link>
     <nav aria-label={t('সহায়তা ও নীতিমালা', 'Support and policies')}>
       {[[ '/about', t('পরিচিতি','About') ],[ '/privacy', t('গোপনীয়তা','Privacy') ],[ '/terms', t('শর্তাবলি','Terms') ],[ '/help', t('সহায়তা','Help') ]].map(([url,label])=><Link key={url} href={href(url, context)}>{label}</Link>)}
     </nav>

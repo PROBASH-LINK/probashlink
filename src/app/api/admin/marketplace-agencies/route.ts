@@ -1,4 +1,5 @@
 import { centralCommunicationEnabled } from '@/lib/lead-routing/communication-mode';
+import { agencyIntakeWritesEnabled, masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
 import { requireMasterOwner } from '@/lib/security/master-owner';
 import { AccessError, accessFailure } from '@/lib/security/access';
 import { privateHeaders, readJson, textField } from '@/lib/security/http';
@@ -10,17 +11,35 @@ export const dynamic = 'force-dynamic';
 
 async function handle(request:Request) {
   if (!centralCommunicationEnabled()) return new Response(null,{status:404,headers:privateHeaders});
-  const write = request.method === 'POST';
+  const register = request.method === 'POST';
+  const intake = request.method === 'PATCH';
   try {
-    const allowedOrigin = write ? workspaceSameOrigin : workspaceReadOrigin;
+    const allowedOrigin = register || intake ? workspaceSameOrigin : workspaceReadOrigin;
     if (!allowedOrigin(request,process.env.APP_ORIGIN)) throw new AccessError(403,'ORIGIN_DENIED');
-    if (write && process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED !== 'true') throw new AccessError(403,'REGISTRY_WRITES_DISABLED');
+    if (register && (masterManagementReadOnly() || process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED !== 'true'))
+      throw new AccessError(403,'REGISTRY_WRITES_DISABLED');
+    if (intake && !agencyIntakeWritesEnabled()) throw new AccessError(403,'AGENCY_INTAKE_READ_ONLY');
     const config = await authConfiguration();
     if (config.preview || config.url !== ownerPilotOrigin) throw new AccessError(503,'CENTRAL_PROJECT_REQUIRED');
     const actor = await requireMasterOwner(request);
     let name = 'app_master_marketplace_agencies';
     const args:Record<string,unknown> = {p_org:actor.organizationId};
-    if (write) {
+    if (intake) {
+      const body = await readJson(request,512);
+      if (new URL(request.url).search || Object.keys(body).length !== 3 ||
+          typeof body.agency !== 'string' || body.agency.length > 60 || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(body.agency) ||
+          typeof body.expected !== 'boolean' || typeof body.enabled !== 'boolean') throw new AccessError(400,'INVALID_AGENCY_INTAKE');
+      const {data,error} = await actor.supabase.rpc('app_master_distribution_rule',{
+        p_org:actor.organizationId,p_agency:body.agency,p_staff:null,p_expected:body.expected,p_enabled:body.enabled,
+      });
+      if (error?.code === '42501') throw new AccessError(403,'REGISTRY_ACCESS_DENIED');
+      if (error?.code === '40001') throw new AccessError(409,'INTAKE_CHANGED');
+      if (error?.code === '22023') throw new AccessError(400,'INVALID_AGENCY_INTAKE');
+      if (error?.code === '55000') throw new AccessError(503,'CENTRAL_INTAKE_PAUSED');
+      if (error || data !== body.enabled) throw new AccessError(503,'INTAKE_SAVE_UNCONFIRMED');
+      return Response.json({agency:body.agency,receiving:data},{headers:privateHeaders});
+    }
+    if (register) {
       const body = await readJson(request,2048);
       if (Object.keys(body).some(key => !['id','name','registration','kind','publish'].includes(key)) ||
         typeof body.publish !== 'boolean' || !['recruiting','travel'].includes(String(body.kind))) {
@@ -37,8 +56,9 @@ async function handle(request:Request) {
       if (error.code === '22023') throw new AccessError(400,'INVALID_AGENCY');
       throw new AccessError(503,'REGISTRY_UNAVAILABLE');
     }
-    return Response.json(write ? {id:data} : {agencies:data},{headers:privateHeaders});
+    return Response.json(register ? {id:data} : {agencies:data},{headers:privateHeaders});
   } catch (error) { return accessFailure(error); }
 }
 export const GET = handle;
 export const POST = handle;
+export const PATCH = handle;

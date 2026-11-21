@@ -14,7 +14,7 @@ import FinanceQueryProvider from '@/components/company-finance/FinanceQueryProvi
 import CompanySavingsWorkspace from '@/components/company-finance/CompanySavingsWorkspace';
 import CompanyKsaWorkspace from '@/components/company-finance/CompanyKsaWorkspace';
 import CompanyPaidServices from '@/components/company-finance/CompanyPaidServices';
-import {isCompanyInboxReadOnly} from '@/lib/companies/inbox-readonly-mode';
+import {isCompanyInboxReadOnly,companyWhatsAppTextMode} from '@/lib/companies/inbox-readonly-mode';
 import CompanyWorkspace from '@/components/companies/CompanyWorkspace';
 import LegacyWorkspace from '@/app/management/dashboard/LegacyWorkspace';
 import Finance from '@/app/management/dashboard/finance-center/page';
@@ -63,7 +63,7 @@ export default async function Page({params,searchParams}:{params:Promise<{compan
  else if(moduleId==='finance'&&query.tab!=='savings'&&query.legacy!=='1')content=<CompanyFinanceCenter company={company}/>;
  else if(moduleId==='ksa'&&company!=='alislah')content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;
  else if(company!=='alislah'&&actor){
-  content=<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly(company)} company={company} key={`${actor.user.id}:${company}:${moduleId}`} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
+  content=<CompanyWorkspace nativeWhatsAppMode={companyWhatsAppTextMode(company)} inboxReadOnly={isCompanyInboxReadOnly(company)} company={company} key={`${actor.user.id}:${company}:${moduleId}`} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
   if(moduleId==='workflow')content=<MasterWorkflowWorkspace company={company}>{content}</MasterWorkflowWorkspace>;
  }else{
   switch(moduleId){

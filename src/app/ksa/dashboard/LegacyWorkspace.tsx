@@ -2,7 +2,7 @@
 
 import { loadVerifiedProfile, signOut } from "@/lib/security/browser-session";
 import Link from "next/link";
-import Image from "next/image";
+import BrandLogo from '@/components/branding/BrandLogo';
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation"; 
 
@@ -52,14 +52,7 @@ export default function KsaDashboardLayout({ children }: { children: React.React
         {/* 🏢 Logo Header Linked to /ksa with /images/logo.png */}
         <div className="p-4 border-b h-20 flex items-center justify-between">
           <Link href="/ksa" className="flex items-center gap-2.5 group">
-            <Image 
-              src="/images/logo.png" 
-              alt="KSA Portal Logo" 
-              width={140} 
-              height={45} 
-              className="object-contain max-h-12 group-hover:scale-105 transition-transform duration-200" 
-              priority
-            />
+            <BrandLogo role="company-admin"/>
           </Link>
           <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-ink-gray-600 hover:text-ink-red-500 text-2xl p-1">✕</button>
         </div>

@@ -52,7 +52,7 @@ export function Tile({ href, image, title, icon: Icon, country }: { href: string
 }
 
 export function ServiceCard({ offer, chosenAgency }: { offer: Offering; chosenAgency?:string }) {
-  const { agencies, countries, works } = usePublicCatalog();
+  const { agencies, countries, works, central } = usePublicCatalog();
   const { t, href } = useMarket();
   const country = countries.find(c => c.id === offer.country)!;
   const agency = agencies.find(a => a.id === offer.agency)!;
@@ -71,7 +71,9 @@ export function ServiceCard({ offer, chosenAgency }: { offer: Offering; chosenAg
       <span className={s.cardMeta}><Icon size={16} />{t(work.bn, work.en)}</span>
       <div className={s.cardActions}>
         <Link href={href('/jobs/' + offer.id, ctx)} className={s.outlineLink}>{t('বিস্তারিত', 'Details')}<ArrowRight size={15} /></Link>
-        <Link href={openTopic ? href('/contact',ctx) : href('/agencies/' + agency.id, ctx)} className={s.blueLink}>{openTopic ? t('তথ্য জানতে চাই','Ask a question') : t('এজেন্সি দেখুন', 'Agency')}<ArrowRight size={15} /></Link>
+        <Link href={central ? href('/contact',ctx) : href('/agencies/' + agency.id, ctx)} className={s.blueLink}>
+          {central ? t('তথ্য জানতে চাই','Ask a question') : t('এজেন্সি দেখুন', 'Agency')}<ArrowRight size={15} />
+        </Link>
       </div>
     </div>
   </article>;

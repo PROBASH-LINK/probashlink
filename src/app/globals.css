@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/theme-palette.css";
+@import "../styles/workspace-palette.css";
 @import "../../public/project-lettercase.css";
 
 :root {

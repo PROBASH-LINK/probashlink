@@ -1,4 +1,6 @@
 'use client';
+import {ArrowRightLeft} from 'lucide-react';
+import AgencyAccordion from '@/components/master-dashboard/AgencyAccordion';
 import {useEffect,useState} from 'react';
 import s from './routing.module.css';
 
@@ -31,8 +33,7 @@ export default function TransferRequests({canEdit}:{canEdit:boolean}) {
     }catch{setMessage('Decision unconfirmed. Refresh to check the request.');}
     finally{setBusy(false);}
   }
-  return <details className={s.detail} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary>Customer agency transfer requests</summary>
+  return <AgencyAccordion className={s.detail} icon={ArrowRightLeft} label={['এজেন্সি বদলের অনুরোধ','Agency transfer requests']} onToggle={event=>setOpen(event.currentTarget.open)}>
     {page?.items.map(row=><p key={row.id}>Lead {row.source} · {row.fromAgency} → {row.toAgency} ·
       {' '+new Date(row.requestedAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})}
       {canEdit&&<> <button disabled={busy} onClick={()=>review(row.id,true)}>Approve transfer</button>
@@ -43,5 +44,5 @@ export default function TransferRequests({canEdit}:{canEdit:boolean}) {
     {before&&<button onClick={()=>{setPage(null);setBefore('');}}>Latest</button>}
     <button onClick={()=>{setMessage('');refresh(n=>n+1);}}>Refresh requests</button>
     {message&&<p role="status">{message}</p>}
-  </details>;
+  </AgencyAccordion>;
 }

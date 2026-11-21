@@ -1,27 +1,26 @@
+import {primaryAppIcon} from '@/lib/branding/brand-assets';
 import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowUpRight, Smartphone, RefreshCw, ShieldCheck } from 'lucide-react';
 import styles from './page.module.css';
-import ProbashLinkBrand from '@/components/branding/ProbashLinkBrand';
+import BrandLogo from '@/components/branding/BrandLogo';
 
 export const metadata: Metadata = {
   title: { absolute: 'PROBASHLINK Android অ্যাপ ডাউনলোড' },
   description: 'অফিসিয়াল PROBASHLINK Android অ্যাপ। আপনার বিদ্যমান অ্যাকাউন্ট দিয়ে অফিসের ড্যাশবোর্ড, কাজ ও কথোপকথনে প্রবেশ করুন।',
   alternates: { canonical: 'https://probashlink.com/app-download' },
   authors: [{ name: 'PROBASHLINK', url: 'https://probashlink.com' }],
-  manifest: null,
-  icons: { icon: '/probashlink-aurora/master-symbol-64.png', apple: '/probashlink-aurora/app-master-180.png' },
   openGraph: {
     title: 'PROBASHLINK Android অ্যাপ',
     description: 'আপনার অফিসের কাজ, এখন হাতের মুঠোয়।',
     url: 'https://probashlink.com/app-download',
     siteName: 'PROBASHLINK',
-    images: [{ url: 'https://probashlink.com/probashlink-aurora/app-master-512.png', width: 512, height: 512, alt: 'PROBASHLINK' }],
+    images: [{ url: `https://probashlink.com${primaryAppIcon}`, width: 512, height: 512, alt: 'PROBASHLINK' }],
     locale: 'bn_BD',
     type: 'website',
   },
-  twitter: { card: 'summary', title: 'PROBASHLINK Android অ্যাপ', description: 'অফিসিয়াল PROBASHLINK অ্যাপ ডাউনলোড করুন।', images: ['https://probashlink.com/probashlink-aurora/app-master-512.png'] },
+  twitter: { card: 'summary', title: 'PROBASHLINK Android অ্যাপ', description: 'অফিসিয়াল PROBASHLINK অ্যাপ ডাউনলোড করুন।', images: [`https://probashlink.com${primaryAppIcon}`] },
 };
 
 export const viewport: Viewport = { themeColor: '#0a1020' };
@@ -30,7 +29,7 @@ export default function AppDownloadPage() {
   return <div className={styles.page} lang="bn">
     <header className={styles.header}>
       <Link href="/admin" aria-label="PROBASHLINK ড্যাশবোর্ড" className={styles.brand}>
-        <ProbashLinkBrand role="master" theme="dark" />
+        <BrandLogo role="master" theme="dark" surface="header"/>
       </Link>
       <span className={styles.release}>Android <span aria-hidden="true">·</span> 1.0.16</span>
     </header>
@@ -49,7 +48,7 @@ export default function AppDownloadPage() {
         <div className={styles.visual} aria-hidden="true">
           <div className={styles.orbit} />
           <div className={styles.orbitInner} />
-          <div className={styles.iconCard}><Image src="/probashlink-aurora/app-master-512.png" alt="" width={224} height={224} priority /></div>
+          <div className={styles.iconCard}><Image src={primaryAppIcon} alt="" width={224} height={224} priority /></div>
           <span className={styles.sparkOne} /><span className={styles.sparkTwo} />
           <span className={styles.visualCaption}>ONE WORKSPACE. ALWAYS CONNECTED.</span>
         </div>

@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {ArrowRight,Check,CheckCircle2,Eye,EyeOff,KeyRound,LoaderCircle,ShieldCheck,Link2Off} from 'lucide-react';
 import s from './password-setup.module.css';
+import BrandLogo from '@/components/branding/BrandLogo';
 import {PASSWORD_MIN_LENGTH,PASSWORD_MAX_LENGTH} from '@/lib/security/password-setup';
 export type SetupState='checking'|'ready'|'invalid'|'success'|'unavailable'|'uncertain';
 type Props={state:SetupState;password:string;confirm:string;busy:boolean;error:string;notice?:string;preview?:boolean;onPassword:(value:string)=>void;onConfirm:(value:string)=>void;onSubmit:(event:FormEvent)=>void};
@@ -9,7 +10,7 @@ export function PasswordSetupView({state,password,confirm,busy,error,notice,prev
  const [showPassword,setShowPassword]=useState(false),[showConfirm,setShowConfirm]=useState(false);
  const longEnough=password.length>=PASSWORD_MIN_LENGTH&&password.length<=PASSWORD_MAX_LENGTH,matches=Boolean(confirm)&&password===confirm;
  return <main className={s.page}><div className={s.wrap}>
-  <a className={s.brand} href="/workspace"><span><ShieldCheck size={23} aria-hidden="true"/></span>PROBASHLINK</a>
+  <a className={s.brand} href="/workspace"><BrandLogo surface="login"/></a>
   <section className={s.card} aria-labelledby="setup-title" aria-busy={busy||state==='checking'}>
    <div className={s.icon} data-state={state}>{state==='success'?<CheckCircle2 size={27}/>:state==='invalid'?<Link2Off size={27}/>:<KeyRound size={27}/>}</div>
    <p className={s.kicker}>ACCOUNT SECURITY</p>

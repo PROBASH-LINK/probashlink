@@ -1,3 +1,4 @@
+import { contactDigest, recordSignedEvent } from '../marketplace-channel/signed-event.ts';
 import { parseMeta,parseReactions,type Binding } from './protocol.ts';
 import { holdUnresolvedWhatsAppIdentities,validateBoundEnvelope } from './inbound-dispatch.ts';
 
@@ -12,7 +13,11 @@ type Rpc=(name:string,args:Value)=>Promise<unknown>;
 export async function partitionMarketplaceWhatsApp(input:unknown,bindings:Binding[],rpc:Rpc) {
  if(!validateBoundEnvelope(input,'broker-v1'))return {body:input,central:false};
  if(!bindings.some(b=>b.channel==='whatsapp'&&b.account_id===account&&b.enabled&&b.verified_at&&b.webhook_verified_at))throw Error('CHANNEL_NOT_READY');
- const clean=object(await holdUnresolvedWhatsAppIdentities(input,args=>rpc('app_marketplace_identity_hold',args)));
+ const hold=async(args:Value)=>{
+  await recordSignedEvent(rpc,'whatsapp','identity_hold',args);
+  return true;
+ };
+ const clean=object(await holdUnresolvedWhatsAppIdentities(input,hold));
  const entries=[];let central=false;
  for(const rawEntry of clean.entry as unknown[]){
   const entry=object(rawEntry);
@@ -30,16 +35,21 @@ export async function partitionMarketplaceWhatsApp(input:unknown,bindings:Bindin
     const reaction=m.type==='reaction'?parseReactions(one,bindings)[0]:null;
     const event=normalized || (reaction?{peer:reaction.peer,event_id:reaction.event_id,event_time:reaction.event_time,text:reaction.emoji||'[reaction removed]',message_type:'reaction',routing:{replyTo:reaction.target_wamid},media:undefined}:null);
     if(!event){
-     if(typeof m.id!=='string'||!m.id||await rpc('app_marketplace_identity_hold',{p_business:business,p_account:account,p_event:m.id,p_kind:'message',p_payload:{reason:'unparsed_provider_message',event:{id:m.id,type:m.type,timestamp:m.timestamp}}})!==true)throw Error('UNRESOLVED_PROVIDER_MESSAGE');
+     if(typeof m.id!=='string'||!m.id||await hold({p_business:business,p_account:account,p_event:m.id,p_kind:'message',p_payload:{reason:'unparsed_provider_message',event:{id:m.id,type:m.type,timestamp:m.timestamp}}})!==true)throw Error('UNRESOLVED_PROVIDER_MESSAGE');
      continue;
     }
     const proof=/PL-CONNECT/i.test(event.text);
     const token=proof && event.message_type==='text' && !event.routing ? /^PL-CONNECT ([a-f0-9]{64})$/.exec(event.text.trim())?.[1]:null;
-    const result=await rpc('app_marketplace_wa_dispatch',{p_account:account,p_event:event.event_id,p_recipient:event.peer,p_at:event.event_time,
-     p_content:proof?{type:'contact_request',text:'[Contact proof withheld]'}:{text:event.text,type:event.message_type||'text',...(event.routing?{routing:event.routing}:{}),...(event.media?{media:event.media}:{})},p_proof:proof?token||'':null});
-    if(result==='central'){central=true;continue;}
-    if(result!=='legacy'||proof)throw Error('UNCONFIRMED_WA_ROUTING');
-    kept.push(rawMessage);
+    const result=await recordSignedEvent(rpc,'whatsapp','message',{
+      p_account:account,p_event:event.event_id,p_recipient:event.peer,p_at:event.event_time,
+      p_content:proof?{type:'contact_request',text:'[Contact proof withheld]'}:
+        {text:event.text,type:event.message_type||'text',...(event.routing?{routing:event.routing}:{}),...(event.media?{media:event.media}:{})},
+      ...(proof?{proof_digest:await contactDigest(token||'')}:
+        reaction?{reaction_emoji:reaction.emoji}:{legacy_name:normalized?.name||''}),
+    });
+    // The SQL transaction records legacy traffic in its original CRM lane too.
+    // Keep other operational messages in this envelope for their native handlers.
+    if(result!=='legacy_saved')central=true;
    }
    changes.push({...change,value:{...value,messages:kept}});
   }

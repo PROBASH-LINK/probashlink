@@ -5,7 +5,10 @@ import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import ts from 'typescript';
 import vm from 'node:vm';
-import {centralCommunicationEnabled} from '../../src/lib/lead-routing/communication-mode.ts';
+import * as communication from '../../src/lib/lead-routing/communication-mode.ts';
+import {previewRuntime} from '../../src/lib/security/preview-write-policy.ts';
+import {sameOrigin} from '../../src/lib/security/policy.ts';
+import {setup as setupMarketplace} from '../lead-routing/central-marketplace-fixture.mjs';
 
 const root = new URL('../../', import.meta.url);
 const sql = name => readFile(new URL('supabase/migrations/' + name, root), 'utf8');
@@ -59,10 +62,16 @@ test('Master registration and public catalog use one database without provisioni
       '@/lib/security/access':errors,'@/lib/security/http':{privateHeaders:{},readJson:r=>r.json(),textField:v=>v},
       '@/lib/security/auth-config':{authConfiguration:async()=>({url:ref})},'@/lib/security/owner-pilot':{ownerPilotOrigin:ref},
       '@/lib/security/workspace-origin':{workspaceReadOrigin:()=>true,workspaceSameOrigin:()=>true},
-      '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>centralCommunicationEnabled(env)},
+      '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>communication.centralCommunicationEnabled(env)},
+      '@/lib/lead-routing/agency-intake-policy':await loadRoute('src/lib/lead-routing/agency-intake-policy.ts',{
+        '@/lib/security/preview-write-policy':{previewRuntime},'./communication-mode':communication,
+      },env),
     },env);
     assert.equal((await route.POST(req())).status,403);
     await db.exec('reset role; update lead_routing.marketplace_control set registry_writes_enabled=true; set role authenticated;');
+    env.VERCEL_ENV='preview';
+    assert.equal((await route.POST(req())).status,403);
+    delete env.VERCEL_ENV;
     assert.equal((await route.POST(req())).status,200);
     assert.equal((await route.POST(req())).status,200);
     assert.equal((await route.POST(req('sixth-agency','Changed'))).status,409);
@@ -106,6 +115,100 @@ test('Master registration and public catalog use one database without provisioni
   } finally {await db.close();}
 });
 
+test('directory PATCH controls only the requested receiving rule, independently of reporting and broad writes', async (t) => {
+  const env = {APP_ORIGIN:'http://localhost:3000',PROBASHLINK_DATABASE_MODE:'central',
+    PROBASHLINK_CENTRAL_WRITES_ENABLED:'false',PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED:'true'};
+  const intake = await loadRoute('src/lib/lead-routing/agency-intake-policy.ts',{
+    '@/lib/security/preview-write-policy':{previewRuntime},'./communication-mode':communication,
+  },env);
+  const origins = await loadRoute('src/lib/security/workspace-origin.ts',{'./policy':{sameOrigin}},env);
+  const ids = ['alislah','thawabet','srp','mahmuda','ayman'];
+  const db = new PGlite();
+  t.after(()=>db.close());
+  await setupMarketplace(db);
+  await db.exec(`create table public.ai_settings(key text,value text);
+    create table ai_private.channels(account_id text,channel text,enabled boolean,verified_at timestamptz,webhook_verified_at timestamptz);
+    create table ai_private.delivery_jobs(account_id text,channel text,peer text);`);
+  for (const migration of ['20261120010000_marketplace_communication','20261120032000_marketplace_contact_consent',
+    '20261120040000_marketplace_linked_replies','20261120235900_marketplace_communication_monitoring']) {
+    await db.exec(await sql(migration+'.sql'));
+  }
+  const master=randomUUID(),org=randomUUID();
+  await db.exec(`create or replace function app_private.master_identity(uuid,uuid) returns boolean language sql stable
+    as $$select $1='${master}'::uuid and $2='${org}'::uuid$$;`);
+  await db.query('insert into public.app_organizations(id,active) values($1,true)',[org]);
+  await db.query('update lead_routing.master_read_control set organization_id=$1',[org]);
+  await db.query('update lead_routing.agency set receiving=true where id=any($1)',[ids]);
+  await db.exec(`set test.subject='${master}';set role authenticated;`);
+  let permitted = true;
+  const route = await loadRoute('src/app/api/admin/marketplace-agencies/route.ts',{
+    '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>communication.centralCommunicationEnabled(env)},
+    '@/lib/lead-routing/agency-intake-policy':intake,'@/lib/security/workspace-origin':origins,
+    '@/lib/security/access':errors,'@/lib/security/http':{privateHeaders:{},readJson:r=>r.json()},
+    '@/lib/security/auth-config':{authConfiguration:async()=>({url:ref,preview:false})},
+    '@/lib/security/owner-pilot':{ownerPilotOrigin:ref},
+    '@/lib/security/master-owner':{requireMasterOwner:async()=>{
+      if (!permitted) throw new AccessError(403,'MASTER_ACCESS_DENIED');
+      return {organizationId:org,supabase:{rpc:async(name,args)=>{
+        assert.equal(args.p_org,org);
+        try {
+          if (name==='app_master_marketplace_agencies')
+            return {data:(await db.query('select public.app_master_marketplace_agencies($1) as data',[org])).rows[0].data};
+          assert.equal(name,'app_master_distribution_rule');
+          assert.equal(args.p_staff,null);
+          const result=await db.query('select public.app_master_distribution_rule($1,$2,$3,$4,$5) as data',
+            [org,args.p_agency,args.p_staff,args.p_expected,args.p_enabled]);
+          return {data:result.rows[0].data};
+        } catch (e) {return {error:{code:e.code}};}
+      }}};
+    }},
+  },env);
+  const url=env.APP_ORIGIN+'/api/admin/marketplace-agencies';
+  const patch=(body,origin=env.APP_ORIGIN)=>route.PATCH(new Request(url,{method:'PATCH',
+    headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)}));
+  const read=async()=> (await (await route.GET(new Request(url))).json()).agencies;
+  for (const agency of ids) {
+    assert.deepEqual(await (await patch({agency,expected:true,enabled:false})).json(),{agency,receiving:false});
+    assert.deepEqual((await read()).filter(row=>!row.receiving).map(row=>row.id),[agency]);
+    assert.deepEqual(await (await patch({agency,expected:false,enabled:true})).json(),{agency,receiving:true});
+  }
+  const change={agency:'alislah',expected:true,enabled:false};
+  assert.equal((await patch({...change,staff:'14'})).status,400);
+  assert.equal((await patch({...change,expected:false})).status,409);
+  assert.equal((await patch(change,'https://unrelated.invalid')).status,403);
+  permitted=false;
+  assert.equal((await patch(change)).status,403);
+  permitted=true;
+  // With an allowed application actor, the database still rejects a different subject.
+  await db.exec(`set test.subject='${randomUUID()}';`);
+  assert.equal((await patch(change)).status,403);
+  await db.exec(`set test.subject='${master}';`);
+  for (const [key,value] of [['VERCEL_ENV','preview'],['APP_ENV','isolated'],['APP_ENV','localqa'],
+    ['UPGRADE_PREVIEW','true'],['PROBASHLINK_DASHBOARD_READ_MODE','central-read-only'],['PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED','false']]) {
+    const original=env[key];env[key]=value;
+    assert.equal((await patch(change)).status,403,key);
+    if (original===undefined) delete env[key]; else env[key]=original;
+  }
+  delete env.PROBASHLINK_DATABASE_MODE;
+  Object.assign(env,{NODE_ENV:'production',VERCEL_ENV:'production',APP_ENV:'production',
+    PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true',
+    PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'});
+  delete env.PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED;
+  assert.equal((await patch(change)).status,403);
+  env.PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED='true';
+  assert.equal(intake.masterManagementReadOnly(env),true);
+  assert.equal((await route.POST(new Request(url,{method:'POST',headers:{origin:env.APP_ORIGIN}}))).status,403);
+  assert.equal((await patch(change)).status,200);
+  assert.deepEqual((await read()).filter(row=>!row.receiving).map(row=>row.id),['alislah']);
+  assert.equal((await patch({...change,expected:false,enabled:true})).status,200);
+  for (const [key,value] of [['VERCEL_ENV','preview'],['NODE_ENV','development'],['APP_ENV','localqa'],
+    ['APP_ENV','isolated'],['UPGRADE_PREVIEW','true'],['PROBASHLINK_COMMUNICATION_DEMO','true'],
+    ['ROUTING_FIXTURE_DATABASE','fixture'],['PROBASHLINK_AGENCY_INTAKE_WRITES_ENABLED','false']]) {
+    assert.equal(intake.agencyIntakeWritesEnabled({...env,[key]:value}),false,key);
+  }
+  assert.ok((await read()).every(row=>row.receiving));
+});
+
 test('Central assistant uses the selected inquiry, rechecks scope, and returns a handoff when context changes',async()=>{
   let state='assist', version='1', calls=0, changeAfter=false, denied=false;
   const rpc=async(name,params)=>{
@@ -115,7 +218,7 @@ test('Central assistant uses the selected inquiry, rechecks scope, and returns a
   };
   const env={PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_AI_MODE:'draft',OPENAI_API_KEY:'fixture'};
   const route=await loadRoute('src/app/api/lead-routing/inbox/[company]/assistant/route.ts',{
-    '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>centralCommunicationEnabled(env)},
+    '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>communication.centralCommunicationEnabled(env)},
     '@/lib/security/access':errors,'@/lib/security/auth-config':{authConfiguration:async()=>({url:ref})},
     '@/lib/security/http':{privateHeaders:{},readJson:req=>req.json()},
     '@/lib/security/workspace-origin':{workspaceSameOrigin:()=>true},'@/lib/security/owner-pilot':{ownerPilotOrigin:ref},

@@ -21,9 +21,6 @@ body .market, body .market * { text-transform:none!important }
 .market .mk-tabs {display:flex;gap:8px;flex-wrap:wrap}
 .market .mk-skip {position:absolute;left:12px;top:-9rem;z-index:111;padding:12px 20px;background:light-dark(white,var(--mk-night-surface));color:var(--blue)}
 .market .mk-skip:focus {top:8px}
-.market .mk-brand {display:flex;align-items:center;gap:10px;white-space:nowrap;letter-spacing:-1px;font:800 clamp(19px,2.13vw,28px)/1 "Plus Jakarta Sans",sans-serif;color:light-dark(#112749,var(--mk-night-text))}
-.market .mk-brand img {border-radius:4px;width:clamp(36px,4vw,46px);height:auto;display:block}
-.market .mk-brand b {color:light-dark(#0752e8,var(--mk-night-accent));margin-left:1px}
 .market .mk-header {background:light-dark(#fff,var(--mk-night-surface));border-bottom:1px solid light-dark(#e0e7ef,var(--mk-night-line));position:relative;z-index:30}
 .market .mk-header-row,.market .mk-footer-row {display:flex;align-items:center;justify-content:space-between;gap:24px}
 .market .mk-header-row {min-height:clamp(56px,5.45vw,74px)}
@@ -42,8 +39,6 @@ body .market, body .market * { text-transform:none!important }
 .market .mk-footer-row > a:first-child {padding-right:clamp(15px,3vw,45px);border-right:1px solid #a8c2dd}
 .market .mk-footer-contact {border-left:1px solid #a8c2dd;padding-left:clamp(15px,2vw,30px)}
 .market .mk-nav-actions .mk-lang {padding-right:16px;border-right:1px solid light-dark(#b5c9de,var(--mk-night-line))}
-.market .mk-footer .mk-brand,.market .mk-footer .mk-brand b {color:white}
-.market .mk-footer .mk-brand img {width:36px}
 .market .mk-footer nav {gap:22px}
 .market .mk-footer nav a {font-size:15px}
 .market .mk-footer a:hover {color:#c2eaff}
@@ -55,7 +50,6 @@ body .market, body .market * { text-transform:none!important }
 @media(min-width:951px) {
 .market .mk-header-row {width:min(1304px,calc(100% - 86px))}
 .market .mk-nav-actions .secondary {min-height:44px;font-size:15px;border-radius:8px;padding:6px 13px}
-.market .mk-footer .mk-brand {font-size:clamp(19px,2.1vw,27px)}
 }
 @media(max-width:950px) {
 .market .mk-footer-row > a:first-child,.market .mk-footer-contact {border:0;padding-inline:0}
@@ -76,12 +70,10 @@ body .market, body .market * { text-transform:none!important }
 .market .mk-mobile-actions {display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
 }
 @media(max-width:600px) {
-.market .mk-header-row[data-detail=true] .mk-header-brand {display:none}
 .market .mk-detail-head {display:flex;align-items:center;gap:9px;font-size:20px}
 .market .mk-detail-head a {width:44px;height:44px;display:grid;place-items:center;margin-left:-8px}
 .market .mk-wrap {width:calc(100% - 32px)}
 .market .mk-section {margin-block:26px}
-.market .mk-brand {font-size:21px}
 .market .mk-footer-row {align-items:flex-start;flex-direction:column;gap:8px}
 .market .mk-footer nav {gap:19px;flex-wrap:wrap}
 .market .mk-footer-contact {margin-top:4px}
@@ -137,4 +129,19 @@ body .market, body .market * { text-transform:none!important }
 .market :is(button,input,select,textarea):disabled {opacity:.65;cursor:not-allowed}
 @media (min-width:801px) and (max-width:1150px) {
   .market .mk-header-row {gap:12px}
+}
+
+@media (max-width: 700px) {
+  .market .mk-header-row[data-detail=true] { column-gap: 8px; }
+  .market .mk-header-row[data-detail=true] .mk-header-brand { flex: 0 1 110px; min-width: 0; }
+  .market .mk-header-row[data-detail=true] .mk-detail-head { min-width: 0; flex: 1; font-size: 14px; }
+  .market .mk-detail-head a { flex: none; width: 38px; margin-left: 0; }
+  .market .mk-detail-head strong { overflow-wrap: anywhere; }
+}
+
+.market .mk-header :is(nav > a,.mk-detail-head,.mk-theme-control,.mk-menu-toggle) {
+  color: light-dark(#183254,var(--mk-night-text));
+}
+.market .mk-header nav > a:is(:hover,[aria-current=page]) {
+  color: light-dark(#034dea,var(--mk-night-accent));
 }

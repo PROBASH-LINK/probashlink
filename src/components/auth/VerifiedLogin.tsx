@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import {useEffect, useState, type FormEvent} from 'react';
-import {ArrowRight, Building2, Check, Eye, EyeOff, LayoutGrid, LockKeyhole, ShieldCheck} from 'lucide-react';
+import {ArrowRight, Building2, Check, Eye, EyeOff, LockKeyhole, ShieldCheck} from 'lucide-react';
 import {createClient,authClientConfiguration} from '@/utils/supabase/client';
 import {ownerPilotEmail} from '@/lib/security/owner-pilot';
 import {normalizePhone} from '@/lib/phone';
 import {resumeVerifiedSession, verifiedDashboardPath, probashLinkLaunch} from '@/lib/security/session-persistence';
 import {loginError,passwordSignInError} from '@/lib/security/google-login';
 import s from './login.module.css';
+import BrandLogo from '@/components/branding/BrandLogo';
 import AymanLogo from '@/components/companies/AymanLogo';
 import MahmudaLogo from '@/components/companies/MahmudaLogo';
 
@@ -96,8 +97,9 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
   }catch(failure){setError(loginError(failure instanceof Error?failure.message:''));}
   finally{setBusy(false);}
  }
- return <main className={s.page} lang="en"><div className={s.shell}>
-  <aside className={s.story}><div className={s.brand}>{companyBrand==='ayman'?<><AymanLogo size={44}/>AYMAN TOURS &amp; TRAVELS</>:companyBrand==='mahmuda'?<><MahmudaLogo size={44}/>Mahmuda Global</>:<><span><LayoutGrid size={23}/></span>PROBASHLINK</>}</div><div className={s.storyBody}><div className={s.eyebrow}>ONE WORKSPACE. YOUR BUSINESS.</div><h2>A clear view.<br/>A connected team.</h2><p>Your people, conversations and daily operations, together in one place.</p><div className={s.previewCard}><div><span className={s.tile}><Building2 size={23}/></span><span><strong>Your agency workspace</strong><small>Everything you need to move forward</small></span><Check size={19}/></div><div className={s.cardLines}><span/><span/><span/></div><footer><span className={s.dot}/>Connected to your team</footer></div></div><div className={s.storyFooter}><ShieldCheck size={17}/> Agency access. Managed by your administrator.</div></aside>
+ return <main className={s.page} data-workspace-palette={companyBrand === undefined || companyBrand === 'probashlink' ? '' : undefined} lang="en"><div className={s.shell}>
+  <aside className={s.story}><div className={s.brandGroup}><Link href="/" className={s.brandHome} aria-label="PROBASH LINK home"><BrandLogo surface="login" decorative/></Link>
+  {companyBrand==='ayman'?<div className={s.brand}><AymanLogo size={44}/>AYMAN TOURS &amp; TRAVELS</div>:companyBrand==='mahmuda'?<div className={s.brand}><MahmudaLogo size={44}/>Mahmuda Global</div>:null}</div><div className={s.storyBody}><div className={s.eyebrow}>ONE WORKSPACE. YOUR BUSINESS.</div><h2>A clear view.<br/>A connected team.</h2><p>Your people, conversations and daily operations, together in one place.</p><div className={s.previewCard}><div><span className={s.tile}><Building2 size={23}/></span><span><strong>Your agency workspace</strong><small>Everything you need to move forward</small></span><Check size={19}/></div><div className={s.cardLines}><span/><span/><span/></div><footer><span className={s.dot}/>Connected to your team</footer></div></div><div className={s.storyFooter}><ShieldCheck size={17}/> Agency access. Managed by your administrator.</div></aside>
   <section className={s.panel} aria-labelledby="login-title"><div className={s.formWrap}><span className={s.lock}><LockKeyhole size={23}/></span><p className={s.kicker}>WELCOME TO YOUR WORKSPACE</p><h1 id="login-title">{mode==='recovery'?'Reset your password':companyBrand==='ayman'||companyBrand==='mahmuda'?'Sign in to your workspace':'Sign in to PROBASHLINK'}</h1><p className={s.description}>{mode==='recovery'?'Enter your work email to receive a reset link.':companyBrand==='probashlink'?'Use your approved account. Your agency workspace opens automatically.':'Use your approved work account to continue.'}</p>
    {checkingSession?<p className={s.loading} role="status">Checking your session…</p>:<>
     {mode==='password'&&<><button type="button" className={s.google} disabled={busy||!config.googleLogin} aria-describedby={!config.googleLogin?'google-availability':undefined} onClick={googleSignIn}><GoogleMark/>Continue with Google</button>{!config.googleLogin&&<p id="google-availability" className={s.description}>Google sign-in is currently unavailable.</p>}<div className={s.divider}><span/>or sign in with email<span/></div></>}

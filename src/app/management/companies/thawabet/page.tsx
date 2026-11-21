@@ -7,7 +7,7 @@ import {notFound,redirect} from 'next/navigation';
 import {requireThawabetAccess} from '@/lib/companies/access';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 import {isCompanyModule} from '@/lib/companies/modules';
-import {isCompanyInboxReadOnly} from '@/lib/companies/inbox-readonly-mode';
+import {isCompanyInboxReadOnly,companyWhatsAppTextMode} from '@/lib/companies/inbox-readonly-mode';
 import CompanyWorkspace from '@/components/companies/CompanyWorkspace';
 import {AccessError,authenticationFailureStatus} from '@/lib/security/access';
 import AccessUnavailable from '@/components/auth/AccessUnavailable';
@@ -27,5 +27,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{module?
  try{allowed=canOpenCompanySection('thawabet',companyRole,initialSection);}catch{accessCheckFailed=true;}
  if(accessCheckFailed)return <main className="p-10"><h1>Workspace unavailable</h1><p>We could not verify your Thawabet access. Please try again.</p><Link href="/management/companies/thawabet">Try again</Link> · <Link href="/management/dashboard">Return to AL ISLAH</Link></main>;
   if(!allowed)return <main className="p-10"><h1>Access unavailable</h1><Link href="/management/companies/thawabet">Return to your dashboard</Link></main>;
-  return <>{['staff','admin','owner'].includes(companyRole) && initialSection==='leads' && <AssignedInboxLink supervisor={companyRole!=='staff'} company="thawabet"/>}<CompanyWorkspace inboxReadOnly={isCompanyInboxReadOnly('thawabet')} company="thawabet" key={initialSection} profile={profile!} initialSection={initialSection}/></>;
+  const assignedInboxLink = initialSection==='leads' && ['staff','admin','owner'].includes(companyRole)
+    ? <AssignedInboxLink supervisor={companyRole!=='staff'} company="thawabet"/> : null;
+  return <CompanyWorkspace assignedInboxLink={assignedInboxLink} nativeWhatsAppMode={companyWhatsAppTextMode('thawabet')} inboxReadOnly={isCompanyInboxReadOnly('thawabet')} company="thawabet" key={initialSection} profile={profile!} initialSection={initialSection}/>;
 }

@@ -29,7 +29,7 @@ function sampleOverview(company:CompanyId,empty:boolean):Overview {
     finance:{available:false,received:null,outstanding:null,anomalies:0,daily:[]},notices:[],activity:[]};
 }
 
-export default function CompanyAdminPreview({company,scenario,layout='queues'}:{company:CompanyId;scenario:PreviewScenario;layout?:PreviewLayout}) {
+export default function CompanyAdminPreview({company,scenario,layout='queues',previewPath='/upgrade-preview/company-admin'}:{company:CompanyId;scenario:PreviewScenario;layout?:PreviewLayout;previewPath?:string}) {
   const router=useRouter(),{language}=useCompanyAdminLanguage(),{theme}=useTheme();
   const dialog=useRef<HTMLDialogElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),lastFocus=useRef<HTMLElement|null>(null);
   const [destination,setDestination]=useState<string|null>(null),[refreshing,setRefreshing]=useState(false),[reviewed,setReviewed]=useState(false),[options,setOptions]=useState(false);
@@ -43,7 +43,7 @@ export default function CompanyAdminPreview({company,scenario,layout='queues'}:{
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
 
   function navigate(nextCompany:CompanyId,nextScenario:PreviewScenario,nextLayout:PreviewLayout=layout){
-    router.push(`/upgrade-preview/company-admin?${new URLSearchParams({company:nextCompany,scenario:nextScenario,layout:nextLayout})}`,{scroll:true});
+    router.push(`${previewPath}?${new URLSearchParams({company:nextCompany,scenario:nextScenario,layout:nextLayout})}`,{scroll:true});
   }
   function openDestination(path:string|null){
     lastFocus.current=document.activeElement as HTMLElement|null;

@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+import {PGlite} from '@electric-sql/pglite';
+import {setup} from './central-marketplace-fixture.mjs';
+
+const phone='1316430438228100';
+const migration=name=>readFile(new URL('../../supabase/migrations/'+name+'.sql',import.meta.url),'utf8');
+test('owned website and native WhatsApp handover, durable acceptance, resolved and safe reopening',async()=>{
+ const db=new PGlite();
+ try {
+  const users=await setup(db);
+  await db.exec(`create table ai_private.delivery_jobs(account_id text,channel text,peer text);
+    create table ai_private.channels(account_id text,channel text,enabled boolean,verified_at timestamptz,webhook_verified_at timestamptz);
+    create table public.ai_settings(key text,value text);
+    create function lead_routing.agency_inbox_supervisor(text) returns boolean language sql as $$ select false $$;`);
+  for(const n of ['20261120010000_marketplace_communication','20261120023546_official_whatsapp_ai_dispatch_guard',
+    '20261120023835_official_whatsapp_takeover_and_preferences','20261120024404_official_whatsapp_reassigned_takeover',
+    '20261120112309_marketplace_communication_handover','20261120112717_marketplace_website_reply_handover','20261120113451_marketplace_resolution_reply_revision'])await db.exec(await migration(n));
+  const value=async(q,args=[])=>Object.values((await db.query(q,args)).rows[0])[0];
+  const auth=async user=>value("select set_config('test.subject',$1,false)",[user]);
+  const details=(a,id)=>value('select public.app_marketplace_communication_detail($1,$2)',[a,id]);
+  const act=(d,id,a)=>value('select public.app_marketplace_communication_action($1,$2,$3,$4,$5)',[d.agency,id,d.version,d.event_revision,a]);
+  await db.exec("insert into ai_private.channels values('1316430438228100','whatsapp',true,now(),now());update lead_routing.marketplace_agent_control set enabled=true,meta_replies_enabled=true");
+  const session='a'.repeat(64),receipt=randomUUID();
+  await value("select public.app_marketplace_web_inquiry($1,$2,'saudi','drive','driver','agency-six','Fixture')",[session,receipt]);
+  const web=(await db.query("select c.* from lead_routing.conversation c join lead_routing.marketplace_inquiry i on i.conversation=c.id where i.channel='website'")).rows[0];
+  assert.ok(web.staff);
+  const webOwner=users[web.agency+web.staff];
+  await auth(webOwner);
+  let d=await details(web.agency,web.id);
+  assert.equal(d.state,'ai_active');
+  const id=await value("select id from lead_routing.marketplace_triage where conversation=$1",[web.id]);
+  await db.query("update lead_routing.marketplace_triage set disposition='handover',state='working',lease=gen_random_uuid() where id=$1",[id]);
+  d=await details(web.agency,web.id);assert.equal(d.state,'waiting_for_staff');assert.ok(d.requested_at);
+  await auth(users['agency-sevenone']);await assert.rejects(details(web.agency,web.id),e=>e.code==='42501');
+  await assert.rejects(act(d,web.id,'accept_website'),e=>e.code==='42501');
+  const otherSameAgency=users[web.agency+(web.staff==='one'?'two':'one')];
+  await auth(otherSameAgency);await assert.rejects(details(web.agency,web.id),e=>e.code==='42501');
+  await db.exec("create or replace function lead_routing.agency_inbox_supervisor(text) returns boolean language sql as $$ select $1='agency-six' and auth.uid()='"+otherSameAgency+"'::uuid $$");
+  assert.equal((await details(web.agency,web.id)).state,'waiting_for_staff');
+  await assert.rejects(act(d,web.id,'accept_website'),e=>e.code==='42501');
+  await auth(webOwner);await db.exec('set role authenticated');
+  const accepted=await act(d,web.id,'accept_website');assert.equal(accepted.state,'staff_active');assert.ok(accepted.accepted_at);
+  assert.equal((await act(accepted,web.id,'accept_website')).accepted_at,accepted.accepted_at);
+  await db.exec('reset role');
+  assert.equal(await value('select state from lead_routing.marketplace_triage where id=$1',[id]),'suppressed');
+  await db.query("update lead_routing.marketplace_triage set state='published' where id=$1",[id]);
+  assert.equal(await value('select state from lead_routing.marketplace_triage where id=$1',[id]),'suppressed');
+  await assert.rejects(act({...accepted,event_revision:'stale'},web.id,'resolve'),e=>e.code==='40001');
+  const resolved=await act(accepted,web.id,'resolve');assert.equal(resolved.state,'resolved');assert.ok(resolved.resolved_at);
+  await assert.rejects(act(resolved,web.id,'resume_ai'),e=>e.code==='55000');
+  const add=async(key,type,at)=>{
+   await db.query('insert into lead_routing.event(account,provider_event,conversation) values($1,$2,$3)',[phone,key,web.id]);
+   await db.query("insert into lead_routing.message(account,provider_event,occurred_at,content) values($1,$2,$3,$4)",[phone,key,at,{type,text:'Fixture'}]);
+  };
+  await add('web:late','text','2000-01-01');assert.equal((await details(web.agency,web.id)).state,'resolved');
+  await add('web:receipt','status',new Date().toISOString());assert.equal((await details(web.agency,web.id)).state,'resolved');
+  await add('web:next','text',new Date().toISOString());assert.equal((await details(web.agency,web.id)).state,'staff_active');
+  assert.equal(await value("select count(*)::int from lead_routing.marketplace_triage where conversation=$1 and state in('queued','working','published')",[web.id]),0);
+  await value("select public.app_marketplace_web_inquiry($1,$2,'saudi','drive','driver','agency-six','Second case')",['b'.repeat(64),randomUUID()]);
+  const second=(await db.query("select c.* from lead_routing.conversation c join lead_routing.marketplace_inquiry i on i.conversation=c.id where i.channel='website' and c.id<>$1",[web.id])).rows[0];
+  await auth(users[second.agency+second.staff]);
+  await db.query("update lead_routing.marketplace_triage set state='working',lease=gen_random_uuid() where conversation=$1",[second.id]);
+  const request=randomUUID();
+  const sendDirect=key=>value('select public.app_marketplace_staff_reply($1,$2,$3,$4)',[second.agency,second.id,key,'Fixture Staff reply']);
+  assert.equal(await sendDirect(request),'website');assert.equal(await sendDirect(request),'website');
+  const active=await details(second.agency,second.id);assert.equal(active.state,'staff_active');assert.ok(active.accepted_at);
+  assert.equal(await value("select count(*)::int from lead_routing.audit where conversation=$1 and decision='website_staff_takeover'",[second.id]),1);
+  assert.equal(await value("select count(*)::int from lead_routing.marketplace_triage where conversation=$1 and state in('queued','working','published')",[second.id]),0);
+  assert.equal((await act(active,second.id,'resolve')).state,'resolved');
+  // Replaying a previously accepted provider/request ID must not reopen a resolved inquiry.
+  await sendDirect(request);assert.equal((await details(second.agency,second.id)).state,'resolved');
+  await db.exec("alter table lead_routing.marketplace_staff_reply alter created_at set default current_setting('test.reply_timestamp')::timestamptz");
+  const primeTimestamp=offset=>value("select set_config('test.reply_timestamp',(max(created_at)-$2::interval)::text,false) from lead_routing.audit where conversation=$1 and decision='communication_resolved'",[second.id,offset]);
+  const reopens=()=>value("select count(*)::int from lead_routing.audit where conversation=$1 and decision='website_staff_reopened'",[second.id]);
+  const tied=randomUUID();
+  await primeTimestamp('0 seconds');await sendDirect(tied);
+  assert.equal(await value("select r.created_at=(select max(a.created_at) from lead_routing.audit a where a.conversation=r.conversation and a.decision='communication_resolved') from lead_routing.marketplace_staff_reply r where r.request_id=$1",[tied]),true);
+  assert.equal((await details(second.agency,second.id)).state,'staff_active');assert.equal(await reopens(),1);
+  await sendDirect(tied);assert.equal(await reopens(),1);
+  const olderSnapshot=await details(second.agency,second.id);await sendDirect(randomUUID());
+  await assert.rejects(act(olderSnapshot,second.id,'resolve'),e=>e.code==='40001');
+  const fresh=await details(second.agency,second.id);assert.equal((await act(fresh,second.id,'resolve')).state,'resolved');
+  await sendDirect(tied);assert.equal((await details(second.agency,second.id)).state,'resolved');
+  // The reply transaction may have started before Staff resolved the inquiry.
+  await primeTimestamp('1 hour');await sendDirect(randomUUID());
+  assert.equal((await details(second.agency,second.id)).state,'staff_active');assert.equal(await reopens(),2);
+  await db.exec("alter table lead_routing.marketplace_staff_reply alter created_at set default now()");
+  await value('select public.app_marketplace_web_inquiry($1,$2,null,null,null,null,$3)',['c'.repeat(64),randomUUID(),'I want a human representative']);
+  const queued=(await db.query("select c.id,c.staff from lead_routing.conversation c join lead_routing.marketplace_inquiry i on i.conversation=c.id where i.channel='website' and c.staff is null order by c.id desc limit 1")).rows[0];
+  assert.ok(queued);assert.equal(await value('select lead_routing.marketplace_communication_state($1)',[queued.id]),'handover_requested');
+  const peer='00000004107',event='wamid.staff-fixture';
+  await value("select public.app_marketplace_whatsapp($1,$2,$3,now(),$4)",[phone,event,peer,{type:'text',text:'PL-INQUIRY saudi drive driver agency-six'}]);
+  const wa=(await db.query("select * from lead_routing.conversation where origin_event=$1",[event])).rows[0];
+  await auth(users[wa.agency+wa.staff]);await value('select public.app_official_whatsapp_take_over($1,$2)',[wa.agency,wa.id]);
+  d=await details(wa.agency,wa.id);assert.equal(d.state,'staff_active');assert.ok(d.accepted_at);
+  assert.equal((await act(d,wa.id,'resolve')).state,'resolved');
+  await db.exec("set role anon");await assert.rejects(details(wa.agency,wa.id),e=>e.code==='42501');
+  await db.exec('reset role;set role authenticated');
+  await assert.rejects(value('select lead_routing.marketplace_communication_state($1)',[wa.id]),e=>e.code==='42501');
+  await db.exec('reset role');
+  const revision='20261120113451_marketplace_resolution_reply_revision';
+  await db.exec(await readFile(new URL('../../supabase/rollbacks/'+revision+'.sql',import.meta.url),'utf8'));
+  assert.equal(await value("select md5(prosrc) from pg_proc where oid='lead_routing.marketplace_communication_facts(bigint)'::regprocedure"),'6833bc1f53d6341e91a943597e3109cb');
+  await db.exec(await migration(revision));
+  assert.equal(await value("select md5(prosrc) from pg_proc where oid='lead_routing.marketplace_web_reply_takeover()'::regprocedure"),'047275aa694be081dfcef5dee30866c4');
+  assert.equal(await reopens(),2);
+
+ }finally{await db.close();}
+});

@@ -6,14 +6,14 @@ type Context = {
   env: (key: string) => string | undefined;
   identity: (
     id: number,
-  ) => Promise<{ subject: string; agency: string; version: number; staff?: string } | null>;
+  ) => Promise<{ subject: string; agency: string; version: number; staff?: string; channel?: string | null } | null>;
   rpc: (name: string, data: Record<string, unknown>) => Promise<unknown>;
   readIntent: (
     ref: string,
     key: string,
     data: Record<string, unknown>,
   ) => Promise<unknown>;
-  send: (recipient: string, text: string, id: string, inquiry:{id:number;agency:string;staff?:string}) => Promise<string>;
+  send: (recipient: string, text: string, id: string, inquiry:{id:number;agency:string;staff?:string;channel?:string|null}) => Promise<string>;
 };
 
 export async function sendRoutedReply(
@@ -37,6 +37,7 @@ export async function sendRoutedReply(
   if (
     !owner ||
     !uuid.test(owner.subject) ||
+    (owner.channel != null && owner.channel !== "whatsapp") ||
     !Number.isSafeInteger(owner.version)
   )
     throw Error("REPLY_DENIED");
@@ -84,21 +85,29 @@ export async function sendRoutedReply(
   )
     return { state: "review" };
   let provider: string | null = null;
+  let handedToSender = false;
   try {
     // Recheck both current grants after obtaining the unique send reservation.
     const current = await ctx.identity(id);
     if (!current || current.subject !== owner.subject || current.agency !== owner.agency ||
-        current.version !== owner.version || await readIntent() !== text)
+        current.version !== owner.version || current.staff !== owner.staff || current.channel !== owner.channel || await readIntent() !== text)
       throw Error("REPLY_DENIED");
-    provider = await ctx.send(attempt.recipient, text, key,{id,agency:current.agency,staff:current.staff});
+    handedToSender = true;
+    provider = await ctx.send(attempt.recipient, text, key,{
+      id,agency:current.agency,staff:current.staff,...(current.channel ? {channel:current.channel} : {}),
+    });
   } catch {
-    /* Ambiguous outcome is held for receipt reconciliation. */
+    if (!handedToSender && owner.channel === 'whatsapp' && centralCommunication(ctx.env)) {
+      await ctx.rpc('app_marketplace_unsent_problem',{p_key:key,p_code:'STAFF_DISPATCH_DENIED'}).catch(()=>{});
+    }
+    /* A failure after handoff is held for receipt reconciliation. */
   }
   if (typeof provider !== "string" || !provider.length || provider.length > 500)
     provider = null;
-  const saved = await ctx.rpc("app_routing_finish_reply", {
-    p_key: key,
-    p_provider: provider,
-  });
+  const saved = provider
+    ? await ctx.rpc("app_phase4_finish_staff_reply", {
+        p_route: "whatsapp", p_key: key, p_provider: provider, p_accepted_at: new Date().toISOString(),
+      })
+    : await ctx.rpc("app_routing_finish_reply", {p_key:key,p_provider:null});
   return { state: saved === true && provider ? "accepted" : "review" };
 }

@@ -3,20 +3,28 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import Link from "next/link";
 import type { CompanyId } from "@/lib/companies/catalog";
 
-export default async function AssignedInboxLink({ company, supervisor=false }: { company: CompanyId; supervisor?:boolean }) {
+export default async function AssignedInboxLink({ company, supervisor }: { company: CompanyId; supervisor?:boolean }) {
   if (process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED !== "true") return null;
-  if(supervisor && !centralCommunicationEnabled())return null;
-  if(company==='alislah' && centralCommunicationEnabled()){
-    const db=await createServerSupabase();
-    const {data}=await db.rpc('app_marketplace_can_supervise',{p_agency:company});
-    supervisor=data===true;
+  const central = centralCommunicationEnabled();
+  if (supervisor && !central) return null;
+  let agencyView = false;
+  if (central && supervisor !== false) {
+    try {
+      const db = await createServerSupabase();
+      const {data, error} = await db.rpc('app_marketplace_can_supervise', {p_agency:company});
+      if (error || typeof data !== 'boolean' || (supervisor && !data)) return null;
+      agencyView = data;
+    } catch {
+      return null;
+    }
   }
   return (
     <Link
       className="inline-flex items-center px-3 py-2 text-sm font-medium underline"
-      href={"/management/lead-inbox/" + company + (supervisor?"?scope=agency":"")}
+      prefetch={false}
+      href={"/management/lead-inbox/" + company + (agencyView?"?scope=agency":"")}
     >
-      {supervisor?'এজেন্সির অনুসন্ধান':centralCommunicationEnabled()?'আমার বরাদ্দ করা অনুসন্ধান':'আমার বরাদ্দ WhatsApp লিড'}
+      {agencyView?'এজেন্সির অনুসন্ধান ইনবক্স খুলুন':central?'আমার বরাদ্দ অনুসন্ধানের ইনবক্স খুলুন':'আমার বরাদ্দ WhatsApp লিড'}
     </Link>
   );
 }

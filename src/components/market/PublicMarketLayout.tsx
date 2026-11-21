@@ -7,9 +7,9 @@ import { publicThemeCookie, publicThemePreference } from './theme';
 
 export default async function PublicMarketLayout({ children }: { children: React.ReactNode }) {
   const preference = publicThemePreference((await cookies()).get(publicThemeCookie)?.value);
-  const { mode, offerings, agencies, central, whatsappReady } = await loadMarketplaceDirectory();
+  const { mode, offerings, agencies, central, whatsappReady, messengerReady } = await loadMarketplaceDirectory();
   return <MarketContactConfig whatsappReady={whatsappReady}>
-    <PublicCatalogProvider catalog={{ mode, offerings, agencies, central, messengerReady:central && process.env.PROBASHLINK_MARKETPLACE_PAGE_ENTRY==='enabled' }}>
+    <PublicCatalogProvider catalog={{ mode, offerings, agencies, central, messengerReady }}>
       <MarketShell initialTheme={preference}>{children}</MarketShell>
     </PublicCatalogProvider>
   </MarketContactConfig>;

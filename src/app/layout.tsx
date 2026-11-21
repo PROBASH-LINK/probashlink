@@ -1,5 +1,6 @@
 // ফাইল পাথ: src/app/layout.tsx
 import type { Metadata, Viewport } from "next";
+import {brandArtwork,brandDimensions} from "@/lib/branding/brand-assets";
 import { mahmudaDashboardFontClass } from "@/components/companies/mahmuda-dashboard-fonts";
 import "./globals.css";
 import WebsiteChat from "@/components/website-chat/WebsiteChat";
@@ -58,11 +59,6 @@ export const metadata: Metadata = {
     },
   },
 
-  icons: {
-    icon: "/images/fav.png",
-    apple: "/images/fav.png",
-  },
-
   // ৪. OpenGraph
   openGraph: {
     title: "PROBASHLINK | Team operations",
@@ -71,10 +67,9 @@ export const metadata: Metadata = {
     siteName: "PROBASHLINK",
     images: [
       {
-        url: "/images/logo.png",
-        width: 1200,
-        height: 630,
-        alt: "AL ISLAH INT. Official Logo",
+        url: brandArtwork.dark,
+        ...brandDimensions,
+        alt: "PROBASH LINK",
       }
     ],
     locale: "en_US",
@@ -86,9 +81,10 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "PROBASHLINK | Team operations",
     description: "Secure agency workspaces for recruitment and daily operations.",
-    images: ["/images/logo.png"],
+    images: [brandArtwork.dark],
   },
 
+  // App Router icon files supply favicon and Apple icon metadata for all routes.
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -118,7 +114,7 @@ export default function RootLayout({
       <body suppressHydrationWarning>
 
         <ThemeProvider>
-        <Providers>
+        <Providers allowThawabetCalling={process.env.PROBASHLINK_DATABASE_MODE === undefined}>
           <SafeOfflineAssets />
           {/* 🚀 Country Provider দিয়ে পুরো ওয়েবসাইট র‍্যাপ করা হলো */}
           <CountryProvider>

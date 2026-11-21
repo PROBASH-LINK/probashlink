@@ -1,3 +1,4 @@
+import BrandLogo from '@/components/branding/BrandLogo';
 import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,11 +14,8 @@ export const metadata: Metadata = {
   keywords: ['SRP INT', 'S.R.P. International Ltd.', 'RL-33', 'Recruitment', 'Overseas employment'],
   authors: [{ name: 'S.R.P. International Ltd.' }],
   alternates: { canonical: 'https://srprl33.com/' },
-  icons: { icon: '/images/srp-logo.png', apple: '/images/srp-logo.png' },
   openGraph: { title: 'S.R.P. International Ltd. | RL-33', description, siteName: 'SRP INT', url: 'https://srprl33.com/', type: 'website', images: [{ url: '/images/srp-opportunities-banner.png', width: 2056, height: 765, alt: 'SRP International — Saudi Arabia opportunities' }] },
   twitter: { card: 'summary_large_image', title: 'SRP INT | RL-33', description, images: ['/images/srp-opportunities-banner.png'] },
-  manifest: '/srp/site.webmanifest',
-  appleWebApp: { capable: false, title: 'SRP INT', statusBarStyle: 'default' },
 };
 export const viewport: Viewport = { themeColor: '#004b32' };
 
@@ -40,6 +38,6 @@ export default function SrpLandingPage() {
       </section>
       <section id="office" className={styles.office} aria-labelledby="office-title"><div><span className={styles.eyebrow}>LET’S TALK IN PERSON</span><h2 id="office-title">Find us in Dhaka.</h2><p>Visit our office to speak with the recruitment team.</p></div><div className={styles.address}><Building2 size={28} aria-hidden="true" /><div><h3>S.R.P. International Ltd.</h3><address>Ka-09, Kuratoli, Khilkhet<br />Dhaka-1229, 1st Floor</address><a href="https://www.google.com/maps/search/?api=1&query=Ka-09%2C%20Kuratoli%2C%20Khilkhet%2C%20Dhaka-1229" target="_blank" rel="noopener noreferrer"><MapPin size={16} aria-hidden="true" /> Find the address on Maps <ArrowUpRight size={16} aria-hidden="true" /></a><br /><a href="https://www.facebook.com/srprl33" target="_blank" rel="noopener noreferrer"><Facebook size={16} aria-hidden="true" /> Visit our Facebook Page <ArrowUpRight size={16} aria-hidden="true" /></a></div></div></section>
     </main>
-    <footer className={styles.footer}><span>SRP INT · S.R.P. International Ltd. · RL-33</span><div className={styles.footerLinks}><a href="https://www.facebook.com/srprl33" target="_blank" rel="noopener noreferrer">Facebook</a><Link href="https://probashlink.com/privacy-policy">Privacy policy</Link></div></footer>
+    <footer className={styles.footer}><span>SRP INT · S.R.P. International Ltd. · RL-33</span><div className={styles.footerLinks}><a href="https://www.facebook.com/srprl33" target="_blank" rel="noopener noreferrer">Facebook</a><Link href="https://probashlink.com/privacy-policy">Privacy policy</Link></div><Link href="https://probashlink.com/" aria-label="PROBASH LINK home"><BrandLogo surface="footer" theme="light" decorative/></Link></footer>
   </div>;
 }

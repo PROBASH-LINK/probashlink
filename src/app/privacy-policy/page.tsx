@@ -1,20 +1,20 @@
+import BrandLogo from '@/components/branding/BrandLogo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LayoutGrid, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import s from './privacy.module.css';
 
 export const metadata: Metadata = {
   title: { absolute: 'Privacy Policy · PROBASHLINK' },
   description: 'How PROBASHLINK handles account, Google sign-in and agency workspace information.',
   alternates: { canonical: 'https://probashlink.com/privacy-policy' },
-  icons: { icon: '/workspace-icon.svg' },
   openGraph: { title: 'Privacy Policy · PROBASHLINK', description: 'Account and workspace privacy information.', url: 'https://probashlink.com/privacy-policy', siteName: 'PROBASHLINK', images: [] },
   twitter: { title: 'Privacy Policy · PROBASHLINK', description: 'Account and workspace privacy information.', images: [] },
 };
 
 export default function PrivacyPolicy() {
   return <main className={s.page} lang="en">
-    <header className={s.header}><Link href="/workspace" className={s.brand}><LayoutGrid size={23} aria-hidden="true"/>PROBASHLINK</Link><Link href="/login">Sign in</Link></header>
+    <header className={s.header}><Link href="/workspace" className={s.brand}><BrandLogo surface="header"/></Link><Link href="/login">Sign in</Link></header>
     <article className={s.article}>
       <div className={s.eyebrow}><ShieldCheck size={18} aria-hidden="true"/> PRIVACY &amp; ACCOUNT INFORMATION</div>
       <h1>Privacy Policy</h1>
