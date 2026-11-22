@@ -131,12 +131,12 @@ async function proxy(request:Request){
     if(request.method==='GET'&&action==='direct-file'){
       const item=mockDirect.find(row=>row.id===new URL(request.url).searchParams.get('id'));
       if(!item?.bytes)return reject(404);
-      return new Response(item.bytes,{headers:{...headers,'Content-Type':item.mime??'application/octet-stream','Content-Disposition':'inline'}});
+      return new Response(new Blob([item.bytes as BlobPart]),{headers:{...headers,'Content-Type':item.mime??'application/octet-stream','Content-Disposition':'inline'}});
     }
     if(request.method==='GET'&&action==='outbound'){
       const item=mockOutbound.find(row=>row.id===new URL(request.url).searchParams.get('id'));
       if(!item?.bytes)return reject(404);
-      return new Response(item.bytes,{headers:{...headers,'Content-Type':item.mime??'application/octet-stream','Content-Disposition':'inline'}});
+      return new Response(new Blob([item.bytes as BlobPart]),{headers:{...headers,'Content-Type':item.mime??'application/octet-stream','Content-Disposition':'inline'}});
     }
     if(request.method==='POST'&&(action==='media'||action==='location')){
       if(Number(request.headers.get('content-length'))>4_400_000)return reject(413);
