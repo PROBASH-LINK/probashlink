@@ -7,7 +7,7 @@ import {ArrowDownToLine,ArrowUpRight,CalendarDays,ChartNoAxesCombined,Check,Chev
 import {companies,type CompanyId} from '@/lib/master-dashboard/companies';
 import {inboxHref,type CompanyScope,type ControlView,type Language} from '@/lib/master-dashboard/control-center';
 import {type MasterSnapshot} from '@/lib/master-dashboard/model';
-import {groupedSectionLinks,sectionCompanies,sectionSummary,sortSectionCompanies,type SectionCompany,type SectionMetric} from '@/lib/master-dashboard/section-model';
+import {groupedSectionLinks,sectionCompanies,sectionCompanyStatus,sectionSummary,sortSectionCompanies,type SectionCompany,type SectionMetric} from '@/lib/master-dashboard/section-model';
 import s from './master-sections.module.css';
 
 type Props={view:ControlView;snapshot:MasterSnapshot|null;scope:CompanyScope;query:string;language:Language;loading:boolean;error?:string;onRefresh:()=>void;onQuery:(value:string)=>void;theme:string;onTheme:(value:'light'|'dark')=>void;onLanguage:(value:Language)=>void};
@@ -29,7 +29,7 @@ export default function MasterSectionDashboard({view,snapshot,scope,query,langua
  const metricsForView:Partial<Record<ControlView,SectionMetric[]>>={staff:['staff','followupsToday','followupsOverdue'],reports:['leads','passports','conversations','followupsOverdue']};
  const icons:Record<SectionMetric,LucideIcon>={leads:Users,newLeads:Users,passports:ContactRound,staff:ShieldCheck,conversations:MessageCircle,followupsToday:CalendarDays,followupsOverdue:ClipboardList};
  function mark(id:CompanyId){return <span className={s.mark} data-company={id} aria-hidden="true"><CompanyLogoMark company={id}/></span>;}
- function status(row:SectionCompany){return <span className={s.status} data-available={Boolean(row.metrics)}><i/>{row.metrics?t('তথ্য পাওয়া গেছে','Available'):loading?t('আসছে…','Loading…'):t('তথ্য পাওয়া যায়নি','Unavailable')}</span>;}
+ function status(row:SectionCompany){return <span className={s.status} data-available={Boolean(row.metrics)}><i/>{label(sectionCompanyStatus(row,loading))}</span>;}
  function empty(){return <div className={s.empty}><Search size={25}/><h3>{t('এই ফিল্টারে কিছু পাওয়া যায়নি','No results for this filter')}</h3><p>{t('অন্য এজেন্সি বা ফিল্টার বেছে নিন।','Choose another agency or filter.')}</p><button onClick={()=>{onQuery('');setGroup('all');}}>{t('ফিল্টার মুছুন','Clear filters')}</button></div>;}
  function action(row:SectionCompany,id:string,primary=false,text?:[string,string]){const item=link(row,id);return item?<a className={primary?s.primary:s.action} href={item.href} title={row.name}>{text?label(text):item[language]}<ArrowUpRight size={14}/></a>:null;}
  function heading(title:[string,string],subtitle?:[string,string],extra?:React.ReactNode){return <div className={s.panelHead}><div><h2>{label(title)}</h2>{subtitle&&<p>{label(subtitle)}</p>}</div>{extra}</div>;}

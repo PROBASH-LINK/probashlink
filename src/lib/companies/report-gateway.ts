@@ -59,9 +59,16 @@ export async function requirePortalReportActor(request: Request, company: Isolat
 }
 
 export async function readPortalCompanyReport(request: Request, company: IsolatedCompanyId, portal: PortalActor) {
+  return (await readScopedPortalCompanyReport(request,company,portal)).report;
+}
+
+export async function readScopedPortalCompanyReport(request: Request, company: IsolatedCompanyId, portal: PortalActor) {
   const actor=await requirePortalReportActor(request,company,portal);
   const gateway=await stagedPortalReportGateway(actor,request);
-  if (gateway) return readFixedCompanyReport(company,gateway.edgeUrl('workspace'),gateway.publicKey,gateway.accessToken,request.signal);
+  if (gateway) {
+    const report=await readFixedCompanyReport(company,gateway.edgeUrl('workspace'),gateway.publicKey,gateway.accessToken,request.signal);
+    return {report,role:actor.companyRole};
+  }
   const {client}=await companyBusinessData(actor,request);
-  return readCompanyReport(client,company,request.signal);
+  return {report:await readCompanyReport(client,company,request.signal),role:actor.companyRole};
 }

@@ -1,7 +1,7 @@
 import 'server-only';
 import {AccessError} from '@/lib/security/access';
 import {createOwnerReader,type VerifiedOwnerRequest} from '@/lib/security/preview-reader';
-import {readPortalCompanyReport} from '@/lib/companies/report-gateway';
+import {readScopedPortalCompanyReport} from '@/lib/companies/report-gateway';
 import {dhakaDay} from '@/lib/dashboard/overview';
 import {companies,type CompanyId} from '@/lib/companies/catalog';
 import {masterOverviewSource,readCentralMasterReport} from './company-report';
@@ -54,10 +54,13 @@ export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedO
       } else {
         const selected=masterOverviewSource(id,process.env);
         if(selected==='central-company-gateway') source=selected;
-        const data=source ? await readCentralMasterReport(request,id,verifiedOwner)
-          : await readPortalCompanyReport(request,id,verifiedOwner.actor);
+        const {report:data,role}=source ? await readCentralMasterReport(request,id,verifiedOwner)
+          : await readScopedPortalCompanyReport(request,id,verifiedOwner.actor);
         const counts=data.receiptsByStatus.map(row=>row?.count);
-        if(counts.every(count=>Number.isSafeInteger(count)&&count>=0)){
+        // The report RPC also returns [] when receipt access is restricted.
+        const receiptScope=role==='owner'||role==='admin'||(role==='hr'&&
+          (counts.length>0||(source==='central-company-gateway'&&(id==='mahmuda'||id==='ayman'))));
+        if(receiptScope&&counts.every(count=>Number.isSafeInteger(count)&&count>=0)){
           const total=counts.reduce((sum,count)=>sum+count,0);
           if(Number.isSafeInteger(total))moneyReceipts=total;
         }
