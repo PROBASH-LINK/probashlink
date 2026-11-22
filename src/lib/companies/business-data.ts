@@ -3,7 +3,7 @@ import {createClient} from '@supabase/supabase-js';
 import {AccessError,authenticationFailureStatus} from '@/lib/security/access';
 import {companyServices} from './catalog';
 import type {requireCompanyAccess} from './access';
-import {businessProject, businessRequestEnvironment, centralBusinessMode, centralBusinessProject, centralTenantRequest, companyProjectRefs, nativeCentralIssuerConfigured} from './business-project';
+import {businessProject, businessRequestEnvironment, centralBusinessMode, centralBusinessProject, centralBusinessReadProject, centralTenantRequest, companyProjectRefs, nativeCentralIssuerConfigured} from './business-project';
 
 type Actor = Awaited<ReturnType<typeof requireCompanyAccess>>;
 
@@ -63,22 +63,31 @@ export async function stagedPortalReportGateway(actor: Actor, request: Request) 
   return fixedDashboardGateway(actor,true);
 }
 
-async function fixedDashboardGateway(actor: Actor, staged: boolean) {
-  const prefix = actor.company.toUpperCase();
+function fixedDashboardSource(company: Actor['company'], staged: boolean) {
+  const prefix = company.toUpperCase();
   const source = process.env[prefix + '_MASTER_OVERVIEW_SOURCE'];
-  if (!staged && (source === undefined || source === 'destination')) return null;
+  if (!staged && (source === undefined || source === 'destination')) return false;
   const writes = process.env[prefix + '_DATA_WRITES_ENABLED'];
   if ((!staged && source !== 'central-company-gateway') || process.env[prefix + '_WORKSPACE_DATA_MODE'] !== undefined ||
       (writes !== undefined && writes !== 'false') || (staged && process.env[prefix + '_INBOX_DATA_MODE'] !== undefined)) {
     throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
   }
+  return true;
+}
 
+async function fixedDashboardAuth() {
   const [{authConfiguration}, {ownerPilotOrigin}, {previewRuntime}] = await Promise.all([
     import('@/lib/security/auth-config'), import('@/lib/security/owner-pilot'), import('@/lib/security/preview-write-policy'),
   ]);
   if (previewRuntime(process.env) || process.env.VERCEL_ENV === 'preview') throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
   const config = await authConfiguration();
   if (config.preview || config.url !== ownerPilotOrigin) throw new AccessError(503, 'COMPANY_DATA_NOT_CONFIGURED');
+  return config;
+}
+
+async function fixedDashboardGateway(actor: Actor, staged: boolean) {
+  if (!fixedDashboardSource(actor.company,staged)) return null;
+  const config = await fixedDashboardAuth();
 
   const {data: {session}, error: sessionError} = await actor.supabase.auth.getSession();
   if (sessionError || !session?.access_token || session.user.id !== actor.user.id) {
@@ -97,24 +106,41 @@ async function fixedDashboardGateway(actor: Actor, staged: boolean) {
     get client(): never { throw new AccessError(403, 'COMPANY_ACCESS_DENIED'); },
     edgeUrl(service: string) {
       if (service !== 'workspace') throw new AccessError(403, 'COMPANY_ACCESS_DENIED');
-      return ownerPilotOrigin + '/functions/v1/' + (staged ? 'central-' : '') + companyServices[actor.company].functionPrefix + '-workspace';
+      return config.url + '/functions/v1/' + (staged ? 'central-' : '') + companyServices[actor.company].functionPrefix + '-workspace';
     },
   };
+}
+
+async function centralMasterFinanceRead(actor: Actor, request: Request) {
+  if (request.method !== 'GET' || process.env.PROBASHLINK_DATABASE_MODE !== undefined) return false;
+  const {pathname,searchParams} = new URL(request.url);
+  if (pathname !== '/api/master/company-finance' || searchParams.get('company') !== actor.company ||
+      (searchParams.get('view') || 'finance') !== 'finance') return false;
+  if (searchParams.getAll('company').length !== 1 || searchParams.getAll('view').length > 1 ||
+      searchParams.getAll('country').length > 1) throw new AccessError(400,'INVALID_INPUT');
+  const rollout = process.env.PROBASHLINK_DASHBOARD_READ_MODE;
+  if (rollout !== undefined && rollout !== 'central-read-only') throw new AccessError(503,'COMPANY_DATA_NOT_CONFIGURED');
+  if (!fixedDashboardSource(actor.company,rollout === 'central-read-only')) return false;
+  if (actor.companyRole !== 'owner') throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+  await fixedDashboardAuth();
+  return true;
 }
 
 /** Authenticate the session again on the selected project and enforce the verified agency grant. */
 export async function companyBusinessData(actor: Actor, request: Request) {
   const centralRead = await centralDashboardRead(actor, request);
   if (centralRead) return centralRead;
+  const financeRead = await centralMasterFinanceRead(actor,request);
   const {company, profile} = actor;
   const write = !['GET','HEAD','OPTIONS'].includes(request.method);
   let central: boolean;
   let config: ReturnType<typeof businessProject>;
   let settings: ReturnType<typeof businessRequestEnvironment>;
   try {
-    central = centralBusinessMode(process.env);
+    central = financeRead || centralBusinessMode(process.env);
     settings = central ? {env:process.env,inboxOnly:false} : businessRequestEnvironment(company, request, process.env);
-    config = central ? centralBusinessProject(write,settings.env) : businessProject(company,write,settings.env);
+    if (financeRead) config = centralBusinessReadProject(settings.env);
+    else config = central ? centralBusinessProject(write,settings.env) : businessProject(company,write,settings.env);
   } catch (error) {
     if (error instanceof Error && error.message === 'COMPANY_DATA_WRITES_DISABLED') throw new AccessError(403,error.message);
     throw new AccessError(503,'COMPANY_DATA_NOT_CONFIGURED');

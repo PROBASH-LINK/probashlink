@@ -19,11 +19,14 @@ export function centralBusinessMode(env: NodeJS.ProcessEnv) {
 }
 
 export function centralBusinessProject(write: boolean, env: NodeJS.ProcessEnv) {
-  if (!centralBusinessMode(env) || env.NEXT_PUBLIC_SUPABASE_URL !== centralBusinessOrigin) {
-    throw Error('COMPANY_DATA_NOT_CONFIGURED');
-  }
+  if (!centralBusinessMode(env) || env.NEXT_PUBLIC_SUPABASE_URL !== centralBusinessOrigin) throw Error('COMPANY_DATA_NOT_CONFIGURED');
   if (write && (env.PROBASHLINK_CENTRAL_WRITES_ENABLED !== 'true' || env.VERCEL_ENV === 'preview' ||
       env.APP_ENV === 'isolated' || env.UPGRADE_PREVIEW === 'true')) throw Error('COMPANY_DATA_WRITES_DISABLED');
+  return centralBusinessReadProject(env);
+}
+
+export function centralBusinessReadProject(env: NodeJS.ProcessEnv) {
+  if (env.NEXT_PUBLIC_SUPABASE_URL !== centralBusinessOrigin) throw Error('COMPANY_DATA_NOT_CONFIGURED');
   return publicAuthConfiguration({url:centralBusinessOrigin, publishableKey:env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     anonKey:env.NEXT_PUBLIC_SUPABASE_ANON_KEY});
 }
