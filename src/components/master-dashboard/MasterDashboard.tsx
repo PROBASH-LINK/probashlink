@@ -30,10 +30,11 @@ export default function MasterDashboard({initialView='overview',initialCompany='
  const [loading,setLoading]=useState(true),[error,setError]=useState('');
  const [revision,setRevision]=useState(0),[signingOut,setSigningOut]=useState(false);
  const staffView=initialView==='staff'&&scope!=='all';
+ const executiveView=initialView==='overview';
  useEffect(()=>{
   if(embedded||staffView||hourlyReport)return;
   const abort=new AbortController();
-  readJsonWithRetry('/api/admin/overview',abort.signal).then((result:unknown)=>{
+  readJsonWithRetry(executiveView?'/api/admin/overview?details=executive':'/api/admin/overview',abort.signal).then((result:unknown)=>{
    if(!isMasterSnapshot(result))throw Error('Invalid portfolio snapshot');
    if(!abort.signal.aborted){setSnapshot(result);setError('');}
   }).catch(error=>{
@@ -43,7 +44,7 @@ export default function MasterDashboard({initialView='overview',initialCompany='
    setError('refresh');
   }).finally(()=>{if(!abort.signal.aborted)setLoading(false);});
   return()=>abort.abort();
- },[revision,embedded,staffView,hourlyReport]);
+ },[revision,embedded,staffView,hourlyReport,executiveView]);
  function navigate(view:ControlView,nextScope:CompanyScope){
   if(view==='staff'&&nextScope!=='all'){router.push(`/admin/staff?company=${nextScope}`);return;}
   const params=new URLSearchParams({view,...(nextScope==='all'?{scope:'all'}:{company:nextScope})});

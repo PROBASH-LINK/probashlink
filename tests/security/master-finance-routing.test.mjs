@@ -23,6 +23,7 @@ function financeRoute(options = {}) {
     },
   });
   const modules = {
+    '@/lib/master-dashboard/executive': {executiveFinance: () => { throw Error('Unexpected aggregate read'); }},
     '@/lib/security/access': {AccessError, accessFailure: error => Response.json({error: error.message}, {status: error.status ?? 503})},
     '@/lib/security/preview-write-policy': {previewRuntime: () => false},
     '@/lib/security/http': {privateHeaders: {'Cache-Control':'private, no-store'}, readJson: request => request.json()},
