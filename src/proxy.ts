@@ -14,6 +14,10 @@ export async function proxy(request: NextRequest) {
   if (request.method.toUpperCase() === 'DELETE') {
     return NextResponse.json({ error: 'DATA_DELETION_DISABLED', message: 'এই ওয়েবসাইটে তথ্য মুছে ফেলা বন্ধ।' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
+  const path = request.nextUrl.pathname;
+  if ((path === '/demo' || path.startsWith('/demo/')) && !['GET', 'HEAD'].includes(request.method)) {
+    return new NextResponse(null, { status: 405, headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' } });
+  }
   const aymanNavigation=aymanHostRouting(request);
   if(aymanNavigation)return aymanNavigation;
   const navigation=workspaceNavigation(request);
