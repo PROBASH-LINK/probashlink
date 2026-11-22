@@ -99,6 +99,36 @@ test('Central failures map to stable statuses without leaking database text',()=
  same(triage.triageFailure({}),{status:503,error:'META_TRIAGE_UNAVAILABLE'});
 });
 
+test('triage writes stay off in restricted runtimes and need the production opt-in under central-read-only',()=>{
+ const cache=new Map();
+ function localModule(relative){
+  const filename=path.resolve(root,relative);
+  if(cache.has(filename))return cache.get(filename);
+  const sandboxModule={exports:{}};cache.set(filename,sandboxModule.exports);
+  const source=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const dependency=name=>{
+   const target=name.startsWith('@/')?path.join(root,'src',name.slice(2)):name.startsWith('.')?path.resolve(path.dirname(filename),name):null;
+   if(!target)throw Error(`Unexpected external dependency: ${name}`);
+   return localModule(path.relative(root,target.endsWith('.ts')?target:target+'.ts'));
+  };
+  vm.runInNewContext(source,{module:sandboxModule,exports:sandboxModule.exports,require:dependency,process:{env:{}},console},{filename});
+  return sandboxModule.exports;
+ }
+ const {metaTriageWritesEnabled}=localModule('src/lib/lead-routing/agency-intake-policy.ts');
+ const production={VERCEL_ENV:'production',NODE_ENV:'production',APP_ENV:'production'};
+ assert.equal(metaTriageWritesEnabled(production),true,'plain production without the read-only mode');
+ assert.equal(metaTriageWritesEnabled({...production,PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'}),false,'read-only mode without opt-in');
+ assert.equal(metaTriageWritesEnabled({...production,PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'true'}),true,'read-only mode with the production opt-in');
+ for(const restricted of [
+  {...production,PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'true',VERCEL_ENV:'preview'},
+  {...production,PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'true',APP_ENV:'localqa'},
+  {...production,PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'true',PROBASHLINK_COMMUNICATION_DEMO:'true'},
+  {...production,PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'true',ROUTING_FIXTURE_DATABASE:'x'},
+  {...production,PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'true',NODE_ENV:'development'},
+  {...production,PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',PROBASHLINK_META_TRIAGE_WRITES_ENABLED:'yes'},
+ ])assert.equal(metaTriageWritesEnabled(restricted),false,JSON.stringify(restricted));
+});
+
 test('inquiry labels read as words for operators',()=>{
  assert.equal(triage.topicLabel('["saudi","drive","driver"]'),'Saudi · Drive · Driver');
  assert.equal(triage.topicLabel('plain topic'),'plain topic');
