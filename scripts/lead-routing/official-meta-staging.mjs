@@ -23,15 +23,18 @@ export async function stagingSql(operation,staff=[]){
       throw Error('Synthetic bootstrap transformation failed');
     return [await source('reviewed-auth/official-meta-inbox/staging/baseline-guard.sql'),schema,...migrations].join('\n\n');
   }
-  if(operation!=='apply'&&operation!=='pause')throw Error('Expected baseline, apply or pause');
-  const folder=operation==='apply'?'migrations':'rollbacks';
-  const order=operation==='apply'?steps:[...steps].reverse();
+  const applying=operation==='apply'||operation==='apply-receive';
+  if(!applying&&operation!=='pause'&&operation!=='pause-receive')
+    throw Error('Expected baseline, apply, pause, apply-receive, pause-receive or seed');
+  const scope=operation.endsWith('-receive')?steps.slice(0,2):steps;
+  const folder=applying?'migrations':'rollbacks';
+  const order=applying?scope:[...scope].reverse();
   const contents=await Promise.all(order.map(file=>source(folder+'/'+file)));
   const statements=contents.map(sql=>{
     if(!/^begin;$/im.test(sql)||!/^commit;\s*$/im.test(sql))throw Error('Expected a transactional source file');
     return sql.replace(/^begin;$/im,'').replace(/^commit;\s*$/im,'').trim();
   });
-  if(operation==='apply')statements.unshift(await source('reviewed-auth/official-meta-inbox/staging/preflight.sql'));
+  if(applying)statements.unshift(await source('reviewed-auth/official-meta-inbox/staging/preflight.sql'));
   return ['-- Run only on an independently verified, isolated staging project.',
     'begin;',...statements,'commit;',''].join('\n\n');
 }

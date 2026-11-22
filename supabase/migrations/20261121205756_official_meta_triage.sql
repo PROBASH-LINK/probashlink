@@ -146,8 +146,8 @@ begin
 end $$;
 revoke all on function public.official_meta_staff_catalog(text,uuid),
   public.official_meta_queue_catalog(text,uuid,uuid,uuid) from public,anon,authenticated,service_role;
-grant execute on function public.official_meta_staff_catalog(text,uuid),
-  public.official_meta_queue_catalog(text,uuid,uuid,uuid) to authenticated;
+grant execute on function public.official_meta_staff_catalog(text,uuid) to authenticated;
+-- Staff queue execution is enabled separately after receive-only verification.
 
 create function public.official_meta_catalog_for_claim(p_key uuid,p_attempt int) returns jsonb
 language plpgsql security definer set search_path='' as $$

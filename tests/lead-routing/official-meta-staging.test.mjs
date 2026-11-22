@@ -7,7 +7,7 @@ import {stagingSql} from '../../scripts/lead-routing/official-meta-staging.mjs';
 test('staging package refuses a missing baseline and rehearses transactional apply and pause',async()=>{
   const db=new PGlite();
   try{
-    const apply=await stagingSql('apply');
+    const apply=await stagingSql('apply-receive');
     await assert.rejects(db.exec(apply),/STAGING_BASELINE_REQUIRED/);
     await db.exec('rollback');
     const count=async sql=>Number(Object.values((await db.query(sql)).rows[0])[0]);
@@ -19,7 +19,8 @@ test('staging package refuses a missing baseline and rehearses transactional app
       and schemaname='public' and tablename='official_meta_revision'`),1);
     assert.equal(await count(`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
       where n.nspname='public' and c.relname='official_meta_revision' and c.relrowsecurity`),1);
-    await db.exec(await stagingSql('pause'));
+    assert.equal(await count("select count(*) from pg_class where relname='official_meta_interaction'"),0);
+    await db.exec(await stagingSql('pause-receive'));
     assert.equal(await count(`select count(*) from pg_publication_tables where pubname='supabase_realtime'
       and tablename='official_meta_revision'`),0);
     assert.equal(await count("select count(*) from pg_class where relname='official_meta_event'"),1);

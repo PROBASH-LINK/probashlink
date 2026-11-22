@@ -16,8 +16,8 @@ type Row = {
   body:string|null; attachment_type:string|null; received_at:string; direction:string; delivery_status:string|null;
 };
 
-export default function OfficialMetaHistory({company,channel,language,mock=false,staffName}:{
-  company:CompanyId; channel:'whatsapp'|'messenger'|'all'; language:'bn'|'en'; mock?:boolean; staffName?:string
+export default function OfficialMetaHistory({company,channel,language,mock=false,staffName,replyEnabled=mock}:{
+  company:CompanyId; channel:'whatsapp'|'messenger'|'all'; language:'bn'|'en'; mock?:boolean; staffName?:string; replyEnabled?:boolean
 }){
   const [result,setResult]=useState<{company:CompanyId; rows:Row[]}|null>(null);
   const [readIds,setReadIds]=useState<Set<string>>(()=>new Set());
@@ -78,13 +78,13 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
   const thread=threads.find(row=>row.thread===selection)??threads[0];
   const threadId=thread?.thread;
   useEffect(()=>{
-    if(!threadId||mock)return;
+    if(!threadId||mock||!replyEnabled)return;
     let active=true;
     void createClient().then(client=>client.rpc('official_meta_staff_catalog',{p_agency:company,p_thread:threadId}))
       .then(({data,error})=>{if(active)setCatalog({thread:threadId,items:error?[]:(data??[]) as CatalogItem[]});})
       .catch(()=>{if(active)setCatalog(null);});
     return ()=>{active=false;};
-  },[company,threadId,mock]);
+  },[company,threadId,mock,replyEnabled]);
   const selectedItem=catalog?.thread===threadId&&item.thread===threadId
     ? catalog?.items.find(entry=>entry.id===item.id) : undefined;
   if(failed)return <p className={styles.status} role="status">{t('ইনবক্স লোড করা যায়নি','Could not load the inbox')}</p>;
@@ -176,7 +176,7 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
           </li>
         </Fragment>;})}
     </ol>
-    <form onSubmit={async event=>{
+    {replyEnabled ? <form onSubmit={async event=>{
       event.preventDefault();
       if((!selectedItem&&(draft.thread!==thread.thread||!draft.body.trim()))||sendState.busy)return;
       setSendState({busy:true,error:false});
@@ -209,7 +209,7 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
         {t('পাঠানোর সারিতে যোগ করুন','Queue reply')}
       </button>
       {sendState.error&&<p role="status">{t('উত্তর সারিতে যোগ করা যায়নি। অনুমতি ও উত্তর দেওয়ার সময়সীমা যাচাই করুন।','Could not queue the reply. Check your assignment and the reply window.')}</p>}
-    </form>
+    </form> : <p className={styles.status} role="status">{t('এখন ইনবক্সে বার্তা দেখা যাবে। উত্তর পাঠানোর সুবিধা বন্ধ আছে।','You can read messages here. Replies are disabled.')}</p>}
     </section>
   </div>;
 }

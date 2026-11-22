@@ -26,5 +26,7 @@ export default async function Page({params}:{params:Promise<{company:string;staf
   .filter(([,channel])=>mock || (process.env.VERCEL_ENV!=='preview' && !mockToken &&
     process.env.OFFICIAL_META_INBOX_ENABLED==='true' && configured.includes(channel)))
   .map(([id])=>id);
- return <CustomerChat mock={mock} company={company} profile={profile} enabledChannels={enabledChannels}/>;
+ const replyEnabled=mock || (process.env.VERCEL_ENV!=='preview' &&
+   process.env.OFFICIAL_META_STAFF_REPLY_ENABLED==='true');
+ return <CustomerChat mock={mock} company={company} profile={profile} enabledChannels={enabledChannels} replyEnabled={replyEnabled}/>;
 }

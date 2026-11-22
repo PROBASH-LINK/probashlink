@@ -2,7 +2,7 @@
 
 The WhatsApp candidate uses owner-side App `1712145657110928`, WABA `1124770890155238` and Phone `1495328603655136`. See [activation order and asset mapping](ACTIVATION.md).
 
-Preview disables live channel UI and attachment proxying. Use the isolated fixture for dispatch tests.
+Preview disables live channel UI and attachment proxying. The receive-only rollout keeps both Staff queue RPCs revoked and the composer hidden. Use the isolated fixture for dispatch tests and follow the activation checklist before any production write.
 
 1. Rehearse migrations 20261121204909, 20261121205756 and 20261121214348 in order. Verify isolated Supabase Auth, ownership, Realtime, scheduler and rollback.
 2. Verify App–WABA grant and Cloud API eligibility for WhatsApp, Page grant and pages_messaging for Messenger, feed/comment permissions for comments, and Calling settings for inbound calls. Outbound calling remains disabled. Keep the Bengali utility template in draft until approved.

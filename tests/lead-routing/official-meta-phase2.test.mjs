@@ -127,6 +127,14 @@ test('database deduplicates batches, quarantines ambiguous inquiries and restric
   await accept(photo);
   const photoId=(await db.query("select id from lead_routing.official_meta_event where event_key='wamid.photo'")).rows[0].id;
   await db.exec('set role authenticated');
+  await assert.rejects(db.query('select public.official_meta_queue_reply($1,$2,$3,$4)',
+    ['agency-six',thread,randomUUID(),'This must not queue']),/permission denied/);
+  await assert.rejects(db.query('select public.official_meta_queue_catalog($1,$2,$3,$4)',
+    ['agency-six',thread,randomUUID(),media]),/permission denied/);
+  const replyControl=name=>readFile(new URL('../../supabase/reviewed-auth/official-meta-inbox/replies-'+name+'.sql',import.meta.url),'utf8');
+  await db.exec('reset role');
+  await db.exec(await replyControl('enable'));
+  await db.exec('set role authenticated');
   assert.equal((await db.query("select * from public.official_meta_staff_messages('agency-six')")).rows.length,2);
   assert.deepEqual((await db.query("select public.official_meta_staff_attachment('agency-six',$1) attachment",[photoId])).rows,
    [{attachment:{channel:'whatsapp',key:'123456789'}}]);
@@ -168,6 +176,12 @@ test('database deduplicates batches, quarantines ambiguous inquiries and restric
   assert.equal((await db.query('select provider_id from lead_routing.official_meta_reply where request_id=$1',[mediaJob])).rows[0].provider_id,'wamid.media');
   const audit=(await db.query('select status from lead_routing.official_meta_reply_audit where request_id=$1 order by id',[claim.key])).rows;
   assert.deepEqual(audit.map(row=>row.status),['queued','sending','accepted']);
+  await db.exec(await replyControl('pause'));
+  await db.exec('set role authenticated');
+  await assert.rejects(db.query(reply,['agency-six',thread]),/permission denied/);
+  await assert.rejects(db.query(queueCatalog,['agency-six',thread,mediaJob,media]),/permission denied/);
+  assert.ok((await db.query("select * from public.official_meta_staff_messages('agency-six')")).rows.length>0);
+  await db.exec('reset role');
   const rollback=await readFile(new URL('../../supabase/rollbacks/20261121204909_official_meta_inbox.sql',import.meta.url),'utf8');
   await db.exec(rollback);
   assert.equal((await db.query('select count(*)::int n from lead_routing.official_meta_event')).rows[0].n,5);

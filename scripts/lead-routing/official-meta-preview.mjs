@@ -16,6 +16,7 @@ const [owner]= (await db.query("select id,staff from lead_routing.conversation w
 for(const file of ['20261121204909_official_meta_inbox.sql','20261121205756_official_meta_triage.sql','20261121214348_official_meta_comments_calls.sql']){
   await db.exec(await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'));
 }
+await db.exec(await readFile(new URL('../../supabase/reviewed-auth/official-meta-inbox/replies-enable.sql',import.meta.url),'utf8'));
 await db.exec(`
 create function public.mock_inbox_notify() returns trigger language plpgsql as $$
 begin perform pg_notify('mock_inbox_revision',''); return new; end $$;

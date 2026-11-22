@@ -21,7 +21,7 @@ const channels=[
 
 type ChannelId=(typeof channels)[number]['id'];
 
-export default function CustomerChat({company,profile,enabledChannels,mock=false}:{company:CompanyId;profile:ManagementProfile;enabledChannels:readonly ChannelId[];mock?:boolean}){
+export default function CustomerChat({company,profile,enabledChannels,mock=false,replyEnabled=false}:{company:CompanyId;profile:ManagementProfile;enabledChannels:readonly ChannelId[];mock?:boolean;replyEnabled?:boolean}){
  const {language}=useStaffLanguage();
  const t=(bn:string,en:string)=>language==='bn'?bn:en;
  const [selected,setSelected]=useState<(typeof channels)[number]['id']>(mock?'business':enabledChannels[0]??'business');
@@ -48,7 +48,7 @@ export default function CustomerChat({company,profile,enabledChannels,mock=false
      <header className={chat.mainHeader}><Icon size={18} aria-hidden="true"/><h2>{mock&&selected==='business'?t('WhatsApp ও Messenger ইনবক্স','WhatsApp and Messenger inbox'):channel.name}</h2>{mock&&<strong className={chat.mockBadge}>{t('লোকাল মক · সব মেসেজ পরীক্ষার','LOCAL MOCK · test messages only')}</strong>}</header>
      {active && (selected==='comments'||selected==='calling')
        ? <OfficialMetaInteractions key={selected} surface={selected==='comments'?'comment':'call'} mock={mock} company={company} language={language}/>
-       : active ? <OfficialMetaHistory mock={mock} staffName={profile.name} company={company} channel={mock&&selected==='business'?'all':selected==='business'?'whatsapp':'messenger'} language={language}/> : <div className={chat.status}>
+       : active ? <OfficialMetaHistory mock={mock} replyEnabled={replyEnabled} staffName={profile.name} company={company} channel={mock&&selected==='business'?'all':selected==='business'?'whatsapp':'messenger'} language={language}/> : <div className={chat.status}>
       <span className={chat.icon}><Unplug size={27} aria-hidden="true"/></span>
       <h3>{t('চ্যানেলের সংযোগ প্রয়োজন','Channel setup required')}</h3>
       <p>{channel[language]}</p>

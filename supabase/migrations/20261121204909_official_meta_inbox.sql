@@ -182,7 +182,7 @@ begin
   then raise exception 'REQUEST_CONFLICT' using errcode='22023'; end if;
 end $$;
 revoke all on function public.official_meta_queue_reply(text,uuid,uuid,text) from public, anon, authenticated, service_role;
-grant execute on function public.official_meta_queue_reply(text,uuid,uuid,text) to authenticated;
+-- Staff queue execution is enabled separately after receive-only verification.
 
 -- One worker claims one message per invocation. A lost provider response is
 -- ambiguous and is never retried automatically.

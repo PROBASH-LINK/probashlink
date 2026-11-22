@@ -69,11 +69,11 @@ try{
     const {error:queueError}=await subject.client.rpc('official_meta_queue_reply',{
       p_agency:subject.agency,p_thread:rows[0].thread,p_key:randomUUID(),p_body:'Synthetic pending reply',
     });
-    assert.ifError(queueError);
+    assert.equal(queueError?.code,'42501');
     assert.ok(subject.events.every(agency=>agency===subject.agency));
   }
   assert.equal(expectedIds.size,2);
-  console.log('PASS: two Supabase Auth sessions, scoped Realtime events, synthetic ingress dedupe and reply queue');
+  console.log('PASS: two Supabase Auth sessions, scoped Realtime events, synthetic ingress dedupe and disabled reply queue');
 }finally{
   await Promise.all(staff.map(({client})=>client.removeAllChannels()));
 }
