@@ -1,6 +1,6 @@
 import { countries, works } from '@/components/market/catalog';
 import { parsePartnerApplication } from '@/lib/marketplace/agency-application';
-import { isLocalIntakeRequest, saveLocalApplication, SubmissionConflict, validSubmissionKey } from '@/lib/marketplace/local-partner-intake.mjs';
+import { DuplicateApplication, isLocalIntakeRequest, saveLocalApplication, SubmissionConflict, validSubmissionKey } from '@/lib/marketplace/local-partner-intake.mjs';
 import { AccessError } from '@/lib/security/access';
 import { privateHeaders, readJson } from '@/lib/security/http';
 
@@ -20,6 +20,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AccessError) return reply({ error: error.code }, error.status);
     if (error instanceof SubmissionConflict) return reply({ error: 'SUBMISSION_KEY_CONFLICT' }, 409);
+    if (error instanceof DuplicateApplication) return reply({ error: 'DUPLICATE_APPLICATION' }, 409);
     return reply({ error: 'LOCAL_STORAGE_UNAVAILABLE' }, 503);
   }
 }

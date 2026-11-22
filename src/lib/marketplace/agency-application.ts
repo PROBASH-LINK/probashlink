@@ -11,11 +11,23 @@ export type PartnerApplication = {
   notes: string;
   consent: true;
 };
+export const applicationStatuses = ['review-pending', 'approved', 'rejected'] as const;
+export type ApplicationStatus = typeof applicationStatuses[number];
+export type ApplicationDecision = Exclude<ApplicationStatus, 'review-pending'>;
+export const isApplicationReference = (value: unknown): value is string =>
+  typeof value === 'string' && /^PL-AG-[A-F0-9]{16}$/.test(value);
+
 export type PartnerReceipt = {
   reference: string;
   receivedAt: string;
-  status: 'review-pending';
+  status: ApplicationStatus;
+  reviewedAt?: string;
   mode: 'local-demo';
+};
+
+export type ApplicationReviewRow = PartnerReceipt & {
+  application: PartnerApplication;
+  evidence: string | null;
 };
 
 const limits: Record<OrganisationField, number> = {

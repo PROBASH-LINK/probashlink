@@ -1,4 +1,5 @@
 import AgencyJoin from '@/components/market/AgencyJoin';
+import { isLocalIntakeEnvironment } from '@/lib/marketplace/local-partner-intake.mjs';
 
 export const metadata = {
   title: 'এজেন্সি হিসেবে যুক্ত হোন',
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <AgencyJoin />;
+  return <AgencyJoin trackingEnabled={isLocalIntakeEnvironment(process.env)} />;
 }

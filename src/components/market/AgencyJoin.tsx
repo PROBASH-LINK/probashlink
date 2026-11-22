@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardList, FileCheck2, Info, Megaphone, MessageCircle, Search } from 'lucide-react';
-import { blankOrganisation, organisationIssue, type PartnerReceipt } from '@/lib/marketplace/agency-application';
+import { applicationStatuses, blankOrganisation, organisationIssue, type PartnerReceipt } from '@/lib/marketplace/agency-application';
+import AgencyApplicationTracker from './AgencyApplicationTracker';
 import { countries, works } from './catalog';
 import { Flag, WhatsAppMark, WorkIcon } from './MarketIcons';
 import { useMarket, useMarketReady } from './navigation';
@@ -22,7 +23,7 @@ const fields = [
 const submissionStorageKey = 'probashlink:public-market:partner-submission-key';
 const storeLocation = '~/Library/Application Support/ProbashLink/public-marketplace-demo/partner-applications.sqlite';
 
-export default function AgencyJoin() {
+export default function AgencyJoin({ trackingEnabled }: { trackingEnabled: boolean }) {
   const interactive = useMarketReady();
   const { lang, t, href } = useMarket();
   const [step, setStep] = useState(0);
@@ -33,6 +34,7 @@ export default function AgencyJoin() {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<PartnerReceipt | null>(null);
+  const [trackingCode, setTrackingCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const keyRef = useRef('');
@@ -65,6 +67,7 @@ export default function AgencyJoin() {
   function startNew() {
     forgetKey();
     setReceipt(null);
+    setTrackingCode('');
     setDetails(blankOrganisation);
     setCountries([]);
     setWorks([]);
@@ -93,25 +96,28 @@ export default function AgencyJoin() {
     setSaving(true);
     setSaveError('');
     try {
+      const key = submissionKey();
       const response = await fetch('/api/marketplace/agency-applications', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionKey() },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
         body: JSON.stringify({ details, countries: selectedCountries, works: selectedWorks, notes, consent }),
         cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20_000),
       });
       if (!response.ok) {
-        const problem = response.status === 403 ? 'unavailable' : response.status === 409 ? 'conflict' :
+        const duplicate = response.status === 409 && (await response.json())?.error === 'DUPLICATE_APPLICATION';
+        const problem = duplicate ? 'duplicate' : response.status === 403 ? 'unavailable' : response.status === 409 ? 'conflict' :
           response.status === 422 || response.status === 400 ? 'invalid' : 'retry';
         setSaveError(problem);
         return;
       }
       const saved: PartnerReceipt | undefined = (await response.json()).receipt;
-      if (saved?.mode !== 'local-demo' || saved.status !== 'review-pending' ||
+      if (saved?.mode !== 'local-demo' || !applicationStatuses.includes(saved.status) ||
           !/^PL-AG-[A-F0-9]{16}$/.test(saved.reference) || !Number.isFinite(Date.parse(saved.receivedAt))) {
         setSaveError('retry');
         return;
       }
       setReceipt(saved);
+      setTrackingCode(key);
       forgetKey();
       requestAnimationFrame(() => head.current?.focus());
     } catch {
@@ -154,7 +160,6 @@ export default function AgencyJoin() {
       <section className={'mk-card ' + s.wizard}>
         <h2 ref={head} tabIndex={-1}>{receipt ? t('স্থানীয় আবেদন সংরক্ষিত', 'Local application saved') : t('আপনার এজেন্সি যুক্ত করুন', 'List your agency')}</h2>
         {receipt ? <div className={s.finish} role="status"><FileCheck2 size={38} />
-          <h3>{t('পর্যালোচনার অপেক্ষায়', 'Pending review')}</h3>
           <dl className={s.facts}><div><dt>{t('আবেদনের রেফারেন্স', 'Application reference')}</dt><dd>{receipt.reference}</dd></div>
             <div><dt>{t('সংরক্ষণের সময়', 'Saved at')}</dt><dd>{new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(receipt.receivedAt))}</dd></div></dl>
           <p>{t('নমুনা আবেদনটি এই কম্পিউটারের স্থানীয় সার্ভারে রয়েছে। এজেন্সি প্রকাশ করতে পৃথক অনুমোদন প্রয়োজন।', 'The sample application is on this computer’s local server. Publishing an agency requires separate approval.')}</p>
@@ -210,6 +215,7 @@ export default function AgencyJoin() {
             {step === 2 && storageNote}
             {saveError && <div role="alert" className={s.error}>
               {saveError === 'unavailable' ? t('এই ঠিকানায় স্থানীয় সংরক্ষণ চালু নেই। ডেমোতে তথ্য সার্ভারে জমা হয়নি।', 'Local storage is unavailable at this address. Demo information was not submitted to the server.') :
+                saveError === 'duplicate' ? t('এই প্রতিষ্ঠানের একটি চলমান বা অনুমোদিত আবেদন আছে। আপনার রেফারেন্স ও কোড দিয়ে অবস্থা দেখুন।', 'This organisation already has a pending or approved application. Check it with your reference and tracking code.') :
                 saveError === 'conflict' ? t('এই জমার রেফারেন্সে ভিন্ন তথ্য আগেই সংরক্ষিত হয়েছে। আলাদা আবেদন করতে নতুন করে শুরু করুন।', 'Different details were already saved under this submission key. Start a new application for a separate request.') :
                 saveError === 'invalid' ? t('স্থানীয় সার্ভার তথ্য গ্রহণ করেনি। পেছনে গিয়ে তথ্য যাচাই করুন।', 'The local server could not validate the details. Go back and review them.') :
                 t('সংরক্ষণের নিশ্চয়তা পাওয়া যায়নি। আপনার তথ্য আছে। একই আবেদন আবার জমা দিন।', 'Saving could not be confirmed. Your details are still here. Retry this submission.')}
@@ -223,6 +229,7 @@ export default function AgencyJoin() {
           </form>
         </>}
       </section>
+      {trackingEnabled && <AgencyApplicationTracker key={receipt?.reference ?? 'lookup'} receipt={receipt ?? undefined} trackingCode={trackingCode} />}
       <div className={s.joinSupport}><MessageCircle size={29} /><div><h3>{t('সহায়তা বা কোনো প্রশ্ন আছে?', 'Questions about joining?')}</h3><p>{t('এজেন্সি হিসেবে যুক্ত হওয়ার প্রক্রিয়া জানতে সহায়তা দেখুন।', 'Find help with the agency partnership process.')}</p></div><Link href={href('/how-it-works', { tab: 'agency' })} aria-label={t('এজেন্সির জন্য নির্দেশনা', 'Guidance for agencies')}><ClipboardList size={23} /></Link></div>
     </div>
   </div></div>;
