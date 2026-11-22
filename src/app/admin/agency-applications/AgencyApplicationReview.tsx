@@ -1,20 +1,25 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { ApplicationReviewRow, ApplicationStatus } from '@/lib/marketplace/agency-application';
+import { parseApplicationReviewCursor, type ApplicationInformationField, type ApplicationReviewRow, type ApplicationStatus } from '@/lib/marketplace/agency-application';
 
 const endpoint = '/api/admin/agency-applications';
 const labels: Record<ApplicationStatus | 'all', string> = {
   'review-pending': 'পর্যালোচনার অপেক্ষায়',
+  'needs-information': 'অতিরিক্ত তথ্য প্রয়োজন',
   approved: 'অনুমোদিত',
   rejected: 'প্রত্যাখ্যাত',
   all: 'সব আবেদন',
 };
-type Page = { applications: ApplicationReviewRow[]; hasMore: boolean };
+const fieldLabels: Record<ApplicationInformationField, string> = {
+  licence: 'লাইসেন্স বা নিবন্ধন নম্বর', name: 'প্রতিষ্ঠানের নাম', person: 'যোগাযোগের ব্যক্তির নাম', address: 'অফিসের ঠিকানা',
+};
+type Page = { applications: ApplicationReviewRow[]; hasMore: boolean; nextCursor?: string };
 
 export default function AgencyApplicationReview() {
-  const [filter, setFilter] = useState<ApplicationStatus | 'all'>('review-pending');
-  const [page, setPage] = useState(0);
+  const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all');
+  const [cursors, setCursors] = useState<string[]>([]);
+  const cursor = cursors.at(-1);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Page | null>(null);
   const [error, setError] = useState('');
@@ -30,19 +35,22 @@ export default function AgencyApplicationReview() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(endpoint + '?' + new URLSearchParams({ status: filter, page: String(page) }), {
+    const params = new URLSearchParams({ status: filter });
+    if (cursor) params.set('cursor', cursor);
+    fetch(endpoint + '?' + params, {
       cache: 'no-store', credentials: 'same-origin',
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
     }).then(async response => {
       if (!response.ok) throw Error();
       const list: Page = await response.json();
-      if (!Array.isArray(list.applications) || typeof list.hasMore !== 'boolean') throw Error();
+      if (!Array.isArray(list.applications) || typeof list.hasMore !== 'boolean' ||
+          (list.hasMore && (typeof list.nextCursor !== 'string' || !parseApplicationReviewCursor(list.nextCursor)))) throw Error();
       if (!controller.signal.aborted) setResult(list);
     }).catch(() => {
       if (!controller.signal.aborted) setError('আবেদনের তালিকা পাওয়া যায়নি। আবার চেষ্টা করুন।');
     });
     return () => controller.abort();
-  }, [filter, page, revision]);
+  }, [filter, cursor, revision]);
 
   async function review(event: FormEvent<HTMLFormElement>, reference: string) {
     event.preventDefault();
@@ -69,9 +77,17 @@ export default function AgencyApplicationReview() {
         setNotice('অনুমোদনের জন্য আবেদনে একটি লাইসেন্স বা নিবন্ধন নম্বর প্রয়োজন।');
         return;
       }
+      if (body.error === 'APPLICATION_INFORMATION_REQUIRED') {
+        setNotice('অনুমোদনের আগে আবেদনের বাকি তথ্য প্রয়োজন।');
+        return;
+      }
+      if (body.error === 'VERIFICATION_REFERENCE_REQUIRED') {
+        setNotice('লাইসেন্স যাচাইয়ের সুনির্দিষ্ট রেফারেন্স লিখুন।');
+        return;
+      }
       if (!response.ok || body.receipt?.reference !== reference || body.receipt?.status !== decision) throw Error();
       setNotice(reference + ' · ' + labels[decision]);
-      setPage(0);
+      setCursors([]);
       refresh();
     } catch {
       setNotice('সিদ্ধান্ত সংরক্ষণ নিশ্চিত হয়নি। অবস্থা দেখে আবার চেষ্টা করুন।');
@@ -82,8 +98,8 @@ export default function AgencyApplicationReview() {
     }
   }
 
-  function goTo(newPage: number) {
-    setPage(newPage);
+  function goTo(newCursors: string[]) {
+    setCursors(newCursors);
     refresh();
   }
 
@@ -92,7 +108,7 @@ export default function AgencyApplicationReview() {
       <label className="grid gap-1">অবস্থা
         <select className="rounded border p-2" value={filter} onChange={event => {
           setFilter(event.target.value as typeof filter);
-          setPage(0);
+          setCursors([]);
           refresh();
         }}>
           {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -118,13 +134,18 @@ export default function AgencyApplicationReview() {
           {notes && <div><dt>আবেদনকারীর নোট</dt><dd className="break-words">{notes}</dd></div>}
           {row.evidence && <div><dt>যাচাইয়ের রেফারেন্স / প্রত্যাখ্যানের কারণ</dt><dd className="break-words">{row.evidence}</dd></div>}
         </dl>
-        {row.status === 'review-pending' && <form onSubmit={event => review(event, row.reference)} className="grid gap-2">
+        {row.notificationDraft && <p className="my-3">
+          {row.notificationDraft.kind === 'review-required' ? 'অভ্যন্তরীণ খসড়া · Master-এর পর্যালোচনা প্রয়োজন।' :
+            'অভ্যন্তরীণ খসড়া · আবেদন সম্পূর্ণ করতে তথ্য প্রয়োজন।'}
+          {row.informationRequired?.length ? ' ' + row.informationRequired.map(field => fieldLabels[field]).join(', ') : ''}
+        </p>}
+        {(row.status === 'review-pending' || row.status === 'needs-information') && <form onSubmit={event => review(event, row.reference)} className="grid gap-2">
           <label className="grid gap-1">লাইসেন্স যাচাইয়ের রেফারেন্স অথবা প্রত্যাখ্যানের কারণ
             <textarea className="rounded border p-2" name="evidence" required maxLength={500} />
           </label>
           <div className="flex flex-wrap gap-2">
             <button className="rounded border px-3 py-2" type="submit" name="decision" value="approved"
-              disabled={Boolean(working) || !details.licence}>যাচাই করে অনুমোদন দিন</button>
+              disabled={Boolean(working) || row.status === 'needs-information'}>যাচাই করে অনুমোদন দিন</button>
             <button className="rounded border px-3 py-2" type="submit" name="decision" value="rejected"
               disabled={Boolean(working)}>প্রত্যাখ্যান করুন</button>
           </div>
@@ -132,8 +153,10 @@ export default function AgencyApplicationReview() {
       </details>;
     })}
     <div className="flex gap-2">
-      <button type="button" disabled={!page || !result} onClick={() => goTo(page - 1)}>আগের পৃষ্ঠা</button>
-      <button type="button" disabled={!result?.hasMore} onClick={() => goTo(page + 1)}>পরের পৃষ্ঠা</button>
+      <button type="button" disabled={!cursors.length || !result} onClick={() => goTo(cursors.slice(0,-1))}>আগের পৃষ্ঠা</button>
+      <button type="button" disabled={!result?.nextCursor} onClick={() => {
+        if (result?.nextCursor) goTo([...cursors,result.nextCursor]);
+      }}>পরের পৃষ্ঠা</button>
     </div>
   </section>;
 }

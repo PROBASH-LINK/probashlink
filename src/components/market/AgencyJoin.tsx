@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardList, FileCheck2, Info, Megaphone, MessageCircle, Search } from 'lucide-react';
 import { applicationStatuses, blankOrganisation, organisationIssue, type PartnerReceipt } from '@/lib/marketplace/agency-application';
+import { applicationIdentityIssue, hasApplicationReferenceValue } from '@/lib/marketplace/agency-application-checks.mjs';
 import AgencyApplicationTracker from './AgencyApplicationTracker';
 import { countries, works } from './catalog';
 import { Flag, WhatsAppMark, WorkIcon } from './MarketIcons';
@@ -80,7 +81,7 @@ export default function AgencyJoin({ trackingEnabled }: { trackingEnabled: boole
     event.preventDefault();
     let invalid = '';
     if (step === 0) {
-      invalid = organisationIssue(details, consent) || '';
+      invalid = organisationIssue(details, consent) || applicationIdentityIssue(details) || '';
     } else if (step === 1) {
       invalid = !selectedCountries.length ? 'countries' : !selectedWorks.length ? 'works' : '';
     }
@@ -211,6 +212,8 @@ export default function AgencyJoin({ trackingEnabled }: { trackingEnabled: boole
                 {notes && <div><dt>{t('অতিরিক্ত তথ্য', 'Additional details')}</dt><dd>{notes}</dd></div>}
                 <div><dt>{t('যোগাযোগের সম্মতি', 'Consent to contact')}</dt><dd>{t('সম্মতি দেওয়া হয়েছে', 'Given')}</dd></div>
               </dl><button type="button" className={s.editAction} onClick={() => showStep(0)}>{t('প্রতিষ্ঠানের তথ্য সম্পাদনা', 'Edit organisation details')}</button>
+              {!hasApplicationReferenceValue(details.licence) && <p>{t('আবেদন জমা দেওয়া যাবে। পর্যালোচনা সম্পূর্ণ করতে লাইসেন্স বা নিবন্ধন নম্বর লাগবে।',
+                'You can submit the application. A licence or registration number is required to complete review.')}</p>}
             </div>}
             {step === 2 && storageNote}
             {saveError && <div role="alert" className={s.error}>

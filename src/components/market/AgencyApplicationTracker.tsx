@@ -13,6 +13,7 @@ export default function AgencyApplicationTracker({ receipt, trackingCode = '' }:
   const [result, setResult] = useState(receipt);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
+  const [showCode, setShowCode] = useState(false);
   async function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (working) return;
@@ -45,8 +46,15 @@ export default function AgencyApplicationTracker({ receipt, trackingCode = '' }:
   }
   const labels = {
     'review-pending': t('পর্যালোচনার অপেক্ষায়', 'Pending review'),
+    'needs-information': t('অতিরিক্ত তথ্য প্রয়োজন', 'Needs information'),
     approved: t('আবেদন অনুমোদিত', 'Application approved'),
     rejected: t('আবেদন প্রত্যাখ্যাত', 'Application rejected'),
+  };
+  const fields = {
+    licence: t('লাইসেন্স বা নিবন্ধন নম্বর', 'Licence or registration number'),
+    name: t('প্রতিষ্ঠানের নাম', 'Organisation name'),
+    person: t('যোগাযোগের ব্যক্তির নাম', 'Contact person'),
+    address: t('অফিসের ঠিকানা', 'Office address'),
   };
   return <details className={'mk-card ' + s.wizard} open={receipt ? true : undefined}>
     <summary>{t('আবেদনের অবস্থা দেখুন', 'Track an application')}</summary>
@@ -56,13 +64,21 @@ export default function AgencyApplicationTracker({ receipt, trackingCode = '' }:
         <input name="reference" defaultValue={receipt?.reference} maxLength={22} required autoComplete="off" />
       </label>
       <label>{t('ব্যক্তিগত ট্র্যাকিং কোড', 'Private tracking code')}
-        <input name="trackingCode" defaultValue={trackingCode} maxLength={36} required autoComplete="off" />
+        <input name="trackingCode" type={showCode ? 'text' : 'password'} defaultValue={trackingCode} maxLength={36}
+          required autoComplete="off" spellCheck={false} />
       </label>
+      <button type="button" className="mk-btn secondary" onClick={() => setShowCode(value => !value)}>
+        {showCode ? t('কোড লুকান', 'Hide code') : t('কোড দেখান', 'Show code')}
+      </button>
       <button type="submit" className="mk-btn secondary" disabled={working}>
         {working ? t('খোঁজা হচ্ছে…', 'Checking…') : t('অবস্থা দেখুন', 'Check status')}
       </button>
     </form>
     {error && <p role="alert" className={s.error}>{error}</p>}
-    {result && <p role="status">{labels[result.status]}</p>}
+    {result && <div role="status">
+      <p>{labels[result.status]}</p>
+      {result.status === 'needs-information' && result.informationRequired?.length &&
+        <p>{result.informationRequired.map(field => fields[field]).join(', ')}</p>}
+    </div>}
   </details>;
 }
