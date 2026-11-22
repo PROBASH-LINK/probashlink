@@ -19,7 +19,7 @@ export const modules = [
   ['Reports', '/reports', 'Business report রিপোর্ট'],
   ['My profile', '/profile', 'Account settings প্রোফাইল'],
 ] as const;
-export const moduleHref = (suffix: string) => suffix === '/staff-group' ? '/management/staff-group/alislah' : suffix === '/my-leads' ? leadInboxHref() : `/management/dashboard${suffix}`;
+export const moduleHref = (suffix: string) => suffix === '/staff-group' ? '/management/staff-chat/alislah' : suffix === '/my-leads' ? leadInboxHref() : `/management/dashboard${suffix}`;
 export const companyMenuPaths = ['', '/passports', '/staff-group', '/money-receipt', '/paid-services'] as const;
 
 // Match the existing sidebar's presentation rules. This only chooses navigation

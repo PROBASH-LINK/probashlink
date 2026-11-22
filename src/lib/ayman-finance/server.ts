@@ -67,7 +67,7 @@ export async function financeCheckout(actor: FinanceActor, serviceId: string, re
   if (!actor.user.email) throw new AccessError(400, 'PAYMENT_EMAIL_REQUIRED');
   const origin = process.env.APP_ORIGIN;
   if (!origin || !/^https?:\/\//.test(origin)) throw new AccessError(503, 'APP_ORIGIN_NOT_CONFIGURED');
-  const returnUrl = new URL(actor.isMaster ? '/admin/companies/ayman/paid-services' : '/management/companies/ayman', actor.isMaster ? workspaceOrigin : origin);
+  const returnUrl = new URL(actor.isMaster ? '/admin/companies/ayman/paid-services' : '/management/agencies/ayman', actor.isMaster ? workspaceOrigin : origin);
   if (!actor.isMaster) returnUrl.searchParams.set('module', 'paid-services');
   returnUrl.searchParams.set('service_id', serviceId);
   const claim = await serverRpc(actor, 'app_ayman_finance_checkout_claim', {p_service_id: serviceId, p_request_id: requestId});

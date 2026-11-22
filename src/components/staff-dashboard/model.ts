@@ -1,10 +1,10 @@
 import type {CompanyId} from '@/lib/companies/catalog';
 export type Copy={bn:string;en:string};
-export type StaffDestination='today'|'chat'|'leads'|'passports'|'inbox'|'followups'|'services'|'tools'|'profile'|'commissions';
+export type StaffDestination='today'|'leads'|'passports'|'workflow'|'chat'|'group'|'inbox'|'followups'|'services'|'tools'|'profile'|'commissions';
 export type StaffFilter='all'|'today'|'overdue'|'new';
 export type StaffState='todo'|'waiting'|'done'|'unknown';
 export type StaffConversation={channel:'whatsapp'|'messenger'|'website';owner:string;aiState:'paused'|'active'|'unknown';messages:Array<{id:string;from:'customer'|'staff';body:Copy;at:string}>};
-export type StaffTask={id:string;reference:string;kind:'lead'|'passport'|'appointment';title:Copy;customer:string;state:StaffState;status:string;owner:string;dueDate:string|null;dueTime?:string;description:Copy;destination:StaffDestination;recordId?:string;service?:Copy;conversation?:StaffConversation;documents:Array<{id:string;label:Copy;state:Copy}>;activity:Array<{id:string;label:Copy;at:string|null}>};
+export type StaffTask={id:string;reference:string;kind:'lead'|'passport'|'appointment';title:Copy;customer:string;phone?:string;country?:string;state:StaffState;status:string;owner:string;dueDate:string|null;dueTime?:string;description:Copy;destination:StaffDestination;recordId?:string;service?:Copy;conversation?:StaffConversation;documents:Array<{id:string;label:Copy;state:Copy}>;activity:Array<{id:string;label:Copy;at:string|null}>};
 export type StaffMessage={id:string;channel:'whatsapp'|'messenger'|'website';sender:string;body:Copy;at:string;unread:boolean};
 export type StaffMetric={id:string;label:Copy;note:Copy;value:number|null;tone:'primary'|'waiting'|'done'};
 export type StaffSnapshot={company:CompanyId;checkedAt:string;scope:Copy;metrics:StaffMetric[];tasks:StaffTask[];total:number|null;page:number;pageSize:number;inbox:{unread:number|null;groupUnread:number|null;items:StaffMessage[]}};

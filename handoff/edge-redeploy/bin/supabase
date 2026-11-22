@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec npx --yes supabase@3.2.0 "$@"

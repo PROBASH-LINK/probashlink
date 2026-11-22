@@ -31,7 +31,7 @@ export async function POST(request:Request) {
     if(data.rows.length===0)throw new AccessError(404,'PASSPORT_NOT_FOUND');
     if(data.rows.length!==1)throw new AccessError(409,'PASSPORT_AMBIGUOUS');
     const result=passportRecordLookup(data.rows[0],number);
-    return Response.json({...result,company,source:{...result.source,href:`/management/companies/${company}?module=workflow`}}, {headers:privateHeaders});
+    return Response.json({...result,company,source:{...result.source,href:`/management/agencies/${company}?module=workflow`}}, {headers:privateHeaders});
   } catch(error) {
     return accessFailure(error instanceof PassportInputError?new AccessError(400,'INVALID_PASSPORT_NUMBER'):error);
   }

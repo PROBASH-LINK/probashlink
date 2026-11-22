@@ -162,7 +162,7 @@ const server = createServer(async (req, res) => {
     res.end(script);
     return;
   }
-  if (url.pathname.startsWith('/management/companies/') || url.pathname === '/management/dashboard/whatsapp-chat') {
+  if (url.pathname.startsWith('/management/agencies/') || url.pathname === '/management/dashboard/whatsapp-chat') {
     res.writeHead(200, { 'content-type': 'text/html' });
     res.end(
       '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/fixture.css"><div id="root"></div><script src="/app.js"></script>'
@@ -302,7 +302,7 @@ try {
     else void r.abort();
   });
   const wait = async (fn, ...args) => page.waitForFunction(fn, { timeout: 7000 }, ...args);
-  await page.goto(origin + '/management/companies/mahmuda?module=leads');
+  await page.goto(origin + '/management/agencies/mahmuda?module=leads');
   await wait(() => document.body.textContent.includes('Native fixture'));
 
   const row = '[data-inbox-row="inquiry:11"]';
@@ -375,7 +375,7 @@ try {
   ]) {
     fixtureState.detailStaff = staff;
     fixtureState.detailAgency = agency;
-    await page.goto(origin + '/management/companies/mahmuda?module=leads&conversation=inquiry:11');
+    await page.goto(origin + '/management/agencies/mahmuda?module=leads&conversation=inquiry:11');
     await wait((container) => document.querySelector(container + ' [role="alert"]'), history);
     assert.ok(!(await text(history)).includes(topic), 'Mismatched detail ownership cannot expose history');
   }
@@ -395,7 +395,7 @@ try {
   );
   console.log('PASS revoked access removes list and opened message');
   fixtureState.revoked = false;
-  await page.goto(origin + '/management/companies/mahmuda?module=leads&role=Admin');
+  await page.goto(origin + '/management/agencies/mahmuda?module=leads&role=Admin');
   await page.waitForSelector(row);
   await page.click(row);
   await wait((s, m) => document.querySelector(s)?.innerText.includes(m), history, topic);
@@ -409,7 +409,7 @@ try {
     ['thawabet', 'Staff'],
   ]) {
     const start = requests.length;
-    await page.goto(origin + '/management/companies/' + company + '?module=leads&role=' + role);
+    await page.goto(origin + '/management/agencies/' + company + '?module=leads&role=' + role);
     await wait(() => document.body.textContent.includes('Native fixture'));
     assert.equal(await page.$(row), null);
     assert.ok(requests.slice(start).every(([, path]) => !path.startsWith('/api/lead-routing/inbox/mahmuda')));
@@ -427,7 +427,7 @@ try {
   console.log('PASS other agency workspaces and HR use native list only; no real send');
   fixtureState.arrived = false;
   fixtureState.unread = 1;
-  await page.goto(origin + '/management/companies/mahmuda?module=leads&poll=1');
+  await page.goto(origin + '/management/agencies/mahmuda?module=leads&poll=1');
   await wait(() => window.countSubscriptions?.() > 0);
   await wait(() => document.body.textContent.includes('Native fixture'));
   fixtureState.arrived = true;
@@ -436,7 +436,7 @@ try {
   const marksBefore = seen.length;
   fixtureState.canMarkSeen = false;
   fixtureState.canSendReply = false;
-  await page.goto(origin + '/management/companies/mahmuda?module=leads&preview=1');
+  await page.goto(origin + '/management/agencies/mahmuda?module=leads&preview=1');
   await page.waitForSelector(row);
   await page.click(row);
   await wait((s, m) => document.querySelector(s)?.innerText.includes(m), history, topic);
@@ -448,7 +448,7 @@ try {
   const sendButton = 'button[aria-label="Send Central WhatsApp reply"]';
   const draft = 'textarea[aria-label="Reply to customer"]';
   const form = 'form[aria-label="Central WhatsApp reply"]';
-  const thread = origin + '/management/companies/mahmuda?module=leads&conversation=inquiry:11';
+  const thread = origin + '/management/agencies/mahmuda?module=leads&conversation=inquiry:11';
   async function openThread(role) {
     await page.goto(thread + (role ? '&role=' + role : ''));
     await wait((el, marker) => document.querySelector(el)?.textContent.includes(marker), history, topic);
@@ -465,7 +465,7 @@ try {
   assert.equal(await cannotCompose(),true,'Read-only preview cannot compose');
   fixtureState.canSendReply = true;
   // Here #7 is deliberately outside the synthetic personal grant.
-  await page.goto(origin+'/management/companies/mahmuda?module=leads&conversation=inquiry:7');
+  await page.goto(origin+'/management/agencies/mahmuda?module=leads&conversation=inquiry:7');
   await wait(el=>document.querySelector(el+' [role="alert"]'),history);
   assert.equal(await cannotCompose(),true);
   assert.ok(!(await text(history)).includes(topic));

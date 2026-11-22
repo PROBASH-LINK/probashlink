@@ -66,7 +66,7 @@ export function scopeRows(snapshot:MasterSnapshot|null, scope:CompanyScope):Comp
 }
 
 export function inboxHref(company:CompanyId, view?:'leads'|'followups') {
-  const base = company==='alislah' ? '/management/dashboard/whatsapp-chat' : `/management/companies/${company}?module=leads`;
+  const base = company==='alislah' ? '/management/dashboard/whatsapp-chat' : `/management/agencies/${company}?module=leads`;
   return view ? `${base}${company==='alislah'?'?':'&'}view=${view}` : base;
 }
 
@@ -104,14 +104,14 @@ const moduleText:Record<MasterModuleId,LinkText> = {
 /** Existing page destinations only. Each destination verifies its own access. */
 export function controlLinks(company:CompanyId):ControlLink[] {
   if(!isCompanyId(company))return [];
-  const companyModule = (legacy:string,isolated:string) => company==='alislah' ? `/management/dashboard${legacy}` : `/management/companies/${company}?module=${isolated}`;
+  const companyModule = (legacy:string,isolated:string) => company==='alislah' ? `/management/dashboard${legacy}` : `/management/agencies/${company}?module=${isolated}`;
   const links:ControlLink[] = [
     {id:'hourly-assignments',group:'reports',bn:'দৈনিক স্টাফ বরাদ্দ',en:'Daily staff assignments',descriptionBn:'প্রতিদিনের চ্যাট বরাদ্দ, স্টাফের উত্তর ও উত্তর বাকি।',descriptionEn:'Daily chat assignments, staff replies and chats awaiting reply.',href:`/admin/reports/hourly?company=${company}`},
     {id:'passports',group:'work',bn:'পাসপোর্ট তালিকা',en:'Passport List',descriptionBn:'এজেন্সির পাসপোর্ট রেকর্ড খুলুন।',descriptionEn:'Open the agency’s passport records.',href:companyModule('/passports','passports')},
     {id:'central-services',group:'work',bn:'কেন্দ্রীয় সার্ভিস ও ফি',en:'Central Services & Fees',descriptionBn:'মেডিকেল, তাকামুল ও মানপাওয়ারের আবেদন।',descriptionEn:'Medical, Takamul and manpower requests.',href:`/admin/central-services?company=${company}`},
     {id:'receipts',group:'finance',bn:'পাসপোর্ট পেমেন্ট যাচাই',en:'PASSPORT PAYMENT VERIFICATION',descriptionBn:'রসিদ ও যাচাইয়ের বর্তমান অবস্থা দেখুন।',descriptionEn:'Review receipts and verification status.',href:company==='alislah'?'/admin/passport-payments?company=alislah':companyModule('/money-receipt','receipts')},
     {id:'staff',group:'people',bn:'স্টাফ ও প্রবেশাধিকার',en:'Staff Access',descriptionBn:'এজেন্সির টিম ও অনুমতি পরিচালনা করুন।',descriptionEn:'Manage agency staff and their access.',href:`/admin/staff?company=${company}`},
-    {id:'workspace',group:'setup',bn:'এজেন্সির ড্যাশবোর্ড',en:'Agency workspace',descriptionBn:'এজেন্সির নিজস্ব ড্যাশবোর্ড খুলুন।',descriptionEn:'Open the agency’s own dashboard.',href:company==='alislah'?'/management/dashboard':`/management/companies/${company}`},
+    {id:'workspace',group:'setup',bn:'এজেন্সির ড্যাশবোর্ড',en:'Agency workspace',descriptionBn:'এজেন্সির নিজস্ব ড্যাশবোর্ড খুলুন।',descriptionEn:'Open the agency’s own dashboard.',href:company==='alislah'?'/management/dashboard':`/management/agencies/${company}`},
     {id:'ai-workspace',group:'setup',bn:'AI ও যোগাযোগ',en:'AI Workspace',descriptionBn:'এজেন্সির AI ও যোগাযোগের নিয়ন্ত্রণ।',descriptionEn:'Agency AI and communication controls.',href:`/admin/ai/workspace?company=${company}`},
     {id:'learning',group:'setup',bn:'লার্নিং স্টুডিও',en:'Learning Studio',descriptionBn:'AI-এর উত্তর পর্যালোচনা ও শেখানো।',descriptionEn:'Review AI replies and manage learning.',href:`/admin/ai/control?company=${company}`},
     {id:'settings',group:'setup',bn:'প্রবেশাধিকার ও সেটিংস',en:'Access & Settings',descriptionBn:'মাস্টার অ্যাকাউন্ট ও এজেন্সির পরিচিতি।',descriptionEn:'Owner account and agency identities.',href:`/admin?view=settings&company=${company}`},

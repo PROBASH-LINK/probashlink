@@ -96,7 +96,7 @@ export function hostedMahmudaWebhook(db, archive=process.env.PROBASH_TEST_AI_CHA
       return post({messages:[{from:peer,id,timestamp:stamp(options.timestamp),type:'text',text:{body:text},
         ...(options.replyTo||options.forwarded?{context:{
           ...(options.replyTo?{id:options.replyTo,from:peer}:{}),...(options.forwarded?{forwarded:true}:{})
-        }}:{})}]},options);
+        }}:{}),...(options.message||{})}]},options);
     },
     postReceipt(peer,provider,status,options={}){
       return post({statuses:[{recipient_id:peer,id:provider,status,timestamp:stamp(options.timestamp),

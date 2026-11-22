@@ -11,11 +11,12 @@ export function canOpenCompanySection(company:IsolatedCompanyId,role:string|unde
  if(normalized==='operations')return ['overview','leads','followups','passports','workflow','work-center','paid-services','account','tools','fit-card'].includes(section);
  if(normalized==='owner'||normalized==='admin')return true;
  if(['overview','leads','followups','passports','paid-services','account','tools','fit-card'].includes(section))return true;
- if(normalized==='hr'&&section==='workflow')return true;
+ // Staff may view the processing workflow read-only for their own assigned passports; saving stays role-gated server-side.
+ if((normalized==='hr'||normalized==='staff')&&section==='workflow')return true;
  return hasCompanyFinance(company)&&['commissions','work-center',...(normalized==='hr'?['receipts','staff','reports','settlements','transactions','expenses','costs']:[])].includes(section);
 }
 
-export function companyAccountHref(company:import('./catalog').CompanyId){return company==='alislah'?'/management/dashboard/profile':`/management/companies/${company}?module=account`;}
+export function companyAccountHref(company:import('./catalog').CompanyId){return company==='alislah'?'/management/dashboard/profile':`/management/agencies/${company}?module=account`;}
 
 export type CompanyTool={section:string;label:string;group:string;capability:string;detail:string};
 export function companyTools(company:IsolatedCompanyId,role:string|undefined):CompanyTool[]{

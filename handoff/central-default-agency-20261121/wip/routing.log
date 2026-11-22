@@ -1,0 +1,36 @@
+▶ Central WhatsApp inquiries without an agency reach exactly one MAHMUDA Staff owner
+  ✔ installs inert: the hosted behaviour is unchanged until activation (29.760458ms)
+  ✔ unused removal restores the exact hosted definitions and schedule (29.84925ms)
+  ✔ every new customer gets one MAHMUDA inquiry and the Staff rotate in roster order (62.00925ms)
+  ✔ an explicit agency selection goes to that agency; an unspecified catalogue selection goes to MAHMUDA (6.592667ms)
+  ✔ a customer who names another agency in their own words is never defaulted to MAHMUDA (26.520083ms)
+  ✔ voice notes, photos, forwarded text and unmapped ad clicks from a new customer are routed, not held (39.147792ms)
+  ✔ a quote of an unknown message, an unknown typed reference and a lone STOP request stay out of default routing (4.474667ms)
+  ✔ every later message of an owned inquiry stays with the same agency and Staff (11.983792ms)
+  ✔ another agency keeps its inquiry: nothing is moved to MAHMUDA (24.5425ms)
+  ✔ a second inquiry is a separate lead; two open inquiries are never guessed between (9.526417ms)
+  ✔ a redelivered or concurrent duplicate webhook never creates a second lead or owner (15.850209ms)
+  ✔ 24 customers arriving at the same moment are shared evenly, one owner each (257.519416ms)
+  ✔ the assigned Staff sees the inquiry in main CHATS with history, unread count and a live revision signal (47.271333ms)
+  ✔ the Staff reply leaves from the Central number once, inside the 24-hour window only (45.103333ms)
+  ✔ STOP blocks the reply, START reopens it, and the inquiry keeps its owner throughout (23.156625ms)
+  ✔ access ends when the owner loses Staff membership, and the trace reports it (41.687667ms)
+  ✔ the signed Central webhook delivers the same result end to end (300.005542ms)
+  ✔ a customer with an earlier Central CRM chat keeps the hosted legacy routes (34.139709ms)
+  ✔ the site’s own WhatsApp message without an agency is an ordinary first contact (84.716583ms)
+  ✔ another agency named in a short, inflected or refused form is never defaulted (29.341666ms)
+  ✔ a click on a mapped advert and an agency the assistant recorded keep their reviewed path (93.740541ms)
+  ✔ a message held while another agency served the customer never becomes a MAHMUDA lead (89.171875ms)
+  ✔ a catalogue selection after a first plain message keeps one lead, or follows the customer’s other agency (14.865542ms)
+  ✔ pausing the route returns new customers to the hosted behaviour at once (1.4875ms)
+  ✔ removal after use keeps every owner, returns waiting claims to the hosted rules and restores the hosted definitions (160.637209ms)
+✔ Central WhatsApp inquiries without an agency reach exactly one MAHMUDA Staff owner (2404.995875ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2597.060625
+EXIT=0

@@ -27,3 +27,20 @@ export type AlertConversation = {id: string | null; unread_count?: number};
 export function incomingUnread(previous: Map<string, number> | null, rows: AlertConversation[]) {
   return previous !== null && rows.some(row => row.id && (row.unread_count || 0) > (previous.get(row.id) || 0));
 }
+export type UnreadRow = {id: string; unread: number; lastAt: string};
+export type UnreadTotal = {owner: string; total: number; rows?: UnreadRow[]};
+/**
+ * True when the same reader gained unread Central messages: the total grew, an inquiry already shown has more
+ * unread, or a newer inquiry with unread messages appeared. A first load and a changed account, scope or filter
+ * are a new baseline and stay silent, as does reading a chat.
+ */
+export function unreadTotalIncreased(previous: UnreadTotal | null, next: UnreadTotal) {
+  if (previous === null || previous.owner !== next.owner) return false;
+  if (next.total > previous.total) return true;
+  const before = new Map((previous.rows || []).map(row => [row.id, row]));
+  const newest = (previous.rows || []).reduce((max, row) => (row.lastAt > max ? row.lastAt : max), '');
+  return (next.rows || []).some(row => {
+    const seen = before.get(row.id);
+    return seen ? row.unread > seen.unread : row.unread > 0 && row.lastAt > newest;
+  });
+}

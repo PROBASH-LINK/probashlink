@@ -1,0 +1,356 @@
+Source ready: /tmp/edge-head.MbbQ
+---- deploy ayman-workspace 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project qxuxaymcsrjpzjserwzd
+Confirmed by --yes: Deploy 1 Function on project qxuxaymcsrjpzjserwzd
+Uploading asset (ayman-workspace): supabase/functions/ayman-workspace/index.ts
+Uploading asset (ayman-workspace): supabase/functions/ayman-workspace/workspace.ts
+Uploading asset (ayman-workspace): supabase/functions/_shared/agency-gateway.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: ayman-workspace
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy srp-workspace 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (srp-workspace): supabase/functions/srp-workspace/index.ts
+Uploading asset (srp-workspace): supabase/functions/srp-workspace/workspace.ts
+Uploading asset (srp-workspace): supabase/functions/_shared/agency-gateway.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: srp-workspace
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy company-workspace 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (company-workspace): supabase/functions/company-workspace/index.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/workspace.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/resources.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/modules.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/handler.ts
+Uploading asset (company-workspace): supabase/functions/_shared/agency-gateway.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/report.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/mutations.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/read-models.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/group.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/reactions.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/customer.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/lead-center.ts
+Uploading asset (company-workspace): supabase/functions/company-workspace/chat-parity.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: company-workspace
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy central-ayman-workspace 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (central-ayman-workspace): supabase/functions/central-ayman-workspace/index.ts
+Uploading asset (central-ayman-workspace): supabase/functions/ayman-workspace/workspace.ts
+Uploading asset (central-ayman-workspace): supabase/functions/_shared/agency-gateway.ts
+Uploading asset (central-ayman-workspace): supabase/functions/_shared/central-workspace-runtime.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: central-ayman-workspace
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy central-srp-workspace 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (central-srp-workspace): supabase/functions/central-srp-workspace/index.ts
+Uploading asset (central-srp-workspace): supabase/functions/srp-workspace/workspace.ts
+Uploading asset (central-srp-workspace): supabase/functions/_shared/agency-gateway.ts
+Uploading asset (central-srp-workspace): supabase/functions/_shared/central-workspace-runtime.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: central-srp-workspace
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy central-company-workspace 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (central-company-workspace): supabase/functions/central-company-workspace/index.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/workspace.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/resources.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/modules.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/handler.ts
+Uploading asset (central-company-workspace): supabase/functions/_shared/agency-gateway.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/report.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/mutations.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/read-models.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/group.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/reactions.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/customer.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/lead-center.ts
+Uploading asset (central-company-workspace): supabase/functions/company-workspace/chat-parity.ts
+Uploading asset (central-company-workspace): supabase/functions/_shared/central-workspace-runtime.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: central-company-workspace
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy company-inbox-readonly 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (company-inbox-readonly): supabase/functions/company-inbox-readonly/index.ts
+Uploading asset (company-inbox-readonly): supabase/functions/company-inbox-readonly/handler.ts
+Uploading asset (company-inbox-readonly): supabase/functions/company-workspace/customer.ts
+Uploading asset (company-inbox-readonly): supabase/functions/company-workspace/handler.ts
+Uploading asset (company-inbox-readonly): supabase/functions/_shared/agency-gateway.ts
+Uploading asset (company-inbox-readonly): supabase/functions/company-workspace/read-models.ts
+Uploading asset (company-inbox-readonly): supabase/functions/company-workspace/chat-parity.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: company-inbox-readonly
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy thawabet-inbox-snapshot 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (thawabet-inbox-snapshot): supabase/functions/thawabet-inbox-snapshot/deno.json
+Uploading asset (thawabet-inbox-snapshot): supabase/functions/thawabet-inbox-snapshot/index.ts
+Uploading asset (thawabet-inbox-snapshot): supabase/functions/thawabet-inbox-snapshot/handler.ts
+Uploading asset (thawabet-inbox-snapshot): supabase/functions/company-workspace/chat-parity.ts
+Uploading asset (thawabet-inbox-snapshot): supabase/functions/_shared/agency-gateway.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: thawabet-inbox-snapshot
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy ai-channel --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (ai-channel): supabase/functions/ai-channel/deno.json
+Uploading asset (ai-channel): supabase/functions/ai-channel/index.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/joining-templates.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/notification-samples.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/ultramsg-provider.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/phone.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/notification-payload.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/legacy-media-reference.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/legacy-reference.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/protocol.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/send-whatsapp.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/website.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/staff-otp.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/chat-media.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/chat-attachment.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/messenger-media.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/chat-reaction.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/mahmuda-page-bridge.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/company-page-bridge.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/openai-wire.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/human-call-routing.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/calling-protocol.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/inbound-call-bridge.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/voice-worker.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/openai-voice.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/voice-self-test.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/server-proof.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/messenger-receipts.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/learning-context.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/private-notification-media.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/manual-finger-receipts.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/visa-receipts.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/takamol-receipts.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/inbound-dispatch.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/routed-reply.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/routed-target.ts
+Uploading asset (ai-channel): supabase/functions/marketplace-channel/mode.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/routed-media.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/marketplace-wa-bridge.ts
+Uploading asset (ai-channel): supabase/functions/marketplace-channel/signed-event.ts
+Uploading asset (ai-channel): supabase/functions/ai-channel/official-wa-scope.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: ai-channel
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy company-messenger --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (company-messenger): supabase/functions/company-messenger/index.ts
+Uploading asset (company-messenger): supabase/functions/company-messenger/source/index.ts
+Uploading asset (company-messenger): supabase/functions/company-messenger/company-whatsapp/handler.ts
+Uploading asset (company-messenger): supabase/functions/company-messenger/company-workspace/handler.ts
+Uploading asset (company-messenger): supabase/functions/company-messenger/source/handler.ts
+Uploading asset (company-messenger): supabase/functions/company-messenger/source/ayman-router.ts
+Uploading asset (company-messenger): supabase/functions/company-messenger/marketplace-page-bridge.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: company-messenger
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy marketplace-channel --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/index.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/wa-inquiry-template.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/wa-template-text.json
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/official-page/setup-only.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/page-subscription.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/marketplace-messenger.ts
+Uploading asset (marketplace-channel): supabase/functions/ai-channel/messenger-receipts.ts
+Uploading asset (marketplace-channel): supabase/functions/ai-channel/protocol.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/official-page/reviewers.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/official-page/enrollment.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/official-page/worker.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/marketplace-agent.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/marketplace-interest.ts
+Uploading asset (marketplace-channel): supabase/functions/ai-channel/openai-wire.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/official-page/handler.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/handler.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/lead-ads.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/signed-event.ts
+Uploading asset (marketplace-channel): supabase/functions/ai-channel/routed-reply.ts
+Uploading asset (marketplace-channel): supabase/functions/ai-channel/routed-target.ts
+Uploading asset (marketplace-channel): supabase/functions/marketplace-channel/mode.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: marketplace-channel
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy official-meta-inbox --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (official-meta-inbox): supabase/functions/official-meta-inbox/index.ts
+Uploading asset (official-meta-inbox): supabase/functions/official-meta-inbox/send.ts
+Uploading asset (official-meta-inbox): supabase/functions/_shared/official-meta/ingress.ts
+Uploading asset (official-meta-inbox): supabase/functions/ai-channel/protocol.ts
+Uploading asset (official-meta-inbox): supabase/functions/ai-channel/messenger-media.ts
+Uploading asset (official-meta-inbox): supabase/functions/_shared/official-meta/channel-policy.ts
+Uploading asset (official-meta-inbox): supabase/functions/official-meta-inbox/interaction-action.ts
+Uploading asset (official-meta-inbox): supabase/functions/official-meta-inbox/interactions.ts
+Uploading asset (official-meta-inbox): supabase/functions/ai-channel/calling-protocol.ts
+Uploading asset (official-meta-inbox): supabase/functions/official-meta-inbox/handler.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: official-meta-inbox
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy company-principal-business --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (company-principal-business): supabase/functions/company-principal-business/index.ts
+Uploading asset (company-principal-business): supabase/functions/_shared/agency-gateway.ts
+Uploading asset (company-principal-business): supabase/functions/company-principal-business/handler.ts
+Uploading asset (company-principal-business): supabase/functions/_shared/principal-signature.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: company-principal-business
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+
+==== Live status (200/401/403 = চলছে, 404 = নেই)
+ayman-workspace              401
+srp-workspace                401
+company-workspace            401
+central-ayman-workspace      401
+central-srp-workspace        401
+central-company-workspace    401
+company-inbox-readonly       401
+thawabet-inbox-snapshot      401
+ai-channel                   404
+company-messenger            403
+marketplace-channel          404
+official-meta-inbox          503
+company-principal-business   503
+
+সব deploy হয়েছে।
+Source ready: /tmp/edge-high7.wswU
+       4
+---- deploy mahmuda-messenger --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project qxuxaymcsrjpzjserwzd
+Confirmed by --yes: Deploy 1 Function on project qxuxaymcsrjpzjserwzd
+Uploading asset (mahmuda-messenger): supabase/functions/mahmuda-messenger/index.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: mahmuda-messenger
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy srp-messenger 
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (srp-messenger): supabase/functions/srp-messenger/index.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: srp-messenger
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+---- deploy ayman-messenger --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Confirmed by --yes: Deploy 1 Function on project PROBASH LINK Central (qxuxaymcsrjpzjserwzd) · production
+Uploading asset (ayman-messenger): supabase/functions/ayman-messenger/index.ts
+Uploading asset (ayman-messenger): supabase/functions/ayman-messenger/comments.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: ayman-messenger
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+
+==== Live status (200/400/401/403/405 = চলছে, 404 = নেই)
+mahmuda-messenger    403
+srp-messenger        401
+ayman-messenger      409
+
+সব deploy হয়েছে (mahmuda-messenger srp-messenger ayman-messenger)। Checksums: /tmp/edge-high7.wswU/SHA256SUMS
+Source ready: /tmp/edge-high7.xHTx
+       9
+---- deploy company-ai --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project qxuxaymcsrjpzjserwzd
+Confirmed by --yes: Deploy 1 Function on project qxuxaymcsrjpzjserwzd
+Uploading asset (company-ai): supabase/functions/company-ai/index.ts
+Uploading asset (company-ai): supabase/functions/company-ai/openai-wire.ts
+Uploading asset (company-ai): supabase/functions/company-ai/voice-worker.ts
+Uploading asset (company-ai): supabase/functions/company-ai/openai-voice.ts
+Uploading asset (company-ai): supabase/functions/company-ai/voice-self-test.ts
+Uploading asset (company-ai): supabase/functions/company-ai/assignment-alert.ts
+Uploading asset (company-ai): supabase/functions/company-ai/website.ts
+Uploading asset (company-ai): supabase/functions/company-ai/server-proof.ts
+Uploading asset (company-ai): supabase/functions/company-ai/learning-context.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: company-ai
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+
+==== Live status (200/400/401/403/405 = চলছে, 404 = নেই)
+company-ai           405
+
+সব deploy হয়েছে (company-ai)। Checksums: /tmp/edge-high7.xHTx/SHA256SUMS
+Source ready: /tmp/edge-high7.8wmP
+       9
+---- deploy mahmuda-ai --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project qxuxaymcsrjpzjserwzd
+Confirmed by --yes: Deploy 1 Function on project qxuxaymcsrjpzjserwzd
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/index.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/openai-wire.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/voice-worker.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/openai-voice.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/voice-self-test.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/assignment-alert.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/website.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/server-proof.ts
+Uploading asset (mahmuda-ai): supabase/functions/mahmuda-ai/learning-context.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: mahmuda-ai
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+
+==== Live status (200/400/401/403/405 = চলছে, 404 = নেই)
+mahmuda-ai           405
+
+সব deploy হয়েছে (mahmuda-ai)। Checksums: /tmp/edge-high7.8wmP/SHA256SUMS
+Source ready: /tmp/edge-high7.eiAg
+       9
+---- deploy srp-ai --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project qxuxaymcsrjpzjserwzd
+Confirmed by --yes: Deploy 1 Function on project qxuxaymcsrjpzjserwzd
+Uploading asset (srp-ai): supabase/functions/srp-ai/index.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/openai-wire.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/voice-worker.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/openai-voice.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/voice-self-test.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/assignment-alert.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/website.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/server-proof.ts
+Uploading asset (srp-ai): supabase/functions/srp-ai/learning-context.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: srp-ai
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+
+==== Live status (200/400/401/403/405 = চলছে, 404 = নেই)
+srp-ai               405
+
+সব deploy হয়েছে (srp-ai)। Checksums: /tmp/edge-high7.eiAg/SHA256SUMS
+Source ready: /tmp/edge-high7.gxnH
+      12
+---- deploy ayman-ai --no-verify-jwt
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project qxuxaymcsrjpzjserwzd
+Confirmed by --yes: Deploy 1 Function on project qxuxaymcsrjpzjserwzd
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/index.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/openai-wire.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/voice-worker.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/openai-voice.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/voice-self-test.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/assignment-alert.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/website.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/server-proof.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/learning-context.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/comments.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/provider-selftest.ts
+Uploading asset (ayman-ai): supabase/functions/ayman-ai/queue-isolation.ts
+Deployed Functions on project qxuxaymcsrjpzjserwzd: ayman-ai
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/qxuxaymcsrjpzjserwzd/functions
+
+==== Live status (200/400/401/403/405 = চলছে, 404 = নেই)
+ayman-ai             405
+
+সব deploy হয়েছে (ayman-ai)। Checksums: /tmp/edge-high7.gxnH/SHA256SUMS

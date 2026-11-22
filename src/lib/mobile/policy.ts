@@ -49,11 +49,11 @@ export function validDevice(value:unknown):value is {installation:string;proof:s
 }
 export function safeNotificationPath(company:unknown,conversation:unknown){
  if(!isCompanyId(company)||typeof conversation!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(conversation))return null;
- return company==='alislah'?`/management/dashboard/whatsapp-chat?conversation=${conversation}`:`/management/companies/${company}?module=leads&conversation=${conversation}`;
+ return company==='alislah'?`/management/dashboard/whatsapp-chat?conversation=${conversation}`:`/management/agencies/${company}?module=leads&conversation=${conversation}`;
 }
 export function safeLeadNotificationPath(company:unknown,lead:unknown){
  if(!isCompanyId(company)||typeof lead!=='string'||!/^[1-9]\d{0,15}$/.test(lead)||!Number.isSafeInteger(Number(lead)))return null;
- return company==='alislah'?`/management/dashboard/whatsapp-chat?view=leads&lead=${lead}`:`/management/companies/${company}?module=leads&view=leads&lead=${lead}`;
+ return company==='alislah'?`/management/dashboard/whatsapp-chat?view=leads&lead=${lead}`:`/management/agencies/${company}?module=leads&view=leads&lead=${lead}`;
 }
 export function safeNoticeNotificationPath(company:unknown,notice:unknown){
  if(!isCompanyId(company)||typeof notice!=='string'||!/^[1-9]\d{0,15}$/.test(notice)||!Number.isSafeInteger(Number(notice)))return null;

@@ -43,7 +43,7 @@ export async function fixtureHostedPins(db,sql){
       }
       return sql;
     }
-export async function earlyNativeDatabase({baseOnly=false}={}){
+export async function earlyNativeDatabase({baseOnly=false,encoding}={}){
   const bin=process.env.PROBASH_TEST_PG_BIN,clientPath=process.env.PROBASH_TEST_PG_CLIENT;
   if(!bin||!clientPath)throw Error('Set PROBASH_TEST_PG_BIN and PROBASH_TEST_PG_CLIENT to local PostgreSQL 17 binaries and pg client.');
   assert.match(execFileSync(join(bin,'postgres'),['--version'],{encoding:'utf8'}),/PostgreSQL\) 17\./);
@@ -57,7 +57,8 @@ export async function earlyNativeDatabase({baseOnly=false}={}){
   try{
     // Use /tmp if a long TMPDIR would exceed the Unix socket PATH_MAX on macOS.
     await mkdir(socket,{mode:0o700});await writeFile(pw,password+'\n',{mode:0o600});
-    pg('initdb',['-D',data,'-U','postgres','--no-locale','--auth-local=scram-sha-256','--auth-host=reject','--pwfile='+pw]);
+    // Central is UTF8. A caller that exercises Unicode normalization asks for the same server encoding.
+    pg('initdb',['-D',data,'-U','postgres','--no-locale',...(encoding?['--encoding='+encoding]:[]),'--auth-local=scram-sha-256','--auth-host=reject','--pwfile='+pw]);
     await rm(pw);await writeFile(join(data,'postgresql.auto.conf'),"listen_addresses=''\nunix_socket_directories='"+socket+"'\nunix_socket_permissions=0700\nport="+port+"\n",{mode:0o600});
     pg('pg_ctl',['-D',data,'-l',join(dir,'pg.log'),'-w','start']);pgStarted=true;
     const connect=async()=>{

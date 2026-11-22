@@ -7,8 +7,10 @@ import {companies,type CompanyId} from '@/lib/companies/catalog';
 import {masterOverviewSource,readCentralMasterReport} from './company-report';
 import type {CompanyMetrics,CompanyReadFailure,CompanySnapshot,MasterSnapshot} from './model';
 
-async function readAlIslah(request:Request,verifiedOwner?:VerifiedOwnerRequest):Promise<CompanyMetrics> {
-  const read=await createOwnerReader(request,verifiedOwner), today=dhakaDay(new Date());
+type OwnerReader = Awaited<ReturnType<typeof createOwnerReader>>;
+
+async function readAlIslah(read:OwnerReader):Promise<CompanyMetrics> {
+  const today=dhakaDay(new Date());
   const specs:[keyof CompanyMetrics,string,Record<string,string>][]=[
     ['leads','leads',{}],['newLeads','leads',{status:'eq.New'}],['passports','passport_list',{}],
     ['staff','staff_list',{}],['conversations','whatsapp_conversations',{}],
@@ -29,6 +31,12 @@ async function readAlIslah(request:Request,verifiedOwner?:VerifiedOwnerRequest):
   return result;
 }
 
+async function readAlIslahReceiptCount(read:OwnerReader):Promise<number|undefined>{
+  const result=await read('money_receipts',new URLSearchParams({select:'id',limit:'1'}),new Headers({Prefer:'count=exact'}),'HEAD');
+  const total=result.headers.get('content-range')?.split('/')[1];
+  return total&&/^\d+$/.test(total)&&Number.isSafeInteger(Number(total))?Number(total):undefined;
+}
+
 export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedOwnerRequest):Promise<MasterSnapshot> {
   if(verifiedOwner.request!==request) throw new AccessError(403,'INVALID_AUTH_CONTEXT');
   const ids=Object.keys(companies) as CompanyId[];
@@ -36,18 +44,28 @@ export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedO
     let source:CompanySnapshot['source'];
     try {
       let metrics:CompanyMetrics;
+      let moneyReceipts:number|undefined;
       if(id==='alislah') {
-        metrics=await readAlIslah(request,verifiedOwner);
+        const read=await createOwnerReader(request,verifiedOwner);
+        [metrics,moneyReceipts]=await Promise.all([
+          readAlIslah(read),
+          readAlIslahReceiptCount(read).catch(()=>undefined),
+        ]);
       } else {
         const selected=masterOverviewSource(id,process.env);
         if(selected==='central-company-gateway') source=selected;
         const data=source ? await readCentralMasterReport(request,id,verifiedOwner)
           : await readPortalCompanyReport(request,id,verifiedOwner.actor);
+        const counts=data.receiptsByStatus.map(row=>row?.count);
+        if(counts.every(count=>Number.isSafeInteger(count)&&count>=0)){
+          const total=counts.reduce((sum,count)=>sum+count,0);
+          if(Number.isSafeInteger(total))moneyReceipts=total;
+        }
         metrics={leads:data.leads,newLeads:data.leadsByStatus.find(s=>s.label==='New')?.count??0,
           passports:data.passports,staff:data.staff,conversations:data.conversations,
           followupsToday:data.followupsToday,followupsOverdue:data.followupsOverdue};
       }
-      return {id,metrics,status:'available',source,checkedAt:new Date().toISOString()};
+      return {id,metrics,moneyReceipts,status:'available',source,checkedAt:new Date().toISOString()};
     } catch(error) {
       return {id,metrics:null,status:'unavailable',source,reason:readFailure(error),checkedAt:new Date().toISOString()};
     }

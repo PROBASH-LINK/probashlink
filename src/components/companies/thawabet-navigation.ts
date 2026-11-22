@@ -12,7 +12,7 @@ export const navigationGroups=[...originalGroups,
  {id:'account',label:'My account',paths:['/profile']},
 ];
 const routes:Record<string,string>={'':'overview','/whatsapp-chat':'leads','/follow-ups':'followups','/passports':'passports','/passports/workflow':'workflow','/money-receipt':'receipts','/paid-services':'paid-services','/finance-center':'expenses','/staff-list':'staff','/rider-tasks':'rider','/work-center':'work-center','/office-categories':'office-categories','/work-category-catalogue':'categories','/reports':'reports','/profile':'account','/tools':'tools'};
-export const moduleHref=(suffix:string,company:IsolatedCompanyId='thawabet')=>`/management/companies/${company}${Object.hasOwn(routes,suffix)&&routes[suffix]!=='overview'?`?module=${hasCompanyFinance(company)&&suffix==='/finance-center'?'commissions':routes[suffix]}`:''}`;
+export const moduleHref=(suffix:string,company:IsolatedCompanyId='thawabet')=>`/management/agencies/${company}${Object.hasOwn(routes,suffix)&&routes[suffix]!=='overview'?`?module=${hasCompanyFinance(company)&&suffix==='/finance-center'?'commissions':routes[suffix]}`:''}`;
 export const visibleModules=(profile:unknown,company:IsolatedCompanyId='thawabet')=>{
  const role=(profile as {role?:string}|null)?.role;
  return originalModules.filter(item=>Object.hasOwn(routes,item[1])&&canOpenCompanySection(company,role,hasCompanyFinance(company)&&item[1]==='/finance-center'?'commissions':routes[item[1]]));

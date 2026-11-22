@@ -19,7 +19,7 @@ type Row=Record<string,unknown>;
 
 export const thawabetPolicy='Operate only on Thawabet records. Permanent staff ownership is unchanged. AI may continue after assignment; after staff replies AI pauses for one hour. Normal WhatsApp 24-hour window applies; no template bypass. The review actions propose_followup and propose_whatsapp create drafts, never execute. Separately get_medical_check_status reads the selected company and start_medical_check can queue a server Wafid check after an explicit current instruction; queueing never means FIT or saved. Medical tools cannot configure or accept report values. Settings and knowledge approval use separate owner controls. Never claim job success or delivery without a verified result.';
 export async function runThawabetCommand(context:ThawabetAiContext,request:Request,body:Record<string,unknown>){
- const company=context.company,identity=companies[company],root=`/management/companies/${company}?module=`;
+ const company=context.company,identity=companies[company],root=`/management/agencies/${company}?module=`;
  const input=commandInput(body);const release=enterPlayground(context.actor.user.id);
  try{
  const owner=await requireAiOwner(request),secret=await credentials(owner);

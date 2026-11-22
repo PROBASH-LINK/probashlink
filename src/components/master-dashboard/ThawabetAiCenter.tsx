@@ -10,8 +10,6 @@ import LearningStudio from '@/components/ai-center/LearningStudio';
 import MedicalCheckPanel from '@/components/ai-center/MedicalCheckPanel';
 import {type AiSection} from '@/lib/ai-center/navigation';
 import s from './master-ai.module.css';
-import AymanCommentsPanel from './AymanCommentsPanel';
-import AymanProviderSelftestPanel from './AymanProviderSelftestPanel';
 type Knowledge={id:string;kind:string;title:string;content:unknown;audience:string;approval_status:string;version:number};
 type State={company:IsolatedCompanyId;settings:{enabled?:boolean;model?:string;staff_reply_pause_minutes?:number};knowledge:Knowledge[];readiness:Record<string,unknown>};
 async function request<T>(company:IsolatedCompanyId,resource:string,method='GET',body?:unknown):Promise<T>{
@@ -42,8 +40,6 @@ function Controls({company}:{company:IsolatedCompanyId}){
  if(data.knowledge.length>200)return <div className={s.error}>The knowledge collection needs pagination before editing.</div>;
  return <>
  <section className={s.panel}><h2><Bot size={20}/> {label} AI Agent</h2><p>Customer auto-reply: <strong>{data.settings.enabled?'Enabled':'Paused'}</strong> · Model: {data.settings.model||'Not configured'} · Staff-reply pause: {data.settings.staff_reply_pause_minutes??'Unavailable'} minutes</p><div className={s.actions}><button disabled={busy||Boolean(review)} onClick={()=>propose('mode',{expected:data.settings.enabled===true,enabled:data.settings.enabled!==true},data.settings.enabled?`Pause ${label} customer auto-replies`:`Enable ${label} customer auto-replies`)}>{data.settings.enabled?'Pause auto-reply':'Enable auto-reply'}</button><button disabled={busy} onClick={()=>query.refetch()}><RefreshCw size={14}/> Refresh</button></div></section>
- {company==='ayman'&&<AymanCommentsPanel/>}
- {company==='ayman'&&<AymanProviderSelftestPanel/>}
  <section className={s.panel}><h2>Business knowledge</h2><p>Each entry belongs to {label}. Save as a draft, review the information, then approve. Only approved customer entries are used for public replies.</p><div className={s.actions}><button disabled={busy||Boolean(review)} onClick={()=>{setDraft({id:'',kind:'company',title:'',content:'',audience:'internal',approval_status:'draft',version:0});setContent('');}}>Add knowledge</button></div>
  {data.knowledge.map(row=><article key={row.id} className={s.row}><strong>{row.title}</strong> <span className={s.status}>{row.approval_status} · {row.audience}</span><pre>{readableContent(row.content)}</pre><div className={s.actions}><button disabled={busy||Boolean(review)} onClick={()=>{setDraft(row);setContent(typeof row.content==='string'?row.content:JSON.stringify(row.content,null,2));}}>Edit</button>{row.approval_status!=='approved'&&<button disabled={busy||Boolean(review)} onClick={()=>propose('knowledge.approve',{id:row.id,version:row.version},`Approve “${row.title}” for ${row.audience==='customer'?'customer replies':'internal owner reference'}`)}>Review & approve</button>}{row.approval_status!=='retired'&&<button disabled={busy||Boolean(review)} onClick={()=>propose('knowledge.retire',{id:row.id,version:row.version},`Retire “${row.title}” from AI knowledge`)}>Retire</button>}</div></article>)}
  {!data.knowledge.length&&<p>No knowledge entries yet.</p>}</section>

@@ -1,0 +1,11 @@
+{
+  "name": "probashlink_inquiry_update",
+  "language": "bn",
+  "category": "UTILITY",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "প্রবাস লিঙ্কে আপনার জমা দেওয়া অনুসন্ধানের তথ্য হালনাগাদ হয়েছে। বিস্তারিত জানতে এই মেসেজে উত্তর দিন।"
+    }
+  ]
+}

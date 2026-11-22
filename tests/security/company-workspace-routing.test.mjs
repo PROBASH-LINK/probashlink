@@ -20,11 +20,12 @@ function load(path,dependencies,globals={}){
 test('company module links and search targets preserve company, filters and AL Visa semantics',()=>{
  for(const company of agencies){
   for(const [section,id] of [['workflow','workflow'],['tools','tools'],['account','profile'],['fit-card','fit-card']]){
+   assert.equal(masterDestination(`/management/agencies/${company}?module=${section}&tab=active#list`,company),`/admin/companies/${company}/${id}?tab=active#list`);
    assert.equal(masterDestination(`/management/companies/${company}?module=${section}&tab=active#list`,company),`/admin/companies/${company}/${id}?tab=active#list`);
    assert.equal(masterModules.find(item=>item.id===id)[company],section);
   }
   assert.equal(masterModules.find(item=>item.id==='visa')[company],null);
-  const foreign='/management/companies/alislah?module=workflow';
+  const foreign='/management/agencies/alislah?module=workflow';
   assert.equal(masterDestination(foreign,company),foreign);
  }
  assert.equal(masterDestination('/management/dashboard/visa-apply','alislah'),'/admin/companies/alislah/visa');
@@ -88,6 +89,8 @@ test('passport details keep an explicit company when the workspace has no write 
  const {default:view}=load('src/components/passports/PassportListView.tsx',{
   react:{useState:()=>[null,()=>{}]},
   './passport-types':{passportRecord:value=>value},
+  '@/components/staff-dashboard/StaffRuntime':{useStaffPageLanguage:fallback=>fallback},
+  '@/components/staff-dashboard/staff.module.css':{default:{}},
   '@/app/management/dashboard/passports/PassportTable':{default:'passport-table'},
   '@/components/PassportFormModal':{default:'passport-form'}
  });
@@ -128,7 +131,7 @@ test('office and work screens require the selected company reader before mountin
    const panel=view({company,activeTab:tab,workspace:reader});
    assert.equal(panel.key,company);
    assert.equal(panel.props.workspace.company,company);
-   assert.ok(reader.href(tab).startsWith('/management/companies/'+company+'?'));
+   assert.ok(reader.href(tab).startsWith('/management/agencies/'+company+'?'));
   }
   assert.equal(view({company:'alislah',activeTab:tab}).key,'alislah');
  }

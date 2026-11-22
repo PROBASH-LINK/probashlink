@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source=name=>readFile(new URL('../../supabase/migrations/'+name+'.sql',import.meta.url),'utf8');
-export const setup=async(db)=>{
-  await db.exec(`create role anon; create role authenticated; create role service_role;
+export async function fixtureBaseline(){
+  const files=[];
+  files.push(`create role anon; create role authenticated; create role service_role;
     create schema auth;create schema app_private;create schema ai_private;
     create table ai_private.test_chat_eligible(agency text,staff text,primary key(agency,staff));
     create function ai_private.customer_chat_eligible(p_agency text) returns setof jsonb language sql stable as $$
@@ -19,15 +20,20 @@ export const setup=async(db)=>{
     create table app_private.employee_transfers(company text,staff_id bigint);
     create table app_private.employee_deletions(company text,staff_id bigint);`);
   for(const agency of ['ayman','srp','thawabet','mahmuda']){
-    await db.exec(`create function public.app_my_${agency}_access() returns jsonb language sql as $$select null::jsonb$$`);
+    files.push(`create function public.app_my_${agency}_access() returns jsonb language sql as $$select null::jsonb$$;`);
   }
   for(const name of ['202611180002_lead_routing_authority','202611180003_lead_delivery','202611180004_wa_ingress','202611180005_lead_projection_worker',
     '202611180006_controlled_reply','202611180007_master_routing_overview','202611180008_staff_lead_scope',
     '20261119090100_inquiry_routing','20261119090200_routing_inquiry_media','20261119090300_routing_roster_controls','20261119090400_inquiry_review',
     '20261119090500_peer_claim_conflict','20261119090600_inquiry_overview','20261119232000_central_marketplace_catalog','20261119233000_central_marketplace_inquiry_intake',
     '20261120030000_marketplace_customer_identity']){
-    await db.exec(await source(name));
+    files.push(await source(name));
   }
+  return files;
+}
+
+export const setup=async(db)=>{
+  for(const sql of await fixtureBaseline())await db.exec(sql);
   const users={};
   for(const [seq,agency] of ['agency-six','agency-seven'].entries()){
     await db.query("insert into lead_routing.agency values($1,$2,true,true,now()+interval '1 day',null)",[agency,seq+10]);

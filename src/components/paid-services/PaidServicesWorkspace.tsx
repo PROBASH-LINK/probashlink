@@ -1,4 +1,5 @@
 'use client';
+import {useStaffPageLanguage} from '@/components/staff-dashboard/StaffRuntime';
 import {useEffect,useState} from 'react';
 import {useBrowserLocation} from '@/components/useBrowserLocation';
 import {ArrowLeft,ArrowRight,Check,ClipboardCheck,FileText,Fingerprint,ShieldCheck,Stethoscope,Upload,Wallet} from 'lucide-react';
@@ -11,7 +12,8 @@ import CentralServicesEntry from '@/components/central-services/CentralServicesE
 import {paidText} from '@/lib/paid-services/language';
 const messages:Record<string,string>={PAYMENT_CHECKOUT_REJECTED:'Payment gateway link তৈরি করতে পারেনি। আপনার আবেদন ও কপি রাখা আছে; পরে পেমেন্ট খুলুন।',PAYMENT_PROVIDER_ACCESS_DENIED:'Payment gateway-এর সংযোগ যাচাই প্রয়োজন। HR/Admin-কে জানান; এখন টাকা পাঠাবেন না।',PAID_SERVICES_SETUP_PENDING:'সার্ভিসের সংযোগ প্রস্তুত হচ্ছে। পেমেন্ট এখনো চালু হয়নি।',PAYMENT_SETUP_PENDING:'Payment gateway সংযোগ প্রস্তুত হচ্ছে।',CHECKOUT_RECONCILIATION_REQUIRED:'আগের payment link তৈরির ফল যাচাই প্রয়োজন। নতুন payment করবেন না; HR/Admin-কে জানান।',PAYMENT_VERIFICATION_FAILED:'পেমেন্ট এখনো নিশ্চিত করা যায়নি। আবার যাচাই করুন; নতুন করে টাকা পাঠাবেন না।',PAYMENT_SETTLEMENT_UNAVAILABLE:'পেমেন্টের রেকর্ড নিশ্চিত করা যায়নি। আবার যাচাই করুন; দ্বিতীয়বার টাকা পাঠাবেন না।',SIGN_IN_REQUIRED:'Session শেষ হয়েছে। আবার লগইন করুন।',INVALID_SERVICE_INPUT:'তথ্য বা পাসপোর্ট নির্বাচন যাচাই করে আবার চেষ্টা করুন।',PASSPORT_COPY_UPLOAD_FAILED:'পাসপোর্ট কপি আপলোড হয়নি। আবার চেষ্টা করুন।',PASSPORT_COPY_TOO_LARGE:'পাসপোর্ট কপি ৪ MB-এর মধ্যে দিন।'};
 export default function PaidServicesWorkspace({company,preview=false,previewRole='Staff',compactLayout=false}:{company:CompanyId;preview?:boolean;compactLayout?:boolean;previewRole?:'Staff'|'HR'|'Admin'|'Operations'}){
- const {language}=useCompanyAdminLanguage(),adminRuntime=useCompanyAdminRuntime();
+ const {language:moduleLanguage}=useCompanyAdminLanguage(),adminRuntime=useCompanyAdminRuntime();
+ const language=useStaffPageLanguage(moduleLanguage);
  const compact=compactLayout||adminRuntime?.profile.role==='Admin'||preview&&previewRole==='Admin';
  const t=(bn:string,en?:string)=>language==='en'?(en??paidText(bn,language)):paidText(bn,language);
  const amount=(value:number)=>`৳${value.toLocaleString(language==='bn'?'bn-BD':'en-US')}`;

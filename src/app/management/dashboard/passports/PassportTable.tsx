@@ -2,9 +2,10 @@
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import type {Dispatch,SetStateAction}from 'react';
 import type {PassportRecord as PassportTableRow} from '@/components/passports/passport-types';
-type PassportTableProps={passports:PassportTableRow[];totalCount:number;page:number;setPage:Dispatch<SetStateAction<number>>;ITEMS_PER_PAGE:number;currentUser?:{role?:string;name?:string};handleOpenCosting?:(passport:PassportTableRow)=>void;handleViewDetails?:(passport:PassportTableRow)=>void;handleViewScan?:(id:number)=>void;handleOpenEdit?:(passport:PassportTableRow)=>void;isNewEntry?:unknown};
+type PassportTableProps={language?:'bn'|'en';passports:PassportTableRow[];totalCount:number;page:number;setPage:Dispatch<SetStateAction<number>>;ITEMS_PER_PAGE:number;currentUser?:{role?:string;name?:string};handleOpenCosting?:(passport:PassportTableRow)=>void;handleViewDetails?:(passport:PassportTableRow)=>void;handleViewScan?:(id:number)=>void;handleOpenEdit?:(passport:PassportTableRow)=>void;isNewEntry?:unknown};
 
 export default function PassportTable({
+    language='en',
     passports,
     totalCount,
     page,
@@ -16,6 +17,8 @@ export default function PassportTable({
     handleOpenEdit,
     handleViewDetails
 }: PassportTableProps) {
+
+    const t=(bn:string,en:string)=>language==='bn'?bn:en;
 
     // 🚀 ফিক্সড লজিক: ১ জুন বা তার পরের এন্ট্রি এবং ID 1231 থেকে শুরু
     const checkIsNew = (uniqueId: unknown, dateString: unknown) => {
@@ -35,16 +38,16 @@ export default function PassportTable({
     return (
         <>
             {/* Desktop View Table */}
-            <div className="hidden md:block bg-surface-white rounded-2xl shadow-sm border overflow-hidden">
+            <div className={`hidden md:block bg-surface-white rounded-2xl shadow-sm border ${currentUser?.role==='Staff'?'overflow-x-auto':'overflow-hidden'}`}>
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-surface-gray-50 text-ink-gray-600 font-bold border-b text-xs print:text-[10px] uppercase">
                         <tr>
-                            <th className="px-6 py-4">ID & Category</th>
-                            <th className="px-6 py-4">Name & Passport</th>
-                            <th className="px-6 py-4">Date & Staff</th>
-                            <th className="px-6 py-4 text-center">Status & Total</th>
-                            <th className="px-6 py-4 text-center">Paid & Due</th>
-                            <th className="px-6 py-4 text-center">Action</th>
+                            <th className="px-6 py-4">{t('আইডি ও ক্যাটাগরি','ID & Category')}</th>
+                            <th className="px-6 py-4">{t('নাম ও পাসপোর্ট','Name & Passport')}</th>
+                            <th className="px-6 py-4">{t('তারিখ ও স্টাফ','Date & Staff')}</th>
+                            <th className="px-6 py-4 text-center">{t('স্ট্যাটাস ও মোট','Status & Total')}</th>
+                            <th className="px-6 py-4 text-center">{t('পরিশোধ ও বাকি','Paid & Due')}</th>
+                            <th className="px-6 py-4 text-center">{t('করণীয়','Action')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-line-gray-100">
@@ -126,7 +129,7 @@ export default function PassportTable({
                     <p className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase">Records: {totalCount}</p>
                     <div className="flex gap-2">
                         <button disabled={page === 0} onClick={() => setPage((p: number) => p - 1)} className="px-4 py-1.5 bg-surface-white border rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Prev</button>
-                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-4 py-1.5 bg-action-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">Next</button>
+                        <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-4 py-1.5 bg-action-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30 shadow-sm transition active:scale-95">{t('পরের পাতা','Next')}</button>
                     </div>
                 </div>
             </div>
@@ -134,7 +137,7 @@ export default function PassportTable({
             {/* Mobile View */}
             <div className="md:hidden space-y-4">
                 {passports.map(item => {
-                    const { amount, paid, receivable: due } = derivePassportBalance(item);
+                    const { paid, receivable: due } = derivePassportBalance(item);
 
                     return (
                         <div key={item.id} className="bg-surface-white p-5 rounded-2xl shadow-sm border border-line-gray-100 relative">
@@ -200,7 +203,7 @@ export default function PassportTable({
                 <div className="flex justify-between items-center bg-surface-white p-4 rounded-2xl border border-line-gray-100 shadow-sm mt-4">
                     <button disabled={page === 0} onClick={() => setPage((p: number) => p - 1)} className="px-5 py-2 bg-surface-gray-50 border border-line-gray-200 rounded-xl text-xs font-bold disabled:opacity-30">Prev</button>
                     <p className="text-xs print:text-[10px] font-bold text-ink-gray-600 uppercase">Pg {page + 1}</p>
-                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-5 py-2 bg-action-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">Next</button>
+                    <button disabled={(page + 1) * ITEMS_PER_PAGE >= totalCount} onClick={() => setPage((p: number) => p + 1)} className="px-5 py-2 bg-action-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-30">{t('পরের পাতা','Next')}</button>
                 </div>
             </div>
         </>

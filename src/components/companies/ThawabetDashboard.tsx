@@ -5,7 +5,7 @@ import {ArrowUpRight,BriefcaseBusiness,Users,TrendingUp,Clock3,ArrowRight} from 
 import {unavailableProcessingStages} from '@/lib/dashboard/overview';
 import type {CompanyReport} from '@/lib/companies/report-gateway';
 import styles from '@/components/command-center/command-center.module.css';
-const href=(company:import('@/lib/companies/catalog').IsolatedCompanyId,resource:string)=>`/management/companies/${company}?module=${resource}`;
+const href=(company:import('@/lib/companies/catalog').IsolatedCompanyId,resource:string)=>`/management/agencies/${company}?module=${resource}`;
 const groups=[['Initial Processing',[['registered','Registered','📋'],['interviewed','Interviewed','🗣️'],['medical','Medical FIT','🏥'],['police','Police Clearance','👮']]],['Visa & Embassies',[['biometric','Biometric','☝️'],['mofa','Mofa Attest','📜'],['visa','Visa Stamping','✅'],['advise','Visa Advise','🎫']]],['Manpower & Govt.',[['work','Work Permit','📝'],['permission','BMET Permission','📁'],['manpower','Manpower Card','🪪'],['immigration','Immigration','🛂']]],['Flight & Leads',[['scheduled','Flight Schedule','🗓️'],['ticket','Ticket Issued','🎟️'],['flight','Flight Confirmed','✈️'],['new-leads','New Leads','📣']]]] as const;
 export default function ThawabetDashboard({reportsOnly=false}:{reportsOnly?:boolean}){
  const company=useWorkspaceCompany();

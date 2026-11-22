@@ -506,3 +506,17 @@
 .nameEditorRow input{min-width:80px;width:160px;max-width:100%;border:1px solid var(--chat-border);border-radius:6px;padding:5px 7px;background:var(--chat-surface);color:var(--chat-ink);font-size:14px;text-transform:none}
 .nameEditorRow button{border:1px solid var(--chat-border);border-radius:6px;padding:5px 7px;background:var(--chat-active);color:var(--chat-ink);font-size:11px;min-height:30px}
 .nameError{display:block;color:#d64545;font-size:11px;max-width:280px;white-space:normal}
+
+@media screen {
+ :global([data-staff-module]) .staffGroup {
+  --chat-surface:var(--st-surface);--chat-chrome:var(--st-soft);--chat-canvas:var(--st-bg);
+  --chat-ink:var(--st-ink);--chat-meta:var(--st-muted);--chat-border:var(--st-line);
+  --chat-accent:var(--st-accent-ink);--chat-incoming:var(--st-raised);--chat-outgoing:var(--st-accent-soft);
+  --chat-active:var(--st-accent-soft);--chat-hover:var(--st-soft);--chat-selected:var(--st-soft);
+  background:var(--st-surface);color:var(--st-ink);
+ }
+ :global([data-staff-module]) .staffGroup .threadHeader {background:var(--st-aurora-panel)}
+ :global([data-staff-module]) .staffGroup .send {background:var(--st-aurora-button);color:var(--st-on-accent)}
+ :global([data-staff-module]) .staffGroup .groupBody {overflow-wrap:anywhere}
+ :global([data-staff-module]) .staffGroup .groupSender {color:var(--st-accent-ink)}
+}

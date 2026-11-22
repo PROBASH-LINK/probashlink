@@ -51,7 +51,7 @@ export default function CompanyToday({data:incoming,company,href,refreshing,deni
   const actions=allActions.filter(item=>(filter==='all'||(filter==='followups'?item.key==='overdue'||item.key==='today':item.key===filter))&&`${copy.bn[item.key]} ${copy.en[item.key]}`.toLocaleLowerCase().includes(queueSearch.trim().toLocaleLowerCase()));
   const validDate=data&&Number.isFinite(Date.parse(data.checkedAt));
   const updated=validDate?new Date(data.checkedAt).toLocaleString(lang==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'}):t.missingDate;
-  const serviceHref=company==='alislah'?`${root}/paid-services`:`/management/companies/${company}?module=paid-services`;
+  const serviceHref=company==='alislah'?`${root}/paid-services`:`/management/agencies/${company}?module=paid-services`;
   const notes={new:t.newNote,today:t.todayNote,overdue:t.overdueNote,receipts:t.receiptsNote};
   const filters:Array<{key:Filter;label:string}>=[{key:'all',label:t.all},{key:'followups',label:t.followups},{key:'receipts',label:t.receiptTab},{key:'new',label:t.newTab}];
   const stages=data&&Array.isArray(data.stages)?data.stages:[];

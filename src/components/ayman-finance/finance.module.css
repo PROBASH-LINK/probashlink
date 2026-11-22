@@ -28,3 +28,12 @@
   .receipt { --ink:#10263D; --muted:#66717b; --line:#e5ded1; --accent:#10263D; --soft:#F7F3EA; color:var(--ink); background:var(--ca-paper-surface,transparent); }
   .receipt .subtleLink { color:#08796b; }
 }
+
+@media screen {
+ :global([data-staff-module]) .root {background:transparent;padding-inline:0}
+ :global([data-staff-module]) :is(.panel,.metric,.serviceCard) {border-radius:16px;background:var(--st-aurora-panel);box-shadow:var(--st-shadow)}
+ :global([data-staff-module]) .root button.primary {
+   min-height:var(--st-control-height);background:var(--st-aurora-button);border-color:var(--st-accent);border-radius:999px;
+ }
+ :global([data-staff-module]) :is(.status,.badge) {border-radius:999px}
+}

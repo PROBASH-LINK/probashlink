@@ -14,7 +14,7 @@ export default function MedicalPaymentPage({company, passportId, appearanceRole}
   const pathname=usePathname();
   const {language,setLanguage}=useStoredLanguage(passportRegistrationLanguageKey(appearanceRole,pathname));
   const bn = language === 'bn';
-  const back = company === 'alislah' ? '/management/dashboard/passports' : `/management/companies/${company}?module=passports`;
+  const back = company === 'alislah' ? '/management/dashboard/passports' : `/management/agencies/${company}?module=passports`;
   return <main className={s.page}>
     <div className={`${form.dialog} ${s.frame}`} data-step="payment" data-company={company} data-role={appearanceRole ?? 'Admin'}>
       <header className={form.header}>

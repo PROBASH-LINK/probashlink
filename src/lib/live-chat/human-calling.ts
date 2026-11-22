@@ -1,7 +1,7 @@
 import {callEnded, type VoiceCall} from './calling';
 
 export const callUuid=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-export const callingWorkspace=(pathname:string)=>/^\/(?:admin|management\/(?:dashboard|companies\/(?:mahmuda|ayman|thawabet))|mobile)(?:\/|$)/.test(pathname);
+export const callingWorkspace=(pathname:string)=>/^\/(?:admin|management\/(?:dashboard|agencies\/(?:mahmuda|ayman|thawabet))|mobile)(?:\/|$)/.test(pathname);
 export type NativeCallAction={action:'answer'|'decline'|'terminate';callId:string;conversationId:string;expiresAt:number};
 /** A native tap is intent only. The current authenticated server snapshot still authorizes it. */
 export function nativeCallAction(value:unknown,now=Date.now()):NativeCallAction|null{

@@ -1,0 +1,33 @@
+{
+ "patched": {
+  "PIN_APP_MARKETPLACE_WHATSAPP": "e406f5d3bb4f82d146adb1c8d5dd5a94",
+  "PIN_ASSIGN_PENDING": "a26f4d58909dc5e510c536e108e1b1da",
+  "PIN_OPERATING_THREADS": "41097f8307def28c07bc3fa8c1ed7266"
+ },
+ "src": {
+  "lead_routing.central_default_absorb(bigint,text,text,text)": "0fc8cc11e0ac1d7646ca4b5b7d701f9f",
+  "lead_routing.central_default_adopt(bigint,text,text,text)": "3d38cd69c9312cd4d7eebd72a6236f5e",
+  "lead_routing.central_default_adoptable(bigint,boolean,boolean)": "d5d6b4340f9d883817e14fa0868db9a4",
+  "lead_routing.central_default_agency(text)": "1d94ffbfec6bbb263d79f491f7e07ca9",
+  "lead_routing.central_default_allocate(bigint,text,text)": "690f997d0caf8f961525c27d79098b93",
+  "lead_routing.central_default_campaign(jsonb)": "5345b3eddd999047f08e829bc03bc9da",
+  "lead_routing.central_default_claim(bigint,text)": "37a05dab8d91bb74410716cc65d05302",
+  "lead_routing.central_default_hold(bigint)": "d93eb01d7f0d795fa097ef5914090a47",
+  "lead_routing.central_default_inbox_ready(bigint)": "a4a2740a229466fddf6c07773cb9d83b",
+  "lead_routing.central_default_merge(bigint,bigint,text)": "634a3bb899715fd51d60bdc3424f2b94",
+  "lead_routing.central_default_named(text)": "c7f0282c800836a917538cbe6fa627f5",
+  "lead_routing.central_default_names_hold_other(bigint,text)": "3b645b0d334b0af2e984c279a44ceb0b",
+  "lead_routing.central_default_names_other(text,text)": "0ba08bf9eb8d9b618382b2f1ae642893",
+  "lead_routing.central_default_open(text,text,text,text,text,text)": "92fcfc70ba6d664bfd90e7c0b53398b2",
+  "lead_routing.central_default_own_reference(bigint,text,text)": "e17bac8ebb289f87fd7918dbb12a6d7e",
+  "lead_routing.central_default_plain(jsonb,boolean,text)": "93df4853f8b1ab051cf49ed61788cb83",
+  "lead_routing.central_default_recover(integer)": "4985871db7fd62e27a4f4604d01f641f",
+  "lead_routing.central_default_references_other(bigint,text)": "a303b8ef8623a59f4a5f78a31c4e7267",
+  "lead_routing.central_default_saved(bigint,text)": "ec289cf5d1c1755ce2e8118ad837b89f",
+  "lead_routing.central_default_supersede(bigint,text)": "90acd3ffc82cfcc3b0ae47aaa7be1bd7",
+  "lead_routing.central_default_target(text,text,text,jsonb,text[])": "3f35192e61f7ba5a31dd6a3e366f929e",
+  "lead_routing.central_default_trace(text)": "2911a361622c3293f1dc8368355dc7d0",
+  "public.app_central_default_monitor(uuid)": "066bf4d9c5bc4f07be382a749cf877cf",
+  "public.app_central_default_override(uuid,uuid,text,bigint,bigint,text,text)": "3d673537fc1f6cbfae06009ffc04b334"
+ }
+}

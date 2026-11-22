@@ -36,7 +36,7 @@ async function handleCompanyOverview(request: Request, config: Config, transport
   if(member.role==='operations'){
    if(typeof member.username!=='string'||!member.username.trim()||typeof member.name!=='string'||!member.name.trim())return reply({error:'ACCESS_DENIED'},403);
    const q=new URL(request.url).searchParams,view=q.get('view');
-   if(q.has('module')||q.has('report')||q.getAll('view').length!==1||q.getAll('section').length>1||!['lead-inbox','chat','group','chat-inbox','chat-receipts','chat-context','conversation-reactions','group-reactions','customer','followup','lead-chat','lead-center','lead-update'].includes(view||'')||(view==='lead-center'&&q.has('section')&&q.get('section')!=='followups'))return reply({error:'ACCESS_DENIED'},403);
+   if(q.has('module')||q.has('report')||q.getAll('view').length!==1||q.getAll('section').length>1||!['lead-inbox','chat','group','staff-roster','direct','direct-file','chat-inbox','chat-receipts','chat-context','conversation-reactions','group-reactions','customer','followup','lead-chat','lead-center','lead-update'].includes(view||'')||(view==='lead-center'&&q.has('section')&&q.get('section')!=='followups'))return reply({error:'ACCESS_DENIED'},403);
    return reply({company:'mahmuda',role:'operations',profile:{id:member.id,name:member.name,username:member.username,authUserId:user.id}});
   }
     const data = await transport(`${config.databaseUrl}/rest/v1/rpc/mahmuda_company_workspace_overview`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_auth_user_id: user.id }), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
@@ -311,6 +311,65 @@ async function handleCompanyGroup(request: Request, config: Config, transport = 
   }
 }
 
+// deployments/mahmuda/supabase/functions/mahmuda-workspace/direct.ts
+// Private 1:1 staff messages: same auth, limits and failure shape as the staff group writes.
+async function handleCompanyDirect(request: Request, config: Config, transport = fetch) {
+  const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+  if (request.method !== "POST") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
+  const contentType = request.headers.get("content-type")?.split(";")[0] || "";
+  const multipart = contentType === "multipart/form-data";
+  if (!multipart && contentType !== "application/json") return reply({ error: "INVALID_INPUT" }, 400);
+  if (!config.allowWrites) return reply({ error: "WRITES_NOT_ENABLED" }, 403);
+  const access = await handleCompanyOverview(new Request(request.url, { headers: { Authorization: request.headers.get("authorization") || "" } }), config, transport);
+  if (!access.ok) return access;
+  await access.json();
+  try {
+    const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    const identity = await transport(`${config.centralUrl}/auth/v1/user`, { headers: { apikey: config.centralPublicKey, Authorization: request.headers.get("authorization") || "" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
+    if (!identity.ok) return reply({ error: "SIGN_IN_REQUIRED" }, 401);
+    const user = await identity.json();
+    const write = async (args: Record<string, unknown>) => {
+      const response = await transport(`${config.databaseUrl}/rest/v1/rpc/mahmuda_company_staff_direct_write`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_auth_user_id: user.id, p_peer_user_id: null, p_request_id: null, p_body: null, p_message_id: null, p_payload: null, ...args }), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15e3) });
+      if (!response.ok) return reply({ error: response.status === 403 ? "ACCESS_DENIED" : response.status === 400 ? "INVALID_INPUT" : "SAVE_NOT_CONFIRMED" }, response.status === 403 ? 403 : response.status === 400 ? 400 : 503);
+      const value = await response.json();
+      if (value.company !== "mahmuda") return reply({ error: "SAVE_NOT_CONFIRMED" }, 503);
+      return reply(value);
+    };
+    if (multipart) {
+      // Staff file for a private 1:1 thread: signature-checked here, stored with the service key, then recorded by SQL.
+      if (Number(request.headers.get("content-length")) > 44e5) return reply({ error: "FILE_TOO_LARGE" }, 413);
+      const form = await request.formData();
+      const peer = form.get("peer"), requestId = form.get("requestId"), kind = String(form.get("kind") || ""), file = form.get("file");
+      const caption = String(form.get("caption") || "").trim().slice(0, 1024);
+      const duration = form.get("duration") ? Number(form.get("duration")) : null;
+      const mimes: Record<string, string[]> = { image: ["image/jpeg", "image/png", "image/webp"], document: ["application/pdf"], audio: ["audio/ogg", "audio/webm", "audio/mp4"] };
+      const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "audio/ogg": "ogg", "audio/webm": "webm", "audio/mp4": "m4a" };
+      if (!uuid(peer) || !uuid(requestId) || !(kind in mimes) || !(file instanceof File)) return reply({ error: "INVALID_INPUT" }, 400);
+      const mime = file.type.split(";")[0].toLowerCase();
+      if (!mimes[kind].includes(mime) || file.size < 1 || file.size > (kind === "audio" ? 2e6 : 4e6) || duration !== null && (!Number.isFinite(duration) || duration < 0 || duration > 120)) return reply({ error: "INVALID_MEDIA" }, 400);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const ascii = (start: number, text: string) => bytes.length >= start + text.length && [...text].every((ch, i) => bytes[start + i] === ch.charCodeAt(0));
+      const signature = mime === "image/jpeg" ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : mime === "image/png" ? [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v) : mime === "image/webp" ? ascii(0, "RIFF") && ascii(8, "WEBP") : mime === "application/pdf" ? ascii(0, "%PDF-") : mime === "audio/ogg" ? ascii(0, "OggS") : mime === "audio/webm" ? [26, 69, 223, 163].every((v, i) => bytes[i] === v) : ascii(4, "ftyp");
+      if (bytes.length !== file.size || !signature) return reply({ error: "INVALID_MEDIA" }, 400);
+      const path = `mahmuda/${user.id}/${requestId}.${extensions[mime]}`;
+      const upload = await transport(`${config.databaseUrl}/storage/v1/object/staff-direct-files/${path}`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": mime, "x-upsert": "false" }, body: bytes, redirect: "error", signal: AbortSignal.timeout(3e4) });
+      if (!upload.ok && upload.status !== 409) return reply({ error: "UPLOAD_NOT_CONFIRMED" }, 503);
+      return await write({ p_action: "send_media", p_peer_user_id: peer, p_request_id: requestId, p_body: caption || null, p_payload: { kind, path, mime, size: bytes.length, name: file.name.slice(0, 200), duration: duration === null ? null : Math.round(duration) } });
+    }
+    const raw = await request.text();
+    if (raw.length > 18e3) return reply({ error: "INVALID_INPUT" }, 400);
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || !uuid(data.peer) || !["send", "read", "send_location"].includes(data.action)
+      || data.action === "send" && (!uuid(data.requestId) || typeof data.body !== "string" || !data.body.trim() || data.body.trim().length > 4e3)
+      || data.action === "read" && !uuid(data.messageId)
+      || data.action === "send_location" && (!uuid(data.requestId) || typeof data.latitude !== "number" || typeof data.longitude !== "number" || Math.abs(data.latitude) > 90 || Math.abs(data.longitude) > 180 || data.name !== undefined && (typeof data.name !== "string" || data.name.length > 120))) return reply({ error: "INVALID_INPUT" }, 400);
+    if (data.action === "send_location") return await write({ p_action: "send_location", p_peer_user_id: data.peer, p_request_id: data.requestId, p_payload: { latitude: data.latitude, longitude: data.longitude, name: data.name ?? null } });
+    return await write({ p_action: data.action, p_peer_user_id: data.peer, p_request_id: data.requestId ?? null, p_body: data.body ?? null, p_message_id: data.messageId ?? null });
+  } catch {
+    return reply({ error: "SAVE_NOT_CONFIRMED" }, 503);
+  }
+}
+
 // deployments/mahmuda/supabase/functions/mahmuda-workspace/read-models.ts
 async function handleCompanyReadModel(request: Request, config: Config, transport = fetch) {
   const access = await handleCompanyOverview(request, config, transport);
@@ -319,14 +378,44 @@ async function handleCompanyReadModel(request: Request, config: Config, transpor
   const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: headers3 });
   await access.json();
   const q = new URL(request.url).searchParams, view = q.get("view");
-  if (!["group", "chat", "readiness", "passports", "workflow", "work-center", "debt", "lead-inbox", "passport-document", "operations"].includes(view || "")) return reply({ error: "INVALID_FILTER" }, 400);
+  if (!["group", "staff-roster", "direct", "direct-file", "chat", "readiness", "passports", "workflow", "work-center", "debt", "lead-inbox", "passport-document", "operations"].includes(view || "")) return reply({ error: "INVALID_FILTER" }, 400);
   try {
     const identity = await transport(`${config.centralUrl}/auth/v1/user`, { headers: { apikey: config.centralPublicKey, Authorization: request.headers.get("authorization") || "" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
     if (!identity.ok) return reply({ error: "SIGN_IN_REQUIRED" }, 401);
     const user = await identity.json();
     const args: Record<string, unknown> = { p_auth_user_id: user.id };
     let rpc = "";
-    if (view === "group") {
+    if (view === "direct-file") {
+      // Short-lived signed link for a 1:1 attachment; SQL confirms the caller is a party to the message.
+      const id = q.get("id") || "";
+      if ([...q.keys()].some((key) => !["view", "id"].includes(key)) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return reply({ error: "INVALID_FILTER" }, 400);
+      const lookup = await transport(`${config.databaseUrl}/rest/v1/rpc/mahmuda_company_staff_direct_file`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_auth_user_id: user.id, p_message_id: id }), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8e3) });
+      if (!lookup.ok) return reply({ error: "DATA_UNAVAILABLE" }, lookup.status === 403 ? 403 : 503);
+      const file = await lookup.json();
+      if (file?.company !== "mahmuda" || file.bucket !== "staff-direct-files" || typeof file.path !== "string" || !/^mahmuda\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.[a-z0-9]{2,4}$/.test(file.path)) return reply({ error: "DATA_UNAVAILABLE" }, 503);
+      const signed = await transport(`${config.databaseUrl}/storage/v1/object/sign/staff-direct-files/${file.path}`, { method: "POST", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 300 }), redirect: "error", signal: AbortSignal.timeout(8e3) });
+      if (!signed.ok) return reply({ error: "DATA_UNAVAILABLE" }, 503);
+      const ticket = await signed.json();
+      const target = new URL(config.databaseUrl + "/storage/v1" + ticket.signedURL);
+      if (target.origin !== new URL(config.databaseUrl).origin || !target.pathname.startsWith("/storage/v1/object/sign/staff-direct-files/")) return reply({ error: "DATA_UNAVAILABLE" }, 503);
+      return reply({ company: "mahmuda", id, url: target.href, mime: file.mime, name: file.name, size: file.size });
+    }
+    if (view === "staff-roster") {
+      rpc = "mahmuda_company_staff_roster";
+      if ([...q.keys()].some((key) => key !== "view")) return reply({ error: "INVALID_FILTER" }, 400);
+    } else if (view === "direct") {
+      // Private 1:1 staff thread. The peer must be a verified member; SQL enforces it.
+      rpc = "mahmuda_company_staff_direct_read";
+      if ([...q.keys()].some((key) => !["view", "peer", "before"].includes(key))) return reply({ error: "INVALID_FILTER" }, 400);
+      const peer = q.get("peer") || "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(peer)) return reply({ error: "INVALID_FILTER" }, 400);
+      args.p_peer_user_id = peer;
+      if (q.has("before")) {
+        const before = q.get("before") || "";
+        if (!/^[1-9][0-9]{0,14}$/.test(before)) return reply({ error: "INVALID_FILTER" }, 400);
+        args.p_before = Number(before);
+      }
+    } else if (view === "group") {
       rpc = "mahmuda_company_staff_group_read";
       if (q.has("before")) {
         const before = q.get("before") || "";
@@ -772,5 +861,5 @@ export async function workspaceRequest(request: Request, read: (name: string) =>
   if (!config) return Response.json({error:'SERVICE_UNAVAILABLE'}, {status:503});
   const denied = await splitWorkspaceAccess('mahmuda',request,config);
   if (denied) return denied;
-  return (new URL(request.url).searchParams.get('view')==='operations-document'?((r:Request,c:NonNullable<ReturnType<typeof gatewayConfig>>,transport:typeof fetch)=>handleAssignedDocument('mahmuda',r,c,transport)):isChatParityView(new URL(request.url).searchParams.get("view")) ? handleChatParity : new URL(request.url).searchParams.get("view") === "operations" ? handleOperations : new URL(request.url).searchParams.get("view") === "lead-center" ? handleLeadCenter : ["customer", "followup", "lead-chat"].includes(new URL(request.url).searchParams.get("view") || "") ? handleCustomer : new URL(request.url).searchParams.get("view") === "group-reactions" ? handleGroupReactions : request.method === "POST" ? new URL(request.url).searchParams.get("view") === "group" ? handleCompanyGroup : handleCompanyMutation : new URL(request.url).searchParams.get("report") === "1" ? handleCompanyReport : new URL(request.url).searchParams.has("view") ? handleCompanyReadModel : handleCompanyResources)(request, config, workspaceTransport(config));
+  return (new URL(request.url).searchParams.get('view')==='operations-document'?((r:Request,c:NonNullable<ReturnType<typeof gatewayConfig>>,transport:typeof fetch)=>handleAssignedDocument('mahmuda',r,c,transport)):isChatParityView(new URL(request.url).searchParams.get("view")) ? handleChatParity : new URL(request.url).searchParams.get("view") === "operations" ? handleOperations : new URL(request.url).searchParams.get("view") === "lead-center" ? handleLeadCenter : ["customer", "followup", "lead-chat"].includes(new URL(request.url).searchParams.get("view") || "") ? handleCustomer : new URL(request.url).searchParams.get("view") === "group-reactions" ? handleGroupReactions : request.method === "POST" ? new URL(request.url).searchParams.get("view") === "group" ? handleCompanyGroup : new URL(request.url).searchParams.get("view") === "direct" ? handleCompanyDirect : handleCompanyMutation : new URL(request.url).searchParams.get("report") === "1" ? handleCompanyReport : new URL(request.url).searchParams.has("view") ? handleCompanyReadModel : handleCompanyResources)(request, config, workspaceTransport(config));
 }

@@ -112,8 +112,8 @@ test('the four Central and legacy THAWABET inboxes receive the server-side read-
     compare(mode,company=>company!=='alislah');
   }
   for(const [path,argument] of [
-    ['src/app/management/companies/thawabet/page.tsx',"'thawabet'"],
-    ['src/app/management/companies/[company]/page.tsx','company'],
+    ['src/app/management/agencies/thawabet/page.tsx',"'thawabet'"],
+    ['src/app/management/agencies/[company]/page.tsx','company'],
     ['src/app/admin/companies/[company]/[module]/page.tsx','company'],
   ])assert.ok(readFileSync(new URL(path,root),'utf8').includes('inboxReadOnly={isCompanyInboxReadOnly('+argument+')}'));
 });
@@ -127,11 +127,11 @@ test('the persistent calling host mounts only supported company transports',()=>
     '@/lib/live-chat/calling-company':load(new URL('src/lib/live-chat/calling-company.ts',root).pathname),
   },{process:{env:{}}});
   const render=(allowThawabetCalling,children=null)=>renderToStaticMarkup(React.createElement(Host,{allowThawabetCalling},children));
-  path='/management/companies/thawabet';
+  path='/management/agencies/thawabet';
   assert.equal(render(false),'');
   assert.equal(render(false,React.createElement(Host,{allowThawabetCalling:true})),'');
   assert.equal(render(true),'<span>thawabet</span>');
-  for(const [url,company] of [['/management/dashboard','alislah'],['/management/companies/ayman','ayman'],['/management/companies/mahmuda','mahmuda']]){
+  for(const [url,company] of [['/management/dashboard','alislah'],['/management/agencies/ayman','ayman'],['/management/agencies/mahmuda','mahmuda']]){
     path=url;
     assert.equal(render(false),'<span>'+company+'</span>');
   }

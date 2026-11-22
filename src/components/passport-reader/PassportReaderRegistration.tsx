@@ -47,7 +47,7 @@ export function passportRegistrationLanguageKey(role?: string, pathname = '') {
   if (role === 'Staff') return 'probashlink-staff-language';
   if (role === 'HR') return 'probashlink-accounts-language';
   if (role === 'Operations') return 'probashlink-operations-language';
-  return pathname.startsWith('/management/companies/') ? 'probashlink-company-admin-language' : 'probashlink-master-language';
+  return pathname.startsWith('/management/agencies/') ? 'probashlink-company-admin-language' : 'probashlink-master-language';
 }
 export function parseMedicalFee(value: string): string | null {
   const normalized = value.trim().replace(/[০-৯]/g, digit => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)));

@@ -10,7 +10,7 @@ import {notificationsChanged} from '@/components/notifications/events';
 import {createRefreshScheduler,bindRefreshVisibility} from '@/lib/live-chat/refresh-scheduler';
 import {previewWriteMessage} from '@/lib/security/preview-write-policy';
 import {useQueryClient} from '@tanstack/react-query';
-import {incomingUnread,playChatAlert} from '@/lib/live-chat/notification-sound';
+import {incomingUnread,playChatAlert,unreadTotalIncreased,type UnreadTotal} from '@/lib/live-chat/notification-sound';
 import {bindChatViewport} from '@/lib/live-chat/chat-viewport';
 import {captureInboxScroll,restoreInboxScroll,type InboxScrollPosition} from '@/lib/live-chat/inbox-scroll';
 import {draftScopeKey,validDraftConversation,type DraftScope} from '@/lib/live-chat/draft-store';
@@ -219,7 +219,8 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
   if(inboxFilter==='unread')centralQuery.set('unread','1');
   if(inboxFilter==='mine')centralQuery.set('mine','1');
   const [companyAccessError,setCompanyAccessError]=useState<string|null>(null);
-  const centralFeed=useMahmudaChatFeed(conversationPanelActive&&!companyAccessError?centralChats:undefined,centralFiltersMatch?centralQuery.toString():'');
+  // The Central feed stays live while another panel is open, so a new assignment still rings and counts.
+  const centralFeed=useMahmudaChatFeed(!companyAccessError?centralChats:undefined,centralFiltersMatch?centralQuery.toString():'');
   const unreadCount=centerCounts.unread==null?undefined:centerCounts.unread+(centralFeed.page?.unreadTotal??0);
   const countText=`${unreadCount===undefined?'…':unreadCount} unread messages`;
   const alInboxKey=inboxQueryKey(alInboxQuery);
@@ -259,6 +260,18 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
     if(incomingUnread(previous,conversations))playChatAlert();
     unreadSnapshot.current={actor:actor.username,query:usesPagedInbox?alInboxKey:undefined,rows:new Map(conversations.filter(row=>row.id).map(row=>[row.id!,row.unread_count||0]))};
   },[actor,conversations,workspace,usesPagedInbox,alInboxKey,alInboxState]);
+  // A new Central assignment or customer message rings like a native chat.
+  const centralUnreadSnapshot=useRef<UnreadTotal|null>(null);
+  const centralUnreadTotal=centralFeed.page?.unreadTotal;
+  const centralUnreadRows=centralFeed.rows;
+  // The reader key covers account, scope, the ownership filter and the loaded page size: each changes which chats are counted.
+  const centralUnreadOwner=centralChats?centralChats.actor+':'+centralChats.scope+':'+(centralFiltersMatch&&inboxFilter==='mine')+':'+(centralFeed.page?.next?'more':'all'):null;
+  useEffect(()=>{
+    if(!centralUnreadOwner||typeof centralUnreadTotal!=='number')return;
+    const next={owner:centralUnreadOwner,total:centralUnreadTotal,rows:centralUnreadRows.map(row=>({id:row.id,unread:row.unread,lastAt:row.lastAt}))};
+    if(unreadTotalIncreased(centralUnreadSnapshot.current,next))playChatAlert();
+    centralUnreadSnapshot.current=next;
+  },[centralUnreadOwner,centralUnreadTotal,centralUnreadRows]);
   const [mobileThread,setMobileThread]=useState(Boolean(inquiryId));
   const [voiceFile,setVoiceFile]=useState<{owner:VoiceCaptureOwner;file:File}|null>(null);
   const [voiceActive,setVoiceActive]=useState(false);
@@ -267,7 +280,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
   const voiceDraftScope=draftScopeKey(draftScope),voiceCompany=workspace?.leads.key||'alislah';
   const voiceVerifiedUser=draftScope?.userId.toLowerCase(),voiceVerifiedCompany=draftScope?.company;
   const voiceLocation=typeof window==='undefined'?null:voiceRouteKey(window.location);
-  const voiceRouteCompany=typeof window==='undefined'?null:new URLSearchParams(window.location.search).get('company')||/^\/management\/companies\/([^/]+)/.exec(window.location.pathname)?.[1];
+  const voiceRouteCompany=typeof window==='undefined'?null:new URLSearchParams(window.location.search).get('company')||/^\/management\/agencies\/([^/]+)/.exec(window.location.pathname)?.[1];
   const voiceIdentity=voiceDraftScope&&draftScope?.company===voiceCompany&&
     (!voiceRouteCompany||voiceRouteCompany===voiceCompany)&&
     (voiceAuthUser===undefined||voiceAuthUser===draftScope.userId.toLowerCase())&&
