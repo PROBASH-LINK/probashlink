@@ -1,4 +1,5 @@
  'use client';
+import {useMemo} from 'react';
 import FollowUpsWorkspace,{type FollowUpsAdapter} from '@/components/live-chat/FollowUpsWorkspace';
 import {useWorkspaceCompany} from './CompanyRuntime';
 import {companies,type IsolatedCompanyId} from '@/lib/companies/catalog';
@@ -23,4 +24,7 @@ const followUpsAdapter:FollowUpsAdapter={readOnly:isReadOnlyPreview,save,send,na
 return followUpsAdapter;
 }
 export const followUpsAdapter=createCompanyFollowUps('thawabet');
-export default function ThawabetFollowUps(){const company=useWorkspaceCompany();return <FollowUpsWorkspace workspace={createCompanyFollowUps(company)}/>;}
+export default function ThawabetFollowUps({teamView=false}:{teamView?:boolean}){
+ const company=useWorkspaceCompany(),workspace=useMemo(()=>createCompanyFollowUps(company),[company]);
+ return <FollowUpsWorkspace workspace={workspace} teamView={teamView}/>;
+}

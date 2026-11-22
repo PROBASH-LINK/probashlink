@@ -6,6 +6,7 @@ import styles from "@/components/live-chat/CallOutcomeModal.module.css";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {followupReadDelay,type FollowupReadScope} from '@/lib/live-chat/followup-read-policy';
 import {normalizePhone} from "@/lib/phone";
+import {dhakaTaskDay,leadTaskState,priorityLabels,taskDay,taskLabels,taskPriority,taskReminderDraft,type TaskState} from '@/lib/staff-work/tasks';
 
 import toast from "react-hot-toast";
 
@@ -38,9 +39,9 @@ function saveFailureMessage(error: unknown) {
 // 🎯 নতুন ও আপডেটেড কুইক-নোট ট্যাগ
 
 
-type FollowupLead={id:number;name:string;mobile:string;assigned_to?:string|null;target_country?:string|null;next_followup_date?:string|null;visit_date?:string|null;latestLog?:{id:number;call_status?:string|null;note?:string|null}|null};
+type FollowupLead={id:number;name:string;mobile:string;status?:string|null;assigned_to?:string|null;target_country?:string|null;next_followup_date?:string|null;visit_date?:string|null;latestLog?:{id:number;call_status?:string|null;note?:string|null;created_at?:string|null}|null};
 export type FollowUpsAdapter={readOnly:boolean;name:string;save:(input:Record<string,unknown>)=>Promise<Record<string,unknown>>;send:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:FollowupLead[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
-export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}={}) {
+export default function FollowUpsPage({workspace,teamView=false}:{workspace?:FollowUpsAdapter;teamView?:boolean}={}) {
 
   const { selectedCountry } = useCountry();
   const persistFollowup=workspace?workspace.save:saveFollowup;
@@ -51,6 +52,9 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filterDate, setFilterDate] = useState("Today");
+  const [taskStatus,setTaskStatus]=useState<TaskState|'all'>('all');
+  const [assignee,setAssignee]=useState('');
+  const [draftLead,setDraftLead]=useState<number|null>(null);
   const [tabCounts, setTabCounts] = useState({ today: 0, overdue: 0, upcoming: 0, all: 0 });
 
   const [page, setPage] = useState(0);
@@ -72,15 +76,14 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
   const [visitDate, setVisitDate] = useState("");
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editing,setEditing] = useState<FollowupLead|null>(null);
+  const editingId=editing?.id??null;
   const [editDate, setEditDate] = useState("");
   const [editStatus, setEditStatus] = useState("");
   const [editNote, setEditNote] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  const getTodayStr = () => {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
-  };
+  const getTodayStr = () => dhakaTaskDay(new Date());
 
   const [loadError,setLoadError]=useState('');
   const fetchVersion=useRef(0);
@@ -208,6 +211,8 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
       e.preventDefault();
       if (!activeCallLead || !callStatus || isTimerRunning || isSavingFeedback) return;
       if (pendingActions.current.has(activeCallLead.id)) return;
+      if(followupDate&&!taskDay(followupDate)){toast.error('Choose a valid follow-up date.');return;}
+      pendingActions.current.add(activeCallLead.id);
       setIsSavingFeedback(true);
       try {
           await persistFollowup({
@@ -225,43 +230,74 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
       } catch (err) {
           toast.error(saveFailureMessage(err));
       } finally {
+          pendingActions.current.delete(activeCallLead.id);
           setIsSavingFeedback(false);
       }
   };
 
   const startEditing = (item: FollowupLead) => {
-      setEditingId(item.id);
+      setEditing(item);
       setEditDate(item.next_followup_date || "");
       setEditStatus(item.latestLog?.call_status || "");
       setEditNote(item.latestLog?.note || "");
   };
 
-  const cancelEditing = () => setEditingId(null);
+  const cancelEditing = () => setEditing(null);
 
-  const saveEditing = async (leadId: number, logId?: number) => {
-      if(workspace?.readOnly)return;
+  const saveEditing = async (leadId: number) => {
+      if(workspace?.readOnly||loading||loadError||editing?.id!==leadId||pendingActions.current.has(leadId))return;
+      const current=leads.find(lead=>lead.id===leadId);
+      const originalDate=editing.next_followup_date??null,originalLog=editing.latestLog?.id??null;
+      if(!current||(current.next_followup_date??null)!==originalDate||(current.latestLog?.id??null)!==originalLog||
+          current.assigned_to!==editing.assigned_to||current.latestLog?.note!==editing.latestLog?.note||
+          current.latestLog?.call_status!==editing.latestLog?.call_status) {
+          toast.error('This follow-up changed. Reload its current assignment and deadline before saving.');return;
+      }
+      if(editDate&&!taskDay(editDate)){toast.error('Choose a valid follow-up date.');return;}
+      if((editDate||null)===originalDate&&editStatus===(editing.latestLog?.call_status??'')&&editNote===(editing.latestLog?.note??'')){
+          cancelEditing();return;
+      }
+      pendingActions.current.add(leadId);
       setIsSavingEdit(true);
       try {
           await persistFollowup({
-              action: 'edit', lead_id: leadId, log_id: logId || null,
-              expected_date: leads.find(lead => lead.id === leadId)?.next_followup_date || null,
+              action: 'edit', lead_id: leadId, log_id: originalLog, expected_date: originalDate,
               next_followup_date: editDate || null, call_status: editStatus, note: editNote,
           });
           toast.success("Follow-up saved.");
-          setEditingId(null);
+          cancelEditing();
           fetchFollowUps();
       } catch (err) {
           toast.error(saveFailureMessage(err));
       } finally {
+          pendingActions.current.delete(leadId);
           setIsSavingEdit(false);
       }
   };
 
   const getFollowupBadge = (dateStr: string) => {
+      if(!taskDay(dateStr))return <span>Deadline unavailable</span>;
       const today = getTodayStr();
       if (dateStr === today) return <span className="bg-surface-orange-100 text-ink-orange-700 px-2.5 py-1 rounded-full text-xs print:text-[10px] font-black uppercase flex items-center gap-1 animate-pulse"><Flame size={12}/> Call Today</span>;
       if (dateStr < today) return <span className="bg-surface-red-100 text-ink-red-700 px-2.5 py-1 rounded-full text-xs print:text-[10px] font-black uppercase flex items-center gap-1"><AlertTriangle size={12}/> Overdue</span>;
       return <span className="bg-surface-blue-100 text-ink-blue-700 px-2.5 py-1 rounded-full text-xs print:text-[10px] font-black uppercase flex items-center gap-1"><Clock size={12}/> Upcoming</span>;
+  };
+
+  const today=getTodayStr();
+  const followupState=(lead:FollowupLead)=>leadTaskState(lead.status,lead.next_followup_date,today);
+  const owners=[...new Set(leads.map(lead=>lead.assigned_to).filter((owner):owner is string=>typeof owner==='string'&&owner.length>0))].sort();
+  const ownerFilter=owners.includes(assignee)?assignee:'';
+  const visible=leads.filter(lead=>(!ownerFilter||lead.assigned_to===ownerFilter)&&(taskStatus==='all'||followupState(lead)===taskStatus));
+  const activeDraft=!loading&&!loadError?visible.find(lead=>lead.id===draftLead):undefined;
+  const draft=activeDraft
+    ?taskReminderDraft(`LEAD-${activeDraft.id}`,'Review the lead follow-up and confirm the next action.',followupState(activeDraft),activeDraft.next_followup_date??null,'en')
+    :null;
+  const showDraft=(lead:FollowupLead)=>['pending','in-progress','overdue'].includes(followupState(lead));
+  const recordedCallTime=(lead:FollowupLead)=>{
+    const timestamp=lead.latestLog?.created_at;
+    return typeof timestamp==='string'&&Number.isFinite(Date.parse(timestamp))
+      ?<time className="text-xs" dateTime={timestamp}>{new Date(timestamp).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'})}</time>
+      :null;
   };
 
   return (
@@ -277,7 +313,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
             <div>
                 <p className="text-ink-orange-700 text-xs print:text-[10px] uppercase font-black tracking-widest mb-0.5">Scheduled Call CRM</p>
                 <h1 className="text-xl font-black text-ink-gray-800 flex items-center gap-2">
-                    Follow-ups <span className="text-ink-orange-700">({selectedCountry})</span>
+                    {teamView?'Team Tasks':'Follow-ups'} <span className="text-ink-orange-700">({selectedCountry})</span>
                     <span className="bg-surface-orange-100 text-ink-orange-700 px-2.5 py-0.5 rounded-full text-xs font-bold">{totalCount}</span>
                 </h1>
             </div>
@@ -298,6 +334,23 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
       </div>
 
       <div className="max-w-7xl mx-auto w-full px-4">
+        <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+          <label>Task status on this page{' '}<select className="rounded border bg-surface-white p-2" value={taskStatus}
+            onChange={event=>{setTaskStatus(event.target.value as typeof taskStatus);setDraftLead(null);}}>
+            <option value="all">All statuses</option>
+            {(['pending','in-progress','overdue','completed'] as const).map(state=><option key={state} value={state}>{taskLabels[state].en}</option>)}
+          </select></label>
+          {teamView&&<label>Assigned staff on this page{' '}<select className="rounded border bg-surface-white p-2" value={ownerFilter}
+            onChange={event=>{setAssignee(event.target.value);setDraftLead(null);}}>
+            <option value="">All staff</option>{owners.map(owner=><option key={owner}>{owner}</option>)}
+          </select></label>}
+        </div>
+        {draft&&<div className="mb-3 rounded border bg-surface-white p-3">
+          <label className="block text-sm font-semibold">Internal task draft
+            <textarea readOnly value={draft} rows={3} className="mt-1 block w-full rounded border p-2 font-normal"/>
+          </label>
+          <button type="button" onClick={()=>setDraftLead(null)} className="mt-2 text-sm underline">Close draft</button>
+        </div>}
 
         {/* ৩. ডেডিকেটেড ফিল্টার কাউন্টার ট্যাব */}
         <div className="flex flex-wrap gap-2.5 mb-6 border-b border-line-gray-200 pb-3">
@@ -421,12 +474,12 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
         )}
 
         {/* মেইন টেবিল */}
-        {loading && leads.length === 0 ? (
+        {loadError ? null : loading ? (
              <div className="text-center py-20 text-ink-gray-600 font-bold animate-pulse">FINDING SCHEDULED CALLS...</div>
-        ) : leads.length === 0 ? (
+        ) : visible.length === 0 ? (
             <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-surface-white rounded-3xl border">
                 <span className="text-5xl">🎉</span>
-                <p className="text-ink-gray-500 font-bold text-lg uppercase">No pending follow-ups</p>
+                <p className="text-ink-gray-500 font-bold text-lg uppercase">No matching follow-ups on this page</p>
             </div>
         ) : (
           <>
@@ -441,13 +494,15 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-line-gray-100">
-                        {leads.map((item) => (
+                        {visible.map((item) => (
                             <tr key={item.id} className="hover:bg-surface-orange-50/40 transition relative group">
                                 <td className="px-6 py-4">
                                     <div className="flex flex-col items-start gap-1">
                                         <span className="font-extrabold text-ink-gray-800 uppercase">{item.name}</span>
                                         <span className="text-xs text-ink-blue-700 font-mono font-bold">{item.mobile}</span>
                                         <span className="text-xs print:text-[10px] text-ink-gray-600 font-bold">Assigned: {item.assigned_to} • 🌍 {item.target_country || 'Saudi Arabia'}</span>
+                                        <span className="text-xs">{taskLabels[followupState(item)].en} · {priorityLabels[taskPriority(followupState(item),item.next_followup_date,today)].en}</span>
+                                        {showDraft(item)&&<button type="button" className="text-xs underline" onClick={()=>setDraftLead(item.id)}>{followupState(item)==='overdue'?'Prepare escalation':'Prepare reminder'}</button>}
                                     </div>
                                 </td>
 
@@ -487,6 +542,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
                                     ) : item.latestLog ? (
                                         <div className="flex flex-col gap-1 text-xs">
                                             <span className="font-bold text-ink-slate-700">Call: {item.latestLog.call_status}</span>
+                                            {recordedCallTime(item)}
                                             {item.latestLog.note && <span className="text-ink-slate-500 truncate max-w-[220px]" title={item.latestLog.note}>📝 {item.latestLog.note}</span>}
                                         </div>
                                     ) : (
@@ -497,7 +553,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
                                 <td className="px-6 py-4 text-center">
                                     {editingId === item.id ? (
                                         <div className="flex justify-center gap-2">
-                                            <button disabled={Boolean(workspace?.readOnly)||isSavingEdit} onClick={() => saveEditing(item.id, item.latestLog?.id)} className="bg-action-emerald-500 hover:bg-action-emerald-600 text-white p-2 rounded-lg shadow-sm transition active:scale-95">
+                                            <button disabled={Boolean(workspace?.readOnly)||isSavingEdit} onClick={() => void saveEditing(item.id)} className="bg-action-emerald-500 hover:bg-action-emerald-600 text-white p-2 rounded-lg shadow-sm transition active:scale-95">
                                                 {isSavingEdit ? <Loader2 size={16} className="animate-spin"/> : <Check size={16}/>}
                                             </button>
                                             <button onClick={cancelEditing} className="bg-surface-red-50 text-ink-red-700 hover:bg-surface-red-100 p-2 rounded-lg transition active:scale-95">
@@ -528,7 +584,7 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
 
             {/* Mobile Cards View */}
             <div className="md:hidden space-y-4">
-                {leads.map((item) => (
+                {visible.map((item) => (
                     <div className="bg-surface-white p-5 rounded-3xl shadow-sm border border-line-orange-100 relative" key={item.id}>
                         <div className="flex justify-between items-start mb-3 border-b border-dashed border-line-gray-200 pb-3">
                             <div>
@@ -537,10 +593,13 @@ export default function FollowUpsPage({workspace}:{workspace?:FollowUpsAdapter}=
                             </div>
                             <div>{getFollowupBadge(item.next_followup_date||'')}</div>
                         </div>
+                        <p className="mb-2 text-xs">{item.assigned_to||'Unassigned'} · {taskLabels[followupState(item)].en} · {priorityLabels[taskPriority(followupState(item),item.next_followup_date,today)].en}</p>
+                        {showDraft(item)&&<button type="button" className="mb-2 text-xs underline" onClick={()=>setDraftLead(item.id)}>{followupState(item)==='overdue'?'Prepare escalation':'Prepare reminder'}</button>}
 
                         {item.latestLog && (
                             <div className="mb-4 text-xs font-medium bg-surface-slate-50 p-3 rounded-2xl border border-line-slate-100">
                                 <p className="font-bold text-ink-slate-700 mb-0.5">Last Call: {item.latestLog.call_status}</p>
+                                {recordedCallTime(item)}
                                 {item.latestLog.note && <p className="text-ink-slate-500">📝 {item.latestLog.note}</p>}
                             </div>
                         )}

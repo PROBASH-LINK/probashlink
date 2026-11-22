@@ -1,15 +1,16 @@
 'use client';
 import Link from 'next/link';
 import InquiryNotifications from '@/components/notifications/InquiryNotifications';
-import {useRef,useState,type CSSProperties} from 'react';
+import {useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {ArrowRight,CalendarCheck,CalendarClock,Check,CheckCheck,ChevronLeft,ChevronRight,ClipboardList,Clock3,Ellipsis,FileCheck2,FileText,Filter,Info,Layers3,LayoutGrid,List,MessageCircle,RefreshCw,Search,ShieldCheck,UserRound,UsersRound,X,Zap} from 'lucide-react';
 import {companyLabels,type CompanyId} from '@/lib/companies/catalog';
+import {dhakaTaskDay,leadTaskState,taskLabels,taskPriority,priorityLabels,type TaskState} from '@/lib/staff-work/tasks';
 import type {ManagementProfile} from '@/components/command-center/ManagementNavigation';
 import {useStaffLanguage} from './StaffPreferences';
 import {staffHref} from './navigation';
 import {orderStaffTasks,staffStates,type StaffOrder,type StaffDestination,type StaffFilter,type StaffSnapshot,type StaffTask} from './model';
 import s from './staff.module.css';
-type Props={company:CompanyId;profile?:ManagementProfile;data:StaffSnapshot|null;loading:boolean;error:string|null;denied:boolean;filter:StaffFilter;onFilter:(value:StaffFilter)=>void;query:string;onQuery:(value:string)=>void;page:number;onPage:(value:number)=>void;onRefresh:()=>void;onReset?:()=>void;preview?:boolean};
+type Props={company:CompanyId;profile?:ManagementProfile;data:StaffSnapshot|null;loading:boolean;error:string|null;denied:boolean;filter:StaffFilter;onFilter:(value:StaffFilter)=>void;query:string;onQuery:(value:string)=>void;page:number;onPage:(value:number)=>void;onRefresh:()=>void;onReset?:()=>void;preview?:boolean;workflowTasks?:ReactNode};
 const metricIcons={assigned:UsersRound,today:CalendarCheck,verified:Layers3,overdue:Clock3};
 const workKinds={
  lead:{bn:'লিড',en:'Lead',icon:UsersRound},
@@ -29,7 +30,7 @@ const bengaliStatuses=new Map([
  ['Recycled','পুনরায় তালিকাভুক্ত'],['Documents needed','ডকুমেন্ট বাকি'],['Awaiting confirmation','নিশ্চিতকরণ বাকি'],
 ]);
 const filters=[{id:'all',bn:'সব সময়',en:'Any date'},{id:'today',bn:'আজকের',en:'Today'},{id:'overdue',bn:'সময় পেরিয়েছে',en:'Overdue'},{id:'new',bn:'নতুন লিড',en:'New leads'}] as const;
-export function StaffContent({company,profile,data,loading,error,denied,filter,onFilter,query,onQuery,page,onPage,onRefresh,onReset,preview=false}:Props){
+export function StaffContent({company,profile,data,loading,error,denied,filter,onFilter,query,onQuery,page,onPage,onRefresh,onReset,preview=false,workflowTasks}:Props){
  const {language}=useStaffLanguage(),t=(bn:string,en:string)=>language==='bn'?bn:en;
  const statusLabel=(value:string)=>language==='bn'?bengaliStatuses.get(value)??value:value;
  const [searchDraft,setSearchDraft]=useState({query,draft:query});
@@ -40,15 +41,19 @@ export function StaffContent({company,profile,data,loading,error,denied,filter,o
  const dialog=useRef<HTMLDialogElement>(null),returnFocus=useRef<HTMLElement|null>(null);
  const readableData=!loading&&!error&&!denied?data:null;
  const tasks=readableData?.tasks??[];
+ const today=readableData?dhakaTaskDay(new Date(readableData.checkedAt)):'';
+ const progress=(task:StaffTask)=>leadTaskState(task.status,task.dueDate,today);
+ const priority=(task:StaffTask)=>taskPriority(progress(task),task.dueDate,today);
+ const taskStatuses:TaskState[]=['pending','in-progress','overdue','completed'];
  const statuses=[...new Set(tasks.map(task=>task.status))];
  const kinds=[...new Set(tasks.map(task=>task.kind))];
- const filterStatus=statuses.includes(status)?status:'';
+ const filterStatus=status.startsWith('task:')||statuses.includes(status)?status:'';
  const filterKind=kinds.find(value=>value===kind)??'';
- const orderedTasks=orderStaffTasks(tasks.filter(task=>(!filterStatus||task.status===filterStatus)&&(!filterKind||task.kind===filterKind)),order);
+ const orderedTasks=orderStaffTasks(tasks.filter(task=>(!filterStatus||task.status===filterStatus||`task:${progress(task)}`===filterStatus)&&(!filterKind||task.kind===filterKind)),order);
  const selected=tasks.find(row=>row.id===selectedId)??null;
  const counts=new Map(readableData?.metrics.map(metric=>[metric.id,metric.value]));
  const assigned=counts.get('assigned'),verified=counts.get('verified');
- const progress=assigned&&verified!=null?Math.round(verified/assigned*100):null;
+ const verifiedPercent=assigned&&verified!=null?Math.round(verified/assigned*100):null;
  const pages=data?.total!=null?Math.ceil(data.total/data.pageSize):0;
  const todayTasks=filter==='today'&&!query?tasks.filter(task=>task.dueTime):[];
  const metricFilter={assigned:'all',today:'today',overdue:'overdue'} as const;
@@ -70,6 +75,7 @@ export function StaffContent({company,profile,data,loading,error,denied,filter,o
    <div><h1><span>STAFF WORKSPACE</span>{t('আজকের কাজ','Today’s work')}</h1><p>{t('আজকের লিড, ফলো-আপ ও পরবর্তী করণীয় এক জায়গায় দেখুন।','See today’s leads, follow-ups and next actions in one place.')}</p></div>
   </div>
   {!preview && profile?.role==='Staff' && <InquiryNotifications key={company+':'+profile.id} company={company} scope="staff" language={language} compact/>}
+  {workflowTasks}
   {denied?<div className={s.error} role="alert"><ShieldCheck size={24}/><h2>{t('অনুমোদিত স্টাফ অ্যাকাউন্ট প্রয়োজন','A verified Staff account is required')}</h2><p>{t('আপনার স্টাফ অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন।','Please try again with your Staff account.')}</p><button type="button" className={s.secondary} onClick={onRefresh}>{t('আবার চেষ্টা করুন','Try again')}</button></div>:error?<div className={s.error} role="alert"><Info size={23}/><h2>{t('কাজের তথ্য আনা যায়নি','Could not load your work')}</h2><p>{t('সংযোগ ঠিক হলে আবার চেষ্টা করুন।','Please retry when the connection is available.')}</p><button type="button" className={s.secondary} onClick={onRefresh}><RefreshCw size={16}/>{t('আবার চেষ্টা করুন','Try again')}</button></div>:loading||!data?<div className={s.empty} role="status"><span className={s.spinner}/><h2>{t('আপনার কাজ আনা হচ্ছে…','Loading your work…')}</h2></div>:<>
   <div className={s.todayMetrics}>
    {[...data.metrics].sort((a,b)=>Object.keys(metricIcons).indexOf(a.id)-Object.keys(metricIcons).indexOf(b.id)).map(metric=>{
@@ -85,12 +91,15 @@ export function StaffContent({company,profile,data,loading,error,denied,filter,o
      <label className={s.search}><Search size={21}/><input aria-label={t('নিজের কাজ খুঁজুন','Search your work')} placeholder={t('গ্রাহকের নাম বা মোবাইল…','Customer name or phone…')} value={draft} onChange={event=>setSearchDraft({query,draft:event.target.value})} maxLength={120}/>{draft&&<button type="button" aria-label={t('সার্চ মুছুন','Clear search')} onClick={clearSearch}><X size={16}/></button>}</label>
      <label className={s.filterPill}><CalendarCheck size={17}/><select aria-label={t('সময়ের ফিল্টার','Date filter')} value={filter} onChange={event=>{setStatus('');setKind('');onFilter(event.target.value as StaffFilter);}}>{filters.map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select></label>
      <label className={s.filterPill}><Layers3 size={17}/><select aria-label={t('এই পাতার কাজের ধরন','Work type on this page')} value={filterKind} onChange={event=>setKind(event.target.value)}><option value="">{t('সব ধরন','All types')}</option>{kinds.map(value=><option key={value} value={value}>{workKinds[value][language]}</option>)}</select></label>
-     <label className={s.filterPill}><Filter size={17}/><select aria-label={t('এই পাতার স্ট্যাটাস','Status on this page')} value={filterStatus} onChange={event=>setStatus(event.target.value)}><option value="">{t('সব স্ট্যাটাস','All statuses')}</option>{statuses.map(value=><option key={value} value={value}>{statusLabel(value)}</option>)}</select></label>
+     <label className={s.filterPill}><Filter size={17}/><select aria-label={t('এই পাতার স্ট্যাটাস','Status on this page')} value={filterStatus} onChange={event=>setStatus(event.target.value)}><option value="">{t('সব স্ট্যাটাস','All statuses')}</option>
+       <optgroup label={t('কাজের অবস্থা','Task status')}>{taskStatuses.map(value=><option key={value} value={`task:${value}`}>{taskLabels[value][language]}</option>)}</optgroup>
+       <optgroup label={t('লিডের অবস্থা','Lead status')}>{statuses.map(value=><option key={value} value={value}>{statusLabel(value)}</option>)}</optgroup>
+     </select></label>
      <button type="submit" className={s.primary}><Search size={18}/>{t('খুঁজুন','Search')}</button>
     </form>
     <section className={`${s.panel} ${s.todayTablePanel}`} aria-label={t('আমার কাজের তালিকা','My work list')}>
      <header className={s.queueHeader}>
-      <h2><span><List size={24}/></span>{filter==='today'?t('আজকের কাজের তালিকা','Today’s work list'):t('কাজের তালিকা','Work list')} ({number(data.total??tasks.length)})</h2>
+      <h2><span><List size={24}/></span>{filter==='today'?t('আজকের কাজের তালিকা','Today’s work list'):t('আমার কাজ','My tasks')} ({number(data.total??tasks.length)})</h2>
       <div className={s.layoutToggle} role="group" aria-label={t('তালিকার ধরন','Work layout')}>
        <button type="button" aria-pressed={layout==='list'} onClick={()=>setLayout('list')}><List size={17}/>{t('তালিকা ভিউ','List view')}</button>
        <button type="button" aria-pressed={layout==='cards'} onClick={()=>setLayout('cards')}><LayoutGrid size={17}/>{t('কার্ড ভিউ','Card view')}</button>
@@ -106,14 +115,15 @@ export function StaffContent({company,profile,data,loading,error,denied,filter,o
          <td className={s.workLocation}>{task.country&&<strong>{task.country}</strong>}{task.service?.[language]??(task.country?'':'—')}</td>
          <td><span className={s.kindPill}><Icon size={15}/>{type[language]}</span></td>
          <td><button type="button" className={s.nextAction} onClick={()=>openTask(task)}><span>{task.title[language]}</span><small>{due(task)}</small></button></td>
-         <td><span className={s.badge} data-tone={task.state}>{statusLabel(task.status)}</span></td>
+         <td><span className={s.badge} data-tone={task.state}>{taskLabels[progress(task)][language]}</span><p className="mt-1 text-xs">{priorityLabels[priority(task)][language]} · {task.owner}</p></td>
          <td><button type="button" className={s.rowButton} aria-label={`${t('বিস্তারিত দেখুন','View details')}: ${task.reference}`} onClick={()=>openTask(task)}><Ellipsis size={20}/></button></td>
         </tr>;
        })}</tbody>
       </table>
      </div>:<div className={s.taskGrid}>{orderedTasks.map(task=><article className={s.taskCard} key={task.id}>
-      <div className={s.taskCardTop}><span className={s.referencePill}>{task.reference}</span><span className={s.badge} data-tone={task.state}>{statusLabel(task.status)}</span></div>
+      <div className={s.taskCardTop}><span className={s.referencePill}>{task.reference}</span><span className={s.badge} data-tone={task.state}>{taskLabels[progress(task)][language]}</span></div>
       <h3 className={s.taskTitle}>{task.title[language]}</h3><div className={s.taskMeta}><strong>{task.customer}</strong><span>{due(task)}</span></div>
+      <p className="text-xs">{priorityLabels[priority(task)][language]} · {task.owner}</p>
       {task.service&&<p className={s.serviceLabel}>{task.service[language]}</p>}
       <div className={s.taskFooter}><button type="button" className={s.secondary} onClick={()=>openTask(task)}>{t('বিস্তারিত দেখুন','View details')}<ArrowRight size={17}/></button></div>
      </article>)}</div>:<div className={s.empty}><CheckCheck size={29}/><h3>{t('এই তালিকায় কোনো কাজ নেই','No work in this list')}</h3><p>{query||filterStatus||filterKind?t('সার্চ বা ফিল্টার বদলে দেখুন।','Try changing your search or filters.'):t('নতুন কাজ বরাদ্দ হলে এখানে দেখা যাবে।','New assignments will appear here.')}</p></div>}
@@ -132,7 +142,7 @@ export function StaffContent({company,profile,data,loading,error,denied,filter,o
     <section className={s.panel}>
      <h2 className={s.widgetTitle}><ClipboardList size={24}/>{t('লিডের অগ্রগতি','Lead progress')}</h2>
      <div className={s.progressBody}>
-      <div className={s.progressRing} style={{'--progress':`${progress??0}%`} as CSSProperties}><span><strong>{progress===null?'—':`${number(progress)}%`}</strong><small>{t('যাচাইকৃত','Verified')}</small></span></div>
+      <div className={s.progressRing} style={{'--progress':`${verifiedPercent??0}%`} as CSSProperties}><span><strong>{verifiedPercent===null?'—':`${number(verifiedPercent)}%`}</strong><small>{t('যাচাইকৃত','Verified')}</small></span></div>
       <dl><div><dt>{t('মোট বরাদ্দ','Assigned')}</dt><dd>{number(assigned??null)}</dd></div><div><dt>{t('যাচাইকৃত','Verified')}</dt><dd>{number(verified??null)}</dd></div><div><dt>{t('যাচাই বাকি','Unverified')}</dt><dd>{number(assigned!=null&&verified!=null?assigned-verified:null)}</dd></div></dl>
      </div>
     </section>

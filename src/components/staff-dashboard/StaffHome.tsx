@@ -8,6 +8,7 @@ const StaffContent=dynamic(()=>import('./StaffDashboard').then(module=>module.St
 import {useStaffLanguage} from './StaffPreferences';
 import {useStaffRuntime} from './StaffRuntime';
 import {loadStaffSnapshot,staffCanRead,staffIdentity,staffRequestKey} from './data';
+import StaffWorkflowTasks from './StaffWorkflowTasks';
 import type {StaffFilter,StaffSnapshot} from './model';
 type Result={key:string;data:StaffSnapshot|null;denied:boolean;failed:boolean};
 type Controls={identity:string;filter:StaffFilter;query:string;page:number};
@@ -30,6 +31,7 @@ export default function StaffHome(){
  const denied=!allowed||current?.denied===true;
  const error=current?.failed&&!denied?(language==='bn'?'আপনার বরাদ্দ করা কাজ যাচাই করা যায়নি। আবার চেষ্টা করুন।':'Your assigned work could not be verified. Please try again.'):null;
  return <StaffContent key={identity} company={company} profile={runtime?.profile} data={allowed&&!denied?current?.data??null:null} loading={allowed&&!current} error={error} denied={denied} filter={filter} query={query} page={page}
+  workflowTasks={runtime&&allowed&&!denied?<StaffWorkflowTasks company={company} profile={runtime.profile} identity={identity} language={language}/>:null}
   onFilter={value=>{if(['all','today','overdue','new'].includes(value))setControls({...currentControls,filter:value,page:0});}}
   onQuery={value=>setControls({...currentControls,query:value.slice(0,120).replace(/[\u0000-\u001f\u007f]/g,''),page:0})}
   onPage={value=>{if(Number.isSafeInteger(value)&&value>=0&&value<=10000)setControls({...currentControls,page:value});}}
