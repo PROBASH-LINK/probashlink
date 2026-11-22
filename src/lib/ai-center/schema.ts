@@ -29,7 +29,7 @@ export function positiveId(value: unknown) {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) throw new AiInputError('INVALID_ID');
   return value;
 }
-export const secretKeys = ['gemini_api_key', 'ultramsg_token', 'wa_token', 'wa_verify_token', 'fb_verify_token', 'fb_page_token_1', 'fb_page_token_2', 'wa_app_secret', 'meta_app_secret', 'ultramsg_webhook_relay_secret'] as const;
+export const secretKeys = ['gemini_api_key', 'wa_token', 'wa_verify_token', 'fb_verify_token', 'fb_page_token_1', 'fb_page_token_2', 'wa_app_secret', 'meta_app_secret', 'ultramsg_webhook_relay_secret'] as const;
 export type SecretKey = typeof secretKeys[number];
 export const publicSettingKeys = ['ai_provider', 'openai_model', 'gemini_model', 'training_mode', 'wa_phone_id', 'wa_business_account_id'] as const;
 export function publicSettings(rows: { key: string; value: string }[]) {

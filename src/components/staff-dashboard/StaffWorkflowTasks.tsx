@@ -8,7 +8,8 @@ import type {CompanyId} from '@/lib/companies/catalog';
 import {ReadFailure,readJsonWithRetry} from '@/lib/dashboard/read-json';
 import {assignedTrackingIdentities,readAssignedTracking} from '@/lib/passports/assigned-tracking';
 import {supabase} from '@/lib/supabase';
-import {dhakaTaskDay,priorityLabels,taskLabels,taskReminderDraft,workflowTasks,type TaskLanguage} from '@/lib/staff-work/tasks';
+import {dhakaTaskDay,priorityLabels,taskLabels,workflowTasks,type TaskLanguage} from '@/lib/staff-work/tasks';
+import {workflowNotificationDraft} from '@/lib/staff-work/notification-draft';
 import {parseStaffWorkflowPage,staffWorkflowPageSize} from '@/lib/staff-work/workflow-source';
 import {staffHref} from './navigation';
 import styles from './staff.module.css';
@@ -71,7 +72,7 @@ export default function StaffWorkflowTasks({company,profile,identity,language}: 
           {displayed.length===0?<p className="py-3">{t('এই ভিউয়ে মেলা কাজ নেই।','No matching tasks in this view.')}</p>
             :<ul className="divide-y divide-line-gray-200">
               {displayed.map(task=>{
-                const draft=taskReminderDraft(task.reference,task.title[language],task.state,task.plannedFlightDay,language);
+                const draft=workflowNotificationDraft(company,task,language);
                 return <li key={task.id} className="py-3 text-sm">
                   <p className="font-semibold">{task.reference} · {task.title[language]}</p>
                   <p>{task.owner} · {taskLabels[task.state][language]} · {priorityLabels[task.priority][language]}</p>
@@ -79,8 +80,10 @@ export default function StaffWorkflowTasks({company,profile,identity,language}: 
                   {task.milestoneAt&&<p>{t('নথিভুক্ত ধাপের তারিখ','Recorded stage date')}{' '}<time dateTime={task.milestoneAt}>{task.milestoneAt.slice(0,10)}</time></p>}
                   {draft&&<button type="button" className="mt-1 underline" aria-expanded={draftId===task.id}
                     onClick={()=>setDraftId(draftId===task.id?'':task.id)}>{task.state==='overdue'?t('এস্কেলেশন খসড়া','Escalation draft'):t('রিমাইন্ডার খসড়া','Reminder draft')}</button>}
-                  {draft&&draftId===task.id&&<textarea aria-label={t('খসড়া','Draft')} readOnly rows={3} value={draft}
-                    className="mt-2 block w-full rounded border border-line-gray-300 bg-surface-white p-2"/>}
+                  {draft&&draftId===task.id&&<label key={draft.key} className="mt-2 block">
+                    {draft.audience==='management'?t('ম্যানেজমেন্ট পর্যালোচনার খসড়া','Management review draft'):t('দায়িত্বপ্রাপ্ত স্টাফের জন্য খসড়া','Assigned staff draft')}
+                    <textarea readOnly rows={3} value={draft.body} className="mt-1 block w-full rounded border border-line-gray-300 bg-surface-white p-2"/>
+                  </label>}
                 </li>;
               })}
             </ul>}
