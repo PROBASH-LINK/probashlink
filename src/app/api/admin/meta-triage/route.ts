@@ -1,4 +1,4 @@
-import {masterManagementReadOnly} from '@/lib/lead-routing/agency-intake-policy';
+import {metaTriageWritesEnabled} from '@/lib/lead-routing/agency-intake-policy';
 import {parseBindRequest,parseBindResult,parseMetaTriage,triageFailure} from '@/lib/lead-routing/meta-triage';
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {authConfiguration} from '@/lib/security/auth-config';
@@ -13,7 +13,7 @@ export const dynamic='force-dynamic';
 async function centralMaster(request:Request) {
  const config=await authConfiguration();
  if(config.url!==ownerPilotOrigin)throw new AccessError(503,'CENTRAL_AUTH_NOT_CONFIGURED');
- const readOnly=Boolean(config.preview)||masterManagementReadOnly();
+ const readOnly=Boolean(config.preview)||!metaTriageWritesEnabled();
  if(request.method==='POST'&&readOnly)throw new AccessError(403,'PREVIEW_READ_ONLY');
  return {master:await requireMasterOwner(request),readOnly};
 }
