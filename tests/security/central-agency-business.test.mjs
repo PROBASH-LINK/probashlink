@@ -235,7 +235,7 @@ test('four Central workspaces serve Today, Chats and Leads through their website
       const masterReport=loadFile('src/lib/master-dashboard/company-report.ts',deps,globals);
       const masterRequest=new Request('https://probashlink.com/api/admin/overview?company='+company);
       const management={request:masterRequest,actor:{user:{id:subject},organizationId:other,masterStaffId:'9',membership:{portal:'management'}}};
-      const master=await masterReport.readCentralMasterReport(masterRequest,company,management);
+      const {report:master}=await masterReport.readCentralMasterReport(masterRequest,company,management);
       assert.equal(master.company,company);assert.equal(master.leads,2);
 
       const reportRoute=loadFile('src/app/api/companies/thawabet/report/route.ts',deps,globals);

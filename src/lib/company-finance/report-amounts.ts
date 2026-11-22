@@ -28,7 +28,9 @@ export function reportBalanceMatches(row: {amount?: unknown; paid?: unknown; due
   const amount = reportAmountMinor(row.amount);
   const paid = reportAmountMinor(row.paid);
   const due = reportAmountMinor(row.due);
-  return amount !== null && paid !== null && due !== null && amount - paid === due;
+  if (amount === null || paid === null || due === null || amount < 0n || paid < 0n) return false;
+  const receivable = amount > paid ? amount - paid : 0n;
+  return due === receivable;
 }
 
 export function reportTaka(minor: bigint | null, language: string, unavailable: string): string {
