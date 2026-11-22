@@ -2,46 +2,69 @@ import 'server-only';
 import {createClient} from '@supabase/supabase-js';
 import {createServerSupabase} from '@/utils/supabase/server';
 import {configuredIdentityAllowed} from '@/lib/security/auth-config';
-import {AccessError,authenticationFailureStatus} from '@/lib/security/access';
+import {AccessError,authenticationFailureStatus,requirePermission} from '@/lib/security/access';
+import {isUuid} from '@/lib/security/policy';
 import {workspaceSameOrigin} from '@/lib/security/workspace-origin';
 import {previewRuntime} from '@/lib/security/preview-write-policy';
 import {detectFile} from './format';
 import {legacyStorageOrigins,parseLegacyDocument,type LegacyReference} from './legacy-reference';
-import {LegacyDocumentError,type LegacyDependencies,type LegacyUpload} from './legacy-handler';
+import {LegacyDocumentError,readLegacyFile,readLegacyMultipart,type LegacyDependencies,type LegacyUpload} from './legacy-handler';
 
 export async function legacyDocumentActor(request:Request){
- if(!['GET','HEAD'].includes(request.method)&&previewRuntime(process.env))throw new LegacyDocumentError(403,'PREVIEW_READ_ONLY');
+ if(!['GET','HEAD'].includes(request.method)&&(previewRuntime(process.env)||process.env.VERCEL_ENV==='preview'))throw new LegacyDocumentError(403,'PREVIEW_READ_ONLY');
  if(!workspaceSameOrigin(request,process.env.APP_ORIGIN)||request.headers.get('sec-fetch-site')==='cross-site')throw new LegacyDocumentError(403,'INVALID_ORIGIN');
  const supabase=await createServerSupabase();const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user||user.is_anonymous){const status=authenticationFailureStatus(error);throw new LegacyDocumentError(status,status===503?'AUTH_UNAVAILABLE':'SIGN_IN_REQUIRED');}
  if(!await configuredIdentityAllowed(user))throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
- return {supabase,user};
+ return {supabase,user,request};
 }
 type Actor=Awaited<ReturnType<typeof legacyDocumentActor>>;
 function rpcError(error:{code?:string;message?:string}|null):never {
  if(error?.code==='42501')throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
  if(error?.code==='22023')throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
- if(error?.code==='42883'||error?.code==='PGRST202')throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
+ if(error?.code==='42P01'||error?.code==='42883'||error?.code==='PGRST202')throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
+ if(error?.code==='23505'||error?.code==='P0002')throw new LegacyDocumentError(409,'DOCUMENT_RECORD_CONFLICT');
  if(error?.code==='54000'||error?.code==='P0001'&&error.message==='DOCUMENT_UPLOAD_LIMIT')throw new LegacyDocumentError(429,'DOCUMENT_UPLOAD_RATE_LIMITED');
  throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
 }
 export async function authorizeLegacyDocument(actor:Actor,ref:LegacyReference){
  // Database validates auth.sessions, current verified membership, record scope
  // and original file binding; knowing an object URL does not grant access.
- const {data,error}=await actor.supabase.rpc('app_legacy_document_access',{p_bucket:ref.bucket,p_name:ref.name});
+ let {data,error}=await actor.supabase.rpc('app_legacy_document_access',{p_bucket:ref.bucket,p_name:ref.name});
+ if(error?.code==='42501'&&ref.bucket==='tickets'&&ref.name.startsWith('sec01/alislah/passport-draft/')){
+  const agent=await legacyPortalActor(actor.request,'portal.agent');
+  ({data,error}=await agent.supabase.rpc('app_agent_passport_document_access',{
+   p_organization_id:agent.organizationId,p_object_name:ref.name,
+  }));
+ }
  if(error)rpcError(error);
  if(!data||data.bucket!==ref.bucket||data.name!==ref.name)throw new LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');
 }
 async function reserve(actor:Actor,input:LegacyUpload):Promise<LegacyReference>{
  await requirePrivateUploadBucket(storageAdmin(15000),input.bucket);
- const {data,error}=await actor.supabase.rpc('app_legacy_document_reserve',{p_bucket:input.bucket,p_record_type:input.recordType,p_record_id:input.recordId===null?null:Number(input.recordId),p_purpose:input.purpose,p_extension:input.extension});
+ const recordId=input.recordId===null?null:Number(input.recordId);
+ let result;
+ if(input.bucket==='payment_proofs'){
+  if(input.recordType!=='interview'||input.purpose!=='commission-proof'||!recordId)throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
+  const manager=await legacyPortalActor(actor.request,'portal.management');
+  result=await manager.supabase.rpc('app_withdrawal_proof_reserve',{
+   p_organization_id:manager.organizationId,p_record_id:recordId,p_extension:input.extension,
+  });
+ }else{
+  result=await actor.supabase.rpc('app_legacy_document_reserve',{p_bucket:input.bucket,p_record_type:input.recordType,p_record_id:recordId,p_purpose:input.purpose,p_extension:input.extension});
+ }
+ const {data,error}=result;
  if(error)rpcError(error);
  if(!data||data.company!=='alislah')throw new LegacyDocumentError(503,'DOCUMENT_RESERVATION_INVALID');
  return {bucket:data.bucket,name:data.name};
 }
+async function legacyPortalActor(request:Request, permission:'portal.management'|'portal.agent'){
+ try{return await requirePermission(permission,request);}
+ catch(error){if(error instanceof AccessError)throw new LegacyDocumentError(error.status,error.code);throw error;}
+}
 function storageConfig(){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(!url||!(legacyStorageOrigins as readonly string[]).includes(url)||!key||previewRuntime(process.env))throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
+ if(!url||!(legacyStorageOrigins as readonly string[]).includes(url)||!key||previewRuntime(process.env)||process.env.VERCEL_ENV==='preview')throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
  return {url,key};
 }
 function storageAdmin(timeout:number){
@@ -97,6 +120,35 @@ async function signedUrl(ref:LegacyReference){
  return data.signedUrl;
 }
 export const legacyDocumentDependencies:LegacyDependencies<Actor>={authenticate:legacyDocumentActor,authorize:authorizeLegacyDocument,reserve,signedUrl,inspect,upload};
+
+export async function saveAgentPassportDraft(request:Request){
+ await legacyDocumentActor(request);
+ const agent=await legacyPortalActor(request,'portal.agent');
+ const form=await readLegacyMultipart(request,['file','name','passportNumber','country','category']);
+ function field(name:string,max:number){
+  const value=form.get(name);
+  if(typeof value!=='string'||!value.trim()||value.length>max||/[\x00-\x1f\x7f]/.test(value))throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
+  return value.trim();
+ }
+ const name=field('name',150),passportNumber=field('passportNumber',64).toUpperCase();
+ const country=field('country',100),category=field('category',150);
+ const {content,detected}=await readLegacyFile(form.get('file'));
+ await requirePrivateUploadBucket(storageAdmin(15000),'tickets');
+ const draft=await agent.supabase.rpc('app_agent_passport_draft_reserve',{
+  p_organization_id:agent.organizationId,p_extension:detected.extension,
+ });
+ if(draft.error)rpcError(draft.error);
+ const {id,objectName}=draft.data??{};
+ if(!isUuid(id)||objectName!==`sec01/alislah/passport-draft/${id}.${detected.extension}`)throw new LegacyDocumentError(503,'DOCUMENT_RESERVATION_INVALID');
+ const kind=await inspect(content);
+ if(kind.extension!==detected.extension||kind.mime!==detected.mime)throw new LegacyDocumentError(415,'DOCUMENT_FORMAT_INVALID');
+ await upload({bucket:'tickets',name:objectName},content,kind.mime);
+ const result=await agent.supabase.rpc('app_agent_passport_draft_commit',{
+  p_organization_id:agent.organizationId,p_draft:id,p_name:name,p_passport_number:passportNumber,p_country:country,p_category:category,
+ });
+ if(result.error)rpcError(result.error);
+ if(!result.data?.recordId)throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
+}
 
 /** Existing owner-only notification endpoint remains owner-only. No public file link is enqueued. */
 export async function legacyNotificationSource(request:Request,source:string):Promise<string>{

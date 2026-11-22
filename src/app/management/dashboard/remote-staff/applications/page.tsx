@@ -1,5 +1,7 @@
 // ফাইল পাথ: src/app/management/dashboard/remote-staff/applications/page.tsx
 "use client";
+import { legacyDocumentUrl } from "@/lib/documents/legacy-client";
+import { completeRemoteStaffAction } from "@/lib/remote-staff/client";
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
@@ -119,31 +121,8 @@ export default function RemoteApplicationsPage() {
     if (!confirm(`Are you sure you want to approve ${staff.full_name} and assign under ${selectedLeader}?`)) return;
 
     try {
-      const { error } = await supabase
-        .from('remote_staff_list')
-        .update({ status: 'Approved', team_leader: selectedLeader })
-        .eq('id', staff.id);
-
-      if (error) throw error;
-
-      // WhatsApp API
-      const phoneToSave = staff.whatsapp_number || staff.phone_number || "";
-      let cleanPhone = phoneToSave.replace(/\D/g, "");
-      if (cleanPhone.startsWith("01")) cleanPhone = "88" + cleanPhone;
-      if (!cleanPhone.startsWith("+")) cleanPhone = "+" + cleanPhone;
-
-      const message = `🎉 *অভিনন্দন ${staff.full_name}!*\nAL ISLAH INTERNATIONAL (RL-1628)-এর 'রিমোট স্টাফ' হিসেবে আপনার আবেদনটি সফলভাবে এপ্রুভ (Approve) হয়েছে! 🚀\n\nআপনার টিম লিডার: *${selectedLeader}*\n\nআপনার ড্যাশবোর্ডে লগইন করতে নিচের লিংকে ক্লিক করুন:\n🌐 *লিংক:* https://alislahint.com/remote/login\n\n📲 *লগইন করার নিয়ম:*\n১️⃣ লিংকে প্রবেশ করুন।\n২️⃣ আপনার এই WhatsApp নম্বরটি বক্সে দিন।\n৩️⃣ সাথে সাথে পাওয়া ৪-ডিজিটের OTP কোডটি বসিয়ে লগইন করুন。\n\nকাজ শুরু করার জন্য অনেক শুভকামনা! 💼✨\n\n- *Al Islah Team*`;
-
-      const instanceId = "instance165608";
-      const token = "u5vg1nipbiuzwz34";
-
-      if (cleanPhone.length >= 13) {
-          fetch(`https://api.ultramsg.com/${instanceId}/messages/chat`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ token: token, to: cleanPhone, body: message })
-          }).catch(err => console.error("Welcome WA Notification Error:", err));
-      }
+      const notification = await completeRemoteStaffAction('approve', staff.id, { leader: selectedLeader });
+      if (notification !== 'accepted') toast('WhatsApp: ' + notification);
 
       toast.success(`${staff.full_name} Approved & Assigned to ${selectedLeader}!`);
       setSelectedStaff(null);
@@ -392,7 +371,7 @@ export default function RemoteApplicationsPage() {
                     <div className="flex flex-col md:flex-row gap-6 items-center md:items-start bg-slate-50 p-6 rounded-3xl border border-slate-100 mb-8">
                         <div className="w-24 h-24 rounded-full bg-slate-200 border-4 border-white shadow-lg overflow-hidden shrink-0">
                             {selectedStaff.photo_url ? (
-                                <img src={selectedStaff.photo_url} alt="Profile" className="w-full h-full object-cover" />
+                                <img src={legacyDocumentUrl(selectedStaff.photo_url)} alt="Profile" className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-3xl font-black text-slate-400">👤</div>
                             )}
@@ -426,8 +405,8 @@ export default function RemoteApplicationsPage() {
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">NID Front Side</p>
                             <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden aspect-video flex items-center justify-center">
                                 {selectedStaff.nid_front_url ? (
-                                    <a href={selectedStaff.nid_front_url} target="_blank" rel="noopener noreferrer">
-                                        <img src={selectedStaff.nid_front_url} alt="NID Front" className="w-full h-full object-cover hover:scale-105 transition" />
+                                    <a href={legacyDocumentUrl(selectedStaff.nid_front_url)} target="_blank" rel="noopener noreferrer">
+                                        <img src={legacyDocumentUrl(selectedStaff.nid_front_url)} alt="NID Front" className="w-full h-full object-cover hover:scale-105 transition" />
                                     </a>
                                 ) : <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">No Image</span>}
                             </div>
@@ -436,8 +415,8 @@ export default function RemoteApplicationsPage() {
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">NID Back Side</p>
                             <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden aspect-video flex items-center justify-center">
                                 {selectedStaff.nid_back_url ? (
-                                    <a href={selectedStaff.nid_back_url} target="_blank" rel="noopener noreferrer">
-                                        <img src={selectedStaff.nid_back_url} alt="NID Back" className="w-full h-full object-cover hover:scale-105 transition" />
+                                    <a href={legacyDocumentUrl(selectedStaff.nid_back_url)} target="_blank" rel="noopener noreferrer">
+                                        <img src={legacyDocumentUrl(selectedStaff.nid_back_url)} alt="NID Back" className="w-full h-full object-cover hover:scale-105 transition" />
                                     </a>
                                 ) : <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">No Image</span>}
                             </div>

@@ -1,5 +1,6 @@
 // ফাইল পাথ: src/app/management/dashboard/hq-passports/page.tsx
 "use client";
+import { completeRemoteStaffAction } from "@/lib/remote-staff/client";
 
 import { useState, useEffect, useCallback } from "react";
 import type {InterviewCandidate} from '../remote-types';
@@ -178,104 +179,10 @@ export default function RemotePassportsPage() {
     if (!confirm(`Mark ${candidate.name} as Medical Fit?\n\nThis will unlock ৳3000 commission for ${candidate.staff_ref} and notify them.`)) return;
 
     try {
-        const { error: updateError } = await supabase
-            .from('interview_list')
-            .update({ result: 'PASSED' })
-            .eq('id', candidate.id);
-            
-        if (updateError) throw new Error("Failed to update interview status.");
-
-        const targetStaffName = candidate.team_leader; 
-
-        let jobRate = 0;
-        if (candidate.country && candidate.job) {
-            const { data: categoryData } = await supabase
-                .from('work_categories')
-                .select('rate')
-                .eq('country', candidate.country)
-                .eq('trade', candidate.job)
-                .maybeSingle();
-
-            if (categoryData && categoryData.rate) {
-                jobRate = parseFloat(categoryData.rate) || 0;
-            }
-        }
-
-        const dbPassportData = {
-            unique_id: Math.floor(1000 + Math.random() * 9000).toString(),
-            name: candidate.name,
-            passport_no: candidate.passport || `NOPASS-${Math.floor(Math.random() * 9999)}`,
-            mobile: candidate.mobile,
-            category: candidate.job,
-            staff: targetStaffName, 
-            date: new Date().toISOString().split('T')[0],
-            amount: jobRate, 
-            paid: 0, 
-            due: jobRate,   
-            status: "Active",
-            medical_status: "FIT"
-        };
-        
-        const { data: existing } = await supabase
-            .from('passport_list')
-            .select('passport_no')
-            .eq('passport_no', candidate.passport)
-            .maybeSingle();
-
-        if (!existing || !candidate.passport) {
-            const { error: insertError } = await supabase.from('passport_list').insert([dbPassportData]);
-            if (insertError) throw new Error("Failed to insert into Passport List: " + insertError.message);
-        }
-        
-        toast.success(`✅ Marked as Medical Fit! Passport assigned to ${targetStaffName}.`);
+        const notification = await completeRemoteStaffAction('medical-fit', candidate.id);
+        toast.success('Medical FIT confirmed.');
+        if (notification !== 'accepted') toast('WhatsApp: ' + notification);
         fetchData();
-
-        // 📲 🚀 Send WhatsApp to Remote Staff
-        try {
-            // রিমোট স্টাফের ডেটা ফেচ করা হচ্ছে
-            const { data: remoteStaffData } = await supabase
-                .from('remote_staff_list')
-                .select('whatsapp_number')
-                .ilike('full_name', candidate.staff_ref)
-                .maybeSingle();
-
-            if (remoteStaffData && remoteStaffData.whatsapp_number) {
-                let sPhone = remoteStaffData.whatsapp_number.replace(/\D/g, '');
-                if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
-                const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
-
-                // মেসেজের ফরম্যাট (বাংলায়)
-                const msg = `🏥 *মেডিকেল ফিট স্ট্যাটাস!*\n\nহ্যালো ${candidate.staff_ref},\nআপনার ক্যান্ডিডেট *${candidate.name}* (PP: ${candidate.passport || 'N/A'})-কে মেডিকেল ফিট হিসেবে মার্ক করা হয়েছে। ✅\n\nআপনার *৳৩,০০০* কমিশন আনলক হয়েছে এবং ড্যাশবোর্ডে যোগ হয়েছে।\n\n- *AL ISLAH INT. HQ*`;
-
-                const instanceId = 'instance165608';
-                const token = 'u5vg1nipbiuzwz34';
-                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-
-                const params = new URLSearchParams();
-                params.append('token', token);
-                params.append('to', formattedPhone);
-                params.append('body', msg);
-
-                const waRes = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: params.toString()
-                });
-
-                const waData = await waRes.json();
-                if (waData.sent) {
-                    toast.success("✅ WA Notification Sent to Remote Staff!");
-                } else {
-                    console.error("WA Not sent:", waData);
-                    toast.error("⚠️ Failed to send WhatsApp message to Remote Staff.");
-                }
-            } else {
-                console.warn("Remote staff whatsapp number not found.");
-                toast.error("⚠️ WhatsApp Error: Remote Staff's Number Not Found!");
-            }
-        } catch (err) {
-            console.error("WA Notification Failed", err);
-        }
 
     } catch (err) {
         toast.error("Error: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
