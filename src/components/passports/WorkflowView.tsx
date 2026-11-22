@@ -1,7 +1,9 @@
 "use client";
-import type {WorkflowPassport} from '@/app/management/dashboard/passports/workflow/workflow-types';
+import {workflowSource, type WorkflowPassport} from '@/app/management/dashboard/passports/workflow/workflow-types';
 import {useCompanyAdminRuntime} from '@/components/company-admin/CompanyAdminRuntime';
 import CompanyWorkflow from '@/components/company-admin/CompanyWorkflow';
+import PassportTrackingPanel from './PassportTrackingPanel';
+import {useStaffPageLanguage} from '@/components/staff-dashboard/StaffRuntime';
 
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 import { visaAge, visaAgeLabel, visaAgeNeedsReview } from '@/lib/passports/visa-age';
@@ -70,6 +72,7 @@ const renderStayInDays = (item: {ksa_status?:string|null;in_room_date?:string|nu
 import type {OperationsAdapter} from '@/lib/companies/srp-operations';
 export default function WorkflowView({model,readOnly=false,error,onRetry,brand,workspace,policeStatus}:{model:ReturnType<typeof useWorkflowPageLogic>;readOnly?:boolean;error?:string;onRetry?:()=>void;brand?:{name:string;license:string;affiliation?:string;logo?:string};workspace?:OperationsAdapter;policeStatus?:(item:WorkflowPassport)=>React.ReactNode}) {
   const companyAdmin=useCompanyAdminRuntime();
+  const trackingLanguage=useStaffPageLanguage('en');
   if(companyAdmin?.profile.role==='Admin')return <CompanyWorkflow model={model} policeStatus={policeStatus} readOnly={readOnly} error={error} onRetry={onRetry} workspace={workspace}/>;
   const {states,setters,handlers}=model;
   const {
@@ -113,6 +116,10 @@ export default function WorkflowView({model,readOnly=false,error,onRetry,brand,w
       </div>
 
       <div className="max-w-[1400px] mx-auto w-full px-4 mt-8">
+        <div hidden={Boolean(error) || loading}>
+          <PassportTrackingPanel rows={displayPassports.map(row => row[workflowSource])}
+            country={selectedCountry} language={trackingLanguage} currentPage initiallyOpen={currentUser?.role === 'Staff'}/>
+        </div>
         {error ? <div role="alert"><p>{error}</p><button onClick={onRetry}>Try again</button></div> : loading && displayPassports.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-ink-black"><Loader2 className="animate-spin mb-3 text-ink-blue-700" size={40} /></div>
         ) : displayPassports.length === 0 ? (

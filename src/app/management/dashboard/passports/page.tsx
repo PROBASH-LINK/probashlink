@@ -2,17 +2,29 @@
 import {passportRecord, workCategory, type PassportRecord, type WorkCategory, type StaffIdentity, type PassportReference, type PassportUser} from '@/components/passports/passport-types';
 import OperationsRoleWorkspace from '@/components/operations/OperationsRoleWorkspace';
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useEffect, useCallback, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PassportListView from "@/components/passports/PassportListView";
+import AssignedPassportTracking from "@/components/passports/AssignedPassportTracking";
 import { passportStaffIdentities } from "@/lib/security/management-access";
 import { loadVerifiedProfile } from "@/lib/security/browser-session";
 import {ReadFailure} from '@/lib/dashboard/read-json';
 
 const ITEMS_PER_PAGE = 10;
 
-export default function PassportListPage(){return <OperationsRoleWorkspace><LegacyPassportListPage/></OperationsRoleWorkspace>;}
+export default function PassportListPage() {
+  return <OperationsRoleWorkspace>
+    <Suspense fallback={<p role="status" className="p-6 text-sm">কাজ লোড হচ্ছে…</p>}>
+      <PassportWorkspaceView/>
+    </Suspense>
+  </OperationsRoleWorkspace>;
+}
+
+function PassportWorkspaceView() {
+  const search = useSearchParams();
+  return search.get('view') === 'workflow' ? <AssignedPassportTracking/> : <LegacyPassportListPage/>;
+}
 function LegacyPassportListPage() {
   const router = useRouter();
   const selectedCountry = "Saudi Arabia";
