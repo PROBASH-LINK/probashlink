@@ -4,5 +4,5 @@ import MedicalBrowserBridge from '@/components/master-dashboard/MedicalBrowserBr
 /** Existing pages retain their owner guards. Every browser API operation also
  * verifies the current Master session independently. */
 export default function AdminLayout({children}:{children:ReactNode}) {
- return <MedicalBrowserBridge>{children}</MedicalBrowserBridge>;
+ return <MedicalBrowserBridge><div data-natural-case style={{display:'contents'}}>{children}</div></MedicalBrowserBridge>;
 }

@@ -25,7 +25,7 @@ const legacy:Partial<Record<OperationDestination,string>>={
 const isolated:Partial<Record<OperationDestination,string>>={
  passports:'passports',workflow:'workflow',services:'paid-services',inbox:'leads',followups:'followups',reports:'reports',
 };
-function companyHome(company:CompanyId){return company==='alislah'?'/management/dashboard':`/management/companies/${company}`;}
+function companyHome(company:CompanyId){return company==='alislah'?'/management/dashboard':`/management/agencies/${company}`;}
 
 /** Presentation follows the verified role; destination APIs still enforce record authorization. */
 export function operationsHref(company:CompanyId,destination:OperationDestination,role?:string):string|null {

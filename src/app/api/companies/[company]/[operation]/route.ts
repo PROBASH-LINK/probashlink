@@ -13,9 +13,10 @@ import * as operation11 from '@/app/api/companies/thawabet/report/route';
 import * as operation12 from '@/app/api/companies/thawabet/send/route';
 import * as operation13 from '@/app/api/companies/thawabet/update/route';
 import * as operation14 from '@/app/api/companies/thawabet/conversation-reactions/route';
+import * as operation15 from '@/app/api/companies/thawabet/direct/route';
 import {requestCompany} from '@/lib/companies/request-company';
 import {accessFailure} from '@/lib/security/access';
 export const dynamic='force-dynamic';export const maxDuration=120;
-const operations={'customer':operation0,'followups':operation1,'group':operation2,'group-reactions':operation3,'lead-center':operation4,'lead-chat':operation5,'media':operation6,'messaging':operation7,'modules':operation8,'overview':operation9,'read-model':operation10,'report':operation11,'send':operation12,'update':operation13,'conversation-reactions':operation14};
+const operations={'customer':operation0,'followups':operation1,'group':operation2,'group-reactions':operation3,'lead-center':operation4,'lead-chat':operation5,'media':operation6,'messaging':operation7,'modules':operation8,'overview':operation9,'read-model':operation10,'report':operation11,'send':operation12,'update':operation13,'conversation-reactions':operation14,'direct':operation15};
 async function handle(request:Request,{params}:{params:Promise<{company:string;operation:string}>}){try{requestCompany(request);const {operation}=await params;if(!Object.hasOwn(operations,operation))return Response.json({error:'NOT_FOUND'},{status:404});const handler=(operations[operation as keyof typeof operations] as {GET?:(request:Request)=>Promise<Response>;POST?:(request:Request)=>Promise<Response>})[request.method as 'GET'|'POST'];return handler?handler(request):Response.json({error:'METHOD_NOT_ALLOWED'},{status:405});}catch(error){return accessFailure(error);}}
 export const GET=handle,POST=handle;

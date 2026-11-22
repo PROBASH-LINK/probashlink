@@ -214,7 +214,7 @@ test('existing Operations company membership can sign in without gaining Master 
   const {verifiedDashboardPath} = serverModule('../../src/lib/security/session-persistence.ts', {
     '@/lib/companies/catalog': {isIsolatedCompanyId: value => ['thawabet', 'srp', 'mahmuda', 'ayman'].includes(value)},
   });
-  assert.equal(verifiedDashboardPath({portal: 'management', company: 'srp', companyRole: 'operations', masterDashboard: false}), '/management/companies/srp');
+  assert.equal(verifiedDashboardPath({portal: 'management', company: 'srp', companyRole: 'operations', masterDashboard: false}), '/management/agencies/srp');
   assert.equal(verifiedDashboardPath({portal: 'management', company: 'srp', companyRole: 'invented', masterDashboard: false}), null);
 });
 

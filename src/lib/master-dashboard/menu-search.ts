@@ -58,7 +58,7 @@ export function menuSearchItems(company:CompanyId):MenuSearchItem[] {
    id:`module:${item.id}`,label:item.label,group:`Agency operations · ${item.group}`,
    href:masterModuleHref(company,item.id),keywords:[...moduleKeywords[item.id],...companyKeywords],kind:'module' as const,
   })),
-  {id:'workspace:company',label:`${companies[company].name} workspace`,group:'Agency workspace',href:company==='alislah'?'/management/dashboard':`/management/companies/${company}`,keywords:['workspace','company','office','এজেন্সি','কোম্পানি','অফিস',...companyKeywords],kind:'workspace'},
+  {id:'workspace:company',label:`${companies[company].name} workspace`,group:'Agency workspace',href:company==='alislah'?'/management/dashboard':`/management/agencies/${company}`,keywords:['workspace','company','office','এজেন্সি','কোম্পানি','অফিস',...companyKeywords],kind:'workspace'},
  ];
 }
 

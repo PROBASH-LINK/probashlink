@@ -41,7 +41,7 @@ function checkedTime(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'সময় পাওয়া যায়নি' : date.toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
-function localHref(value: string) { return /^\/(?:management\/(?:dashboard|companies\/(?:thawabet|srp|mahmuda|ayman))|admin\/ai)(?:[/?#]|$)/.test(value) ? value : null; }
+function localHref(href: string) { const value=href.replace(/^\/management\/companies(?=\/)/,'/management/agencies'); return /^\/(?:management\/(?:dashboard|agencies\/(?:thawabet|srp|mahmuda|ayman))|admin\/ai)(?:[/?#]|$)/.test(value) ? value : null; }
 function recentHistory(turns: DisplayTurn[], messageLength: number): CommandTurn[] {
   const history = turns.slice(-12).map(({ role, text }) => ({ role, text }));
   let length = history.reduce((total, turn) => total + turn.text.length, messageLength);
@@ -122,7 +122,7 @@ function ToolHandoff({ handoff }: { handoff: CommandHandoff }) {
 
 export default function CommandConsole({request=aiRequest,company='alislah',onMedicalRefresh}:{request?:typeof aiRequest;company?:import('@/lib/companies/catalog').CompanyId;onMedicalRefresh?:(token:string)=>void}) {
   const assistant=`${companyLabels[company]} Assistant`;
-  const chatHref=company==='alislah'?'/management/dashboard/whatsapp-chat':`/management/companies/${company}?module=leads`;
+  const chatHref=company==='alislah'?'/management/dashboard/whatsapp-chat':`/management/agencies/${company}?module=leads`;
   const teachHref=`/admin/ai/control?company=${company}`;
   const [turns, setTurns] = useState<DisplayTurn[]>([]);
   const [message, setMessage] = useState('');

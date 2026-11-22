@@ -14,6 +14,9 @@ export function draftScopeKey(value:unknown):string|null{
  return JSON.stringify([scope.userId.toLowerCase(),scope.company,scope.organizationId?.toLowerCase()||'']);
 }
 export function validDraftConversation(value:string){return uuid.test(value);}
+export function validDraftKey(value:string,scope:DraftScope|null){
+ return validDraftConversation(value)||(scope?.company==='mahmuda'&&/^central-inquiry:[1-9]\d{0,15}:(?:0|[1-9]\d{0,18})$/.test(value));
+}
 function decode(value:string|null,now:number):DraftEntry|null{
  try{
   if(!value||value.length>16000)return null;
@@ -37,7 +40,7 @@ export function createDraftStore(storage:()=>DraftStorage,scope:DraftScope,optio
  const notify=()=>{for(const listener of listeners)listener();};
  const scopePrefix=`${draftStoragePrefix}${encodeURIComponent(scopeKey)}:`;
  const key=(conversation:string)=>`${scopePrefix}${conversation.toLowerCase()}`;
- function requireConversation(conversation:string){if(!validDraftConversation(conversation))throw Error('Verified conversation required');}
+ function requireConversation(conversation:string){if(!validDraftKey(conversation,scope))throw Error('Verified conversation required');}
  function entries(store:DraftStorage){
   const rows:{key:string;entry:DraftEntry}[]=[];
   for(let index=store.length-1;index>=0;index--){const name=store.key(index);if(!name?.startsWith(draftStoragePrefix))continue;const entry=decode(store.getItem(name),now());if(!entry)store.removeItem(name);else rows.push({key:name,entry});}

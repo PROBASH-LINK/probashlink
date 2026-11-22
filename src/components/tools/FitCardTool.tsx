@@ -38,8 +38,8 @@ const recorded = (value: string | null) => value?.trim() || 'নথিভুক�
 export default function FitCardTool({company='alislah'}:{company?:CompanyId} = {}) {
   const masterHref=useMasterHref();
   const brand=companies[company].name;
-  const toolsHref=masterHref(company==='alislah'?'/management/dashboard/tools':`/management/companies/${company}?module=tools`);
-  const passportsHref=company==='alislah'?'/management/dashboard/passports':`/management/companies/${company}?module=passports`;
+  const toolsHref=masterHref(company==='alislah'?'/management/dashboard/tools':`/management/agencies/${company}?module=tools`);
+  const passportsHref=company==='alislah'?'/management/dashboard/passports':`/management/agencies/${company}?module=passports`;
   const downloadRequest=useRef<AbortController|null>(null);
   const [passportNumber, setPassportNumber] = useState('');
   const [lookup, setLookup] = useState<PassportLookup | null>(null);

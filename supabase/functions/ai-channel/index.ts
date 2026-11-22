@@ -1,3 +1,4 @@
+import {isHistoricalWhatsAppReceipt, retiredCustomerAction, retiredCustomerNotification, retiredCustomerResponse, retiredCustomerRoute} from '../_shared/customer-communication-retirement.ts';
 import { officialWhatsAppScopeMatches } from './official-wa-scope.ts';
 import { recordSignedEvent } from '../marketplace-channel/signed-event.ts';
 import { partitionMarketplaceWhatsApp } from './marketplace-wa-bridge.ts';
@@ -236,6 +237,7 @@ async function drainNotifications(){
  const c=await config();const metaConfigured=/^\d{5,30}$/.test(c.wa_business_account_id||'')&&!!c.wa_token;
  const inventory=metaConfigured?await richTemplateInventory(c):{data:[]};
  for(const item of pending){
+  if(retiredCustomerNotification(item.notification_kind))continue;
   const template=notificationTemplates[item.notification_kind];
   if(!template)continue;const approved=inventory.data?.some((t:{name:string;status:string;category:string;language:string;components?:{type:string;text?:string}[]})=>t.name===template.name&&t.status==='APPROVED'&&t.category==='UTILITY'&&t.language===(template.language||'en_US')&&t.components?.find(x=>x.type==='BODY')?.text===template.text);
   if(!approved&&(item.notification_kind==='lead_alert'||c.ultramsg_fallback_enabled!=='true'))continue;
@@ -344,6 +346,7 @@ async function drainRichNotifications(){
  const c=await config();if(c.training_mode==='true')return;const metaConfigured=!!c.wa_token&&/^\d{5,30}$/.test(c.wa_business_account_id||'');
  const inventory=metaConfigured&&c.wa_freeform_only!=='true'?await richTemplateInventory(c):{data:[]};
  for(const item of pending){
+  if(retiredCustomerNotification(item.notification_kind))continue;
   const name=richTemplateName(item.notification_kind,item.media_type?{type:item.media_type,source:''}:undefined);
   const approved=inventory.data?.some((template:unknown)=>approvedRichTemplate(template,item.notification_kind,item.media_type||undefined));
   const directAllowed=!approved&&metaConfigured&&item.notification_kind==='lead_alert'&&!item.media_type&&await db('rpc/app_lead_alert_window','POST',{p_job:item.id});
@@ -371,11 +374,12 @@ async function drainRichNotifications(){
   }catch(error){await dispatch('review',{id:j.id,lease:j.lease,code:error instanceof Failure||error instanceof LegacyMediaError?error.code:'SEND_OUTCOME_UNKNOWN'});}
  }
 }
-async function processMarketplaceAgent(){
- if(!centralMarketplaceReceiver()||(Deno.env.get('PROBASHLINK_MARKETPLACE_AGENT_MODE')??'enabled')!=='enabled')return;
- await request(base+'/functions/v1/marketplace-channel/drain',{method:'POST',headers:{Authorization:'Bearer '+service}});
+async function drain(){
+  // Operations and their independent notification queues share this worker.
+  await db('rpc/app_operations_tick','POST',{}).catch(()=>{});
+  await drainNotifications();
+  await drainRichNotifications();
 }
-async function drain(){const marketplace=processMarketplaceAgent().catch(()=>{});await db('rpc/app_operations_tick','POST',{}).catch(()=>{});const pending:string[]=await dispatch('pending');for(const id of pending)await processJob(id);const comments:string[]=await commentDispatch('pending');for(const id of comments)await processComment(id);await drainNotifications();await drainRichNotifications();await marketplace;}
 async function whatsappHealth(c:Record<string,string>){
   if(!c.wa_token||!/^\d{5,30}$/.test(c.wa_phone_id||''))throw new Failure('WHATSAPP_SETUP_CREDENTIALS_REQUIRED',409);
   const result=await request(`${graph}/${c.wa_phone_id}?fields=health_status`,{headers:{Authorization:`Bearer ${c.wa_token}`}});
@@ -568,6 +572,7 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
     const url=new URL(req.url);
     if(localRouting && (url.hostname!=='localhost' || !url.pathname.endsWith('/meta') || req.method!=='POST'))
       return json({error:'LOCAL_INTAKE_ONLY'},403);
+    if(!localRouting && retiredCustomerRoute(url))return retiredCustomerResponse();
     if(url.pathname.endsWith('/routed-media')){
       if(req.method!=='GET')return json({error:'METHOD_NOT_ALLOWED'},405);
       if(base!=='https://qxuxaymcsrjpzjserwzd.supabase.co'||Deno.env.get('PROBASHLINK_WA_ROUTING_BRIDGE')!=='broker-v1'||
@@ -796,12 +801,15 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
     }
     if(url.pathname.endsWith('/admin')){
       if(req.method!=='POST')return json({error:'METHOD_NOT_ALLOWED'},405);const actor=await owner(req);
-      const body=JSON.parse(new TextDecoder().decode(await readBounded(req,7_100_000)));const c=await config();
+      const body=JSON.parse(new TextDecoder().decode(await readBounded(req,7_100_000)));
+      if(retiredCustomerAction(body.action))return retiredCustomerResponse();
+      const c=await config();
       if(body.action==='operations'){
         if(!['status','settings','staff-rule','accept','enroll','consent','visit','visit-outcome','approve-knowledge'].includes(body.operation)||JSON.stringify(body.data||{}).length>6000)throw new Failure('INVALID_ACTION',400);
         return json(await db('rpc/app_operations_admin','POST',{p_action:body.operation,p_data:body.data||{}}));
       }
       if(body.action==='queue-notification'){
+        if(retiredCustomerNotification(body.kind))return retiredCustomerResponse();
         if(!['lead_alert','followup','report','receipt','workflow'].includes(body.kind)||typeof body.message!=='string'||(body.image&&body.document))throw new Failure('INVALID_NOTIFICATION',400);
         if(c.wa_rich_notifications_enabled!=='true'&&c.ultramsg_fallback_enabled!=='true')throw new Failure('RICH_NOTIFICATIONS_DISABLED',503);
         const raw=body.kind==='report'?c.wa_report_recipient:body.phone;
@@ -885,6 +893,7 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
     const raw=await readBounded(req,256000);
     let body:unknown;try{body=JSON.parse(new TextDecoder().decode(raw));}catch{return json({error:'INVALID_SIGNATURE'},401);}
     if(!await validSignature(raw,req.headers.get('x-hub-signature-256'),metaWebhookSecret(body,c)))return json({error:'INVALID_SIGNATURE'},401);
+    if(!localRouting && !isHistoricalWhatsAppReceipt(body))return retiredCustomerResponse();
     if(!officialWhatsAppScopeMatches(body))return json({error:'OFFICIAL_WHATSAPP_SCOPE_MISMATCH'},403);
     if(localRouting){
       const b=localRouting.binding;

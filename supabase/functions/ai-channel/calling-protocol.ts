@@ -8,12 +8,12 @@ export function validSdp(v:unknown):v is string {
 }
 export type CallEvent=Record<string,string|number>;
 /** Signature is verified before this parser is called. Bind both WABA and sender. */
-export async function parseCallEvents(raw:unknown,now=Date.now()):Promise<CallEvent[]>{
+export async function parseCallEvents(raw:unknown,now=Date.now(),binding={phone:PHONE,waba:WABA}):Promise<CallEvent[]>{
  const root=obj(raw),events:CallEvent[]=[];if(root.object!=='whatsapp_business_account')return events;
  for(const ev of arr(root.entry).slice(0,50)){
-  const entry=obj(ev);if(entry.id!==WABA)continue;
+  const entry=obj(ev);if(entry.id!==binding.waba)continue;
   for(const cv of arr(entry.changes).slice(0,100)){
-   const change=obj(cv),value=obj(change.value);if(change.field!=='calls'||obj(value.metadata).phone_number_id!==PHONE)continue;
+   const change=obj(cv),value=obj(change.value);if(change.field!=='calls'||obj(value.metadata).phone_number_id!==binding.phone)continue;
    for(const item of [...arr(value.calls),...arr(value.statuses)].slice(0,100)){
     const c=obj(item),provider=str(c.id),time=Number(c.timestamp)*1000,kind=str(c.event)||str(c.status).toUpperCase();
     if(!/^wacid\.[A-Za-z0-9_+=/.-]{1,490}$/.test(provider)||!['connect','terminate','RINGING','ACCEPTED','REJECTED'].includes(kind)||!Number.isFinite(time)||time>now+300000||time<now-30*86400000)continue;
@@ -25,7 +25,7 @@ export async function parseCallEvents(raw:unknown,now=Date.now()):Promise<CallEv
     if(!/^(?:[1-9][0-9]{7,14}|[A-Z]{2}\.[\w.-]{1,90})$/.test(peer))continue;
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${provider}|${kind}|${time}|${sdp}`));
     const key=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-    const e:CallEvent={phone:PHONE,waba:WABA,key,provider_id:provider,kind,peer,direction,timestamp:new Date(time).toISOString(),status:str(c.status).toUpperCase()};
+    const e:CallEvent={phone:binding.phone,waba:binding.waba,key,provider_id:provider,kind,peer,direction,timestamp:new Date(time).toISOString(),status:str(c.status).toUpperCase()};
     if(sdp)e.sdp=sdp;
     if(/^[0-9a-f-]{36}$/.test(str(c.biz_opaque_callback_data)))e.opaque=str(c.biz_opaque_callback_data);
     if(Number.isFinite(Number(c.start_time))&&Number(c.start_time)>0)e.start=new Date(Number(c.start_time)*1000).toISOString();

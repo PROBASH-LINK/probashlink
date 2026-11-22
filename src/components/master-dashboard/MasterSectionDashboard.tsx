@@ -1,5 +1,6 @@
 'use client';
 import CompanyLogoMark from '@/components/branding/CompanyLogoMark';
+import CentralStaffDirectory from '@/components/master-staff/CentralStaffDirectory';
 
 import {useMemo,useState} from 'react';
 import {ArrowDownToLine,ArrowUpRight,CalendarDays,ChartNoAxesCombined,Check,ChevronRight,ClipboardList,ContactRound,Globe2,MessageCircle,Moon,Search,Settings2,ShieldCheck,Sun,Users,Wallet,Workflow, type LucideIcon} from 'lucide-react';
@@ -76,6 +77,7 @@ export default function MasterSectionDashboard({view,snapshot,scope,query,langua
   </section>}
   {view==='inbox'&&<section className={s.panel}>{heading(['ইনবক্স','Inbox'])}<div className={`${s.moduleGrid} ${s.inboxGrid}`}>{Object.values(companies).filter(company=>!query.trim()||company.name.toLowerCase().includes(query.trim().toLowerCase())).map(company=><article className={`${s.moduleCard} ${s.inboxCard}`} key={company.id}><div className={s.moduleTitle}>{mark(company.id)}<h3>{company.name}</h3></div><a className={s.primary} href={inboxHref(company.id)}><MessageCircle size={17}/>{t('ইনবক্স খুলুন','Open inbox')}<ArrowUpRight size={15}/></a></article>)}</div></section>}
   {view==='finance'&&catalog(['finance'],['অর্থ ও হিসাব','Finance & accounts'])}
+  {view==='staff'&&scope==='all'&&<CentralStaffDirectory language={language}/>}
   {view==='staff'&&<section className={s.panel}>{heading(['প্রতিটি এজেন্সির টিম','Teams by agency'],['দায়িত্ব ও প্রবেশাধিকার পরিচালনার জন্য এজেন্সি খুলুন।','Open an agency to manage responsibilities and access.'])}<div className={s.peopleGrid}>{rows.map(row=><article key={row.id}><div className={s.cardHead}>{mark(row.id)}<div><h3>{row.name}</h3>{status(row)}</div></div><div className={s.peopleCount}><strong>{n(row.metrics?.staff)}</strong><span>{t('টিমের সদস্য','team members')}</span></div><dl className={s.miniMetrics}><div><dt>{t('আজকের ফলো-আপ','Due today')}</dt><dd>{n(row.metrics?.followupsToday)}</dd></div><div><dt>{t('বকেয়া ফলো-আপ','Overdue')}</dt><dd>{n(row.metrics?.followupsOverdue)}</dd></div></dl>{action(row,'staff',true,[t('টিম ও অ্যাক্সেস খুলুন','Manage team & access'),'Manage team & access'])}</article>)}</div>{!rows.length&&empty()}<p className={s.note}><ShieldCheck size={14}/>{t('সদস্য সংখ্যা এজেন্সিভিত্তিক; একই ব্যক্তি একাধিক এজেন্সিতে থাকতে পারেন। অ্যাক্সেস পরিবর্তন সংশ্লিষ্ট টিম পেজে হবে।','Membership counts are per agency; a person may belong to more than one agency. Access changes are handled on the team page.')}</p></section>}
   {view==='reports'&&<>
    <section className={s.panel}>{heading(['দৈনিক স্টাফ বরাদ্দ','Daily staff assignments'],['প্রতিদিনের স্টাফের চ্যাট বরাদ্দ, স্টাফের উত্তর ও উত্তর বাকি—এজেন্সি অনুযায়ী দেখুন।','See chat assignments, staff replies and chats awaiting reply by agency and day.'],<a className={s.primary} href={`/admin/reports/hourly?company=${scope}`}>{t('দিনের রিপোর্ট খুলুন','Open daily report')}<ArrowUpRight size={15}/></a>)}</section>

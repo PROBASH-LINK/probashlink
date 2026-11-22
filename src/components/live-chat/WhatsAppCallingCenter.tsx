@@ -193,7 +193,7 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
  const history=useCallHistory({opened,enabled:snapshot.enabled,company,conversation,device,
   activeSignature:snapshot.calls.map(c=>`${c.id}:${c.state}`).join(','),readCall});
  const focusedCall=[...snapshot.calls,...history.calls].find(c=>c.id===historySelected);
- const callChatHref=(id:string|null)=>company!=='alislah'?`/management/companies/${company}?module=leads${id?`&conversation=${encodeURIComponent(id)}`:''}`:`/management/dashboard/whatsapp-chat${id?`?conversation=${encodeURIComponent(id)}`:''}`;
+ const callChatHref=(id:string|null)=>company!=='alislah'?`/management/agencies/${company}?module=leads${id?`&conversation=${encodeURIComponent(id)}`:''}`:`/management/dashboard/whatsapp-chat${id?`?conversation=${encodeURIComponent(id)}`:''}`;
  useEffect(()=>{
   if(!opened||!panel.current)return;const previous=document.activeElement as HTMLElement|null;
   const root=panel.current;
@@ -240,7 +240,7 @@ export function WhatsAppCallingCenter({conversation,name,company='alislah',reque
     <button type="button" role="switch" aria-label="কলের AI" aria-checked={aiPreferences?.call_ai_enabled??false} disabled={busy||!aiPreferences||aiPreferences.conversation!==conversation} onClick={()=>void toggleCallAi()}>{aiPreferences?(aiPreferences.call_ai_enabled?'চালু':'বন্ধ'):'লোড হচ্ছে…'}</button>
     {aiPreferences&&<p>মেসেজের AI: {aiPreferences.message_ai_enabled?'চালু':'বন্ধ'}।{aiPreferences.staff_paused?' Staff-pause চলছে—এখন AI কল ধরবে না।':' কর্মী কল গ্রহণ করলে তাঁর অগ্রাধিকার থাকবে।'}</p>}
    </section>}
-   <footer>কল রিসিভ বা শুরু করলে মাইক্রোফোনের অনুমতি লাগবে। নতুন Android app-এ incoming-call notification চালু রাখুন। <Link href={company!=='alislah'?`/management/companies/${company}/calls`:'/management/dashboard/whatsapp-calls'}>কল ব্যবহারের পেজ</Link></footer>
+   <footer>কল রিসিভ বা শুরু করলে মাইক্রোফোনের অনুমতি লাগবে। নতুন Android app-এ incoming-call notification চালু রাখুন। <Link href={company!=='alislah'?`/management/agencies/${company}/calls`:'/management/dashboard/whatsapp-calls'}>কল ব্যবহারের পেজ</Link></footer>
    </details>
    </CallHistoryPanel>
   </section></div>}

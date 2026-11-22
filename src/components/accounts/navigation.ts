@@ -37,7 +37,7 @@ export function accountsNavigation(company:CompanyId,role?:string):AccountsEntry
     }
     if(!isolated||financeOnly&&!advanced)return [];
     if(!isolatedHr.has(isolated)&&!(advanced&&isolatedFinanceHr.has(isolated)))return [];
-    return [{...entry,href:`/management/companies/${company}${isolated==='overview'?'':`?module=${isolated}`}`}];
+    return [{...entry,href:`/management/agencies/${company}${isolated==='overview'?'':`?module=${isolated}`}`}];
   });
 }
 

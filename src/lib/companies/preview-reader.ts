@@ -31,7 +31,7 @@ async function readCompanyRows(resource:string,kind:'module'|'operations'='opera
 const thawabetOfficeReader:CompanyPreviewReader={readOnly:true,company,load:async resource=>{
  const rows=await readCompanyRows(resource==='work_categories'?'categories':resource,resource==='work_categories'?'module':'operations');
  return resource==='work_categories'?rows.map(row=>({...row,country:row.destination})):rows;
-},href:tab=>`/management/companies/${company}?module=office-categories&tab=${encodeURIComponent(tab)}`};
+},href:tab=>`/management/agencies/${company}?module=office-categories&tab=${encodeURIComponent(tab)}`};
 async function readCompanyWorkRows():Promise<CompanyPreviewRow[]>{
  const rows:CompanyPreviewRow[]=[];let page=1,total:number|undefined;
  do{
@@ -41,7 +41,7 @@ async function readCompanyWorkRows():Promise<CompanyPreviewRow[]>{
   total=data.total;if(rows.length+data.rows.length>total!)throw Error('Agency record count is inconsistent.');if(!data.rows.length&&rows.length<total!)throw Error('Incomplete work records.');rows.push(...data.rows);page++;
  }while(rows.length<total!);return rows;
 }
-const thawabetWorkReader:CompanyPreviewReader={readOnly:true,company,load:readCompanyWorkRows,href:tab=>`/management/companies/${company}?module=work-center&tab=${encodeURIComponent(tab)}`};
+const thawabetWorkReader:CompanyPreviewReader={readOnly:true,company,load:readCompanyWorkRows,href:tab=>`/management/agencies/${company}?module=work-center&tab=${encodeURIComponent(tab)}`};
 
 async function readCompanyPassportRows():Promise<CompanyPreviewRow[]>{
  const work=await readCompanyWorkRows();const rows:CompanyPreviewRow[]=[];let page=0,total:number|undefined;
@@ -65,7 +65,7 @@ const thawabetFinanceReader:CompanyPreviewReader={readOnly:true,company,name:com
  }
  if(resource==='after_ksa_list')return readCompanyRows(resource);
  throw Error('Unsupported agency resource.');
-},href:tab=>`/management/companies/${company}?module=expenses&tab=${encodeURIComponent(tab)}`};
+},href:tab=>`/management/agencies/${company}?module=expenses&tab=${encodeURIComponent(tab)}`};
 
 return {readCompanyRows,readCompanyWorkRows,readCompanyPassportRows,officeReader:thawabetOfficeReader,workReader:thawabetWorkReader,financeReader:thawabetFinanceReader};
 }

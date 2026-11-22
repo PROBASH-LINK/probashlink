@@ -10,7 +10,7 @@ const source=name=>readFile(new URL(name,migrations),'utf8');
 const quote=s=>"'"+s.replaceAll("'","''")+"'";
 const checksum=s=>createHash('md5').update(s).digest('hex');
 const marker='probashlink:recorded-staff-inbox:v1';
-function routine(sql,name){
+export function routine(sql,name){
   const start=sql.search(new RegExp('^create (?:or replace )?function '+name.replaceAll('.','\\.')+'\\(','mi'));
   if(start<0)throw Error('Missing '+name);
   const text=sql.slice(start);
@@ -22,7 +22,7 @@ function routine(sql,name){
     body:text.slice(open.index+open[0].length,end)};
 }
 const signature=o=>o.name+'('+o.sig+')';
-function checked(o,mode){
+function checked(o,mode,marker){
   const id=signature(o);
   const block=checkedReadObject(o,mode);
   if(mode==='rollback')return `if obj_description(to_regprocedure(${quote(id)}),'pg_proc')=${quote(marker)} then ${block} end if;`;
@@ -30,7 +30,7 @@ function checked(o,mode){
   ${block}
   if was_missing then comment on function ${id} is ${quote(marker)};end if;`;
 }
-function trigger(table,name,fn,events,mode){
+function trigger(table,name,fn,events,mode,marker){
   const id='lead_routing.'+table, q=x=>quote(x);
   return `select oid into target from pg_trigger where tgrelid=to_regclass(${q(id)}) and tgname=${q(name)};
     if target is null then ${mode==='repair'?`create trigger ${name} before ${events===7?'insert':'insert or update'} on ${id}
@@ -44,8 +44,9 @@ function trigger(table,name,fn,events,mode){
       ${mode==='rollback'?`if obj_description(target,'pg_trigger')=${q(marker)} then drop trigger ${name} on ${id};end if;`:''}
     end if;`;
 }
-export async function recordedStaffInboxSql(mode){
-  if(!['repair','rollback','check'].includes(mode))throw Error('Expected check, repair or rollback');
+export async function recordedStaffInboxSql(mode,extension){
+  if(!['repair','rollback','check',...(extension?['postcheck']:[])].includes(mode))throw Error('Unexpected Staff inbox package action');
+  const packageMarker=extension?.marker??marker;
   const own=await readFile(new URL('recorded-staff-inbox.sql',import.meta.url),'utf8');
   const dispatcher=await source('20261121005100_phase3_staff_dispatch.sql');
   const finish=await source('20261121006000_phase4_inquiry_facts.sql');
@@ -55,7 +56,8 @@ export async function recordedStaffInboxSql(mode){
     [own,'lead_routing.recorded_staff_reply_stop','',''],
     [dispatcher,'public.app_marketplace_staff_can_dispatch','bigint,uuid,text,text','authenticated'],
     [finish,'public.app_phase4_finish_staff_reply','text,uuid,text,timestamptz','service_role'],
-  ].map(([sql,name,sig,role])=>({name,sig,role:role||undefined,kind:'function',ddl:routine(sql,name).ddl}));
+  ].filter(([,name])=>!extension?.omit?.includes(name)).map(([sql,name,sig,role])=>({name,sig,role:role||undefined,kind:'function',ddl:routine(sql,name).ddl}));
+  objects.push(...(extension?.objects??[]));
   const earlier=[
     ['20261119233000_central_marketplace_inquiry_intake.sql','public.app_marketplace_staff_scope','text,bigint,bigint'],
     ['202611180008_staff_lead_scope.sql','public.routing_my_scope','text,bigint,bigint'],
@@ -100,14 +102,18 @@ export async function recordedStaffInboxSql(mode){
     ['marketplace_consent','recorded_consent_write_lock','recorded_consent_write_lock',23],
     ['marketplace_staff_reply','recorded_staff_reply_stop','recorded_staff_reply_stop',7],
     ['marketplace_contact_staff_reply','recorded_staff_reply_stop','recorded_staff_reply_stop',7],
+    ...(extension?.triggers??[]),
   ];
   const inventory=objects.map(o=>`raise notice 'Staff inbox object % installed: %',${quote(signature(o))},to_regprocedure(${quote(signature(o))}) is not null;`).join('\n');
-  const steps=mode==='check'?sources+'\n'+inventory:mode==='repair'?[sources,...objects.map(o=>checked(o,mode)),...triggers.map(t=>trigger(...t,mode))].join('\n'):
-    [...triggers.toReversed().map(t=>trigger(...t,mode)),...objects.toReversed().map(o=>checked(o,mode))].join('\n');
-  return `begin${mode==='check'?' read only':''};set local search_path=pg_catalog;set local lock_timeout='3s';
-do $staff$ declare target oid;shadow oid;ns name;was_missing boolean;begin
+  const preflight=extension?sources+'\n'+extension.checks:sources;
+  const steps=mode==='check'?preflight+'\n'+inventory:mode==='repair'?[preflight,...objects.map(o=>checked(o,mode,packageMarker)),...triggers.map(t=>trigger(...t,mode,packageMarker))].join('\n'):
+    mode==='postcheck'?[preflight,...objects.map(o=>`if to_regprocedure(${quote(signature(o))}) is null then raise exception 'Missing %',${quote(o.name)};end if;`),
+      ...triggers.map(t=>`if not exists(select from pg_trigger where tgrelid=to_regclass('lead_routing.${t[0]}') and tgname='${t[1]}') then raise exception 'Missing trigger: ${t[1]}';end if;`+trigger(...t,'check',packageMarker))].join('\n'):
+    [...triggers.toReversed().map(t=>trigger(...t,mode,packageMarker)),...objects.toReversed().map(o=>checked(o,mode,packageMarker))].join('\n');
+  return `begin${mode==='check'||mode==='postcheck'?' read only':''};set local search_path=pg_catalog;set local lock_timeout='3s';
+${extension&&['repair','rollback'].includes(mode)?"select pg_advisory_xact_lock(hashtextextended("+quote(packageMarker)+",0));\n":''}do $staff$ declare target oid;shadow oid;ns name;was_missing boolean;begin
   if current_user<>'postgres' then raise exception 'Trusted installer required' using errcode='42501';end if;
   ${steps}
-end $staff$;commit;\n`;
+end $staff$;${mode==='postcheck'?'rollback':'commit'};\n`;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)process.stdout.write(await recordedStaffInboxSql(process.argv[2]));

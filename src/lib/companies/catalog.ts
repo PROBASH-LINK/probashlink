@@ -18,7 +18,7 @@ export const companyDetails={
 export function isIsolatedCompanyId(value:unknown):value is IsolatedCompanyId{return value==='thawabet'||value==='srp'||value==='mahmuda'||value==='ayman';}
 /** Feature selection only. Every request still requires its own verified tenant access. */
 export function hasCompanyFinance(value:unknown):value is 'mahmuda'|'ayman'{return value==='mahmuda'||value==='ayman';}
-export function isolatedCompanyHome(company:IsolatedCompanyId){return `/management/companies/${company}`;}
+export function isolatedCompanyHome(company:IsolatedCompanyId){return `/management/agencies/${company}`;}
 export function companyApiPath(company:IsolatedCompanyId,resource:string){return `/api/companies/${company}/${resource}`;}
 /** These allowlists bind routes to one company's functions; no fallback tenant. */
 export const companyServices={

@@ -9,6 +9,7 @@ import {accessFailure,AccessError} from '@/lib/security/access';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 import {readInboxRequest} from '@/lib/live-chat/inbox-request';
 import {verifyCompanyInboxPage} from '@/lib/companies/chat-inbox';
+import {passportDemoEnabled,passportDemoPage,workflowDemoPage} from '@/lib/lead-routing/passport-demo';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
  try{
@@ -17,10 +18,10 @@ export async function GET(request:Request){
   const actor=await requireCompanyAccess(requestCompany(request),request);
   requireCompanyWorkspaces();
   const query=new URL(request.url).searchParams;
-  const allowed=new Set(['view','page','search','status','staff','resource','id','filter','country','lead_status','history','conversation','before','before_id','q','channel','inbox','stage','cursor','limit','ids']);
+  const allowed=new Set(['view','page','search','status','staff','resource','id','filter','country','lead_status','history','conversation','before','before_id','q','channel','inbox','stage','cursor','limit','ids','peer']);
   if([...query.keys()].some(key=>!allowed.has(key)||query.getAll(key).length!==1))throw new AccessError(400,'INVALID_FILTER');
   const view=query.get('view');
-  if(actor.profile.role==='Operations'&&!['lead-inbox','chat','group','chat-inbox','chat-receipts'].includes(view??''))throw new AccessError(403,'COMPANY_ACCESS_DENIED');
+  if(actor.profile.role==='Operations'&&!['lead-inbox','chat','group','staff-roster','direct','direct-file','chat-inbox','chat-receipts'].includes(view??''))throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   let inboxPageSize=100;
   if(view==='chat-inbox'){
    const inbox=readInboxRequest(query);
@@ -28,7 +29,16 @@ export async function GET(request:Request){
   }else if(view==='chat-receipts'){
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,ids=(query.get('ids')||'').split(',');
    if([...query.keys()].some(key=>!['view','conversation','ids'].includes(key))||!uuid.test(query.get('conversation')||'')||!ids.length||ids.length>100||new Set(ids).size!==ids.length||ids.some(id=>!uuid.test(id)))throw new AccessError(400,'INVALID_RECEIPT_QUERY');
-  }else if(['q','channel','inbox','stage','cursor','limit','ids'].some(key=>query.has(key)))throw new AccessError(400,'INVALID_FILTER');
+  }else if(['q','channel','inbox','stage','cursor','limit','ids'].some(key=>query.has(key))||(query.has('peer')&&view!=='direct'))throw new AccessError(400,'INVALID_FILTER');
+  if((view==='passports'||view==='workflow')&&passportDemoEnabled(request,actor.company,actor.profile.role)){
+   // Local mock preview only (same guard family as the Customer Chat mock): never reaches a real gateway.
+   const page=query.get('page')??'0';
+   if(!/^\d{1,6}$/.test(page))throw new AccessError(400,'INVALID_FILTER');
+   const body=view==='workflow'
+    ?workflowDemoPage(actor.profile.username,Number(page),query.get('search')??'',query.get('filter')??'ALL_PASSPORT')
+    :passportDemoPage(actor.profile.username,actor.profile.name,Number(page),query.get('search')??'',query.get('status')??'All');
+   return Response.json(body,{headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
+  }
   if(view==='passports'||view==='workflow'){
    const master=await originalWorkspaceMaster(actor,request);
    if(master){

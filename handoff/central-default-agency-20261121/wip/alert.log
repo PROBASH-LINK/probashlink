@@ -1,0 +1,15 @@
+(node:7338) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/live-chat/notification-sound.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a Central assignment or message alerts only when the same reader gains unread messages (0.3075ms)
+✔ main CHATS feeds the Central unread total into the same alert as native chats (2.185667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61.29875
+EXIT=0

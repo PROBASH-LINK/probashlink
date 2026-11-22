@@ -42,9 +42,9 @@ export async function POST(req:Request,{params}:{params:Promise<{company:string}
    }
    else if(owner.channel==='messenger')endpoint='/functions/v1/marketplace-channel/staff-page-send';
    else if(owner.channel==='whatsapp')endpoint='/functions/v1/marketplace-channel/staff-wa-send';
-   // A website reply already belongs to its authenticated receipt at save time.
-   // Only a historical conversation without a marketplace source uses the older broker.
-   else if(owner.channel!==null)throw new AccessError(400,'INVALID_REPLY_CHANNEL');
+   // MAHMUDA's direct WhatsApp chats belong to its native Inbox. A missing
+   // marketplace origin cannot authorize sending an assigned Inquiry via the legacy broker.
+   else if(owner.channel!==null || company==='mahmuda')throw new AccessError(400,'INVALID_REPLY_CHANNEL');
   }
   // The existing Edge handler resolves the current destination intent, owner and recipient.
   // Any failure after this boundary is ambiguous. Never retry it from this broker.

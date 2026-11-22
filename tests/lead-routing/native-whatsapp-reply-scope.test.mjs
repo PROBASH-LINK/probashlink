@@ -10,6 +10,8 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
+import {prepareConsentFixtures,verifyNativeConsent,verifyNativeStopRace} from './native-consent-fixture.mjs';
+import {nativeConsentPackage} from '../../scripts/lead-routing/build-native-whatsapp-consent-package.mjs';
 
 const sql = kind => readFileSync(new URL('../../supabase/'+kind+'/20261120230230_native_whatsapp_reply_scope.sql',import.meta.url),'utf8');
 const agencies=['thawabet','srp','mahmuda','ayman'];
@@ -267,7 +269,7 @@ test('window, binding and role are rechecked atomically on each fresh WhatsApp t
 
 const pgBin=process.env.PROBASH_TEST_PG_BIN;
 const pgClient=process.env.PROBASH_TEST_PG_CLIENT;
-test('native claims recheck concurrent account changes, revocations, reassignment, and duplicate submissions', {skip:!pgBin||!pgClient},async()=>{
+test('native claims recheck concurrent account changes, revocations, reassignment, and duplicate submissions', {skip:!pgBin||!pgClient},async t=>{
   const {default:{Client}}=await import(pathToFileURL(pgClient).href);
   const root=await mkdtemp(join(tmpdir(),'pl-native-')),data=join(root,'data'),sock=join(root,'s'),pw=join(root,'pw');
   const password=randomBytes(24).toString('hex'),clients=[];
@@ -312,6 +314,28 @@ test('native claims recheck concurrent account changes, revocations, reassignmen
     assert.deepEqual(replies.map(r=>r.send).sort(),[false,true]);
     assert.equal(replies[0].messageId,replies[1].messageId);
     assert.equal(await value(admin,'select count(*)::int from thawabet_private.messages'),1);
+    await t.test('current four native claims, inbound and completion writers preserve signed STOP at dispatch',async consentTest=>{
+      await prepareConsentFixtures(admin,fixtures);
+      await assert.rejects(admin.query(nativeConsentPackage('preflight')),/Pre-existing native release object/);
+      await admin.query('rollback');await admin.query(sql('rollbacks'));
+      await admin.query(nativeConsentPackage('preflight'));await admin.query(nativeConsentPackage('install'));
+      await admin.query(nativeConsentPackage('install'));await admin.query(nativeConsentPackage('postcheck'));
+      await verifyNativeConsent(admin,fixtures,sign);
+      if(process.env.PROBASH_NATIVE_EDGE_FIXTURE_DIRECTORY){
+        await consentTest.test('all four pinned Studio entrypoints reject unsigned STOP and suppress real dispatch after signed STOP',async()=>{
+          const {verifyNativeEdgeZips}=await import('./native-consent-edge-fixture.mjs');
+          await verifyNativeEdgeZips(admin,fixtures,sign,process.env.PROBASH_NATIVE_EDGE_FIXTURE_DIRECTORY);
+        });
+      }
+      await verifyNativeStopRace(admin,other,fixtures,sign);
+      const before=await value(admin,'select count(*)::int from thawabet_private.messages');
+      await admin.query('alter table thawabet_private.delivery_ledger disable trigger guard_native_whatsapp_staff_consent');
+      await assert.rejects(admin.query(nativeConsentPackage('rollback')),/drift/);await admin.query('rollback');
+      await admin.query('alter table thawabet_private.delivery_ledger enable trigger guard_native_whatsapp_staff_consent');
+      await admin.query(nativeConsentPackage('rollback'));await admin.query(nativeConsentPackage('preflight'));
+      assert.equal(await value(admin,'select count(*)::int from thawabet_private.messages'),before);
+      await admin.query(nativeConsentPackage('install'));await admin.query(nativeConsentPackage('postcheck'));
+    });
   } finally {
     await Promise.all(clients.map(c=>c.end()));
     if(running)await run('pg_ctl',['-D',data,'-w','-m','fast','stop']);

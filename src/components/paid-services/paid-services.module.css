@@ -32,3 +32,15 @@
 @media(min-width:701px) and (max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .cards h3{font-size:20px;margin:17px 0 8px;font-weight:700}
+
+@media screen {
+ :global([data-staff-module]) .root {--service-accent:var(--st-accent-ink)!important;color:var(--st-ink);padding-inline:0}
+ :global([data-staff-module]) :is(.cards article,.history,.formCard) {
+   border-color:var(--st-line);border-radius:16px;background:var(--st-aurora-panel);box-shadow:var(--st-shadow)
+ }
+ :global([data-staff-module]) .primary {
+   min-height:var(--st-control-height);background:var(--st-aurora-button);color:var(--st-on-accent);
+   border-color:var(--st-accent);border-radius:999px;
+ }
+ :global([data-staff-module]) :is(.cards,.requestActions,.actions)>* {min-width:0;max-width:100%}
+}

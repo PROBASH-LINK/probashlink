@@ -18,5 +18,5 @@ export function thawabetDashboardHref(value:string,company:IsolatedCompanyId='th
  if(!resource)throw Error('UNMAPPED_COMPANY_DESTINATION');
  const query=new URLSearchParams(u.searchParams);
  query.set('module',resource);
- return `/management/companies/${company}?${query}`;
+ return `/management/agencies/${company}?${query}`;
 }

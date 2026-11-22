@@ -1,0 +1,304 @@
+lead_routing.agency: id text, position integer, approved boolean, receiving boolean, connection_verified_until timestamp with time zone, last_staff text
+lead_routing.audit: id bigint, conversation bigint, version bigint, agency text, staff text, decision text, actor text, created_at timestamp with time zone, communication_event_count bigint
+lead_routing.campaign_agency: campaign text, agency text, enabled boolean
+lead_routing.communication_history: conversation bigint, provider_event text, occurred_at timestamp with time zone, body text, kind text, agency text
+lead_routing.communication_replies: conversation bigint, provider_event text, occurred_at timestamp with time zone, body text, kind text, agency text
+lead_routing.conversation: id bigint, account text, peer_key text, closed_at timestamp with time zone, agency text, staff text, version bigint, kind text, inquiry_key text, campaign text, topic text, origin_event text, preferred_agency text, pending_reason text, marketplace_wait_reason text
+lead_routing.cursor: account text, last_agency text
+lead_routing.delivery_status: id bigint, agency text, staff text, version bigint, received bigint, applied bigint, pending bigint, failed bigint, state text
+lead_routing.distribution_rule_audit: id bigint, agency text, staff text, enabled boolean, actor uuid, changed_at timestamp with time zone
+lead_routing.eligible_staff: agency text, id text, position integer, auth_user_id uuid, membership_verified_until timestamp with time zone, effective_ads boolean, available boolean, duty_until timestamp with time zone, staff_role text, active boolean, lead_permission boolean, suspended boolean, on_leave boolean
+lead_routing.event: account text, provider_event text, conversation bigint
+lead_routing.information_setup: id text, config jsonb
+lead_routing.ingress_control: account text, new_peer_lane text, allocation_paused boolean
+lead_routing.ingress_identity: account text, provider_event text, peer_key text
+lead_routing.inquiry_alias: account text, peer_key text, inquiry_key text, conversation bigint
+lead_routing.inquiry_review: request_id uuid, organization_id uuid, actor uuid, action text, source_id bigint, target_id bigint, account text, evidence text, source_event text, evidence_source_id bigint, chosen_option uuid, previous_preference text, confirmed_preference text, recorded_at timestamp with time zone, result jsonb
+lead_routing.inquiry_reviewer: organization_id uuid, subject uuid, valid_until timestamp with time zone
+lead_routing.intake_choice: id uuid, campaign text, topic text, ad_id text, customer_text text, preferred_agency text, consent_only boolean, enabled boolean
+lead_routing.mahmuda_chat_seen: reader uuid, conversation bigint, owner_version bigint, provider_event text
+lead_routing.mahmuda_legacy_inquiry: conversation bigint, stopped_through timestamp with time zone
+lead_routing.marketplace_agent_control: singleton boolean, enabled boolean, meta_replies_enabled boolean
+lead_routing.marketplace_assignment_details: id bigint, channel text, country text, work text, topic text, topic_bn text, requested_agency text, staff_name text, assigned_at timestamp with time zone, received_at timestamp with time zone
+lead_routing.marketplace_consent: account text, peer_key text, opted_out boolean, occurred_at timestamp with time zone, event_id text
+lead_routing.marketplace_contact_event: account text, event_id text, wa_peer text, token_digest bytea, occurred_at timestamp with time zone, result text, conversation bigint
+lead_routing.marketplace_contact_link: conversation bigint, account text, wa_peer text, connected_at timestamp with time zone, last_inbound timestamp with time zone
+lead_routing.marketplace_contact_staff_reply: request_id uuid, conversation bigint, agency text, staff text, subject uuid, version bigint, body text, state text, provider_id text, created_at timestamp with time zone
+lead_routing.marketplace_contact_token: digest bytea, conversation bigint, issued_at timestamp with time zone, expires_at timestamp with time zone, retired boolean
+lead_routing.marketplace_control: singleton boolean, registry_writes_enabled boolean
+lead_routing.marketplace_customer_identity: account text, peer_key text, customer_id uuid
+lead_routing.marketplace_directory_control: singleton boolean, initialized_at timestamp with time zone, checked_at timestamp with time zone
+lead_routing.marketplace_followup: conversation bigint, agency text, staff text, due_at timestamp with time zone, subject uuid, changed_at timestamp with time zone
+lead_routing.marketplace_identity_hold: business text, account text, provider_event text, kind text, envelope jsonb, created_at timestamp with time zone
+lead_routing.marketplace_inquiry: conversation bigint, channel text, country text, work text, service text, requested_agency text, created_at timestamp with time zone, separate_request boolean
+lead_routing.marketplace_inquiry_work: conversation bigint, version bigint, agency text, staff text, status text, note text, revision uuid, changed_by uuid
+lead_routing.marketplace_member: agency text, staff text, subject uuid, role text, active boolean, verified_until timestamp with time zone
+lead_routing.marketplace_page: singleton boolean, page_id text, enabled boolean, verified_at timestamp with time zone, webhook_verified_at timestamp with time zone
+lead_routing.marketplace_page_peer: peer_key text, page_id text, psid text
+lead_routing.marketplace_page_send: request_id uuid, state text, provider_id text, created_at timestamp with time zone
+lead_routing.marketplace_profile: agency text, display_name text, registration text, kind text, published boolean
+lead_routing.marketplace_registry_audit: agency text, organization_id uuid, registered_by uuid, registered_at timestamp with time zone
+lead_routing.marketplace_service: id text, campaign text, country text, work text, title_bn text, title_en text, publication_source text, published_at timestamp with time zone, valid_until timestamp with time zone, opportunity_type text
+lead_routing.marketplace_setup_audit: id bigint, organization_id uuid, actor uuid, changed_at timestamp with time zone, action text, resource text, before_state jsonb, after_state jsonb
+lead_routing.marketplace_signed_event: event_key bytea, fingerprint bytea, channel text, kind text, args jsonb, result text, attempts integer, total_attempts integer, received_at timestamp with time zone, next_at timestamp with time zone, failed_at timestamp with time zone, conflict_at timestamp with time zone, diagnostic text
+lead_routing.marketplace_sla_episode: notice_id bigint, rule_version bigint, opened_at timestamp with time zone, closed_at timestamp with time zone
+lead_routing.marketplace_sla_history: agency text, kind text, version bigint, staff_minutes integer, manager_minutes integer, changed_by uuid, changed_at timestamp with time zone
+lead_routing.marketplace_sla_notice: id bigint, conversation bigint, owner_version bigint, agency text, staff text, kind text, audience text, began_at timestamp with time zone, opened_at timestamp with time zone, closed_at timestamp with time zone, rule_version bigint
+lead_routing.marketplace_sla_policy: agency text, kind text, version bigint, staff_minutes integer, manager_minutes integer, changed_at timestamp with time zone, changed_by uuid
+lead_routing.marketplace_staff_reply: request_id uuid, conversation bigint, agency text, staff text, subject uuid, version bigint, body text, created_at timestamp with time zone
+lead_routing.marketplace_transfer: id bigint, request_id uuid, source bigint, source_receipt uuid, peer_key text, from_agency text, to_agency text, requested_at timestamp with time zone, state text, successor bigint, reviewed_by uuid, reviewed_at timestamp with time zone
+lead_routing.marketplace_transport_attempt: id uuid, channel text, peer_hash bytea, started_at timestamp with time zone, provider_id text, delivery text, receipt_at timestamp with time zone, known_by timestamp with time zone, graph_accepted_at timestamp with time zone, meta_sent_at timestamp with time zone, had_positive_send boolean
+lead_routing.marketplace_triage: id uuid, conversation bigint, provider_event text, disposition text, reply text, state text, lease uuid, lease_until timestamp with time zone, provider_id text, created_at timestamp with time zone, processing_attempts integer, processing_exhausted boolean, review_at timestamp with time zone, intake_country text, intake_work text, intake_agency text
+lead_routing.marketplace_web_event: peer_key text, request_id uuid, conversation bigint, request_digest bytea, created_at timestamp with time zone
+lead_routing.marketplace_write_control: singleton boolean, enabled boolean
+lead_routing.master_read_control: account text, organization_id uuid
+lead_routing.message: account text, provider_event text, occurred_at timestamp with time zone, content jsonb, status text, attempts smallint, next_attempt timestamp with time zone, lease uuid, expires timestamp with time zone, last_error text
+lead_routing.official_wa_template_attempt: request_id uuid, conversation bigint, purpose text, locale text, consent_event text, consent_at timestamp with time zone, source text, template_id text, request_digest bytea, dispatched_at timestamp with time zone
+lead_routing.official_whatsapp_preference_event: account text, provider_event text, peer_key text, opted_out boolean, occurred_at timestamp with time zone, source text, purpose text
+lead_routing.official_whatsapp_takeover: conversation bigint, agency text, staff text, subject uuid, owner_version bigint, taken_at timestamp with time zone
+lead_routing.outbox: conversation bigint, version bigint, agency text, staff text, applied_at timestamp with time zone
+lead_routing.peer_lane: account text, peer_key text, recipient text, lane text
+lead_routing.public_offers: id text, country text, work text, campaign text, title_bn text, title_en text, agency text
+lead_routing.published_services: id text, country text, work text, campaign text, title_bn text, title_en text
+lead_routing.recorded_report_facts: id bigint, created_at timestamp with time zone, assigned_at timestamp with time zone, last_customer_at timestamp with time zone, first_staff_reply_at timestamp with time zone, has_staff_reply boolean, first_reply_time_unknown boolean, handover_at timestamp with time zone, customer_requested_at timestamp with time zone, taken_at timestamp with time zone, prior_taken_at timestamp with time zone, followup_at timestamp with time zone, closed_at timestamp with time zone, completion_times ARRAY, is_completed boolean, completion_time_missing boolean, is_open boolean, work_status text, can_await_staff_reply boolean, taken_by_label text, channel text, preferred_agency text, routing_preference text, agency text, staff text, staff_name text, customer_label text, country text, work text, service text, topic text, wait_reason text, handover_state text, awaiting_reply boolean, reply_wait_since timestamp with time zone, is_pending boolean, is_new_inquiry boolean, fallback_consent text, fallback_consent_at timestamp with time zone, transfer_evidence jsonb, contact_preference text, contact_preference_at timestamp with time zone, resolved_at timestamp with time zone, ingress_retry jsonb
+lead_routing.recorded_report_human_replies: conversation bigint, agency text, staff text, version bigint, replied_at timestamp with time zone, not_before timestamp with time zone, known_by timestamp with time zone, answers_customer boolean
+lead_routing.roster_before_source_controls: agency text, id text, position integer, auth_user_id uuid, membership_verified_until timestamp with time zone, effective_ads boolean, available boolean, duty_until timestamp with time zone, staff_role text, active boolean, lead_permission boolean, suspended boolean, on_leave boolean
+lead_routing.send_attempt: request_id uuid, conversation bigint, subject uuid, owner_version bigint, body_digest bytea, state text, provider_id text, delivery text, receipt_at timestamp with time zone, started timestamp with time zone, graph_accepted_at timestamp with time zone, meta_sent_at timestamp with time zone, had_positive_send boolean
+lead_routing.staff: agency text, id text, position integer, auth_user_id uuid, membership_verified_until timestamp with time zone, effective_ads boolean, available boolean, duty_until timestamp with time zone, staff_role text, active boolean, lead_permission boolean, suspended boolean, on_leave boolean, max_open_inquiries integer, working_window tstzrange, allocation_policy_until timestamp with time zone, availability_source text, central_directory_member boolean
+lead_routing.staff_duty_setup: agency text, id text, config jsonb
+lead_routing.staff_identity_duty_setup: agency text, id text, config jsonb
+lead_routing.wa_cloud_receipt: peer_digest bytea, provider_digest bytea, delivery text, receipt_at timestamp with time zone, error_code integer, error_at timestamp with time zone, expires_at timestamp with time zone
+
+lead_routing.agency agency_pkey PRIMARY KEY (id)
+lead_routing.agency agency_position_key UNIQUE ("position")
+lead_routing.audit audit_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.audit audit_pkey PRIMARY KEY (id)
+lead_routing.campaign_agency campaign_agency_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.campaign_agency campaign_agency_campaign_check CHECK (((length(campaign) >= 1) AND (length(campaign) <= 200)))
+lead_routing.campaign_agency campaign_agency_pkey PRIMARY KEY (campaign, agency)
+lead_routing.conversation conversation_account_check CHECK ((account = '1316430438228100'::text))
+lead_routing.conversation conversation_agency_staff_fkey FOREIGN KEY (agency, staff) REFERENCES lead_routing.staff(agency, id)
+lead_routing.conversation conversation_check CHECK (((agency IS NULL) = (staff IS NULL)))
+lead_routing.conversation conversation_kind_check CHECK ((kind = ANY (ARRAY['legacy'::text, 'inquiry'::text, 'clarification'::text])))
+lead_routing.conversation conversation_pkey PRIMARY KEY (id)
+lead_routing.conversation conversation_preferred_agency_fkey FOREIGN KEY (preferred_agency) REFERENCES lead_routing.agency(id)
+lead_routing.conversation valid_inquiry CHECK ((((kind = 'legacy'::text) AND (inquiry_key IS NULL) AND (campaign IS NULL) AND (preferred_agency IS NULL)) OR ((kind = 'clarification'::text) AND (staff IS NULL) AND (inquiry_key IS NULL) AND (campaign IS NULL) AND (preferred_agency IS NULL)) OR ((kind = 'inquiry'::text) AND (inquiry_key IS NOT NULL) AND (campaign IS NOT NULL) AND (topic IS NOT NULL))))
+lead_routing.cursor cursor_last_agency_fkey FOREIGN KEY (last_agency) REFERENCES lead_routing.agency(id)
+lead_routing.cursor cursor_pkey PRIMARY KEY (account)
+lead_routing.distribution_rule_audit distribution_rule_audit_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.distribution_rule_audit distribution_rule_audit_pkey PRIMARY KEY (id)
+lead_routing.event event_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.event event_pkey PRIMARY KEY (account, provider_event)
+lead_routing.ingress_control ingress_control_account_check CHECK ((account = '1316430438228100'::text))
+lead_routing.ingress_control ingress_control_new_peer_lane_check CHECK ((new_peer_lane = ANY (ARRAY['legacy'::text, 'central'::text])))
+lead_routing.ingress_control ingress_control_pkey PRIMARY KEY (account)
+lead_routing.ingress_identity ingress_identity_account_peer_key_fkey FOREIGN KEY (account, peer_key) REFERENCES lead_routing.peer_lane(account, peer_key)
+lead_routing.ingress_identity ingress_identity_pkey PRIMARY KEY (account, provider_event)
+lead_routing.inquiry_alias inquiry_alias_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.inquiry_alias inquiry_alias_pkey PRIMARY KEY (account, peer_key, inquiry_key)
+lead_routing.inquiry_review inquiry_review_account_evidence_fkey FOREIGN KEY (account, evidence) REFERENCES lead_routing.event(account, provider_event)
+lead_routing.inquiry_review inquiry_review_account_evidence_key UNIQUE (account, evidence)
+lead_routing.inquiry_review inquiry_review_action_check CHECK ((action = ANY (ARRAY['retry'::text, 'resolve'::text, 'consent'::text])))
+lead_routing.inquiry_review inquiry_review_chosen_option_fkey FOREIGN KEY (chosen_option) REFERENCES lead_routing.intake_choice(id)
+lead_routing.inquiry_review inquiry_review_evidence_source_id_fkey FOREIGN KEY (evidence_source_id) REFERENCES lead_routing.conversation(id)
+lead_routing.inquiry_review inquiry_review_pkey PRIMARY KEY (request_id)
+lead_routing.inquiry_review inquiry_review_source_id_fkey FOREIGN KEY (source_id) REFERENCES lead_routing.conversation(id)
+lead_routing.inquiry_review inquiry_review_target_id_fkey FOREIGN KEY (target_id) REFERENCES lead_routing.conversation(id)
+lead_routing.inquiry_reviewer inquiry_reviewer_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.app_organizations(id)
+lead_routing.inquiry_reviewer inquiry_reviewer_pkey PRIMARY KEY (organization_id, subject)
+lead_routing.inquiry_reviewer inquiry_reviewer_subject_fkey FOREIGN KEY (subject) REFERENCES auth.users(id)
+lead_routing.intake_choice intake_choice_ad_id_check CHECK ((length(ad_id) <= 500))
+lead_routing.intake_choice intake_choice_campaign_check CHECK (((length(campaign) >= 1) AND (length(campaign) <= 200)))
+lead_routing.intake_choice intake_choice_customer_text_check CHECK (((length(customer_text) >= 1) AND (length(customer_text) <= 4000)))
+lead_routing.intake_choice intake_choice_pkey PRIMARY KEY (id)
+lead_routing.intake_choice intake_choice_preferred_agency_fkey FOREIGN KEY (preferred_agency) REFERENCES lead_routing.agency(id)
+lead_routing.intake_choice intake_choice_topic_check CHECK (((length(topic) >= 1) AND (length(topic) <= 200)))
+lead_routing.mahmuda_chat_seen mahmuda_chat_seen_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.mahmuda_chat_seen mahmuda_chat_seen_pkey PRIMARY KEY (reader, conversation, owner_version, provider_event)
+lead_routing.mahmuda_legacy_inquiry mahmuda_legacy_inquiry_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.mahmuda_legacy_inquiry mahmuda_legacy_inquiry_pkey PRIMARY KEY (conversation)
+lead_routing.marketplace_agent_control marketplace_agent_control_pkey PRIMARY KEY (singleton)
+lead_routing.marketplace_agent_control marketplace_agent_control_singleton_check CHECK (singleton)
+lead_routing.marketplace_consent marketplace_consent_account_fkey FOREIGN KEY (account) REFERENCES lead_routing.ingress_control(account)
+lead_routing.marketplace_consent marketplace_consent_pkey PRIMARY KEY (account, peer_key)
+lead_routing.marketplace_contact_event marketplace_contact_event_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.marketplace_inquiry(conversation)
+lead_routing.marketplace_contact_event marketplace_contact_event_pkey PRIMARY KEY (account, event_id)
+lead_routing.marketplace_contact_event marketplace_contact_event_result_check CHECK ((result = ANY (ARRAY['central'::text, 'legacy'::text])))
+lead_routing.marketplace_contact_link marketplace_contact_link_account_wa_peer_fkey FOREIGN KEY (account, wa_peer) REFERENCES lead_routing.peer_lane(account, peer_key)
+lead_routing.marketplace_contact_link marketplace_contact_link_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.marketplace_inquiry(conversation)
+lead_routing.marketplace_contact_link marketplace_contact_link_pkey PRIMARY KEY (conversation)
+lead_routing.marketplace_contact_staff_reply marketplace_contact_staff_reply_agency_staff_fkey FOREIGN KEY (agency, staff) REFERENCES lead_routing.staff(agency, id)
+lead_routing.marketplace_contact_staff_reply marketplace_contact_staff_reply_body_check CHECK (((length(btrim(body)) >= 1) AND (length(btrim(body)) <= 1900)))
+lead_routing.marketplace_contact_staff_reply marketplace_contact_staff_reply_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_contact_staff_reply marketplace_contact_staff_reply_pkey PRIMARY KEY (request_id)
+lead_routing.marketplace_contact_staff_reply marketplace_contact_staff_reply_state_check CHECK ((state = ANY (ARRAY['draft'::text, 'sending'::text, 'accepted'::text, 'review'::text])))
+lead_routing.marketplace_contact_token marketplace_contact_token_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.marketplace_inquiry(conversation)
+lead_routing.marketplace_contact_token marketplace_contact_token_pkey PRIMARY KEY (digest)
+lead_routing.marketplace_control marketplace_control_pkey PRIMARY KEY (singleton)
+lead_routing.marketplace_control marketplace_control_singleton_check CHECK (singleton)
+lead_routing.marketplace_customer_identity marketplace_customer_identity_customer_id_key UNIQUE (customer_id)
+lead_routing.marketplace_customer_identity marketplace_customer_identity_pkey PRIMARY KEY (account, peer_key)
+lead_routing.marketplace_directory_control marketplace_directory_control_pkey PRIMARY KEY (singleton)
+lead_routing.marketplace_directory_control marketplace_directory_control_singleton_check CHECK (singleton)
+lead_routing.marketplace_followup marketplace_followup_agency_staff_fkey FOREIGN KEY (agency, staff) REFERENCES lead_routing.staff(agency, id)
+lead_routing.marketplace_followup marketplace_followup_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_followup marketplace_followup_pkey PRIMARY KEY (conversation)
+lead_routing.marketplace_identity_hold marketplace_identity_hold_account_fkey FOREIGN KEY (account) REFERENCES lead_routing.ingress_control(account)
+lead_routing.marketplace_identity_hold marketplace_identity_hold_kind_check CHECK ((kind = ANY (ARRAY['message'::text, 'receipt'::text])))
+lead_routing.marketplace_identity_hold marketplace_identity_hold_pkey PRIMARY KEY (business, account, provider_event, kind)
+lead_routing.marketplace_inquiry marketplace_inquiry_channel_check CHECK ((channel = ANY (ARRAY['website'::text, 'whatsapp'::text, 'messenger'::text])))
+lead_routing.marketplace_inquiry marketplace_inquiry_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_inquiry marketplace_inquiry_pkey PRIMARY KEY (conversation)
+lead_routing.marketplace_inquiry marketplace_inquiry_requested_agency_fkey FOREIGN KEY (requested_agency) REFERENCES lead_routing.agency(id)
+lead_routing.marketplace_inquiry_work marketplace_inquiry_work_agency_staff_fkey FOREIGN KEY (agency, staff) REFERENCES lead_routing.staff(agency, id)
+lead_routing.marketplace_inquiry_work marketplace_inquiry_work_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_inquiry_work marketplace_inquiry_work_note_check CHECK ((length(note) <= 2000))
+lead_routing.marketplace_inquiry_work marketplace_inquiry_work_pkey PRIMARY KEY (conversation, version)
+lead_routing.marketplace_inquiry_work marketplace_inquiry_work_status_check CHECK ((status = ANY (ARRAY['new'::text, 'in_progress'::text, 'waiting_customer'::text, 'completed'::text])))
+lead_routing.marketplace_member marketplace_member_agency_staff_fkey FOREIGN KEY (agency, staff) REFERENCES lead_routing.staff(agency, id)
+lead_routing.marketplace_member marketplace_member_agency_subject_key UNIQUE (agency, subject)
+lead_routing.marketplace_member marketplace_member_pkey PRIMARY KEY (agency, staff)
+lead_routing.marketplace_member marketplace_member_role_check CHECK ((role = ANY (ARRAY['admin'::text, 'manager'::text, 'staff'::text])))
+lead_routing.marketplace_member marketplace_member_subject_fkey FOREIGN KEY (subject) REFERENCES auth.users(id)
+lead_routing.marketplace_page marketplace_page_page_id_check CHECK ((page_id = '1444015505466912'::text))
+lead_routing.marketplace_page marketplace_page_page_id_key UNIQUE (page_id)
+lead_routing.marketplace_page marketplace_page_pkey PRIMARY KEY (singleton)
+lead_routing.marketplace_page marketplace_page_singleton_check CHECK (singleton)
+lead_routing.marketplace_page_peer marketplace_page_peer_page_id_fkey FOREIGN KEY (page_id) REFERENCES lead_routing.marketplace_page(page_id)
+lead_routing.marketplace_page_peer marketplace_page_peer_page_id_psid_key UNIQUE (page_id, psid)
+lead_routing.marketplace_page_peer marketplace_page_peer_pkey PRIMARY KEY (peer_key)
+lead_routing.marketplace_page_peer marketplace_page_peer_psid_check CHECK ((psid ~ '^[0-9]{5,30}$'::text))
+lead_routing.marketplace_page_send marketplace_page_send_pkey PRIMARY KEY (request_id)
+lead_routing.marketplace_page_send marketplace_page_send_request_id_fkey FOREIGN KEY (request_id) REFERENCES lead_routing.marketplace_staff_reply(request_id)
+lead_routing.marketplace_page_send marketplace_page_send_state_check CHECK ((state = ANY (ARRAY['sending'::text, 'accepted'::text, 'review'::text])))
+lead_routing.marketplace_profile marketplace_profile_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.marketplace_profile marketplace_profile_display_name_check CHECK (((length(btrim(display_name)) >= 1) AND (length(btrim(display_name)) <= 120)))
+lead_routing.marketplace_profile marketplace_profile_kind_check CHECK ((kind = ANY (ARRAY['recruiting'::text, 'travel'::text])))
+lead_routing.marketplace_profile marketplace_profile_pkey PRIMARY KEY (agency)
+lead_routing.marketplace_profile marketplace_profile_registration_check CHECK ((length(registration) <= 80))
+lead_routing.marketplace_registry_audit marketplace_registry_audit_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.marketplace_profile(agency)
+lead_routing.marketplace_registry_audit marketplace_registry_audit_pkey PRIMARY KEY (agency)
+lead_routing.marketplace_service marketplace_service_campaign_check CHECK (((length(btrim(campaign)) >= 1) AND (length(btrim(campaign)) <= 200)))
+lead_routing.marketplace_service marketplace_service_check CHECK ((valid_until > published_at))
+lead_routing.marketplace_service marketplace_service_country_check CHECK (((length(btrim(country)) >= 1) AND (length(btrim(country)) <= 80)))
+lead_routing.marketplace_service marketplace_service_id_check CHECK (((id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(id) <= 80)))
+lead_routing.marketplace_service marketplace_service_opportunity_type_check CHECK ((opportunity_type = ANY (ARRAY['verified_service'::text, 'information'::text])))
+lead_routing.marketplace_service marketplace_service_pkey PRIMARY KEY (id)
+lead_routing.marketplace_service marketplace_service_publication_source_check CHECK (((length(btrim(publication_source)) >= 1) AND (length(btrim(publication_source)) <= 500)))
+lead_routing.marketplace_service marketplace_service_title_bn_check CHECK (((length(btrim(title_bn)) >= 1) AND (length(btrim(title_bn)) <= 180)))
+lead_routing.marketplace_service marketplace_service_title_en_check CHECK (((length(btrim(title_en)) >= 1) AND (length(btrim(title_en)) <= 180)))
+lead_routing.marketplace_service marketplace_service_work_check CHECK (((length(btrim(work)) >= 1) AND (length(btrim(work)) <= 80)))
+lead_routing.marketplace_setup_audit marketplace_setup_audit_action_check CHECK ((action = ANY (ARRAY['information_topic'::text, 'staff_duty'::text])))
+lead_routing.marketplace_setup_audit marketplace_setup_audit_pkey PRIMARY KEY (id)
+lead_routing.marketplace_signed_event marketplace_signed_event_channel_check CHECK ((channel = ANY (ARRAY['messenger'::text, 'whatsapp'::text])))
+lead_routing.marketplace_signed_event marketplace_signed_event_check CHECK (((result IS NULL) = (args IS NOT NULL)))
+lead_routing.marketplace_signed_event marketplace_signed_event_check1 CHECK (((next_at IS NOT NULL) = ((result IS NULL) AND (failed_at IS NULL))))
+lead_routing.marketplace_signed_event marketplace_signed_event_kind_check CHECK ((kind = ANY (ARRAY['message'::text, 'receipt'::text, 'identity_hold'::text])))
+lead_routing.marketplace_signed_event marketplace_signed_event_pkey PRIMARY KEY (event_key)
+lead_routing.marketplace_sla_episode marketplace_sla_episode_notice_id_fkey FOREIGN KEY (notice_id) REFERENCES lead_routing.marketplace_sla_notice(id)
+lead_routing.marketplace_sla_episode marketplace_sla_episode_pkey PRIMARY KEY (notice_id, rule_version)
+lead_routing.marketplace_sla_history marketplace_sla_history_pkey PRIMARY KEY (agency, kind, version)
+lead_routing.marketplace_sla_notice marketplace_sla_notice_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.marketplace_sla_notice marketplace_sla_notice_audience_check CHECK ((audience = ANY (ARRAY['staff'::text, 'manager'::text])))
+lead_routing.marketplace_sla_notice marketplace_sla_notice_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_sla_notice marketplace_sla_notice_conversation_owner_version_agency_ki_key UNIQUE (conversation, owner_version, agency, kind, audience, began_at)
+lead_routing.marketplace_sla_notice marketplace_sla_notice_pkey PRIMARY KEY (id)
+lead_routing.marketplace_sla_policy marketplace_sla_policy_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.marketplace_sla_policy marketplace_sla_policy_check CHECK (((staff_minutes > 0) AND (manager_minutes > 0) AND (manager_minutes >= staff_minutes)))
+lead_routing.marketplace_sla_policy marketplace_sla_policy_kind_check CHECK ((kind = ANY (ARRAY['unassigned'::text, 'waiting_acceptance'::text, 'overdue_followup'::text, 'unanswered'::text, 'failed_outgoing'::text, 'handover_pending'::text, 'no_eligible_staff'::text])))
+lead_routing.marketplace_sla_policy marketplace_sla_policy_pkey PRIMARY KEY (agency, kind)
+lead_routing.marketplace_staff_reply marketplace_staff_reply_agency_staff_fkey FOREIGN KEY (agency, staff) REFERENCES lead_routing.staff(agency, id)
+lead_routing.marketplace_staff_reply marketplace_staff_reply_body_check CHECK (((length(btrim(body)) >= 1) AND (length(btrim(body)) <= 1900)))
+lead_routing.marketplace_staff_reply marketplace_staff_reply_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_staff_reply marketplace_staff_reply_pkey PRIMARY KEY (request_id)
+lead_routing.marketplace_transfer marketplace_transfer_check CHECK ((to_agency <> from_agency))
+lead_routing.marketplace_transfer marketplace_transfer_check1 CHECK ((((state = 'pending'::text) = (reviewed_by IS NULL)) AND ((state = 'pending'::text) = (reviewed_at IS NULL))))
+lead_routing.marketplace_transfer marketplace_transfer_check2 CHECK (((state = 'approved'::text) = (successor IS NOT NULL)))
+lead_routing.marketplace_transfer marketplace_transfer_from_agency_fkey FOREIGN KEY (from_agency) REFERENCES lead_routing.agency(id)
+lead_routing.marketplace_transfer marketplace_transfer_peer_key_source_receipt_fkey FOREIGN KEY (peer_key, source_receipt) REFERENCES lead_routing.marketplace_web_event(peer_key, request_id)
+lead_routing.marketplace_transfer marketplace_transfer_pkey PRIMARY KEY (id)
+lead_routing.marketplace_transfer marketplace_transfer_request_id_key UNIQUE (request_id)
+lead_routing.marketplace_transfer marketplace_transfer_source_fkey FOREIGN KEY (source) REFERENCES lead_routing.marketplace_inquiry(conversation)
+lead_routing.marketplace_transfer marketplace_transfer_state_check CHECK ((state = ANY (ARRAY['pending'::text, 'approved'::text, 'declined'::text])))
+lead_routing.marketplace_transfer marketplace_transfer_successor_fkey FOREIGN KEY (successor) REFERENCES lead_routing.marketplace_inquiry(conversation)
+lead_routing.marketplace_transfer marketplace_transfer_successor_key UNIQUE (successor)
+lead_routing.marketplace_transfer marketplace_transfer_to_agency_fkey FOREIGN KEY (to_agency) REFERENCES lead_routing.agency(id)
+lead_routing.marketplace_transport_attempt marketplace_transport_attempt_channel_check CHECK ((channel = ANY (ARRAY['whatsapp'::text, 'messenger'::text])))
+lead_routing.marketplace_transport_attempt marketplace_transport_attempt_channel_provider_id_key UNIQUE (channel, provider_id)
+lead_routing.marketplace_transport_attempt marketplace_transport_attempt_pkey PRIMARY KEY (id)
+lead_routing.marketplace_triage marketplace_triage_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_triage marketplace_triage_conversation_provider_event_key UNIQUE (conversation, provider_event)
+lead_routing.marketplace_triage marketplace_triage_disposition_check CHECK ((disposition = ANY (ARRAY['clarification'::text, 'handover'::text, 'acknowledged'::text])))
+lead_routing.marketplace_triage marketplace_triage_pkey PRIMARY KEY (id)
+lead_routing.marketplace_triage marketplace_triage_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'working'::text, 'published'::text, 'sending'::text, 'accepted'::text, 'suppressed'::text, 'review'::text])))
+lead_routing.marketplace_web_event marketplace_web_event_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.marketplace_web_event marketplace_web_event_pkey PRIMARY KEY (peer_key, request_id)
+lead_routing.marketplace_write_control marketplace_write_control_pkey PRIMARY KEY (singleton)
+lead_routing.marketplace_write_control marketplace_write_control_singleton_check CHECK (singleton)
+lead_routing.master_read_control master_read_control_account_check CHECK ((account = '1316430438228100'::text))
+lead_routing.master_read_control master_read_control_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.app_organizations(id)
+lead_routing.master_read_control master_read_control_pkey PRIMARY KEY (account)
+lead_routing.message message_account_provider_event_fkey FOREIGN KEY (account, provider_event) REFERENCES lead_routing.event(account, provider_event)
+lead_routing.message message_attempts_check CHECK (((attempts >= 0) AND (attempts <= 5)))
+lead_routing.message message_check CHECK ((((status = 'leased'::text) = (lease IS NOT NULL)) AND ((lease IS NULL) = (expires IS NULL))))
+lead_routing.message message_content_check CHECK ((jsonb_typeof(content) = 'object'::text))
+lead_routing.message message_last_error_check CHECK ((last_error = ANY (ARRAY['destination_unavailable'::text, 'lease_expired'::text, 'destination_rejected'::text])))
+lead_routing.message message_pkey PRIMARY KEY (account, provider_event)
+lead_routing.message message_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'leased'::text, 'applied'::text, 'failed'::text])))
+lead_routing.official_wa_template_attempt official_wa_template_attempt_conversation_consent_event_key UNIQUE (conversation, consent_event)
+lead_routing.official_wa_template_attempt official_wa_template_attempt_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.official_wa_template_attempt official_wa_template_attempt_locale_check CHECK ((locale = ANY (ARRAY['bn'::text, 'en_US'::text])))
+lead_routing.official_wa_template_attempt official_wa_template_attempt_pkey PRIMARY KEY (request_id)
+lead_routing.official_wa_template_attempt official_wa_template_attempt_request_id_fkey FOREIGN KEY (request_id) REFERENCES lead_routing.send_attempt(request_id)
+lead_routing.official_whatsapp_preference_event official_whatsapp_preference_event_account_check CHECK ((account = '1316430438228100'::text))
+lead_routing.official_whatsapp_preference_event official_whatsapp_preference_event_pkey PRIMARY KEY (account, provider_event)
+lead_routing.official_whatsapp_preference_event official_whatsapp_preference_event_purpose_check CHECK ((purpose = 'whatsapp_inquiry_replies'::text))
+lead_routing.official_whatsapp_preference_event official_whatsapp_preference_event_source_check CHECK ((source = 'inbound_whatsapp'::text))
+lead_routing.official_whatsapp_takeover official_whatsapp_takeover_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.official_whatsapp_takeover official_whatsapp_takeover_pkey PRIMARY KEY (conversation)
+lead_routing.outbox outbox_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.outbox outbox_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.outbox outbox_pkey PRIMARY KEY (conversation, version, agency)
+lead_routing.peer_lane peer_lane_account_fkey FOREIGN KEY (account) REFERENCES lead_routing.ingress_control(account)
+lead_routing.peer_lane peer_lane_account_recipient_key UNIQUE (account, recipient)
+lead_routing.peer_lane peer_lane_lane_check CHECK ((lane = ANY (ARRAY['legacy'::text, 'central'::text])))
+lead_routing.peer_lane peer_lane_pkey PRIMARY KEY (account, peer_key)
+lead_routing.peer_lane peer_lane_recipient_check CHECK ((recipient ~ '^[0-9]{5,30}$'::text))
+lead_routing.send_attempt send_attempt_conversation_fkey FOREIGN KEY (conversation) REFERENCES lead_routing.conversation(id)
+lead_routing.send_attempt send_attempt_delivery_check CHECK ((delivery = ANY (ARRAY['sent'::text, 'delivered'::text, 'read'::text, 'failed'::text])))
+lead_routing.send_attempt send_attempt_pkey PRIMARY KEY (request_id)
+lead_routing.send_attempt send_attempt_provider_id_key UNIQUE (provider_id)
+lead_routing.send_attempt send_attempt_state_check CHECK ((state = ANY (ARRAY['sending'::text, 'accepted'::text, 'review'::text])))
+lead_routing.staff marketplace_live_availability_source CHECK (((availability_source <> 'live_crm'::text) OR (central_directory_member AND (agency = ANY (ARRAY['alislah'::text, 'srp'::text, 'thawabet'::text, 'mahmuda'::text, 'ayman'::text])))))
+lead_routing.staff staff_agency_auth_user_id_key UNIQUE (agency, auth_user_id)
+lead_routing.staff staff_agency_fkey FOREIGN KEY (agency) REFERENCES lead_routing.agency(id)
+lead_routing.staff staff_agency_position_key UNIQUE (agency, "position")
+lead_routing.staff staff_availability_source_check CHECK ((availability_source = ANY (ARRAY['declared_duty'::text, 'live_crm'::text])))
+lead_routing.staff staff_max_open_inquiries_check CHECK ((max_open_inquiries >= 0))
+lead_routing.staff staff_pkey PRIMARY KEY (agency, id)
+lead_routing.wa_cloud_receipt wa_cloud_receipt_delivery_check CHECK ((delivery = ANY (ARRAY['sent'::text, 'failed'::text, 'delivered'::text, 'read'::text])))
+lead_routing.wa_cloud_receipt wa_cloud_receipt_error_code_check CHECK ((error_code >= 0))
+lead_routing.wa_cloud_receipt wa_cloud_receipt_pkey PRIMARY KEY (peer_digest, provider_digest)
+
+lead_routing.audit CREATE TRIGGER communication_realtime_assignment AFTER INSERT ON lead_routing.audit FOR EACH ROW EXECUTE FUNCTION lead_routing.notify_communication_inbox()
+lead_routing.conversation CREATE TRIGGER journal_owner BEFORE UPDATE OF agency, staff ON lead_routing.conversation FOR EACH ROW EXECUTE FUNCTION lead_routing.journal_owner()
+lead_routing.marketplace_consent CREATE TRIGGER recorded_consent_write_lock BEFORE INSERT OR UPDATE ON lead_routing.marketplace_consent FOR EACH ROW EXECUTE FUNCTION lead_routing.recorded_consent_write_lock()
+lead_routing.marketplace_contact_staff_reply CREATE TRIGGER recorded_staff_reply_stop BEFORE INSERT ON lead_routing.marketplace_contact_staff_reply FOR EACH ROW EXECUTE FUNCTION lead_routing.recorded_staff_reply_stop()
+lead_routing.marketplace_contact_staff_reply CREATE TRIGGER reply_inbox_request_key BEFORE INSERT ON lead_routing.marketplace_contact_staff_reply FOR EACH ROW EXECUTE FUNCTION lead_routing.reply_inbox_request_key()
+lead_routing.marketplace_inquiry CREATE TRIGGER record_marketplace_customer AFTER INSERT ON lead_routing.marketplace_inquiry FOR EACH ROW EXECUTE FUNCTION lead_routing.record_marketplace_customer()
+lead_routing.marketplace_sla_notice CREATE TRIGGER marketplace_archive_sla_episode BEFORE UPDATE OF closed_at ON lead_routing.marketplace_sla_notice FOR EACH ROW WHEN (((old.closed_at IS NOT NULL) AND (new.closed_at IS NULL))) EXECUTE FUNCTION lead_routing.marketplace_archive_sla_episode()
+lead_routing.marketplace_staff_reply CREATE TRIGGER communication_realtime_reply AFTER INSERT ON lead_routing.marketplace_staff_reply FOR EACH ROW EXECUTE FUNCTION lead_routing.notify_communication_inbox()
+lead_routing.marketplace_staff_reply CREATE TRIGGER recorded_staff_reply_stop BEFORE INSERT ON lead_routing.marketplace_staff_reply FOR EACH ROW EXECUTE FUNCTION lead_routing.recorded_staff_reply_stop()
+lead_routing.marketplace_staff_reply CREATE TRIGGER reply_inbox_request_key BEFORE INSERT ON lead_routing.marketplace_staff_reply FOR EACH ROW EXECUTE FUNCTION lead_routing.reply_inbox_request_key()
+lead_routing.marketplace_transport_attempt CREATE TRIGGER wa_cloud_receipt_marketplace BEFORE UPDATE OF provider_id ON lead_routing.marketplace_transport_attempt FOR EACH ROW WHEN ((new.channel = 'whatsapp'::text)) EXECUTE FUNCTION lead_routing.wa_cloud_project_receipt()
+lead_routing.marketplace_triage CREATE TRIGGER communication_realtime_assistant AFTER INSERT OR UPDATE OF state ON lead_routing.marketplace_triage FOR EACH ROW WHEN ((new.state = ANY (ARRAY['published'::text, 'accepted'::text]))) EXECUTE FUNCTION lead_routing.notify_communication_inbox()
+lead_routing.marketplace_triage CREATE TRIGGER marketplace_agent_retry_budget BEFORE UPDATE OF lease ON lead_routing.marketplace_triage FOR EACH ROW WHEN (((old.state = ANY (ARRAY['queued'::text, 'working'::text])) AND (new.state = 'working'::text) AND (new.lease IS DISTINCT FROM old.lease))) EXECUTE FUNCTION lead_routing.marketplace_agent_retry_budget()
+lead_routing.marketplace_triage CREATE TRIGGER marketplace_localize_initial_reply BEFORE INSERT ON lead_routing.marketplace_triage FOR EACH ROW EXECUTE FUNCTION lead_routing.marketplace_localize_initial_reply()
+lead_routing.marketplace_triage CREATE TRIGGER marketplace_route_new_handover AFTER INSERT OR UPDATE OF disposition ON lead_routing.marketplace_triage FOR EACH ROW WHEN (((new.disposition = 'handover'::text) AND (new.state = ANY (ARRAY['queued'::text, 'working'::text, 'published'::text])))) EXECUTE FUNCTION lead_routing.marketplace_route_new_handover()
+lead_routing.marketplace_triage CREATE TRIGGER official_whatsapp_suppress_taken_job BEFORE INSERT ON lead_routing.marketplace_triage FOR EACH ROW WHEN (((new.state = 'queued'::text) AND (new.provider_event !~ '^(fb|web):'::text))) EXECUTE FUNCTION lead_routing.official_whatsapp_suppress_taken_job()
+lead_routing.marketplace_web_event CREATE TRIGGER reserve_transfer_receipt BEFORE INSERT ON lead_routing.marketplace_web_event FOR EACH ROW EXECUTE FUNCTION lead_routing.reserve_transfer_receipt()
+lead_routing.message CREATE TRIGGER communication_realtime_message AFTER INSERT ON lead_routing.message FOR EACH ROW EXECUTE FUNCTION lead_routing.notify_communication_inbox()
+lead_routing.message CREATE TRIGGER marketplace_stage_triage AFTER INSERT ON lead_routing.message FOR EACH ROW EXECUTE FUNCTION lead_routing.marketplace_stage_triage()
+lead_routing.message CREATE TRIGGER official_whatsapp_preference BEFORE INSERT ON lead_routing.message FOR EACH ROW WHEN (((new.account = '1316430438228100'::text) AND ((new.content ->> 'type'::text) = 'text'::text) AND (new.provider_event !~ '^(fb|web):'::text))) EXECUTE FUNCTION lead_routing.official_whatsapp_preference()
+lead_routing.send_attempt CREATE TRIGGER wa_cloud_receipt_native BEFORE UPDATE OF provider_id ON lead_routing.send_attempt FOR EACH ROW EXECUTE FUNCTION lead_routing.wa_cloud_project_receipt()
+lead_routing.staff CREATE TRIGGER guard_assigned_identity BEFORE UPDATE OF auth_user_id ON lead_routing.staff FOR EACH ROW EXECUTE FUNCTION lead_routing.keep_assigned_identity()

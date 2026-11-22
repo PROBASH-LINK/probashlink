@@ -11,6 +11,7 @@ import {GROUP_IMAGE_MIME_TYPES,groupImageFileError} from '@/lib/live-chat/group-
 import {GroupImageSendError,groupImageCompany,groupImageSource,listGroupImages,sendGroupImage,type GroupImage} from '@/lib/live-chat/group-images';
 import {TeamReactions,useTeamReactions,type ReactionAdapter} from './TeamReactions';
 import styles from '@/app/management/dashboard/whatsapp-chat/chat-theme.module.css';
+import {useStaffPageLanguage} from '@/components/staff-dashboard/StaffRuntime';
 import imageStyles from './StaffGroup.module.css';
 export type GroupMessage={sequence_id:number;id:string;sender_name:string;sender_user_id:string;body:string;created_at:string};
 export type GroupWorkspace={name:string;groupCompany?:CompanyId;groupReactions?:ReactionAdapter;groupSend?:(body:string,requestId:string)=>Promise<GroupMessage>;groupRead?:(messageId:string)=>Promise<void>;groupList?:(before?:number)=>Promise<{enabled:boolean;user_id:string;rows:GroupMessage[];unread:number}>};
@@ -42,6 +43,9 @@ function ImageLightbox({image,company,caption,onClose}:{image:GroupImage;company
 }
 
 function StaffGroupThread({onBack,workspace}:GroupProps){
+ const language=useStaffPageLanguage('en');
+ const t=(bn:string,en:string)=>language==='bn'?bn:en;
+ const title=t('স্টাফ গ্রুপ','Staff Group');
  const [rows,setRows]=useState<GroupMessage[]>([]),[userId,setUserId]=useState(''),[enabledValue,setEnabled]=useState(false),[text,setText]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loadingValue,setLoading]=useState(true),[more,setMore]=useState(false),[picker,setPicker]=useState<string|null>(null);
  const [atBottom,setAtBottom]=useState(true),[sendError,setSendError]=useState('');
  const [draft,setDraft]=useState<ImageDraft|null>(null),[uploadUncertain,setUploadUncertain]=useState(false);
@@ -116,29 +120,29 @@ function StaffGroupThread({onBack,workspace}:GroupProps){
   }catch(e){if(alive.current){if(draft&&pendingImage.current){pendingImage.current.uncertain=!(e instanceof GroupImageSendError&&e.editable)||(wasImageUncertain&&!(e instanceof GroupImageSendError&&e.confirmsNotPosted));setUploadUncertain(pendingImage.current.uncertain);}setSendError(e instanceof Error?e.message:'The message could not be sent. Please retry.');}}
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
- return <section className={styles.staffGroup} aria-label="Staff Group">
-  <header className={styles.threadHeader}><button className={styles.icon} aria-label="Back to chats" onClick={onBack}><ChevronLeft size={24}/></button><MessagesSquare size={30}/><div><h1>Staff Group</h1><small>{workspace?.name??'AL ISLAH INTERNATIONAL'} · Internal team conversation</small></div></header>
-  {isReadOnlyPreview&&<p className={styles.teamNotice} role="status">Preview only · Messages, images and reactions are not sent.</p>}
-  {!isReadOnlyPreview&&<p className={styles.teamNotice}>All verified active Admin, HR and Staff members can join automatically. Messages are saved securely and shared with the team.</p>}
-  {!loading&&!enabled&&<p className={styles.teamNotice}>Shared team chat is awaiting the coordinated database and website rollout.</p>}
+ return <section className={styles.staffGroup} aria-label={title}>
+  <header className={styles.threadHeader}><button className={styles.icon} aria-label={t('ফিরে যান','Back to chats')} onClick={onBack}><ChevronLeft size={24}/></button><MessagesSquare size={30}/><div><h1>{title}</h1><small>{workspace?.name??'AL ISLAH INTERNATIONAL'} · {t('অভ্যন্তরীণ টিম চ্যাট','Internal team conversation')}</small></div></header>
+  {isReadOnlyPreview&&<p className={styles.teamNotice} role="status">{t('প্রিভিউ · মেসেজ, ছবি বা রিঅ্যাকশন পাঠানো হয় না।','Preview only · Messages, images and reactions are not sent.')}</p>}
+  {!isReadOnlyPreview&&<p className={styles.teamNotice}>{t('সক্রিয় ও যাচাইকৃত Admin, HR ও Staff সদস্যরা স্বয়ংক্রিয়ভাবে যুক্ত হন। মেসেজ নিরাপদে টিমের সঙ্গে শেয়ার হয়।','All verified active Admin, HR and Staff members can join automatically. Messages are saved securely and shared with the team.')}</p>}
+  {!loading&&!enabled&&<p className={styles.teamNotice}>{t('টিম চ্যাটের ডেটাবেস ও ওয়েবসাইট চালুর অপেক্ষায় আছে।','Shared team chat is awaiting the coordinated database and website rollout.')}</p>}
   {(error||reactions.error)&&<p className={styles.teamNotice} role="alert">{error||reactions.error}</p>}
-  {imageError&&<div className={imageStyles.mediaNotice} role="status"><span>{imageError}</span><button type="button" onClick={()=>setImageRetry(value=>value+1)}><RefreshCw size={14}/>Retry images</button></div>}
+  {imageError&&<div className={imageStyles.mediaNotice} role="status"><span>{imageError}</span><button type="button" onClick={()=>setImageRetry(value=>value+1)}><RefreshCw size={14}/>{t('ছবি আবার চেষ্টা করুন','Retry images')}</button></div>}
   <div ref={scroll} className={styles.messages} onScroll={()=>{const el=scroll.current;if(el){following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;setAtBottom(following.current);}}}>
-   {more&&<button disabled={busy} onClick={()=>void older()}>Load older messages</button>}
-   {loading?<p>Loading team messages…</p>:!rows.length?<p className={styles.emptyMessages}>No team messages loaded.</p>:rows.map(row=>{const image=images[row.id];return <div key={row.id} className={`${styles.messageRow} ${row.sender_user_id===userId?styles.outgoing:styles.received}`}><div className={`${styles.bubble} ${image?imageStyles.imageBubble:''}`} onClick={e=>{if(!(e.target as HTMLElement).closest('button,a,input,textarea'))setPicker(row.id);}}>
+   {more&&<button disabled={busy} onClick={()=>void older()}>{t('আগের মেসেজ দেখুন','Load older messages')}</button>}
+   {loading?<p>{t('টিমের মেসেজ লোড হচ্ছে…','Loading team messages…')}</p>:!rows.length?<p className={styles.emptyMessages}>{t('টিমের কোনো মেসেজ নেই।','No team messages loaded.')}</p>:rows.map(row=>{const image=images[row.id];return <div key={row.id} className={`${styles.messageRow} ${row.sender_user_id===userId?styles.outgoing:styles.received}`}><div className={`${styles.bubble} ${image?imageStyles.imageBubble:''}`} onClick={e=>{if(!(e.target as HTMLElement).closest('button,a,input,textarea'))setPicker(row.id);}}>
     <strong className={styles.groupSender}>{row.sender_name}</strong>
     {image&&company&&<ImageThumbnail image={image} company={company} onOpen={()=>{setPicker(null);setLightbox({image,caption:row.body});}} onLoad={()=>{if(following.current)scroll.current?.scrollTo({top:scroll.current.scrollHeight});}}/>}
-    {row.body&&<p className={styles.groupBody}>{row.body}</p>}<div className={styles.messageMeta}><time>{new Date(row.created_at).toLocaleString()}</time><span>Posted</span></div><TeamReactions id={row.id} state={reactions} open={picker===row.id} onOpen={()=>setPicker(row.id)} onClose={()=>setPicker(null)} preview={isReadOnlyPreview}/>
+    {row.body&&<p className={styles.groupBody}>{row.body}</p>}<div className={styles.messageMeta}><time>{new Date(row.created_at).toLocaleString()}</time><span>{t('পাঠানো হয়েছে','Posted')}</span></div><TeamReactions id={row.id} state={reactions} open={picker===row.id} onOpen={()=>setPicker(row.id)} onClose={()=>setPicker(null)} preview={isReadOnlyPreview}/>
    </div></div>;})}
   </div>
   <div className={imageStyles.composerArea}>
    {sendError&&<p className={imageStyles.sendError} role="alert">{sendError}</p>}
    {draft&&<div className={imageStyles.draftPreview}><img src={draft.url} alt={`Selected image: ${draft.file.name}`}/><div><strong>{draft.file.name}</strong><span>{(draft.file.size/1024/1024).toFixed(2)} MB · {busy?'Sending image…':uploadUncertain?'Kept for retry':'Ready to send'}</span>{uploadUncertain&&!busy&&<small>Retry this image to confirm its status before editing.</small>}</div><button type="button" aria-label="Remove selected image" disabled={busy||uploadUncertain} onClick={removeImage}><X size={20}/></button></div>}
    <form className={`${styles.composer} ${imageStyles.composer}`} onSubmit={e=>{e.preventDefault();void send();}}>
-    <input ref={fileInput} className={imageStyles.fileInput} type="file" accept={GROUP_IMAGE_MIME_TYPES.join(',')} aria-label="Choose Staff Group image" disabled={!canWrite||!company||busy||uploadUncertain} onChange={event=>{chooseImage(event.currentTarget.files?.[0]);event.currentTarget.value='';}}/>
-    <button className={styles.icon} type="button" aria-label="Attach an image" title={company?'Attach JPEG, PNG or WebP · up to 4 MB':'Image attachments are unavailable for this workspace'} disabled={!canWrite||!company||busy||uploadUncertain} onClick={()=>fileInput.current?.click()}><ImagePlus size={23}/></button>
-    <textarea aria-label={draft?'Image caption':'Message Staff Group'} placeholder={draft?'Add a caption (optional)':'Message your team'} rows={1} maxLength={4000} value={text} disabled={Boolean(draft&&busy)||uploadUncertain} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send();}}}/>
-    <button className={styles.send} type="submit" aria-label={draft?(uploadUncertain?'Retry image send':'Post team image'):'Post team message'} disabled={!canWrite||busy||(!draft&&!text.trim())||Boolean(draft&&!company)}>{busy&&draft?<LoaderCircle size={24} className={imageStyles.spinner}/>:<Send size={24}/>}</button>
+    <input ref={fileInput} className={imageStyles.fileInput} type="file" accept={GROUP_IMAGE_MIME_TYPES.join(',')} aria-label={t('চ্যাটের ছবি বাছুন','Choose chat image')} disabled={!canWrite||!company||busy||uploadUncertain} onChange={event=>{chooseImage(event.currentTarget.files?.[0]);event.currentTarget.value='';}}/>
+    <button className={styles.icon} type="button" aria-label={t('ছবি যুক্ত করুন','Attach an image')} title={company?'Attach JPEG, PNG or WebP · up to 4 MB':'Image attachments are unavailable for this workspace'} disabled={!canWrite||!company||busy||uploadUncertain} onClick={()=>fileInput.current?.click()}><ImagePlus size={23}/></button>
+    <textarea aria-label={draft?t('ছবির ক্যাপশন','Image caption'):t('চ্যাটে মেসেজ লিখুন','Message the chat')} placeholder={draft?t('ক্যাপশন দিন (ঐচ্ছিক)','Add a caption (optional)'):t('টিমকে মেসেজ লিখুন','Message your team')} rows={1} maxLength={4000} value={text} disabled={Boolean(draft&&busy)||uploadUncertain} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send();}}}/>
+    <button className={styles.send} type="submit" aria-label={draft?(uploadUncertain?t('ছবি আবার পাঠান','Retry image send'):t('ছবি পাঠান','Post team image')):t('মেসেজ পাঠান','Post team message')} disabled={!canWrite||busy||(!draft&&!text.trim())||Boolean(draft&&!company)}>{busy&&draft?<LoaderCircle size={24} className={imageStyles.spinner}/>:<Send size={24}/>}</button>
    </form>
   </div>
   {lightbox&&company&&<ImageLightbox image={lightbox.image} company={company} caption={lightbox.caption} onClose={()=>setLightbox(null)}/>}

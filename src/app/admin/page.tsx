@@ -1,9 +1,5 @@
-import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
-import { agencyIntakeWritesEnabled, masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
 import {isCompanyId} from '@/lib/companies/catalog';
 import {isControlView} from '@/lib/master-dashboard/control-center';
-import CentralAgencyRegistry from './lead-routing/CentralAgencyRegistry';
-import MasterRoutingRead from './lead-routing/MasterRoutingRead';
 import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
@@ -30,14 +26,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
-  const central = centralCommunicationEnabled();
-  const routingPanel = initialView==='companies' && process.env.PROBASHLINK_MASTER_ROUTING_READ==='enabled'
-    ? <MasterRoutingRead key={scope} scope={scope} central={central} canEdit={communicationWritesEnabled()&&!masterManagementReadOnly()}/>
-    : undefined;
-  const showDirectory = initialView==='companies' && central;
-  const agencyIntake = showDirectory ? (agencyIntakeWritesEnabled() ? 'write' : 'read') : undefined;
-  const registry = showDirectory && process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED==='true' && !masterManagementReadOnly()
-    ? <CentralAgencyRegistry/>
-    : undefined;
-  return <MasterDashboard leadRouting={routingPanel} agencyRegistry={registry} agencyIntake={agencyIntake} hasCentralRouting={central&&Boolean(routingPanel)} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
+  return <MasterDashboard initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
 }

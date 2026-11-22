@@ -1,0 +1,25 @@
+▶ Waiting, held and failed Central inquiries are recovered safely and never lost
+  ✔ a customer held before activation is adopted the moment they write again (8.062542ms)
+  ✔ older holds wait for a separately approved window, then each customer becomes one owned inquiry (90.504875ms)
+  ✔ with no Staff available the inquiry waits for MAHMUDA only and the supervisor is alerted (12.239375ms)
+  ✔ the queue is retried with a growing delay and is assigned as soon as Staff return (37.318625ms)
+  ✔ five failed allocations park the inquiry; only the Master can release it, once (26.745667ms)
+  ✔ the Master can dismiss or adopt a held message; another agency’s choice is never adopted (50.09725ms)
+  ✔ a stored inbound event that failed its retries can be replayed once by the Master (16.335041ms)
+  ✔ an allocation fault at first contact never loses the message; the scheduled recovery finishes the assignment (16.37875ms)
+  ✔ a hold parked after faults is retried once it becomes an inquiry (16.369333ms)
+  ✔ with two open inquiries a held message is attached by the Master to the one it belongs to (20.428041ms)
+  ✔ a customer who chose MAHMUDA explicitly also leaves the queue when Staff return; other agencies are not retried (14.424792ms)
+  ✔ a waiting legacy-lane selection of MAHMUDA is left to the hosted allocator (13.743917ms)
+  ✔ pausing stops new adoption but still serves inquiries already claimed for MAHMUDA (41.904834ms)
+  ✔ the Master monitor reports the pipeline without message text and only to the Master (27.958833ms)
+✔ Waiting, held and failed Central inquiries are recovered safely and never lost (1311.809792ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1356.801083
+EXIT=0

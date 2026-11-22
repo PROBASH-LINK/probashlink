@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
       { source: '/:path*', has: [{ type: 'host' as const, value: 'www.flyayman.com' }], destination: 'https://flyayman.com/:path*', permanent: true },
       { source: '/:path*', has: [{ type: 'host' as const, value: 'www.srprl33.com' }], destination: 'https://srprl33.com/:path*', permanent: true },
       ...hosts.flatMap(host => workspacePaths.map(source => ({ source, has: [{ type: 'host' as const, value: host }], destination: `https://probashlink.com${source}`, permanent: false }))),
+      { source: '/management/staff-group/:company', destination: '/management/staff-chat/:company', permanent: false },
+      { source: '/management/companies/:path*', destination: '/management/agencies/:path*', permanent: false },
       { source: '/srp', has: [{ type: 'host' as const, value: 'srprl33.com' }], destination: 'https://srprl33.com/', permanent: true },
     ];
   },

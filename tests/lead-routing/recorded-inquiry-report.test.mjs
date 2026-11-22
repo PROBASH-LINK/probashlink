@@ -146,7 +146,7 @@ test('recorded Master report on the earlier Central authority: safe install, sco
   await db.exec('reset role');
   // This audit marker is created by the native intake trigger before owner
   // assignment. Repetition and later model dispositions are independent.
-  const requestTime='2026-11-20T15:44:52.698167+00:00';
+  const requestTime='2025-03-12T09:15:27.123456+00:00';
   await db.query(`insert into lead_routing.audit(conversation,version,decision,actor,created_at) values
     ($1,0,'customer_requested_human_routing','marketplace_intake',$2::timestamptz),
     ($1,0,'customer_requested_human_routing','marketplace_intake',$2::timestamptz+interval '1 second'),

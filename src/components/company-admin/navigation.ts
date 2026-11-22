@@ -48,7 +48,7 @@ const financeOnly = new Set<CompanyAdminPage>(['categories','office','settlement
 /** Navigation only. Existing server/session checks still authorize every destination. */
 export function companyAdminHref(company:CompanyId, page:CompanyAdminPage):string|null {
   if(!isCompanyId(company)||company==='alislah'&&page==='workflow')return null;
-  if(page==='operations')return `${company==='alislah'?'/management/dashboard':`/management/companies/${company}`}?view=operations`;
+  if(page==='operations')return `${company==='alislah'?'/management/dashboard':`/management/agencies/${company}`}?view=operations`;
   const advanced=hasCompanyFinance(company);
   if(financeOnly.has(page)&&!advanced)return null;
   if(page==='central')return advanced?null:`/management/central-services/${company}`;
@@ -60,7 +60,7 @@ export function companyAdminHref(company:CompanyId, page:CompanyAdminPage):strin
   const mapping=company==='alislah'?legacy:isolated;
   if(!Object.hasOwn(mapping,page))return null;
   const suffix=mapping[page];
-  return company==='alislah'?`/management/dashboard${suffix}`:`/management/companies/${company}${suffix?`?module=${suffix}`:''}`;
+  return company==='alislah'?`/management/dashboard${suffix}`:`/management/agencies/${company}${suffix?`?module=${suffix}`:''}`;
 }
 
 export function companyAdminNavigation(company:CompanyId, role?:string):{core:CompanyAdminEntry[];extra:CompanyAdminEntry[]} {
@@ -85,7 +85,7 @@ export function activeCompanyAdminPage(company:CompanyId, pathname:string, param
     const candidates=Object.entries(legacy).filter(([,suffix])=>suffix).sort((a,b)=>b[1]!.length-a[1]!.length);
     return (candidates.find(([,suffix])=>pathname===base+suffix||pathname.startsWith(base+suffix+'/'))?.[0] as CompanyAdminPage|undefined)??null;
   }
-  if(pathname!==`/management/companies/${company}`)return null;
+  if(pathname!==`/management/agencies/${company}`)return null;
   const section=params.get('module');
   if(!section||section==='overview')return 'today';
   if(hasCompanyFinance(company)){

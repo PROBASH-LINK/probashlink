@@ -63,7 +63,7 @@ function showValue(key: Field, value: string, bn: boolean) {
 /** Read-only identity review. Existing passport scan editing keeps its separate permissions. */
 export default function PassportReaderSavedDetails({company, passportId, language: preferredLanguage, role}: Props) {
   const pathname=usePathname();
-  const {language}=useStoredLanguage(role==='Operations'?languageKeys[1]:pathname.startsWith('/management/companies/')?languageKeys[2]:languageKeys[0]);
+  const {language}=useStoredLanguage(role==='Operations'?languageKeys[1]:pathname.startsWith('/management/agencies/')?languageKeys[2]:languageKeys[0]);
   const [openedKey, setOpenedKey] = useState<string | null>(null), [snapshot, setSnapshot] = useState<Snapshot | null>(null), [revision, setRevision] = useState(0);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const key = `${company}:${passportId}`, open = openedKey === key;

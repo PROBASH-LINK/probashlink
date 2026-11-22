@@ -23,7 +23,7 @@ export function masterDestination(href:string,company:CompanyId):string {
  if(url.origin!=='https://workspace.invalid')return href;
  const match=masterModules.find(item=>company==='alislah'
   ? item.alislah!==null&&url.pathname===`/management/dashboard${item.alislah}`
-  : item[company]!==null&&url.pathname===`/management/companies/${company}`&&url.searchParams.get('module')===item[company]);
+  : item[company]!==null&&[`/management/agencies/${company}`,`/management/companies/${company}`].includes(url.pathname)&&url.searchParams.get('module')===item[company]);
  if(!match)return href;
  url.searchParams.delete('module');
  return masterModuleHref(company,match.id)+(url.searchParams.size?`?${url.searchParams}`:'')+url.hash;

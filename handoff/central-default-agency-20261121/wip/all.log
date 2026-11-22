@@ -1,0 +1,928 @@
+(node:7539) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/lead-routing/communication-mode.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ five agency supervisor views offer the assigned reply only to the same current personal Staff owner (3842.110792ms)
+✔ the permission probe is current, exact, non-mutating and fails closed without losing the agency read (0.464458ms)
+✔ existing Master entrypoint assigns only current same-organization staff and verifies historical retries (3654.293875ms)
+✔ explicit website inquiries are replay-safe and each assignee sees only their own customer history (3252.6905ms)
+✔ unconfirmed preferences stay queued and a verified catalog selection completes the original inquiry (1075.649417ms)
+▶ Central WhatsApp inquiries without an agency reach exactly one MAHMUDA Staff owner
+  ✔ installs inert: the hosted behaviour is unchanged until activation (49.362125ms)
+  ✔ unused removal restores the exact hosted definitions and schedule (79.531667ms)
+  ✔ every new customer gets one MAHMUDA inquiry and the Staff rotate in roster order (158.33775ms)
+  ✔ an explicit agency selection goes to that agency; an unspecified catalogue selection goes to MAHMUDA (16.058084ms)
+  ✔ a customer who names another agency in their own words is never defaulted to MAHMUDA (100.749083ms)
+  ✔ voice notes, photos, forwarded text and unmapped ad clicks from a new customer are routed, not held (129.920875ms)
+  ✔ a quote of an unknown message, an unknown typed reference and a lone STOP request stay out of default routing (8.475ms)
+  ✔ every later message of an owned inquiry stays with the same agency and Staff (22.767709ms)
+  ✔ another agency keeps its inquiry: nothing is moved to MAHMUDA (74.341708ms)
+  ✔ a second inquiry is a separate lead; two open inquiries are never guessed between (26.17525ms)
+  ✔ a redelivered or concurrent duplicate webhook never creates a second lead or owner (28.551083ms)
+  ✔ 24 customers arriving at the same moment are shared evenly, one owner each (456.64825ms)
+  ✔ the assigned Staff sees the inquiry in main CHATS with history, unread count and a live revision signal (72.412666ms)
+  ✔ the Staff reply leaves from the Central number once, inside the 24-hour window only (117.167708ms)
+  ✔ STOP blocks the reply, START reopens it, and the inquiry keeps its owner throughout (102.599125ms)
+  ✔ access ends when the owner loses Staff membership, and the trace reports it (182.849083ms)
+  ✔ the signed Central webhook delivers the same result end to end (1025.677208ms)
+  ✔ a customer with an earlier Central CRM chat keeps the hosted legacy routes (57.953542ms)
+  ✔ the site’s own WhatsApp message without an agency is an ordinary first contact (228.401709ms)
+  ✔ another agency named in a short, inflected or refused form is never defaulted (67.27175ms)
+  ✔ a click on a mapped advert and an agency the assistant recorded keep their reviewed path (252.925875ms)
+  ✔ a message held while another agency served the customer never becomes a MAHMUDA lead (275.751334ms)
+  ✔ a catalogue selection after a first plain message keeps one lead, or follows the customer’s other agency (36.179917ms)
+  ✔ pausing the route returns new customers to the hosted behaviour at once (3.055833ms)
+  ✔ removal after use keeps every owner, returns waiting claims to the hosted rules and restores the hosted definitions (522.029917ms)
+✔ Central WhatsApp inquiries without an agency reach exactly one MAHMUDA Staff owner (8241.389208ms)
+▶ Waiting, held and failed Central inquiries are recovered safely and never lost
+  ✔ a customer held before activation is adopted the moment they write again (15.045416ms)
+  ✔ older holds wait for a separately approved window, then each customer becomes one owned inquiry (199.953875ms)
+  ✔ with no Staff available the inquiry waits for MAHMUDA only and the supervisor is alerted (27.798291ms)
+  ✔ the queue is retried with a growing delay and is assigned as soon as Staff return (117.714625ms)
+  ✔ five failed allocations park the inquiry; only the Master can release it, once (72.452ms)
+  ✔ the Master can dismiss or adopt a held message; another agency’s choice is never adopted (176.337ms)
+  ✔ a stored inbound event that failed its retries can be replayed once by the Master (34.404333ms)
+  ✔ an allocation fault at first contact never loses the message; the scheduled recovery finishes the assignment (23.888917ms)
+  ✔ a hold parked after faults is retried once it becomes an inquiry (111.22875ms)
+  ✔ with two open inquiries a held message is attached by the Master to the one it belongs to (99.164875ms)
+  ✔ a customer who chose MAHMUDA explicitly also leaves the queue when Staff return; other agencies are not retried (27.185875ms)
+  ✔ a waiting legacy-lane selection of MAHMUDA is left to the hosted allocator (32.51575ms)
+  ✔ pausing stops new adoption but still serves inquiries already claimed for MAHMUDA (85.103083ms)
+  ✔ the Master monitor reports the pipeline without message text and only to the Master (59.730833ms)
+✔ Waiting, held and failed Central inquiries are recovered safely and never lost (5575.240167ms)
+(node:7544) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/ai-channel/inbound-dispatch.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the five original Central agency IDs route a preferred inquiry to its verified staff and expose only the assigned inbox (4434.804375ms)
+✔ Central website and signed-channel SQL allocate one tenant and staff, isolate histories, preserve choices and hold uncertain contact (1853.714333ms)
+✔ signed-envelope branch holds scoped identities without fallback and never contacts a secondary project in central mode (1.257542ms)
+✔ owned website and native WhatsApp handover, durable acceptance, resolved and safe reopening (4548.737625ms)
+(node:7546) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/lead-routing/communication-mode.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ communication write switch is independently scoped and an explicit pause wins (0.329041ms)
+✔ Central staff, agency and Master roles see only their authorized communication and routing controls (4707.406917ms)
+✔ central chat allocation keeps each agency, Lead and existing owner bound, retries and rollback preserve state (4200.426542ms)
+✔ distinct native transactions sharing one unassigned Lead serialize and replay one allocation (1290.038375ms)
+✔ eight agency call/feedback RPCs retain authorization, audit the real caller, reject unresolvable authors and deduplicate retries (4213.421333ms)
+✔ known earlier hosted shape preserves pre-existing WA recovery and routing rows, restores scoped ledger, and withholds other RPCs (8451.018292ms)
+✔ repairs only missing approved public RPCs and one known older ledger, preserving owner, grants, returns and unknown newer definitions (6623.51ms)
+✔ information coverage and real CRM availability are editable without changing prior grants, duties or owners (4557.4495ms)
+✔ Master review validates request, Central project, preview pause, RPC errors and acknowledgment (284.258791ms)
+✔ Master GET and POST reread current scoped evidence and preserve one decision after HTTP retry (2702.611375ms)
+✔ Staff media HTTP handler uses the current session and the pinned broker for the exact inquiry and event (31.128083ms)
+✔ Staff media withholds unconfirmed or partial bytes and maps downstream denial without exposing protected data (18.171417ms)
+✔ same customer with five separate selected inquiries projects each conversation, body and notice only to its own agency (9691.919791ms)
+✔ routing pause retains signed intake, current owners, queued work, receipt updates and restorable private records (6477.191583ms)
+✔ privileged human review requires current authority and signed customer evidence from the same inquiry (2037.004417ms)
+(node:7604) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/ai-channel/openai-wire.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ only the selected text model and its dated snapshot can satisfy a request (15.069042ms)
+✔ classifies only known quota and throttling codes while preserving the caller error message (0.875084ms)
+✔ an untrusted, oversized or malformed error body yields a safe diagnostic (1501.791875ms)
+✔ other HTTP statuses retain existing codes and arbitrary exceptions cannot supply diagnostics (0.303458ms)
+(node:7605) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/ai-channel/openai-wire.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ legacy inquiry uses Luna with the shared Sol setting and excludes only the current event from history (23.228083ms)
+✔ explicit bilingual requests reach the legacy handover and its send authorization before generation (10.32825ms)
+✔ role mentions, hiring questions, consent alone and negative requests do not force handover (15.355ms)
+✔ legacy worker records the specific provider error on the original job without preparing or sending (17.528625ms)
+▶ MAHMUDA CHATS reads actual isolated Central PG17 ownership/history in the caller session
+  ✔ assigned Staff search and Inbox detail both show the signed marker exactly once (28.5595ms)
+  ✔ another Staff and another agency cannot recover the marker via search, detail or marking (74.812833ms)
+  ✔ supervisor sees only own agency, unread state is personal and read acknowledgements idempotent (55.40375ms)
+  ✔ replayed provider ID stays single; only scoped, redacted chat history is searchable (81.691959ms)
+  ✔ cursor pages agree on authorized totals and preserve tied timestamps (1365.054791ms)
+  ✔ late arrivals stay unread and a concurrent closure cannot acknowledge a stale open chat (86.072084ms)
+  ✔ private acknowledgements and authenticated-only RPC grants; reversible public interface (15.193709ms)
+✔ MAHMUDA CHATS reads actual isolated Central PG17 ownership/history in the caller session (3697.164791ms)
+▶ Central webhook routes new MAHMUDA requests for old CRM customers through the assigned Staff Inbox
+  ✔ reproduces historical CRM continuity on the prior Central function (6.11325ms)
+  ✔ empty-install rollback restores the exact original routing authority (25.207667ms)
+  ✔ pre-cutover legacy delivery retains its existing route on a provider replay (9.372084ms)
+  ✔ inbound candidate requires an authentic Central WABA envelope (25.687292ms)
+  ✔ fresh and historical customers receive independent real allocator assignments (316.815417ms)
+  ✔ same provider event cannot create or overwrite another inquiry (58.839834ms)
+  ✔ references resolve only within the same account, peer and inquiry (129.620166ms)
+  ✔ role-scoped Inbox exposes only the assigned inquiry; old CRM history remains private (27.459292ms)
+  ✔ Central reserves once and records correlated provider acceptance, delivered and read evidence (156.158292ms)
+  ✔ membership revocation and STOP during a reserved send result in zero additional Graph calls (164.703542ms)
+  ✔ a contact opted out in the old operational CRM can enter the Inbox, but staff cannot contact them (93.965208ms)
+  ✔ historical STOP survives an unbound START in an older Central chat (30.406917ms)
+  ✔ a 25-hour-old Central message from a legacy customer permits Inbox reads and blocks free-text sends (40.249875ms)
+  ✔ populated rollback freezes routing and preserves signed history, ownership and recovery schedule (6.454292ms)
+✔ Central webhook routes new MAHMUDA requests for old CRM customers through the assigned Staff Inbox (4192.41425ms)
+(node:7621) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ official Page and WhatsApp peers stay distinct, selected service assigns once and Page sends are transactional (2353.997084ms)
+✔ assistant history stays within website session, human request suppresses future automatic replies and website cannot send to WhatsApp (1244.4475ms)
+✔ dedicated callback verifies exact Page token identity, authenticates signed raw bytes and acknowledges only persisted messages (49.997334ms)
+✔ Page enrollment checks verified Central dependencies before a Meta subscription change (1490.778208ms)
+✔ model output cannot create an unapproved service, hand out unrequested agency, or send its own prose (5.935584ms)
+✔ explicit Messenger to WhatsApp consent authorizes a separate staff draft, while ownership, secrets and response windows stay scoped (2080.330167ms)
+✔ WA proof only reaches dedicated redemption; quoted or malformed proofs never enter ordinary conversation history (2.772042ms)
+✔ srp Central WhatsApp reply uses its verified owner and bound sender exactly once (3.565584ms)
+✔ mahmuda Central WhatsApp reply uses its verified owner and bound sender exactly once (1.505042ms)
+✔ MAHMUDA legacy Edge entry rejects a missing Central inquiry origin before reserving or sending (0.172625ms)
+✔ customer consent and Master decision produce one separate successor without disclosing source history (2407.159125ms)
+✔ only both ends of an explicit opt-in open WhatsApp contact on the original inquiry (1376.204708ms)
+(node:7691) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ drain authorizes an exact internal key or an independently verified Central service credential (44.608583ms)
+(node:7698) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/marketplace-agent.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ unverified employment details require staff even with an exact published topic and an untrusted model (3.643708ms)
+✔ actual leased Central jobs produce bounded bilingual replies, keep partial context, route exactly once and preserve receipt ownership (2666.546375ms)
+(node:7700) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ signed official Page leadgen checks the authorized form before Graph and preserves checkbox responses and approved answers (26.985875ms)
+✔ Central imports a form exactly once, routes through the allocator, scopes monitoring and prevents cross-channel sends (2340.7005ms)
+✔ official internal reminders and escalations follow source, policy, ownership and resolution (2629.080125ms)
+(node:7770) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/company-messenger/marketplace-page-bridge.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ bridge splits authenticated mixed batches and retries failures without leaking authorization headers (32.997ms)
+✔ existing App callback can enroll just the official Page after a no-write probe reaches its dedicated receiver (5.515791ms)
+✔ disabled bridge passes normal traffic untouched and proves only the signed empty official Page probe (88.105083ms)
+(node:7803) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a simulated dedicated challenge on an inactive Page records evidence, preserves ACLs, and safely rolls back (1697.505333ms)
+(node:7849) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/marketplace-messenger.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ canonical Edge entrypoint preserves setup, reviewer isolation and independent WhatsApp routing (139.84625ms)
+✔ setup-only prevents a previously queued Messenger job from using the shared sender (4.143083ms)
+(node:7903) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/page-subscription.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ an indeterminate POST can finish on positive read-back including all original fields (14.521125ms)
+✔ a missing preserved field or unavailable read-back prevents Central enrollment (0.563084ms)
+✔ the Central result remains distinct from confirmed Meta fields, and retry skips the Meta write (0.515375ms)
+✔ inventory failure and an unconfirmed POST do not enroll or perform a second provider write (0.328333ms)
+✔ assigned WhatsApp release on the earlier live schema with approved report views, native PG17 (3784.073541ms)
+(node:8113) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/preview-write-policy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ restored read models serve authorized Master, Agency and Staff requests with the selected agency (341.864042ms)
+✔ recorded inbox only serves the requested role and assignment after a named missing reader (259.850291ms)
+✔ missing, denied and invalid database reads never become an empty or cross-agency success (15.310583ms)
+✔ Master can read original scoped setup and account ledger for the exact missing extension (104.326459ms)
+✔ denied, nested failures, schema cache ambiguity and malformed account rows cannot trigger a broader successful read (149.214875ms)
+✔ recorded inquiry report preserves Master scope, revision and coverage for summaries, drills and CSV (72.312334ms)
+✔ failure log and rule history require their own read models; saves have no alternate RPC (13.009583ms)
+✔ preview and read-only deployments block recovery, rule and registry writes, even with production flags (139.692458ms)
+✔ only the verified Master may edit independent information topics and verified staff duty; retries preserve history (2349.265584ms)
+✔ Master setup HTTP requires trusted origin and verified Master, rejects additional grants and passes curated fields only (124.7125ms)
+✔ setup-only and earlier enrollment deliveries cannot enter or replay into the signed ledger (2041.675875ms)
+✔ Master Meta activity scopes counts, distinguishes missing recovery and protects operational data (2183.036542ms)
+(node:8125) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/company-messenger/company-whatsapp/native-text-dispatch.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ four native tenants require the current agency membership, exact thread authority, active identity and session (2510.06825ms)
+✔ installation reproduces the native definer row-lock privileges without changing grants (2156.492041ms)
+✔ window, binding and role are rechecked atomically on each fresh WhatsApp text claim, preserving replay and other operations (2254.531875ms)
+▶ native claims recheck concurrent account changes, revocations, reassignment, and duplicate submissions
+  ✔ current four native claims, inbound and completion writers preserve signed STOP at dispatch (1113.745625ms)
+✔ native claims recheck concurrent account changes, revocations, reassignment, and duplicate submissions (2802.715ms)
+✔ recorded Master report on the earlier Central authority: safe install, scoped evidence, replay, rollback (6361.653208ms)
+(node:8134) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/marketplace-channel/marketplace-agent.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ earlier five-agency recorded inbox, STOP and queue preservation on PostgreSQL 17
+  ✔ preflight rejects changed history or a disabled STOP producer without installing a partial repair (18.013959ms)
+  ✔ alislah admin sees agency, current individual sees assignment, foreign and unassigned denied (103.9355ms)
+  ✔ srp admin sees agency, current individual sees assignment, foreign and unassigned denied (50.31075ms)
+  ✔ thawabet admin sees agency, current individual sees assignment, foreign and unassigned denied (44.34025ms)
+  ✔ mahmuda admin sees agency, current individual sees assignment, foreign and unassigned denied (37.09475ms)
+  ✔ ayman admin sees agency, current individual sees assignment, foreign and unassigned denied (32.853792ms)
+  ✔ direct owner scope is unavailable to anonymous, service-only and unrelated signed-in actors (7.162708ms)
+  ✔ STOP rejects a new Staff draft, blocks two deliberate submissions of an earlier queued Staff draft, and preserves neighboring dispatch (93.817458ms)
+  ✔ STOP received after reservation also blocks the authenticated last check immediately before Graph (17.90675ms)
+  ✔ a persisted exhausted processing job requeued before STOP is suppressed by the actual worker entry point (15.845583ms)
+  ✔ additive stage can be rolled back and reinstalled with WA queue, cron, and one retry intact (83.9715ms)
+✔ earlier five-agency recorded inbox, STOP and queue preservation on PostgreSQL 17 (6123.698083ms)
+✔ reviewed roster intersects the current ADS, account and agency membership (2334.501792ms)
+✔ only a current, identity-bound staffing policy can replace a limit or shift (16.706416ms)
+✖ canonical signed handler retains Phase 3 numeric evidence, Phase 5 recovery and existing sender routing (47.461667ms)
+(node:8161) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/ai-channel/inbound-dispatch.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a signed-message sender with two exactly paired provider identifiers routes by the original phone (3.000333ms)
+✔ unproven dual identifiers and dual-identifier receipts stay held (1.280292ms)
+✔ signed ordinary WhatsApp Central failures are durably retried, with native consent, history and proof boundaries (2984.073ms)
+✔ official WhatsApp pre-dispatch recovery is bounded and replay requires fresh unsent work (2917.883084ms)
+✖ signed official receipt batches are fully persisted before success (45.724542ms)
+(node:8184) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/marketplace/agency-application.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ valid input normalises whitespace and selections into a stable application (2.018333ms)
+✔ validation rejects unconsented, malformed, overlong, unknown and role/approval-bearing input (0.748708ms)
+✔ gate requires development, an exact loopback Origin/Host/port and consistent proxy headers (30.327542ms)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+✔ independent workers racing the same key produce one row and the same pending receipt (71.747959ms)
+✔ a storage failure produces no receipt and the same request can retry on a working store (2.0885ms)
+(node:8186) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/lead-routing/communication-mode.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Master registration and public catalog use one database without provisioning a new staff, grant or work assignment (2534.125417ms)
+✔ directory PATCH controls only the requested receiving rule, independently of reporting and broad writes (1890.59625ms)
+✔ Central assistant uses the selected inquiry, rechecks scope, and returns a handoff when context changes (62.452208ms)
+✔ sixth agency documents use the same verified staff grant as the inbox, isolate same-customer inquiries and return only metadata (2581.184916ms)
+✔ country/work topics carry only their reviewed public labels, share one filter and retain explicit agency choice (0.805541ms)
+✔ a previously published agency-specific service keeps its stable public ID and normal agency context (0.149542ms)
+✔ the work list renders new published topics once and handles an empty Central catalogue (208.995125ms)
+✔ public website intake is independent of ERP mode and private replies use the receipt-bound session (234.49975ms)
+✔ consent requires an explicit same-origin action and preserves the current agency on ordinary messages (19.989708ms)
+✔ independent cutover can be disabled and localhost demo flags cannot activate the hosted write path (52.310916ms)
+(node:8191) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/components/market/contact-settings.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ catalog keeps its existing anonymous projection and follows live WhatsApp readiness (2781.784959ms)
+✔ server-side link requires affirmative catalog and release switches for central contact (202.93825ms)
+(node:8192) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/_shared/agency-gateway.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ srp central gateway pins the destination; partial settings fail before transport (0.581583ms)
+✔ srp central subject and both company grants must agree before any privileged data RPC (8.765125ms)
+✔ thawabet central gateway pins the destination; partial settings fail before transport (0.0875ms)
+✔ thawabet central subject and both company grants must agree before any privileged data RPC (3.069959ms)
+✔ mahmuda central gateway pins the destination; partial settings fail before transport (0.091458ms)
+✔ mahmuda central subject and both company grants must agree before any privileged data RPC (8.057292ms)
+✔ ayman central gateway pins the destination; partial settings fail before transport (0.118958ms)
+✔ ayman central subject and both company grants must agree before any privileged data RPC (12.722541ms)
+✔ operations media uses the exact authorized Storage key, including Unicode (0.268875ms)
+✔ THAWABET split direct table reads always use the caller token and destination RLS (1.093042ms)
+✔ split gateway pins privileged transport and forwards opaque keys only in apikey (0.273625ms)
+✔ destination Edge runtime accepts only the correctly typed default key from Supabase key dictionaries (0.112875ms)
+✔ actual byte remap, verified parent, previous identical row, retries and reverse payment delta retain unrelated rows (6.984584ms)
+✔ independent byte loss or content drift blocks; matching length and source bytes alone cannot pass (15.090292ms)
+✔ refuses destination collisions, incomplete deltas, stale reversals and unconfirmed record owners (7.45725ms)
+✔ requires the registered projects, accounted file links, private destination, precise decimal, and independently observed control totals (11.870458ms)
+✔ offline executable authenticates the external manifest and emits only aggregate figures (10921.740625ms)
+✔ single AL source-only pilot restores one owned parent and approved receipt plus every referenced byte without a hosted clone (3492.74675ms)
+✔ historical AL receipt gateway and verified private proof survive a source-only restore (6546.87325ms)
+✔ independent database and file restore rejects incomplete, stale and corrupted captures (2262.462041ms)
+✔ catalog-only results distinguish metadata from independently compared bytes (887.077833ms)
+✔ same-size byte differences fail and sensitive paths are omitted from output (67.311708ms)
+✔ missing objects, unexpected extra objects and missing empty buckets fail (344.599625ms)
+✔ a second pathname or a link to capture cannot stand in for independent file restoration (195.737667ms)
+✔ catalog drift, duplicate objects and inconsistent source checksums block verification (178.995167ms)
+✔ one mirror, wrong project directory and an incorrect evidence boundary are rejected (202.278375ms)
+✔ repair keeps role, OID and job selection while expiring only AL receipt and slip leases (2022.552042ms)
+✔ wrong project and unexpected grant stop repair and roll both definitions back (1532.042875ms)
+(node:8210) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/public-auth-config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ public configuration accepts a publishable key and prefers it to a legacy key (0.813959ms)
+✔ legacy anon key must belong to the configured hosted project (0.404375ms)
+✔ public configuration rejects missing, placeholder, malformed and privileged keys (0.21975ms)
+✔ public configuration rejects unsafe URLs and normalizes only an origin (0.1485ms)
+✔ server auth configuration preserves the separate isolated owner Auth transport (38.497834ms)
+✔ normal localhost auth rejects the original placeholder instead of returning it to a browser (12.110333ms)
+✔ only explicit provider credential errors are shown as an incorrect password (0.087292ms)
+✔ Google can require precreated provider identities separately from workspace approval (0.071792ms)
+✔ open provider signup does not disable Google when application invitations are required (3.180833ms)
+✔ Google rollout does not enable isolated previews or bypass the existing opt-in (0.100083ms)
+✔ OAuth callback rejects provider errors, duplicate codes and malformed codes (0.2495ms)
+✔ Google callback accepts an existing approved active organization and keeps its fixed redirect (23.145125ms)
+✔ Google callback recognizes existing SRP membership through the same selector as session resume (6.2885ms)
+✔ existing Operations company membership can sign in without gaining Master access (19.716ms)
+✔ new Google identity and self-claimed Admin metadata never create workspace access (4.964459ms)
+✔ unapproved or ambiguous standard membership cannot fall through to another company (113.772708ms)
+✔ inactive organization, unknown company or unknown role cannot gain Google workspace access (22.663458ms)
+✔ post-exchange failure clears the new session even if provider revocation throws or returns an error (40.162708ms)
+✔ unverified Google email is rejected before membership lookup (2.914167ms)
+✔ invalid PKCE exchange or provider denial does not revoke a pre-existing unrelated session (5.948791ms)
+✔ Central catalog preflight distinguishes missing dependencies, effective grants and RLS (1847.494792ms)
+(node:8222) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/public-auth-config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ thawabet Central workspace verifies the current session and agency and ignores legacy destination settings (53.200083ms)
+✔ srp Central workspace verifies the current session and agency and ignores legacy destination settings (54.779459ms)
+✔ mahmuda Central workspace verifies the current session and agency and ignores legacy destination settings (18.082666ms)
+✔ ayman Central workspace verifies the current session and agency and ignores legacy destination settings (18.271375ms)
+✔ Central finance proof checks the actual caller and record on both reads, bounds Storage and detects revocation (2173.74ms)
+✔ four Central workspaces serve Today, Chats and Leads through their website handlers and serve the Master report through Edge (766.357334ms)
+✔ dashboard-only rollout uses the fixed agency alias and current session for approved reads (123.264542ms)
+✔ THAWABET lead list and existing chat use the verified snapshot reader only for an eligible company session (11.341417ms)
+(node:8233) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/live-chat/notification-sound.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a Central assignment or message alerts only when the same reader gains unread messages (0.496875ms)
+✔ main CHATS feeds the Central unread rows into the same alert as native chats, whichever panel is open (2.808916ms)
+✔ operational rollback works before installation and after each partial migration (1718.872708ms)
+✔ Central scanner contracts preserve the Operator, registered bytes, atomic registration and company boundaries (2174.746792ms)
+✔ concurrent authenticated scanner retries commit a single passport, commission, file binding and audit (1682.757208ms)
+✔ Central upload reservations retain exact agency, bytes and actor, and verification requires a private backend role (1921.331459ms)
+(node:8236) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/policy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ thawabet registered document reads exactly its verified Central object (253.56525ms)
+✔ srp registered document reads exactly its verified Central object (22.693542ms)
+✔ mahmuda registered document reads exactly its verified Central object (111.912333ms)
+✔ ayman registered document reads exactly its verified Central object (37.802833ms)
+✔ alislah registered document reads exactly its verified Central object (46.447583ms)
+✔ a registered document uses the selected secondary storage when Central mode is off (7.903791ms)
+✔ an unverified agency, path, passport, digest or grant cannot trigger an object read (69.702916ms)
+✔ a changed object or revoked record authorization is withheld before streaming (84.328792ms)
+✔ the normal upload route signs only its authorized Central reservation and byte verification records the server digest (96.633625ms)
+✔ staged dashboard and full database configurations are mutually exclusive (0.481042ms)
+✔ company transports allow the documented operations for their own tenant only (13.073042ms)
+(node:8240) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/central-company-workspace/index.ts?boot=1 is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ each Central Edge alias starts independently in dashboard-read mode, with opaque runtime keys and no write requests (112.613042ms)
+✔ both historical Central definitions match; installing the fence preserves all existing reads and writes (2247.808959ms)
+✔ changed Central SQL blocks installation atomically (1535.512334ms)
+✔ Central account adapter locks only the caller staff row, preserves exact retries, and respects the legacy write fence (1554.204292ms)
+✔ company account separates verified Central identity and destination phone for all four agencies (170.888958ms)
+✔ only a verified company member can update their own number with a current revision (90.499ms)
+✔ destination SQL locks the bound verified membership, updates its own local staff ID, and denies other roles (2701.781542ms)
+✔ Central account reads expose phone editing only when both the deployment and account permit it (51.687292ms)
+(node:8243) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/public-auth-config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ inbox-only settings authorize destination reads independently of the workspace, report and website (71.902208ms)
+✔ thawabet requires pinned company configuration and an independently bound Central subject (63.944375ms)
+✔ thawabet document PUT validates the signed reserved path; a lost acknowledgement reuses that object (9.6055ms)
+✔ srp requires pinned company configuration and an independently bound Central subject (27.684458ms)
+✔ srp document PUT validates the signed reserved path; a lost acknowledgement reuses that object (5.149208ms)
+✔ mahmuda requires pinned company configuration and an independently bound Central subject (6.719084ms)
+✔ mahmuda document PUT validates the signed reserved path; a lost acknowledgement reuses that object (20.950791ms)
+✔ ayman requires pinned company configuration and an independently bound Central subject (18.553959ms)
+✔ ayman document PUT validates the signed reserved path; a lost acknowledgement reuses that object (2.847709ms)
+✔ destination binding uses invoker rights and exposes only an enabled mapping for the exact issuer and subject (2665.01925ms)
+✔ inbox write controls follow the selected Central or legacy read mode (36.917292ms)
+✔ mahmuda prepares source-compatible intake and single-owner structures with no enabled public intake or outbound side effect (2133.164708ms)
+✔ ayman prepares source-compatible intake and single-owner structures with no enabled public intake or outbound side effect (1434.667958ms)
+✔ thawabet preserves the project-bound connection and keeps historical contracts separate (3632.414667ms)
+✔ mahmuda preserves the project-bound connection and keeps historical contracts separate (2963.895208ms)
+✔ ayman preserves the project-bound connection and keeps historical contracts separate (3571.931417ms)
+✔ srp preserves the project-bound connection and keeps historical contracts separate (1574.431666ms)
+(node:8246) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/public-auth-config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ pre-auth transport probes only allowlisted loopback and the exact company public RPC (23.075208ms)
+✔ real company journal test requires the exact Master, project, username, action, nonce and expiry; retry records one recognized activity (7153.99325ms)
+✔ Master gateway derives Central identity and company role on server; preview keys never traverse business-database service paths (175.779625ms)
+✔ alislah candidate list excludes other tenants before queue ordering, limit or a claim (2282.793084ms)
+✔ thawabet candidate list excludes other tenants before queue ordering, limit or a claim (1267.580875ms)
+✔ mahmuda candidate list excludes other tenants before queue ordering, limit or a claim (1504.193459ms)
+✔ ayman candidate list excludes other tenants before queue ordering, limit or a claim (1228.043625ms)
+✔ srp candidate list excludes other tenants before queue ordering, limit or a claim (2004.033833ms)
+✔ visual-only edits on intrinsic elements request no DB migration, data actions in the same component still require review (9.368708ms)
+✔ tracks imported and fetched API, mixed Central auth and tenant context, dynamic call candidates, role tests without automatic application (4.781958ms)
+✔ SQL assignment, shared migration/legacy schema, guard review, public/webhook/edge and Storage surfaces remain distinct (20.858708ms)
+✔ detects modified applied SQL, missing or changed relation, added objects, and cross-project captures (18.595333ms)
+✔ mahmuda two explicit inquiries preserve distinct leads, messages, owners and retry identity (2347.723875ms)
+✔ ayman two explicit inquiries preserve distinct leads, messages, owners and retry identity (1783.889542ms)
+✔ service transport accepts the verified service credential for one fixed project and rejects shared credentials, redirects and preview writes (83.785625ms)
+✔ merchant metadata requires the same destination/module/origin and unique provider key before checkout (9.017875ms)
+✔ paid-service context, request and staff workflow RPCs use the same caller-bound company, while AL stays on its authorized business client (49.366375ms)
+✔ native MA and AY finance use target actor context for read/command and company service for settlement; Master-only actions still require the same subject (64.911917ms)
+✔ THAWABET plain police clearance retries the same same-company operation, verifies returned field/value and rejects stale edits (4.876792ms)
+✔ Master medical queue omits a failed or mismatched company and keeps its partial page distinct from a complete empty queue (6.444584ms)
+✔ Central Services queue maintains independent company cursors when two projects use the same record ID and timestamp (12.86475ms)
+✔ Central Services medical dispatch refuses a foreign queue candidate before claiming, reading Storage or contacting Meta (27.8045ms)
+✔ THAWABET company Edge forwards an allowed police transition to its destination after caller identity, and HR cannot revise a completed clearance (5.818458ms)
+✔ medical receipt and slip artifacts use the authorized company project, immutable key and approved legal brand before reading or writing a PDF (9.04525ms)
+✔ public pricing reads only the selected agency public projection on the configured project (5.506583ms)
+✔ thawabet fit card checks project, binding, active staff and exact assigned passport (2027.034583ms)
+✔ srp fit card checks project, binding, active staff and exact assigned passport (1612.566ms)
+✔ mahmuda fit card checks project, binding, active staff and exact assigned passport (1699.80675ms)
+✔ ayman fit card checks project, binding, active staff and exact assigned passport (1835.947208ms)
+(node:8275) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ offline destination preflight separates absent, wrong and valid settings without printing keys (362.842917ms)
+✔ scoped inbox preflight validates THAWABET read settings independently of workspace settings (451.903792ms)
+✔ scoped inbox preflight rejects unsupported company or arguments (139.801708ms)
+✔ chat API stops at incomplete destination configuration and preserves verified gateway error types (123.794375ms)
+(node:8286) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/policy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ native company identities require their own complete staff mapping (6.309459ms)
+✔ ordinary company and original owner identities keep their existing staff mapping without a Master fallback (5.797667ms)
+✔ a delegated Master has an exact authenticated identity in all four companies without inventing a company staff ID (2.424166ms)
+✔ cross-company, other-user, aliased or incomplete Master grant responses fail closed (3.044167ms)
+✔ an outage or malformed company membership does not fall through to broader access (1.0115ms)
+✔ unavailable or revoked grants never authorize a delegate (0.904625ms)
+✔ authentication and pending account setup deny before any membership or grant lookup (0.444834ms)
+✔ only the active original Master with current company ownership can obtain a scoped authority (2080.842583ms)
+✔ thawabet master ledger, record edits, legacy debt authors, private lookup and replay (2668.674792ms)
+✔ srp master ledger, record edits, legacy debt authors, private lookup and replay (1865.653958ms)
+✔ mahmuda master ledger, record edits, legacy debt authors, private lookup and replay (2131.880291ms)
+✔ ayman master ledger, record edits, legacy debt authors, private lookup and replay (1928.525417ms)
+✔ alislah medical queue uses its own company, existing Master gate and cursor (2103.18875ms)
+✔ thawabet medical queue uses its own company, existing Master gate and cursor (1752.475291ms)
+✔ mahmuda medical queue uses its own company, existing Master gate and cursor (1734.175333ms)
+✔ ayman medical queue uses its own company, existing Master gate and cursor (1793.247291ms)
+✔ srp medical queue uses its own company, existing Master gate and cursor (1715.031958ms)
+✔ thawabet checkout policy preserves origin, nonce, owner and original routine permissions (2275.996416ms)
+✔ mahmuda checkout policy preserves origin, nonce, owner and original routine permissions (1665.251125ms)
+✔ ayman checkout policy preserves origin, nonce, owner and original routine permissions (1586.815542ms)
+✔ srp checkout policy preserves origin, nonce, owner and original routine permissions (1389.699833ms)
+✔ srp private download loads the matched object and checks permission again (202.242875ms)
+✔ mahmuda private download loads the matched object and checks permission again (198.710334ms)
+✔ ayman private download loads the matched object and checks permission again (95.772083ms)
+✔ THAWABET links preserve the authorized reader record and quarantine unresolved legacy origins (149.234792ms)
+✔ thawabet primary Master is an inactive typed principal until exact action activation; ACL, record projection and revocation are enforced (2219.076333ms)
+✔ srp primary Master is an inactive typed principal until exact action activation; ACL, record projection and revocation are enforced (1928.128416ms)
+✔ mahmuda primary Master is an inactive typed principal until exact action activation; ACL, record projection and revocation are enforced (1583.897917ms)
+✔ ayman primary Master is an inactive typed principal until exact action activation; ACL, record projection and revocation are enforced (730.7245ms)
+✔ mahmuda original catalogue pricing, owner-of-created record, request replay and optimistic revisions survive delegation (826.133458ms)
+✔ ayman original catalogue pricing, owner-of-created record, request replay and optimistic revisions survive delegation (934.493792ms)
+✔ exact existing native SRP owner enrolls disabled, repeats safely and rejects revoked, wrong-target or changed mappings (1013.467042ms)
+(node:8326) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/_shared/principal-signature.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ normal app sends the original session exclusively to a matching company Edge gate and uses only the target public key for platform verification (169.145792ms)
+✔ only isolated preview same-site reads accept the internally normalized localhost URL at the actual configured numeric HTTP Host (10.28175ms)
+✔ finance handoff uses the verified Central clock and stops before dispatch when the caller binding changes (14.3885ms)
+✔ the application signer stays a byte-identical copy of the Edge function signer (1.426792ms)
+(node:8327) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/company-principal-business/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ thawabet signed Edge handoff requires current Central auth, onboarding, agency ownership and original Master before its single RPC (38.477583ms)
+✔ srp signed Edge handoff requires current Central auth, onboarding, agency ownership and original Master before its single RPC (8.692042ms)
+✔ mahmuda signed Edge handoff requires current Central auth, onboarding, agency ownership and original Master before its single RPC (28.032959ms)
+✔ ayman signed Edge handoff requires current Central auth, onboarding, agency ownership and original Master before its single RPC (14.936166ms)
+✔ catalogue write forwards a verified original actor and exact typed payload; company scope, caller assertions and failure classification are enforced (52.746792ms)
+✔ mahmuda finance dispatch revalidates session and membership on every request (11.060791ms)
+✔ ayman finance dispatch revalidates session and membership on every request (2.946292ms)
+✔ fingerprints delivered source, config/locks, public code, SQL, Edge and tests deterministically; excludes private and runtime material (124.65775ms)
+✔ recomputes content, modes, additions and deletions, rejects a tampered reference and an unreviewed symlink (478.059542ms)
+✔ each company accepts only its own confirmed receipt and the right channel states (33.932667ms)
+✔ uncertain or unbound sends retain their request and only explicit rejections fail (1.522542ms)
+✔ company location replies use their original Messenger channel and request ID exactly once per user action (1.154042ms)
+(node:8336) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Master portfolio reads four authorized destination Edge origins and withholds only an unavailable company (243.2005ms)
+✔ report read denies mismatched subject/organization before contacting a destination (221.5055ms)
+✔ combined management report publishes complete destination counts only (207.703334ms)
+✔ combined Central report uses each verified agency and the original AL ISLAH overview (323.352875ms)
+✔ report checks destination membership denial, company identity, and complete lead grouping (148.009416ms)
+✔ pre-cutover Master reads use only the four pinned report operations and expose aggregate provenance (42.889625ms)
+✔ unavailable or inconsistent pre-cutover returns never expose raw errors or retry a different source (520.553584ms)
+✔ Master uses their authorized scoped company report while a non-Master cannot enter the overview (193.503625ms)
+✔ invalid or conflicting source stops before either gateway and a client query cannot select it (249.039875ms)
+✔ Central operating mode routes all four Master reports through the normal scoped adapter despite legacy selectors (81.093709ms)
+✔ thawabet formats supplied receipt and service rows; verified functions stay owner-only (1934.417584ms)
+✔ mahmuda formats supplied receipt and service rows; verified functions stay owner-only (1570.347584ms)
+✔ ayman formats supplied receipt and service rows; verified functions stay owner-only (1233.282583ms)
+✔ srp formats supplied receipt and service rows; verified functions stay owner-only (1647.359834ms)
+✔ private destination module buckets retain exact per-project restrictions while legacy buckets remain inventory only (0.405084ms)
+✔ read-only SQL catalog gate detects private bucket, RLS, policy and deployment drift without accessing an object path (2273.457958ms)
+(node:8354) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/public-auth-config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ mahmuda normal web intake uses only that target, preserves pending/assigned semantics and never resends to Central (42.910541ms)
+✔ mahmuda closed ingress requires its recognized native intake and one-owner ingestion implementation (2171.916834ms)
+✔ ayman normal web intake uses only that target, preserves pending/assigned semantics and never resends to Central (71.765875ms)
+✔ ayman closed ingress requires its recognized native intake and one-owner ingestion implementation (1506.43825ms)
+(node:8357) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ company module links and search targets preserve company, filters and AL Visa semantics (0.79875ms)
+✔ each new embedded module and existing Visa bookmark checks the Master and company before rendering (567.839875ms)
+✔ company tools describe the available passport, workflow and receipt controls for the actor (4.911667ms)
+✔ passport details keep an explicit company when the workspace has no write adapter (18.269916ms)
+✔ receipt rendering rejects absent or mismatched adapters before starting any business query (16.675042ms)
+✔ office and work screens require the selected company reader before mounting a panel (81.900708ms)
+✔ public company sites bind to their own brand and the shared site preserves company selection (39.657917ms)
+✔ the legacy regular-application service only receives the AL form on its verified project (44.798084ms)
+✔ existing Mahmuda and Ayman public form adapters dispatch only to their own named RPC (144.400166ms)
+✔ website voice binds its legacy service and private object to the same verified company (49.400209ms)
+✔ the Master page rejects mismatched account, agency or management organization before mounting a module (38.415958ms)
+✔ opening an existing THAWABET lead conversation needs only its authorized GET (9.717583ms)
+✔ a denied, unverified or read-only conversation lookup never attempts a write (4.060125ms)
+✔ a writable lead without a conversation retains its authorized creation path (0.319959ms)
+✔ alislah client loads two pages, separates empty and failure, clears a denied or changed identity (38.476ms)
+✔ srp client loads two pages, separates empty and failure, clears a denied or changed identity (4.636375ms)
+✔ thawabet client loads two pages, separates empty and failure, clears a denied or changed identity (1.282708ms)
+✔ mahmuda client loads two pages, separates empty and failure, clears a denied or changed identity (4.455ms)
+✔ ayman client loads two pages, separates empty and failure, clears a denied or changed identity (1.008792ms)
+(node:8360) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/ai-channel/protocol.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ round robin, repeat, explicit preference, same peer with separate inquiry and quote (2260.393083ms)
+✔ receiving, choice consent, campaign, leave, shift, duty, ADS and capacity (43.398583ms)
+✔ transaction failure rolls back the event, cursor, ownership, audit and outbox (25.324208ms)
+✔ delivery outage keeps ownership, clarification cannot be leased and retries use the same event ID (5.289917ms)
+✔ fresh lead inbox retains the separate first binding step (1978.798041ms)
+✔ existing project binding, relation identity, read ACL and unrelated function grants survive (2222.570792ms)
+✔ unexpected structure, access, and absent mapping abort before creating inbox tables (1803.076834ms)
+✔ new legacy uploads reject public, missing, mismatched and unknown bucket visibility before reserving (683.354584ms)
+✔ bucket visibility is re-read after record authorization and before writing bytes (35.351417ms)
+(node:8363) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/lead-routing/communication-mode.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ CHATS GET uses personal scope, exact inquiry ID and the verified actor (13.739792ms)
+✔ other agencies, roles, forged filters and conflicting cursors stop before the RPC (5.768917ms)
+✔ central read acknowledgements require a verified production release and enabled writes (9.940917ms)
+✔ disabling routed replies leaves private read acknowledgements available (0.522625ms)
+✔ MAHMUDA readiness preserves the full result, role scopes, ACL, archived, orphan and NULL message semantics (1277.206458ms)
+✔ delegated Master computes all 5136 messages while role lookups stay constant; helper drift stops the migration (1636.713625ms)
+✔ migration replay verifies the installed definition, helpers and ACL and leaves the catalog row untouched (1024.453916ms)
+✔ workflow UI DTO preserves identity, finance and tenant fields without mutating source (172.163167ms)
+✔ workflow mutation handlers keep central authorization and tenant binding (86.415833ms)
+(node:8367) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/master-owner-policy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ original verified owner keeps Master without requiring the new grant RPC (0.531958ms)
+✔ an additional Master requires a fresh exact user, organization and distinct staff result (0.479ms)
+✔ invalid, unverified, mismatched or non-Admin identity cannot use browser role flags (0.159334ms)
+✔ missing migration denies delegation without turning ordinary Admin login into an outage (0.064209ms)
+✔ unavailable mapping or grant lookup cannot silently authorize a Master (0.284917ms)
+▶ Master delegation core executes fail-closed in isolated PostgreSQL
+  ✔ original owner remains Master and ordinary Admin has no implicit grant (147.841667ms)
+  ✔ distinct approved Admin receives the exact full-Master identity (13.761125ms)
+  ✔ company entry is caller-bound and identifies the real management staff without a company ID (6.136208ms)
+  ✔ revoked denies additional Master authority (4.035083ms)
+  ✔ expired denies additional Master authority (1.787ms)
+  ✔ unconfirmed email denies additional Master authority (0.99125ms)
+  ✔ soft-deleted Auth account denies additional Master authority (9.365208ms)
+  ✔ anonymous Auth account denies additional Master authority (7.754167ms)
+  ✔ missing actor username denies additional Master authority (12.75825ms)
+  ✔ banned Auth account denies additional Master authority (2.377625ms)
+  ✔ disabled organization denies additional Master authority (1.191084ms)
+  ✔ NULL organization state denies additional Master authority (0.947916ms)
+  ✔ non-Admin role denies additional Master authority (1.10325ms)
+  ✔ missing staff row denies additional Master authority (1.436125ms)
+  ✔ disabled membership denies additional Master authority (1.002708ms)
+  ✔ unverified membership denies additional Master authority (0.895291ms)
+  ✔ missing verifier denies additional Master authority (0.876375ms)
+  ✔ missing portal permission denies additional Master authority (1.032125ms)
+  ✔ wrong portal denies additional Master authority (3.444041ms)
+  ✔ deleted employee denies additional Master authority (1.383417ms)
+  ✔ transferred employee denies additional Master authority (1.126167ms)
+  ✔ ambiguous user mapping denies additional Master authority (1.131834ms)
+  ✔ ambiguous reverse staff mapping denies additional Master authority (14.582875ms)
+  ✔ an ambiguous owner-plus-delegate alias cannot bypass company revocation (4.17075ms)
+  ✔ no session, NULL session, missing actor and wrong organization deny (3.894542ms)
+  ✔ private grants and predicates have no public browser or service-role write/execution ACL (23.967167ms)
+  ✔ owner cannot be rewritten into a delegate and grant writes leave an audit event (4.021417ms)
+  ✔ production routing summary verifies the current Master in SQL, scopes counts and paginates without peer or content (152.243667ms)
+✔ Master delegation core executes fail-closed in isolated PostgreSQL (3005.803791ms)
+✔ thawabet: ordinary staff and original company owner retain the existing independent membership path (75.446167ms)
+✔ thawabet: explicit grant uses actual Master identity without fabricating a company staff ID (13.992458ms)
+✔ thawabet: grant absence, wrong actor/company/scope and owner alias fail before service reads (112.638125ms)
+✔ thawabet: denied membership may use a valid explicit grant; malformed/failed membership cannot (58.158542ms)
+✔ thawabet: failed Auth or session grant never reaches privileged data, and DB role must agree (24.536709ms)
+✔ thawabet: Operations keeps scoped view restrictions and never invokes Master fallback (7.728833ms)
+✔ srp: ordinary staff and original company owner retain the existing independent membership path (19.474167ms)
+✔ srp: explicit grant uses actual Master identity without fabricating a company staff ID (8.71325ms)
+✔ srp: grant absence, wrong actor/company/scope and owner alias fail before service reads (521.626334ms)
+✔ srp: denied membership may use a valid explicit grant; malformed/failed membership cannot (232.135583ms)
+✔ srp: failed Auth or session grant never reaches privileged data, and DB role must agree (59.95425ms)
+✔ srp: Operations keeps scoped view restrictions and never invokes Master fallback (7.162708ms)
+✔ mahmuda: ordinary staff and original company owner retain the existing independent membership path (44.713417ms)
+✔ mahmuda: explicit grant uses actual Master identity without fabricating a company staff ID (38.163958ms)
+✔ mahmuda: grant absence, wrong actor/company/scope and owner alias fail before service reads (243.899292ms)
+✔ mahmuda: denied membership may use a valid explicit grant; malformed/failed membership cannot (85.122959ms)
+✔ mahmuda: failed Auth or session grant never reaches privileged data, and DB role must agree (158.773875ms)
+✔ mahmuda: Operations keeps scoped view restrictions and never invokes Master fallback (45.3195ms)
+✔ ayman: ordinary staff and original company owner retain the existing independent membership path (23.914292ms)
+✔ ayman: explicit grant uses actual Master identity without fabricating a company staff ID (6.57625ms)
+✔ ayman: grant absence, wrong actor/company/scope and owner alias fail before service reads (305.7875ms)
+✔ ayman: denied membership may use a valid explicit grant; malformed/failed membership cannot (236.138167ms)
+✔ ayman: failed Auth or session grant never reaches privileged data, and DB role must agree (60.526375ms)
+✔ ayman: Operations keeps scoped view restrictions and never invokes Master fallback (20.8255ms)
+✔ AI owner guard preserves original verified owner path and UUID (102.226625ms)
+✔ AI additional Master uses caller JWT, exact organization and real staff identity (18.069ms)
+✔ AI rejects ungranted Admin, wrong actor/org/staff, missing migration, duplicate mapping and disabled staff (283.765792ms)
+✔ AI service credentials, invalid/unconfirmed identity, and invalid assurance never grant human authority (62.817709ms)
+✔ AYMAN destination requires an independent central key and preserves the original deployment (4.184791ms)
+✔ AYMAN document signs only the same caller-authorized path on both backends (6.197333ms)
+✔ AYMAN Storage requires a safe object path and an exact signed upload reservation (21.355041ms)
+✔ each workspace accepts only its assigned destination and central issuer (2.7065ms)
+(node:8370) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Master finance reads AL ISLAH on its own client and sends each isolated RPC only to the resolved business client (59.367708ms)
+✔ financial RPCs stop on denied access, missing routes and inconsistent verified subjects (32.873375ms)
+✔ a destination RPC denial or unavailable finance function never retries on Central (4.912417ms)
+✔ mahmuda closed finance RPCs preserve exact native document, actor, retry and checkout rules (1579.629833ms)
+✔ ayman closed finance RPCs preserve exact native document, actor, retry and checkout rules (1200.388792ms)
+✔ mahmuda local pricing, restricted ledger, receipt allocation, replay and drift (2910.979583ms)
+✔ ayman local pricing, restricted ledger, receipt allocation, replay and drift (1344.741833ms)
+✔ thawabet correctly attaches one verified private file with genuine source triggers, rejects foreign/stale/reused files, and preserves retry (2937.73675ms)
+✔ mahmuda correctly attaches one verified private file with genuine source triggers, rejects foreign/stale/reused files, and preserves retry (1567.371583ms)
+✔ ayman correctly attaches one verified private file with genuine source triggers, rejects foreign/stale/reused files, and preserves retry (1792.070959ms)
+✔ srp correctly attaches one verified private file with genuine source triggers, rejects foreign/stale/reused files, and preserves retry (596.014833ms)
+✔ thawabet project-bound Operations contracts preserve actual visibility, ownership, state and closed grants (2415.266042ms)
+✔ mahmuda project-bound Operations contracts preserve actual visibility, ownership, state and closed grants (1273.887167ms)
+✔ ayman project-bound Operations contracts preserve actual visibility, ownership, state and closed grants (1636.19875ms)
+✔ srp project-bound Operations contracts preserve actual visibility, ownership, state and closed grants (827.434542ms)
+✔ mahmuda finance authorization binds current company, staff, role, record, and transaction (2608.309958ms)
+✔ ayman finance authorization binds current company, staff, role, record, and transaction (1866.744708ms)
+✔ native text stays hidden for denied, malformed, wrong-tenant, wrong-thread and stale grants (87.730292ms)
+✔ each native text form verifies before sending, coalesces clicks and reviews the original receipt (16.89425ms)
+(node:8378) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/company-messenger/company-whatsapp/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ four agency-native WhatsApp senders dispatch once with a verified session, exact conversation and no caller-supplied recipient (321.965458ms)
+✔ the web route checks current company membership and same origin before dispatch, including in legacy destination mode (2085.814333ms)
+✔ denials, missing preflight, conflicting identity and unconfigured modes cannot dispatch to any sender (1886.0185ms)
+✔ forged destinations, unexpected channels and invalid registry IDs never reach the sender (11.20375ms)
+✔ the staged Central read rollout requires the explicit agency switch and refuses source overrides (179.362ms)
+✔ company confirmed downstream rejection, closed window and unavailable channel are distinguished from delivery (71.396083ms)
+✔ uncertain outcomes leave a single attempt for review without retrying the provider (62.351709ms)
+✔ existing THAWABET Edge resolves the recipient from its claim and stores the provider message ID once (5.356709ms)
+✔ existing THAWABET receipt receiver verifies the raw signature, WABA and phone before forwarding the provider status (5.389542ms)
+✔ AL ISLAH official-send route preserves conversation authorization, recipient selection and uncertain delivery (7.716166ms)
+✔ alislah notification snapshots are bound to the caller’s authorized company list (2.609167ms)
+✔ thawabet notification snapshots are bound to the caller’s authorized company list (0.416584ms)
+✔ srp notification snapshots are bound to the caller’s authorized company list (0.166583ms)
+✔ mahmuda notification snapshots are bound to the caller’s authorized company list (0.122333ms)
+✔ ayman notification snapshots are bound to the caller’s authorized company list (0.13075ms)
+✔ Operations record API emits an authorized gateway for legacy storage and suppresses foreign scan links (78.771583ms)
+✔ operations links retain native references, bind reader URLs to the company, and route AL legacy files through the record gateway (0.41625ms)
+✔ application reauthorizes each read and returns private bytes without exposing a bearer URL (36.043417ms)
+✔ wrong storage origin or bucket, excess bytes and unapproved content types do not reach the user (56.472541ms)
+✔ receipt dashboards retain AL private proof and legacy receipts and accept only the selected destination (26.12075ms)
+(node:8382) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/policy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ an Operations scan reserves exact bytes, uploads to pinned storage and returns only the verified UUID (84.2225ms)
+✔ the Central ticket selects only Central storage for the reserved company and file (70.272042ms)
+✔ duplicate, changed company/reference, unexpected host, cancelled and unverified uploads cannot attach (57.656042ms)
+✔ real component offers separate verified Operations actions and fails closed for unverified lists (525.185667ms)
+✔ edit sends only the verified file ID and expected version; ordinary registration and retry use one atomic request (39.699542ms)
+✔ the actual modal keeps Reader as default, offers native manual registration only to isolated Operations, and aborts pending saves on switch (305.182375ms)
+✔ same-origin Operations scan viewer can display the canonical company-qualified uploaded image and PDF (4.469792ms)
+✔ Operations verification reads actual bytes only after the Operations gate and never accepts a user-supplied object path (86.032208ms)
+✔ an isolated edit calls only its file-reference transaction and preserves stale-write failure (221.419042ms)
+✔ registration and scan have one transaction; edited forms cannot insert first and attach later (28.586542ms)
+✔ normal list advertises only destination-confirmed actions when the matching write controls are enabled (42.017ms)
+✔ Central Operations registration shares the authority-checked transaction with and without a scan (56.79825ms)
+✔ the ticket, actor, company, bucket, project and object must agree before bytes leave the browser (0.910917ms)
+✔ thawabet reserves one native draft per subject and request, retains its checksum, fails closed on changes (2034.189041ms)
+✔ srp reserves one native draft per subject and request, retains its checksum, fails closed on changes (1636.09225ms)
+✔ mahmuda reserves one native draft per subject and request, retains its checksum, fails closed on changes (552.021541ms)
+✔ ayman reserves one native draft per subject and request, retains its checksum, fails closed on changes (444.649375ms)
+✔ thawabet checks the native role, readiness and assigned passport before exposing a document (1645.904625ms)
+✔ srp checks the native role, readiness and assigned passport before exposing a document (1806.7765ms)
+✔ mahmuda checks the native role, readiness and assigned passport before exposing a document (796.592459ms)
+✔ ayman checks the native role, readiness and assigned passport before exposing a document (467.928833ms)
+✔ alislah personal Today counts only authorized rows and selects the real Verified filter (18.160417ms)
+✔ alislah rechecks owner aliases and discards records from another workspace (0.425459ms)
+✔ thawabet personal Today counts only authorized rows and selects the real Verified filter (1.258709ms)
+✔ thawabet rechecks owner aliases and discards records from another workspace (0.08775ms)
+✔ srp personal Today counts only authorized rows and selects the real Verified filter (2.099375ms)
+✔ srp rechecks owner aliases and discards records from another workspace (0.078042ms)
+✔ mahmuda personal Today counts only authorized rows and selects the real Verified filter (0.355625ms)
+✔ mahmuda rechecks owner aliases and discards records from another workspace (0.04525ms)
+✔ ayman personal Today counts only authorized rows and selects the real Verified filter (0.288541ms)
+✔ ayman rechecks owner aliases and discards records from another workspace (0.074959ms)
+✔ upstream returning a different status for the verified-only count fails closed (0.375958ms)
+(node:8387) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ only dated public service publications with a known directory relationship reach the public view (0.769041ms)
+✔ empty publications preserve eleven labelled examples, each with a valid country, work and agency (0.132792ms)
+✔ public agency profiles expose only directory details and never materialize a pending applicant (0.067709ms)
+✔ all disclosure contexts follow the new number without changing the message or asserting an assignment (1354.96625ms)
+✔ Co. & Inbox accepts only the bound event; editable marketplace text remains a preference for confirmation (25.865875ms)
+✔ the app-side channel types stay identical to the Edge protocol definitions (2.959375ms)
+✔ release scanner detects secrets but never returns matched values (47.3955ms)
+✔ only exact contextual negative auth fixture is allowed (89.143459ms)
+✔ tracked ignored environment and signing files remain release failures (120.351708ms)
+✔ ignored local environment and generated dependencies are outside release candidates (74.346917ms)
+✔ privileged JWTs are rejected while public anonymous JWTs are not secrets (29.026208ms)
+✔ oversized release files produce an explicit incomplete status (27.175416ms)
+✔ retired /api/auth/request-code cannot authenticate, send messages, sign files or read records (136.973625ms)
+✔ retired /api/auth/verify-code cannot authenticate, send messages, sign files or read records (2.9555ms)
+✔ retired /api/auth/logout cannot authenticate, send messages, sign files or read records (2.453208ms)
+✔ retired /api/private-documents cannot authenticate, send messages, sign files or read records (3.267791ms)
+✔ retired /api/public/tracking cannot authenticate, send messages, sign files or read records (2.905542ms)
+(node:8457) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8457) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+✔ campaign and agency-specific cursors rotate once per new assignable conversation (3.602541ms)
+✔ OFF agencies, ADS OFF, expired duty, exhausted pool and review retry (0.787333ms)
+✔ message replay, conflict and repeat customer keep ownership (0.733375ms)
+✔ isolated role sessions, exclusive replies and permanent ownership (3.01075ms)
+✔ unknown attribution, configurable mapping, timeout and working hours (2.622958ms)
+(node:8457) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8457) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8457) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:8457) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/companies/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8457) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:8457) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+✔ independent SQLite connections serialize simultaneous events and survive reopen (63.131917ms)
+✔ failed persistence rolls back cursor, notification, event and owner (0.935167ms)
+✔ membership, permission, connection, suspension, leave and capacity fail closed (0.605666ms)
+✔ signed central messages assign exactly one registry agency and staff; reconcile and replays are idempotent (32.514459ms)
+✔ review migration allocates atomically with tenant-qualified staff keys and private defaults (2122.278834ms)
+✔ central intake uses fallback, explicit review and durable retry under duty and ADS changes (2.43075ms)
+✔ inactive or ambiguous staff identity cannot receive or access an assignment (0.392875ms)
+(node:8459) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/secrets.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ cron rejects unauthenticated, weak or missing secrets, HEAD and all disabled/preview environments (34.822333ms)
+✔ authorized cron processes at most one committed message at the pinned destination (1.366917ms)
+✔ unavailable central transport produces a redacted failure; incomplete configuration makes zero RPCs (1.070833ms)
+(node:8460) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/ai-channel/routed-media.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ scoped file requires both current grants and verified file bytes, including after the download (18.874209ms)
+✔ file transport pins the account, checks the Meta download origin and MIME, and uses no outbound send (0.50075ms)
+✔ two independent PostgreSQL stores scope the exact inquiry, version, event and member (2956.9035ms)
+✔ reply is withheld if the current subject, owner version, or destination changes during reservation (0.733291ms)
+✔ direct send gate requires explicit production web platform, release and mode (0.465625ms)
+✔ disabled broker, untrusted company/session, forged fields and unsafe IDs never dispatch (265.861458ms)
+✔ broker submits only the durable intent key and scoped id using verified session and public key (207.171875ms)
+✔ timeout, edge rejection and ambiguous provider state hold the attempt without replay (88.436708ms)
+✔ Mahmuda WhatsApp inquiry uses only the official marketplace sender with its scoped intent (5.900125ms)
+✔ Mahmuda unverified origin, unauthorized ownership and client sender selection stop before dispatch (174.535584ms)
+✔ other agencies retain their historical route when marketplace origin is absent (135.695125ms)
+✔ THAWABET existing-chat checks membership, lead and conversation ownership in a read-only transaction (2201.526542ms)
+✔ dedicated THAWABET SQL reader requires target contracts, a live binding and a read-only transaction (2173.398042ms)
+(node:8464) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/company-inbox-readonly/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ view=chat-inbox&inbox=all&limit=5 uses the service-only read-only wrapper after both matching grants (37.967292ms)
+✔ view=chat&conversation=00000000-0000-4000-8000-000000000002 uses the service-only read-only wrapper after both matching grants (4.424458ms)
+✔ view=chat uses the service-only read-only wrapper after both matching grants (0.863625ms)
+✔ view=chat-receipts&conversation=00000000-0000-4000-8000-000000000002&ids=00000000-0000-4000-8000-000000000003 uses the service-only read-only wrapper after both matching grants (11.706291ms)
+✔ view=chat-context&conversation=00000000-0000-4000-8000-000000000002 uses the service-only read-only wrapper after both matching grants (0.636375ms)
+✔ view=lead-inbox&status=all&page=0 uses the service-only read-only wrapper after both matching grants (0.585792ms)
+✔ view=lead-inbox&history=1&id=9 uses the service-only read-only wrapper after both matching grants (0.660583ms)
+✔ view=lead-chat&id=9 uses the service-only read-only wrapper after both matching grants (0.799167ms)
+✔ unrelated views, mixed requests, caller-controlled identity and writes stop before transport (4.147334ms)
+✔ missing binding, another destination or a mismatched native grant prevents all service reads (1.092333ms)
+✔ wrong company on the existing lead link, denial and storage detail errors are withheld (3.001375ms)
+✔ the actual Edge entry rejects the mark-read POST even when workspace writes are enabled (3.885916ms)
+✔ the five historical chat entries open only the current agency or personal inbox (101.09775ms)
+✔ an agency detail links only the proven personal WhatsApp reply and keeps its own composer hidden (93.982541ms)
+✔ the four Central and legacy THAWABET inboxes receive the server-side read-only flag (87.544959ms)
+✔ the persistent calling host mounts only supported company transports (12.5295ms)
+✔ read-only chat adapter preserves company reads, removes messaging writes and never creates a missing lead chat (264.855541ms)
+(node:8466) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/src/lib/security/policy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ normal Operations list entry in isolation verifies the actor, project and returned company (198.865625ms)
+✔ only Operations can reach the isolated RPC and record documents remain closed (102.396916ms)
+✔ a partial or selected hosted split fences list, registration, scans and work writes before any business RPC (188.101625ms)
+✔ a workflow result is accepted only if complete; invalid, repeated or mismatched rows fail validation (0.508042ms)
+✔ Admin counts exclusively the certified native subjects and same-owner linked chats (1405.380042ms)
+✔ Staff reads only its original Staff ID, subject and linked parents; parameter changes cannot reveal peers (17.680459ms)
+✔ Indexed chat cursor, literal search, per-actor totals and lead pages respect filter scope (15.801083ms)
+✔ Tied timestamps preserve all message IDs on pages; receipts, sender and history are scoped (8.24925ms)
+✔ The private stage stays sealed, service caller enters NOBYPASSRLS and browser roles cannot execute the reader (4.156959ms)
+✔ Missing or drifted verified Central ownership control denies every data surface; no re-attestation of prepared records (15.878458ms)
+✔ Expiry/revocation, including owner-proof expiry, takes effect on the next read; rollback keeps records and independent writes (13.631792ms)
+✔ held historical chat and all child/context paths stay inaccessible without reassigning the separately certified lead (519.8065ms)
+✔ private prepare compares current owner proofs to the independently registered Central control before exposing any projection (478.113834ms)
+(node:8468) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/miraj/probashlink/supabase/functions/thawabet-inbox-snapshot/handler.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/miraj/probashlink/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ bounded reader verifies Central identity, active member, onboarding and two ownership attestations on every successful read (15.403042ms)
+✔ unsigned, wrong company, inactive onboarding and delegated or unbound identities cannot select records (2.837167ms)
+✔ retains no response when Central owner set or actor role changes, or destination rejects the principal (8.460042ms)
+✔ a mismatched subject in the destination inbox page is rejected before the Next profile is applied (0.629417ms)
+✔ company chat pages bind the returned page size and row count to the requested limit (6.318542ms)
+✔ the Master CSV download requires a fresh complete snapshot for all five distinct companies (22.889583ms)
+✔ company accounts keep exact poisha and withhold totals when any recorded value is unknown (18.866458ms)
+✔ a committed report scope change prevents export of a previous complete snapshot (0.174167ms)
+✔ work-cost confirmation cannot survive a country change or stale read completion (0.171667ms)
+✔ camera permission arriving after unmount stops tracks and cannot resurrect capture (0.198542ms)
+✔ overlapping inbox refreshes coalesce while preserving one final invalidation read (0.154834ms)
+✔ an aborted inbox response cannot republish a previous company query even if transport ignores cancellation (0.302666ms)
+✔ company read errors distinguish missing session, denied membership and unavailable destination from an empty inbox (8.838292ms)
+✔ a retried company inbox starts an empty page after the authenticated subject changes under the same username (0.245333ms)
+✔ the public homepage is served at the root of probashlink.com; only the installed staff app is sent to /admin (2.125583ms)
+✔ www, the retired customer portal and legacy workspace links keep their existing navigation (0.289459ms)
+ℹ tests 645
+ℹ suites 0
+ℹ pass 643
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34843.931208
+
+✖ failing tests:
+
+test at tests/lead-routing/whatsapp-cloud-receipt-handler.test.mjs:5:1
+✖ canonical signed handler retains Phase 3 numeric evidence, Phase 5 recovery and existing sender routing (47.461667ms)
+  /Users/miraj/probashlink/supabase/functions/ai-channel/index.ts:44
+  const envNames:Record<string,string>={gemini_api_key:'GEMINI_API_KEY',wa_token:'WHATSAPP_ACCESS_TOKEN',wa_verify_token:'WHATSAPP_VERIFY_TOKEN',fb_verify_token:'FACEBOOK_VERIFY_TOKEN',fb_page_token_1:'FACEBOOK_PAGE_ACCESS_TOKEN',fb_page_token_2:'FACEBOOK_PAGE_ACCESS_TOKEN_2',wa_previous_token:'WHATSAPP_PREVIOUS_ACCESS_TOKEN',wa_app_secret:'META_WHATSAPP_APP_SECRET',meta_app_secret:'META_FACEBOOK_APP_SECRET',ultramsg_webhook_relay_secret:'ULTRAMSG_WEBHOOK_RELAY_SECRET',ultramsg_token:'ULTRAMSG_TOKEN'};
+  class Failure extends Error{constructor(readonly code:string,readonly status=503,readonly detail?:string,readonly explicitMetaRejection=false){super(code);}}
+                                                   ^^^^^^^^^^^
+  const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
+  
+  SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode
+      at parseTypeScript (node:internal/modules/typescript:68:40)
+      at processTypeScriptCode (node:internal/modules/typescript:146:42)
+      at stripTypeScriptModuleTypes (node:internal/modules/typescript:209:22)
+      at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:148:26)
+      at defaultGetFormat (node:internal/modules/esm/get_format:211:36)
+      at defaultLoadSync (node:internal/modules/esm/load:158:16)
+      at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:795:12)
+      at #loadSync (node:internal/modules/esm/loader:815:49)
+      at ModuleLoader.load (node:internal/modules/esm/loader:780:26)
+      at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:526:31) {
+    code: 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX'
+  }
+
+test at tests/lead-routing/whatsapp-receipt-batch.test.mjs:16:1
+✖ signed official receipt batches are fully persisted before success (45.724542ms)
+  /Users/miraj/probashlink/supabase/functions/ai-channel/index.ts:44
+  const envNames:Record<string,string>={gemini_api_key:'GEMINI_API_KEY',wa_token:'WHATSAPP_ACCESS_TOKEN',wa_verify_token:'WHATSAPP_VERIFY_TOKEN',fb_verify_token:'FACEBOOK_VERIFY_TOKEN',fb_page_token_1:'FACEBOOK_PAGE_ACCESS_TOKEN',fb_page_token_2:'FACEBOOK_PAGE_ACCESS_TOKEN_2',wa_previous_token:'WHATSAPP_PREVIOUS_ACCESS_TOKEN',wa_app_secret:'META_WHATSAPP_APP_SECRET',meta_app_secret:'META_FACEBOOK_APP_SECRET',ultramsg_webhook_relay_secret:'ULTRAMSG_WEBHOOK_RELAY_SECRET',ultramsg_token:'ULTRAMSG_TOKEN'};
+  class Failure extends Error{constructor(readonly code:string,readonly status=503,readonly detail?:string,readonly explicitMetaRejection=false){super(code);}}
+                                                   ^^^^^^^^^^^
+  const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
+  
+  SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode
+      at parseTypeScript (node:internal/modules/typescript:68:40)
+      at processTypeScriptCode (node:internal/modules/typescript:146:42)
+      at stripTypeScriptModuleTypes (node:internal/modules/typescript:209:22)
+      at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:148:26)
+      at defaultGetFormat (node:internal/modules/esm/get_format:211:36)
+      at defaultLoadSync (node:internal/modules/esm/load:158:16)
+      at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:795:12)
+      at #loadSync (node:internal/modules/esm/loader:815:49)
+      at ModuleLoader.load (node:internal/modules/esm/loader:780:26)
+      at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:526:31) {
+    code: 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX'
+  }
+EXIT=1

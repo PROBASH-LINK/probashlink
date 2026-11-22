@@ -64,6 +64,7 @@ test('an agency detail links only the proven personal WhatsApp reply and keeps i
     'next/navigation':{useRouter:()=>({})},
     './InquiryQueue':{AssignmentSummary:()=>null,inquiryTitle:()=>''},
     './CommunicationWorkflow':{CommunicationWorkflow:()=>null},
+    './InquiryDocuments':{default:()=>null},
   });
   function render(company,overrides={},props={}){
     detail={lead:{id:'17',channel:'whatsapp'},canOpenAssignedReply:true,...overrides};
@@ -80,6 +81,16 @@ test('an agency detail links only the proven personal WhatsApp reply and keeps i
     [{lead:{id:'18',channel:'whatsapp'}},{}],[{}, {canReply:false}],[{}, {canSend:false}]]){
     assert.ok(!render('srp',data,props).includes('href="/management/lead-inbox/srp?id=17"'));
   }
+  const personal={agencyView:false,canSend:false};
+  const stopped=render('srp',{replyRoutes:[]},personal);
+  assert.ok(!stopped.includes('<textarea'));
+  assert.ok(render('srp',{replyRoutes:['whatsapp']},personal).includes('<textarea'));
+  const linked=render('thawabet',{
+    lead:{id:'17',channel:'website'},replyRoutes:['linked_whatsapp'],linkedWhatsapp:true,
+  },personal);
+  assert.ok(linked.includes('<textarea'));
+  assert.ok(!linked.includes('<select'));
+  assert.ok(!linked.includes('ওয়েবসাইটে উত্তর দিন'));
 });
 
 test('the four Central and legacy THAWABET inboxes receive the server-side read-only flag',()=>{
@@ -101,8 +112,8 @@ test('the four Central and legacy THAWABET inboxes receive the server-side read-
     compare(mode,company=>company!=='alislah');
   }
   for(const [path,argument] of [
-    ['src/app/management/companies/thawabet/page.tsx',"'thawabet'"],
-    ['src/app/management/companies/[company]/page.tsx','company'],
+    ['src/app/management/agencies/thawabet/page.tsx',"'thawabet'"],
+    ['src/app/management/agencies/[company]/page.tsx','company'],
     ['src/app/admin/companies/[company]/[module]/page.tsx','company'],
   ])assert.ok(readFileSync(new URL(path,root),'utf8').includes('inboxReadOnly={isCompanyInboxReadOnly('+argument+')}'));
 });
@@ -116,11 +127,11 @@ test('the persistent calling host mounts only supported company transports',()=>
     '@/lib/live-chat/calling-company':load(new URL('src/lib/live-chat/calling-company.ts',root).pathname),
   },{process:{env:{}}});
   const render=(allowThawabetCalling,children=null)=>renderToStaticMarkup(React.createElement(Host,{allowThawabetCalling},children));
-  path='/management/companies/thawabet';
+  path='/management/agencies/thawabet';
   assert.equal(render(false),'');
   assert.equal(render(false,React.createElement(Host,{allowThawabetCalling:true})),'');
   assert.equal(render(true),'<span>thawabet</span>');
-  for(const [url,company] of [['/management/dashboard','alislah'],['/management/companies/ayman','ayman'],['/management/companies/mahmuda','mahmuda']]){
+  for(const [url,company] of [['/management/dashboard','alislah'],['/management/agencies/ayman','ayman'],['/management/agencies/mahmuda','mahmuda']]){
     path=url;
     assert.equal(render(false),'<span>'+company+'</span>');
   }

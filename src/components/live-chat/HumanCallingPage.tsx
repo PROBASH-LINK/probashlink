@@ -8,7 +8,7 @@ import css from './WhatsAppCallingCenter.module.css';
 
 export default function HumanCallingPage({conversation,company='alislah'}:{conversation:string|null;company?:CallingCompany}){
  const label=company==='thawabet'?'THAWABET RL-1439':company==='ayman'?'Fly AYMAN':company==='mahmuda'?'Mahmuda Global':'AL ISLAH RL-1628';
- const inbox=company!=='alislah'?`/management/companies/${company}?module=leads`:'/management/dashboard/whatsapp-chat';
+ const inbox=company!=='alislah'?`/management/agencies/${company}?module=leads`:'/management/dashboard/whatsapp-chat';
  return <main className={css.lobby}>
   <WhatsAppCallTarget company={company} conversation={conversation} name="নির্বাচিত গ্রাহক"/>
   <span className={css.eyebrow}>{label} · STAFF CALLING</span>

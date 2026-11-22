@@ -66,11 +66,11 @@ const messages:ChatCompanyAdapter['messages']=Object.assign(async(id:string,befo
  if(!Array.isArray(data.messages))throw Error('Invalid agency history.');
  return data.messages;
 },{readReceipts:(id:string,ids:string[],signal:AbortSignal)=>readCompanyChatReceipts(company,id,ids,signal)});
-const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||company==='thawabet'?{callingCompany:company}:{}),showZeroLeadCount:(company==='mahmuda'||company==='ayman'),readInboxPage:(query,cursor,conversation,signal)=>readCompanyInboxPage(company,query,cursor,conversation,signal),assignmentHealth:()=>readCompanyLeadCenter('health',{},undefined,company),action:(action,data)=>saveCompanyLeadAction(action,data,company),reactions:companyReactions,internalReactions:conversation=>createCompanyInternalReactions(company,conversation),customerPanel:{request:customerRequest,leadHref:id=>`/management/companies/${company}?module=leads&view=leads&lead=${id}`},deliveryFetch:companyDeliveryFetch,groupReactions:{read:ids=>groupReactionRequest(ids),react:(id,emoji)=>groupReactionRequest(undefined,id,emoji)},markRead:async(conversationId,through)=>{await groupWrite('chat_read',{conversationId,through});},mediaSource:(conversation,message)=>`/api/companies/${company}/media?${new URLSearchParams({conversation,message:message.id,at:message.created_at})}`,send:async(conversationId,body,requestId,channel='whatsapp')=>{
+const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||company==='thawabet'?{callingCompany:company}:{}),showZeroLeadCount:(company==='mahmuda'||company==='ayman'),readInboxPage:(query,cursor,conversation,signal)=>readCompanyInboxPage(company,query,cursor,conversation,signal),assignmentHealth:()=>readCompanyLeadCenter('health',{},undefined,company),action:(action,data)=>saveCompanyLeadAction(action,data,company),reactions:companyReactions,internalReactions:conversation=>createCompanyInternalReactions(company,conversation),customerPanel:{request:customerRequest,leadHref:id=>`/management/agencies/${company}?module=leads&view=leads&lead=${id}`},deliveryFetch:companyDeliveryFetch,groupReactions:{read:ids=>groupReactionRequest(ids),react:(id,emoji)=>groupReactionRequest(undefined,id,emoji)},markRead:async(conversationId,through)=>{await groupWrite('chat_read',{conversationId,through});},mediaSource:(conversation,message)=>`/api/companies/${company}/media?${new URLSearchParams({conversation,message:message.id,at:message.created_at})}`,send:async(conversationId,body,requestId,channel='whatsapp')=>{
  const response=await fetch(`/api/companies/${company}/send?channel=${encodeURIComponent(channel)}`,{method:'POST',signal:AbortSignal.timeout(55000),headers:{'Content-Type':'application/json'},body:JSON.stringify({conversationId,body,requestId})});
  return companyReplyResponse(response,company,channel);
-},groupCompany:company,groupList,groupSend:async(body,requestId)=>(await groupWrite('send',{body,requestId})).message,groupRead:async(messageId)=>{await groupWrite('read',{messageId});},name:companies[company].name,shortName:companyLabels[company],logo:companyDetails[company].logo,home:`/management/companies/${company}`,
- href:href=>{const u=new URL(href,'https://preview.invalid');const query=new URLSearchParams(u.search);query.set('module','leads');return `/management/companies/${company}?${query}`;},
+},groupCompany:company,groupList,groupSend:async(body,requestId)=>(await groupWrite('send',{body,requestId})).message,groupRead:async(messageId)=>{await groupWrite('read',{messageId});},name:companies[company].name,shortName:companyLabels[company],logo:companyDetails[company].logo,home:`/management/agencies/${company}`,
+ href:href=>{const u=new URL(href,'https://preview.invalid');const query=new URLSearchParams(u.search);query.set('module','leads');return `/management/agencies/${company}?${query}`;},
  list:async()=>{
   if(company==='thawabet'){
    const response=await fetch('/api/companies/thawabet/chat-inbox',{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -85,7 +85,7 @@ const adapter:ChatCompanyAdapter={...(company==='mahmuda'||company==='ayman'||co
  },
  staff:()=>readCompanyRows('staff','module').then(rows=>rows.map(row=>{const id=Number(row.id);if(!Number.isSafeInteger(id)||id<1||typeof row.name!=='string'||(row.phone!=null&&typeof row.phone!=='string'))throw Error('Agency staff contact could not be verified.');return {id,name:row.name,phone:typeof row.phone==='string'?row.phone:null,image:null};})),
  messages,
- leads:{...thawabetLeadAdapter,href:path=>path==='overview'?`/management/companies/${company}`:`/management/companies/${company}?module=leads&view=${encodeURIComponent(path)}`,openConversation:openLeadConversation},followups:followUpsAdapter,reports:<LeadReports workspace={reports}/>,
+ leads:{...thawabetLeadAdapter,href:path=>path==='overview'?`/management/agencies/${company}`:`/management/agencies/${company}?module=leads&view=${encodeURIComponent(path)}`,openConversation:openLeadConversation},followups:followUpsAdapter,reports:<LeadReports workspace={reports}/>,
 };
 if(!readOnly)return adapter;
 return {
@@ -94,7 +94,7 @@ return {
  assignmentHealth:undefined,customerPanel:undefined,deliveryFetch:undefined,mediaSource:undefined,callingCompany:undefined,
 };
 }
-export default function ThawabetChats({profile,inboxReadOnly=false,assignedInboxLink,nativeWhatsAppMode}:{inboxReadOnly?:boolean;assignedInboxLink?:ReactNode;nativeWhatsAppMode?:'native'|'read-only';profile:{name:string;username:string;role:string;authUserId?:string;identityScope?:'company'|'management'}}){
+export default function ThawabetChats({profile,inboxReadOnly=false,assignedInboxLink,nativeWhatsAppMode,centralInquiryEnabled}:{centralInquiryEnabled?:boolean;inboxReadOnly?:boolean;assignedInboxLink?:ReactNode;nativeWhatsAppMode?:'native'|'read-only';profile:{name:string;username:string;role:string;authUserId?:string;identityScope?:'company'|'management'}}){
  const company=useWorkspaceCompany();
  const adapter=useMemo(()=>createCompanyChatAdapter(company,inboxReadOnly),[company,inboxReadOnly]);
  const scoped=useMemo(()=>{
@@ -106,8 +106,10 @@ export default function ThawabetChats({profile,inboxReadOnly=false,assignedInbox
    list:async()=>({...await adapter.list(),draftScope:profile.authUserId?{userId:profile.authUserId,company}:null,actor}),
   };
  },[adapter,company,profile.authUserId,profile.name,profile.username,profile.role]);
+ const centralChats=useMemo(()=>centralInquiryEnabled&&company==='mahmuda'&&profile.authUserId&&['Staff','Admin'].includes(profile.role)
+  ? {actor:profile.authUserId,scope:profile.role==='Staff'?'staff' as const:'agency' as const}:undefined,[company,profile.authUserId,profile.role,centralInquiryEnabled]);
  const nativeWhatsApp=nativeWhatsAppMode?{company,
    actorId:nativeWhatsAppMode==='native' && profile.identityScope==='company' && ['Staff','Admin'].includes(profile.role) ? profile.authUserId?.toLowerCase() : undefined,
  }:undefined;
- return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace workspace={scoped} assignedInboxLink={assignedInboxLink} nativeWhatsApp={nativeWhatsApp}/></Providers></main>;
+ return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace centralChats={centralChats} workspace={scoped} assignedInboxLink={assignedInboxLink} nativeWhatsApp={nativeWhatsApp}/></Providers></main>;
 }

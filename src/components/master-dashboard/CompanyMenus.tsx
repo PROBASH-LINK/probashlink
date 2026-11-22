@@ -7,7 +7,6 @@ import s from './master-dashboard.module.css';
 
 const legacyMenus:Record<'alislah'|'thawabet',Array<{label:string;links:Array<[string,string]>}>>={
  alislah:[
-  {label:'Marketing',links:[['Marketing Agent','/admin/marketing?company=alislah']]},
   {label:'Passport Center',links:[['Visa Center','/management/dashboard/visa-apply']]},
   {label:'Finance',links:[['Finance Center','/management/dashboard/finance-center'],['KSA Expenses','/management/dashboard/ksa-expenses']]},
   {label:'Team & Operations',links:[['Staff Access','/admin/staff?company=alislah'],['Rider Tasks','/management/dashboard/rider-tasks'],['Work Center','/management/dashboard/work-center'],['Office & Categories','/management/dashboard/office-categories']]},
@@ -15,15 +14,15 @@ const legacyMenus:Record<'alislah'|'thawabet',Array<{label:string;links:Array<[s
   {label:'Reports & Settings',links:[['Reports','/management/dashboard/reports'],['My Profile','/management/dashboard/profile']]},
  ],
  thawabet:[
-  {label:'Passport Center',links:[['Workflow','/management/companies/thawabet?module=workflow']]},
-  {label:'Finance',links:[['Finance Center','/management/companies/thawabet?module=expenses']]},
-  {label:'Team & Operations',links:[['Staff Access','/admin/staff?company=thawabet'],['Rider Tasks','/management/companies/thawabet?module=rider'],['Work Center','/management/companies/thawabet?module=work-center'],['Office & Categories','/management/companies/thawabet?module=office-categories']]},
-  {label:'Tools',links:[['Tools','/management/companies/thawabet?module=tools']]},
-  {label:'Reports & Settings',links:[['Reports','/management/companies/thawabet?module=reports'],['My Profile','/management/companies/thawabet?module=account']]},
+  {label:'Passport Center',links:[['Workflow','/management/agencies/thawabet?module=workflow']]},
+  {label:'Finance',links:[['Finance Center','/management/agencies/thawabet?module=expenses']]},
+  {label:'Team & Operations',links:[['Staff Access','/admin/staff?company=thawabet'],['Rider Tasks','/management/agencies/thawabet?module=rider'],['Work Center','/management/agencies/thawabet?module=work-center'],['Office & Categories','/management/agencies/thawabet?module=office-categories']]},
+  {label:'Tools',links:[['Tools','/management/agencies/thawabet?module=tools']]},
+  {label:'Reports & Settings',links:[['Reports','/management/agencies/thawabet?module=reports'],['My Profile','/management/agencies/thawabet?module=account']]},
  ],
 };
 
-function companyMenus(company:CompanyId){return company==='alislah'?legacyMenus.alislah:legacyMenus.thawabet.map(group=>({...group,links:[...group.links.map(([label,path])=>[label,path.replaceAll('thawabet',company)] as [string,string]),...((company==='mahmuda'||company==='ayman')&&group.label==='Team & Operations'?[['Work Categories',`/management/companies/${company}?module=categories`] as [string,string]]:[])]}));}
+function companyMenus(company:CompanyId){return company==='alislah'?legacyMenus.alislah:legacyMenus.thawabet.map(group=>({...group,links:[...group.links.map(([label,path])=>[label,path.replaceAll('thawabet',company)] as [string,string]),...((company==='mahmuda'||company==='ayman')&&group.label==='Team & Operations'?[['Work Categories',`/management/agencies/${company}?module=categories`] as [string,string]]:[])]}));}
 export default function CompanyMenus({company}:{company:CompanyId}){
  return <section aria-label="Agency menus">
   <div className={s.sectionHeading}><div><h2>Agency menus</h2><p>Select an agency to open its existing pages.</p></div>

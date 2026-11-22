@@ -40,7 +40,7 @@ export async function nativeWhatsAppReply(request:Request, actor:Actor, transpor
   const identity=await supabase.auth.getUser(session.access_token);
   if (identity.error || identity.data.user?.id!==user.id)
     throw new AccessError(authenticationFailureStatus(identity.error),'SIGN_IN_REQUIRED');
-  const {data,error}=await supabase.rpc('app_my_native_whatsapp_reply',{p_company:company,p_conversation:conversationId});
+  const {data,error}=await supabase.rpc('app_my_native_whatsapp_reply_v2',{p_company:company,p_conversation:conversationId});
   if (error || typeof data!=='boolean') throw new AccessError(error?.code==='42501'?403:503,'NATIVE_REPLY_UNAVAILABLE');
   if (read) return capability(data);
   if (data!==true) throw new AccessError(403,'NATIVE_REPLY_NOT_PERMITTED');

@@ -28,6 +28,6 @@ export function serviceInput(value:unknown) {
   if(typeof v.passportId!=='string'||!/^\d{1,18}$/.test(v.passportId))throw Error('SELECT_PASSPORT');
   return {company:v.company,service:v.service,requestId:v.requestId,passportId:v.passportId,name:null,passportNo:null};
 }
-export function serviceHref(company:CompanyId){return company==='alislah'?'/management/dashboard/paid-services':`/management/companies/${company}?module=paid-services`;}
+export function serviceHref(company:CompanyId){return company==='alislah'?'/management/dashboard/paid-services':`/management/agencies/${company}?module=paid-services`;}
 export const paymentLabels:Record<string,string>={awaiting_payment:'পেমেন্ট বাকি',checkout_creating:'পেমেন্ট লিংক প্রস্তুত হচ্ছে',checkout_ready:'পেমেন্ট বাকি',payment_pending:'পেমেন্ট যাচাইয়ের অপেক্ষায়',payment_review:'পেমেন্টের অবস্থা যাচাই প্রয়োজন',paid:'পেমেন্ট সম্পন্ন'};
 export const workLabels:Record<ServiceRequest['work_state'],string>={waiting:'পেমেন্টের অপেক্ষায়',queued:'কাজ শুরুর অপেক্ষায়',in_progress:'কাজ চলছে',completed:'কাজ সম্পন্ন'};

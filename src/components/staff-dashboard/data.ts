@@ -41,8 +41,12 @@ function task(row:Record<string,unknown>,profile:ManagementProfile,company:Compa
  const status=row.status;
  const state:StaffState=status==='Verified'?'done':status==='New'?'todo':['Contacted','Interested','Will Visit Office'].includes(status)?'waiting':'unknown';
  const title=status==='Verified'?copy('যাচাইকৃত লিড দেখুন','Review verified lead'):status==='New'?copy('নতুন গ্রাহকের সাথে যোগাযোগ করুন','Contact the new lead'):dueDate?copy('নির্ধারিত ফলো-আপ করুন','Follow up with the customer'):copy('লিডের বর্তমান তথ্য দেখুন','Review the lead details');
- const details=[row.trade,row.target_country??row.country].filter(nonempty).join(' · ');
+ const country=row.target_country??row.country;
+ const trade=nonempty(row.trade)?row.trade:undefined;
+ const details=[trade,country].filter(nonempty).join(' · ');
  return {id:`lead-${id}`,reference:`LEAD-${id}`,recordId:id,kind:'lead',title,customer,state,status,owner:row.assigned_to,dueDate,
+  phone:nonempty(row.mobile)?row.mobile:undefined,country:nonempty(country)?country:undefined,
+  service:trade?copy(trade,trade):undefined,
   description:details?copy(details,details):copy('নির্ধারিত যোগাযোগ ও নথিভুক্ত তথ্য মূল লিডে দেখুন।','Open the lead to view its recorded details and plan the next contact.'),destination:'leads',documents:[],
   activity:created?[{id:`created-${id}`,label:copy('লিড তৈরি হয়েছে','Lead created'),at:created}]:[],
  };
@@ -64,8 +68,8 @@ export function parseStaffSnapshot(value:unknown,company:CompanyId,profile:Manag
  return {company,checkedAt:new Date().toISOString(),scope:copy('শুধু আপনার বরাদ্দ করা লিড · সব দেশ','Only your assigned leads · All countries'),tasks,total,page:options.page,pageSize,
   metrics:[
    {id:'assigned',label:copy('আমার লিড','My leads'),note:copy('সব বরাদ্দ করা লিড','All assigned leads'),value:options.filter==='all'&&!options.query?total:null,tone:'primary'},
-   {id:'today',label:copy('আজকের ফলো-আপ','Today’s follow-ups'),note:copy('আজ যোগাযোগ নির্ধারিত','Scheduled for today'),value:options.filter==='today'&&!options.query?total:null,tone:'waiting'},
-   {id:'overdue',label:copy('সময় পেরিয়েছে','Overdue follow-ups'),note:copy('নির্ধারিত তারিখ পেরিয়েছে','Past the scheduled date'),value:options.filter==='overdue'&&!options.query?total:null,tone:'waiting'},
+   {id:'today',label:copy('আজকের ফলো-আপ','Follow-ups today'),note:copy('আজ যোগাযোগ নির্ধারিত','Scheduled for today'),value:options.filter==='today'&&!options.query?total:null,tone:'waiting'},
+   {id:'overdue',label:copy('সময় পেরিয়েছে','Overdue'),note:copy('ফলো-আপের তারিখ পেরিয়েছে','Missed follow-up date'),value:options.filter==='overdue'&&!options.query?total:null,tone:'waiting'},
   ],inbox:{unread:null,groupUnread:null,items:[]},
  };
 }
@@ -91,6 +95,6 @@ export async function loadStaffSnapshot(company:CompanyId,profile:ManagementProf
  if(values.some(value=>value===null)||todayCount.total!>allCount.total!||overdueCount.total!>allCount.total!||
   verifiedCount.total===null||verifiedCount.total>allCount.total!||verifiedCount.tasks.some(item=>item.status!=='Verified'))throw invalid();
  const metrics=snapshot.metrics.map((metric,index)=>({...metric,value:values[index]}));
- metrics.push({id:'verified',label:copy('আমার যাচাইকৃত লিড','My verified leads'),note:copy('বর্তমানে বরাদ্দ করা যাচাইকৃত লিড','Currently assigned leads with Verified status'),value:verifiedCount.total,tone:'done'});
+ metrics.push({id:'verified',label:copy('যাচাইকৃত লিড','Verified leads'),note:copy('বর্তমান বরাদ্দ থেকে','From assigned leads'),value:verifiedCount.total,tone:'done'});
  return {...snapshot,metrics};
 }

@@ -1,4 +1,4 @@
-<!-- কপি। মূল ফাইল: /Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/output/public-connections-20261119/RESULT.md (Closeout অংশ) -->
+<!-- কপি। মূল ফাইল: /Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/output/public-connections-20261119/RESULT.md (Closeout অংশ)। সারসংক্ষেপ: README.md -->
 
 ## Closeout — ২০২৬-১১-১৯ ০৬:৫০ (Asia/Dhaka) · Claude
 
@@ -20,7 +20,7 @@
 | passport reader lint | `tests/security/passport-reader-destination.test.mjs:16` · "the ticket, actor, company, bucket, project and object must agree before bytes leave the browser" | VM shim-এর নাম `module` | ১ — একই কারণে | ঐ | নাম `loadedModule`। VM-এ এখনও `module` নামে যায়। | ESLint পাস; test পাস |
 | Fit Card | `tests/security/company-workspace-routing.test.mjs:20` · "company module links and search targets preserve company, filters and AL Visa semantics" | পুরোনো test ধরে নিয়েছিল company-তে `fit-card` module নেই। `013e1148`-এর source company-ভিত্তিক Fit Card route দেয়। `'fit-card' !== null` | ৩ — test-এর expectation পুরোনো | `74a4e5c1`: test ফাইল নেই, তুলনা সম্ভব নয়। `013e1148`: exit 1, fail। `013e1148` source + HEAD-এর test: পাস | Claude-এর কিছু করতে হয়নি। expectation `b853a21b`-এ (06:02, feature-parity কাজ) ঠিক হয়েছে। | HEAD: ১১/১১ পাস |
 | Visa bookmark | `…:33` · "each new embedded module and existing Visa bookmark checks the Master and company before rendering" | `013e1148`-এর page workflow-কে Master workflow ও finance provider-এর ভেতরে রাখে। পুরোনো test সরাসরি `children.props` পড়ত। `undefined !== 'workflow'` | ৩ | ঐ | ঐ (`b853a21b` element খুঁজে যাচাই করে) | পাস |
-| Police Clearance | `…:54` · "company tools describe the available passport, workflow and receipt controls for the actor" | THAWABET-এর label প্রত্যাশা ছিল "Read only"। `013e1148`-এর source "Police clearance updates" দেখায়, কারণ Police update feature যোগ হয়েছে। | ৩ | ঐ | ঐ | পাস |
+| Police Clearance | `…:54` (013e1148-এ; HEAD-এ লাইন ৬৩) · "company tools describe the available passport, workflow and receipt controls for the actor" | THAWABET-এর label প্রত্যাশা ছিল "Read only"। `013e1148`-এর source "Police clearance updates" দেখায়, কারণ Police update feature যোগ হয়েছে। | ৩ | ঐ | ঐ | পাস |
 
 তারিখ-নির্ভরতা নেই। test বা সংশ্লিষ্ট source কোথাও `Date`/`Intl` ব্যবহার করে না। চারটি TZ এবং দুটি স্থির clock-এ (2026-01-01 ও 2027-12-31) চালানো হয়েছে। `013e1148` প্রতিবার ৭ পাস/৩ fail দিয়েছে, HEAD প্রতিবার ১১/১১।
 
@@ -70,7 +70,7 @@
 
 ### অমীমাংসিত blockers
 
-1. Production build-এর জন্য public Supabase env: Vercel project-এ `NEXT_PUBLIC_SUPABASE_URL` ও publishable/anon key আছে কি না যাচাই করতে হবে। এর জন্য মালিক বা Vercel access দরকার।
+1. Production build-এর জন্য public Supabase env: Vercel project-এ `NEXT_PUBLIC_SUPABASE_URL` ও publishable/anon key আছে কি না যাচাই করতে হবে। **পরে সমাধান:** Vercel-এর preview ও production-target build (`11d856d0`) ১২৮/১২৮ page তৈরি করেছে, অথচ ঐ env ছাড়া লোকাল build `AUTH_NOT_CONFIGURED`-এ fail করে; তাই Vercel project-এ env আছে।
 2. `npm run build:safe` যে `scripts/isolation.mjs` চায়, সেটি repo-তে নেই। ফাইলটি ফেরত আনা বা script ঠিক করা আলাদা কাজ। এই কাজে নতুন ফাইল যোগ করা হয়নি।
 3. Policy A-র round robin ও Ref কোড: business rule ও অনুমোদন লাগবে।
 4. উপরের টেবিলের সব external কাজ।
@@ -82,7 +82,7 @@
 - মালিকের পরের নির্দেশে নতুন, untracked ফাইল হিসেবে `handoff/closeout-20261119/` যোগ হয়েছে (এই অংশের কপি ও evidence)।
 - কোনো commit, push, deploy, migration বা `.env*` পরিবর্তন হয়নি। Meta বা WhatsApp API call বা বাস্তব বার্তা পাঠানো হয়নি।
 
-**নোট:** repo-র `AGENTS.md`-এ shared workspace-এর পথ `/Users/miraj/Documents/ChatGPT/AL ISLAH WEB PROJECT` লেখা। প্রকৃত পথ `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT`। পথটি এই কাজে বদলানো হয়নি।
+**নোট:** repo-র `AGENTS.md`-এ shared workspace-এর পথ `/Users/miraj/Documents/ChatGPT/AL ISLAH WEB PROJECT` লেখা। প্রকৃত পথ `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT`। পরে (০৭:৫৫) প্রজেক্টের `AGENTS.md`-এ পথগুলো `…/ChatGPT/NEW/…`-এ ঠিক করা হয়েছে এবং মালিকের নিয়ম (সব কোড `/Users/miraj/probashlink`-এ) যোগ হয়েছে; সেই বদল এখনও commit হয়নি। closeout-এর সময় পথটি বদলানো হয়নি।
 
 ### পরবর্তী আপডেট — ০৭:১০ (Asia/Dhaka)
 
@@ -90,8 +90,20 @@
   - Theme button এখন শুধু icon। Light সাইটে চাঁদ দেখায়, ক্লিকে dark হয়। Dark সাইটে সূর্য দেখায়, ক্লিকে light হয়।
   - ভাষার link শুধু চলতি ভাষা (BN বা EN) দেখায়, ক্লিকে অন্য ভাষায় যায়।
   - যাচাই: লোকাল browser-এ দুই দিক ও mobile menu, ESLint, typecheck, marketplace + public test ১০/১০, isolated build ১২৮/১২৮।
-- মালিকের নির্দেশে commit হয়েছে, push হয়নি:
+- মালিকের নির্দেশে `/Users/miraj/probashlink`-এ commit হয়েছে, push হয়নি:
   - `3cb7d711` — lint-এর নাম বদল
   - `02efb607` — header toggle
-  - এই নোটগুলো পরের commit-এ গেছে।
-- `next-env.d.ts` commit করা হয়নি। এটি `next dev` নিজে লেখে, এবং এর একমাত্র পরিবর্তন TypeScript-কে `.next/dev/types`-এর দিকে নির্দেশ করে।
+  - `eae741c8` — closeout নোট (`handoff/closeout-20261119/`)
+- `next-env.d.ts` commit করা হয়নি। এটি `next dev` নিজে লেখে।
+- মালিকের নির্দেশে GitHub-এ push হয়েছে: branch `codex/probashlink-complete-local-20261119`, HEAD `eae741c8`।
+  - `main`-এ push হয়নি, deploy-ও হয়নি।
+  - push-এর আগে `npm run scan:secrets` চালানো হয়েছে। ৪টি finding আসে, সবই synthetic test fixture, আসল কোনো secret নেই। বিস্তারিত worklist-এ।
+- পরে একটি স্বাধীন review workflow একটি সমস্যা নিশ্চিত করে: `system` পছন্দ ও dark OS-এ JavaScript লোডের আগে theme বোতামে চাঁদ দেখাত।
+  - এর ফিক্স `ce54b091` মালিকের নির্দেশে commit ও push হয়েছে, একই branch-এ। `main`-এ নয়, deploy হয়নি।
+- Push-এর পর এই branch-এর Vercel preview build fail করে: `Module not found … supabase/functions/_shared/principal-signature`।
+  - কারণ: `.vercelignore` পুরো `/supabase` বাদ দেয়, অথচ `013e1148`-এর দুটি app ফাইল সেখান থেকে import করত।
+  - ফিক্স: commit `11d856d0`। App-এর নিজস্ব হুবহু কপি যোগ হয়েছে: `src/lib/companies/principal-signature.ts` (signer-এর হুবহু কপি) এবং `src/lib/lead-routing/channel-types.ts` (protocol ফাইলের শুধু তিনটি type লাইনের কপি)। দুটি drift-guard test যোগ হয়েছে।
+  - যাচাই: Vercel-এর মতো ফাইল-সেট নিয়ে লোকাল build ফিক্সের আগে fail, পরে পাস। `test:security` ৩২৬/৩২৬।
+  - Vercel preview `dpl_G7zwyPh4ovMP8L9X4fJkYdGwDDdu`: **READY**। Compile, TypeScript ও ১২৮/১২৮ page পাস। ০৭:৩৫-এ এই commit-এর দুটি production-target redeploy তৈরি হয়েছে (`dpl_Hy8jSrVLkg5wqr8QcqQzPR8pfAzd`, `dpl_EwTLvkC94djFEaa8nUrL1pgEZK7j`, দুটিই READY; Claude করেনি), কিন্তু probashlink.com-এর alias এখনও পুরোনো `main` deployment-এ, তাই live site-এ কোনো বদল নেই। Claude-এর কাজে Production ছোঁয়া হয়নি।
+- PR #3 (https://github.com/PROBASH-LINK/probashlink/pull/3) মালিক GitHub-এ খুলেছেন। অবস্থা: Open, base `main`, ৭টি commit, সব check পাস, বিবরণ নেই। Merge করলে production deploy হতে পারে, তাই merge শুধু go-live সিদ্ধান্তে।
+- মালিকের নির্দেশে এই অংশ, evidence ও একটি সারসংক্ষেপ (`README.md`) প্রজেক্টের `handoff/closeout-20261119/`-এ হালনাগাদ করা হয়েছে।

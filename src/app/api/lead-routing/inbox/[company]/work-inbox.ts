@@ -19,8 +19,8 @@ function fail(code: string | undefined, reason: string): never {
 /** A supervisor may also hold the personal Staff grant for this exact assignment. */
 async function canOpenAssignedReply(client: Client, agency: string, id: string, lead: {
   channel?: string; open?: boolean; staff?: string; version?: string;
-}) {
-  if (!communicationWritesEnabled() || !staffSendEnabled(process.env) || lead.channel !== "whatsapp" ||
+}, linkedReply = false) {
+  if (!communicationWritesEnabled() || !staffSendEnabled(process.env) || (lead.channel !== "whatsapp" && !linkedReply) ||
       lead.open !== true || typeof lead.staff !== "string" || !lead.staff ||
       typeof lead.version !== "string" || !/^(?:0|[1-9]\d{0,18})$/.test(lead.version)) return false;
   try {
@@ -63,8 +63,12 @@ export async function readWorkInbox(client: Client, agency: string, query: URLSe
     if (data.lead?.id !== id || data.lead?.agency !== agency || !Array.isArray(data.messages)) {
       throw new AccessError(403, "INQUIRY_ACCESS_REQUIRED");
     }
+    const routes: unknown = data.replyRoutes;
+    if (routes !== undefined && (!Array.isArray(routes) || routes.some(route =>
+      !["whatsapp","linked_whatsapp","website","messenger"].includes(route)))) fail(undefined,"INQUIRY_UNAVAILABLE");
     if (scope === "agency") {
-      return {...data, canOpenAssignedReply: await canOpenAssignedReply(client, agency, id, data.lead)};
+      const linkedReply = data.linkedWhatsapp === true && Array.isArray(routes) && routes.includes("linked_whatsapp");
+      return {...data, canOpenAssignedReply: await canOpenAssignedReply(client, agency, id, data.lead, linkedReply)};
     }
     return data;
   }
