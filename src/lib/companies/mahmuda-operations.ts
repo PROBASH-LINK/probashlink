@@ -6,7 +6,7 @@ const messages:Record<string,string>={RECORD_CHANGED:'This record changed. Refre
 /** A separate adapter keeps request identity, uploads and records inside Mahmuda. */
 export function createMahmudaOperations(profile:OperationsProfile):OperationsAdapter {
  const pending=new Map<string,string>();
- const decode=async(response:Response)=>{const value=await response.json();if(!response.ok)throw Error(messages[value.error]||'The change could not be confirmed. Check the record before retrying.');if(value.company!=='mahmuda')throw Error('Could not verify agency data.');return value as OperationsResult;};
+ const decode=async(response:Response)=>{const value=await response.json();if(!response.ok)throw Error(messages[value.error]||'The change could not be confirmed. Check the record before retrying.',{cause:{status:response.status,code:value.error}});if(value.company!=='mahmuda')throw Error('Could not verify agency data.');return value as OperationsResult;};
  const read=async(view:string,id?:number,search='',page=0)=>decode(await fetch(`/api/companies/mahmuda/operations?${new URLSearchParams({view,id:id?String(id):'',search,page:String(page)})}`,{cache:'no-store',signal:AbortSignal.timeout(30000)}));
  const save=async(action:string,input:Record<string,unknown>,documentRequestId?:string)=>{
   const body=JSON.stringify({action,input}),key=documentRequestId??(pending.get(body)||crypto.randomUUID());if(!documentRequestId)pending.set(body,key);
@@ -18,5 +18,5 @@ export function createMahmudaOperations(profile:OperationsProfile):OperationsAda
   if(!documentRequestId)pending.delete(body);window.dispatchEvent(new Event('mahmuda-records-updated'));return value;
  };
  const upload=companyDocumentUploader('mahmuda',save);
- return {company:'mahmuda',profile,read,save,upload,config:async()=>{const value=await read('config');if(!Array.isArray(value.categories)||!Array.isArray(value.takamol)||!Array.isArray(value.staff)||!Array.isArray(value.offices)||typeof value.ledgerClosed!=='boolean')throw Error('Could not verify registration options.');return value;},workflow:async(passport,patch)=>save('workflow',{id:passport.id,version:passport.operations_version??0,patch,expected:Object.fromEntries(Object.keys(patch).map(k=>[k,passport[k]??null]))})};
+ return {company:'mahmuda',profile,read,save,submitReceipt:(input,requestId)=>save('receipt-create',input,requestId),upload,config:async()=>{const value=await read('config');if(!Array.isArray(value.categories)||!Array.isArray(value.takamol)||!Array.isArray(value.staff)||!Array.isArray(value.offices)||typeof value.ledgerClosed!=='boolean')throw Error('Could not verify registration options.');return value;},workflow:async(passport,patch)=>save('workflow',{id:passport.id,version:passport.operations_version??0,patch,expected:Object.fromEntries(Object.keys(patch).map(k=>[k,passport[k]??null]))})};
 }
