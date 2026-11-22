@@ -1,7 +1,8 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
+import {whatsappSubmission} from '../../../supabase/functions/_shared/official-meta/whatsapp-ack';
 import {attachment} from './attachment';
-import {exactTemplate,FLIGHT_PHONE,FLIGHT_WABA,GRAPH,ID,messagePayload,photoTemplateApproved,parameters,PHONE,sameNotice,templates,validJob,WAID,type NoticeJob,type TemplateKey} from './model';
+import {exactTemplate,FLIGHT_PHONE,FLIGHT_WABA,GRAPH,ID,messagePayload,photoTemplateApproved,parameters,PHONE,sameNotice,templates,validJob,type NoticeJob,type TemplateKey} from './model';
 
 type Store={
   rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:unknown}>;
@@ -88,7 +89,7 @@ export async function dispatchFlightNotices(store:Store,transport:typeof fetch=f
     }
     try{parameters(j);}catch{await finish('blocked');counts.blocked++;continue;}
     const bound=await rpc(store,'alislah_ksa_notice_bind',{...lease,p_phone:j.phone,p_source:j.bindingRef});
-    if(!isRecord(bound)||bound.ok!==true){await rpc(store,'alislah_ksa_notice_finish',{...lease,p_outcome:'blocked',p_provider_id:null});counts.blocked++;continue;}
+    if(!isRecord(bound)||bound.ok!==true){await finish('blocked');counts.blocked++;continue;}
     let media:{id:string;name:string}|undefined;
     try{
       if(j.kind==='ticket')media=await uploadMedia(store,sender,j,transport);
@@ -100,18 +101,16 @@ export async function dispatchFlightNotices(store:Store,transport:typeof fetch=f
     // This one-time DB transition re-checks assignment version, sender and recipient consent.
     // Only a confirmed durable begin permits the provider message POST.
     const current=await rpc(store,'alislah_ksa_notice_context',lease);
-    if(!current){await rpc(store,'alislah_ksa_notice_finish',{...lease,p_outcome:'blocked',p_provider_id:null});counts.blocked++;continue;}
+    if(!current){await finish('blocked');counts.blocked++;continue;}
     if(!validJob(current)||!sameNotice(j,current)){await finish('blocked');counts.blocked++;continue;}
     const payload=messagePayload(current,media,photoSenderConfigured && verified.photoApproved);
-    let result:Response,body:{messages?:{id?:string}[];contacts?:{wa_id?:string}[];error?:{code?:number;is_transient?:boolean}};
+    let outcome:Awaited<ReturnType<typeof whatsappSubmission>>={state:'uncertain'};
     try{
-      result=await transport(GRAPH+'/'+FLIGHT_PHONE+'/messages',{method:'POST',headers:{...auth(freshSender),'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
-      body=await result.json();
-    }catch{await finish('unknown');counts.unknown++;continue;}
-    const id=body.messages?.length===1?body.messages[0]?.id:undefined;
-    const sameRecipient=body.contacts===undefined || (Array.isArray(body.contacts)&&body.contacts.length===1&&body.contacts[0]?.wa_id===current.phone!.slice(1));
-    if(result.ok&&sameRecipient&&typeof id==='string'&&WAID.test(id)){await finish('accepted',id);counts.accepted++;continue;}
-    if(!result.ok&&result.status>=400&&result.status<500&&result.status!==408&&result.status!==429&&Number.isInteger(body.error?.code)&&body.error?.is_transient!==true){
+      const response=await transport(GRAPH+'/'+FLIGHT_PHONE+'/messages',{method:'POST',headers:{...auth(freshSender),'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
+      outcome=await whatsappSubmission(response,payload.to);
+    }catch{/* A provider may have accepted the request before the connection failed. */}
+    if(outcome.state==='accepted'){await finish('accepted',outcome.providerId);counts.accepted++;continue;}
+    if(outcome.state==='rejected'){
       await finish('known_failed');counts.rejected++;
     }else{await finish('unknown');counts.unknown++;}
   }

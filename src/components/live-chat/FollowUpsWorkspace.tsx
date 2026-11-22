@@ -6,7 +6,9 @@ import styles from "@/components/live-chat/CallOutcomeModal.module.css";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {followupReadDelay,type FollowupReadScope} from '@/lib/live-chat/followup-read-policy';
 import {normalizePhone} from "@/lib/phone";
-import {dhakaTaskDay,leadTaskState,priorityLabels,taskDay,taskLabels,taskPriority,taskReminderDraft,type TaskState} from '@/lib/staff-work/tasks';
+import {dhakaTaskDay,leadTaskState,priorityLabels,taskDay,taskLabels,taskPriority,type TaskState} from '@/lib/staff-work/tasks';
+import {followupNotificationDraft} from '@/lib/staff-work/notification-draft';
+import type {IsolatedCompanyId} from '@/lib/companies/catalog';
 
 import toast from "react-hot-toast";
 
@@ -40,7 +42,7 @@ function saveFailureMessage(error: unknown) {
 
 
 type FollowupLead={id:number;name:string;mobile:string;status?:string|null;assigned_to?:string|null;target_country?:string|null;next_followup_date?:string|null;visit_date?:string|null;latestLog?:{id:number;call_status?:string|null;note?:string|null;created_at?:string|null}|null};
-export type FollowUpsAdapter={readOnly:boolean;name:string;save:(input:Record<string,unknown>)=>Promise<Record<string,unknown>>;send:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:FollowupLead[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
+export type FollowUpsAdapter={company?:IsolatedCompanyId;readOnly:boolean;name:string;save:(input:Record<string,unknown>)=>Promise<Record<string,unknown>>;send:(input:Record<string,unknown>)=>Promise<Response>;load:(input:{period:string;page:number;search:string;country:string})=>Promise<{rows:FollowupLead[];total:number;counts:{today:number;overdue:number;upcoming:number;all:number}}>};
 export default function FollowUpsPage({workspace,teamView=false}:{workspace?:FollowUpsAdapter;teamView?:boolean}={}) {
 
   const { selectedCountry } = useCountry();
@@ -289,10 +291,11 @@ export default function FollowUpsPage({workspace,teamView=false}:{workspace?:Fol
   const ownerFilter=owners.includes(assignee)?assignee:'';
   const visible=leads.filter(lead=>(!ownerFilter||lead.assigned_to===ownerFilter)&&(taskStatus==='all'||followupState(lead)===taskStatus));
   const activeDraft=!loading&&!loadError?visible.find(lead=>lead.id===draftLead):undefined;
-  const draft=activeDraft
-    ?taskReminderDraft(`LEAD-${activeDraft.id}`,'Review the lead follow-up and confirm the next action.',followupState(activeDraft),activeDraft.next_followup_date??null,'en')
+  const draftCompany=workspace?workspace.company:'alislah';
+  const draft=activeDraft&&draftCompany
+    ?followupNotificationDraft(draftCompany,activeDraft.id,followupState(activeDraft),activeDraft.next_followup_date??null,'en')
     :null;
-  const showDraft=(lead:FollowupLead)=>['pending','in-progress','overdue'].includes(followupState(lead));
+  const showDraft=(lead:FollowupLead)=>Boolean(draftCompany)&&['pending','in-progress','overdue'].includes(followupState(lead));
   const recordedCallTime=(lead:FollowupLead)=>{
     const timestamp=lead.latestLog?.created_at;
     return typeof timestamp==='string'&&Number.isFinite(Date.parse(timestamp))
@@ -345,9 +348,9 @@ export default function FollowUpsPage({workspace,teamView=false}:{workspace?:Fol
             <option value="">All staff</option>{owners.map(owner=><option key={owner}>{owner}</option>)}
           </select></label>}
         </div>
-        {draft&&<div className="mb-3 rounded border bg-surface-white p-3">
-          <label className="block text-sm font-semibold">Internal task draft
-            <textarea readOnly value={draft} rows={3} className="mt-1 block w-full rounded border p-2 font-normal"/>
+        {draft&&<div key={draft.key} className="mb-3 rounded border bg-surface-white p-3">
+          <label className="block text-sm font-semibold">{draft.audience==='management'?'Management review draft':'Assigned staff draft'}
+            <textarea readOnly value={draft.body} rows={3} className="mt-1 block w-full rounded border p-2 font-normal"/>
           </label>
           <button type="button" onClick={()=>setDraftLead(null)} className="mt-2 text-sm underline">Close draft</button>
         </div>}
