@@ -1,4 +1,4 @@
-import { applicationStatuses, isApplicationReference } from '@/lib/marketplace/agency-application';
+import { applicationStatuses, isApplicationReference, parseApplicationReviewCursor } from '@/lib/marketplace/agency-application';
 import { requireAgencyApplicationReviewer } from '@/lib/marketplace/agency-application-reviewer';
 import { ApplicationReviewError, isLocalIntakeRequest, listLocalApplications, reviewLocalApplication } from '@/lib/marketplace/local-partner-intake.mjs';
 import { AccessError, accessFailure } from '@/lib/security/access';
@@ -15,10 +15,13 @@ export async function GET(request: Request) {
     const query = new URL(request.url).searchParams;
     const filter = query.get('status') ?? 'review-pending';
     const page = query.get('page') ?? '0';
-    if ([...query.keys()].some(key => !['status', 'page'].includes(key) || query.getAll(key).length !== 1) ||
+    const cursorValue = query.get('cursor');
+    const cursor = cursorValue === null ? null : parseApplicationReviewCursor(cursorValue);
+    if ([...query.keys()].some(key => !['status', 'page', 'cursor'].includes(key) || query.getAll(key).length !== 1) ||
+        (cursorValue !== null && (!cursor || query.has('page'))) ||
         !['all', ...applicationStatuses].includes(filter) || !/^(0|[1-9]\d{0,3})$/.test(page))
       throw new AccessError(400, 'INVALID_REVIEW_FILTER');
-    return Response.json(listLocalApplications(filter, Number(page)), { headers: privateHeaders });
+    return Response.json(listLocalApplications(filter, Number(page), undefined, cursor), { headers: privateHeaders });
   } catch (error) {
     return accessFailure(error);
   }

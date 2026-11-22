@@ -64,7 +64,8 @@ test('independent workers racing the same key produce one row and the same pendi
     const first = writes[0].receipt;
     for (const write of writes) assert.deepEqual(write.receipt,first);
     assert.match(first.reference,/^PL-AG-[A-F0-9]{16}$/);
-    assert.equal(first.status,'review-pending');
+    assert.equal(first.status,'needs-information');
+    assert.deepEqual(first.informationRequired,['licence']);
     assert.equal(first.mode,'local-demo');
     assert.equal(statSync(file).mode & 0o777,0o600);
     assert.throws(()=>saveLocalApplication(key,{...valid,notes:'changed'},file),SubmissionConflict);

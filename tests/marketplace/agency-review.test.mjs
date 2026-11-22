@@ -59,7 +59,7 @@ function handlers(t, getActor = async () => original, runtimeEnv = env) {
     ...store,
     saveLocalApplication: bindStorage('saveLocalApplication', 2),
     readLocalApplicationStatus: bindStorage('readLocalApplicationStatus', 2),
-    listLocalApplications: bindStorage('listLocalApplications', 2),
+    listLocalApplications: (filter, page, _defaultFile, cursor) => store.listLocalApplications(filter, page, file, cursor),
     reviewLocalApplication: bindStorage('reviewLocalApplication', 1),
   };
   const http = load('lib/security/http.ts', { './access': access, './policy': {} });
@@ -235,4 +235,111 @@ test('100 distinct organisations stay independent and review pages are bounded',
   assert.equal(new Set(pages.flatMap(page => page.applications.map(row => row.reference))).size, 101);
   assert.equal(pages.at(-1).hasMore, false);
   assert.deepEqual(store.listLocalApplications('approved', 0, file), { applications: [], hasMore: false });
+});
+
+test('needs-information is derived, draft is stable and the private tracker shares field labels only', async t => {
+  const { intake, status, admin, file } = handlers(t);
+  const key = randomUUID();
+  const submitted = await intake(request(publicPath, 'POST', { ...draft, details: { ...draft.details, licence: 'N/A' } },
+    { 'idempotency-key': key }));
+  assert.equal(submitted.status,201);
+  const { receipt } = await submitted.json();
+  assert.equal(receipt.status,'needs-information');
+  assert.deepEqual(receipt.informationRequired,['licence']);
+  const lookup = (trackingCode, reference = receipt.reference) => status(request(publicPath+'/status','POST',{reference,trackingCode}));
+  assert.equal((await lookup(randomUUID())).status,404);
+  assert.equal((await lookup(key,'PL-AG-F000000000000001')).status,404);
+  const tracked = await lookup(key);
+  assert.match(tracked.headers.get('cache-control'),/no-store/);
+  assert.deepEqual((await tracked.json()).receipt,receipt);
+  assert.deepEqual(Object.keys(receipt).sort(),['informationRequired','mode','receivedAt','reference','status']);
+  const queue=async state=>(await (await admin.GET(request(adminPath+'?status='+state))).json()).applications;
+  const [row] = await queue('needs-information');
+  assert.equal((await queue('review-pending')).length,0);
+  assert.deepEqual(row.notificationDraft,{key:receipt.reference+':information-required',kind:'information-required',audience:'original-master'});
+  assert.deepEqual((await queue('needs-information'))[0].notificationDraft,row.notificationDraft);
+  assert.equal((await admin.PATCH(request(adminPath,'PATCH',{
+    reference:receipt.reference, decision:'approved', evidence:'Fixture registry entry 44',
+  }))).status,422);
+  const db=new (process.getBuiltinModule('node:sqlite').DatabaseSync)(file,{readOnly:true});
+  try {
+    assert.equal(db.prepare('SELECT status FROM agency_applications').get().status,'review-pending');
+    assert.equal(db.prepare('SELECT count(*) AS count FROM agency_application_reviews').get().count,0);
+  } finally { db.close(); }
+});
+
+test('approval requires a meaningful human verification reference and resolves the review draft', async t => {
+  const { intake, admin } = handlers(t);
+  const created=await intake(request(publicPath,'POST',draft,{ 'idempotency-key':randomUUID() }));
+  const { receipt:{reference} }=await created.json();
+  const get=async state=>(await (await admin.GET(request(adminPath+'?status='+state))).json()).applications;
+  assert.equal((await get('review-pending'))[0].notificationDraft.kind,'review-required');
+  const approve=evidence=>admin.PATCH(request(adminPath,'PATCH',{reference,decision:'approved',evidence}));
+  for(const evidence of ['N/A','verified','০','---']){
+    const response=await approve(evidence);
+    assert.equal(response.status,422);
+    assert.equal((await response.json()).error,'VERIFICATION_REFERENCE_REQUIRED');
+  }
+  assert.equal((await approve('Fixture register: RL-123')).status,200);
+  assert.equal((await get('approved'))[0].notificationDraft,null);
+  assert.equal((await get('review-pending')).length,0);
+});
+
+test('legacy placeholder identity participates in duplicate prevention without merging independent agencies', t => {
+  const file=storageFixture(t);
+  const first=store.saveLocalApplication(randomUUID(),{...draft,details:{...draft.details,licence:'N/A'}},file).receipt;
+  const db=new (process.getBuiltinModule('node:sqlite').DatabaseSync)(file);
+  try { db.prepare('UPDATE agency_application_identities SET licence_key = ? WHERE reference = ?').run('recruiting:n/a',first.reference); }
+  finally { db.close(); }
+  assert.throws(()=>store.saveLocalApplication(randomUUID(),draft,file),store.DuplicateApplication);
+  const other=store.saveLocalApplication(randomUUID(),{...draft,details:{...draft.details,name:'Other Fixture Recruitment',licence:'n/a'}},file);
+  assert.equal(other.receipt.status,'needs-information');
+  assert.notEqual(other.receipt.reference,first.reference);
+});
+
+test('meaningful identity checks apply to new intake and preserve exact legacy key replays', async t => {
+  const { intake, file }=handlers(t);
+  const legacy={...draft,details:{...draft.details,name:'---'}};
+  const submit=(data,key)=>intake(request(publicPath,'POST',data,{ 'idempotency-key':key }));
+  const invalid=await submit(legacy,randomUUID());
+  assert.equal(invalid.status,422);
+  assert.deepEqual(await invalid.json(),{error:'INVALID_APPLICATION',field:'name'});
+  const key=randomUUID(),reference='PL-AG-F000000000000001';
+  const db=new (process.getBuiltinModule('node:sqlite').DatabaseSync)(file);
+  try { db.prepare('INSERT INTO agency_applications VALUES (?,?,1,?,?,?)')
+    .run(key,reference,'review-pending','2026-01-01T00:00:00.000Z',JSON.stringify(legacy)); }
+  finally { db.close(); }
+  const replay=await submit(legacy,key);
+  assert.equal(replay.status,200);
+  const {receipt}=await replay.json();
+  assert.equal(receipt.reference,reference);
+  assert.deepEqual(receipt.informationRequired,['name']);
+});
+
+test('cursor pages stay bounded and stable when a newer application enters the queue', async t => {
+  const {admin,file}=handlers(t);
+  const save=index=>store.saveLocalApplication(randomUUID(),{...draft,details:{...draft.details,
+    name:'Fixture Agency '+index,licence:'RL-'+index}},file).receipt.reference;
+  for(let i=1;i<=101;i++)save(i);
+  const path=adminPath+'?status=review-pending';
+  const get=async cursor=>{
+    const response=await admin.GET(request(path+(cursor?'&cursor='+encodeURIComponent(cursor):'')));
+    assert.equal(response.status,200);
+    return response.json();
+  };
+  const first=await get();
+  assert.ok(application.parseApplicationReviewCursor(first.nextCursor));
+  const added=save(102);
+  const db=new (process.getBuiltinModule('node:sqlite').DatabaseSync)(file);
+  try { db.prepare('UPDATE agency_applications SET received_at=? WHERE reference=?').run('2099-01-01T00:00:00.000Z',added); }
+  finally { db.close(); }
+  const pages=[first];
+  while(pages.at(-1).hasMore && pages.length<8)pages.push(await get(pages.at(-1).nextCursor));
+  assert.deepEqual(pages.map(page=>page.applications.length),[20,20,20,20,20,1]);
+  const refs=pages.flatMap(page=>page.applications.map(row=>row.reference));
+  assert.equal(new Set(refs).size,101);
+  assert.ok(!refs.includes(added));
+  assert.equal((await get()).applications[0].reference,added);
+  assert.equal((await admin.GET(request(path+'&cursor=bad'))).status,400);
+  assert.equal((await admin.GET(request(path+'&page=1&cursor='+encodeURIComponent(first.nextCursor)))).status,400);
 });

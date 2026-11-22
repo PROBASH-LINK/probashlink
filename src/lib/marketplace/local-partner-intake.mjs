@@ -2,12 +2,20 @@ import { randomUUID } from 'node:crypto';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { applicationIdentity, applicationIdentityIssue, applicationInformationRequired, hasApplicationReferenceValue,
+  hasVerificationReference } from './agency-application-checks.mjs';
 
 export const localIntakeFile = () => join(homedir(), 'Library', 'Application Support', 'ProbashLink', 'public-marketplace-demo', 'partner-applications.sqlite');
 export const validSubmissionKey = key => typeof key === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(key);
 export class SubmissionConflict extends Error {}
 export class DuplicateApplication extends Error {}
 export class ApplicationReviewError extends Error {}
+export class InvalidApplicationField extends Error {
+  constructor(field) {
+    super('INVALID_APPLICATION');
+    this.field = field;
+  }
+}
 
 export const isLocalIntakeEnvironment = env =>
   env.NODE_ENV === 'development' && !env.VERCEL && !env.VERCEL_ENV && !env.NETLIFY;
@@ -38,6 +46,9 @@ function withDatabase(file, action) {
   closeSync(openSync(file, 'a', 0o600));
   const db = new DatabaseSync(file);
   try {
+    db.function('application_needs_information', { deterministic: true }, payload =>
+      Number(applicationInformationRequired(JSON.parse(payload)).length > 0));
+    db.function('application_reference_available', { deterministic: true }, value => Number(hasApplicationReferenceValue(value)));
     db.exec(`PRAGMA busy_timeout=2500;
       PRAGMA foreign_keys=ON;
       CREATE TABLE IF NOT EXISTS agency_applications (
@@ -85,9 +96,13 @@ function transaction(db, action) {
   }
 }
 
+const applicationStatus = `CASE
+  WHEN r.status IS NOT NULL THEN r.status
+  WHEN application_needs_information(a.application_json) THEN 'needs-information'
+  ELSE a.status END`;
 const applicationSelect = `
   SELECT a.reference, a.received_at, a.application_json,
-    COALESCE(r.status, a.status) AS status, r.reviewed_at, r.evidence, r.reviewer_id, r.organization_id
+    ${applicationStatus} AS status, r.reviewed_at, r.evidence, r.reviewer_id, r.organization_id
   FROM agency_applications a LEFT JOIN agency_application_reviews r USING (reference)`;
 
 /** @returns {import('./agency-application').PartnerReceipt} */
@@ -95,17 +110,7 @@ function receiptFor(row) {
   return {
     reference: row.reference, receivedAt: row.received_at, status: row.status, mode: 'local-demo',
     ...(row.reviewed_at ? { reviewedAt: row.reviewed_at } : {}),
-  };
-}
-
-const normalized = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
-function identity({ details }) {
-  const licence = normalized(details.licence)
-    .replace(/[০-৯]/gu, digit => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)))
-    .replace(/[\s\p{Dash_Punctuation}]+/gu, '');
-  return {
-    licence: licence ? details.type + ':' + licence : null,
-    organisation: JSON.stringify([details.type, normalized(details.name), normalized(details.email)]),
+    ...(row.status === 'needs-information' ? { informationRequired: applicationInformationRequired(JSON.parse(row.application_json)) } : {}),
   };
 }
 
@@ -115,7 +120,7 @@ function indexEarlierApplications(db, insertIdentity) {
     FROM agency_applications a WHERE NOT EXISTS
       (SELECT 1 FROM agency_application_identities i WHERE i.reference = a.reference)`).all();
   for (const row of earlier) {
-    const keys = identity(JSON.parse(row.application_json));
+    const keys = applicationIdentity(JSON.parse(row.application_json));
     insertIdentity.run(row.reference, keys.licence, keys.organisation);
   }
 }
@@ -136,13 +141,16 @@ export function saveLocalApplication(key, application, file = localIntakeFile())
       if (saved.application_json !== payload) throw new SubmissionConflict('SUBMISSION_KEY_CONFLICT');
       return { created: false, receipt: receiptFor(saved) };
     }
-    const keys = identity(application);
+    const invalid = applicationIdentityIssue(application.details);
+    if (invalid) throw new InvalidApplicationField(invalid);
+    const keys = applicationIdentity(application);
     const insertIdentity = db.prepare('INSERT INTO agency_application_identities VALUES (?, ?, ?)');
     indexEarlierApplications(db, insertIdentity);
     const duplicate = db.prepare(`SELECT 1 FROM agency_application_identities i
       LEFT JOIN agency_application_reviews r USING (reference)
       WHERE (r.status IS NULL OR r.status = 'approved')
-        AND (i.licence_key = ? OR (i.organisation_key = ? AND (i.licence_key IS NULL OR ? IS NULL)))
+        AND (i.licence_key = ? OR (i.organisation_key = ? AND
+          (? IS NULL OR NOT application_reference_available(substr(i.licence_key, instr(i.licence_key, ':') + 1)))))
       LIMIT 1`).get(keys.licence, keys.organisation, keys.licence);
     if (duplicate) throw new DuplicateApplication('DUPLICATE_APPLICATION');
 
@@ -152,7 +160,10 @@ export function saveLocalApplication(key, application, file = localIntakeFile())
       (submission_key, reference, schema_version, status, received_at, application_json)
       VALUES (?, ?, 1, 'review-pending', ?, ?)`).run(key, proposed, receivedAt, payload);
     insertIdentity.run(proposed, keys.licence, keys.organisation);
-    return { created: true, receipt: { reference: proposed, receivedAt, status: 'review-pending', mode: 'local-demo' } };
+    const informationRequired = applicationInformationRequired(application);
+    return { created: true, receipt: { reference: proposed, receivedAt, mode: 'local-demo',
+      ...(informationRequired.length ? { status: 'needs-information', informationRequired } : { status: 'review-pending' }),
+    } };
   }));
 }
 
@@ -163,16 +174,33 @@ export function readLocalApplicationStatus(reference, key, file = localIntakeFil
   });
 }
 
-/** @returns {{applications:import('./agency-application').ApplicationReviewRow[], hasMore:boolean}} */
-export function listLocalApplications(status, page, file = localIntakeFile()) {
+/**
+ * @param {string} status
+ * @param {number} page
+ * @param {string} file
+ * @param {{receivedAt:string,reference:string}|null} cursor
+ * @returns {{applications:import('./agency-application').ApplicationReviewRow[], hasMore:boolean, nextCursor?:string}}
+ */
+export function listLocalApplications(status, page, file = localIntakeFile(), cursor = null) {
   const size = 20;
   return withDatabase(file, db => {
     const rows = db.prepare(applicationSelect + `
-      WHERE (? = 'all' OR COALESCE(r.status, a.status) = ?)
-      ORDER BY a.received_at DESC, a.reference DESC LIMIT ? OFFSET ?`).all(status, status, size + 1, page * size);
-    return { applications: rows.slice(0, size).map(row => ({
-      ...receiptFor(row), application: JSON.parse(row.application_json), evidence: row.evidence,
-    })), hasMore: rows.length > size };
+      WHERE (? = 'all' OR ${applicationStatus} = ?)
+      ${cursor ? 'AND (a.received_at, a.reference) < (?, ?)' : ''}
+      ORDER BY a.received_at DESC, a.reference DESC LIMIT ? OFFSET ?`).all(
+      status, status, ...(cursor ? [cursor.receivedAt, cursor.reference] : []), size + 1, cursor ? 0 : page * size);
+    const visible = rows.slice(0, size);
+    const last = visible.at(-1);
+    const hasMore = rows.length > size;
+    return {
+      applications: visible.map(row => {
+        const kind = row.status === 'review-pending' ? 'review-required' : row.status === 'needs-information' ? 'information-required' : null;
+        return { ...receiptFor(row), application: JSON.parse(row.application_json), evidence: row.evidence,
+          notificationDraft: kind ? { key: row.reference + ':' + kind, kind, audience: 'original-master' } : null };
+      }),
+      hasMore,
+      ...(hasMore && last ? { nextCursor: last.received_at + '~' + last.reference } : {}),
+    };
   });
 }
 
@@ -190,8 +218,11 @@ export function reviewLocalApplication({ reference, decision, evidence, reviewer
           row.reviewer_id === reviewerId && row.organization_id === organizationId) return receiptFor(row);
       throw new ApplicationReviewError('APPLICATION_ALREADY_REVIEWED');
     }
-    if (decision === 'approved' && !identity(JSON.parse(row.application_json)).licence)
-      throw new ApplicationReviewError('LICENCE_REQUIRED');
+    if (decision === 'approved') {
+      const missing = applicationInformationRequired(JSON.parse(row.application_json));
+      if (missing.length) throw new ApplicationReviewError(missing.includes('licence') ? 'LICENCE_REQUIRED' : 'APPLICATION_INFORMATION_REQUIRED');
+      if (!hasVerificationReference(evidence)) throw new ApplicationReviewError('VERIFICATION_REFERENCE_REQUIRED');
+    }
     db.prepare('INSERT INTO agency_application_reviews VALUES (?, ?, ?, ?, ?, ?)')
       .run(reference, decision, evidence, new Date().toISOString(), reviewerId, organizationId);
     return receiptFor(select.get(reference));
