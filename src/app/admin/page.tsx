@@ -1,10 +1,14 @@
 import {isCompanyId} from '@/lib/companies/catalog';
 import {isControlView} from '@/lib/master-dashboard/control-center';
+import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
 import {requireDashboardMaster} from '@/lib/access-control/master-dashboard';
 import {isPlatformSection,platformSections} from '@/lib/master-dashboard/platform-sections';
 import MasterPlatformWorkspace from '@/components/master-dashboard/MasterPlatformWorkspace';
+import {requireMasterOwner} from '@/lib/security/master-owner';
+import {canReviewLocalApplications} from '@/lib/marketplace/agency-application-reviewer';
+import {isLocalIntakeEnvironment} from '@/lib/marketplace/local-partner-intake.mjs';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 export const dynamic='force-dynamic';
 export const metadata={title:{absolute:'Master Dashboard · PROBASHLINK'},robots:{index:false,follow:false},alternates:{canonical:'https://probashlink.com/admin'}};
@@ -32,12 +36,25 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
     <p>এই পরিবেশে Master অ্যাক্সেস যাচাইয়ের ডেটাবেস মাইগ্রেশন এখনও প্রস্তুত নেই।</p>
   </main>;
   if(query.section!==undefined&&!isPlatformSection(query.section))notFound();
+  let reviewLink = false;
+  if (isLocalIntakeEnvironment(process.env)) {
+    try {
+      reviewLink = canReviewLocalApplications(await requireMasterOwner());
+    } catch (error) {
+      // The legacy reviewer is an independent grant. Its absence does not block platform access.
+      if (!(error instanceof AccessError)) throw error;
+    }
+  }
+  const agencyRegistry = reviewLink
+    ? <Link href="/admin/agency-applications" className="underline">স্থানীয় এজেন্সির আবেদন</Link>
+    : undefined;
   const section=query.section??(!query.view&&!query.company&&!query.scope?'overview':null);
-  if(section) return <MasterDashboard initialScope="all" embeddedPage={platformSections[section]} platformWorkspace>
+  if(section) return <MasterDashboard initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>
     <MasterPlatformWorkspace section={section}/>
   </MasterDashboard>;
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
-  return <MasterDashboard initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
+  return <MasterDashboard initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}
+    agencyRegistry={agencyRegistry}/>;
 }

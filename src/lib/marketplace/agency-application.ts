@@ -11,12 +11,35 @@ export type PartnerApplication = {
   notes: string;
   consent: true;
 };
+export const applicationStatuses = ['review-pending', 'needs-information', 'approved', 'rejected'] as const;
+export type ApplicationStatus = typeof applicationStatuses[number];
+export type ApplicationDecision = 'approved' | 'rejected';
+export type ApplicationInformationField = 'name' | 'person' | 'address' | 'licence';
+export const isApplicationReference = (value: unknown): value is string =>
+  typeof value === 'string' && /^PL-AG-[A-F0-9]{16}$/.test(value);
+
 export type PartnerReceipt = {
   reference: string;
   receivedAt: string;
-  status: 'review-pending';
+  status: ApplicationStatus;
+  reviewedAt?: string;
+  informationRequired?: ApplicationInformationField[];
   mode: 'local-demo';
 };
+
+export type ApplicationReviewRow = PartnerReceipt & {
+  application: PartnerApplication;
+  evidence: string | null;
+  notificationDraft: { key: string; kind: 'review-required' | 'information-required'; audience: 'original-master' } | null;
+};
+
+export function parseApplicationReviewCursor(value: string) {
+  const [receivedAt, reference, extra] = value.split('~');
+  if (extra !== undefined || !isApplicationReference(reference) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(receivedAt) ||
+      !Number.isFinite(Date.parse(receivedAt)) || new Date(receivedAt).toISOString() !== receivedAt) return null;
+  return { receivedAt, reference };
+}
 
 const limits: Record<OrganisationField, number> = {
   name: 160, type: 20, licence: 160, person: 160, phone: 28, email: 160, address: 400,

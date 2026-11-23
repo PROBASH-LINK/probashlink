@@ -7,6 +7,7 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {previewRuntime,previewBlockedResponse} from '@/lib/security/preview-write-policy';
 import {privateHeaders,readJson} from '@/lib/security/http';
+import {executiveFinance} from '@/lib/master-dashboard/executive';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
 async function handle(request:Request){
@@ -14,6 +15,9 @@ async function handle(request:Request){
  try{
   const master=await requireMasterOwner(request),q=new URL(request.url).searchParams,company=q.get('company'),view=q.get('view')||'finance';
   if(!isCompanyId(company)||!['finance','ksa','savings'].includes(view))throw new AccessError(400,'INVALID_INPUT');
+  const summary=q.getAll('summary');
+  if(summary.length && (summary.length!==1||summary[0]!=='executive'||view!=='finance'||request.method!=='GET'||
+    ['company','country','view'].some(key=>q.getAll(key).length>1)))throw new AccessError(400,'INVALID_INPUT');
   const companyActor=company==='alislah'?null:await requireCompanyAccess(company,request);
   if(companyActor&&(companyActor.user.id!==master.user.id||companyActor.company!==company||
     (companyActor.profile.identityScope==='management'&&companyActor.profile.organizationId!==master.organizationId)))throw new AccessError(403,'COMPANY_ACCESS_DENIED');
@@ -34,6 +38,11 @@ async function handle(request:Request){
    :await (companyActor?(await companyBusinessData(companyActor,request)).client:master.supabase).rpc(rpc,args);
   if(result.error){const known=['EXCEEDS_DEBT','INSUFFICIENT_SAVINGS','OPENING_BALANCE_REQUIRED','PASSPORT_NOT_READY','ALREADY_DEPOSITED','RECORD_CHANGED','IDEMPOTENCY_CONFLICT','SUPPLIER_REQUIRED','RATE_REQUIRED','DUPLICATE_RATE','INVALID_INPUT'];throw new AccessError(result.error.code==='42501'?403:known.includes(result.error.message)?409:503,known.includes(result.error.message)?result.error.message:'FINANCE_WORKSPACE_UNAVAILABLE');}
   if(result.data?.company!==company)throw new AccessError(503,'COMPANY_RESPONSE_MISMATCH');
+  if(summary.length){
+   const aggregate=executiveFinance(result.data,company,country);
+   if(!aggregate)throw new AccessError(503,'FINANCE_SUMMARY_UNVERIFIED');
+   return Response.json(aggregate,{headers:privateHeaders});
+  }
   const data=bound && request.method==='GET' && view==='ksa' ? {...result.data,requiresDepartureCommand:true}:result.data;
   return Response.json(data,{headers:privateHeaders});
  }catch(e){return accessFailure(e);}

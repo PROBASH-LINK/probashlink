@@ -3,6 +3,7 @@ import BrandLogo from '@/components/branding/BrandLogo';
 import {StaffChatAvatar} from './StaffChatAvatar';
 import {EditableChatName} from './EditableChatName';
 import {staffChatNumber} from '@/lib/live-chat/chat-identity';
+import {eligibleReassignment} from '@/lib/staff-work/tasks';
 import NotificationBell from '@/components/notifications/NotificationCenter';
 
 import {startReadMarkerSync} from '@/lib/live-chat/read-marker';
@@ -154,6 +155,8 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
   const [workMenuOpen,setWorkMenuOpen]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [actionsOpen,setActionsOpen]=useState(false);
+  const assignmentLock=useRef(false);
+  const [assignmentSaving,setAssignmentSaving]=useState(false);
   const [sharedMediaOpen,setSharedMediaOpen]=useState(false);
   const [composerTools,setComposerTools]=useState(false);
   const [emojiOpen,setEmojiOpen]=useState(false);
@@ -771,6 +774,18 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
   },[]);
 
 
+  async function reassignConversation(username:string){
+    if(!workspace?.action||workspace.inboxReadOnly||!actor?.admin||!controlsAvailable||!activeConv||assignmentLock.current)return;
+    const action=eligibleReassignment(activeConv,username,eligibleOptions);
+    if(!action)return;
+    assignmentLock.current=true;setAssignmentSaving(true);
+    try{
+      await chatWorkspace('reassign',action);
+      await fetchConversations(false);
+    }catch(error){toast.error(error instanceof Error?error.message:'Assignment could not be confirmed.');}
+    finally{assignmentLock.current=false;setAssignmentSaving(false);}
+  }
+
   return (
     <div ref={workspaceRoot} className={chatTheme.root} data-company={workspace?.leads.key} data-offline={!draft.online||undefined}>
       <Toaster position="top-center" />
@@ -789,7 +804,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
           <span className={chatTheme.brandAvatar} title={workspace?.name??'AL ISLAH INTERNATIONAL'}><BrandLogo role="staff" theme={theme} mode="mark"/></span>
         </div>
       </nav>
-      {workspacePanelOpen?<section className={chatTheme.embeddedWorkspace} aria-label={searchParams.get('view')==='followups'?'Follow-ups workspace':'Work reports'}><header className={chatTheme.embeddedHeader}><button onClick={showChats}><ChevronLeft size={20}/> Back to chats</button><Link href={workspace?.home??"/management/dashboard"}>Dashboard</Link></header>{searchParams.get('view')==='followups'?<FollowUpsWorkspace workspace={workspace?.followups}/>:(workspace?workspace.reports:<LeadReports/>)}</section>:leadInboxOpen?<LeadInbox workspace={workspace?.leads} readAccessError={companyAccessError} verifiedUserId={draftScope?.userId} actorUnavailable={!loading&&!actor} onReconnect={()=>void fetchConversations(true)} actor={actor} selectedId={leadId} onSelect={id=>navigateInbox(leadInboxHref(id))} onBack={showChats} onOpenConversation={async(id,snapshot)=>{
+      {workspacePanelOpen?<section className={chatTheme.embeddedWorkspace} aria-label={searchParams.get('view')==='followups'?'Follow-ups workspace':'Work reports'}><header className={chatTheme.embeddedHeader}><button onClick={showChats}><ChevronLeft size={20}/> Back to chats</button><Link href={workspace?.home??"/management/dashboard"}>Dashboard</Link></header>{searchParams.get('view')==='followups'?<FollowUpsWorkspace workspace={workspace?.followups} teamView={actor?.admin===true}/>:(workspace?workspace.reports:<LeadReports/>)}</section>:leadInboxOpen?<LeadInbox workspace={workspace?.leads} readAccessError={companyAccessError} verifiedUserId={draftScope?.userId} actorUnavailable={!loading&&!actor} onReconnect={()=>void fetchConversations(true)} actor={actor} selectedId={leadId} onSelect={id=>navigateInbox(leadInboxHref(id))} onBack={showChats} onOpenConversation={async(id,snapshot)=>{
         let rows:Conversation[]|undefined;
         if(usesPagedInbox){
           const revision=++leadConversationRequest.current;requestedConversationRef.current=id;
@@ -868,7 +883,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
             {(!workspace||workspace.mediaSource)&&<button onClick={()=>{setSharedMediaOpen(true);setActionsOpen(false);}}><Images size={18}/>{workspace?'Media, links and docs':'Files & links'}</button>}
             {workspace?.customerPanel&&<button onClick={()=>{openDetails(true);setActionsOpen(false);}}><Clock3 size={18}/>Schedule follow-up</button>}
             {workspace&&!workspace.inboxReadOnly&&activeConv.id&&<button disabled={takingOver||!controlsAvailable} onClick={()=>void toggleAISwitch(activeConv.id!,activeConv.is_ai_active)}><Bot size={18}/>{activeConv.is_ai_active?'Take over from AI':'Return to AI'}</button>}
-            {workspace&&!workspace.inboxReadOnly&&actor?.admin&&activeConv.id&&<label>Assigned staff<select aria-label="Assigned staff" disabled={!controlsAvailable||!workspace.action||Boolean(activeConv.lead_id)} title={activeConv.lead_id?'Lead owner is permanent':undefined} value={activeConv.assigned_staff||''} onChange={async e=>{try{await chatWorkspace('reassign',{id:activeConv.id,previous:activeConv.assigned_staff??null,username:e.target.value});await fetchConversations(false);}catch(error){toast.error((error as Error).message);}}}><option value="" disabled>Unassigned</option>{activeConv.assigned_staff&&!eligibleOptions.some(s=>s.username===activeConv.assigned_staff)&&<option value={activeConv.assigned_staff}>{activeConv.assigned_staff}</option>}{eligibleOptions.map(s=><option key={s.username} value={s.username}>{s.name}</option>)}</select></label>}
+            {workspace&&!workspace.inboxReadOnly&&actor?.admin&&activeConv.id&&<label>Assigned staff<select aria-label="Assigned staff" disabled={assignmentSaving||!controlsAvailable||!workspace.action||activeConv.lead_id!=null} title={activeConv.lead_id!=null?'Lead owner is permanent':undefined} value={activeConv.assigned_staff||''} onChange={event=>void reassignConversation(event.target.value)}><option value="" disabled>Unassigned</option>{activeConv.assigned_staff&&!eligibleOptions.some(s=>s.username===activeConv.assigned_staff)&&<option value={activeConv.assigned_staff}>{activeConv.assigned_staff}</option>}{eligibleOptions.map(s=><option key={s.username} value={s.username}>{s.name}</option>)}</select></label>}
             {workspace&&<Link href={workspace.home}><LayoutDashboard size={18}/>Back to dashboard</Link>}
           </div>}
           {threadSearchOpen&&<form className={chatTheme.threadSearch} onSubmit={e=>{e.preventDefault();findInThread();}}><Search size={17}/><input autoFocus aria-label="Search loaded messages" placeholder="Search loaded messages" value={threadSearch} onChange={e=>{setThreadSearch(e.target.value);setSearchMatchId(null);}}/><span role="status" aria-live="polite">{searchIndex<0?0:searchIndex+1}/{threadMatches.length}</span><button type="submit" aria-label="Older search result" disabled={!threadMatches.length}><ChevronUp size={20}/></button><button type="button" aria-label="Newer search result" disabled={!threadMatches.length} onClick={()=>findInThread(-1)}><ChevronDown size={20}/></button><button type="button" aria-label="Close message search" onClick={()=>{setThreadSearchOpen(false);setThreadSearch('');setSearchMatchId(null);}}><X size={17}/></button></form>}

@@ -30,7 +30,7 @@ function fixture(options={}) {
         if(options.fail===company)return Response.json({error:'unavailable'},{status:503});
         if(options.deny===company)return Response.json({error:'denied'},{status:403});
         const data={company:options.wrongCompany??company,currency:'BDT',leads:3,conversations:4,passports:5,activePassports:2,
-          staff:2,interviews:1,followupsToday:2,followupsOverdue:1,processing:{},leadsBySource:[],receiptsByStatus:[],
+          staff:2,interviews:1,followupsToday:2,followupsOverdue:1,processing:{},leadsBySource:[],receiptsByStatus:options.receipts??[],
           leadsByStatus:options.stages??[{label:'New',count:3}]};
         return Response.json(data);
       },
@@ -42,8 +42,11 @@ function fixture(options={}) {
   };
   const globals={process:{env:options.env??{}},AbortSignal,fetch:async(input,init)=>{
     const url=new URL(input);
-    const company=Object.keys(companyServices).find(id=>url.pathname==='/functions/v1/'+(options.env?.PROBASHLINK_DASHBOARD_READ_MODE==='central-read-only'?'central-':'')+companyServices[id].functionPrefix+'-workspace');
+    const company=Object.keys(companyServices).find(id=>url.pathname==='/functions/v1/central-'+companyServices[id].functionPrefix+'-workspace');
     centralCalls.push({company,url,init});
+    if(options.emptyCompany===company)return Response.json({company,currency:'BDT',leads:0,conversations:0,passports:0,
+      activePassports:0,staff:0,interviews:0,followupsToday:0,followupsOverdue:0,processing:{},
+      leadsByStatus:[],leadsBySource:[],receiptsByStatus:[]});
     if(options.centralStatus)return Response.json({error:'sensitive upstream detail'},{status:options.centralStatus});
     return Response.json({company:options.centralCompany??company,currency:'BDT',leads:11,conversations:4,passports:7,activePassports:1,
       staff:2,interviews:1,followupsToday:2,followupsOverdue:1,processing:{},leadsBySource:[],receiptsByStatus:[],
@@ -170,7 +173,7 @@ test('pre-cutover Master reads use only the four pinned report operations and ex
   assert.equal(calls.length,0);
   assert.equal(centralCalls.length,4);
   for(const {company,url,init} of centralCalls) {
-    assert.equal(url.href,ownerPilotOrigin+'/functions/v1/'+companyServices[company].functionPrefix+'-workspace?report=1');
+    assert.equal(url.href,ownerPilotOrigin+'/functions/v1/central-'+companyServices[company].functionPrefix+'-workspace?report=1');
     assert.equal(init.method,'GET');assert.equal(init.redirect,'error');assert.equal(init.cache,'no-store');assert.equal(init.credentials,'omit');
     assert.deepEqual({...init.headers},{apikey:'synthetic-public-key',Authorization:'Bearer fixture-user-jwt'});
     const row=snapshot.companies.find(r=>r.id===company);
@@ -251,4 +254,58 @@ test('Central operating mode routes all four Master reports through the normal s
   const refused=await denied.overview.loadMasterSnapshot(request,{request,actor:principal});
   assert.equal(refused.companies.filter(row=>row.id!=='alislah'&&row.reason==='access').length,4);
   assert.equal(denied.calls.length,0);assert.equal(denied.centralCalls.length,0);
+});
+
+test('Master uses active Central aliases in staged mode and distinguishes an empty report from missing data',async()=>{
+  const env={PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'};
+  const ready=fixture({env,emptyCompany:'srp'});
+  const response=await ready.master.GET(request);
+  assert.equal(response.status,200);
+  const snapshot=await response.json();
+  assert.equal(snapshot.companies.filter(r=>r.status==='available').length,5);
+  assert.equal(snapshot.companies.find(r=>r.id==='srp').metrics.passports,0);
+  assert.equal(snapshot.companies.find(r=>r.id==='srp').moneyReceipts,0);
+  assert.equal(ready.calls.length,0);
+  assert.deepEqual(ready.centralCalls.map(c=>c.company).sort(),Object.keys(companyServices).sort());
+
+  const broken=fixture({env:{...env,SRP_WORKSPACE_DATA_MODE:'destination'}});
+  const data=await (await broken.master.GET(request)).json();
+  const srp=data.companies.find(r=>r.id==='srp');
+  assert.equal(srp.status,'unavailable');
+  assert.equal(srp.reason,'configuration');
+  assert.equal(srp.metrics,null);
+  assert.equal(broken.calls.length,0);
+  assert.equal(broken.centralCalls.some(c=>c.company==='srp'),false);
+});
+
+test('agency report presentation preserves loading, scoped emptiness and failure reasons',()=>{
+  const section=load('lib/master-dashboard/section-model.ts',{
+    './companies':{companies}, './model':{combinedMetrics:()=>null},
+    './control-center':{controlLinks:()=>[],scopeRows:(snapshot,scope)=>snapshot.companies.filter(r=>scope==='all'||r.id===scope)},
+  });
+  const metrics=Object.fromEntries(['leads','newLeads','passports','staff','conversations','followupsToday','followupsOverdue'].map(k=>[k,0]));
+  assert.equal(section.sectionCompanyStatus({metrics,moneyReceipts:0},false)[1],'No records');
+  assert.equal(section.sectionCompanyStatus({metrics},false)[1],'Available');
+  assert.equal(section.sectionCompanyStatus({metrics,moneyReceipts:2},false)[1],'Available');
+  assert.equal(section.sectionCompanyStatus({metrics:{...metrics,passports:2}},false)[1],'Available');
+  for(const [reason,expected] of [['access','Report access denied'],['session','Report session needs verification'],
+      ['configuration','Report source is not configured'],['unavailable','Report source unavailable']]) {
+    const snap={companies:[{id:'srp',status:'unavailable',reason,metrics:null}]};
+    const [row]=section.sectionCompanies(snap,'srp');
+    assert.equal(row.id,'srp');
+    assert.equal(section.sectionCompanyStatus(row,false)[1],expected);
+    assert.equal(section.sectionCompanyStatus(row,true)[1],'Loading…');
+  }
+});
+
+test('a scoped report distinguishes authorized zero receipts from results hidden by role',async()=>{
+  for(const [role,receipts,expected] of [
+    ['owner',[],0],['admin',[{label:'Approved',count:2,amount:'50.25'}],2],
+    ['hr',[],undefined],['staff',[],undefined],
+    ['staff',[{label:'Approved',count:2,amount:'50.25'}],undefined],
+  ]) {
+    const {overview}=fixture({role,receipts});
+    const snapshot=await overview.loadMasterSnapshot(request,{request,actor:principal});
+    assert.equal(snapshot.companies.find(r=>r.id==='srp').moneyReceipts,expected);
+  }
 });

@@ -21,6 +21,73 @@ const subject='00000000-0000-4000-8000-000000000001';
 const fileId='00000000-0000-4000-8000-000000000010';
 const path=subject+'/'+fileId;
 const key='sb_publishable_123456789012345678901';
+
+test('Master Finance Summary uses only the configured Central read, owner grant and agency', async()=>{
+  const user={id:subject}, organizationId='fixture-organization';
+  const baseEnv={PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',NEXT_PUBLIC_SUPABASE_URL:route.centralBusinessOrigin,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key};
+  const request=(company,view='finance',method='GET')=>
+    new Request(`https://fixture.invalid/api/master/company-finance?company=${company}&view=${view}`,{method});
+  class AccessError extends Error { constructor(status,code){super(code);this.status=status;} }
+  for (const company of Object.keys(companyServices)) {
+    const env={...baseEnv};
+    const calls=[];
+    const grant={company,master:true,role:'owner',identityScope:'management',authUserId:subject,organizationId,staffId:12};
+    let result=grant;
+    const actor={company,companyRole:'owner',user,profile:{identityScope:'management',organizationId,masterStaffId:'12'},
+      supabase:{auth:{getSession:async()=>({data:{session:{user,access_token:'synthetic-session'}}}),getUser:async()=>({data:{user}})}}};
+    const {companyBusinessData}=load('business-data',{
+      'server-only':{}, './catalog':{companyServices}, './business-project':route, '@/lib/security/access':{AccessError},
+      '@/lib/security/auth-config':{authConfiguration:async()=>({url:route.centralBusinessOrigin,key,preview:false})},
+      '@/lib/security/owner-pilot':{ownerPilotOrigin:route.centralBusinessOrigin},
+      '@/lib/security/preview-write-policy':{previewRuntime:()=>env.UPGRADE_PREVIEW==='true'},
+      '@supabase/supabase-js':{createClient(origin,publicKey,options){
+        assert.equal(origin,route.centralBusinessOrigin);assert.equal(publicKey,key);
+        return {rpc:(name,args)=>options.global.fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(args)})};
+      }},
+    },{process:{env},fetch:async(url,init)=>{
+      assert.equal(init.redirect,'error');assert.equal(init.cache,'no-store');
+      const name=new URL(url).pathname.split('/').at(-1);
+      const args=JSON.parse(init.body);
+      calls.push(name);
+      assert.equal(args.p_company,company);
+      return {data:name==='app_master_company_access'?result:{company},error:null};
+    }});
+    const {client}=await companyBusinessData(actor,request(company));
+    assert.equal((await client.rpc('master_company_finance_read',{p_company:company,p_view:'finance'})).data.company,company);
+    await assert.rejects(client.rpc('master_company_finance_read',{p_company:'alislah',p_view:'finance'}),/COMPANY_ACCESS_DENIED/);
+    await assert.rejects(client.rpc('master_company_finance_save',{p_company:company}),/COMPANY_ACCESS_DENIED/);
+    assert.deepEqual(calls.splice(0),['app_master_company_access','master_company_finance_read']);
+    result={...grant,organizationId:'wrong'};
+    await assert.rejects(companyBusinessData(actor,request(company)),/COMPANY_ACCESS_DENIED/);
+    assert.deepEqual(calls.splice(0),['app_master_company_access']);
+    result=grant;
+    await assert.rejects(companyBusinessData({...actor,companyRole:'staff'},request(company)),/COMPANY_ACCESS_DENIED/);
+    for(const [view,method] of [['ksa','GET'],['savings','GET'],['finance','POST']]) {
+      await assert.rejects(companyBusinessData(actor,request(company,view,method)),/COMPANY_DATA_NOT_CONFIGURED/);
+    }
+    await assert.rejects(companyBusinessData(actor,request('alislah')),/COMPANY_DATA_NOT_CONFIGURED/);
+    env.VERCEL_ENV='preview';
+    await assert.rejects(companyBusinessData(actor,request(company)),/COMPANY_DATA_NOT_CONFIGURED/);
+    delete env.VERCEL_ENV;
+    env.NEXT_PUBLIC_SUPABASE_URL='https://fixture.invalid';
+    await assert.rejects(companyBusinessData(actor,request(company)),/COMPANY_DATA_NOT_CONFIGURED/);
+    env.NEXT_PUBLIC_SUPABASE_URL=route.centralBusinessOrigin;
+    env.PROBASHLINK_DATABASE_MODE='central';
+    await assert.rejects(companyBusinessData(actor,request(company)),/COMPANY_DATA_NOT_CONFIGURED/);
+    delete env.PROBASHLINK_DATABASE_MODE;
+    env[company.toUpperCase()+'_WORKSPACE_DATA_MODE']='destination';
+    await assert.rejects(companyBusinessData(actor,request(company)),/COMPANY_DATA_NOT_CONFIGURED/);
+    delete env[company.toUpperCase()+'_WORKSPACE_DATA_MODE'];
+    assert.deepEqual(calls,[]);
+    delete env.PROBASHLINK_DASHBOARD_READ_MODE;
+    await assert.rejects(companyBusinessData(actor,request(company)),/COMPANY_DATA_NOT_CONFIGURED/);
+    env[company.toUpperCase()+'_MASTER_OVERVIEW_SOURCE']='central-company-gateway';
+    assert.equal((await companyBusinessData(actor,request(company))).origin,route.centralBusinessOrigin);
+    assert.deepEqual(calls,['app_master_company_access']);
+  }
+});
+
 test('inbox-only settings authorize destination reads independently of the workspace, report and website', async()=>{
   const env = Object.freeze({
     THAWABET_INBOX_DATA_MODE:'destination-read-only', THAWABET_INBOX_DATA_PUBLIC_KEY:key,

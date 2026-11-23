@@ -1,5 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
+import {whatsappSubmission} from '../../../supabase/functions/_shared/official-meta/whatsapp-ack';
 import {isUuid} from '@/lib/security/policy';
 import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation';
 import {deliveryMedicalCenter} from './assigned-center';
@@ -16,7 +17,8 @@ export const medicalTemplateFooter='AL ISLAH INTERNATIONAL RL-1628';
 function senderValid(value:unknown):value is Sender{const s=value as Partial<Sender>|null;return !!s&&s.phoneId==='1316430438228100'&&s.wabaId==='1388377416316756'&&s.version==='v25.0'&&s.template==='alislah_medical_payment_receipt'&&s.language==='bn'&&typeof s.token==='string'&&s.token.length>=20&&s.token.length<=4096&&!/\s/.test(s.token);}
 export function receiptTemplateApproved(value:unknown){
  const templates=object(value)?.data;if(!Array.isArray(templates))return false;
- const t=templates.map(object).find(t=>t?.name==='alislah_medical_payment_receipt'&&t.language==='bn');
+ const matches=templates.map(object).filter(t=>t?.name==='alislah_medical_payment_receipt'&&t.language==='bn');
+ const t=matches.length===1?matches[0]:null;
  const components=t?.components;if(!t||t.status!=='APPROVED'||t.category!=='UTILITY'||!Array.isArray(components)||components.length!==3)return false;
  return components.some(raw=>{const c=object(raw);return c?.type==='HEADER'&&c.format==='DOCUMENT';})&&components.some(raw=>{const c=object(raw);return c?.type==='BODY'&&c.text===receiptTemplateBody;})&&components.some(raw=>{const c=object(raw);return c?.type==='FOOTER'&&c.text===medicalTemplateFooter;});
 }
@@ -41,13 +43,13 @@ export async function runMedicalReceiptDelivery(store:Store,transport:typeof fet
  const sender=await store.rpc('app_medical_receipt_sender');if(sender.error||!senderValid(sender.data))return {state:'setup_required'};
  const config=sender.data;
  const json=async(response:Response)=>{if(!response.ok)throw Error('PROVIDER_UNAVAILABLE');return response.json();};
- const options={headers:{Authorization:`Bearer ${config.token}`},redirect:'error' as const,signal:AbortSignal.timeout(15000)};
+ const options={headers:{Authorization:`Bearer ${config.token}`},redirect:'error' as const,cache:'no-store' as const,signal:AbortSignal.timeout(15000)};
  const templates=await json(await transport(`https://graph.facebook.com/v25.0/${config.wabaId}/message_templates?name=alislah_medical_payment_receipt&fields=name,status,category,language,components&limit=100`,options));
  if(!receiptTemplateApproved(templates))return {state:'template_pending'};
  const claim=await store.rpc('app_medical_receipt_claim');if(claim.error)throw Error('RECEIPT_QUEUE_UNAVAILABLE');if(claim.data===null)return {state:'idle'};
  const job=claim.data;if(!validReceiptClaim(job))throw Error('INVALID_RECEIPT_JOB');
- let begun=false;
- const transition=async(action:string,value:string|null=null)=>{const r=await store.rpc('app_medical_receipt_transition',{p_payment_id:job.paymentId,p_lease_token:job.leaseToken,p_action:action,p_value:value});return !r.error&&r.data===true;};
+ let phase:'preparation'|'begin'|'sending'='preparation';
+ const transition=async(action:string,value:string|null=null)=>{const r=await store.rpc('app_medical_receipt_transition',{p_payment_id:job.paymentId,p_lease_token:job.leaseToken,p_action:action,p_value:value});if(r.error||typeof r.data!=='boolean')throw Error('DELIVERY_TRANSITION_UNCONFIRMED');return r.data;};
  try{
   const pdf=await artifact(job.company,job.paymentId,job.language,async():Promise<MedicalPaymentDocumentData>=>{
    const photo=await store.storage.from(job.photo.bucket).download(job.photo.path);if(photo.error||!photo.data)throw Error('PHOTO_UNAVAILABLE');
@@ -61,15 +63,21 @@ export async function runMedicalReceiptDelivery(store:Store,transport:typeof fet
   if(typeof media.id!=='string'||!/^\d{1,100}$/.test(media.id))throw Error('MEDIA_UNCONFIRMED');
   // Revalidate the live sender switch after generation/upload, before committing send intent.
   const fresh=await store.rpc('app_medical_receipt_sender');if(fresh.error||!senderValid(fresh.data)||fresh.data.token!==config.token)throw Error('SENDER_CHANGED');
+  phase='begin';
   if(!await transition('begin',pdf.sha256))return {state:'deferred'};
-  begun=true;
-  const sent=await json(await transport(`https://graph.facebook.com/v25.0/${config.phoneId}/messages`,{...options,signal:AbortSignal.timeout(15000),method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:JSON.stringify(receiptMessagePayload(job,media.id))}));
-  const id=sent?.messages?.length===1?sent.messages[0]?.id:null;
-  if(typeof id!=='string'||!/^wamid\.[A-Za-z0-9+/=_-]{1,190}$/.test(id))throw Error('MESSAGE_UNCONFIRMED');
-  try{return {state:await transition('accepted',id)?'accepted':'pending_reconciliation'};}catch{return {state:'pending_reconciliation'};}
+  phase='sending';
+  const response=await transport(`https://graph.facebook.com/v25.0/${config.phoneId}/messages`,{...options,signal:AbortSignal.timeout(15000),method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:JSON.stringify(receiptMessagePayload(job,media.id))});
+  const sent=await whatsappSubmission(response,job.destination);
+  if(sent.state!=='accepted')throw Error('MESSAGE_UNCONFIRMED');
+  try{return {state:await transition('accepted',sent.providerId)?'accepted':'pending_reconciliation'};}catch{return {state:'pending_reconciliation'};}
  }catch(error){
   const code=error instanceof Error&&/^(MEDICAL_[A-Z_]+|PHOTO_UNAVAILABLE|PHOTO_CHANGED|PROVIDER_UNAVAILABLE|MEDIA_UNCONFIRMED|SENDER_CHANGED|MESSAGE_UNCONFIRMED)$/.test(error.message)?error.message:'PRE_SEND_CHECK_FAILED';
-  console.error('medical_delivery_failed',{kind:'receipt',phase:begun?'sending':'preparation',code});
-  await transition(begun?'uncertain':'release');return {state:begun?'uncertain':'deferred'};
+  console.error('medical_delivery_failed',{kind:'receipt',phase,code});
+  // A lost begin response may mean a durable send reservation was recorded.
+  if(phase==='begin')return {state:'pending_reconciliation'};
+  try{
+   if(await transition(phase==='sending'?'uncertain':'release'))return {state:phase==='sending'?'uncertain':'deferred'};
+  }catch{/* Preserve the existing lease or send reservation for reconciliation. */}
+  return {state:'pending_reconciliation'};
  }
 }

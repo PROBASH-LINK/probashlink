@@ -105,7 +105,10 @@ test('passport details keep an explicit company when the workspace has no write 
  assert.throws(()=>view({...props,company:'thawabet',workspace:{company:'srp'}}),/agency mismatch/);
 });
 test('receipt rendering rejects absent or mismatched adapters before starting any business query',()=>{
- const {default:view}=load('src/components/finance-center/MoneyReceiptWorkspace.tsx',{'@/lib/companies/catalog':catalog});
+ const {default:view}=load('src/components/finance-center/MoneyReceiptWorkspace.tsx',{
+  '@/lib/companies/catalog':catalog,
+  '@/context/CountryContext':{useCountry:()=>({selectedCountry:'Saudi Arabia'})},
+ });
  for(const company of agencies){
   assert.equal(view({company}).props.role,'alert');
   assert.equal(view({company,workspace:{company:'alislah'}}).props.role,'alert');

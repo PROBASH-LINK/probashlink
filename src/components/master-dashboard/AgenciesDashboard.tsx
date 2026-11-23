@@ -8,7 +8,7 @@ import CompanyLogoMark from '@/components/branding/CompanyLogoMark';
 import {companies,type CompanyId} from '@/lib/master-dashboard/companies';
 import {inboxHref,type CompanyScope,type Language} from '@/lib/master-dashboard/control-center';
 import type {MasterSnapshot} from '@/lib/master-dashboard/model';
-import {sectionCompanies,sectionSummary,type SectionCompany} from '@/lib/master-dashboard/section-model';
+import {sectionCompanies,sectionCompanyStatus,sectionSummary,type SectionCompany} from '@/lib/master-dashboard/section-model';
 import AgencyAccordion,{AgencyLanguage} from './AgencyAccordion';
 import {AgencyIntakeSwitch,useAgencyIntake} from './AgencyIntake';
 import AgencyCommunicationKpis from './AgencyCommunicationKpis';
@@ -111,7 +111,7 @@ export default function AgenciesDashboard({
             <h3>{directory[row.id]}</h3>
             <span className={s.status} data-available={Boolean(row.metrics)}><i/>
               {companies[row.id].license&&`${companies[row.id].license} · `}
-              {row.metrics?t('তথ্য পাওয়া গেছে','Available'):loading?t('আসছে…','Loading…'):t('তথ্য অনুপলব্ধ','Unavailable')}
+              {label(sectionCompanyStatus(row,loading))}
             </span>
           </div>
           <dl className={s.cardMetrics}>

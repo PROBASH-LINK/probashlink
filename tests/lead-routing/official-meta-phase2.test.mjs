@@ -72,23 +72,33 @@ test('Messenger delivery batches sharing a watermark retain each message and ded
 test('sender requires worker access and distinguishes explicit throttling from ambiguous failures',async()=>{
  let result;
  let graphCode=429;
+ let graphBody={error:{code:130429}};
+ let claimChecks=0, allowFinalClaim=true, posts=0;
  const handler=createOfficialMetaSender(env,async(url,init)=>{
   const destination=String(url);
   if(destination.endsWith('/official_meta_recover_replies'))return Response.json(0);
-  if(destination.endsWith('/official_meta_catalog_for_claim'))return Response.json({allowed:true});
+  if(destination.endsWith('/official_meta_catalog_for_claim'))return Response.json({allowed:++claimChecks%2===1||allowFinalClaim});
   if(destination.endsWith('/official_meta_claim_reply'))return Response.json({key:'fixture',channel:'whatsapp',account,peer,body:'Reply',attempt:1});
   if(destination.endsWith('/official_meta_finish_reply')){result=JSON.parse(init.body);return Response.json(null);}
   assert.equal(destination,'https://graph.facebook.com/v27.0/'+account+'/messages');
   assert.equal(JSON.parse(init.body).to,peer);
-  return new Response(null,{status:graphCode});
+  posts++;
+  return graphBody===null?new Response(null,{status:graphCode}):Response.json(graphBody,{status:graphCode});
  });
  const request=token=>new Request('https://edge.test/official-meta-inbox/dispatch',{method:'POST',headers:{Authorization:'Bearer '+token}});
  assert.equal((await handler(request('bad'))).status,403);
  assert.equal((await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN))).status,204);
  assert.equal(result.p_status,'queued');
+ graphBody=null;
+ await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN));
+ assert.equal(result.p_status,'uncertain');
  graphCode=502;
  await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN));
  assert.equal(result.p_status,'uncertain');
+ allowFinalClaim=false;
+ await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN));
+ assert.equal(result.p_status,'failed');
+ assert.equal(posts,3);
 });
 
 test('database deduplicates batches, quarantines ambiguous inquiries and restricts replies and reads', async()=>{

@@ -20,29 +20,37 @@ const ref=await load('src/lib/documents/legacy-reference.ts',{});
 const format=await load('src/lib/documents/format.ts',{});
 const handler=await load('src/lib/documents/legacy-handler.ts',{'./format':format,'./legacy-reference':ref});
 const png=await sharp({create:{width:1,height:1,channels:3,background:'#112233'}}).png().toBuffer();
-async function exercise(states,bucket='passport_docs'){
+async function exercise(states,bucket='passport_docs',options={}){
+ const recordType=options.recordType??'passport',recordId=options.recordId??19;
+ const name=object.replace('/passport/19/',`/${recordType}/${recordId}/`);
  const calls=[];
- const rpc=async(name,args)=>{
-  if(name==='app_legacy_document_reserve'){calls.push('reserve');return {data:{company:'alislah',bucket,name:object}};}
-  assert.equal(name,'app_legacy_document_access');assert.equal(args.p_bucket,bucket);
-  calls.push('access');return {data:{bucket,name:object}};
+ const rpc=async(routine,args)=>{
+  if(routine==='app_legacy_document_reserve'||routine==='app_withdrawal_proof_reserve'){
+   calls.push('reserve');
+   if(options.denied)return {error:{code:'42501'}};
+   if(recordType==='interview'){assert.equal(routine,'app_withdrawal_proof_reserve');assert.equal(args.p_record_id,recordId);}
+   return {data:{company:'alislah',bucket,name:object.replace('/passport/19/',`/${recordType}/${recordId}/`)}};
+  }
+  assert.equal(routine,'app_legacy_document_access');assert.equal(args.p_bucket,bucket);
+  calls.push('access');return {data:{bucket,name}};
  };
  const storage={
   async getBucket(id){assert.equal(id,bucket);calls.push('metadata');return states.shift();},
   from(id){assert.equal(id,bucket);return {async upload(path,bytes,options){
-   assert.equal(path,object);assert.deepEqual(Buffer.from(bytes),png);assert.equal(options.upsert,false);calls.push('upload');return {error:null};
+   assert.equal(path,name);assert.deepEqual(Buffer.from(bytes),png);assert.equal(options.upsert,false);calls.push('upload');return {error:null};
   }};}
  };
  const server=await load('src/lib/documents/legacy-server.ts',{
   'server-only':{},'@supabase/supabase-js':{createClient:()=>({storage})},
   '@/utils/supabase/server':{createServerSupabase:async()=>({auth:{getUser:async()=>({data:{user:{id:'fixture'}}})},rpc})},
-  '@/lib/security/auth-config':{configuredIdentityAllowed:async()=>true},'@/lib/security/access':{},
+  '@/lib/security/auth-config':{configuredIdentityAllowed:async()=>true},'@/lib/security/access':{requirePermission:async()=>({supabase:{rpc},organizationId:'fixture-org'})},'@/lib/security/policy':{isUuid:()=>false},
   '@/lib/security/workspace-origin':{workspaceSameOrigin:()=>true},'@/lib/security/preview-write-policy':{previewRuntime:()=>false},
   './format':format,'./legacy-reference':ref,'./legacy-handler':handler,sharp:{default:sharp}
  });
  const route=await load('src/app/api/legacy-documents/route.ts',{'@/lib/documents/legacy-handler':handler,'@/lib/documents/legacy-server':server});
  const form=new FormData();form.append('file',new File([png],'fixture.png',{type:'image/png'}));
- form.set('bucket',bucket);form.set('recordType','passport');form.set('recordId','19');
+ form.set('bucket',bucket);form.set('recordType',recordType);form.set('recordId',String(recordId));
+ if(options.purpose)form.set('purpose',options.purpose);
  const response=await route.POST(new Request('https://fixture.invalid/api/legacy-documents',{method:'POST',body:form}));
  return {calls,status:response.status,body:await response.json()};
 }
@@ -64,4 +72,46 @@ test('bucket visibility is re-read after record authorization and before writing
  assert.deepEqual(allowed.calls,['metadata','reserve','access','metadata','upload']);assert.equal(allowed.status,201);
  assert.ok(allowed.body.url.includes('/api/legacy-documents?'));
  assert.ok(!allowed.body.url.includes('/storage/v1/'));
+});
+
+test('withdrawal and receipt use bound private uploads and a stable gateway reference',async()=>{
+ for(const [bucket,options] of [
+   ['payment_proofs',{recordType:'interview',recordId:21,purpose:'commission-proof'}],
+   ['receipts',{recordType:'passport',recordId:19,purpose:'receipt'}],
+ ]){
+   const state=flag(bucket,false);
+   const allowed=await exercise([state,state],bucket,options);
+   assert.deepEqual(allowed.calls,['metadata','reserve','access','metadata','upload']);
+   assert.equal(allowed.status,201);
+   assert.equal(ref.parseLegacyDocument(allowed.body.url).bucket,bucket);
+   const denied=await exercise([state],bucket,{...options,denied:true});
+   assert.equal(denied.status,403);
+   assert.deepEqual(denied.calls,['metadata','reserve']);
+ }
+});
+
+test('historical links for all six buckets resolve only after record authorization', async()=>{
+ for(const bucket of ref.legacyBuckets) {
+   const historical=`${origin}/storage/v1/object/public/${bucket}/fixture/old.pdf?t=123`;
+   const link=ref.legacyGatewayUrl(ref.parseLegacyDocument(historical));
+   let signed=0;
+   const deps={
+      authenticate:async()=>({agency:'alislah'}),
+      authorize:async(actor,ref)=>{
+        assert.equal(actor.agency,'alislah');
+        assert.equal(ref.name,'fixture/old.pdf');
+        assert.equal(ref.bucket,bucket);
+      },
+      signedUrl:async()=>{signed++;return `${origin}/storage/v1/object/sign/${bucket}/fixture/old.pdf?token=fixture`;},
+   };
+   const request=new Request('https://probashlink.com'+link);
+   const response=await handler.legacyGet(request,deps);
+   assert.equal(response.status,302);
+   assert.match(response.headers.get('cache-control'),/no-store/);
+   const denied=await handler.legacyGet(request,{
+      ...deps,authorize:async()=>{throw new handler.LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');},
+   });
+   assert.equal(denied.status,403);
+   assert.equal(signed,1);
+ }
 });
