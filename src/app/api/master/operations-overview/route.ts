@@ -51,7 +51,7 @@ export async function GET(request: Request) {
     if (agency === 'alislah') return reply(await managementOperations(await createOwnerReader(request, { request, actor: owner })));
     const selected = masterOverviewSource(agency, process.env);
     const report = selected === 'central-company-gateway'
-      ? await readCentralMasterReport(request, agency, { request, actor: owner })
+      ? (await readCentralMasterReport(request, agency, { request, actor: owner })).report
       : await readPortalCompanyReport(request, agency, owner);
     return reply(agencySummary(agency, selected, report));
   } catch (error) { return accessFailure(error); }

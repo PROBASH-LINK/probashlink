@@ -33,7 +33,7 @@ export function connection(directory,processValues=process.env){
 export function childEnvironment(key,home,values=process.env){
   const env={};for(const k of ['PATH','TMPDIR','LANG','LC_ALL','TZ','TERM','COLORTERM','NO_COLOR','FORCE_COLOR'])if(values[k])env[k]=values[k];
   return {...env,HOME:home,NODE_ENV:'development',APP_ENV:'localqa',APP_ORIGIN:appOrigin,NEXT_TELEMETRY_DISABLED:'1',__NEXT_PROCESSED_ENV:'true',
-    PROBASHLINK_LOCAL_READ_ONLY:'true',PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',PROBASHLINK_DATABASE_MODE:'central',
+    PROBASHLINK_LOCAL_READ_ONLY:'true',PROBASHLINK_DATABASE_MODE:'central',
     PROBASHLINK_CENTRAL_WRITES_ENABLED:'false',PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'false',
     NEXT_PUBLIC_SUPABASE_URL:relayOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,NEXT_PUBLIC_SUPABASE_ANON_KEY:key};
 }

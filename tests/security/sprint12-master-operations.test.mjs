@@ -129,15 +129,16 @@ test('local review allows loopback GET without Origin, rejects unconfirmed appli
 
 test('executive API cannot be called by an agency or staff account or cross-bind a company source', async () => {
   class AccessError extends Error { constructor(status,code) { super(code); this.status=status; } }
-  const state = { master:false, legacy:'verified', dataCompany:'mahmuda', loads:0 };
+  const state = { master:false, legacy:'verified', dataCompany:'mahmuda', source:'destination', loads:0 };
+  const report = () => ({company:state.dataCompany,currency:'BDT',generatedAt:now,processing:{},receiptsByStatus:[]});
   const route = load('app/api/master/operations-overview/route.ts', {
     '@/components/master-dashboard/medical-browser-client':{},
     '@/lib/access-control/master-dashboard':{requireDashboardMaster:async()=>{if(!state.master)throw new AccessError(403,'MASTER_REQUIRED');return {authority:{userId:'verified'},client:{}};}},
     '@/lib/security/master-owner':{requireMasterOwner:async()=>({user:{id:state.legacy}})},
     '@/lib/companies/catalog':{isCompanyId:v=>v==='mahmuda'},'@/lib/companies/server-config':{requireCompanyWorkspaces:()=>{}},
     '@/lib/security/preview-reader':{},'@/lib/master-dashboard/management-operations':{},'@/lib/master-dashboard/messaging-health':{},
-    '@/lib/master-dashboard/company-report':{masterOverviewSource:()=>'destination'},
-    '@/lib/companies/report-gateway':{readPortalCompanyReport:async()=>{state.loads++;return {company:state.dataCompany,currency:'BDT',generatedAt:now,processing:{},receiptsByStatus:[]};}},
+    '@/lib/master-dashboard/company-report':{masterOverviewSource:()=>state.source,readCentralMasterReport:async()=>({report:report(),role:'owner'})},
+    '@/lib/companies/report-gateway':{readPortalCompanyReport:async()=>{state.loads++;return report();}},
     '@/lib/master-dashboard/operational-summary':summaries,'@/lib/security/http':{privateHeaders:{}},
     '@/lib/security/workspace-origin':{workspaceReadOrigin:()=>true},'@/lib/security/access':{AccessError,accessFailure:e=>Response.json({},{status:e.status || 503})},
   });
@@ -151,4 +152,8 @@ test('executive API cannot be called by an agency or staff account or cross-bind
   assert.equal((await get('source=agency&agency=mahmuda')).status,503);
   assert.equal(state.loads,1);
   state.dataCompany='mahmuda'; assert.equal((await get('source=agency&agency=mahmuda')).status,200);
+  state.source='central-company-gateway';
+  assert.equal((await get('source=agency&agency=mahmuda')).status,200);
+  state.dataCompany='ayman';
+  assert.equal((await get('source=agency&agency=mahmuda')).status,503);
 });
