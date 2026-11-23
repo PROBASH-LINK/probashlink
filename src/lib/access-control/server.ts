@@ -1,0 +1,87 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createServerSupabase } from '@/utils/supabase/server';
+import { AccessError, authenticationFailureStatus } from '@/lib/security/access';
+import { configuredIdentityAllowed } from '@/lib/security/auth-config';
+import { dashboardForRole, isPermissionKey, isTargetRole, type TargetRole } from './registry';
+import { authorizeAction, effectivePermissions, type Authority } from './policy';
+
+export type Selection = { role: TargetRole; agencyId: string | null };
+
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function unavailable(): never {
+  throw new AccessError(503, 'ACCESS_MAPPING_NOT_READY');
+}
+
+/** Interpret only the current caller's DB response. Legacy display roles never enter this contract. */
+function authorities(data: unknown, userId: string): Authority[] {
+  if (!object(data) || data.userId !== userId || typeof data.master !== 'boolean' || !Array.isArray(data.roles) || !Array.isArray(data.grants)) return unavailable();
+  const result: Authority[] = [];
+  if (data.master) result.push({ userId, role: 'master_admin', agencyId: null, platformMaster: true, permissions: [] });
+  const activeRoles = new Set<TargetRole>();
+  for (const role of data.roles) {
+    if (!isTargetRole(role)) return unavailable();
+    activeRoles.add(role);
+  }
+  for (const grant of data.grants) {
+    if (!object(grant) || !isTargetRole(grant.role) || grant.role === 'master_admin' || !activeRoles.has(grant.role)
+        || typeof grant.agencyId !== 'string' || !grant.agencyId.trim() || !Array.isArray(grant.permissions)
+        || !grant.permissions.every(isPermissionKey)) return unavailable();
+    result.push({ userId, role: grant.role, agencyId: grant.agencyId, platformMaster: false, permissions: grant.permissions });
+  }
+  if (activeRoles.has('central_admin') && !result.some(row => row.role === 'central_admin')) {
+    result.push({ userId, role: 'central_admin', agencyId: null, platformMaster: false, permissions: [] });
+  }
+  return result;
+}
+
+export async function currentAccess() {
+  const client = await createServerSupabase();
+  const { data: { user }, error: authError } = await client.auth.getUser();
+  if (authError || !user) {
+    const status = authenticationFailureStatus(authError);
+    throw new AccessError(status, status === 401 ? 'SIGN_IN_REQUIRED' : 'AUTH_UNAVAILABLE');
+  }
+  if (!await configuredIdentityAllowed(user)) throw new AccessError(403, 'ACCESS_DENIED');
+  // Caller JWT and auth.sessions are checked inside this RPC, including on every subsequent request.
+  const { data, error } = await client.rpc('s11_access_context');
+  if (error?.code === '42501' || error?.code === '28000') {
+    if (error.message === 'AUTH_REQUIRED' || error.code === '28000') throw new AccessError(401, 'SIGN_IN_REQUIRED');
+    throw new AccessError(403, 'ACCESS_DENIED');
+  }
+  if (error) return unavailable();
+  const choices = authorities(data, user.id);
+  if (!choices.length) throw new AccessError(403, 'ACCESS_DENIED');
+  return { client, choices };
+}
+
+// An input role or agency selects among independently verified grants. It cannot create one.
+export function selectAuthority(choices: Authority[], role: string | null, agencyId: string | null) {
+  const matches = choices.filter(choice => (role === null || choice.role === role) && (agencyId === null || choice.agencyId === agencyId));
+  if (!matches.length) throw new AccessError(403, 'ACCESS_DENIED');
+  if (matches.length !== 1) throw new AccessError(409, 'ACCESS_SELECTION_REQUIRED');
+  return matches[0];
+}
+
+export function dashboardContract(authority: Authority) {
+  return { role: authority.role, dashboard: dashboardForRole[authority.role], agencyId: authority.agencyId, permissions: effectivePermissions(authority) };
+}
+
+/** This existing caller-bound RPC returns only the signed-in staff member's assigned inquiry.
+ * Its agency and ID are checked again before any record metadata leaves the server. */
+export async function readAssignedInquiry(client: SupabaseClient, authority: Authority, id: string) {
+  if (!authority.agencyId || !effectivePermissions(authority).includes('inquiry.view')) throw new AccessError(403, 'ACCESS_DENIED');
+  if (!/^[1-9]\d{0,17}$/.test(id)) throw new AccessError(400, 'INVALID_RECORD');
+  const { data, error } = await client.rpc('routing_my_scope', { p_agency: authority.agencyId, p_id: id, p_before: null });
+  if (error?.code === '42501') throw new AccessError(403, 'ACCESS_DENIED');
+  if (error) return unavailable();
+  const row = Array.isArray(data) && data.length === 1 ? data[0] : undefined;
+  if (!object(row) || row.id !== id || row.agency !== authority.agencyId || typeof row.staff !== 'string' || !row.staff.trim()
+      || !authorizeAction(authority, 'inquiry.view', { agencyId: row.agency, record: {
+        kind: 'inquiry', id, agencyId: row.agency, assignedUserIds: [authority.userId],
+      } })) throw new AccessError(403, 'ACCESS_DENIED');
+  return { id, agencyId: row.agency };
+}
