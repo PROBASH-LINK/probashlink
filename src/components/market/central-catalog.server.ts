@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
-import { centralCommunicationEnabled, communicationFixtureOrigin, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
+import { centralCommunicationEnabled, communicationFixtureOrigin, isLocalReadRelay, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
 import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
 import { agencies, countries, works, inquiryTopicImage, type Agency, type Offering } from './catalog';
 import { readPublicAgency, readPublicCatalog } from './public-catalog.server';
@@ -68,9 +68,7 @@ export const loadMarketplaceDirectory = cache(async (): Promise<Directory> => {
   }
   const {url, key} = publicAuthConfiguration({url:process.env.NEXT_PUBLIC_SUPABASE_URL,
     publishableKey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, anonKey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY});
-  const localRelay = process.env.NODE_ENV === 'development' && process.env.APP_ENV === 'localqa' &&
-    process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true' && process.env.APP_ORIGIN === 'http://localhost:3000' &&
-    !process.env.VERCEL && !process.env.VERCEL_ENV && url === 'http://127.0.0.1:54328';
+  const localRelay = isLocalReadRelay(url);
   if (url !== ownerPilotOrigin && !localRelay) throw Error('MARKETPLACE_CENTRAL_PROJECT_REQUIRED');
   const demo = !localRelay && localCommunicationDemo();
   const read = (rpc:string)=>fetch((demo ? communicationFixtureOrigin : url) + '/rest/v1/rpc/'+rpc, {

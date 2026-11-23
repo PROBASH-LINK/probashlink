@@ -1,4 +1,4 @@
-import { centralCommunicationEnabled } from '@/lib/lead-routing/communication-mode';
+import { centralCommunicationEnabled, isLocalReadRelay } from '@/lib/lead-routing/communication-mode';
 import 'server-only';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { AccessError, authenticationFailureStatus } from '@/lib/security/access';
@@ -9,7 +9,7 @@ export type MarketplaceMembership = {id:string;name:string;role:'admin'|'manager
 
 export async function myMarketplaceAgencies(client?:Awaited<ReturnType<typeof createServerSupabase>>):Promise<MarketplaceMembership[]> {
   const config = await authConfiguration();
-  if (!centralCommunicationEnabled() || config.preview || config.url !== ownerPilotOrigin)
+  if (!centralCommunicationEnabled() || config.preview || (config.url !== ownerPilotOrigin && !isLocalReadRelay(config.url)))
     throw new AccessError(503,'CENTRAL_PROJECT_REQUIRED');
   const db = client ?? await createServerSupabase();
   const {data:identity,error:authError} = await db.auth.getUser();
