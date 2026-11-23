@@ -1,0 +1,16 @@
+.nav,.actions,.links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.nav{padding-block:.4rem;border-block:1px solid var(--border)}
+.nav button{flex:0 1 auto}.section{display:grid;gap:.8rem;min-width:0}.section h3{font-size:1.05rem}
+.rows{list-style:none;padding:0;display:grid;gap:.65rem}
+.card,.form,.detail{display:grid;gap:.65rem;min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:.65rem;padding:1rem}
+.card a,.links a{display:inline-flex;align-items:center;min-height:42px}
+.form{grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));align-items:end}
+.detail>summary{font-weight:650;cursor:pointer}
+.card details[open] summary,.detail[open] summary{margin-bottom:.65rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.35rem .9rem}
+.facts dt,.muted{color:var(--subtle);font-size:.88rem}.facts dd{font-weight:550}
+.badge{padding:.18rem .45rem;border:1px solid var(--border);border-radius:.4rem;font-size:.82rem}
+.badge[data-priority=urgent],.overdue{color:#99490d;font-weight:700}
+.actions button{align-self:end}.command{display:grid;gap:.7rem}.command select,.form select{min-width:0;max-width:100%}
+.command textarea{width:100%;min-height:4rem;border-radius:.4rem;border:1px solid var(--border);color:inherit;background:var(--panel);padding:.5rem}
+@media(max-width:650px){.form,.facts{grid-template-columns:minmax(0,1fr)}.card,.detail,.form{padding:.7rem}}

@@ -152,10 +152,11 @@ test('aggregates with no list and verified agency receipt fallback show accurate
 test('task assignment permission explains current routing ownership in both languages',()=>{
   const {h,render}=harness();const props={initialSection:'tasks'};
   h.workspace=page('tasks','tasks',{state:'empty'});
-  assert.ok(!render(props).includes('Manual reassignment'));
+  assert.ok(!render(props).includes('Assign or reassign operational tasks'));
   h.assignments=[{...assignment,permissions:['staff.task.view','staff.task.assign']}];
-  assert.ok(render(props).includes('Inquiry routing sets the assignee for each follow-up. Manual reassignment is unavailable'));
-  h.language='bn';assert.ok(render(props).includes('হাতে দায়িত্ব বদলানোর সুবিধা নেই'));
+  assert.ok(render(props).includes('Inquiry routing sets the assignee for each inquiry follow-up.'));
+  assert.ok(render(props).includes('Assign or reassign operational tasks'));
+  h.language='bn';assert.ok(render(props).includes('কাজ বরাদ্দ বা পুনর্বণ্টন করুন'));
 });
 
 test('overview distinguishes recipient replies from administrator approvals; report-only interviews hide participant data and filters',()=>{

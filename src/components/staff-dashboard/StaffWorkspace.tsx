@@ -60,7 +60,9 @@ export default function StaffWorkspace(props:Props){
         <p className={base.checked}>{text(language,['Checked','যাচাইকৃত'])} <Timestamp value={data.asOf} language={language}/></p>
         {canStart&&(section==='overview'||section==='receipts')&&<ReceiptCreation {...props}/>}
         {section==='teamTasks'&&assignment.permissions.includes('staff.task.assign')&&<p className={s.source}>
-          {text(language,['Inquiry routing assigns these follow-ups. Manual team reassignment is unavailable here.','ইনকোয়ারি রাউটিং এসব ফলো-আপের দায়িত্ব দেয়। এখানে দলের কাজ হাতে পুনর্বণ্টনের সুবিধা নেই।'])}</p>}
+          {text(language,['Inquiry routing sets the assignee for these inquiry follow-ups.','এই ইনকোয়ারি ফলো-আপগুলোর দায়িত্বপ্রাপ্ত কর্মী রাউটিং থেকে নির্ধারিত হয়।'])}{' '}
+          {assignment.permissions.includes('staff.task.view')&&assignment.permissions.includes('staff.view')&&<a className="underline" href={'/workflow-center?'+new URLSearchParams({role:assignment.role,agency:assignment.agencyId})}>
+            {text(language,['Assign or reassign operational tasks','কাজ বরাদ্দ বা পুনর্বণ্টন করুন'])}</a>}</p>}
         {data.metrics.length>0&&<Metrics items={data.metrics} language={language}/>}
         {data.state==='unavailable'?<RequestState state={list?'recordsUnavailable':'unavailable'} language={language} retry={refresh}/>:
           list&&data.rows.length>0?<ul className={base.records}>{data.rows.map(row=>{

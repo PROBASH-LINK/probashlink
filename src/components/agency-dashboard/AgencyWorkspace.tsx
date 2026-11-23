@@ -67,8 +67,10 @@ export default function AgencyWorkspace(props:PanelProps & {area:Area;selection:
       <select value={source.resource} onChange={e=>change({resource:e.target.value,filter:firstPage})}>
         {options.map(o=><option key={o.resource} value={o.resource}>{resourceName(o)}</option>)}</select></label>}
     {source?.view==='tasks'&&assignment.permissions.includes('staff.task.assign')&&
-      <p className={s.muted}>{text(language,['Inquiry routing sets the assignee for each follow-up. Manual reassignment is unavailable in this workspace.',
-        'প্রতিটি ফলো-আপের দায়িত্বপ্রাপ্ত কর্মী ইনকোয়ারি রাউটিং থেকে নির্ধারিত হয়। এই কর্মক্ষেত্রে হাতে দায়িত্ব বদলানোর সুবিধা নেই।'])}</p>}
+      <p className={s.muted}>{text(language,['Inquiry routing sets the assignee for each inquiry follow-up.',
+        'প্রতিটি ইনকোয়ারি ফলো-আপের দায়িত্বপ্রাপ্ত কর্মী রাউটিং থেকে নির্ধারিত হয়।'])}{' '}
+        {assignment.permissions.includes('staff.task.view')&&<a className="underline" href={'/workflow-center?'+new URLSearchParams({role:'agency_admin',agency:assignment.agencyId})}>
+          {text(language,['Assign or reassign operational tasks','কাজ বরাদ্দ বা পুনর্বণ্টন করুন'])}</a>}</p>}
     {source&&isList&&<Filters key={source.resource} value={filter} apply={setFilter} language={language}/>}
     {!source?<RequestState state="denied" language={language}/>:!response?<RequestState state="loading" language={language}/>:
       !data?<RequestState language={language} retry={refresh} state={response.status===401?'signedOut':response.status===403?'denied':'unavailable'}/>:

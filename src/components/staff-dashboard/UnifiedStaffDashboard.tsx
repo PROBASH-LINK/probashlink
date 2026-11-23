@@ -103,7 +103,7 @@ export default function UnifiedStaffDashboard({selectedRole,selectedAgency,initi
           <RequestState language={language} state="denied"/>):
           <div className={base.workspace}><nav className={base.navigation} aria-label={text(language,['Staff navigation','কর্মীর নেভিগেশন'])}>
             {visible.map(v=><button type="button" key={v} aria-current={active===v?'page':undefined}
-              onClick={()=>navigate({role:selected.role,agency:selected.agencyId},v)}>{text(language,sectionLabels[v])}</button>)}{selected.permissions.includes('audit.view')&&<a className={base.auditLink} href={'/audit-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
+              onClick={()=>navigate({role:selected.role,agency:selected.agencyId},v)}>{text(language,sectionLabels[v])}</button>)}{selected.permissions.includes('staff.task.view')&&<a className={base.auditLink} href={'/workflow-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId})}>{language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals'}</a>}{selected.permissions.includes('audit.view')&&<a className={base.auditLink} href={'/audit-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
           <div className={base.content}>{active?<><header className={base.sectionHead}><div><p>{selected.name} · {text(language,roleLabels[selected.role])}</p>
             <h2>{text(language,sectionLabels[active])}</h2></div></header>
             {notice?.key===scopeKey+active&&<p className={base.notice} role="status">{text(language,messages[notice.result])}</p>}

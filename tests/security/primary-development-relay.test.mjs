@@ -394,3 +394,14 @@ test('the existing AL-only receipt-account snapshot preserves the native caller 
   );
   assert.equal(calls.length, 2);
 });
+
+test('workflow relay forwards agency and assignee filters to a bounded read, with no workflow mutation path',async t=>{
+  const {send,calls}=await fixture(t);
+  const assignee='10000000-0000-4000-8000-000000000001';
+  const filters={p_role:'team_leader',p_agency:'alislah',p_view:'team',p_status:null,p_module:null,p_offset:0,p_limit:25,p_assignee:assignee};
+  const response=await send('/rest/v1/rpc/s18_workflow_read',{method:'POST',headers:{authorization:bearer},body:filters});
+  assert.equal(response.status,200);assert.equal(calls[0].method,'GET');
+  assert.deepEqual(Object.fromEntries(calls[0].url.searchParams),{p_role:'team_leader',p_agency:'alislah',p_view:'team',p_offset:'0',p_limit:'25',p_assignee:assignee});
+  for(const method of ['GET','POST'])assert.equal((await send('/rest/v1/rpc/s18_workflow_action',{method})).status,403);
+  assert.equal(calls.length,1);
+});
