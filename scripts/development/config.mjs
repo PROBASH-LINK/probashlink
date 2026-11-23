@@ -1,0 +1,39 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {parseEnv} from 'node:util';
+
+export const appOrigin='http://localhost:3000';
+export const relayOrigin='http://127.0.0.1:54328';
+export const hostedOrigin='https://qxuxaymcsrjpzjserwzd.supabase.co';
+export const localOrigin='http://127.0.0.1:54321';
+export function publicKey(key,upstream){
+  if(typeof key!=='string'||key.length>8192||/(?:^|_)(?:placeholder|example|your|replace|changeme)(?:_|$)/i.test(key))return false;
+  if(/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(key))return true;
+  const match=/^[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(key);
+  if(!match)return false;
+  try{
+    const c=JSON.parse(Buffer.from(match[1],'base64url').toString('utf8'));
+    return c.role==='anon'&&(upstream===localOrigin||c.ref==='qxuxaymcsrjpzjserwzd');
+  }catch{return false;}
+}
+export function connection(directory,processValues=process.env){
+  // Next's development precedence, but only these three public values leave this function.
+  const values={};const fields=['NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','NEXT_PUBLIC_SUPABASE_ANON_KEY'];
+  for(const file of ['.env','.env.development','.env.local','.env.development.local']){
+    let parsed;try{parsed=parseEnv(readFileSync(resolve(directory,file),'utf8'));}catch(e){if(e.code==='ENOENT')continue;throw Error('Cannot read local public Supabase configuration');}
+    for(const k of fields)if(Object.hasOwn(parsed,k))values[k]=parsed[k];
+  }
+  for(const k of fields)if(Object.hasOwn(processValues,k))values[k]=processValues[k];
+  const upstream=(values.NEXT_PUBLIC_SUPABASE_URL??'').replace(/\/$/,'');
+  if(upstream!==hostedOrigin&&upstream!==localOrigin)throw Error('Set NEXT_PUBLIC_SUPABASE_URL to the verified central Supabase origin or the local Supabase CLI at 127.0.0.1:54321');
+  const key=(values.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||values.NEXT_PUBLIC_SUPABASE_ANON_KEY||'').trim();
+  if(!publicKey(key,upstream))throw Error('A valid public Supabase publishable or anon key for the configured origin is required');
+  return {upstream,key};
+}
+export function childEnvironment(key,home,values=process.env){
+  const env={};for(const k of ['PATH','TMPDIR','LANG','LC_ALL','TZ','TERM','COLORTERM','NO_COLOR','FORCE_COLOR'])if(values[k])env[k]=values[k];
+  return {...env,HOME:home,NODE_ENV:'development',APP_ENV:'localqa',APP_ORIGIN:appOrigin,NEXT_TELEMETRY_DISABLED:'1',__NEXT_PROCESSED_ENV:'true',
+    PROBASHLINK_LOCAL_READ_ONLY:'true',PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',PROBASHLINK_DATABASE_MODE:'central',
+    PROBASHLINK_CENTRAL_WRITES_ENABLED:'false',PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'false',
+    NEXT_PUBLIC_SUPABASE_URL:relayOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,NEXT_PUBLIC_SUPABASE_ANON_KEY:key};
+}

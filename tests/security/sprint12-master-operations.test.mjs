@@ -65,8 +65,8 @@ test('management source isolates finance and unaffected operational metrics; no 
   await assert.rejects(managementOperations(async () => { throw Error(); }), /MANAGEMENT_REPORT_UNAVAILABLE/);
 });
 
-function application(licence = 'FIXTURE-492') {
-  return { details: { name: 'Synthetic recruitment office', type: 'agency', licence, person: 'Synthetic reviewer',
+function application(licence = 'FIXTURE-492', name = 'Synthetic recruitment office') {
+  return { details: { name, type: 'agency', licence, person: 'Synthetic reviewer',
     address: 'Synthetic office', phone: 'PRIVATE-PHONE', email: 'private@example.invalid' }, countries: [], works: [], consent: true, notes: 'PRIVATE-NOTE' };
 }
 test('read-only onboarding inbox and atomic, attributable, immutable decisions in an isolated SQLite file', t => {
@@ -74,12 +74,21 @@ test('read-only onboarding inbox and atomic, attributable, immutable decisions i
   const file = join(dir, 'synthetic.sqlite');
   assert.throws(() => inbox.readOnboarding(file, 0)); assert.equal(existsSync(file), false);
   const reference = saveLocalApplication(randomUUID(), application(), file).receipt.reference;
-  const needsInformation = saveLocalApplication(randomUUID(), application('pending'), file).receipt.reference;
+  const needsInformation = saveLocalApplication(randomUUID(), application('pending', 'Second synthetic office'), file).receipt.reference;
   const db = new DatabaseSync(file); t.after(() => db.close());
+  const schema = () => db.prepare('select type,name,sql from sqlite_master order by type,name').all();
+  const before = schema();
   const page = inbox.readOnboarding(file, 0);
   assert.equal(page.pending, 2); assert.ok(page.items.some(r => r.reference === needsInformation && !r.complete));
   assert.ok(!JSON.stringify(page).includes('PRIVATE-'));
-  assert.equal(db.prepare("select count(*) as n from sqlite_master where name='agency_application_reviews'").get().n, 0);
+  assert.deepEqual(schema(), before);
+  const legacyFile = join(dir, 'legacy.sqlite');
+  const legacy = new DatabaseSync(legacyFile);
+  try {
+    legacy.exec('create table agency_applications(reference text, received_at text, application_json text, status text)');
+    assert.deepEqual(inbox.readOnboarding(legacyFile, 0), { pending: 0, items: [], more: false });
+    assert.equal(legacy.prepare("select count(*) as n from sqlite_master where name='agency_application_reviews'").get().n, 0);
+  } finally { legacy.close(); }
   const actor = randomUUID(), org = randomUUID();
   assert.throws(() => inbox.decideOnboarding(file, needsInformation, 'approved', 'Fixture evidence #145', actor, org), /VERIFICATION_REQUIRED/);
   assert.throws(() => inbox.decideOnboarding(file, reference, 'approved', 'ok', actor, org), /VERIFICATION_REQUIRED/);
