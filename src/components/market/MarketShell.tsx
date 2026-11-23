@@ -4,7 +4,7 @@ import BrandLogo from '@/components/branding/BrandLogo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { ArrowLeft, Menu, UserRoundPlus, X } from 'lucide-react';
+import { ArrowLeft, Menu, UserRound, UserRoundPlus, X } from 'lucide-react';
 import { useMarket, useMarketReady } from './navigation';
 import { usePublicOfferings } from './PublicCatalog';
 import { offerContext } from './catalog';
@@ -13,6 +13,7 @@ import { useMarketContact } from './MarketContactContext';
 import type { ThemePreference } from '@/components/theme/ThemeProvider';
 import { MarketThemeControl, usePublicTheme } from './MarketTheme';
 import './market.css';
+import './homepage-tokens.css';
 
 function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>) {
   const offerings = usePublicOfferings();
@@ -49,6 +50,7 @@ function Header({ theme }: { theme: ThemePreference }) {
   const backFilters = { country: context.country, work: context.work, agency: context.agency };
   const nextLang = lang === 'bn' ? 'en' : undefined;
   const actions = <>
+    {path==='/'&&<Link className="mk-workspace-link" href="/login"><UserRound size={16} aria-hidden="true"/>{t('টিম লগইন','Team login')}</Link>}
     <Link className="mk-lang" href={href(path, { ...Object.fromEntries(params), lang: nextLang })} scroll={false}
       onNavigate={event => {
         event.preventDefault();
@@ -71,13 +73,14 @@ function Header({ theme }: { theme: ThemePreference }) {
     <div className="mk-wrap mk-header-row" data-detail={Boolean(section)}>
       <Link className="mk-header-brand" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><BrandLogo theme={theme} surface="header" decorative/></Link>
       {section && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22}/></Link><strong>{titles[section]}</strong></div>}
+      <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
+        aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
       <nav id="market-nav" data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
         {nav.map(([url, label]) => <Link key={url} href={href(url, backFilters)} aria-current={path === url || path.startsWith(url + '/') ? 'page' : undefined}>{label}</Link>)}
         <div className="mk-mobile-actions">{actions}</div>
       </nav>
       <div className="mk-nav-actions">{actions}</div>
-      <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
-        aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+
     </div>
   </header>;
 }
@@ -104,7 +107,7 @@ export default function MarketShell({ children, initialTheme }: { children: Reac
   const theme = usePublicTheme(initialTheme);
   const { lang, t, params } = useMarket();
   const path = usePathname();
-  return <div className="market" lang={lang} data-market-theme={theme}>
+  return <div className="market" lang={lang} data-market-theme={theme} data-market-home={path==='/'}>
     <a className="mk-skip" href="#market-content">{t('মূল অংশে যান', 'Skip to content')}</a>
     <Header key={path + '?' + params.toString()} theme={theme} />
     <main id="market-content" tabIndex={-1}>{children}</main>

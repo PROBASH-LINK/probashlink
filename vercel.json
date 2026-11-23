@@ -28,5 +28,10 @@
       "path": "/api/cron/police-clearance",
       "schedule": "* * * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "feat/premium-public-homepage": false
+    }
+  }
 }
