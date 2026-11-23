@@ -18,6 +18,7 @@ function load(path,stubs){
   vm.runInNewContext(js,{exports,URLSearchParams,require:key=>key.endsWith('.css')?styles:Object.hasOwn(stubs,key)?stubs[key]:require(key)});
   return exports;
 }
+const visuals=load('src/components/market/visual-assets.ts',{});
 const country={id:'malaysia',bn:'মালয়েশিয়া',en:'Malaysia'};
 const work={id:'driving',bn:'ড্রাইভিং',en:'Driving',image:'/market/driving.webp'};
 const agency={id:'srp',name:'Example <Agency>',type:'recruiting',initial:'S',color:'#007e67'};
@@ -31,7 +32,7 @@ function navigation(query='lang=en'){
 }
 function home({query='lang=en',empty=false,mode='published'}={}){
   const {default:Home}=load('src/components/market/MarketHome.tsx',{
-    'next/image':Image,'next/link':Link,'next/navigation':{useRouter:()=>({push:()=>{}})},
+    './visual-assets':visuals,'next/image':Image,'next/link':Link,'next/navigation':{useRouter:()=>({push:()=>{}})},
     './PublicCatalog':{usePublicCatalog:()=>({agencies:empty?[]:[agency],countries:empty?[]:[country],works:empty?[]:[work],central:true,mode})},
     './navigation':navigation(query),
     './MarketIcons':{Flag:()=>null,WhatsAppMark:()=>null,WorkIcon:()=>null,SteeringWheel:()=>null},

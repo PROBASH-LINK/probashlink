@@ -8,6 +8,7 @@ import { usePublicCatalog } from './PublicCatalog';
 import { useMarket, useMarketReady } from './navigation';
 import { Flag, WhatsAppMark, WorkIcon, SteeringWheel } from './MarketIcons';
 import s from './home.module.css';
+import {heroArtwork,destinationArtwork,jobArtwork} from './visual-assets';
 
 function SearchPanel() {
   const { agencies, countries, works, central } = usePublicCatalog();
@@ -77,13 +78,13 @@ function SectionTitle({title,label,to,eyebrow}:{title:string;label:string;to:str
 }
 
 function PhotoCard({ image, name, to, country, icon: Icon }: {image:string;name:string;to:string;country?:string;icon?:LucideIcon}) {
-  return <Link className={s.photoCard} href={to}><div className={s.photo}><Image src={image} alt="" fill sizes="(max-width:600px) 48vw, 375px" unoptimized /></div>
+  return <Link className={s.photoCard} href={to}><div className={s.photo}><Image src={image} alt="" fill sizes={country ? "(max-width:700px) 46vw, 50vw" : "(max-width:700px) 30vw, 33vw"} unoptimized /></div>
     <span className={s.cardLabel}>{country ? <Flag country={country}/> : Icon && <Icon size={23}/>}<strong>{name}</strong><ArrowRight className={s.endArrow} size={19}/></span>
   </Link>;
 }
 
 export default function MarketHome() {
-  const { agencies, mode, countries, works, central } = usePublicCatalog();
+  const { agencies, mode, countries, works } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const context = {country:params.get('country') || undefined, work:params.get('work') || undefined, agency:params.get('agency') || undefined};
   const process = [
@@ -99,8 +100,8 @@ export default function MarketHome() {
   const icons: Record<string,LucideIcon> = {construction:HardHat,driving:SteeringWheel,hospitality:ConciergeBell};
   return <>
     <section className={s.hero} aria-labelledby="home-title">
-      <div className={s.heroPhoto} role="img" aria-label={t('কারখানার কর্মী ও হোটেলসেবার কর্মীর প্রতীকী ছবি','Illustration of a factory worker and a hospitality professional')}>
-
+      <div className={s.heroPhoto} role="img" aria-label={t('আন্তর্জাতিক কর্মসংস্থান ও যাত্রার প্রতীকী ছবি','Illustrative international recruitment and travel scene')}>
+        <picture><source media="(max-width:700px)" srcSet={heroArtwork.mobile}/><Image src={heroArtwork.desktop} alt="" fill sizes="(max-width:700px) 100vw, 55vw" loading="eager" fetchPriority="high" unoptimized/></picture>
       </div>
       <div className={'mk-wrap '+s.heroInner}><div className={s.heroCopy}>
         <span className="mk-kicker">{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য','Design preview • Sample data') : t('দেশ ও কাজের তথ্য', 'Country and work information')}</span>
@@ -112,13 +113,14 @@ export default function MarketHome() {
     </section>
     <SearchPanel/>
     <div className={'mk-wrap '+s.sections}>
+      <p className={s.imageDisclosure}>{t('ছবিগুলো AI-সৃষ্ট প্রতীকী দৃশ্য; বাস্তব নিয়োগ, গ্রাহক বা চাকরির প্রমাণ নয়।','AI-created illustrative imagery; not evidence of actual recruitment, customers or vacancies.')}</p>
       <section><SectionTitle eyebrow={t('গন্তব্য','DESTINATIONS')} title={t('কোন দেশে যেতে চান?','Where would you like to go?')} label={t('সব দেশ দেখুন','All countries')} to={href('/countries',context)}/>
         {!countries.length&&<p className={s.empty}>{t('এই মুহূর্তে প্রকাশিত দেশের তথ্য নেই।','No destinations are currently published.')}</p>}
-        <div className={s.countries}>{countries.map(c=><PhotoCard key={c.id} image={'/market/home-'+c.id+'.webp'} name={t(c.bn,c.en)} country={c.id} to={href('/countries/'+c.id,{...context,country:c.id})}/>)}</div>
+        <div className={s.countries}>{countries.map(c=><PhotoCard key={c.id} image={destinationArtwork(c.id,c.image)} name={t(c.bn,c.en)} country={c.id} to={href('/countries/'+c.id,{...context,country:c.id})}/>)}</div>
       </section>
       <section><SectionTitle eyebrow={t('কাজ ও দক্ষতা','WORK & SKILLS')} title={t('আপনার দক্ষতার সঙ্গে মিলিয়ে খুঁজুন','Find work that fits your skills')} label={t('সব ধরনের কাজ দেখুন','All work types')} to={href('/jobs',context)}/>
         {!works.length&&<p className={s.empty}>{t('এই মুহূর্তে প্রকাশিত কাজের তথ্য নেই।','No work categories are currently published.')}</p>}
-        <div className={s.works}>{works.slice(0,3).map(w=><PhotoCard key={w.id} icon={icons[w.id]} image={central ? w.image : '/market/home-'+w.id+'.webp'} name={t(w.bn,w.en)} to={href('/jobs',{...context, work:w.id})}/>)}</div>
+        <div className={s.works}>{works.slice(0,3).map(w=><PhotoCard key={w.id} icon={icons[w.id]} image={jobArtwork(w.id,w.image)} name={t(w.bn,w.en)} to={href('/jobs',{...context, work:w.id})}/>)}</div>
       </section>
       <section><SectionTitle eyebrow={t('এজেন্সির পরিচয়','AGENCY DIRECTORY')} title={t('সহযোগী এজেন্সির পরিচয়','Meet the agencies')} label={t('সব এজেন্সি দেখুন','All agencies')} to={href('/agencies',context)}/>
         {!agencies.length&&<p className={s.empty}>{t('এই মুহূর্তে প্রকাশিত এজেন্সি নেই।','No agencies are currently published.')}</p>}

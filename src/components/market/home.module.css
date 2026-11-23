@@ -7,9 +7,9 @@
 .heroCopy h1 {font-size:clamp(38px,4vw,58px);line-height:1.2;letter-spacing:-.025em;font-weight:700;margin:0 0 22px;text-wrap:balance}
 .heroCopy em {font-style:normal;color:var(--pl-cyan)}
 .heroCopy > p {max-width:490px;color:#d5e3ef;font-size:clamp(17px,1.45vw,20px);line-height:1.7}
-.heroPhoto {position:absolute;inset:0 0 0 48%;background:url('/market/home-hero.webp') center/cover no-repeat;z-index:-1}
-.heroPhoto::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pl-navy),#0b1f3a25 35%,#0b1f3a12)}
-.heroPhoto::after {content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#0b1f3a99)}
+.heroPhoto {position:absolute;inset:0 0 0 48%;background:var(--pl-navy);z-index:-1}
+.heroPhoto::before {z-index:1;pointer-events:none;content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pl-navy),#0b1f3a25 35%,#0b1f3a12)}
+.heroPhoto::after {z-index:1;pointer-events:none;content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#0b1f3a99)}
 .heroActions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:28px}
 .heroActions a {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 20px;border-radius:var(--pl-radius);font-weight:650;font-size:16px;line-height:1.4}
 .primaryAction {background:var(--pl-cyan);color:var(--pl-navy)}
@@ -48,7 +48,7 @@
 .works {grid-template-columns:repeat(3,minmax(0,1fr))}
 .photoCard,.agencies article {overflow:hidden;background:light-dark(#fff,var(--mk-night-surface));border:1px solid var(--line);border-radius:var(--pl-panel-radius)}
 .photoCard {display:flex;flex-direction:column;transition:border-color .15s,box-shadow .15s}
-.photo {position:relative;aspect-ratio:2.1;background:var(--mk-soft)}
+.photo {position:relative;aspect-ratio:1.5;background:var(--mk-soft)}
 .photo img {object-fit:cover}
 .cardLabel {display:flex;align-items:center;gap:10px;padding:18px;min-height:66px;font-size:20px;line-height:1.35}
 .endArrow {margin-left:auto;flex:none;color:var(--blue)}
@@ -91,7 +91,7 @@
   :global(.market) .heroCopy :global(.mk-kicker) {margin-bottom:16px;font-size:13px}
   .heroActions {margin-top:22px;gap:10px}.heroActions a {padding-inline:15px;font-size:15px}
   .heroNote {font-size:13px!important;margin-top:16px!important}
-  .heroPhoto {inset:auto 0 0;height:210px;background-image:url('/market/home-mobile.webp');background-position:center 45%}
+  .heroPhoto {inset:auto 0 0;height:210px;background-position:center 45%}
   .heroPhoto::before {background:linear-gradient(var(--pl-navy),#0b1f3a00 50%)}.heroPhoto::after {inset:70% 0 0}
   .searchPanel {padding:20px 16px;margin-top:-20px!important}
   .searchHeading {display:block;margin-bottom:14px}.searchHeading h2 {font-size:23px}.searchHeading p {margin-top:5px}
@@ -102,7 +102,7 @@
   .shortcuts {gap:4px;margin-top:14px}.shortcuts strong {flex-basis:100%;margin-bottom:4px}.shortcuts a {font-size:13px;padding-inline:8px}
   .sections {padding-block:36px;gap:34px}
   .sectionTitle {align-items:flex-start;gap:12px;flex-direction:column;margin-bottom:16px}.sectionTitle > a {font-size:14px}
-  .countries {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.countries .photo {aspect-ratio:1.35}
+  .countries {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.countries .photo {aspect-ratio:1.5}
   .cardLabel {padding:12px;gap:7px;font-size:16px;min-height:60px}.cardLabel img {max-width:22px}.endArrow {width:16px}
   .works {grid-template-columns:1fr;gap:12px}.works .photoCard {flex-direction:row}.works .photo {width:32%;min-height:95px;flex:none;aspect-ratio:auto}.works .cardLabel {flex:1}
   .agencies {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.agencies article {padding:18px 14px}.agencies h3 {font-size:14px;min-height:44px}
@@ -111,3 +111,9 @@
   .conversion {margin-block:32px 44px!important;padding:24px 20px!important;align-items:stretch;flex-direction:column;gap:22px}
 }
 @media(prefers-reduced-motion:reduce) {.photoCard {transition:none}}
+
+/* New imagery is art-directed independently of copy, routes and catalogue records. */
+.heroPhoto picture,.heroPhoto img {display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.imageDisclosure {font-size:13px;color:var(--muted);margin-bottom:-30px!important;line-height:1.6}
+@media(max-width:700px){.imageDisclosure{margin-bottom:-14px!important}.cardLabel img{height:auto}}
+.heroPhoto picture {position:absolute;inset:0}
