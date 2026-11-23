@@ -38,6 +38,19 @@ function authorities(data: unknown, userId: string): Authority[] {
   return result;
 }
 
+/** Reuse an already authenticated caller without selecting a legacy organization. */
+export async function readAccessChoices(client: SupabaseClient, userId: string) {
+  // Caller JWT and auth.sessions are checked inside this RPC, including on every subsequent request.
+  const { data, error } = await client.rpc('s11_access_context');
+  if (error?.code === '42501' || error?.code === '28000') {
+    if (error.message === 'AUTH_REQUIRED' || error.code === '28000') throw new AccessError(401, 'SIGN_IN_REQUIRED');
+    throw new AccessError(403, 'ACCESS_DENIED');
+  }
+  if (error?.code === 'PGRST202') throw new AccessError(503, 'ACCESS_FOUNDATION_NOT_INSTALLED');
+  if (error) return unavailable();
+  return authorities(data, userId);
+}
+
 export async function currentAccess() {
   const client = await createServerSupabase();
   const { data: { user }, error: authError } = await client.auth.getUser();
@@ -46,14 +59,7 @@ export async function currentAccess() {
     throw new AccessError(status, status === 401 ? 'SIGN_IN_REQUIRED' : 'AUTH_UNAVAILABLE');
   }
   if (!await configuredIdentityAllowed(user)) throw new AccessError(403, 'ACCESS_DENIED');
-  // Caller JWT and auth.sessions are checked inside this RPC, including on every subsequent request.
-  const { data, error } = await client.rpc('s11_access_context');
-  if (error?.code === '42501' || error?.code === '28000') {
-    if (error.message === 'AUTH_REQUIRED' || error.code === '28000') throw new AccessError(401, 'SIGN_IN_REQUIRED');
-    throw new AccessError(403, 'ACCESS_DENIED');
-  }
-  if (error) return unavailable();
-  const choices = authorities(data, user.id);
+  const choices = await readAccessChoices(client, user.id);
   if (!choices.length) throw new AccessError(403, 'ACCESS_DENIED');
   return { client, choices };
 }

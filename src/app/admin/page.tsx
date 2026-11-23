@@ -2,18 +2,22 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import {isControlView} from '@/lib/master-dashboard/control-center';
 import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
-import {requireMasterOwner} from '@/lib/security/master-owner';
+import {requireDashboardMaster} from '@/lib/access-control/master-dashboard';
+import {isPlatformSection,platformSections} from '@/lib/master-dashboard/platform-sections';
+import MasterPlatformWorkspace from '@/components/master-dashboard/MasterPlatformWorkspace';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 export const dynamic='force-dynamic';
 export const metadata={title:{absolute:'Master Dashboard · PROBASHLINK'},robots:{index:false,follow:false},alternates:{canonical:'https://probashlink.com/admin'}};
-export default async function Page({searchParams}:{searchParams:Promise<{routing?:string;view?:string;company?:string;scope?:string;app?:string|string[]}>}){
+export default async function Page({searchParams}:{searchParams:Promise<{routing?:string;section?:string|string[];view?:string;company?:string;scope?:string;app?:string|string[]}>}){
   const query=await searchParams;
   // Fixture previews run in the credential-free loopback harness only.
   if (query.routing === 'fixtures') notFound();
   let enterThroughLogin=false;
-  try {await requireMasterOwner();}
+  let foundationPending=false;
+  try {await requireDashboardMaster();}
   catch(error){
     if(error instanceof AccessError && (error.status===401 || error.status===403))enterThroughLogin=true;
+    else if(error instanceof AccessError && error.code==='ACCESS_FOUNDATION_NOT_INSTALLED')foundationPending=true;
     else throw error;
   }
   // /admin is the shared entry point, not a grant of Master access. The login
@@ -23,6 +27,15 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   // Preserve only the fixed native navigation hint. It grants no access and
   // cannot carry a caller-selected destination or an unverified company.
   if(enterThroughLogin)redirect(query.app==='probashlink'?'/login?app=probashlink':'/login');
+  if(foundationPending)return <main className="mx-auto max-w-xl p-8" role="status">
+    <h1 className="text-xl font-semibold">Master Dashboard</h1>
+    <p>এই পরিবেশে Master অ্যাক্সেস যাচাইয়ের ডেটাবেস মাইগ্রেশন এখনও প্রস্তুত নেই।</p>
+  </main>;
+  if(query.section!==undefined&&!isPlatformSection(query.section))notFound();
+  const section=query.section??(!query.view&&!query.company&&!query.scope?'overview':null);
+  if(section) return <MasterDashboard initialScope="all" embeddedPage={platformSections[section]} platformWorkspace>
+    <MasterPlatformWorkspace section={section}/>
+  </MasterDashboard>;
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';

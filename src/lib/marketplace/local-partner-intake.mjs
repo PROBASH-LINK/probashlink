@@ -7,7 +7,7 @@ export const localIntakeFile = () => join(homedir(), 'Library', 'Application Sup
 export const validSubmissionKey = key => typeof key === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(key);
 export class SubmissionConflict extends Error {}
 
-export function isLocalIntakeRequest(request, env) {
+export function isLocalIntakeRequest(request, env, { allowRead = false } = {}) {
   if (env.NODE_ENV !== 'development' || env.VERCEL || env.VERCEL_ENV || env.NETLIFY) return false;
   const url = new URL(request.url);
   const host = request.headers.get('host') || '';
@@ -20,7 +20,9 @@ export function isLocalIntakeRequest(request, env) {
   const peers = [request.headers.get('x-forwarded-for'), request.headers.get('x-real-ip')].filter(Boolean).join(',');
   const loopbackPeer = /^(?:127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/i;
   if (request.headers.has('forwarded') || (peers && !peers.split(',').every(peer => loopbackPeer.test(peer.trim())))) return false;
-  return wire.port === url.port && request.headers.get('origin') === wire.origin &&
+  const origin = request.headers.get('origin');
+  const localRead = allowRead && request.method === 'GET' && origin === null;
+  return wire.port === url.port && (origin === wire.origin || localRead) &&
     (!site || site === 'same-origin') && (!forwardedHost || forwardedHost === host) &&
     (!forwardedProto || forwardedProto === 'http');
 }

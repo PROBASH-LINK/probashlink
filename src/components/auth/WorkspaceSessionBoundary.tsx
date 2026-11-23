@@ -39,7 +39,10 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
       if(!active||navigating||inFlight||document.visibilityState==='hidden')return;
       const controller=new AbortController();inFlight=controller;
       try{
-        const r=await fetch(endpoint!,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
+        const query=new URLSearchParams(window.location.search);
+        const platform=pathname==='/admin' && (query.has('section') || !['view','company','scope'].some(key=>query.has(key)));
+        const activeEndpoint=platform?'/api/auth/profile?view=platform-scope':endpoint!;
+        const r=await fetch(activeEndpoint,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
         if(!active||controller.signal.aborted)return;
         if(r.status===401||r.status===403){leave(true);return;}
         if(!r.ok)return;
@@ -73,6 +76,6 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
     window.addEventListener('pageshow',restored);
     const timer=window.setInterval(focus,60000);
     return ()=>{active=false;inFlight?.abort();unsubscribe?.();clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);window.removeEventListener('pageshow',restored);};
-  },[endpoint,cache]);
+  },[pathname,endpoint,cache]);
   return leaving?null:children;
 }

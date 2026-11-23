@@ -16,11 +16,11 @@ import {useMasterLanguage} from './MasterDashboardPreferences';
 const MasterStaff=dynamic(()=>import('@/components/master-staff/MasterStaff'));
 
 /** Auth remains in the existing server pages and snapshot API. This container only presents their data. */
-export default function MasterDashboard({initialView='overview',initialCompany='alislah',initialScope,moduleCompany,moduleId,children,leadRouting,agencyRegistry,agencyIntake,hasCentralRouting,hourlyReport=false,embeddedPage}:{
+export default function MasterDashboard({initialView='overview',initialCompany='alislah',initialScope,moduleCompany,moduleId,children,leadRouting,agencyRegistry,agencyIntake,hasCentralRouting,hourlyReport=false,embeddedPage,platformWorkspace=false}:{
  initialView?:ControlView;initialCompany?:CompanyId;initialScope?:CompanyScope;
  moduleCompany?:CompanyId;moduleId?:string;leadRouting?:ReactNode;agencyRegistry?:ReactNode;agencyIntake?:'read'|'write';hasCentralRouting?:boolean;children?:ReactNode;hourlyReport?:boolean;
  /** A standalone Master page rendered inside the shell with its own title; it loads its own data. */
- embeddedPage?:{bn:string;en:string};
+ embeddedPage?:{bn:string;en:string};platformWorkspace?:boolean;
 }) {
  const router=useRouter();
  const {language}=useMasterLanguage();
@@ -71,7 +71,7 @@ export default function MasterDashboard({initialView='overview',initialCompany='
   try{const client=await createClient();const result=await client.auth.signOut();if(result.error)throw result.error;window.location.replace('/login');}
   catch{setError('signout');setSigningOut(false);}
  }
- return <MasterControlCenter leadRouting={leadRouting} agencyRegistry={agencyRegistry} agencyIntake={agencyIntake} hasCentralRouting={hasCentralRouting} snapshot={snapshot} loading={!embedded&&!staffView&&!standalone&&loading} error={error}
+ return <MasterControlCenter platformWorkspace={platformWorkspace} leadRouting={leadRouting} agencyRegistry={agencyRegistry} agencyIntake={agencyIntake} hasCentralRouting={hasCentralRouting} snapshot={snapshot} loading={!embedded&&!staffView&&!standalone&&loading} error={error}
   view={initialView} scope={scope} onScope={changeScope} onView={view=>navigate(view,staffView&&view==='staff'?'all':scope)}
   onRefresh={refresh} onSignOut={signOut} signingOut={signingOut}
   embeddedTitle={hourlyReport?(language==='bn'?'দৈনিক স্টাফ বরাদ্দ':'Daily staff assignments'):embeddedPage?embeddedPage[language]:embedded?activeModule?.label:undefined} compactStaff={staffView}>

@@ -5,12 +5,17 @@ import { requirePermission,accessFailure,AccessError } from '@/lib/security/acce
 import { readJson, textField, privateHeaders } from '@/lib/security/http';
 import { validProfileImage } from '@/lib/security/profile';
 import {requireMasterOwner} from '@/lib/security/master-owner';
+import {requireDashboardMaster} from '@/lib/access-control/master-dashboard';
 import { authConfiguration } from '@/lib/security/auth-config';
 export async function GET(request:Request){
  try{
   const parameters=new URL(request.url).searchParams;
   const view=parameters.get('view');
   const scope=(userId:string,binding:unknown[])=>Response.json({userId,binding:JSON.stringify(binding)},{headers:privateHeaders});
+  if(view==='platform-scope'){
+   const {authority}=await requireDashboardMaster();
+   return scope(authority.userId,[authority.role]);
+  }
   if(view==='master-scope'){
    const actor=await requireMasterOwner(request);
    return scope(actor.user.id,['master',actor.organizationId,actor.masterStaffId]);

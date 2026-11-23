@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { accessFailure, AccessError, authenticationFailureStatus } from '@/lib/security/access';
 import { authConfiguration, configuredIdentityAllowed } from '@/lib/security/auth-config';
+import {readAccessChoices} from '@/lib/access-control/server';
 import {verifiedMasterAccess} from '@/lib/security/master-access';
 import { sessionCookieMaxAge } from '@/lib/security/session-persistence';
 import {employeeOnboardingStatus,OnboardingReadError} from '@/lib/security/onboarding';
@@ -18,6 +19,28 @@ export async function GET(){
   if(claimError){const status=authenticationFailureStatus(claimError);throw new AccessError(status,status===503?'AUTH_UNAVAILABLE':'INVALID_SESSION');}
   if(!['aal1','aal2'].includes(String(claims?.claims.aal)))throw new AccessError(401,'INVALID_SESSION');
   if(await employeeOnboardingStatus(client)==='pending')return NextResponse.json({setupRequired:true},{headers:{'Cache-Control':'private, no-store'}});
+  let platformMaster = false;
+  let foundationInstalled = true;
+  try {
+    const choices = await readAccessChoices(client, user.id);
+    platformMaster = choices.some(choice => choice.role === 'master_admin' && choice.platformMaster);
+  } catch (issue) {
+    // Existing agency logins retain their own verified routes before the access migration is installed.
+    if (!(issue instanceof AccessError) || issue.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED') throw issue;
+    foundationInstalled = false;
+  }
+  if (platformMaster) {
+    const response = NextResponse.json({portal:'management', masterDashboard:true, platformMaster:true}, {headers:{'Cache-Control':'private, no-store'}});
+    // Some historical modules additionally need the caller's unambiguous home organization.
+    // An independently granted platform Master enters /admin even with no such binding.
+    const {data: homes} = await client.from('app_memberships').select('organization_id').eq('user_id',user.id)
+      .eq('active',true).eq('portal','management').limit(2);
+    const {organizationCookie} = await authConfiguration();
+    if (homes?.length === 1) {
+      response.cookies.set(organizationCookie, homes[0].organization_id, {httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:sessionCookieMaxAge});
+    } else response.cookies.delete(organizationCookie);
+    return response;
+  }
   const {data,error:mappingError}=await client.from('app_memberships').select('organization_id,portal,permissions,legacy_table,legacy_id,verified_at').eq('user_id',user.id).eq('active',true);
   if(mappingError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
   if(data?.length===0){
@@ -37,7 +60,7 @@ export async function GET(){
   const {data:organization,error:organizationError}=await client.from('app_organizations').select('id').eq('id',membership.organization_id).eq('active',true).maybeSingle();
   if(organizationError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
   if(!organization || !membership.permissions.includes(`portal.${membership.portal}`))throw new AccessError(403,'ACCESS_DENIED');
-  const masterDashboard=membership.portal==='management'&&await verifiedMasterAccess(client,user.id,membership.organization_id,membership);
+  const masterDashboard=!foundationInstalled&&membership.portal==='management'&&await verifiedMasterAccess(client,user.id,membership.organization_id,membership);
   const response=NextResponse.json({portal:membership.portal,organizationId:membership.organization_id,masterDashboard},{headers:{'Cache-Control':'private, no-store'}});
   const {organizationCookie}=await authConfiguration();
   response.cookies.set(organizationCookie,membership.organization_id,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:sessionCookieMaxAge});

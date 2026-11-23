@@ -3,8 +3,9 @@ import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 // JWT validity or bypass server-side session, membership or MFA checks.
 export const sessionCookieMaxAge = 400 * 24 * 60 * 60;
 
-export function verifiedDashboardPath(session: { portal?: unknown; organizationId?: unknown; masterDashboard?: unknown;company?:unknown;companyRole?:unknown;setupRequired?:unknown;marketplace?:unknown }) {
+export function verifiedDashboardPath(session: { portal?: unknown; organizationId?: unknown; masterDashboard?: unknown;platformMaster?:unknown;company?:unknown;companyRole?:unknown;setupRequired?:unknown;marketplace?:unknown }) {
   if(session.setupRequired===true)return '/reset-password';
+  if(session.portal==='management' && session.platformMaster===true && session.masterDashboard===true)return '/admin';
   if(session.portal==='management' && session.marketplace===true)return '/management/marketplace';
   if(session.portal==='management'&&isIsolatedCompanyId(session.company)&&['owner','admin','hr','staff','operations'].includes(String(session.companyRole)))return `/management/agencies/${session.company}`;
   if (typeof session.portal !== 'string' || !['management','ksa','agent','remote'].includes(session.portal)
@@ -48,6 +49,7 @@ export async function resumeVerifiedSession(signal: AbortSignal, request: typeof
   if (!response.ok) throw Error('SESSION_RESUME_UNAVAILABLE');
   const path = verifiedDashboardPath(session);
   if (!path) throw Error('SESSION_RESUME_UNAVAILABLE');
+  if(path==='/admin' && session.platformMaster===true)return path;
   if(path==='/reset-password' || path==='/management/marketplace')return path;
   const {response:profile,body:currentProfile} = await read(`/api/auth/profile?portal=${encodeURIComponent(String(session.portal))}&view=workspace${isIsolatedCompanyId(session.company)?`&company=${session.company}`:''}`);
   if (!profile.ok) throw Error('SESSION_RESUME_UNAVAILABLE');
