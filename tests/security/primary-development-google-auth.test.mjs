@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {
   appOrigin,
   hostedOrigin,
+  localOrigin,
   relayOrigin,
   connection,
   childEnvironment,
@@ -47,7 +48,7 @@ async function fixture(t, config = {}) {
   const relay = createRelay(
     {upstream: hostedOrigin, key, googleEnabled: true, ...config},
     async (url, init) => {
-      assert.equal(url.origin, hostedOrigin);
+      assert.equal(url.origin, config.upstream ?? hostedOrigin);
       assert.equal(init.redirect, 'manual');
       assert.equal(init.headers.get('apikey'), key);
       assert.equal(init.headers.get('cookie'), null);
@@ -256,4 +257,25 @@ test('Google policy applies on navigation and exchange, while cross-origin, call
   const {error} = await client.auth.exchangeCodeForSession('synthetic-auth-code');
   assert.ok(error);
   assert.equal(state.calls.filter((x) => x.path === '/auth/v1/token').length, 0);
+});
+
+test('Google may return to the verified central Auth custom domain only on the central project', async (t) => {
+  const {send, state} = await fixture(t);
+  const {url} = await initiate(send);
+  const location = new URL(google);
+  for (const [target, expected] of [
+    ['https://api.alislahint.com/auth/v1/callback', 302],
+    ['https://api.alislahint.com/auth/callback', 502],
+    ['https://api.alislahint.com.example.invalid/auth/v1/callback', 502],
+    ['https://api.alislahint.com/auth/v1/callback?redirect=elsewhere', 502],
+  ]) {
+    location.searchParams.set('redirect_uri', target);
+    state.location = location.href;
+    assert.equal((await send(pathOf(url), {headers: browserHeaders})).status, expected);
+  }
+  const local = await fixture(t, {upstream: localOrigin});
+  const start = await initiate(local.send);
+  location.searchParams.set('redirect_uri', 'https://api.alislahint.com/auth/v1/callback');
+  local.state.location = location.href;
+  assert.equal((await local.send(pathOf(start.url), {headers: browserHeaders})).status, 502);
 });

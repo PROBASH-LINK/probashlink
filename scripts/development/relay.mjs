@@ -262,13 +262,19 @@ function googleLocation(response, config) {
   }
   const params = url.searchParams;
   const one = (key) => params.getAll(key).length === 1 && params.get(key);
+  // The central project's configured custom domain returns Google to the same GoTrue service.
+  // Its tokens still use the canonical issuer checked in safeBearer.
+  const target = one('redirect_uri');
+  const validCallback =
+    target === config.upstream + '/auth/v1/callback' ||
+    (config.upstream === hostedOrigin && target === 'https://api.alislahint.com/auth/v1/callback');
   if (
     url.origin !== 'https://accounts.google.com' ||
     url.username ||
     url.password ||
     url.hash ||
     !['/o/oauth2/auth', '/o/oauth2/v2/auth'].includes(url.pathname) ||
-    one('redirect_uri') !== config.upstream + '/auth/v1/callback' ||
+    !validCallback ||
     one('response_type') !== 'code' ||
     one('prompt') !== 'select_account' ||
     !one('state') ||
