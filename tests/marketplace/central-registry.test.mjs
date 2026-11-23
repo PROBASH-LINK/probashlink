@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import ts from 'typescript';
 import vm from 'node:vm';
+import * as catalog from '../../src/lib/companies/catalog.ts';
 import * as communication from '../../src/lib/lead-routing/communication-mode.ts';
 import {previewRuntime} from '../../src/lib/security/preview-write-policy.ts';
 import {sameOrigin} from '../../src/lib/security/policy.ts';
@@ -23,9 +24,11 @@ async function loadRoute(path, modules, env) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
   vm.runInNewContext(js, { exports, Response, Request, URL, fetch: () => { throw Error('unexpected transport'); },
-    process: { env }, require(key) { assert.ok(Object.hasOwn(modules,key), key); return modules[key]; } }, {filename:path});
+    process: { env }, require(key) { if(key==='@/lib/marketplace/organization-review')return organizationModel; assert.ok(Object.hasOwn(modules,key), key); return modules[key]; } }, {filename:path});
   return exports;
 }
+
+const organizationModel=await loadRoute('src/lib/marketplace/organization-review.ts',{'../companies/catalog':catalog},{});
 
 test('Master registration and public catalog use one database without provisioning a new staff, grant or work assignment', async () => {
   const db = new PGlite();
