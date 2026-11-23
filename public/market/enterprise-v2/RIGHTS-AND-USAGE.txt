@@ -1,0 +1,13 @@
+Original visual assets created for PROBASH LINK on 2026-11-23
+
+The WebP files in this folder were generated specifically for this task using OpenAI image generation. No third-party stock images, corporate logos or identifiable actual clients were supplied as image inputs. All people are fictional illustrative subjects. Destination scenes are generated architectural depictions, not documentary travel photographs.
+
+Applicable rights derive from the OpenAI terms governing the service used. The Terms of Use and Services Agreement describe ownership/assignment of output subject to applicable law and terms; generated output is not guaranteed unique. This notice does not grant rights in third-party trademarks or imply exclusive copyright.
+
+Provider references checked 2026-11-23:
+https://openai.com/policies/row-terms-of-use/ (Content)
+https://openai.com/policies/services-agreement/ (Customer Content)
+
+ASSET-PROVENANCE.json records each prompt, derivative dimensions, transfer size, master hash and derivative SHA-256. Local editable PNG masters are preserved under output/visual-design-completion/originals and have not been exposed in the public directory.
+
+Do not describe the images as real PROBASH LINK staff, customers, completed placements, available jobs or specific travel offers. Publication, catalogue eligibility and all business claims continue to come from existing application data and rules.

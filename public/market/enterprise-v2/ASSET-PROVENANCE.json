@@ -1,0 +1,135 @@
+{
+  "version": 2,
+  "created": "2026-11-23",
+  "source": "Original imagery generated for this PROBASH LINK task with OpenAI image generation",
+  "usage": "Illustrative fictional people and destination depictions. Not evidence of actual customers, jobs, employment placement or travel offers.",
+  "rights": "Generated output supplied for this project under the applicable OpenAI service terms. No third-party stock photographs or logos were downloaded. No claim of exclusivity or photographic documentary accuracy.",
+  "assets": [
+    {
+      "file": "hero-desktop-v2.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 108580,
+      "sha256": "7bc81e0914bc0799ea2698c8a224a404dc63211a158510505e95cb6f8ce8eb79",
+      "sourceSha256": "28593c3206fc53671ca17e2ef10d9ea1cce7ab3efe200c257ceb5f28cd55afef",
+      "prompt": "Create one original premium editorial photograph for an international recruitment information website. Landscape 3:2, cinematic but natural. Three fictional South Asian adult professionals (one female hospitality professional, one male industrial technician, one male office professional) with modest travel luggage standing calmly in a modern international airport departure concourse, large windows with a distant passenger airplane at sunrise. Subjects together in the central 60% of frame with generous headroom and room at edges for responsive cropping. Understated royal navy clothing and subtle cyan details, realistic skin, authentic documentary photographic quality, natural hands, quiet professional confidence. No costumes, no claims of a job or placement, no collage, no diagonal split, no readable text, logos, watermarks, certificates, recognizable actual people, flags, signatures or company branding. It will be labelled as illustrative imagery, not actual clients."
+    },
+    {
+      "file": "hero-mobile-v2.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 49526,
+      "sha256": "9fdeb92ae04119b094e1e2fefc1258c7c382c1057686138c18de713a59e79b49",
+      "sourceSha256": "28593c3206fc53671ca17e2ef10d9ea1cce7ab3efe200c257ceb5f28cd55afef",
+      "prompt": "Create one original premium editorial photograph for an international recruitment information website. Landscape 3:2, cinematic but natural. Three fictional South Asian adult professionals (one female hospitality professional, one male industrial technician, one male office professional) with modest travel luggage standing calmly in a modern international airport departure concourse, large windows with a distant passenger airplane at sunrise. Subjects together in the central 60% of frame with generous headroom and room at edges for responsive cropping. Understated royal navy clothing and subtle cyan details, realistic skin, authentic documentary photographic quality, natural hands, quiet professional confidence. No costumes, no claims of a job or placement, no collage, no diagonal split, no readable text, logos, watermarks, certificates, recognizable actual people, flags, signatures or company branding. It will be labelled as illustrative imagery, not actual clients."
+    },
+    {
+      "file": "construction-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 54856,
+      "sha256": "a71adc98b23c2e1e44739eb3a71af7f33fd592b50dec9f2be0ffe05a95785592",
+      "sourceSha256": "84c7ca42cfd0ccee8ffc00a4329d142eff6ce24826e99712588b416fdcffccbe",
+      "prompt": "Original editorial commercial-style photograph, landscape 3:2. A fictional adult South Asian skilled construction technician inspecting a clean modern building site with a tablet, wearing correct hard hat, reflective safety vest and work clothes. Professional competent expression, tools and structure visible, no dangerous action. Centered subject with generous headroom, chest-up environmental portrait. Natural cinematic daylight, royal navy and muted cyan colour grading, crisp realistic textures, restrained contrast. Part of a consistent professional job-category photographic series. No text, logos, employer branding, watermark, claims or identifiable real people."
+    },
+    {
+      "file": "industry-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 63904,
+      "sha256": "01c6d7afa0351f0e95965385c0b5f73a39cb1bf6811055215ad3fcc903e0fc29",
+      "sourceSha256": "cc9da4055ae9b87a9de21c0058d876493f6840cce49b6f5cac70ab38bdee90d8",
+      "prompt": "Original editorial photograph landscape 3:2, matching a premium recruitment job-category series. Fictional adult South Asian manufacturing and warehouse professional in correct work PPE inspecting a clean production line, warehouse shelving softly visible in background. Centered chest-up environmental portrait with ample margins and headroom, calm competent expression. Natural cinematic daylight, royal navy and muted cyan grading, realistic textures. No unsafe machinery operation, no text, logos, employer branding, watermarks or actual people."
+    },
+    {
+      "file": "driving-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 36578,
+      "sha256": "434d1076d425e5248459c38e35d96b01df590a1b8ca05ebe5972009249074156",
+      "sourceSha256": "7740171deca78be7809004fbfadaf5ed1f6836ab3fd08cf192b0a343d9bcd998",
+      "prompt": "Original editorial photograph landscape 3:2, consistent premium recruitment job-category series. Fictional adult South Asian professional delivery van driver standing beside a clean unbranded commercial van at a modern logistics hub, holding keys, parked and not driving. Centered chest-up environmental portrait, generous headroom and margins. Smart navy work shirt, natural cinematic daylight, restrained royal navy/cyan grading, realistic documentary photography. No text, logos, readable licence plates, watermark or identifiable actual people."
+    },
+    {
+      "file": "hospitality-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 37104,
+      "sha256": "6250db36795482d37608be600f9a87b1bd405f4bb8a5b26eef810bc69780b946",
+      "sourceSha256": "e814442de575d40f22bcf718713afa848db2263f50a5b20585cfdef63bd7e76d",
+      "prompt": "Original editorial photograph landscape 3:2, consistent premium recruitment job-category series. Fictional adult South Asian female hospitality professional in a tasteful navy uniform standing in a modern unbranded hotel reception, welcoming professional expression. Centered chest-up environmental portrait with generous headroom and margins; natural warm window light balanced with cool navy/cyan tones, realistic understated high-end documentary photography. No readable text, logos, brand names, watermark, exaggerated luxury claims or actual people."
+    },
+    {
+      "file": "retail-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 61752,
+      "sha256": "877fa89f72b79b00c5b64bead4dcb46af26d93662fd08d1afdfce98247d48f8e",
+      "sourceSha256": "b5fcccc2821f6ae67d80777362033ed64683366fcb8fb6fe781c810280c0d79b",
+      "prompt": "Original editorial photograph landscape 3:2, consistent premium recruitment job-category series. Fictional adult South Asian supermarket employee in a neat navy work shirt carefully arranging generic unbranded groceries on clean shelves, friendly competent expression. Centered environmental portrait, generous headroom and margins. Natural cinematic soft daylight, navy and muted cyan grading, realistic documentary photography. No readable packaging text, corporate logos, watermark, claims or actual people."
+    },
+    {
+      "file": "cafe-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 42032,
+      "sha256": "54122c98b58786450d1812dc10aa3aa8a73a138293b4f891d49b3e2402bfb815",
+      "sourceSha256": "1ae747b934e1258330aa604d2d97b79b1dd6922097f5ae7a29cc434c20478c53",
+      "prompt": "Original editorial photograph landscape 3:2, consistent premium recruitment job-category series. Fictional adult South Asian male barista wearing a navy apron, preparing a ceramic cup at a clean contemporary unbranded coffee counter with an espresso machine behind. Centered chest-up environmental portrait with generous headroom and margins. Natural cinematic soft window light, navy and muted cyan grading, authentic realistic textures. No text, logos, brand names, watermarks, claims or actual people."
+    },
+    {
+      "file": "plantation-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 70150,
+      "sha256": "4a2acef7bc5f4012befea5a24e373d8f6939f48772bb5162fbd69d08ff485153",
+      "sourceSha256": "f3512ae58fa58dd9b9fbaa5b7b1a7bc07bb4e34832c8a7d98fdd182141689df0",
+      "prompt": "Original editorial photograph landscape 3:2, consistent premium recruitment job-category series. Fictional adult South Asian agricultural worker in sensible navy workwear and a protective sun hat inspecting healthy tropical plantation plants, lush rows stretching behind, correct gloves for inspection. Centered chest-up environmental portrait with generous headroom and margins, respectful competent depiction. Natural cinematic morning daylight, restrained navy/cyan grading and believable greens. No dangerous equipment, text, logos, watermarks, claims or actual people."
+    },
+    {
+      "file": "fuel-v2.webp",
+      "width": 800,
+      "height": 534,
+      "bytes": 37854,
+      "sha256": "8a9cbbd5b425be353cba7cf1cb76ea8d91009513cc3e73a08654a451eb89381d",
+      "sourceSha256": "dc4e1c0584f7b5bab2ca87fac07e92ef832069a14590b17ac3f0daab9ce88ee1",
+      "prompt": "Original editorial photograph landscape 3:2, consistent premium recruitment job-category series. Fictional adult South Asian petrol-station attendant in neat navy uniform and reflective safety details, standing at a clean unbranded fuel forecourt with a parked car and fuel pump visible behind. No phone use or unsafe fueling action. Centered chest-up environmental portrait with generous headroom and margins. Natural cinematic daylight, royal navy and muted cyan grading, realistic documentary photography. No readable text, logos, brand colours, watermarks, identifiable licence plates or actual people."
+    },
+    {
+      "file": "saudi-arabia-v2.webp",
+      "width": 960,
+      "height": 640,
+      "bytes": 76420,
+      "sha256": "eeb793df3bc947f2ce3f41b72b315d1f5e2520d862bc8fb3f2bac151b8d8807b",
+      "sourceSha256": "d0a9633be01aa5bef858e238d46e5f475cd28b06a8c0dcb66fade2091b6612f6",
+      "prompt": "Original premium destination-country editorial illustration with realistic architectural photography style, landscape 3:2. Riyadh Saudi Arabia skyline at blue hour with the distinctive Kingdom Centre tower clearly and accurately recognizable, elegant city lights, royal navy dusk sky with subtle cyan highlights, refined travel editorial composition. Architecture centered with generous sky/headroom and margins, no people, no logos, no readable text, no flags, no montage of landmarks from different cities, no watermarks. This is an illustrative destination image, not a travel offer or verified vacancy."
+    },
+    {
+      "file": "qatar-v2.webp",
+      "width": 960,
+      "height": 640,
+      "bytes": 93704,
+      "sha256": "9e8d9599549692f4dad2fba1a99d59d379766a84a747ef8f344e69b359348a08",
+      "sourceSha256": "8098758c1b786c3c979f9afd2baf054ba041ab2a233298f84544513b3dace8e3",
+      "prompt": "Original premium destination-country editorial illustration in realistic architectural photography style, landscape 3:2. Doha Qatar West Bay skyline viewed from the Corniche over calm bay water at blue hour, recognizable modern Doha skyline, elegant warm city lights, royal navy dusk sky and subtle cyan reflections. Same consistent editorial look as a premium travel country-card series. Architecture centered with generous sky/headroom, no people, no text, logos, flags, watermarks or landmarks borrowed from other countries. Illustrative destination image, no offer or job claims."
+    },
+    {
+      "file": "uae-v2.webp",
+      "width": 960,
+      "height": 640,
+      "bytes": 67012,
+      "sha256": "0e3b8bcf00e613f4668284509430586224ea9dd5c0bd6f1983df61a6b294aee9",
+      "sourceSha256": "e49ae4c596cf8e66348fe4cc937bf11bd369349f1f95cf95427d1b90d2a06830",
+      "prompt": "Original premium destination-country editorial illustration in realistic architectural photography style, landscape 3:2. Dubai United Arab Emirates skyline with the distinctive Burj Khalifa centered and accurately recognizable, viewed from across calm water at blue hour, warm elegant city lights, royal navy dusk sky with subtle cyan reflections. Consistent refined architectural country-card series, generous sky/headroom and side margins. No people, no text, logos, flags, watermarks or mixed-country landmark montage. Illustrative destination image, no offer or job claims."
+    },
+    {
+      "file": "malaysia-v2.webp",
+      "width": 960,
+      "height": 640,
+      "bytes": 141146,
+      "sha256": "2a0f5b5abc6c55f44da7eac5f18989de8a550670510861935c86db6c25056172",
+      "sourceSha256": "a704d78f84cc44745856efbd90d0848a11fb4818cefac85c77572e23f3def37f",
+      "prompt": "Original premium destination-country editorial illustration in realistic architectural photography style, landscape 3:2. Kuala Lumpur Malaysia skyline with the distinctive paired Petronas Twin Towers and connecting skybridge clearly recognizable and architecturally plausible, blue hour from an attractive city-park viewpoint, elegant warm city lights, royal navy sky with subtle cyan highlights. Same refined editorial country-card series, generous headroom and side margins. No people, no logos, no readable text, flags, watermarks or mixed-country landmarks. Illustrative destination image, not a travel offer or job claim."
+    }
+  ]
+}
