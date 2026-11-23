@@ -4,7 +4,7 @@ import {googleSignInAvailable} from '@/lib/security/google-provider';
 import {oauthCallbackCode} from '@/lib/security/google-login';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 import {cookies} from 'next/headers';
-import {hasPendingAgencyInvitation,readAccessChoices} from '@/lib/access-control/server';
+import {hasPendingAgencyInvitation,isStaffAssignment,readAccessChoices} from '@/lib/access-control/server';
 import {AccessError} from '@/lib/security/access';
 
 export async function GET(request: Request) {
@@ -71,7 +71,7 @@ export async function GET(request: Request) {
       // An independently verified dashboard grant can exist without a legacy organization or company profile.
       try {
         const choices = await readAccessChoices(client,user.id);
-        if (choices.some(choice => choice.role === 'central_admin' || (choice.role === 'agency_admin' && !!choice.agencyId))) return finish();
+        if (choices.some(choice => isStaffAssignment(choice) || choice.role === 'central_admin' || (choice.role === 'agency_admin' && !!choice.agencyId))) return finish();
       } catch (error) {
         if (!(error instanceof AccessError) || (error.status !== 403 && error.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED'))
           return deny('ACCESS_MAPPING_NOT_READY');

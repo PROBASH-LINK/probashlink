@@ -3,7 +3,7 @@ import {aymanPublicPaths} from './ayman-public-paths';
 import {documentIconLinks,documentIconPaths} from '../branding/document-icons';
 
 const publicPaths = new Set<string>(aymanPublicPaths);
-const sharedWorkspacePath = /^\/(?:login$|reset-password$|auth(?:\/|$)|(?:admin|central|agency-admin|agency-invitations)(?:\/|$)|management(?:\/|$)|mobile(?:\/|$))/;
+const sharedWorkspacePath = /^\/(?:login$|reset-password$|auth(?:\/|$)|(?:admin|central|agency-admin|staff-dashboard|agency-invitations)(?:\/|$)|management(?:\/|$)|mobile(?:\/|$))/;
 const canonicalOrigin = 'https://flyayman.com';
 const workspaceOrigin = 'https://probashlink.com';
 const notFoundHtml = `<!doctype html><html lang="bn"><head><meta charset="utf-8">${documentIconLinks}<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>পেজ পাওয়া যায়নি · AYMAN TOURS &amp; TRAVELS</title><link rel="stylesheet" href="/ayman-site/assets/fonts.css"><style>body{margin:0;background:#f7f3ea;color:#10263d;font:17px/1.7 "Hind Siliguri","Plus Jakarta Sans",sans-serif;display:grid;min-height:100vh;place-items:center}main{max-width:540px;margin:20px;padding:32px;background:white;border:1px solid #e5d8bc;border-radius:20px}strong{font-size:14px}a{display:inline-block;margin:8px 12px 0 0;color:#10263d;text-underline-offset:4px}.home{padding:10px 18px;background:#c6a15b;border-radius:10px;font-weight:700;text-decoration:none}</style></head><body><main><strong>AYMAN TOURS &amp; TRAVELS</strong><h1>পেজটি পাওয়া যায়নি</h1><p>আয়মান ট্যুরস অ্যান্ড ট্রাভেলসের হোমপেজে ফিরে প্রয়োজনীয় সেবা নির্বাচন করুন।</p><a class="home" href="/">হোমপেজে ফিরুন</a><a href="https://probashlink.com/admin">অফিস লগইন</a></main></body></html>`;

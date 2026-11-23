@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow:['/admin', '/central', '/agency-admin', '/agency-invitations', '/api/', '/management/', '/agent/dashboard/', '/agent/login/'], // ড্যাশবোর্ড যেন গুগলে না আসে
+      disallow:['/admin', '/central', '/agency-admin', '/staff-dashboard', '/agency-invitations', '/api/', '/management/', '/agent/dashboard/', '/agent/login/'], // ড্যাশবোর্ড যেন গুগলে না আসে
     },
     sitemap: 'https://alislahint.com/sitemap.xml', // আপনার ডোমেইনের সাইটম্যাপ লিংক
   }

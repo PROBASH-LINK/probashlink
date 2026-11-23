@@ -3,10 +3,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { AccessError, authenticationFailureStatus } from '@/lib/security/access';
 import { configuredIdentityAllowed } from '@/lib/security/auth-config';
-import { dashboardForRole, isPermissionKey, isTargetRole, type TargetRole } from './registry';
+import { dashboardForRole, isPermissionKey, isStaffRole, isTargetRole, type StaffRole, type TargetRole } from './registry';
 import { authorizeAction, effectivePermissions, type Authority } from './policy';
 
 export type Selection = { role: TargetRole; agencyId: string | null };
+
+export function isStaffAssignment(choice: Authority): choice is Authority & {role: StaffRole; agencyId: string} {
+  return isStaffRole(choice.role) && choice.agencyId !== null && !choice.platformMaster;
+}
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -27,11 +31,17 @@ function authorities(data: unknown, userId: string): Authority[] {
     activeRoles.add(role);
   }
   const centralAgencies = new Set<string>();
+  const staffAssignments = new Set<string>();
   let hasOwnAgency = false;
   for (const grant of data.grants) {
     if (!object(grant) || !isTargetRole(grant.role) || grant.role === 'master_admin' || !activeRoles.has(grant.role)
         || typeof grant.agencyId !== 'string' || !grant.agencyId.trim() || !Array.isArray(grant.permissions)
         || !grant.permissions.every(isPermissionKey)) return unavailable();
+    if (isStaffRole(grant.role)) {
+      const pair = JSON.stringify([grant.role, grant.agencyId]);
+      if (staffAssignments.has(pair)) return unavailable();
+      staffAssignments.add(pair);
+    }
     if (grant.role === 'agency_admin') {
       if (hasOwnAgency) return unavailable();
       hasOwnAgency = true;

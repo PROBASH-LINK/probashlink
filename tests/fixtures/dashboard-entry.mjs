@@ -29,6 +29,7 @@ export function dashboardEntryFixture(kind) {
   modules.set('@/lib/security/access',{AccessError,authenticationFailureStatus:()=>401,accessFailure:e=>Response.json({error:e.code},{status:e.status??503})});
   modules.set('@/lib/security/auth-config',{configuredIdentityAllowed:async()=>true,authConfiguration:async()=>({organizationCookie:'org'})});
   modules.set('./registry',load('lib/access-control/registry.ts'));
+  modules.set('@/lib/access-control/registry',modules.get('./registry'));
   modules.set('./policy',load('lib/access-control/policy.ts'));
   modules.set('@/lib/access-control/policy',modules.get('./policy'));
   modules.set('@/lib/access-control/server',load('lib/access-control/server.ts'));
@@ -36,8 +37,13 @@ export function dashboardEntryFixture(kind) {
   modules.set(`@/lib/${kind}-dashboard/server`,guard);
   modules.set('next/navigation',{redirect:path=>{throw Error(path);},notFound:()=>{throw Error('NOT_FOUND');}});
   modules.set('react/jsx-runtime',{jsx:(_type,props)=>props,jsxs:(_type,props)=>props});
-  const route=kind==='central'?'central':'agency-admin';
-  modules.set(`@/components/${kind}-dashboard/${kind==='central'?'Central':'Agency'}Dashboard`,{});
+  const route={central:'central',agency:'agency-admin',staff:'staff-dashboard'}[kind];
+  if(kind==='staff'){
+    modules.set('../access-control/registry',modules.get('./registry'));
+    modules.set('../central-dashboard/data-contract',load('lib/central-dashboard/data-contract.ts'));
+    modules.set('@/lib/staff-dashboard/contract',load('lib/staff-dashboard/contract.ts'));
+  }
+  modules.set(`@/components/${kind}-dashboard/${kind==='staff'?'UnifiedStaff':kind[0].toUpperCase()+kind.slice(1)}Dashboard`,{});
   const page=load(`app/${route}/page.tsx`).default;
   modules.set('@/lib/companies/catalog',{isIsolatedCompanyId:()=>false});
   const persistence=load('lib/security/session-persistence.ts');

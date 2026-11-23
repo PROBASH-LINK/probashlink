@@ -22,7 +22,7 @@ export async function until(predicate,timeout=20000) {
 }
 
 /** Only synthetic sessions issued here can reach the explicitly listed local database functions. */
-export async function withDashboardBrowser({seed,methods,playwright,chrome,appPort,apiPort},run) {
+export async function withDashboardBrowser({seed,methods,playwright,chrome,appPort,apiPort,readTable},run) {
   // Next inlines the public Supabase URL at build time. Multiple suites can verify that same
   // artifact sequentially by using the loopback ports from its build.
   appPort=Number(process.env.DASHBOARD_TEST_APP_PORT||appPort);
@@ -50,6 +50,10 @@ export async function withDashboardBrowser({seed,methods,playwright,chrome,appPo
       if(!user)return send(401,{code:'AUTH_REQUIRED'});
       const path=new URL(req.url,apiOrigin).pathname;
       if(path==='/auth/v1/user')return send(200,user);
+      if(readTable&&req.method==='GET'&&['/rest/v1/app_memberships','/rest/v1/app_organizations'].includes(path)){
+        const result=await readTable(db,user.id,new URL(req.url,apiOrigin),req.headers.accept);
+        return send(200,result);
+      }
       if(path==='/rest/v1/app_memberships')return send(200,[]);
       if(path==='/rest/v1/rpc/app_employee_onboarding_status')return send(200,'ready');
       if(path==='/rest/v1/rpc/app_my_isolated_company_access')return send(403,{code:'42501'});

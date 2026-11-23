@@ -177,7 +177,9 @@ function googleCallbackFixture(options = {}) {
     rpc: async name => {assert.equal(name, 'app_my_isolated_company_access');calls.rpc.push(name);return {data: options.company ?? null, error: options.companyError ?? null};},
   };
   const {GET} = serverModule('../../src/app/auth/callback/route.ts', {
-    '@/lib/access-control/server': {readAccessChoices: async () => options.accessChoices ?? [], hasPendingAgencyInvitation: async () => options.recipient === true},
+    '@/lib/access-control/server': {readAccessChoices: async () => options.accessChoices ?? [],
+      isStaffAssignment: choice => ['finance_staff','operations_staff','team_leader'].includes(choice.role) && !!choice.agencyId,
+      hasPendingAgencyInvitation: async () => options.recipient === true},
     '@/lib/security/access': {AccessError: class extends Error {}},
     '@/utils/supabase/server': {createServerSupabase: async () => {calls.created++; return client;}},
     '@/lib/security/auth-config': {authConfiguration: async () => ({url, key: publishableKey, preview: false, organizationCookie: 'organization_id'})},
@@ -208,6 +210,14 @@ test('Google sign-in recognizes the verified delegated Central role without a le
   assert.equal((await GET(callbackRequest())).headers.get('location'),'/login');
   assert.deepEqual(calls.signOut,[]);
   assert.deepEqual(calls.rpc,[]);
+});
+
+test('Google sign-in recognizes only staff roles bound to an agency', async () => {
+  for (const role of ['finance_staff','operations_staff','team_leader']) {
+    const {GET,calls}=googleCallbackFixture({memberships:[],accessChoices:[{role,agencyId:'north'}]});
+    assert.equal((await GET(callbackRequest())).headers.get('location'),'/login');
+    assert.deepEqual(calls.signOut,[]);
+  }
 });
 
 test('Google callback accepts an existing approved active organization and keeps its fixed redirect', async () => {

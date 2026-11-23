@@ -16,6 +16,13 @@ export const dashboardForRole = {
   marketing_staff: 'marketing',
 } as const satisfies Record<TargetRole, Dashboard>;
 
+export const staffRoles = ['finance_staff','operations_staff','team_leader'] as const satisfies readonly TargetRole[];
+export type StaffRole = typeof staffRoles[number];
+
+export function isStaffRole(role: unknown): role is StaffRole {
+  return staffRoles.some(value => value === role);
+}
+
 export function isTargetRole(value: unknown): value is TargetRole {
   return typeof value === 'string' && Object.hasOwn(dashboardForRole, value);
 }
@@ -45,6 +52,11 @@ export const permissionTargets = {
   'flight.edit': 'flight',
   'iqama.view': 'iqama',
   'iqama.edit': 'iqama',
+  'finance.view': 'finance-account',
+  'finance.receipt.edit': 'receipt',
+  'finance.payment.view': 'receipt',
+  'finance.payment.verify': 'receipt',
+  'finance.export': 'finance-report',
   'finance.receipt.view': 'receipt',
   'finance.receipt.create': 'passport',
   'finance.payment.approve': 'receipt',
@@ -98,12 +110,15 @@ const platformAdministration = new Set<PermissionKey>([
 const supportedPermissions = permissionKeys.filter(key => key !== 'document.delete');
 const agencyPermissions = supportedPermissions.filter(key => !platformAdministration.has(key));
 const personal = ['staff.task.view', 'staff.task.edit', 'audit.view'] as const;
+const staffFinancePermissions: readonly PermissionKey[] = [
+  'finance.view', 'finance.receipt.edit', 'finance.payment.view', 'finance.payment.verify', 'finance.export',
+];
 export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly PermissionKey[]>> = {
   master_admin: supportedPermissions,
-  central_admin: agencyPermissions.filter(key => key !== 'staff.access.assign' && key !== 'staff.access.revoke'),
+  central_admin: agencyPermissions.filter(key => key !== 'staff.access.assign' && key !== 'staff.access.revoke' && !staffFinancePermissions.includes(key)),
   agency_admin: agencyPermissions,
   finance_staff: [
-    ...personal, 'finance.receipt.view', 'finance.receipt.create', 'finance.payment.approve',
+    ...personal, ...staffFinancePermissions, 'finance.receipt.view', 'finance.receipt.create', 'finance.payment.approve',
     'finance.payment.reject', 'finance.adjustment.create', 'finance.report.view',
   ],
   operations_staff: [
@@ -124,6 +139,6 @@ export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly Permis
 export const confirmationRequired: ReadonlySet<PermissionKey> = new Set([
   'agency.create', 'agency.edit', 'agency.assign', 'agency.revoke', 'role.delegate', 'role.revoke',
   'staff.access.assign', 'staff.access.revoke', 'user.edit', 'finance.receipt.create', 'finance.payment.approve', 'finance.payment.reject',
-  'finance.adjustment.create', 'report.export', 'ai.configure',
+  'finance.receipt.edit', 'finance.payment.verify', 'finance.export', 'finance.adjustment.create', 'report.export', 'ai.configure',
   'platform.configure', 'whatsapp.create',
 ]);

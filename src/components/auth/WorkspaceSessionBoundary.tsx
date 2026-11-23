@@ -8,6 +8,7 @@ import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 
 function scopeEndpoint(path:string) {
+  if (path === '/staff-dashboard') return '/api/staff-dashboard/context';
   if (path === '/agency-invitations') return '/api/agency-admin/invitations';
   if (/^\/agency-admin(?:\/|$)/.test(path)) return '/api/agency-admin/context';
   if (/^\/central(?:\/|$)/.test(path)) return '/api/central/assignments';
@@ -56,9 +57,11 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
         if((sessionUser!==undefined&&v.userId!==sessionUser)||(scope!==undefined&&scope!==next)){
           const selected = query.get('agency');
           const workspaceHome = activeEndpoint === '/api/central/assignments' ? '/central'
-            : activeEndpoint === '/api/agency-admin/context' ? '/agency-admin' : undefined;
+            : activeEndpoint === '/api/agency-admin/context' ? '/agency-admin'
+            : activeEndpoint === '/api/staff-dashboard/context' ? '/staff-dashboard' : undefined;
           const lostSelection = workspaceHome && selected !== null
-            && Array.isArray(v.assignments) && !v.assignments.some((row:{agencyId?:unknown})=>row?.agencyId===selected);
+            && Array.isArray(v.assignments) && !v.assignments.some((row:{agencyId?:unknown;role?:unknown})=>
+              row?.agencyId===selected && (workspaceHome!=='/staff-dashboard' || row.role===query.get('role')));
           leave(false,lostSelection ? workspaceHome : undefined);return;
         }
         sessionUser=v.userId;scope=next;

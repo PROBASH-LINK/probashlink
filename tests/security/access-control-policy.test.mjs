@@ -38,7 +38,7 @@ test('seven roles, five dashboards, every required action and no implicit legacy
     assert.equal(registry.isTargetRole(role), false);
     assert.equal(effectivePermissions(actor(role)).length, 0);
   }
-  const actions = ['view', 'create', 'edit', 'approve', 'reject', 'delete', 'export', 'assign', 'configure', 'delegate', 'revoke', 'audit'];
+  const actions = ['view', 'create', 'edit', 'approve', 'reject', 'delete', 'export', 'verify', 'assign', 'configure', 'delegate', 'revoke', 'audit'];
   assert.deepEqual(new Set(permissionKeys.map(key => key.split('.').at(-1))), new Set(actions));
   assert.equal(isPermissionKey('audit.delete'), false);
   assert.equal(isPermissionKey('constructor'), false);
