@@ -15,6 +15,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - The production repository is `https://github.com/PROBASH-LINK/probashlink.git`. Before a release, compare the reviewed changes with current GitHub `main`, account for local untracked files and unrelated edits, and run the required production checks. Preserve agency isolation, Supabase permissions and production data.
 - A sync or local preview stays local. For production, verify the rollback deployment, obtain explicit release authorization and integrate the reviewed commit into GitHub `main` through a pull request. Production database migrations need separate approval. Let the existing Vercel Git integration build project `probashlink/probashlink`. Verify the deployment commit and checks, then promote that release to `probashlink.com` and verify the domain. The production environment currently requires manual domain promotion.
 
+## Primary development baseline
+
+- Develop from the current consolidated branch in `/Users/miraj/probashlink`. At this synchronization the branch is `codex/consolidated-development`. Check the Git root, branch, current handoff and ancestry before starting another Sprint.
+- When an isolated worktree is needed, start it at the current consolidated commit. Commit the verified result and integrate it into the primary development branch after checking for local file collisions. Keep recovery references and previous worktrees.
+- Run the affected regression tests and verify `npm run dev` from the primary workspace on port 3000 before handing off a Sprint. Local development uses the read-only loopback connection; dashboard authorization stays enabled. Verify write flows with disposable local fixtures.
+- GitHub main, hosted migrations and production deployments follow their separate release approvals.
+
 ## User-requested release worklist workflow
 
 For this AL ISLAH registration/medical-payment workstream, the canonical release queue is `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/MEDICAL-PAYMENT-WORKLIST.md`. Read it when continuing relevant work.

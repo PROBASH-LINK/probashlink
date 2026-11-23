@@ -1,6 +1,16 @@
 import type { NextConfig } from 'next';
 import {aymanPublicPaths} from './src/lib/companies/ayman-public-paths';
 
+const contentSecurityPolicy = [
+  "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'",
+  ...(process.env.NODE_ENV === 'development' && process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true' ? [
+    "default-src 'self'", "script-src 'self' 'unsafe-eval' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+    "connect-src 'self' http://127.0.0.1:54328 ws://localhost:3000 ws://127.0.0.1:3000",
+    "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self' blob:",
+    "worker-src 'self' blob:", "form-action 'self'",
+  ] : []),
+].join('; ');
+
 const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   devIndicators: process.env.APP_ENV === 'isolated' ? false : undefined,
@@ -54,7 +64,7 @@ const nextConfig: NextConfig = {
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'Content-Security-Policy', value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'" },
+      { key: 'Content-Security-Policy', value: contentSecurityPolicy },
     ] }, { source: '/upgrade-preview/owner-setup', headers: [
       { key: 'Cache-Control', value: 'private, no-store' },
       { key: 'Referrer-Policy', value: 'no-referrer' },
