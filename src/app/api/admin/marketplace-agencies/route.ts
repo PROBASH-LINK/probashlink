@@ -1,8 +1,9 @@
+import {parseAgencyRegistration} from '@/lib/marketplace/organization-review';
 import { centralCommunicationEnabled } from '@/lib/lead-routing/communication-mode';
 import { agencyIntakeWritesEnabled, masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
 import { requireMasterOwner } from '@/lib/security/master-owner';
 import { AccessError, accessFailure } from '@/lib/security/access';
-import { privateHeaders, readJson, textField } from '@/lib/security/http';
+import { privateHeaders, readJson } from '@/lib/security/http';
 import { authConfiguration } from '@/lib/security/auth-config';
 import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 import { workspaceReadOrigin, workspaceSameOrigin } from '@/lib/security/workspace-origin';
@@ -41,12 +42,10 @@ async function handle(request:Request) {
     }
     if (register) {
       const body = await readJson(request,2048);
-      if (Object.keys(body).some(key => !['id','name','registration','kind','publish'].includes(key)) ||
-        typeof body.publish !== 'boolean' || !['recruiting','travel'].includes(String(body.kind))) {
-        throw new AccessError(400,'INVALID_AGENCY');
-      }
-      Object.assign(args,{p_id:textField(body.id,60),p_name:textField(body.name,120),
-        p_registration:textField(body.registration,80,false),p_kind:body.kind,p_publish:body.publish});
+      const registration=parseAgencyRegistration(body);
+      if(!registration)throw new AccessError(400,'INVALID_AGENCY');
+      Object.assign(args,{p_id:registration.id,p_name:registration.name,
+        p_registration:registration.registration,p_kind:registration.kind,p_publish:registration.publish});
       name = 'app_register_marketplace_agency';
     }
     const {data,error} = await actor.supabase.rpc(name,args);
