@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { accessFailure, AccessError, authenticationFailureStatus } from '@/lib/security/access';
 import { authConfiguration, configuredIdentityAllowed } from '@/lib/security/auth-config';
-import {hasPendingAgencyInvitation,isStaffAssignment,readAccessChoices} from '@/lib/access-control/server';
+import {hasPendingAgencyInvitation,isMarketingAssignment,isStaffAssignment,readAccessChoices} from '@/lib/access-control/server';
 import {verifiedMasterAccess} from '@/lib/security/master-access';
 import { sessionCookieMaxAge } from '@/lib/security/session-persistence';
 import {employeeOnboardingStatus,OnboardingReadError} from '@/lib/security/onboarding';
@@ -23,6 +23,7 @@ export async function GET(){
   let centralDashboard = false;
   let agencyDashboard = false;
   let staffDashboard = false;
+  let marketingDashboard = false;
   let chooseAccess = false;
   let foundationInstalled = true;
   try {
@@ -31,18 +32,20 @@ export async function GET(){
     centralDashboard = choices.some(choice => choice.role === 'central_admin');
     agencyDashboard = choices.some(choice => choice.role === 'agency_admin' && choice.agencyId !== null);
     staffDashboard = choices.some(isStaffAssignment);
-    // Staff-only contexts share a picker inside their dashboard. A mixed family selects its own portal first.
-    const dashboardTypes = new Set(choices.map(choice => isStaffAssignment(choice) ? 'staff' : choice.role));
+    marketingDashboard = choices.some(isMarketingAssignment);
+    // Multiple agencies in one dashboard use its own picker.
+    const dashboardTypes = new Set(choices.filter(choice => choice.role !== 'marketing_staff' || isMarketingAssignment(choice)).map(choice => isStaffAssignment(choice) ? 'staff' : choice.role));
     chooseAccess = dashboardTypes.size > 1;
   } catch (issue) {
     // Existing agency logins retain their own verified routes before the access migration is installed.
     if (!(issue instanceof AccessError) || issue.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED') throw issue;
     foundationInstalled = false;
   }
-  if (platformMaster || centralDashboard || agencyDashboard || staffDashboard) {
+  if (platformMaster || centralDashboard || agencyDashboard || staffDashboard || marketingDashboard) {
     const dashboard = platformMaster ? {masterDashboard:true, platformMaster:true}
       : centralDashboard ? {centralDashboard:true, chooseAccess}
-      : agencyDashboard ? {agencyDashboard:true, chooseAccess} : {staffDashboard:true, chooseAccess};
+      : agencyDashboard ? {agencyDashboard:true, chooseAccess}
+      : staffDashboard ? {staffDashboard:true, chooseAccess} : {marketingDashboard:true, chooseAccess};
     const response = NextResponse.json({portal:'management', ...dashboard}, {headers:{'Cache-Control':'private, no-store'}});
     // Preserve an independent home for legacy modules. Delegated access never uses this cookie as an assignment.
     const {data: homes} = await client.from('app_memberships').select('organization_id').eq('user_id',user.id)

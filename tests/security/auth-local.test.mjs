@@ -178,6 +178,7 @@ function googleCallbackFixture(options = {}) {
   };
   const {GET} = serverModule('../../src/app/auth/callback/route.ts', {
     '@/lib/access-control/server': {readAccessChoices: async () => options.accessChoices ?? [],
+      isMarketingAssignment: choice => choice.role === 'marketing_staff' && !!choice.agencyId && choice.permissions.includes('marketing.dashboard.view'),
       isStaffAssignment: choice => ['finance_staff','operations_staff','team_leader'].includes(choice.role) && !!choice.agencyId,
       hasPendingAgencyInvitation: async () => options.recipient === true},
     '@/lib/security/access': {AccessError: class extends Error {}},
@@ -197,6 +198,19 @@ test('a verified pending recipient can sign in to finish their invitation', asyn
   const {GET,calls}=googleCallbackFixture({memberships:[],recipient:true,companyError:{code:'42501'}});
   assert.equal((await GET(callbackRequest())).headers.get('location'),'/login');
   assert.deepEqual(calls.signOut,[]);
+});
+
+test('Google sign-in accepts Marketing only with explicit dashboard admission in an assigned agency', async () => {
+  const {GET,calls}=googleCallbackFixture({memberships:[],accessChoices:[
+    {role:'marketing_staff',agencyId:'north',permissions:['marketing.dashboard.view']},
+  ]});
+  assert.equal((await GET(callbackRequest())).headers.get('location'),'/login');
+  assert.deepEqual(calls.signOut,[]);
+  const denied=googleCallbackFixture({memberships:[],companyError:{code:'42501'},accessChoices:[
+    {role:'marketing_staff',agencyId:'north',permissions:['lead.view']},
+  ]});
+  await denied.GET(callbackRequest());
+  assert.ok(denied.calls.signOut.length);
 });
 
 test('Google sign-in recognizes independently verified Agency Admin membership without a legacy organization', async () => {

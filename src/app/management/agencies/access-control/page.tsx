@@ -39,6 +39,7 @@ export default async function AccessControlPage({ searchParams }: {
   return <main className="mx-auto max-w-2xl p-6"><h1 className="text-2xl font-semibold">আমার অনুমতি</h1>
     {selected.role==='central_admin' && <Link href={selected.agencyId ? '/central?'+new URLSearchParams({agency:selected.agencyId}) : '/central'} className="underline">Central Admin ড্যাশবোর্ড খুলুন</Link>}
     {selected.role==='agency_admin' && selected.agencyId && <Link href={'/agency-admin?'+new URLSearchParams({agency:selected.agencyId})} className="underline">Agency Admin ড্যাশবোর্ড খুলুন</Link>}
+    {selected.dashboard==='marketing' && selected.agencyId && selected.permissions.includes('marketing.dashboard.view') && <Link href={'/marketing-dashboard?'+new URLSearchParams({agency:selected.agencyId})} className="underline">মার্কেটিং ড্যাশবোর্ড খুলুন</Link>}
     {selected.dashboard==='staff' && selected.agencyId && <Link href={'/staff-dashboard?'+new URLSearchParams({role:selected.role,agency:selected.agencyId})} className="underline">স্টাফ ড্যাশবোর্ড খুলুন</Link>}
     <dl className="my-4 grid grid-cols-2 gap-2"><dt>ড্যাশবোর্ড</dt><dd>{selected.dashboard}</dd>
       <dt>ভূমিকা</dt><dd>{selected.role}</dd>{selected.agencyId && <><dt>এজেন্সি</dt><dd>{selected.agencyId}</dd></>}</dl>

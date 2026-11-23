@@ -1,6 +1,6 @@
 import {workspaceOrigin} from './workspace-origin';
 
-const workspacePages = /^\/(?:(?:admin|central|agency-admin|staff-dashboard|agency-invitations)(?:\/|$)|management(?:\/|$)|(?:ksa|agent|remote)\/(?:dashboard(?:\/|$)|login$)|login$|smart-tracking$|workspace$)/;
+const workspacePages = /^\/(?:(?:admin|central|agency-admin|staff-dashboard|marketing-dashboard|agency-invitations)(?:\/|$)|management(?:\/|$)|(?:ksa|agent|remote)\/(?:dashboard(?:\/|$)|login$)|login$|smart-tracking$|workspace$)/;
 
 /** Navigation only. Every destination retains its existing actor/company authorization. */
 export function workspaceNavigation(request: Request): {location: string; status: 307} | {customerUnavailable: true} | null {

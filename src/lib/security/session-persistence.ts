@@ -3,7 +3,7 @@ import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 // JWT validity or bypass server-side session, membership or MFA checks.
 export const sessionCookieMaxAge = 400 * 24 * 60 * 60;
 
-export function verifiedDashboardPath(session: { portal?: unknown; organizationId?: unknown; masterDashboard?: unknown;platformMaster?:unknown;centralDashboard?:unknown;agencyDashboard?:unknown;staffDashboard?:unknown;agencyInvitation?:unknown;chooseAccess?:unknown;company?:unknown;companyRole?:unknown;setupRequired?:unknown;marketplace?:unknown }) {
+export function verifiedDashboardPath(session: { portal?: unknown; organizationId?: unknown; masterDashboard?: unknown;platformMaster?:unknown;centralDashboard?:unknown;agencyDashboard?:unknown;staffDashboard?:unknown;marketingDashboard?:unknown;agencyInvitation?:unknown;chooseAccess?:unknown;company?:unknown;companyRole?:unknown;setupRequired?:unknown;marketplace?:unknown }) {
   if(session.setupRequired===true)return '/reset-password';
   if(session.portal==='management' && session.platformMaster===true && session.masterDashboard===true)return '/admin';
   if(session.portal==='management' && session.centralDashboard===true)
@@ -12,6 +12,8 @@ export function verifiedDashboardPath(session: { portal?: unknown; organizationI
     return session.chooseAccess===true ? '/management/agencies/access-control' : '/agency-admin';
   if(session.portal==='management' && session.staffDashboard===true)
     return session.chooseAccess===true ? '/management/agencies/access-control' : '/staff-dashboard';
+  if(session.portal==='management' && session.marketingDashboard===true)
+    return session.chooseAccess===true ? '/management/agencies/access-control' : '/marketing-dashboard';
   if(session.portal==='management' && session.agencyInvitation===true)return '/agency-invitations';
   if(session.portal==='management' && session.marketplace===true)return '/management/marketplace';
   if(session.portal==='management'&&isIsolatedCompanyId(session.company)&&['owner','admin','hr','staff','operations'].includes(String(session.companyRole)))return `/management/agencies/${session.company}`;
@@ -27,7 +29,7 @@ export function probashLinkLaunch(search: string) {
 
 export function verifiedAppDashboardPath(session: Parameters<typeof verifiedDashboardPath>[0], profile: {role?: unknown}) {
   const fallback = verifiedDashboardPath(session);
-  if (!fallback || fallback === '/reset-password' || session.portal !== 'management' || session.masterDashboard === true || session.centralDashboard === true || session.agencyDashboard === true || session.staffDashboard === true || session.agencyInvitation === true) return fallback;
+  if (!fallback || fallback === '/reset-password' || session.portal !== 'management' || session.masterDashboard === true || session.centralDashboard === true || session.agencyDashboard === true || session.staffDashboard === true || session.marketingDashboard === true || session.agencyInvitation === true) return fallback;
   if (!profile || typeof profile !== 'object') return null;
   if (isIsolatedCompanyId(session.company)) return `/management/agencies/${session.company}?module=leads`;
   if (session.company == null || session.company === 'alislah') return '/management/dashboard/whatsapp-chat';
@@ -57,7 +59,7 @@ export async function resumeVerifiedSession(signal: AbortSignal, request: typeof
   const path = verifiedDashboardPath(session);
   if (!path) throw Error('SESSION_RESUME_UNAVAILABLE');
   if(path==='/admin' && session.platformMaster===true)return path;
-  if(path==='/central' || path==='/agency-admin' || path==='/staff-dashboard' || path==='/management/agencies/access-control')return path;
+  if(path==='/central' || path==='/agency-admin' || path==='/staff-dashboard' || path==='/marketing-dashboard' || path==='/management/agencies/access-control')return path;
   if(path==='/agency-invitations' || path==='/reset-password' || path==='/management/marketplace')return path;
   const {response:profile,body:currentProfile} = await read(`/api/auth/profile?portal=${encodeURIComponent(String(session.portal))}&view=workspace${isIsolatedCompanyId(session.company)?`&company=${session.company}`:''}`);
   if (!profile.ok) throw Error('SESSION_RESUME_UNAVAILABLE');

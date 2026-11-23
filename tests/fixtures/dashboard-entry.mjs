@@ -37,11 +37,11 @@ export function dashboardEntryFixture(kind) {
   modules.set(`@/lib/${kind}-dashboard/server`,guard);
   modules.set('next/navigation',{redirect:path=>{throw Error(path);},notFound:()=>{throw Error('NOT_FOUND');}});
   modules.set('react/jsx-runtime',{jsx:(_type,props)=>props,jsxs:(_type,props)=>props});
-  const route={central:'central',agency:'agency-admin',staff:'staff-dashboard'}[kind];
-  if(kind==='staff'){
+  const route={central:'central',agency:'agency-admin',staff:'staff-dashboard',marketing:'marketing-dashboard'}[kind];
+  if(kind==='staff'||kind==='marketing'){
     modules.set('../access-control/registry',modules.get('./registry'));
     modules.set('../central-dashboard/data-contract',load('lib/central-dashboard/data-contract.ts'));
-    modules.set('@/lib/staff-dashboard/contract',load('lib/staff-dashboard/contract.ts'));
+    modules.set(`@/lib/${kind}-dashboard/contract`,load(`lib/${kind}-dashboard/contract.ts`));
   }
   modules.set(`@/components/${kind}-dashboard/${kind==='staff'?'UnifiedStaff':kind[0].toUpperCase()+kind.slice(1)}Dashboard`,{});
   const page=load(`app/${route}/page.tsx`).default;

@@ -75,7 +75,12 @@ export const permissionTargets = {
   'campaign.edit': 'campaign',
   'inquiry.view': 'inquiry',
   'inquiry.assign': 'inquiry',
+  'inquiry.edit': 'inquiry',
+  'marketing.dashboard.view': 'agency',
+  'campaign.report.view': 'campaign',
   'whatsapp.view': 'conversation',
+  'messenger.view': 'conversation',
+  'facebook.comment.view': 'conversation',
   'whatsapp.create': 'conversation',
   'ai.view': 'agency',
   'ai.configure': 'agency',
@@ -113,9 +118,12 @@ const personal = ['staff.task.view', 'staff.task.edit', 'audit.view'] as const;
 const staffFinancePermissions: readonly PermissionKey[] = [
   'finance.view', 'finance.receipt.edit', 'finance.payment.view', 'finance.payment.verify', 'finance.export',
 ];
+const marketingPermissions: readonly PermissionKey[] = [
+  'marketing.dashboard.view', 'inquiry.edit', 'campaign.report.view', 'messenger.view', 'facebook.comment.view',
+];
 export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly PermissionKey[]>> = {
   master_admin: supportedPermissions,
-  central_admin: agencyPermissions.filter(key => key !== 'staff.access.assign' && key !== 'staff.access.revoke' && !staffFinancePermissions.includes(key)),
+  central_admin: agencyPermissions.filter(key => key !== 'staff.access.assign' && key !== 'staff.access.revoke' && !staffFinancePermissions.includes(key) && !marketingPermissions.includes(key)),
   agency_admin: agencyPermissions,
   finance_staff: [
     ...personal, ...staffFinancePermissions, 'finance.receipt.view', 'finance.receipt.create', 'finance.payment.approve',
@@ -131,7 +139,7 @@ export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly Permis
     'bmet.view', 'flight.view', 'iqama.view', 'lead.view', 'inquiry.view', 'report.view',
   ],
   marketing_staff: [
-    ...personal, 'lead.view', 'lead.edit', 'lead.assign', 'inquiry.view', 'inquiry.assign',
+    ...personal, ...marketingPermissions, 'lead.view', 'lead.edit', 'lead.assign', 'inquiry.view', 'inquiry.assign',
     'campaign.view', 'campaign.edit', 'marketing.report.view', 'whatsapp.view', 'whatsapp.create',
   ],
 };

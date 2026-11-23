@@ -8,6 +8,7 @@ import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 
 function scopeEndpoint(path:string) {
+  if (path === '/marketing-dashboard') return '/api/marketing-dashboard/context';
   if (path === '/staff-dashboard') return '/api/staff-dashboard/context';
   if (path === '/agency-invitations') return '/api/agency-admin/invitations';
   if (/^\/agency-admin(?:\/|$)/.test(path)) return '/api/agency-admin/context';
@@ -58,6 +59,7 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
           const selected = query.get('agency');
           const workspaceHome = activeEndpoint === '/api/central/assignments' ? '/central'
             : activeEndpoint === '/api/agency-admin/context' ? '/agency-admin'
+            : activeEndpoint === '/api/marketing-dashboard/context' ? '/marketing-dashboard'
             : activeEndpoint === '/api/staff-dashboard/context' ? '/staff-dashboard' : undefined;
           const lostSelection = workspaceHome && selected !== null
             && Array.isArray(v.assignments) && !v.assignments.some((row:{agencyId?:unknown;role?:unknown})=>

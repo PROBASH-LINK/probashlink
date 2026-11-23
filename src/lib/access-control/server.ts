@@ -12,6 +12,11 @@ export function isStaffAssignment(choice: Authority): choice is Authority & {rol
   return isStaffRole(choice.role) && choice.agencyId !== null && !choice.platformMaster;
 }
 
+export function isMarketingAssignment(choice: Authority): choice is Authority & {role: 'marketing_staff'; agencyId: string} {
+  return choice.role === 'marketing_staff' && choice.agencyId !== null && !choice.platformMaster
+    && effectivePermissions(choice).includes('marketing.dashboard.view');
+}
+
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -37,7 +42,7 @@ function authorities(data: unknown, userId: string): Authority[] {
     if (!object(grant) || !isTargetRole(grant.role) || grant.role === 'master_admin' || !activeRoles.has(grant.role)
         || typeof grant.agencyId !== 'string' || !grant.agencyId.trim() || !Array.isArray(grant.permissions)
         || !grant.permissions.every(isPermissionKey)) return unavailable();
-    if (isStaffRole(grant.role)) {
+    if (isStaffRole(grant.role) || grant.role === 'marketing_staff') {
       const pair = JSON.stringify([grant.role, grant.agencyId]);
       if (staffAssignments.has(pair)) return unavailable();
       staffAssignments.add(pair);
