@@ -23,13 +23,18 @@ function authorities(data: unknown, userId: string): Authority[] {
   if (data.master) result.push({ userId, role: 'master_admin', agencyId: null, platformMaster: true, permissions: [] });
   const activeRoles = new Set<TargetRole>();
   for (const role of data.roles) {
-    if (!isTargetRole(role)) return unavailable();
+    if (!isTargetRole(role) || activeRoles.has(role)) return unavailable();
     activeRoles.add(role);
   }
+  const centralAgencies = new Set<string>();
   for (const grant of data.grants) {
     if (!object(grant) || !isTargetRole(grant.role) || grant.role === 'master_admin' || !activeRoles.has(grant.role)
         || typeof grant.agencyId !== 'string' || !grant.agencyId.trim() || !Array.isArray(grant.permissions)
         || !grant.permissions.every(isPermissionKey)) return unavailable();
+    if (grant.role === 'central_admin') {
+      if (centralAgencies.has(grant.agencyId) || centralAgencies.size >= 3) return unavailable();
+      centralAgencies.add(grant.agencyId);
+    }
     result.push({ userId, role: grant.role, agencyId: grant.agencyId, platformMaster: false, permissions: grant.permissions });
   }
   if (activeRoles.has('central_admin') && !result.some(row => row.role === 'central_admin')) {

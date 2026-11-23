@@ -4,6 +4,8 @@ import {googleSignInAvailable} from '@/lib/security/google-provider';
 import {oauthCallbackCode} from '@/lib/security/google-login';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 import {cookies} from 'next/headers';
+import {readAccessChoices} from '@/lib/access-control/server';
+import {AccessError} from '@/lib/security/access';
 
 export async function GET(request: Request) {
   // Fixed relative destination: neither query parameters nor forwarded hosts control navigation.
@@ -66,6 +68,14 @@ export async function GET(request: Request) {
       if(organizationError)return deny('ACCESS_MAPPING_NOT_READY');
       if(!organization)return deny('GOOGLE_ACCOUNT_NOT_REGISTERED');
     }else{
+      // A separately granted Central Admin can have no legacy organization or company profile.
+      try {
+        const choices = await readAccessChoices(client,user.id);
+        if (choices.some(choice => choice.role === 'central_admin')) return finish();
+      } catch (error) {
+        if (!(error instanceof AccessError) || (error.status !== 403 && error.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED'))
+          return deny('ACCESS_MAPPING_NOT_READY');
+      }
       // Use the same existing selector as session resume, including SRP. This
       // self-access RPC proves private membership; it never provisions an account.
       const {data:company,error:companyError}=await client.rpc('app_my_isolated_company_access');

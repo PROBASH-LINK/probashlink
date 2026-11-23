@@ -8,6 +8,7 @@ import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 
 function scopeEndpoint(path:string) {
+  if (/^\/central(?:\/|$)/.test(path)) return '/api/central/assignments';
   if (/^\/admin(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
   if (/^\/management\/dashboard(?:\/|$)/.test(path)) return '/api/auth/profile?portal=management&view=workspace-scope';
   const company=path.match(/^\/management\/agencies\/([^/]+)(?:\/|$)/)?.[1];
@@ -23,7 +24,7 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
     if(!endpoint)return;
     let active=true, navigating=false, sessionUser:string|null|undefined, scope:string|undefined;
     let inFlight:AbortController|undefined, unsubscribe:(()=>void)|undefined;
-    function leave(login:boolean){
+    function leave(login:boolean, returnToCentral=false){
       if(!active||navigating)return;
       navigating=true;
       inFlight?.abort();
@@ -33,6 +34,7 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
         for(const key of ['currentUser','ksaUser','escalatedLeads'])localStorage.removeItem(key);
       } catch { /* Access to device storage can be disabled. */ }
       if(login)window.location.replace('/login');
+      else if(returnToCentral)window.location.replace('/central');
       else window.location.reload();
     }
     async function verify(){
@@ -49,7 +51,12 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
         const v=await r.json();
         if(!active||controller.signal.aborted||!v||typeof v.userId!=='string'||typeof v.binding!=='string')return;
         const next=JSON.stringify([v.userId,v.binding]);
-        if((sessionUser!==undefined&&v.userId!==sessionUser)||(scope!==undefined&&scope!==next)){leave(false);return;}
+        if((sessionUser!==undefined&&v.userId!==sessionUser)||(scope!==undefined&&scope!==next)){
+          const selected = query.get('agency');
+          const lostSelection = activeEndpoint === '/api/central/assignments' && selected !== null
+            && Array.isArray(v.assignments) && !v.assignments.some((row:{agencyId?:unknown})=>row?.agencyId===selected);
+          leave(false,lostSelection);return;
+        }
         sessionUser=v.userId;scope=next;
       }catch{/* Ordinary data requests keep their own denial and retry handling. */}
       finally{if(inFlight===controller)inFlight=undefined;}

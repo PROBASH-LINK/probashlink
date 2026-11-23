@@ -20,19 +20,23 @@ export async function GET(){
   if(!['aal1','aal2'].includes(String(claims?.claims.aal)))throw new AccessError(401,'INVALID_SESSION');
   if(await employeeOnboardingStatus(client)==='pending')return NextResponse.json({setupRequired:true},{headers:{'Cache-Control':'private, no-store'}});
   let platformMaster = false;
+  let centralDashboard = false;
+  let chooseAccess = false;
   let foundationInstalled = true;
   try {
     const choices = await readAccessChoices(client, user.id);
     platformMaster = choices.some(choice => choice.role === 'master_admin' && choice.platformMaster);
+    centralDashboard = choices.some(choice => choice.role === 'central_admin');
+    chooseAccess = centralDashboard && choices.some(choice => choice.role !== 'central_admin');
   } catch (issue) {
     // Existing agency logins retain their own verified routes before the access migration is installed.
     if (!(issue instanceof AccessError) || issue.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED') throw issue;
     foundationInstalled = false;
   }
-  if (platformMaster) {
-    const response = NextResponse.json({portal:'management', masterDashboard:true, platformMaster:true}, {headers:{'Cache-Control':'private, no-store'}});
-    // Some historical modules additionally need the caller's unambiguous home organization.
-    // An independently granted platform Master enters /admin even with no such binding.
+  if (platformMaster || centralDashboard) {
+    const dashboard = platformMaster ? {masterDashboard:true, platformMaster:true} : {centralDashboard:true, chooseAccess};
+    const response = NextResponse.json({portal:'management', ...dashboard}, {headers:{'Cache-Control':'private, no-store'}});
+    // Preserve an independent home for legacy modules. Delegated access never uses this cookie as an assignment.
     const {data: homes} = await client.from('app_memberships').select('organization_id').eq('user_id',user.id)
       .eq('active',true).eq('portal','management').limit(2);
     const {organizationCookie} = await authConfiguration();

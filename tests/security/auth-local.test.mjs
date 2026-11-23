@@ -177,6 +177,8 @@ function googleCallbackFixture(options = {}) {
     rpc: async name => {assert.equal(name, 'app_my_isolated_company_access');calls.rpc.push(name);return {data: options.company ?? null, error: options.companyError ?? null};},
   };
   const {GET} = serverModule('../../src/app/auth/callback/route.ts', {
+    '@/lib/access-control/server': {readAccessChoices: async () => options.accessChoices ?? []},
+    '@/lib/security/access': {AccessError: class extends Error {}},
     '@/utils/supabase/server': {createServerSupabase: async () => {calls.created++; return client;}},
     '@/lib/security/auth-config': {authConfiguration: async () => ({url, key: publishableKey, preview: false, organizationCookie: 'organization_id'})},
     '@/lib/security/google-provider': {googleSignInAvailable: async () => options.providerReady !== false},
@@ -188,6 +190,13 @@ function googleCallbackFixture(options = {}) {
 }
 
 const callbackRequest = () => new Request('http://localhost:3000/auth/callback?code=fixture-code&next=https://untrusted.invalid');
+
+test('Google sign-in recognizes the verified delegated Central role without a legacy organization', async () => {
+  const {GET,calls}=googleCallbackFixture({memberships:[],accessChoices:[{role:'central_admin'}]});
+  assert.equal((await GET(callbackRequest())).headers.get('location'),'/login');
+  assert.deepEqual(calls.signOut,[]);
+  assert.deepEqual(calls.rpc,[]);
+});
 
 test('Google callback accepts an existing approved active organization and keeps its fixed redirect', async () => {
   const {GET, calls} = googleCallbackFixture();
