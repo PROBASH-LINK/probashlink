@@ -1,0 +1,12 @@
+begin;
+set local lock_timeout='5s';
+drop function public.s17_audit_export(text,text,date,date,uuid,text,text,text,text,text,uuid,boolean);
+drop function public.s17_audit_read(text,text,date,date,uuid,text,text,text,text,text,timestamptz,text,int);
+drop function app_private.s17_page(text,text,date,date,uuid,text,text,text,text,text,timestamptz,text,int,timestamptz,boolean);
+drop function app_private.s17_coverage(text,text,uuid,text[],timestamptz,timestamptz,text,uuid[]);
+drop function app_private.s17_core_events(text,text,text[],timestamptz,timestamptz);
+drop function app_private.s17_team_subjects(text);
+drop function app_private.s17_module_allowed(text,text,text[]);
+drop function app_private.s17_keys(text,text);
+notify pgrst,'reload schema';
+commit;

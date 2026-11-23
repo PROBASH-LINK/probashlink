@@ -6,7 +6,10 @@ import {appOrigin, hostedOrigin, localOrigin, publicKey, relayOrigin} from './co
 
 const workspaceArgs = ['p_agency', 'p_section', 'p_query', 'p_status', 'p_offset', 'p_limit'];
 // Only reviewed read-entry points. A public PostgREST GET/HEAD executes in a read-only database transaction.
+const auditOptionalArgs = ['p_agency', 'p_staff', 'p_actor_role', 'p_module', 'p_action', 'p_outcome',
+  'p_query', 'p_cursor_at', 'p_cursor_id'];
 const rpcArgs = {
+  s17_audit_read: ['p_role', 'p_from', 'p_to', 'p_limit', ...auditOptionalArgs],
   routing_my_scope: ['p_agency', 'p_id', 'p_before'],
   app_messaging_health: ['p_company'],
   app_receipt_accounts_snapshot: ['p_company'],
@@ -46,7 +49,7 @@ const rpcArgs = {
   s16_marketing_detail: ['p_agency', 'p_section', 'p_id'],
 };
 // A missing GET argument has exactly SQL NULL semantics only for these reviewed DEFAULT NULL declarations.
-const nullableDefaults = {routing_my_scope: ['p_id', 'p_before'], app_messaging_health: ['p_company']};
+const nullableDefaults = {s17_audit_read: auditOptionalArgs, routing_my_scope: ['p_id', 'p_before'], app_messaging_health: ['p_company']};
 const corsHeaders = [
   'apikey',
   'authorization',

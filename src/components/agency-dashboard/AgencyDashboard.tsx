@@ -73,7 +73,7 @@ export default function AgencyDashboard({selectedAgency,initialSection}:{selecte
             <Keys values={selected.permissions} language={language}/></details></div>
         <div className={base.workspace}><nav className={base.navigation} aria-label={text(language,['Agency navigation','এজেন্সি নেভিগেশন'])}>
           {visible.map(k=>{const Icon=icons[k];return <button type="button" key={k} aria-current={k===area?'page':undefined}
-            onClick={()=>navigate(k)}><Icon size={17} aria-hidden="true"/>{text(language,areas[k])}</button>;})}</nav>
+            onClick={()=>navigate(k)}><Icon size={17} aria-hidden="true"/>{text(language,areas[k])}</button>;})}{selected.permissions.includes('audit.view')&&<a className={base.auditLink} href={'/audit-center?'+new URLSearchParams({role:'agency_admin',agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
           <div className={base.content}>{area?<><header className={base.sectionHead}><h2>{text(language,areas[area])}</h2></header>
             {outcome?.agencyId===selected.agencyId&&outcome.section===area&&<p className={base.notice} role="status">{text(language,results[outcome.result])}</p>}
             <AgencyWorkspace key={selected.agencyId+':'+area} area={area} assignment={selected} language={language} revision={revision}

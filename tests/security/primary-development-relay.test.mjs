@@ -216,6 +216,29 @@ test('PostgREST preserves RLS bearer and filters, limits RPC selection, and keep
     assert.equal((await send(path, {method})).status, 403);
   assert.equal(calls.length, accepted);
 });
+test('the Audit Center relay preserves scope on reads and refuses consequential exports', async (t) => {
+  const {send, calls} = await fixture(t);
+  const role = 'central_admin';
+  const agency = 'Test এজেন্সি';
+  const filters = {
+    p_role: role, p_agency: agency, p_from: '2026-11-01', p_to: '2026-11-24',
+    p_limit: 25, p_cursor_id: null, p_cursor_at: null, p_staff: null, p_actor_role: null,
+    p_module: 'inquiries', p_action: null, p_outcome: null, p_query: null,
+  };
+  const result = await send('/rest/v1/rpc/s17_audit_read', {
+    method: 'POST', headers: {authorization: bearer}, body: filters,
+  });
+  assert.equal(result.status, 200);
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].headers.get('authorization'), bearer);
+  assert.deepEqual(Object.fromEntries(calls[0].url.searchParams), {
+    p_role: role, p_agency: agency, p_from: filters.p_from, p_to: filters.p_to, p_limit: '25', p_module: 'inquiries',
+  });
+  for (const method of ['GET', 'POST']) {
+    assert.equal((await send('/rest/v1/rpc/s17_audit_export', {method})).status, 403);
+  }
+  assert.equal(calls.length, 1);
+});
 test('host, origin, path, schema, overrides, confidential credentials and forced redirects fail closed', async (t) => {
   const {send, calls} = await fixture(t),
     endpoint = '/rest/v1/app_memberships';

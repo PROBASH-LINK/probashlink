@@ -22,7 +22,7 @@ export async function until(predicate,timeout=20000) {
 }
 
 /** Only synthetic sessions issued here can reach the explicitly listed local database functions. */
-export async function withDashboardBrowser({seed,methods,playwright,chrome,appPort,apiPort,readTable},run) {
+export async function withDashboardBrowser({seed,methods,playwright,chrome,appPort,apiPort,readTable,sessionIds=sessions,signInAs=signInCentral},run) {
   // Next inlines the public Supabase URL at build time. Multiple suites can verify that same
   // artifact sequentially by using the loopback ports from its build.
   appPort=Number(process.env.DASHBOARD_TEST_APP_PORT||appPort);
@@ -32,10 +32,10 @@ export async function withDashboardBrowser({seed,methods,playwright,chrome,appPo
   const origin='http://localhost:'+appPort, apiOrigin='http://127.0.0.1:'+apiPort;
   const key=randomBytes(32), tokens=new Map();
   function sessionCookie(id) {
-    assert.ok(sessions.has(id));
+    assert.ok(sessionIds.has(id));
     const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
     const now=Math.floor(Date.now()/1000);
-    const jwt=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:id,aud:'authenticated',role:'authenticated',aal:'aal2',session_id:sessions.get(id),iat:now,exp:now+3600});
+    const jwt=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:id,aud:'authenticated',role:'authenticated',aal:'aal2',session_id:sessionIds.get(id),iat:now,exp:now+3600});
     const access=jwt+'.'+createHmac('sha256',key).update(jwt).digest('base64url');
     const user={id,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',email_confirmed_at:new Date().toISOString(),
       created_at:new Date().toISOString(),updated_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{},identities:[]};
@@ -63,7 +63,7 @@ export async function withDashboardBrowser({seed,methods,playwright,chrome,appPo
       const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');
       const args=methods[name];assert.deepEqual(Object.keys(body).sort(),[...args].sort());
       const sql='select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value';
-      const out=await db.transaction(async tx=>{await signInCentral(tx,user.id);return (await tx.query(sql,args.map(a=>body[a]))).rows[0].value;});
+      const out=await db.transaction(async tx=>{await signInAs(tx,user.id);return (await tx.query(sql,args.map(a=>body[a]))).rows[0].value;});
       send(200,out);
     }catch(error){send(error.code==='42501'?403:400,{code:error.code||'FIXTURE_FAILURE',message:error.message});}
   });

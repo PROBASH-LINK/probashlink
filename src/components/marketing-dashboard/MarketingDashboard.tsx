@@ -73,7 +73,7 @@ export default function MarketingDashboard({selectedAgency,initialSection}:{sele
         {!selected?(agency!==undefined?<RequestState state="denied" language={language}/>:<p className={b.notice} role="status">{copy(language,['Select an assigned agency to open your workspace.','কর্মক্ষেত্র খুলতে অর্পিত এজেন্সি নির্বাচন করুন।'])}</p>):
           <div className={b.workspace}><nav className={b.navigation} aria-label={copy(language,['Marketing navigation','মার্কেটিং নেভিগেশন'])}>
             {sections.map(v=>{const Icon=icons[v];return <button type="button" key={v} aria-current={v===active?'page':undefined} onClick={()=>navigate(selected.agencyId,v)}>
-              <Icon size={17} aria-hidden="true"/>{copy(language,headings[v])}</button>;})}</nav>
+              <Icon size={17} aria-hidden="true"/>{copy(language,headings[v])}</button>;})}{selected.permissions.includes('audit.view')&&<a className={b.auditLink} href={'/audit-center?'+new URLSearchParams({role:'marketing_staff',agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
             <div className={b.content}>{active?<><header className={b.sectionHead}><div><p>{selected.name} · {copy(language,['Marketing Staff','মার্কেটিং কর্মী'])}</p><h2>{copy(language,headings[active])}</h2></div></header>
               {notice?.scope===scope&&<p className={b.notice} role="status">{copy(language,messages[notice.outcome])}</p>}
               <MarketingWorkspace key={scope} assignment={selected} userId={context.userId} section={active} language={language} revision={revision}

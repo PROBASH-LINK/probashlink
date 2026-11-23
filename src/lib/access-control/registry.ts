@@ -90,6 +90,8 @@ export const permissionTargets = {
   'marketing.report.view': 'marketing-report',
   'audit.view': 'audit-event',
   'activity.audit': 'audit-event',
+  'audit.export': 'audit-event',
+  'audit.team.view': 'audit-event',
   'platform.configure': 'platform',
   'document.view': 'document',
   'document.create': 'passport',
@@ -123,7 +125,7 @@ const marketingPermissions: readonly PermissionKey[] = [
 ];
 export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly PermissionKey[]>> = {
   master_admin: supportedPermissions,
-  central_admin: agencyPermissions.filter(key => key !== 'staff.access.assign' && key !== 'staff.access.revoke' && !staffFinancePermissions.includes(key) && !marketingPermissions.includes(key)),
+  central_admin: agencyPermissions.filter(key => key !== 'audit.team.view' && key !== 'staff.access.assign' && key !== 'staff.access.revoke' && !staffFinancePermissions.includes(key) && !marketingPermissions.includes(key)),
   agency_admin: agencyPermissions,
   finance_staff: [
     ...personal, ...staffFinancePermissions, 'finance.receipt.view', 'finance.receipt.create', 'finance.payment.approve',
@@ -135,7 +137,7 @@ export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly Permis
     'document.view', 'document.create', 'whatsapp.view', 'whatsapp.create', 'report.view',
   ],
   team_leader: [
-    ...personal, 'staff.view', 'staff.task.assign', 'passport.view', 'visa.view', 'medical.view',
+    ...personal, 'audit.team.view', 'staff.view', 'staff.task.assign', 'passport.view', 'visa.view', 'medical.view',
     'bmet.view', 'flight.view', 'iqama.view', 'lead.view', 'inquiry.view', 'report.view',
   ],
   marketing_staff: [
@@ -147,6 +149,6 @@ export const rolePermissionCeilings: Readonly<Record<TargetRole, readonly Permis
 export const confirmationRequired: ReadonlySet<PermissionKey> = new Set([
   'agency.create', 'agency.edit', 'agency.assign', 'agency.revoke', 'role.delegate', 'role.revoke',
   'staff.access.assign', 'staff.access.revoke', 'user.edit', 'finance.receipt.create', 'finance.payment.approve', 'finance.payment.reject',
-  'finance.receipt.edit', 'finance.payment.verify', 'finance.export', 'finance.adjustment.create', 'report.export', 'ai.configure',
+  'finance.receipt.edit', 'finance.payment.verify', 'finance.export', 'audit.export', 'finance.adjustment.create', 'report.export', 'ai.configure',
   'platform.configure', 'whatsapp.create',
 ]);

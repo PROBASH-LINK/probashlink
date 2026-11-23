@@ -41,3 +41,5 @@
 }
 
 .metrics dd.metricSource{display:grid;gap:.1rem;margin-top:.4rem;color:var(--ink-muted,#506579);font-size:.77rem;overflow-wrap:anywhere}
+
+.auditLink{display:flex;align-items:center;min-height:44px;padding:.45rem .78rem;border-radius:.5rem;text-decoration:underline;text-underline-offset:.2em;font-weight:620}

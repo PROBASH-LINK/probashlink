@@ -143,3 +143,16 @@ test('business document retention blocks deletion in menus and on the server for
     assert.equal(authorizeAction(authority, 'document.delete', subject('document', assigned), confirmed), false);
   }
 });
+
+test('audit permissions preserve personal, delegated team and confirmed export boundaries', () => {
+  const granted = (role, permissions, target, key = 'audit.view', integrity) =>
+    authorizeAction(actor(role, permissions), key, subject('audit-event', target), integrity);
+  assert.equal(granted('team_leader', ['audit.view'], own), true);
+  assert.equal(granted('team_leader', ['audit.view'], team), false);
+  assert.equal(granted('team_leader', ['audit.view', 'audit.team.view'], team), true);
+  assert.equal(granted('team_leader', ['audit.team.view'], team, 'audit.team.view'), false);
+  assert.equal(granted('marketing_staff', ['audit.view'], own), false);
+  assert.equal(granted('central_admin', ['audit.export'], {}, 'audit.export', confirmed), false);
+  assert.equal(granted('agency_admin', ['audit.view', 'audit.export'], {}, 'audit.export'), false);
+  assert.equal(granted('agency_admin', ['audit.view', 'audit.export'], {}, 'audit.export', confirmed), true);
+});

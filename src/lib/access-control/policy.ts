@@ -43,16 +43,23 @@ export function effectivePermissions(authority: Authority): PermissionKey[] {
 }
 
 function canAccessRecord(authority: Authority, key: PermissionKey, record: RecordScope) {
+  if (record.kind === 'audit-event') {
+    if (!hasPermission(authority, 'audit.view')) return false;
+    if (authority.role === 'marketing_staff' && !hasPermission(authority, 'marketing.dashboard.view')) return false;
+    if (authority.role === 'team_leader') {
+      return (key === 'audit.view' && record.ownerUserId === authority.userId)
+        || (hasPermission(authority, 'audit.team.view') && record.teamLeaderUserIds?.includes(authority.userId) === true);
+    }
+  }
   switch (authority.role) {
     case 'master_admin':
     case 'central_admin':
     case 'agency_admin':
       return true;
     case 'team_leader':
-      // Team membership, including for audit history and reports, must be proved
-      // for this very record. Ownership alone is sufficient for a personal task or event.
+      // Other team records require a current team binding. Members can also read their own tasks.
       return record.teamLeaderUserIds?.includes(authority.userId) === true
-        || (key !== 'staff.task.assign' && (record.kind === 'task' || record.kind === 'audit-event')
+        || (key !== 'staff.task.assign' && record.kind === 'task'
           && record.ownerUserId === authority.userId);
     default:
       if (record.kind === 'task' || record.kind === 'audit-event') return record.ownerUserId === authority.userId;

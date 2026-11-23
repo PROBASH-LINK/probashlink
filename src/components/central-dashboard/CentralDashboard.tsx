@@ -27,6 +27,7 @@ function Workspace({assignment, assignments, language, revision, denied, refresh
         return <button type="button" key={key} aria-current={section === key ? 'page' : undefined}
           onClick={() => choose(key)}><Icon aria-hidden="true" size={17}/>{text(language,sections[key])}</button>;
       })}
+      {assignment.permissions.includes('audit.view')&&<a className={s.auditLink} href={'/audit-center?'+new URLSearchParams({role:'central_admin',agency:assignment.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}
     </nav>
     <div className={s.content}>
       <header className={s.sectionHead}><div><p>{assignment.name}</p><h2>{text(language,sections[section])}</h2></div>
