@@ -27,10 +27,15 @@ function authorities(data: unknown, userId: string): Authority[] {
     activeRoles.add(role);
   }
   const centralAgencies = new Set<string>();
+  let hasOwnAgency = false;
   for (const grant of data.grants) {
     if (!object(grant) || !isTargetRole(grant.role) || grant.role === 'master_admin' || !activeRoles.has(grant.role)
         || typeof grant.agencyId !== 'string' || !grant.agencyId.trim() || !Array.isArray(grant.permissions)
         || !grant.permissions.every(isPermissionKey)) return unavailable();
+    if (grant.role === 'agency_admin') {
+      if (hasOwnAgency) return unavailable();
+      hasOwnAgency = true;
+    }
     if (grant.role === 'central_admin') {
       if (centralAgencies.has(grant.agencyId) || centralAgencies.size >= 3) return unavailable();
       centralAgencies.add(grant.agencyId);
@@ -95,4 +100,12 @@ export async function readAssignedInquiry(client: SupabaseClient, authority: Aut
         kind: 'inquiry', id, agencyId: row.agency, assignedUserIds: [authority.userId],
       } })) throw new AccessError(403, 'ACCESS_DENIED');
   return { id, agencyId: row.agency };
+}
+
+/** An invitation admits only its verified recipient to the personal response page. */
+export async function hasPendingAgencyInvitation(client: SupabaseClient) {
+  const { data, error } = await client.rpc('s14_my_invitations');
+  if (error?.code === 'PGRST202' || error?.code === '42501' || error?.code === '28000') return false;
+  if (error || !object(data) || !Array.isArray(data.invitations)) return unavailable();
+  return data.invitations.some(invite => object(invite) && invite.state === 'pending');
 }

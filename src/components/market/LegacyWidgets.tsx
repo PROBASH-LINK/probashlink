@@ -7,7 +7,7 @@ import { isCompanyHome, isMarketPath } from './routes';
 export default function LegacyWidgets({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { hostname } = useBrowserLocation();
-  if (path === '/central' || path.startsWith('/central/')) return null;
+  if (/^\/(?:central|agency-admin|agency-invitations)(?:\/|$)/.test(path)) return null;
   if (path === '/demo' || path.startsWith('/demo/')) return null;
   return isMarketPath(path) && !isCompanyHome(hostname, path) ? null : children;
 }

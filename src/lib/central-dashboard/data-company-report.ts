@@ -51,7 +51,7 @@ function reportedMetric(metric: CentralMetric, report: CompanyReport): CentralMe
     ...(key === 'financeReport' ? {unit:'BDT' as const} : {}), source:'agency-report', asOf:report.generatedAt };
 }
 
-async function nativeActor(request: Request, agency: IsolatedCompanyId, userId: string) {
+export async function requireNativeCompanyOwnerOrAdmin(request: Request, agency: IsolatedCompanyId, userId: string) {
   const actor = await requireCompanyAccess(agency,request,'company-only');
   if (actor.user.id !== userId || actor.company !== agency || actor.profile.identityScope !== 'company' ||
       (actor.companyRole !== 'owner' && actor.companyRole !== 'admin')) throw new AccessError(403,'COMPANY_ACCESS_DENIED');
@@ -59,8 +59,15 @@ async function nativeActor(request: Request, agency: IsolatedCompanyId, userId: 
 }
 
 export async function addAgencyReportMetrics(request: Request, input: WorkspaceQuery, authority: Authority, payload: CentralWorkspace): Promise<CentralWorkspace> {
+  return addScopedCompanyMetrics(request,input,authority,payload,'central_admin',requireCentralAgency);
+}
+
+type ReportScope = {agency:string;query:string;status:string;page:number;compare:boolean};
+type ReportPage = Pick<CentralWorkspace,'agencyId'|'metrics'|'state'|'total'> & {resource:string};
+export async function addScopedCompanyMetrics<P extends ReportPage>(request: Request, input:ReportScope, authority:Authority,
+  payload:P, role:'central_admin'|'agency_admin', refresh:(agency:string,permission?:PermissionKey)=>Promise<{authority:Authority}>):Promise<P> {
   const agency = input.agency;
-  if (request.method !== 'GET' || !isIsolatedCompanyId(agency) || authority.role !== 'central_admin' ||
+  if (request.method !== 'GET' || !isIsolatedCompanyId(agency) || authority.role !== role ||
       authority.platformMaster || authority.agencyId !== agency || payload.agencyId !== agency || input.page || input.status || input.query) return payload;
   const env = process.env, prefix=agency.toUpperCase();
   if (!env.PROBASHLINK_DATABASE_MODE && !env.PROBASHLINK_DASHBOARD_READ_MODE &&
@@ -74,7 +81,7 @@ export async function addAgencyReportMetrics(request: Request, input: WorkspaceQ
   let report: CompanyReport | null = null;
   try {
     requireCompanyWorkspaces();
-    const actor = await nativeActor(request,agency,authority.userId);
+    const actor = await requireNativeCompanyOwnerOrAdmin(request,agency,authority.userId);
     // The existing agency report route selects exactly one configured source from this fixed path.
     const target = new URL('/api/companies/'+agency+'/report',request.url);
     const route = new Request(target,{headers:request.headers,signal:request.signal});
@@ -82,17 +89,17 @@ export async function addAgencyReportMetrics(request: Request, input: WorkspaceQ
     const result = await readFixedCompanyReport(agency,business.edgeUrl('workspace'),business.publicKey,business.accessToken,request.signal);
     if (result.company === agency && result.currency === 'BDT' && typeof result.generatedAt === 'string' &&
         /^\d{4}-\d{2}-\d{2}T/.test(result.generatedAt) && Number.isFinite(Date.parse(result.generatedAt))) {
-      const after = await nativeActor(request,agency,authority.userId);
+      const after = await requireNativeCompanyOwnerOrAdmin(request,agency,authority.userId);
       if (after.profile.id === actor.profile.id && after.companyRole === actor.companyRole) report = result;
     }
   } catch {
     // This supplemental source is independently authorized. Its failure leaves each original fact unknown.
   }
 
-  const { authority:fresh } = await requireCentralAgency(agency,input.compare ? 'report.view' : undefined);
-  if (fresh.userId !== authority.userId || fresh.role !== 'central_admin' || fresh.platformMaster ||
+  const { authority:fresh } = await refresh(agency,input.compare ? 'report.view' : undefined);
+  if (fresh.userId !== authority.userId || fresh.role !== role || fresh.platformMaster ||
       fresh.agencyId !== agency || effectivePermissions(fresh).join(',') !== permissions.join(',')) {
-    throw new AccessError(403,'CENTRAL_ACCESS_DENIED');
+    throw new AccessError(403,role === 'central_admin' ? 'CENTRAL_ACCESS_DENIED' : 'AGENCY_ACCESS_DENIED');
   }
   if (!report) return payload;
   const metrics = [...payload.metrics];

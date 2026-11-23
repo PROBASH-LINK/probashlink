@@ -1,0 +1,9 @@
+.actions{display:flex;align-items:end;flex-wrap:wrap;gap:.55rem}
+.editor,.confirm{display:grid;min-width:0;gap:.65rem;margin:.5rem 0;padding:.85rem;border:1px solid var(--line,#c7d5de);border-radius:.55rem;background:var(--surface,#f3f7fa)}
+.editor :is(h4,h5),.confirm :is(h4,h5){margin:0;font-weight:700}
+.editor :is(label,fieldset),.actions label{min-width:0;max-width:100%}.editor>label,.actions label{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;width:min(100%,22rem)}
+.editor select,.actions select{width:100%;min-width:0}.editor fieldset{padding:.55rem;border:1px solid var(--line,#c7d5de);border-radius:.4rem}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.25rem .6rem}.checks label{display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere}.checks input[type=checkbox]{width:1rem;min-height:1rem;flex:none}
+.keys{display:flex;gap:.2rem .45rem;flex-wrap:wrap;list-style:none;padding:0;margin:0}.keys li{padding:.15rem .35rem!important;border:0!important;display:inline!important}.keys code{font-size:.82rem;overflow-wrap:anywhere}
+.muted,.notes{color:var(--ink-muted,#506579);font-size:.85rem}.notes{margin:0;padding-inline-start:1.1rem}.notes li{padding:.15rem 0!important;border:0!important}
+.identity{display:grid;gap:.2rem;min-width:0;overflow-wrap:anywhere}.identity strong{font-size:1.1rem}

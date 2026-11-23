@@ -8,6 +8,8 @@ import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 
 function scopeEndpoint(path:string) {
+  if (path === '/agency-invitations') return '/api/agency-admin/invitations';
+  if (/^\/agency-admin(?:\/|$)/.test(path)) return '/api/agency-admin/context';
   if (/^\/central(?:\/|$)/.test(path)) return '/api/central/assignments';
   if (/^\/admin(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
   if (/^\/management\/dashboard(?:\/|$)/.test(path)) return '/api/auth/profile?portal=management&view=workspace-scope';
@@ -24,7 +26,7 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
     if(!endpoint)return;
     let active=true, navigating=false, sessionUser:string|null|undefined, scope:string|undefined;
     let inFlight:AbortController|undefined, unsubscribe:(()=>void)|undefined;
-    function leave(login:boolean, returnToCentral=false){
+    function leave(login:boolean, workspaceHome?:string){
       if(!active||navigating)return;
       navigating=true;
       inFlight?.abort();
@@ -34,7 +36,7 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
         for(const key of ['currentUser','ksaUser','escalatedLeads'])localStorage.removeItem(key);
       } catch { /* Access to device storage can be disabled. */ }
       if(login)window.location.replace('/login');
-      else if(returnToCentral)window.location.replace('/central');
+      else if(workspaceHome)window.location.replace(workspaceHome);
       else window.location.reload();
     }
     async function verify(){
@@ -53,9 +55,11 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
         const next=JSON.stringify([v.userId,v.binding]);
         if((sessionUser!==undefined&&v.userId!==sessionUser)||(scope!==undefined&&scope!==next)){
           const selected = query.get('agency');
-          const lostSelection = activeEndpoint === '/api/central/assignments' && selected !== null
+          const workspaceHome = activeEndpoint === '/api/central/assignments' ? '/central'
+            : activeEndpoint === '/api/agency-admin/context' ? '/agency-admin' : undefined;
+          const lostSelection = workspaceHome && selected !== null
             && Array.isArray(v.assignments) && !v.assignments.some((row:{agencyId?:unknown})=>row?.agencyId===selected);
-          leave(false,lostSelection);return;
+          leave(false,lostSelection ? workspaceHome : undefined);return;
         }
         sessionUser=v.userId;scope=next;
       }catch{/* Ordinary data requests keep their own denial and retry handling. */}

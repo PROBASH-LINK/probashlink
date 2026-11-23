@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { accessFailure, AccessError, authenticationFailureStatus } from '@/lib/security/access';
 import { authConfiguration, configuredIdentityAllowed } from '@/lib/security/auth-config';
-import {readAccessChoices} from '@/lib/access-control/server';
+import {hasPendingAgencyInvitation,readAccessChoices} from '@/lib/access-control/server';
 import {verifiedMasterAccess} from '@/lib/security/master-access';
 import { sessionCookieMaxAge } from '@/lib/security/session-persistence';
 import {employeeOnboardingStatus,OnboardingReadError} from '@/lib/security/onboarding';
@@ -21,20 +21,23 @@ export async function GET(){
   if(await employeeOnboardingStatus(client)==='pending')return NextResponse.json({setupRequired:true},{headers:{'Cache-Control':'private, no-store'}});
   let platformMaster = false;
   let centralDashboard = false;
+  let agencyDashboard = false;
   let chooseAccess = false;
   let foundationInstalled = true;
   try {
     const choices = await readAccessChoices(client, user.id);
     platformMaster = choices.some(choice => choice.role === 'master_admin' && choice.platformMaster);
     centralDashboard = choices.some(choice => choice.role === 'central_admin');
-    chooseAccess = centralDashboard && choices.some(choice => choice.role !== 'central_admin');
+    agencyDashboard = choices.some(choice => choice.role === 'agency_admin' && choice.agencyId !== null);
+    chooseAccess = (centralDashboard || agencyDashboard) && new Set(choices.map(choice => choice.role)).size > 1;
   } catch (issue) {
     // Existing agency logins retain their own verified routes before the access migration is installed.
     if (!(issue instanceof AccessError) || issue.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED') throw issue;
     foundationInstalled = false;
   }
-  if (platformMaster || centralDashboard) {
-    const dashboard = platformMaster ? {masterDashboard:true, platformMaster:true} : {centralDashboard:true, chooseAccess};
+  if (platformMaster || centralDashboard || agencyDashboard) {
+    const dashboard = platformMaster ? {masterDashboard:true, platformMaster:true}
+      : centralDashboard ? {centralDashboard:true, chooseAccess} : {agencyDashboard:true, chooseAccess};
     const response = NextResponse.json({portal:'management', ...dashboard}, {headers:{'Cache-Control':'private, no-store'}});
     // Preserve an independent home for legacy modules. Delegated access never uses this cookie as an assignment.
     const {data: homes} = await client.from('app_memberships').select('organization_id').eq('user_id',user.id)
@@ -49,6 +52,10 @@ export async function GET(){
   if(mappingError)throw new AccessError(503,'ACCESS_MAPPING_NOT_READY');
   if(data?.length===0){
     const {data:company,error:companyError}=await client.rpc('app_my_isolated_company_access');
+    if (!isIsolatedCompanyId(company?.company) && (!companyError || companyError.code==='42501') && foundationInstalled &&
+        await hasPendingAgencyInvitation(client)) {
+      return NextResponse.json({portal:'management',agencyInvitation:true},{headers:{'Cache-Control':'private, no-store'}});
+    }
     if(centralCommunicationEnabled() && !isIsolatedCompanyId(company?.company) &&
        (!companyError || companyError.code==='42501')) {
       const {myMarketplaceAgencies}=await import('@/lib/companies/marketplace-membership');

@@ -28,8 +28,8 @@ export function centralRpcError(code: string | undefined): never {
   return unavailable();
 }
 
-export function assignmentResponse(raw: unknown, userId: string, granted: Authority[]) {
-  if (!obj(raw) || raw.userId !== userId || !timestamp(raw.asOf) || !Array.isArray(raw.agencies) || raw.agencies.length > 3) return unavailable();
+export function assignmentResponse(raw: unknown, userId: string, granted: Authority[], role:'central_admin'|'agency_admin' = 'central_admin') {
+  if (!obj(raw) || raw.userId !== userId || !timestamp(raw.asOf) || !Array.isArray(raw.agencies) || raw.agencies.length > 3 || (role === 'agency_admin' && raw.agencies.length !== 1)) return unavailable();
   const expected = new Map(granted.map(a => [a.agencyId, a]));
   const seen = new Set<string>();
   const assignments = raw.agencies.map((agency: unknown): CentralAssignment => {
@@ -38,7 +38,7 @@ export function assignmentResponse(raw: unknown, userId: string, granted: Author
         !agency.permissions.every(isPermissionKey) || new Set(agency.permissions).size !== agency.permissions.length) return unavailable();
     seen.add(agency.id);
     const authority = expected.get(agency.id);
-    if (!authority || authority.role !== 'central_admin' || authority.userId !== userId) return denied();
+    if (!authority || authority.role !== role || authority.userId !== userId) return denied();
     const permissions = effectivePermissions(authority);
     const latest = effectivePermissions({ ...authority, permissions: agency.permissions });
     if (latest.length !== permissions.length || latest.some(key => !permissions.includes(key)))
@@ -119,25 +119,33 @@ const related: Record<string, keyof typeof sectionPermissions> = { overdue: 'tas
 
 export function workspaceResponse(raw: unknown, input: WorkspaceQuery, resource: CentralSection,
   authority: Authority, writesEnabled: boolean): CentralWorkspace {
+  return projectWorkspace(raw,input,resource,authority,writesEnabled,sectionPermissions);
+}
+
+export function projectWorkspace<V extends string,S extends string>(raw:unknown,input:{agency:string;view:V;page:number},
+  resource:S,authority:Authority,writesEnabled:boolean,permissionsFor:Readonly<Record<string,PermissionKey>>,
+  relatedMetrics:Readonly<Record<string,string>> = related) {
   if (!obj(raw) || raw.agencyId !== input.agency || raw.section !== resource || !timestamp(raw.asOf) ||
       !['available','empty','unavailable'].includes(String(raw.state)) || !(raw.total === null || count(raw.total)) ||
       !Array.isArray(raw.rows) || raw.rows.length > pageSize || !Array.isArray(raw.metrics) || raw.metrics.length > 100 ||
       typeof raw.hasMore !== 'boolean') return unavailable();
   const state = raw.state as CentralState;
-  if (['overview','financeReport','interviews'].includes(resource) && (raw.rows.length || raw.hasMore)) return unavailable();
+  const permissions = effectivePermissions(authority);
+  const interviewSummary = resource === 'interviews' && (!Object.hasOwn(permissionsFor,'interviews') || authority.role !== 'agency_admin' || authority.platformMaster ||
+    !permissions.includes('report.view') || !permissions.includes('passport.view'));
+  if ((resource === 'overview' || resource === 'financeReport' || interviewSummary) && (raw.rows.length || raw.hasMore)) return unavailable();
   if ((state === 'empty' && (raw.total !== 0 || raw.rows.length || raw.hasMore)) ||
       (state === 'unavailable' && (raw.total !== null || raw.rows.length || raw.hasMore))) return unavailable();
-  const permissions = effectivePermissions(authority);
   const allowStatusUpdate = writesEnabled && resource === 'tasks' && permissions.includes('staff.task.edit');
   const rows = raw.rows.map(row => safeRow(row, allowStatusUpdate));
   if (new Set(rows.map(row => row.id)).size !== rows.length) return unavailable();
   const metrics = raw.metrics.map(metric);
   if (new Set(metrics.map(item => item.key)).size !== metrics.length) return unavailable();
   for (const item of metrics) {
-    const key = Object.hasOwn(related,item.key) ? related[item.key] : item.key;
+    const key = Object.hasOwn(relatedMetrics,item.key) ? relatedMetrics[item.key] : item.key;
     if (key === 'interviews' && (item.state === 'unavailable' || item.state === 'denied')) continue;
-    if (!Object.hasOwn(sectionPermissions,key)) return unavailable();
-    const required: PermissionKey = sectionPermissions[key as keyof typeof sectionPermissions];
+    if (!Object.hasOwn(permissionsFor,key)) return unavailable();
+    const required = permissionsFor[key];
     if ((!permissions.includes(required) || (resource !== 'overview' && key !== resource)) &&
         (item.value !== null || item.state === 'available' || item.state === 'empty')) return unavailable();
   }
