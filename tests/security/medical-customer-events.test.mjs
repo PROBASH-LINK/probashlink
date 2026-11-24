@@ -9,9 +9,12 @@ const { outputText } = ts.transpileModule(code, {
 const { createCustomerNotice, customerNoticeKinds, applyDeliveryReceipt, eligiblePaymentReminder } =
   await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
 
-test('all ten official-channel contracts are unique per order, type and committed source event', () => {
+test('official-channel contracts are unique per order, type and committed source event', () => {
   const events = customerNoticeKinds.map((kind) => createCustomerNotice('order-1', kind, 'change-1'));
-  assert.equal(new Set(events.map((event) => event.key)).size, 10);
+  assert.equal(new Set(events.map((event) => event.key)).size, events.length);
+  for (const kind of ['payment_verified', 'payment_refunded', 'balance_adjusted']) {
+    assert.ok(customerNoticeKinds.includes(kind));
+  }
   for (const event of events) {
     assert.deepEqual(event, createCustomerNotice('order-1', event.kind, 'change-1'));
     assert.notEqual(event.key, createCustomerNotice('order-2', event.kind, 'change-1').key);
