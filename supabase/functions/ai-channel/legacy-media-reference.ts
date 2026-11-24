@@ -1,4 +1,4 @@
-import {isLegacyBucket,legacyGatewayOrigins,legacyGatewayPath,legacyStorageOrigins,parseLegacyDocument,type LegacyReference} from './legacy-reference.ts';
+import {isLegacyBucket,legacyGatewayOrigins,legacyGatewayPath,legacyReferenceOrigins,legacyStorageOrigins,parseLegacyDocument,type LegacyReference} from './legacy-reference.ts';
 
 // Preserve the existing notification/send bucket scope. Other protected buckets
 // are not implicitly made sendable just because the shared parser knows them.
@@ -19,7 +19,7 @@ export function legacyMediaReference(source:string):LegacyReference|null {
   const url=new URL(source,source.startsWith('/')?'https://probashlink.com':undefined);
   const storageBucket=url.pathname.match(/^\/storage\/v1\/object\/[^/]+\/([^/]+)(?:\/|$)/)?.[1];
   const originalBucket=source.split('?')[0].match(/\/storage\/v1\/object\/[^/]+\/([^/]+)(?:\/|$)/)?.[1];
-  if(((legacyStorageOrigins as readonly string[]).includes(url.origin)&&(isLegacyBucket(storageBucket)||isLegacyBucket(originalBucket))) ||
+  if((legacyReferenceOrigins.includes(url.origin)&&(isLegacyBucket(storageBucket)||isLegacyBucket(originalBucket))) ||
     ((legacyGatewayOrigins as readonly string[]).includes(url.origin)&&url.pathname===legacyGatewayPath)){
    throw new LegacyMediaError('UNTRUSTED_NOTIFICATION_MEDIA');
   }
