@@ -313,23 +313,29 @@ async function run() {
       };
     });
     await p.goto(origin + cameraDocs);
-    await b(p, 'ক্যামেরা চালু করুন').click();
+    await b(p, 'ক্যামেরা চালু করুন').press('Enter');
     await b(p, 'আবার ক্যামেরা চালু করুন').waitFor();
     await screenshot(p, '05-camera-permission-recovery');
     await p.evaluate(() => {
       window.testCameraDenied = false;
     });
-    await b(p, 'আবার ক্যামেরা চালু করুন').click();
-    await p.waitForFunction(() => [...document.querySelectorAll('button')].some(button =>
-      button.textContent?.trim()==='ছবি তুলুন'&&!button.disabled));
+    await b(p, 'আবার ক্যামেরা চালু করুন').press('Enter');
+    await p.waitForFunction(() =>
+      [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'ছবি তুলুন' && !button.disabled,
+      ),
+    );
     await b(p, 'ছবি তুলুন').press('Enter');
     await b(p, 'আবার ছবি তুলুন').waitFor();
     await screenshot(p, '06-guided-camera-preview');
-    await b(p, 'আবার ছবি তুলুন').click();
-    await p.waitForFunction(() => [...document.querySelectorAll('button')].some(button =>
-      button.textContent?.trim()==='ছবি তুলুন'&&!button.disabled));
+    await b(p, 'আবার ছবি তুলুন').press('Enter');
+    await p.waitForFunction(() =>
+      [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'ছবি তুলুন' && !button.disabled,
+      ),
+    );
     await b(p, 'ছবি তুলুন').press('Enter');
-    await b(p, 'এই ছবি জমা দিন').click();
+    await b(p, 'এই ছবি জমা দিন').press('Enter');
     await receipt(p).waitFor();
     await layout(p, 'guided-camera');
     await b(m, 'নথির সর্বশেষ অবস্থা দেখুন').click();
