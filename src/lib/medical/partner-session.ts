@@ -2,16 +2,24 @@ import 'server-only';
 import {customerPreviewDirectory} from './customer-order-directory';
 import {medicalPreviewEnabled} from './foundation';
 import type {RegistryActor} from './partner-registry';
-import {createPartnerFixture, partnerSessionSeconds, PartnerFixtureError, readPartnerFixture, revokePartnerFixture} from './partner-session-store.mjs';
+import {assignmentFixtureActor, createPartnerFixture, issueAssignmentFixture, partnerSessionSeconds, PartnerFixtureError, readPartnerFixture, revokePartnerFixture} from './partner-session-store.mjs';
 
 export {PartnerFixtureError};
 const path='/api/medical/partner';
 const cookieName='pl_medical_partner_fixture';
+const assignmentPath='/api/medical/assignment';
+const assignmentCookie='pl_medical_assignment_fixture';
 
 export function partnerRequestHost(request: Request): string {
+  return fixtureRequestHost(request, path);
+}
+export function assignmentRequestHost(request: Request): string {
+  return fixtureRequestHost(request, assignmentPath);
+}
+function fixtureRequestHost(request: Request, expectedPath: string): string {
   const host=request.headers.get('host') ?? '';
   const url=new URL(request.url);
-  if (!medicalPreviewEnabled(host) || url.pathname!==path) throw new PartnerFixtureError(404,'not_found');
+  if (!medicalPreviewEnabled(host) || url.pathname!==expectedPath) throw new PartnerFixtureError(404,'not_found');
   const loopbackNormalized=host==='127.0.0.1:'+url.port && url.hostname==='localhost';
   if (url.protocol!=='http:' || url.username || url.password || url.hash || (url.host!==host && !loopbackNormalized))
     throw new PartnerFixtureError(403,'invalid_origin');
@@ -24,10 +32,10 @@ export function partnerRequestHost(request: Request): string {
   return host;
 }
 
-function token(request: Request) {
-  const cookies=(request.headers.get('cookie') ?? '').split(';').map(part=>part.trim()).filter(part=>part.startsWith(cookieName+'='));
+function token(request: Request, name: string = cookieName) {
+  const cookies=(request.headers.get('cookie') ?? '').split(';').map(part=>part.trim()).filter(part=>part.startsWith(name+'='));
   if(cookies.length!==1) return null;
-  const raw=cookies[0].slice(cookieName.length+1);
+  const raw=cookies[0].slice(name.length+1);
   return /^[A-Za-z0-9_-]{43}$/.test(raw) ? raw : null;
 }
 
@@ -63,4 +71,18 @@ export function requirePartnerActor(request:Request, role:'partner'|'manager'): 
   if(!session) throw new PartnerFixtureError(401,'session_required');
   return {subject:session.subject,sector:'medical',role,
     permissions:role==='partner'?['application','availability']:['review','approve','registry_read']};
+}
+
+export function issueAssignmentCookie(request:Request):string {
+  const host=mutationHost(request);
+  const issued=issueAssignmentFixture(customerPreviewDirectory(),host,token(request));
+  const seconds=Math.max(0,Math.floor((Date.parse(issued.expiresAt)-Date.now())/1000));
+  return `${assignmentCookie}=${issued.ticket}; Path=${assignmentPath}; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
+}
+
+export function requireAssignmentActor(request:Request, role:'partner'|'manager'):RegistryActor {
+  const host=assignmentRequestHost(request),ticket=token(request,assignmentCookie);
+  if(!ticket || process.env.APP_ENV!=='localqa') throw new PartnerFixtureError(401,'session_required');
+  const subject=assignmentFixtureActor(customerPreviewDirectory(),host,ticket,role,request.method==='POST');
+  return {subject,sector:'medical',role,permissions:role==='manager'?['approve','registry_read']:['availability']};
 }

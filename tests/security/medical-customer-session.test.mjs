@@ -41,6 +41,10 @@ function fixture(t){
   const routes=load('app/api/medical/customer/route',{
     '@/lib/security/access':{AccessError},'@/lib/security/policy':policy,'@/lib/security/http':http,
     '@/lib/medical/customer-order':types,'@/lib/medical/customer-order-store':store,'@/lib/medical/customer-session':session,
+    '@/lib/medical/assignment-store':{assignmentStore:()=>({
+      syncOrder:(owner,id)=>store.getCustomerOrder(owner,id),
+      customerStatus:(owner,id)=>{store.getCustomerOrder(owner,id);return 'awaiting_partner';},
+    })},
   },globals);
   function call(method,{query='',body,cookie,host='localhost:3000',origin='http://localhost:3000',site='same-origin',urlHost=host,headers={}}={}){
     const h=new Headers({host,'sec-fetch-site':site,...headers});

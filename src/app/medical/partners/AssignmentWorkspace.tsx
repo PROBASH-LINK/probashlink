@@ -1,0 +1,101 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ManagerAssignment, PartnerAssignment } from '@/lib/medical/assignment-types';
+import type { PartnerProfile } from '@/lib/medical/partner-registry';
+import AssignmentCenter from './AssignmentCenter';
+import PartnerOffers from './PartnerOffers';
+import { request, errorText, PartnerApiError, type Session } from './partner-api';
+import styles from './partners.module.css';
+
+type Result = {role:'manager'; rows:ManagerAssignment[]} | {role:'partner'; rows:PartnerAssignment[]};
+interface Props {
+  role:'manager'|'partner';
+  expiresAt:string;
+  profiles?:PartnerProfile[];
+  exceptions?:boolean;
+}
+export default function AssignmentWorkspace({role,expiresAt,profiles = [],exceptions = false}:Props) {
+  const [result,setResult] = useState<Result|null>(null);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+  const [busy,setBusy] = useState(false);
+  const sequence = useRef(0);
+  const writing = useRef(false);
+  const requestKeys = useRef(new Map<string,string>());
+
+  const load = useCallback(async (payload?:Record<string,unknown>,success?:string) => {
+    if (writing.current || document.hidden) return;
+    const epoch = ++sequence.current;
+    const signature = payload ? JSON.stringify(payload) : '';
+    let body: string | object = role;
+    if (payload) {
+      writing.current = true;
+      const key = requestKeys.current.get(signature) ?? crypto.randomUUID();
+      requestKeys.current.set(signature,key);
+      body = {...payload,idempotencyKey:key};
+    }
+    setBusy(true);setError('');setNotice('');
+    try {
+      await request({action:'assignment_access'});
+      if (epoch !== sequence.current || Date.parse(expiresAt) <= Date.now()) return;
+      let next:Result;
+      if (role === 'manager') {
+        const response = await request<{assignments:ManagerAssignment[]}>(body,'assignment');
+        next = {role,rows:response.assignments};
+      } else {
+        const response = await request<{assignments:PartnerAssignment[]}>(body,'assignment');
+        next = {role,rows:response.assignments};
+      }
+      const {session} = await request<{session:Session}>('session');
+      if (epoch !== sequence.current) return;
+      if (!session.active || session.role !== role || session.expiresAt !== expiresAt || Date.parse(expiresAt) <= Date.now()) {
+        throw new PartnerApiError(401,'session_required');
+      }
+      setResult(next);
+      if (payload) requestKeys.current.delete(signature);
+      if (success) setNotice(success);
+    } catch (cause) {
+      if (epoch !== sequence.current) return;
+      setResult(null);
+      setError(cause instanceof PartnerApiError && cause.status === 404 ? 'স্থানীয় বরাদ্দ সুবিধা এই সেশনে পাওয়া যাচ্ছে না।' : errorText(cause));
+    } finally {
+      if (payload) writing.current = false;
+      if (epoch === sequence.current) setBusy(false);
+    }
+  },[expiresAt,role]);
+
+  useEffect(() => {
+    const keys = requestKeys.current;
+    const clear = () => {sequence.current++;setResult(null);setNotice('');};
+    void load();
+    const visible = () => {
+      clear();
+      if (!document.hidden) void load();
+    };
+    document.addEventListener('visibilitychange',visible);
+    const timer = window.setTimeout(clear,Math.max(0,Date.parse(expiresAt)-Date.now()));
+    return () => {sequence.current++;keys.clear();window.clearTimeout(timer);document.removeEventListener('visibilitychange',visible);};
+  },[expiresAt,load]);
+
+  // Revalidate at the nearest offer deadline so an expired confirmation control disappears.
+  useEffect(() => {
+    if (!result || result.role !== 'partner') return;
+    const now = Date.now();
+    const next = Math.min(...result.rows.filter(row => row.state === 'awaiting_confirmation' || row.state === 'partner_offered')
+      .map(row => Date.parse(row.confirmBy)).filter(end => end > now));
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => {void load();},Math.max(1,next-now));
+    return () => window.clearTimeout(timer);
+  },[result,load]);
+
+  return <section className={styles.card} aria-label={role === 'partner' ? 'নিজের কাজের বরাদ্দ' : 'চিকিৎসা সেক্টরের বরাদ্দ'}>
+    <div className={styles.actions}><h2>{role === 'partner' ? 'নিজের কাজের বরাদ্দ' : exceptions ? 'ব্যতিক্রমের তালিকা' : 'দেশব্যাপী নমুনা বরাদ্দ'}</h2>
+      <button type="button" className={styles.link} disabled={busy} onClick={() => void load()}>সর্বশেষ বরাদ্দ দেখুন</button></div>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {notice && <p className={styles.notice} role="status">{notice}</p>}
+    {!result && !error && <p role="status">বরাদ্দের তথ্য আনা হচ্ছে…</p>}
+    {result?.role === 'manager' && role === 'manager' && <AssignmentCenter rows={result.rows} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>}
+    {result?.role === 'partner' && role === 'partner' && <PartnerOffers rows={result.rows} busy={busy} update={load}/>}
+  </section>;
+}

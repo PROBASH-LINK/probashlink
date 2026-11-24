@@ -214,7 +214,12 @@ export function partnerRegistryStore(file:string,clock:()=>number=Date.now){
           case 'resume': atState('suspended');ensure(p.verification.identity,'ineligible');p.state=licenseCurrent(p,now)?'unavailable':'expired';break;
           case 'reject': atState('submitted','under_review','verified');p.state='rejected';noticeKinds.push('application_rejected');break;
           case 'seed_demo_task':
-            atState('active');ensure(!p.tasks.length && partnerAssignable(p,'document_collection',p.district,1,now),'ineligible');
+            atState('active');
+            // Serialize with the routing worker in this same SQLite database.
+            // A legacy fixture task cannot consume a slot already reserved by a live routing offer.
+            const held=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ma_offers'").get()
+              ? Number(db.prepare('SELECT COUNT(*) n FROM ma_offers WHERE partner=? AND active=1').get(p.partnerId)?.n??0) : 0;
+            ensure(!p.tasks.length && partnerAssignable(p,'document_collection',p.district,held+1,now),'ineligible');
             ensure(typeof input.feeMinor==='number' && Number.isSafeInteger(input.feeMinor) && input.feeMinor>=0 && input.feeMinor<=maximumCollectionFeeMinor);
             p.tasks.push({id:'TASK-'+randomUUID(),orderId:'DEMO-ORDER-'+randomUUID(),assignedAt:at,completedAt:null,confirmedAt:null,deadlineAt:null,status:'awaiting_confirmation',
               documents:[],payableRef:null,feeMinor:input.feeMinor});noticeKinds.push('new_task');break;

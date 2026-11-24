@@ -5,7 +5,7 @@ import {validRequestKey} from '@/lib/medical/customer-order';
 import {requiredDocumentKinds,type DocumentKind} from '@/lib/medical/task';
 import {PartnerRegistryError} from '@/lib/medical/partner-registry';
 import {partnerStore} from '@/lib/medical/partner-registry-store';
-import {currentPartnerSession,endPartnerSession,partnerRequestHost,PartnerFixtureError,
+import {currentPartnerSession,endPartnerSession,issueAssignmentCookie,partnerRequestHost,PartnerFixtureError,
   projectPartnerSession,requirePartnerActor,startPartnerSession} from '@/lib/medical/partner-session';
 
 export const runtime='nodejs';
@@ -70,6 +70,10 @@ export async function POST(request:Request) {
       fields(body,...(manager?['action','code']:['action']));
       const result=startPartnerSession(request,manager?'manager':'partner',body.code);
       return json({session:result.session},200,result.setCookie);
+    }
+    if(body.action==='assignment_access') {
+      fields(body,'action');
+      return json({ready:true},200,issueAssignmentCookie(request));
     }
     if(body.action==='end') {
       fields(body,'action');

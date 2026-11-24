@@ -49,3 +49,6 @@
 .coverage li {display:grid;padding:.5rem 0;border-bottom:1px solid var(--line);}
 .coverage small {color:var(--muted);}
 @media(max-width:36rem){.grid,.coverage {grid-template-columns:minmax(0,1fr);} .shell{padding-inline:.9rem;} .actions button {width:100%;} .steps li{font-size:.83rem;}}
+.history {padding-inline-start:1.5rem;}
+.history li {padding:.3rem 0;}
+.history li span {display:block;color:var(--muted);}

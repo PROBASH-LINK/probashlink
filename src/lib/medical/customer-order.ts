@@ -1,3 +1,4 @@
+import type { CustomerAssignmentStatus } from './assignment-types';
 import {geographicAssignmentSequence} from './integrations';
 
 // Public catalogue and DTOs for the synthetic local portal. Monetary values are
@@ -49,6 +50,7 @@ export interface CustomerOrderView extends Omit<CustomerOrderInput, 'termsAccept
   id: string; createdAt: string; updatedAt: string; price: PriceSnapshot;
   terms: {version: string; acceptedAt: string}; assignmentEligibility: 'eligible_for_search';
   paymentStatus: 'pending' | 'verified'; assignmentStatus: 'awaiting_partner';
+  assignmentProgress?: CustomerAssignmentStatus;
   documentStatus: 'not_started'; appointmentStatus: 'not_booked'; clinicalStatus: 'not_started';
   support: CustomerSupport[];
 }

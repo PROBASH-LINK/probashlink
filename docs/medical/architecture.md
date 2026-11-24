@@ -109,3 +109,26 @@ flowchart LR
 The application, Partner dashboard and Manager queue run on the primary application's opt-in local fixture routes. The existing customer preview and clinical permission model remain separate. The Manager preview requires a local one-use invitation. Partner sessions project only their own records. Production identity, private-object submission and license verification require their existing central adapters and applicable authority.
 
 The onboarding list supports 64 known district entries, reusing the agency registration catalogue cross-checked against the [Bangladesh National Portal](https://bangladesh.gov.bd/views/district-list/). The [official upazila list](https://bangladesh.gov.bd/views/upazila-list/Upazilla-List/) supplies the selectable district-to-upazila relationships. Local-area descriptions do not establish operational coverage. The coverage view follows active service capabilities and availability. The complete six-stage search remains a Sprint 24 contract. Recruitment recommendations depend on verified demand and capacity. Quality metrics with insufficient evidence show unknown. Neither proposal runs ads, sends messages or changes a Partner status by itself.
+
+## Sprint 24 routing
+
+```mermaid
+flowchart LR
+  Order[Customer order with verified owner] --> Gate[Eligibility and service rules]
+  Registry[Approved partners, capability and capacity] --> Search
+  Gate --> Search[Six geographic stages and ranked candidates]
+  Search --> Offer[Atomic reservation and expiring offer]
+  Offer --> Reply[Partner reauthorization and confirmation]
+  Reply --> Task[Separate collection task deadline]
+  Offer --> Retry[Decline or timeout releases slot]
+  Retry --> Search
+  Retry --> Exception[Manager exception or safe handoff review]
+  Search --> Exception
+  Task --> Tracking[Customer milestone only]
+  Offer --> Events[Audit and local Official Meta event]
+  Exception --> Events
+```
+
+The opt-in local Next server runs the assignment worker. Browser requests create or read owner-scoped records and authorized Manager operations reconcile immediate changes. An assignment link is a locator. The server verifies the current session, present assignment and its deadline before showing the available action. An offer exposes only necessary routing metadata. The customer view receives a milestone without Partner contact, internal ranking or retry history.
+
+The routing graph is generated from BBS and OCHA ROAP district polygons published in geoBoundaries release `9469f09`, boundary `BGD-ADM2-16705992` under CC BY 3.0 IGO. Full boundary input SHA-256 `54379ccc77f6f59dab3569ecc5f9b3850dbed2d65a5f43a034bdf92179f5621b`. Canonical district-name aliases are matched against the national catalogue. A shared line longer than 0.00001 coordinate degrees establishes district adjacency. A shared district border establishes the parent division relation. This yields 150 district pairs and 14 division pairs and carries no road or travel guarantee. [geoBoundaries data and attribution](https://www.geoboundaries.org/api/current/gbOpen/BGD/ADM2/)

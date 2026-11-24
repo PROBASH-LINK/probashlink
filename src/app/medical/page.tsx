@@ -89,9 +89,10 @@ function AreaContent({ area, role, orders }: { area: string; role: Role; orders:
         <div className={styles.actions}><Link className={styles.action} href="/medical/partners/manager" prefetch={false} lang="bn">পার্টনার ব্যবস্থাপনা</Link>
         <Link className={styles.action} href="/medical/partners/dashboard" prefetch={false} lang="bn">পার্টনারের কাজ</Link></div></>;
     case 'assignment': {
-      const awaitingAssignment = orders.filter(order => order.status === 'Pending');
-      return <><p className={styles.notice}>Assignment starts in the customer’s upazila and widens only when no eligible, available partner can serve the order. This preview shows orders awaiting assignment.</p>
-        <OrderTable orders={awaitingAssignment} /></>;
+      return <div className={styles.actions}>
+        <Link className={styles.action} href="/medical/partners/manager/assignments" prefetch={false} lang="bn">মেডিকেল ম্যানেজার বরাদ্দ কেন্দ্র</Link>
+        <Link className={styles.action} href="/medical/partners/manager/exceptions" prefetch={false} lang="bn">ম্যানেজারের ব্যতিক্রম পর্যালোচনা</Link>
+      </div>;
     }
     case 'customer':
       return <><OrderTable orders={orders} /><div className={styles.actions}>

@@ -1,6 +1,6 @@
 // Local synthetic sessions only. Both the operator CLI and server use this
 // private store. An applicant cannot issue the OS operator's one-time code.
-import {createHash, randomBytes, randomUUID} from 'node:crypto';
+import {createHash, createHmac, randomBytes, randomUUID} from 'node:crypto';
 import {closeSync, lstatSync, openSync} from 'node:fs';
 import {join} from 'node:path';
 
@@ -21,10 +21,13 @@ function openStore(directory) {
   const {DatabaseSync} = process.getBuiltinModule('node:sqlite');
   const db = new DatabaseSync(file);
   try {
-    db.exec(`PRAGMA busy_timeout=3000;
+    db.exec(`PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON;
       CREATE TABLE IF NOT EXISTS partner_sessions (
         token_hash TEXT PRIMARY KEY, host TEXT NOT NULL, subject TEXT NOT NULL UNIQUE,
         role TEXT NOT NULL CHECK(role IN ('partner','manager')), expires_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS assignment_sessions (
+        ticket_hash TEXT PRIMARY KEY, parent_hash TEXT NOT NULL UNIQUE
+        REFERENCES partner_sessions(token_hash) ON DELETE CASCADE);
       CREATE TABLE IF NOT EXISTS manager_invites (hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS request_limits (bucket TEXT PRIMARY KEY, started INTEGER NOT NULL, uses INTEGER NOT NULL);`);
     return db;
@@ -117,4 +120,34 @@ export function revokePartnerFixture(directory,host,token) {
   const db=openStore(directory);
   try {db.prepare('DELETE FROM partner_sessions WHERE token_hash=? AND host=?').run(digest(token),host);}
   finally {db.close();}
+}
+
+// Issue a purpose-specific opaque ticket on an already authenticated local session.
+// Derivation makes parallel exchanges idempotent without storing either secret.
+export function issueAssignmentFixture(directory,host,parentToken,now=Date.now()) {
+  const db=openStore(directory);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    const parent=active(db,host,parentToken,now);
+    if(!parent) throw new PartnerFixtureError(401,'session_required');
+    limit(db,parent.subject+'/changes',60,now);
+    const ticket=createHmac('sha256',parentToken).update('probashlink.medical.assignment.v1').digest('base64url');
+    db.prepare('INSERT OR IGNORE INTO assignment_sessions(ticket_hash,parent_hash) VALUES(?,?)')
+      .run(digest(ticket),digest(parentToken));
+    db.exec('COMMIT');
+    return {ticket,expiresAt:parent.expiresAt};
+  } finally {db.close();}
+}
+
+export function assignmentFixtureActor(directory,host,ticket,requiredRole,mutation,now=Date.now()) {
+  if(typeof ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw new PartnerFixtureError(401,'session_required');
+  const db=openStore(directory);
+  try {
+    const row=db.prepare(`SELECT p.subject,p.role FROM assignment_sessions a JOIN partner_sessions p ON p.token_hash=a.parent_hash
+      WHERE a.ticket_hash=? AND p.host=? AND p.expires_at>?`).get(digest(ticket),host,now);
+    if(!row) throw new PartnerFixtureError(401,'session_required');
+    if(row.role!==requiredRole) throw new PartnerFixtureError(403,'forbidden');
+    if(mutation) limit(db,row.subject+'/changes',60,now);
+    return row.subject;
+  } finally {db.close();}
 }

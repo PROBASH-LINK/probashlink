@@ -6,11 +6,12 @@ import type {PartnerApplicationInput,PartnerProfile} from '@/lib/medical/partner
 import Application from './Application';
 import Dashboard from './Dashboard';
 import Manager from './Manager';
+import AssignmentWorkspace from './AssignmentWorkspace';
 import {errorText,PartnerApiError,request,stateNames,type ProfileResponse,type Session,type View} from './partner-api';
 import styles from './partners.module.css';
 
 const sessionsEqual=(a:Session|null,b:Session)=>a?.active===b.active&&a.role===b.role&&a.expiresAt===b.expiresAt;
-export default function Portal({view,title}:{view:View;title:string}){
+export default function Portal({view,title,panel}:{view:View;title:string;panel?:'assignments'|'exceptions'}){
   const [identity,setIdentity]=useState<Session|null>(null);
   const [own,setOwn]=useState<ProfileResponse|null>(null);
   const [profiles,setProfiles]=useState<PartnerProfile[]>([]);
@@ -84,6 +85,9 @@ export default function Portal({view,title}:{view:View;title:string}){
     <nav className={styles.nav} aria-label="পার্টনার কার্যক্রম">
       {view!=='apply'&&<Link href="/medical/partners/apply" prefetch={false}>পার্টনার আবেদন</Link>}
       {view!=='dashboard'&&<Link href="/medical/partners/dashboard" prefetch={false}>নিজের ড্যাশবোর্ড</Link>}
+      {view==='manager'&&panel&&<Link href="/medical/partners/manager" prefetch={false}>পার্টনার রেজিস্ট্রি</Link>}
+      {view==='manager'&&panel!=='assignments'&&<Link href="/medical/partners/manager/assignments" prefetch={false}>বরাদ্দ কেন্দ্র</Link>}
+      {view==='manager'&&panel!=='exceptions'&&<Link href="/medical/partners/manager/exceptions" prefetch={false}>ব্যতিক্রম পর্যালোচনা</Link>}
       {view==='manager'&&<Link href="/medical?role=manager&area=partners" prefetch={false}>মেডিকেল ম্যানেজার</Link>}
     </nav>
     <h1>{title}</h1>
@@ -98,6 +102,7 @@ export default function Portal({view,title}:{view:View;title:string}){
       </form>:<div className={styles.card}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
         <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>:
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
+      view==='manager'&&panel&&identity.expiresAt ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} exceptions={panel==='exceptions'}/>:
       view==='manager' ? <><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>
         {updated>0?<Manager {...{profiles,busy,update}}/>:<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
       !own?<p>নিজের প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>:
@@ -105,7 +110,7 @@ export default function Portal({view,title}:{view:View;title:string}){
         <Application key={own.fixture.licenseNumber} fixture={own.fixture} profile={ownProfile??null} busy={busy} submit={apply}/>:
       view==='apply'&&ownProfile?<section className={styles.card}><h2>{stateNames[ownProfile.state]}</h2><p>আবেদন নম্বর <bdi>{ownProfile.id}</bdi></p>
         <Link className={styles.primary} href="/medical/partners/dashboard" prefetch={false}>নিজের ড্যাশবোর্ড দেখুন</Link></section>:
-      ownProfile?<><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>নিজের তথ্য হালনাগাদ করুন</button><Dashboard profile={ownProfile} {...{busy,update}}/></>:
+      ownProfile?<><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>নিজের তথ্য হালনাগাদ করুন</button>{identity.expiresAt&&<AssignmentWorkspace role="partner" expiresAt={identity.expiresAt}/>}<Dashboard profile={ownProfile} {...{busy,update}}/></>:
       <section className={styles.card}><p>এই সেশনে এখনও পার্টনার আবেদন জমা হয়নি।</p><Link className={styles.primary} href="/medical/partners/apply" prefetch={false}>আবেদন শুরু করুন</Link></section>}
   </>;
 }

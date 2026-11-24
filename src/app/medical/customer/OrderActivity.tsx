@@ -1,7 +1,18 @@
 import type { CustomerOrderView, PaymentChoice, SupportCategory } from '@/lib/medical/customer-order';
 import type { SupportView } from './portal-api';
 import { money, serviceNames, supportNames } from './portal-api';
+import type { CustomerAssignmentStatus } from '@/lib/medical/assignment-types';
 import styles from './customer.module.css';
+
+const assignmentLabel: Record<CustomerAssignmentStatus, string> = {
+  awaiting_partner: 'উপযুক্ত পার্টনার খোঁজা হচ্ছে',
+  awaiting_confirmation: 'পার্টনার নিশ্চিতকরণের অপেক্ষায়',
+  partner_confirmed: 'পার্টনার নির্ধারিত হয়েছে',
+  collecting_documents: 'প্রয়োজনীয় নথি সংগ্রহ চলছে',
+  assistance_required: 'ম্যানেজারের পর্যালোচনার অপেক্ষায়',
+  assignment_closed: 'পার্টনারের কাজ শেষ হয়েছে',
+  cancelled: 'বরাদ্দ বাতিল হয়েছে',
+};
 
 export function Orders({ orders, chosen, choose, pay, help, apply, busy }: {
   orders: CustomerOrderView[]; chosen: string; choose: (id: string) => void;
@@ -24,8 +35,9 @@ export function Orders({ orders, chosen, choose, pay, help, apply, busy }: {
             <div><dt>মোট প্যাকেজ মূল্য</dt><dd>{money(order.price.totalMinor)}</dd></div>
             <div><dt>এলাকা</dt><dd>{order.locality}, {order.district}</dd></div>
             <div><dt>পেমেন্ট</dt><dd>{order.paymentStatus === 'verified' ? 'পেমেন্ট যাচাই হয়েছে' : 'পেমেন্ট অপেক্ষমাণ'}</dd></div>
-            <div><dt>পার্টনার</dt><dd>{order.assignmentStatus === 'awaiting_partner' && 'এখনও নির্ধারিত হয়নি'}</dd></div>
-            <div><dt>নথি সংগ্রহ</dt><dd>{order.documentStatus === 'not_started' && 'শুরু হয়নি'}</dd></div>
+            <div><dt>পার্টনার</dt><dd>{order.assignmentProgress ? assignmentLabel[order.assignmentProgress] : 'এখনও নির্ধারিত হয়নি'}</dd></div>
+            <div><dt>নথি সংগ্রহ</dt><dd>{order.assignmentProgress === 'collecting_documents' ? 'সংগ্রহ চলছে' :
+              order.assignmentProgress === 'assignment_closed' ? 'নমুনা নথি সংগ্রহ সম্পন্ন' : order.documentStatus === 'not_started' && 'শুরু হয়নি'}</dd></div>
             <div><dt>অ্যাপয়েন্টমেন্ট</dt><dd>{order.appointmentStatus === 'not_booked' && 'সময় নিশ্চিত হয়নি'}</dd></div>
             <div><dt>মেডিকেল ও ফলাফল</dt><dd>{order.clinicalStatus === 'not_started' && 'মেডিকেল শুরু হয়নি'}</dd></div>
           </dl>

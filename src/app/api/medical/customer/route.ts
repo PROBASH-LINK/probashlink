@@ -1,7 +1,8 @@
 import { AccessError } from '@/lib/security/access';
 import { privateHeaders, readJson } from '@/lib/security/http';
 import { isUuid } from '@/lib/security/policy';
-import { getCustomerOffer, OrderError, supportCategories, validRequestKey, type SupportCategory } from '@/lib/medical/customer-order';
+import { assignmentStore } from '@/lib/medical/assignment-store';
+import { type CustomerOrderView, type CustomerOwner, getCustomerOffer, OrderError, supportCategories, validRequestKey, type SupportCategory } from '@/lib/medical/customer-order';
 import {
   chooseOrderPayment, createCustomerOrder, getCustomerOrder, listCustomerOrders, openCustomerSupport, readOrderDraft, saveOrderDraft,
 } from '@/lib/medical/customer-order-store';
@@ -45,6 +46,10 @@ function requestKey(value: unknown): string {
   return value;
 }
 
+function trackedOrder(owner: CustomerOwner, order: CustomerOrderView): CustomerOrderView {
+  return {...order, assignmentProgress: assignmentStore().customerStatus(owner, order.id)};
+}
+
 export async function GET(request: Request) {
   try {
     customerRequestHost(request);
@@ -55,9 +60,15 @@ export async function GET(request: Request) {
     switch (view) {
       case 'session': return json({session:publicSession(readCustomerSession(request))});
       case 'catalog': return json({catalog:getCustomerOffer()});
-      case 'orders': return json({orders:listCustomerOrders(activeCustomerOwner(request))});
+      case 'orders': {
+        const owner = activeCustomerOwner(request);
+        return json({orders:listCustomerOrders(owner).map(order => trackedOrder(owner, order))});
+      }
       case 'draft': return json({draft:readOrderDraft(activeCustomerOwner(request))});
-      case 'order': return json({order:getCustomerOrder(activeCustomerOwner(request), orderId(query.get('id')))});
+      case 'order': {
+        const owner = activeCustomerOwner(request);
+        return json({order:trackedOrder(owner, getCustomerOrder(owner, orderId(query.get('id'))))});
+      }
       default: throw new OrderError('invalid_input');
     }
   } catch (error) { return failure(error); }
@@ -81,14 +92,25 @@ export async function POST(request: Request) {
       case 'draft':
         only(body,'action','draft');
         return json({draft:saveOrderDraft(activeCustomerOwner(request,'draft'),body.draft)});
-      case 'create':
+      case 'create': {
         only(body,'action','input','idempotencyKey');
-        return json({order:createCustomerOrder(activeCustomerOwner(request,'create'),body.input,requestKey(body.idempotencyKey))});
+        const owner = activeCustomerOwner(request,'create');
+        const order = createCustomerOrder(owner, body.input, requestKey(body.idempotencyKey));
+        try {
+          const assignment = assignmentStore();
+          assignment.syncOrder(owner, order.id);
+          return json({order:trackedOrder(owner, order)});
+        } catch {
+          // The Customer Order is already committed. The authorized worker
+          // reconciles it from the source if the routing store is unavailable.
+          return json({order});
+        }
+      }
       case 'payment': {
         only(body,'action','id','choice','idempotencyKey');
         const owner = activeCustomerOwner(request,'payment');
         if (body.choice !== 'pay_now' && body.choice !== 'pay_later') throw new OrderError('invalid_input');
-        return json({order:chooseOrderPayment(owner,orderId(body.id),body.choice,requestKey(body.idempotencyKey))});
+        return json({order:trackedOrder(owner, chooseOrderPayment(owner,orderId(body.id),body.choice,requestKey(body.idempotencyKey)))});
       }
       case 'support': {
         only(body,'action','id','category','idempotencyKey');
