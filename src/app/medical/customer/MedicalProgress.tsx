@@ -1,0 +1,115 @@
+'use client';
+
+import {useEffect, useId, useRef, useState} from 'react';
+import type {CustomerResultPreview} from '@/lib/medical/result-preview';
+import {PortalError} from './portal-api';
+import styles from './customer.module.css';
+
+const stages = [
+  {id: 'application_completed', label: 'আবেদন সম্পন্ন'},
+  {id: 'processing', label: 'মেডিকেল প্রক্রিয়াধীন'},
+  {id: 'awaiting_result', label: 'ফলাফলের অপেক্ষায়'},
+  {id: 'result_published', label: 'ফলাফল প্রকাশিত'},
+] as const;
+type Stage = (typeof stages)[number]['id'];
+
+function StageList({ stage, label }: {stage: Stage; label: string}) {
+  const active = stages.findIndex(item => item.id === stage);
+  return <ol className={styles.medicalProgress} aria-label={label} role="list">
+    {stages.map((item, index) =>
+      <li key={item.id} aria-current={item.id === stage ? 'step' : undefined} data-done={index < active || undefined}>
+        {item.label}
+      </li>)}
+  </ol>;
+}
+
+function SampleResult({orderId, readResult}: {orderId: string; readResult: (id: string) => Promise<CustomerResultPreview>}) {
+  const [result, setResult] = useState<CustomerResultPreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const generation = useRef({value: 0});
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (result) heading.current?.focus();
+  }, [result]);
+  useEffect(() => {
+    const lifecycle = generation.current;
+    function conceal() {
+      if (!document.hidden) return;
+      lifecycle.value++;
+      setResult(null);
+      setBusy(false);
+      setError('');
+    }
+    document.addEventListener('visibilitychange', conceal);
+    return () => {
+      lifecycle.value++;
+      document.removeEventListener('visibilitychange', conceal);
+    };
+  }, []);
+
+  async function open() {
+    const attempt = ++generation.current.value;
+    setBusy(true);
+    setError('');
+    try {
+      const sample = await readResult(orderId);
+      if (sample?.kind !== 'synthetic' || sample.orderId !== orderId) throw new PortalError(503, 'invalid_result');
+      if (generation.current.value === attempt) setResult(sample);
+    } catch (cause) {
+      if (generation.current.value === attempt) {
+        setError(cause instanceof PortalError && cause.status === 401 ?
+          'নমুনা ফলাফল দেখতে সক্রিয় গ্রাহক সেশন প্রয়োজন।' : 'এই অর্ডারের নমুনা ফলাফল খোলা যায়নি।');
+      }
+    } finally {
+      if (generation.current.value === attempt) setBusy(false);
+    }
+  }
+
+  if (!result) return <>
+    <button className={styles.secondary} type="button" onClick={open} disabled={busy}>
+      {busy ? 'নমুনা ফলাফল আনা হচ্ছে…' : 'নমুনা ফলাফল দেখুন'}
+    </button>
+    {error && <p role="alert">{error}</p>}
+  </>;
+  return <section className={styles.notice} aria-label="নমুনা ফলাফল">
+    <h3 ref={heading} tabIndex={-1}>নমুনা ফলাফল</h3>
+    <p>অর্ডার নম্বর <bdi className={styles.reference}>{result.orderId}</bdi></p>
+    <p>এটি কৃত্রিম নমুনা। এতে কোনো চিকিৎসাগত সিদ্ধান্ত বা রিপোর্ট নেই।</p>
+    <button className={styles.textButton} type="button" onClick={() => setResult(null)}>ফলাফল বন্ধ করুন</button>
+  </section>;
+}
+
+function ProgressSample({orderId, readResult}: {orderId: string; readResult: (id: string) => Promise<CustomerResultPreview>}) {
+  const [stage, setStage] = useState<Stage>('application_completed');
+  return <>
+    <p>কৃত্রিম নমুনা · ধাপ বদলালে আপনার অর্ডারের অবস্থা বদলায় না।</p>
+    <label className={styles.field}>নমুনার ধাপ
+      <select value={stage} onChange={event => {
+        const next = stages.find(item => item.id === event.target.value);
+        if (next) setStage(next.id);
+      }}>
+        {stages.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select>
+    </label>
+    <StageList stage={stage} label="নমুনা মেডিকেল অগ্রগতি"/>
+    {stage === 'result_published' && <SampleResult {...{orderId, readResult}}/>}
+  </>;
+}
+
+export default function MedicalProgress({orderId, readResult}: {
+  orderId: string; readResult: (id: string) => Promise<CustomerResultPreview>;
+}) {
+  const [sample, setSample] = useState(false);
+  const panel = useId();
+  return <section className={styles.subsection}>
+    <h2>মেডিকেল অগ্রগতি</h2>
+    {/* A persisted order supports only the application stage until the clinical workflow exists. */}
+    <StageList stage="application_completed" label="অর্ডারের মেডিকেল অগ্রগতি"/>
+    <button className={styles.textButton} type="button" aria-expanded={sample} aria-controls={panel}
+      onClick={() => setSample(value => !value)}>{sample ? 'নমুনা আড়াল করুন' : 'চার ধাপের নমুনা দেখুন'}</button>
+    <div id={panel} hidden={!sample}>
+      {sample && <ProgressSample {...{orderId, readResult}}/>}
+    </div>
+  </section>;
+}

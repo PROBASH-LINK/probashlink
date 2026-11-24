@@ -226,7 +226,8 @@ export default function CustomerPortal({ offer, contact, locations }: { offer: O
         <button className={styles.primary} onClick={begin} disabled={busy}>নতুন নমুনা সেশন শুরু করুন</button></section> :
       view === 'apply' && draft ? <OrderForm {...{ draft, offer, contact, locations, busy, saved }} change={changeDraft} submit={createOrder}/> :
       view === 'orders' ? <Orders orders={orders} chosen={selected} choose={setSelected} pay={pay} apply={() => open('apply')}
-        help={id => { setSupportOrder(id); setCategory('general'); open('support'); }} busy={busy}/> :
+        help={id => { setSupportOrder(id); setCategory('general'); open('support'); }} busy={busy}
+        readResult={id => ownerResponse(() => customerRequest('result', undefined, {id, sample:'published'}))}/> :
       view === 'support' ? <Support {...{ orders, orderId: supportOrder, category, ticket, setCategory, busy }} setOrder={setSupportOrder} submit={support}/> : null}
   </div>;
 }

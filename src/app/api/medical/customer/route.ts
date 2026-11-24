@@ -3,6 +3,7 @@ import {FinanceSessionError, issueFinanceCookie} from '@/lib/medical/finance-ses
 import { AccessError } from '@/lib/security/access';
 import { privateHeaders, readJson } from '@/lib/security/http';
 import { isUuid } from '@/lib/security/policy';
+import {customerResultPreview} from '@/lib/medical/result-preview';
 import { documentStore } from '@/lib/medical/document-store';
 import { assignmentStore } from '@/lib/medical/assignment-store';
 import { type CustomerOrderView, type CustomerOwner, OrderError, supportCategories, validRequestKey, type SupportCategory } from '@/lib/medical/customer-order';
@@ -61,8 +62,10 @@ export async function GET(request: Request) {
     customerRequestHost(request);
     const query = new URL(request.url).searchParams;
     const view = query.get('view');
-    if (!view || (view === 'order' ? query.size !== 2 || !query.has('id') : query.size !== 1))
-      throw new OrderError('invalid_input');
+    if (!view || query.getAll('view').length !== 1 ||
+      (view === 'order' && (query.size !== 2 || !query.has('id'))) ||
+      (view === 'result' && (!query.has('id') || query.size !== (query.has('sample') ? 3 : 2))) ||
+      (view !== 'order' && view !== 'result' && query.size !== 1)) throw new OrderError('invalid_input');
     switch (view) {
       case 'session': return json({session:publicSession(readCustomerSession(request))});
       case 'catalog': return json({catalog:getLocalCustomerOffer()});
@@ -74,6 +77,13 @@ export async function GET(request: Request) {
       case 'order': {
         const owner = activeCustomerOwner(request);
         return json({order:trackedOrder(owner, getCustomerOrder(owner, orderId(query.get('id'))))});
+      }
+      case 'result': {
+        const session = readCustomerSession(request);
+        if (!session) throw new CustomerSessionError(401, 'session_required');
+        const order = getCustomerOrder(session.owner, orderId(query.get('id')));
+        if (query.get('sample') !== 'published') throw new OrderError('not_found');
+        return json({result:customerResultPreview(session, order)});
       }
       default: throw new OrderError('invalid_input');
     }

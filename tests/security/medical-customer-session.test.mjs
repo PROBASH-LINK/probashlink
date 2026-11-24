@@ -39,8 +39,9 @@ function fixture(t){
   class AccessError extends Error {constructor(status,code){super(code);this.code=code;this.status=status;}}
   const policy=load('lib/security/policy',{},globals);
   const http=load('lib/security/http',{'./access':{AccessError},'./policy':policy},globals);
+  const resultPreview=load('lib/medical/result-preview',{'server-only':{},'./foundation':foundation,'./customer-order':types},globals);
   const routes=load('app/api/medical/customer/route',{'@/lib/medical/finance-session':{FinanceSessionError:class extends Error{}},
-    '@/lib/security/access':{AccessError},'@/lib/security/policy':policy,'@/lib/security/http':http,
+    '@/lib/medical/result-preview':resultPreview,'@/lib/security/access':{AccessError},'@/lib/security/policy':policy,'@/lib/security/http':http,
     '@/lib/medical/customer-pricing':pricing,'@/lib/medical/customer-order':types,'@/lib/medical/customer-order-store':store,'@/lib/medical/customer-session':session,
     '@/lib/medical/document-store':{documentStore:()=>({customerProgress:(owner,id)=>{
       store.getCustomerOrder(owner,id);return 'not_started';
@@ -141,4 +142,34 @@ test('issuance and scoped mutation limits persist between requests, throttle one
   advance(60_001);
   assert.equal((await call('POST',{cookie:a,body})).status,200);
   assert.equal((await call('POST',{body:{action:'start'}})).status,200);
+});
+
+test('only the active owner may read the explicitly labeled result fixture, without advancing the order',async t=>{
+  const {call,start,input,advance,env}=fixture(t);
+  const owner=await start(), other=await start();
+  const created=await call('POST',{cookie:owner,body:{action:'create',input,idempotencyKey:'result-preview-fixture'}});
+  assert.equal(created.status,200);
+  const {order}=await created.json();
+  const base='?view=result&id='+order.id;
+  const sample=base+'&sample=published';
+  const get=(query,cookie,options)=>call('GET',{query,cookie,...options});
+  assert.equal((await get(sample)).status,401);
+  assert.equal((await get(sample,other)).status,404);
+  assert.equal((await get(sample,owner,{site:'cross-site'})).status,403);
+  assert.equal((await get(base,owner)).status,404);
+  assert.equal((await get(base+'&sample=private',owner)).status,404);
+  for(const extra of ['&sample=published','&organization=other','&id='+order.id]) {
+    assert.equal((await get(sample+extra,owner)).status,400);
+  }
+  const allowed=await get(sample,owner);
+  assert.equal(allowed.status,200);
+  assert.match(allowed.headers.get('cache-control'),/private.*no-store/);
+  assert.equal(allowed.headers.get('referrer-policy'),'no-referrer');
+  assert.deepEqual(await allowed.json(),{result:{orderId:order.id,kind:'synthetic'}});
+  const {order:after}=await (await get('?view=order&id='+order.id,owner)).json();
+  assert.deepEqual(after,order);
+  advance(60*60*1000+1);
+  assert.equal((await get(sample,owner)).status,401);
+  env.NODE_ENV='production';
+  assert.equal((await get(sample,owner)).status,404);
 });

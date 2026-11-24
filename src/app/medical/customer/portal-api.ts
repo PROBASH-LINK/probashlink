@@ -1,3 +1,4 @@
+import type {CustomerResultPreview} from '@/lib/medical/result-preview';
 import type { getCustomerOffer, CustomerDraft, CustomerOrderView, SupportCategory } from '@/lib/medical/customer-order';
 
 export type Offer = ReturnType<typeof getCustomerOffer>;
@@ -7,13 +8,13 @@ export type Session = { active: boolean; expiresAt: string | null };
 export type SupportView = { id: string; orderId: string | null; category: SupportCategory; status: 'open'; createdAt: string };
 export type View = 'home' | 'apply' | 'orders' | 'support';
 
-type Payload = { session: Session; draft: CustomerDraft | null; orders: CustomerOrderView[]; order: CustomerOrderView; support: SupportView };
+type Payload = { session: Session; draft: CustomerDraft | null; orders: CustomerOrderView[]; order: CustomerOrderView; support: SupportView; result: CustomerResultPreview };
 export class PortalError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
 }
 
-export async function customerRequest<K extends keyof Payload>(field: K, body?: object): Promise<Payload[K]> {
-  const response = await fetch('/api/medical/customer' + (body ? '' : '?view=' + field), {
+export async function customerRequest<K extends keyof Payload>(field: K, body?: object, query?: Record<string, string>): Promise<Payload[K]> {
+  const response = await fetch('/api/medical/customer' + (body ? '' : '?' + new URLSearchParams({...query, view: field})), {
     method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
     ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   });

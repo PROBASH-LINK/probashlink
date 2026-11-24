@@ -77,11 +77,17 @@
 .error p { margin: 0; }
 .reference { font-family: ui-monospace, monospace; font-size: .94em; }
 .subsection { margin: 1.3rem 0; }
+.medicalProgress { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .45rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.medicalProgress li { padding: .55rem .6rem; border-top: .2rem solid var(--line); color: var(--muted); }
+.medicalProgress li[data-done], .medicalProgress li[aria-current] { border-color: var(--leaf); }
+.medicalProgress li[aria-current] { color: var(--ink); background: #eaf5e9; font-weight: 700; }
+.contactLink { display: inline-flex; align-items: center; min-height: 2.8rem; color: var(--leaf); font-weight: 700; text-underline-offset: .2em; }
 @media (max-width: 43rem) {
   .hero { grid-template-columns: minmax(0,1fr); }
   .how ol { grid-template-columns: minmax(0,1fr); gap: .8rem; }
 }
 @media (max-width: 31rem) {
+  .medicalProgress { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .shell { padding-inline: .9rem; }
   .fields { grid-template-columns: minmax(0,1fr); }
   .formActions { align-items: stretch; }
