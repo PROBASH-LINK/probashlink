@@ -1236,3 +1236,14 @@ button.kpi:hover {border-color:var(--kpi-color);filter:brightness(1.06)}
    overridden here only, so names, emails and Bengali/English copy stay legible. Deliberate caps keep theirs. */
 .shell[data-staff-workspace],.shell[data-staff-workspace] * {text-transform:none !important}
 .shell[data-staff-workspace] :is(.eyebrow,.breadcrumb>span,.breadcrumb>strong,.titleTag,.todayHero h1 span) {text-transform:uppercase !important}
+
+/* Existing inbox remains inside the Staff workspace; its own state/API is reused. */
+.shell[data-staff-inbox] {height:100dvh;min-height:0;overflow:hidden}
+.shell[data-staff-inbox] .workspace {min-height:0}
+.shell[data-staff-inbox] .main {display:flex;flex:1;min-height:0;max-width:none;padding:12px;overflow:hidden}
+.inboxModule {display:flex;flex:1;min-height:0;min-width:0;overflow:hidden;border:1px solid var(--st-line);border-radius:12px}
+.inboxModule>main {height:100%;min-height:0;width:100%}
+@media(max-width:759px){
+ .shell[data-staff-inbox] .workspace {padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ .shell[data-staff-inbox] .main {padding:6px}
+}

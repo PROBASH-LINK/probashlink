@@ -292,3 +292,42 @@
  .serviceCaption svg {width:18px;height:18px;padding:5px}
  .serviceCaption h3 {line-height:1.45}
 }
+
+/* Daylight overrides only; preserve dark surfaces, hero imagery and geometry. */
+
+
+:global(.market[data-market-home=true][data-market-theme=light]) .searchPanel {color-scheme:light;color:var(--pl-day-ink);background:var(--pl-day-panel);border-color:var(--pl-day-control-line);box-shadow:var(--pl-day-shadow)}
+:global(.market[data-market-home=true][data-market-theme=light]) :is(.searchHeading p,.shortcuts strong) {color:var(--pl-day-muted)}
+:global(.market[data-market-home=true][data-market-theme=light]) :is(.searchModes,.searchHeading) {border-color:var(--pl-day-line)}
+:global(.market[data-market-home=true][data-market-theme=light]) .searchModes :is(button,a) {color:var(--pl-day-ink);background:var(--pl-day-surface);border-color:var(--pl-day-control-line)}
+:global(.market[data-market-home=true][data-market-theme=light]) .searchModes button[aria-pressed=true] {color:var(--pl-day-accent);background:var(--pl-day-active);border-color:var(--pl-day-accent)}
+:global(.market[data-market-home=true][data-market-theme=light]) .selectWrap select {color:var(--pl-day-ink);background:var(--pl-day-surface);border-color:var(--pl-day-control-line);box-shadow:none}
+:global(.market[data-market-home=true][data-market-theme=light]) :is(.selectWrap svg,.shortcuts a) {color:var(--pl-day-accent)}
+:global(.market[data-market-home=true][data-market-theme=light]) .shortcuts a:hover {background:var(--pl-day-active)}
+:global(.market[data-market-home=true][data-market-theme=light]) .serviceCard {color:var(--pl-day-ink);background:var(--pl-day-surface);border-color:var(--pl-day-line);box-shadow:var(--pl-day-shadow)}
+:global(.market[data-market-home=true][data-market-theme=light]) .serviceCaption {background:var(--pl-day-panel);border-color:var(--pl-day-line)}
+:global(.market[data-market-home=true][data-market-theme=light]) .serviceCaption svg {color:var(--pl-day-accent);background:var(--pl-day-active);border-color:var(--pl-day-line)}
+:global(.market[data-market-home=true][data-market-theme=light]) .quickNav a {color:var(--pl-day-ink);background:var(--pl-day-panel);border-color:var(--pl-day-line)!important;box-shadow:var(--pl-day-shadow)}
+:global(.market[data-market-home=true][data-market-theme=light]) .quickNav a:hover {background:var(--pl-day-active);border-color:var(--pl-day-accent)!important}
+:global(.market[data-market-home=true][data-market-theme=light]) .quickNav svg {color:var(--pl-day-accent)}
+:global(.market[data-market-home=true][data-market-theme=light]) :is(.searchPanel,.quickNav,.sections,.trust) :is(a,button,select):focus-visible {outline-color:var(--pl-day-accent)}
+
+@media(prefers-color-scheme:light){
+
+:global(.market[data-market-home=true][data-market-theme=system]) .searchPanel {color-scheme:light;color:var(--pl-day-ink);background:var(--pl-day-panel);border-color:var(--pl-day-control-line);box-shadow:var(--pl-day-shadow)}
+:global(.market[data-market-home=true][data-market-theme=system]) :is(.searchHeading p,.shortcuts strong) {color:var(--pl-day-muted)}
+:global(.market[data-market-home=true][data-market-theme=system]) :is(.searchModes,.searchHeading) {border-color:var(--pl-day-line)}
+:global(.market[data-market-home=true][data-market-theme=system]) .searchModes :is(button,a) {color:var(--pl-day-ink);background:var(--pl-day-surface);border-color:var(--pl-day-control-line)}
+:global(.market[data-market-home=true][data-market-theme=system]) .searchModes button[aria-pressed=true] {color:var(--pl-day-accent);background:var(--pl-day-active);border-color:var(--pl-day-accent)}
+:global(.market[data-market-home=true][data-market-theme=system]) .selectWrap select {color:var(--pl-day-ink);background:var(--pl-day-surface);border-color:var(--pl-day-control-line);box-shadow:none}
+:global(.market[data-market-home=true][data-market-theme=system]) :is(.selectWrap svg,.shortcuts a) {color:var(--pl-day-accent)}
+:global(.market[data-market-home=true][data-market-theme=system]) .shortcuts a:hover {background:var(--pl-day-active)}
+:global(.market[data-market-home=true][data-market-theme=system]) .serviceCard {color:var(--pl-day-ink);background:var(--pl-day-surface);border-color:var(--pl-day-line);box-shadow:var(--pl-day-shadow)}
+:global(.market[data-market-home=true][data-market-theme=system]) .serviceCaption {background:var(--pl-day-panel);border-color:var(--pl-day-line)}
+:global(.market[data-market-home=true][data-market-theme=system]) .serviceCaption svg {color:var(--pl-day-accent);background:var(--pl-day-active);border-color:var(--pl-day-line)}
+:global(.market[data-market-home=true][data-market-theme=system]) .quickNav a {color:var(--pl-day-ink);background:var(--pl-day-panel);border-color:var(--pl-day-line)!important;box-shadow:var(--pl-day-shadow)}
+:global(.market[data-market-home=true][data-market-theme=system]) .quickNav a:hover {background:var(--pl-day-active);border-color:var(--pl-day-accent)!important}
+:global(.market[data-market-home=true][data-market-theme=system]) .quickNav svg {color:var(--pl-day-accent)}
+:global(.market[data-market-home=true][data-market-theme=system]) :is(.searchPanel,.quickNav,.sections,.trust) :is(a,button,select):focus-visible {outline-color:var(--pl-day-accent)}
+
+}

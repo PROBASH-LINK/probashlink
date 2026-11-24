@@ -3,6 +3,7 @@ import {isControlView} from '@/lib/master-dashboard/control-center';
 import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
+import {isConfiguredGrandMaster} from '@/lib/security/grand-master';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 export const dynamic='force-dynamic';
 export const metadata={title:{absolute:'Master Dashboard · PROBASHLINK'},robots:{index:false,follow:false},alternates:{canonical:'https://probashlink.com/admin'}};
@@ -11,7 +12,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   // Fixture previews run in the credential-free loopback harness only.
   if (query.routing === 'fixtures') notFound();
   let enterThroughLogin=false;
-  try {await requireMasterOwner();}
+  let grandMasterEligible=false;
+  try {const actor=await requireMasterOwner();grandMasterEligible=isConfiguredGrandMaster(actor.user.id);}
   catch(error){
     if(error instanceof AccessError && (error.status===401 || error.status===403))enterThroughLogin=true;
     else throw error;
@@ -26,5 +28,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
-  return <MasterDashboard initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
+  return <MasterDashboard grandMasterEligible={grandMasterEligible} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}/>;
 }

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {useCallback,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
-import {ArrowUpRight,BriefcaseBusiness,Building2,CalendarDays,ChevronDown,ChevronRight,ContactRound,FileText,LayoutDashboard,LogOut,Menu,MessagesSquare,Monitor,Moon,MoreHorizontal,Receipt,Search,ShieldCheck,Sun,Users,Wallet,Workflow,Wrench,X,type LucideIcon} from 'lucide-react';
+import {ArrowUpRight,BriefcaseBusiness,Building2,CalendarDays,ChevronDown,ChevronRight,ContactRound,FileText,LayoutDashboard,LogOut,Menu,MessagesSquare,MoreHorizontal,Receipt,Search,ShieldCheck,Users,Wallet,Workflow,Wrench,X,type LucideIcon} from 'lucide-react';
 import {useTheme} from '@/components/theme/ThemeProvider';
 import {DashboardScope} from '@/components/command-center/DashboardScope';
 import type {ManagementProfile,NavigationCounts} from '@/components/command-center/ManagementNavigation';
@@ -26,7 +26,7 @@ export type CompanyAdminShellProps={profile:ManagementProfile;onSignOut:()=>void
 
 export default function CompanyAdminShell({profile,onSignOut,children,company='alislah',counts,activePage}:CompanyAdminShellProps){
   const {language,setLanguage}=useCompanyAdminLanguage();
-  const {theme,setPreference}=useTheme();
+  const {theme}=useTheme();
   const pathname=usePathname(),params=useSearchParams();
   const t=(key:CopyKey)=>copy[language][key];
   const navigation=companyAdminNavigation(company,profile.role);
@@ -106,7 +106,7 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
           <button type="button" className={`${s.iconButton} ${s.searchTrigger}`} aria-label={t('search')} title={`${t('search')} · Ctrl / ⌘ K`} aria-haspopup="dialog" onClick={()=>openDialog(searchDialog)}><Search size={19}/></button>
           <div className={s.language} role="group" aria-label={t('language')}><button type="button" lang="bn" aria-pressed={language==='bn'} onClick={()=>setLanguage('bn')}>বাংলা</button><span aria-hidden="true">|</span><button type="button" lang="en" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button></div>
           <NotificationBell inquiryScope="agency" company={company} identity={identity} language={language} className={s.iconButton}/>
-          <button type="button" className={s.iconButton} aria-label={theme==='dark'?t('light'):t('dark')} onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button>
+
           <button type="button" className={`${s.avatar} ${s.topAccount}`} aria-label={t('account')} aria-haspopup="dialog" onClick={()=>openDialog(accountDialog)}>{profile.name?.charAt(0)||'A'}</button>
         </div>
       </header>
@@ -130,8 +130,8 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
       <div className={s.dialogBody}><div className={s.accountIdentity}><span className={s.avatar}>{profile.name?.charAt(0)||'A'}</span><div><strong>{profile.name}</strong><small>{companyName} · {t('admin')}</small></div></div><div className={s.accountActions}>
         {profileHref&&<Link href={profileHref} prefetch={false} onClick={closeDialogs}><ContactRound size={18}/>{t('profile')}</Link>}
         {websiteHref&&<a href={websiteHref} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={18}/>{t('website')}</a>}
-        <button type="button" onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>} {theme==='dark'?t('light'):t('dark')}</button>
-        <button type="button" onClick={()=>setPreference('system')}><Monitor size={18}/>{t('system')}</button>
+
+
         <button type="button" onClick={()=>{closeDialogs();onSignOut();}}><LogOut size={18}/>{t('signOut')}</button>
       </div></div>
     </dialog>

@@ -2,6 +2,7 @@ import type { ThemePreference } from '@/components/theme/ThemeProvider';
 
 export const publicThemeCookie = 'probashlink-market-theme';
 
-export function publicThemePreference(value?: string): ThemePreference {
-  return value === 'dark' || value === 'system' ? value : 'light';
+export function publicThemePreference(_value?: string): ThemePreference {
+  void _value;
+  return 'dark';
 }

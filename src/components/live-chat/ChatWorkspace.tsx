@@ -1,4 +1,5 @@
 "use client";
+import {useStaffRuntime} from '@/components/staff-dashboard/StaffRuntime';
 import BrandLogo from '@/components/branding/BrandLogo';
 import {StaffChatAvatar} from './StaffChatAvatar';
 import {EditableChatName} from './EditableChatName';
@@ -69,7 +70,7 @@ import {useTheme} from '@/components/theme/ThemeProvider';
 import { normalizePhone } from '@/lib/phone';
 import toast from "react-hot-toast";
 import { Toaster } from "@/components/theme/ThemedToaster";
-import { Search, Phone, Bot, ChartNoAxesCombined, Loader2, RefreshCw, ChevronLeft, MessageCircle, PanelRight, Clock3, ArrowUp, LayoutDashboard, MoreVertical, SlidersHorizontal, MessagesSquare, Moon, Sun, Plus, X, ChevronDown, ChevronUp, ClipboardList, Images, Settings, BriefcaseBusiness } from "lucide-react";
+import { Search, Phone, Bot, ChartNoAxesCombined, Loader2, RefreshCw, ChevronLeft, MessageCircle, PanelRight, Clock3, ArrowUp, LayoutDashboard, MoreVertical, SlidersHorizontal, MessagesSquare,   Plus, X, ChevronDown, ChevronUp, ClipboardList, Images, Settings, BriefcaseBusiness } from "lucide-react";
 
 async function alChatWorkspace(action:string,data:Record<string,unknown>={}){
   if(isReadOnlyPreview&&action!=='list')throw Error(previewWriteMessage);
@@ -120,11 +121,11 @@ function navigateWorkspace(href:string,push=true){
   if(push)window.history.pushState(null,'',href);else window.history.replaceState(null,'',href);
 }
 
-type ChatWorkspaceProps={centralChats?:InquiryChatAccess;workspace?:ChatCompanyAdapter;assignedInboxLink?:ReactNode;nativeWhatsApp?:NativeWhatsAppScope};
+type ChatWorkspaceProps={embedded?:boolean;centralChats?:InquiryChatAccess;workspace?:ChatCompanyAdapter;assignedInboxLink?:ReactNode;nativeWhatsApp?:NativeWhatsAppScope};
 export default function ChatWorkspace(props:ChatWorkspaceProps={}){
   return <Suspense fallback={<div role="status" className="p-8">Loading workspace…</div>}><WhatsAppLiveInbox key={props.workspace?.leadCountScope||props.workspace?.leads.key||'alislah'} {...props}/></Suspense>;
 }
-function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralChats}:ChatWorkspaceProps) {
+function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWhatsApp,centralChats}:ChatWorkspaceProps) {
   const usesPagedInbox=!workspace||Boolean(workspace.readInboxPage);
   const workspaceRoot = useRef<HTMLDivElement>(null);
   useEffect(() => { if (workspaceRoot.current) return bindChatViewport(workspaceRoot.current); }, []);
@@ -141,7 +142,8 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
   const [consumedConversationLink,setConsumedConversationLink]=useState<string|null>(null);
   const showChats=()=>navigateInbox(leadInboxPath);
   const showLeads=()=>{setStaffGroupOpen(false);navigateInbox(leadInboxHref());};
-  const {theme,setPreference}=useTheme();
+  const {theme}=useTheme();
+  const staffRuntime=useStaffRuntime();
   // Share only the chat's appearance with the native shell's camera-safe area.
   useEffect(()=>{
     if(!navigator.userAgent.includes('ProbashLinkShell/1'))return;
@@ -772,7 +774,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
 
 
   return (
-    <div ref={workspaceRoot} className={chatTheme.root} data-company={workspace?.leads.key} data-offline={!draft.online||undefined}>
+    <div ref={workspaceRoot} className={chatTheme.root} data-workspace-embedded={embedded||staffRuntime?.profile.role==='Staff'||undefined} data-staff-embedded={staffRuntime?.profile.role==='Staff'||undefined} data-company={workspace?.leads.key} data-offline={!draft.online||undefined}>
       <Toaster position="top-center" />
       {(!workspace||workspace.callingCompany)&&<WhatsAppCallingCenter company={workspace?.callingCompany} conversation={activeConv&&channelOf(activeConv.phone_number)==='WhatsApp'?activeConv.id:null} name={activeConv?.contact_name||activeConv?.phone_number||''}/>}
       <nav className={chatTheme.rail} aria-label="Chat navigation">
@@ -783,7 +785,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
         {workspace&&!workspace.inboxReadOnly&&<button className={`${chatTheme.icon} ${searchParams.get('view')==='followups'?chatTheme.railActive:''}`} aria-label={`Follow-ups, ${centerCounts.overdue??'…'} missed / overdue`} title="Follow-ups" onClick={showFollowUps}><Clock3 size={23}/>{!!centerCounts.overdue&&<span className={chatTheme.chatUnread}>{centerCounts.overdue>99?'99+':centerCounts.overdue}</span>}</button>}
         {workspace&&!workspace.inboxReadOnly&&<button className={`${chatTheme.icon} ${searchParams.get('view')==='reports'?chatTheme.railActive:''}`} aria-label="Work reports" title="Work reports" onPointerEnter={()=>{void loadLeadReports();}} onFocus={()=>{void loadLeadReports();}} onClick={()=>navigateInbox(`${leadInboxPath}?view=reports`)}><ChartNoAxesCombined size={23}/></button>}
         <div className={chatTheme.railBottom}>
-          {workspace&&<button className={chatTheme.icon} title="Theme" aria-label={theme==='dark'?'Use light theme':'Use dark theme'} onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={22}/>:<Moon size={22}/>}</button>}
+
           <button className={chatTheme.icon} aria-label="Open chat settings" title="Settings" aria-haspopup="dialog" onClick={()=>setSettingsOpen(true)}><Settings size={22}/></button>
           {workspace&&<Link className={chatTheme.icon} href={workspace.home} aria-label="Back to dashboard" title="Back to dashboard"><LayoutDashboard size={22}/></Link>}
           <span className={chatTheme.brandAvatar} title={workspace?.name??'AL ISLAH INTERNATIONAL'}><BrandLogo role="staff" theme={theme} mode="mark"/></span>
@@ -830,7 +832,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
             </div>}
             {workspace&&(!usesPagedInbox?<p className={chatTheme.caption}>Loaded {conversations.length} · Unread {summary.unread} · Unassigned {summary.unassigned} · Due{isReadOnlyPreview?' (local)':''} {summary.followup}</p>:<p className={chatTheme.caption}>Accessible chats {alInboxCurrent && alInboxState?.page?alInboxState.page.authorizedTotal:'…'} · Unread chats {alInboxCurrent&&alInboxState?.page?alInboxState.page.summary.unread+(centralFeed.page?.unreadChats??0):'…'}{!workspace.inboxReadOnly&&<> · Unassigned {alInboxCurrent?alInboxState?.page?.summary.unassigned??'…':'…'} · Due {alInboxCurrent?alInboxState?.page?.summary.followup??'…':'…'}</>}</p>)}
             {actor?.admin&&workspace?.assignmentHealth&&<ChatAssignmentHealth load={workspace.assignmentHealth}/>}
-            {workspace&&<div className={chatTheme.settingsRow}><button onClick={()=>void fetchConversations(true)} disabled={loading}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh</button><button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}Theme</button></div>}
+            {workspace&&<div className={chatTheme.settingsRow}><button onClick={()=>void fetchConversations(true)} disabled={loading}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh</button></div>}
           </div>}
           {(channelFilter!=='all'||!['all','unread','mine'].includes(inboxFilter)||staffFilter!=='all'||stageFilter!=='all')&&<button className={chatTheme.activeFilter} onClick={()=>{setChannelFilter('all');setInboxFilter('all');setStaffFilter('all');setStageFilter('all');}}>{channelFilter!=='all'?channelFilter:inboxFilter} · {staffFilter!=='all'?staffFilter:stageFilter!=='all'?stageFilter:'Filtered'}<X size={14}/></button>}
           {channelFilter==='staff'&&staffError&&<p role="alert" className="p-3 text-sm text-ink-red-700">Could not load staff. Please retry.</p>}
@@ -940,7 +942,7 @@ function WhatsAppLiveInbox({workspace,assignedInboxLink,nativeWhatsApp,centralCh
       {settingsOpen&&<ChatNavigationDialog title="Settings" onClose={()=>setSettingsOpen(false)}>
         {workspace&&<a href="/mobile/notification-settings"><Settings size={23}/><span><strong>App notifications</strong><small>Message, lead, notice and follow-up alerts</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></a>}
         {workspace&&(!workspace.callingCompany?<WhatsAppCallingInfo settingsEntry/>:<button onClick={()=>{setSettingsOpen(false);setTimeout(()=>window.dispatchEvent(new Event('alislah-call-open')),0);}}><Phone size={23}/><span><strong>WhatsApp calls</strong><small>{workspace.callingCompany==='thawabet'?'THAWABET voice calling':workspace.callingCompany==='ayman'?'Fly AYMAN voice calling':'Mahmuda voice calling'}</small></span></button>)}
-        <button onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={23}/>:<Moon size={23}/>}<span><strong>Appearance</strong><small>{theme==='dark'?'Dark theme · switch to Light':'Light theme · switch to Dark'}</small></span></button>
+
         {(workspace||actor?.admin)&&<button onClick={()=>{setSettingsOpen(false);showChats();setStaffGroupOpen(false);setMobileThread(false);setFiltersOpen(true);}}><SlidersHorizontal size={23}/><span><strong>{workspace?'Chat filters':'Staff filter'}</strong><small>{workspace?'Channel, status and assigned staff':'View chats by assigned staff'}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></button>}
         {workspace&&<Link href={workspace.home} onClick={()=>setSettingsOpen(false)}><LayoutDashboard size={23}/><span><strong>Dashboard</strong><small>{workspace.shortName??workspace.name}</small></span><ChevronLeft className={chatTheme.forwardArrow} size={18}/></Link>}
       </ChatNavigationDialog>}

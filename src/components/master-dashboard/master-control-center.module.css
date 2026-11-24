@@ -631,3 +631,31 @@
 @media screen and (prefers-reduced-motion:reduce) {
  .shell[data-workspace-palette="master"] .sidebar {transition:none}
 }
+
+/* Resolve Master daylight tokens at the shell, independent of an ancestor's palette.
+   Other roles, login and print are outside this scope. */
+@media screen {
+ .shell[data-workspace-palette="master"][data-theme=light] {
+  color-scheme:light;
+  --bg:#f5f9ff;--surface:#fff;--soft:#edf5fa;--ink:#0b1f3a;--muted:#40566f;
+  --line:#bfcedd;--control-line:#7895aa;--focus:#08647a;
+  --purple:#08647a;--purple-dark:#07546b;--purple-soft:#dff4f8;
+  --red:#a32251;--red-soft:#fcebf1;--amber:#80520a;--amber-soft:#fff4db;--green:#09674e;--green-soft:#e2f5ec;
+  --passports-ink:#08647a;--passport-soft:#dff4f8;
+  --aur-panel:linear-gradient(135deg,var(--surface),#f4f9fd);
+  --aur-control:linear-gradient(125deg,var(--surface),var(--soft));
+  --aur-highlight:linear-gradient(100deg,var(--ink),var(--purple));
+  --nav-bg:var(--surface);--nav-ink:var(--ink);--nav-muted:var(--muted);--nav-line:var(--line);--nav-soft:var(--soft);
+  --nav-hover:var(--purple-soft);--nav-accent:var(--purple);--nav-scroll:var(--control-line);
+  --nav-current-fill:linear-gradient(110deg,#dff4f8,#e6eefb);--nav-selected-ink:var(--ink);--nav-item-fill:transparent;
+  --nav-badge:var(--purple-soft);--nav-active:var(--purple-soft);--owner-caption:var(--ink);
+  --sidebar-paint:linear-gradient(165deg,#fff,#eef6fc);--chrome-paint:var(--aur-panel);
+ }
+ .shell[data-workspace-palette="master"][data-theme=light] .navigation :is(button.navActive,.navLink[aria-current=page]) {color:var(--nav-selected-ink);border-color:var(--control-line)}
+ .shell[data-workspace-palette="master"][data-theme=light] .navCaption {color:var(--muted)}
+ .shell[data-workspace-palette="master"][data-theme=light] .sidebarBottom .settingsLink {color:var(--ink);background:var(--soft);border-color:var(--line)}
+ .shell[data-workspace-palette="master"][data-theme=light] .mobileBottom {background:var(--surface);border-color:var(--line)}
+ .shell[data-workspace-palette="master"][data-theme=light] .mobileBottom :is(button,a) {color:var(--muted)}
+ .shell[data-workspace-palette="master"][data-theme=light] .mobileBottom [aria-current=page] {color:var(--ink);background:var(--nav-current-fill);border-color:var(--control-line)}
+ .shell[data-workspace-palette="master"][data-theme=light] :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
+}

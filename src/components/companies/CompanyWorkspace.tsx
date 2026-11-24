@@ -75,7 +75,10 @@ function CompanyWorkspaceContent({initialSection='overview',profile,embedded=fal
  if(section==='tools')return <Shell profile={profile} onSignOut={()=>{void signOut();}}><CompanyTools company={company} role={profile.role}/></Shell>;
  if(financeSection)return <Shell profile={profile} onSignOut={()=>{void signOut();}}><FinanceWorkspace masterView={embedded} initialPassportId={params.get('passport_id')??''} initialTab={section==='commissions'?'commissions':section==='settlements'||section==='transactions'?'settlements':section==='paid-services'||section==='work-center'?'services':section==='costs'&&embedded?'private':section==='costs'||section==='expenses'?'office':'overview'}/></Shell>;
  if(hasCompanyFinance(company)&&section==='categories')return <Shell profile={profile} onSignOut={()=>{void signOut();}}><WorkCategories/></Shell>;
- if(section==='leads')return <ThawabetChats centralInquiryEnabled={centralInquiryEnabled} profile={profile} inboxReadOnly={inboxReadOnly} assignedInboxLink={assignedInboxLink} nativeWhatsAppMode={nativeWhatsAppMode}/>;
+ if(section==='leads'){
+  const inbox=<ThawabetChats centralInquiryEnabled={centralInquiryEnabled} profile={profile} inboxReadOnly={inboxReadOnly} assignedInboxLink={assignedInboxLink} nativeWhatsAppMode={nativeWhatsAppMode}/>;
+  return profile.role==='Staff'&&!embedded?<Shell profile={profile} onSignOut={()=>{void signOut();}}>{inbox}</Shell>:inbox;
+ }
  if(section==='paid-services'&&hasCompanyFinance(company))return <Shell profile={profile} onSignOut={()=>{void signOut();}}><FinanceWorkspace masterView={embedded} initialTab="services" servicesOnly/></Shell>;
  if(section==='paid-services')return <Shell profile={profile} onSignOut={()=>{void signOut();}}><PaidServicesWorkspace key={company} company={company}/></Shell>;
  const spec=isCompanyModule(section)?companyModules[section]:null;

@@ -8,7 +8,7 @@ import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 
 function scopeEndpoint(path:string) {
-  if (/^\/admin(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
+  if (/^\/(?:admin|grand-master)(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
   if (/^\/management\/dashboard(?:\/|$)/.test(path)) return '/api/auth/profile?portal=management&view=workspace-scope';
   const company=path.match(/^\/management\/agencies\/([^/]+)(?:\/|$)/)?.[1];
   return isIsolatedCompanyId(company) ? '/api/auth/profile?view=workspace-scope&company='+company : null;

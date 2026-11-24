@@ -7,13 +7,14 @@ import type {Copy,StaffDestination} from './model';
 
 export type StaffNavItem={id:StaffDestination;label:Copy};
 const definitions:readonly StaffNavItem[]=[
- {id:'today',label:{bn:'আজকের কাজ',en:'Today Work'}},
+ {id:'today',label:{bn:'আজকের কাজ ও করণীয়',en:'Today & Tasks'}},
  {id:'chat',label:{bn:'যোগাযোগ',en:'Communication'}},
  {id:'group',label:{bn:'স্টাফ গ্রুপ',en:'Staff Group'}},
- {id:'leads',label:{bn:'আমার লিড',en:'My leads'}},
+ {id:'leads',label:{bn:'আমার লিড ও ক্লায়েন্ট',en:'My leads & clients'}},
  {id:'passports',label:{bn:'আমার পাসপোর্ট',en:'My Passports'}},
  {id:'workflow',label:{bn:'আমার ওয়ার্কফ্লো',en:'My Workflow'}},
- {id:'inbox',label:{bn:'ইনবক্স',en:'Inbox'}},
+ {id:'inbox',label:{bn:'WhatsApp ইনবক্স',en:'WhatsApp Inbox'}},
+ {id:'calls',label:{bn:'কল',en:'Calls'}},
  {id:'followups',label:{bn:'ফলো-আপ',en:'Follow-ups'}},
  {id:'services',label:{bn:'পেইড সার্ভিস',en:'Paid services'}},
  {id:'commissions',label:{bn:'আমার কমিশন',en:'My commissions'}},
@@ -21,7 +22,7 @@ const definitions:readonly StaffNavItem[]=[
  {id:'profile',label:{bn:'আমার প্রোফাইল',en:'My profile'}},
 ];
 const legacy:Partial<Record<StaffDestination,string>>={
- today:'',passports:'/passports',inbox:'/whatsapp-chat',followups:'/follow-ups',
+ today:'',calls:'/whatsapp-calls',passports:'/passports',inbox:'/whatsapp-chat',followups:'/follow-ups',
  services:'/paid-services',tools:'/tools',profile:'/profile',
 };
 const isolated:Partial<Record<StaffDestination,string>>={
@@ -76,5 +77,5 @@ export function staffDestinationLabel(destination:StaffDestination){
 }
 
 export function staffNavItems(company:CompanyId,username?:string):StaffNavItem[] {
- return definitions.filter(item=>['today','chat','passports','workflow'].includes(item.id)&&staffHref(company,item.id,undefined,username));
+ return definitions.filter(item=>['today','chat','leads','inbox','followups','calls','passports','workflow'].includes(item.id)&&staffHref(company,item.id,undefined,username));
 }

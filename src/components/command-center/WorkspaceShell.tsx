@@ -6,7 +6,7 @@ import {DashboardScope} from './DashboardScope';
 import BrandLogo from '@/components/branding/BrandLogo';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject, type ComponentType } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Bot, ChevronDown, ChevronRight, FileText, FolderClosed, LayoutDashboard, LogOut, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings2, ShieldCheck, Star, Sun, Users, Wallet, X } from 'lucide-react';
+import { ArrowUpRight, Bot, ChevronDown, ChevronRight, FileText, FolderClosed, LayoutDashboard, LogOut, Menu, MessageCircle,  PanelLeftClose, PanelLeftOpen, Search, Settings2, ShieldCheck, Star,  Users, Wallet, X } from 'lucide-react';
 import { previewDataEvent } from '@/lib/security/preview-data-transport';
 import ManagementNavigation, { type ManagementProfile } from './ManagementNavigation';
 import NavigationSettings from './NavigationSettings';
@@ -52,7 +52,7 @@ export type WorkspaceShellAdapter = {
 };
 export default function WorkspaceShell({ profile, onSignOut, children, counts, workspace }: { profile: ManagementProfile; onSignOut: () => void; children: ReactNode; counts: NavigationCounts; workspace?: WorkspaceShellAdapter }) {
   const pathname = usePathname(), router = useRouter(), searchParams = useSearchParams();
-  const { theme, setPreference } = useTheme();
+  const { theme } = useTheme();
   const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia('(max-width: 800px)').matches, () => false);
   const preferenceKey = workspace ? `${workspace.key}:${profile.id}` : profile.id;
   const store = useMemo(() => createNavigationStore(preferenceKey), [preferenceKey]);
@@ -73,7 +73,6 @@ export default function WorkspaceShell({ profile, onSignOut, children, counts, w
   const drawerOpen = mobile && drawer;
   const matches = available.filter(item => item.join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   const savePreferences = (value: NavigationPreferences) => store.write(value);
-  const toggleTheme = () => setPreference(theme === 'dark' ? 'light' : 'dark');
   const closeNavigation = () => { setDrawer(false); setProfileOpen(false); };
   const openDialog = (dialog: RefObject<HTMLDialogElement | null>) => {
     closeNavigation();
@@ -156,10 +155,10 @@ export default function WorkspaceShell({ profile, onSignOut, children, counts, w
             {preferences.showConnection && <span className={styles.liveStatus} data-state={connection} role="status"><i /><span>{connection === 'connected' ? 'Data connected' : connection === 'error' ? 'Check connection' : 'Checking data'}</span></span>}
             {preferences.showAlerts && <NotificationBell company={isCompanyId(workspace?.key)?workspace.key:'alislah'} identity={`${profile.id}:${profile.username??''}:${profile.role??''}`} className={styles.iconButton}/>}
             <button className={styles.iconButton} onClick={() => openDialog(settingsDialog)} aria-label="Top bar and navigation settings" title="Top Bar ও Navigation সাজান"><Settings2 size={19} /></button>
-            <button className={`${styles.iconButton} ${nav.themeButton}`} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title="Theme বদলান">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
+
             <div ref={account} className={nav.account}>
               <button ref={profileButton} className={`${styles.profile} ${nav.profileButton}`} aria-label="Account menu" aria-expanded={profileOpen} aria-controls="account-actions" onClick={() => setProfileOpen(value => !value)}><span>{profile.name?.charAt(0) || 'M'}</span><div><strong>{profile.name}</strong><small>{profile.role}</small></div><ChevronDown size={13} /></button>
-              {profileOpen && <div id="account-actions" className={nav.accountMenu}><div><strong>{profile.name}</strong><small>{profile.role}</small></div>{workspace?.profileHref !== null && <Link href={workspace?.profileHref ?? "/management/dashboard/profile"} onClick={closeNavigation}><Users size={16} />My profile</Link>}<button onClick={() => openDialog(settingsDialog)}><Settings2 size={16} />Navigation সাজান</button><button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><button onClick={() => setPreference('system')}>ডিভাইসের theme অনুসরণ</button><button onClick={() => { setProfileOpen(false); onSignOut(); }}><LogOut size={16} />Sign out</button></div>}
+              {profileOpen && <div id="account-actions" className={nav.accountMenu}><div><strong>{profile.name}</strong><small>{profile.role}</small></div>{workspace?.profileHref !== null && <Link href={workspace?.profileHref ?? "/management/dashboard/profile"} onClick={closeNavigation}><Users size={16} />My profile</Link>}<button onClick={() => openDialog(settingsDialog)}><Settings2 size={16} />Navigation সাজান</button><button onClick={() => { setProfileOpen(false); onSignOut(); }}><LogOut size={16} />Sign out</button></div>}
             </div>
           </div>
         </header>
