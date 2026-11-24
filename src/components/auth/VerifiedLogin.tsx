@@ -32,9 +32,9 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
    try{
     const current=await authClientConfiguration();
     if(controller.signal.aborted)return;
-    // Consume a callback error only after this effect is still active. React's
-    // development setup/cleanup cycle must not erase it before the UI sees it.
-    if(callbackError){setError(loginError(callbackError));window.history.replaceState(null,'',window.location.pathname);}
+    // Keep this non-secret rejection code until successful navigation. Removing
+    // the query through Next's history integration can remount/reset this form.
+    if(callbackError)setError(loginError(callbackError));
     setConfig({whatsappLogin:current.whatsappLogin===true,googleLogin:current.googleLogin===true,preview:current.preview===true});
     await createClient();
     clientReady=true;

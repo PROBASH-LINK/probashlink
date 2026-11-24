@@ -41,7 +41,7 @@ function harness({configuration, client, resume, search = ''} = {}) {
  const cleanup = effects[0]();
  const settle = () => new Promise(resolve => setImmediate(resolve));
  return {values, calls, redirects, cleanup, settle, restart: () => effects[0](),
-  get error() {return values[6];}, get checking() {return values[9];}, get canSwitch() {return values[12];}, get retry() {return values[13];}};
+  get search() {return location.search;}, get error() {return values[6];}, get checking() {return values[9];}, get canSwitch() {return values[12];}, get retry() {return values[13];}};
 }
 
 test('configuration outage reports sign-in unavailable without offering a nonexistent account sign-out', async () => {
@@ -79,4 +79,10 @@ test('Strict Mode setup-cleanup-setup keeps the callback rejection until the liv
  resolveConfiguration({googleLogin:true,preview:false});await h.settle();
  assert.equal(h.error,loginError('GOOGLE_ACCOUNT_NOT_REGISTERED'));
  assert.equal(h.checking,false);assert.deepEqual(h.redirects,[]);stop();
+});
+test('callback rejection survives a router remount and page refresh until successful navigation', async () => {
+ const first=harness({search:'?error=GOOGLE_ACCOUNT_NOT_REGISTERED'});await first.settle();first.cleanup();
+ const remounted=harness({search:first.search});await remounted.settle();
+ assert.equal(remounted.error,loginError('GOOGLE_ACCOUNT_NOT_REGISTERED'));
+ assert.deepEqual(remounted.redirects,[]);remounted.cleanup();
 });
