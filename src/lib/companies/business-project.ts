@@ -19,11 +19,14 @@ export function centralBusinessMode(env: NodeJS.ProcessEnv) {
 }
 
 export function centralBusinessProject(write: boolean, env: NodeJS.ProcessEnv) {
-  if (!centralBusinessMode(env) || env.NEXT_PUBLIC_SUPABASE_URL !== centralBusinessOrigin) {
-    throw Error('COMPANY_DATA_NOT_CONFIGURED');
-  }
+  if (!centralBusinessMode(env) || env.NEXT_PUBLIC_SUPABASE_URL !== centralBusinessOrigin) throw Error('COMPANY_DATA_NOT_CONFIGURED');
   if (write && (env.PROBASHLINK_CENTRAL_WRITES_ENABLED !== 'true' || env.VERCEL_ENV === 'preview' ||
       env.APP_ENV === 'isolated' || env.UPGRADE_PREVIEW === 'true')) throw Error('COMPANY_DATA_WRITES_DISABLED');
+  return centralBusinessReadProject(env);
+}
+
+export function centralBusinessReadProject(env: NodeJS.ProcessEnv) {
+  if (env.NEXT_PUBLIC_SUPABASE_URL !== centralBusinessOrigin) throw Error('COMPANY_DATA_NOT_CONFIGURED');
   return publicAuthConfiguration({url:centralBusinessOrigin, publishableKey:env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     anonKey:env.NEXT_PUBLIC_SUPABASE_ANON_KEY});
 }
@@ -48,6 +51,7 @@ const centralScopedWrites = new Set([
 
 export async function centralTenantRequest(
   company:IsolatedCompanyId, subject:string, input:RequestInfo|URL, init:RequestInit|undefined, accessRpc:string, writeAllowed:boolean,
+  financeCountry?:string,
 ) {
   const url = new URL(input instanceof Request ? input.url : String(input));
   const denied = () => Error('COMPANY_ACCESS_DENIED');
@@ -73,6 +77,10 @@ export async function centralTenantRequest(
       if (writeAllowed && ['finance_command','passport_profile_save','work_categories_save'].some(name => rpc === prefix + name)) return url;
     }
     if (args.p_company !== company) throw denied();
+    if (rpc === 'master_company_finance_receipts') {
+      if (!financeCountry || args.p_country !== financeCountry || Object.keys(args).length !== 2) throw denied();
+      return url;
+    }
     // These reservations would require a later generic service-role upload. Keep the
     // workflow closed before it creates a partial order or changes its revision.
     if (rpc === 'app_central_service_command' && args.p_command === 'reserve_document') throw denied();

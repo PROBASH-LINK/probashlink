@@ -8,6 +8,11 @@ import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 
 function scopeEndpoint(path:string) {
+  if (path === '/marketing-dashboard') return '/api/marketing-dashboard/context';
+  if (path === '/staff-dashboard') return '/api/staff-dashboard/context';
+  if (path === '/agency-invitations') return '/api/agency-admin/invitations';
+  if (/^\/agency-admin(?:\/|$)/.test(path)) return '/api/agency-admin/context';
+  if (/^\/central(?:\/|$)/.test(path)) return '/api/central/assignments';
   if (/^\/(?:admin|grand-master)(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
   if (/^\/management\/dashboard(?:\/|$)/.test(path)) return '/api/auth/profile?portal=management&view=workspace-scope';
   const company=path.match(/^\/management\/agencies\/([^/]+)(?:\/|$)/)?.[1];
@@ -23,7 +28,7 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
     if(!endpoint)return;
     let active=true, navigating=false, sessionUser:string|null|undefined, scope:string|undefined;
     let inFlight:AbortController|undefined, unsubscribe:(()=>void)|undefined;
-    function leave(login:boolean){
+    function leave(login:boolean, workspaceHome?:string){
       if(!active||navigating)return;
       navigating=true;
       inFlight?.abort();
@@ -33,20 +38,34 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
         for(const key of ['currentUser','ksaUser','escalatedLeads'])localStorage.removeItem(key);
       } catch { /* Access to device storage can be disabled. */ }
       if(login)window.location.replace('/login');
+      else if(workspaceHome)window.location.replace(workspaceHome);
       else window.location.reload();
     }
     async function verify(){
       if(!active||navigating||inFlight||document.visibilityState==='hidden')return;
       const controller=new AbortController();inFlight=controller;
       try{
-        const r=await fetch(endpoint!,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
+        const query=new URLSearchParams(window.location.search);
+        const platform=pathname==='/admin' && (query.has('section') || !['view','company','scope'].some(key=>query.has(key)));
+        const activeEndpoint=platform?'/api/auth/profile?view=platform-scope':endpoint!;
+        const r=await fetch(activeEndpoint,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
         if(!active||controller.signal.aborted)return;
         if(r.status===401||r.status===403){leave(true);return;}
         if(!r.ok)return;
         const v=await r.json();
         if(!active||controller.signal.aborted||!v||typeof v.userId!=='string'||typeof v.binding!=='string')return;
         const next=JSON.stringify([v.userId,v.binding]);
-        if((sessionUser!==undefined&&v.userId!==sessionUser)||(scope!==undefined&&scope!==next)){leave(false);return;}
+        if((sessionUser!==undefined&&v.userId!==sessionUser)||(scope!==undefined&&scope!==next)){
+          const selected = query.get('agency');
+          const workspaceHome = activeEndpoint === '/api/central/assignments' ? '/central'
+            : activeEndpoint === '/api/agency-admin/context' ? '/agency-admin'
+            : activeEndpoint === '/api/marketing-dashboard/context' ? '/marketing-dashboard'
+            : activeEndpoint === '/api/staff-dashboard/context' ? '/staff-dashboard' : undefined;
+          const lostSelection = workspaceHome && selected !== null
+            && Array.isArray(v.assignments) && !v.assignments.some((row:{agencyId?:unknown;role?:unknown})=>
+              row?.agencyId===selected && (workspaceHome!=='/staff-dashboard' || row.role===query.get('role')));
+          leave(false,lostSelection ? workspaceHome : undefined);return;
+        }
         sessionUser=v.userId;scope=next;
       }catch{/* Ordinary data requests keep their own denial and retry handling. */}
       finally{if(inFlight===controller)inFlight=undefined;}
@@ -73,6 +92,6 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
     window.addEventListener('pageshow',restored);
     const timer=window.setInterval(focus,60000);
     return ()=>{active=false;inFlight?.abort();unsubscribe?.();clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);window.removeEventListener('pageshow',restored);};
-  },[endpoint,cache]);
+  },[pathname,endpoint,cache]);
   return leaving?null:children;
 }

@@ -13,6 +13,16 @@ import AymanLogo from '@/components/companies/AymanLogo';
 import MahmudaLogo from '@/components/companies/MahmudaLogo';
 
 function GoogleMark(){return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11a9.4 9.4 0 0 1-4.08 6.17v5h6.61c3.87-3.57 6.08-8.83 6.08-14.67Z"/><path fill="#34A853" d="M24 44c5.52 0 10.15-1.83 13.53-4.87l-6.61-5c-1.83 1.23-4.17 1.97-6.92 1.97-5.3 0-9.79-3.58-11.4-8.41H5.77v5.16A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.69A12 12 0 0 1 12 24c0-1.28.22-2.53.6-3.69v-5.16H5.77A20 20 0 0 0 4 24c0 3.23.77 6.28 1.77 8.85l6.83-5.16Z"/><path fill="#EA4335" d="M24 11.9c3.01 0 5.7 1.04 7.83 3.09l5.87-5.87A19.7 19.7 0 0 0 24 4 20 20 0 0 0 5.77 15.15l6.83 5.16C14.21 15.48 18.7 11.9 24 11.9Z"/></svg>;}
+// A fixed in-app return destination. The recipient route rechecks the signed-in account.
+function loginDestination(verifiedHome:string) {
+ let invitations=new URLSearchParams(window.location.search).get('intent')==='agency-invitations';
+ try {
+  invitations ||= sessionStorage.getItem('agency-invitation-return')==='1';
+  sessionStorage.removeItem('agency-invitation-return');
+ } catch { /* Device storage is optional. */ }
+ return invitations && verifiedHome!=='/reset-password' ? '/agency-invitations' : verifiedHome;
+}
+
 export default function VerifiedLogin(){return <CompanyVerifiedLogin/>;}
 export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ayman'|'probashlink'}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[code,setCode]=useState('');
@@ -40,7 +50,7 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
     clientReady=true;
     const path=await resumeVerifiedSession(controller.signal, fetch, probashLinkLaunch(window.location.search));
     if(controller.signal.aborted)return;
-    if(path){window.location.replace(path);return;}
+    if(path){window.location.replace(loginDestination(path));return;}
    }catch{
     if(!controller.signal.aborted){
      setResumeError(true);setCanSwitch(clientReady);
@@ -57,6 +67,9 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
   setBusy(true);setError('');
   try{
    const client=await createClient();
+   if(new URLSearchParams(window.location.search).get('intent')==='agency-invitations'){
+    try {sessionStorage.setItem('agency-invitation-return','1');} catch { /* The workspace link is also available after sign-in. */ }
+   }
    const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:`${window.location.origin}/auth/callback`,queryParams:{prompt:'select_account'}}});
    if(error)throw error;
   }catch{setError(loginError('GOOGLE_FAILED'));setBusy(false);}
@@ -95,12 +108,12 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
    if(probashLinkLaunch(window.location.search)){
     const destination=await resumeVerifiedSession(new AbortController().signal,fetch,true);
     if(!destination){setCanSwitch(true);throw Error('MAPPING_NOT_READY');}
-    window.location.assign(destination);return;
+    window.location.assign(loginDestination(destination));return;
    }
    const response=await fetch('/api/auth/session',{cache:'no-store',signal:AbortSignal.timeout(10000)}),session=await response.json();
    if(!response.ok){setCanSwitch(true);throw Error(session.error||'MAPPING_NOT_READY');}
    const destination=verifiedDashboardPath(session);if(!destination)throw Error('MAPPING_NOT_READY');
-   window.location.assign(destination);
+   window.location.assign(loginDestination(destination));
   }catch(failure){setError(loginError(failure instanceof Error?failure.message:''));}
   finally{setBusy(false);}
  }

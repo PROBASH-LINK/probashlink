@@ -1,4 +1,5 @@
  'use client';
+import {useMemo} from 'react';
 import FollowUpsWorkspace,{type FollowUpsAdapter} from '@/components/live-chat/FollowUpsWorkspace';
 import {useWorkspaceCompany} from './CompanyRuntime';
 import {companies,type IsolatedCompanyId} from '@/lib/companies/catalog';
@@ -19,8 +20,11 @@ async function send(input:Record<string,unknown>){
  const response=await fetch(`/api/companies/${company}/send?channel=whatsapp`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({conversationId:value.conversationId,body:input.message_text,requestId:input.request_id})});
  return companyReplyResponse(response,company,'whatsapp');
 }
-const followUpsAdapter:FollowUpsAdapter={readOnly:isReadOnlyPreview,save,send,name:companies[company].name,load:({period,page,search,country})=>readCompanyLeadCenter('followups',{period,page:String(page),search,country},undefined,company)};
+const followUpsAdapter:FollowUpsAdapter={company,readOnly:isReadOnlyPreview,save,send,name:companies[company].name,load:({period,page,search,country})=>readCompanyLeadCenter('followups',{period,page:String(page),search,country},undefined,company)};
 return followUpsAdapter;
 }
 export const followUpsAdapter=createCompanyFollowUps('thawabet');
-export default function ThawabetFollowUps(){const company=useWorkspaceCompany();return <FollowUpsWorkspace workspace={createCompanyFollowUps(company)}/>;}
+export default function ThawabetFollowUps({teamView=false}:{teamView?:boolean}){
+ const company=useWorkspaceCompany(),workspace=useMemo(()=>createCompanyFollowUps(company),[company]);
+ return <FollowUpsWorkspace workspace={workspace} teamView={teamView}/>;
+}

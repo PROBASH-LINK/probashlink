@@ -24,10 +24,11 @@ export async function sendStaffOtpViaWhatsApp(phone: string, code: string): Prom
     body: JSON.stringify({
       token,
       to: `+${phone}`,
-      body: `AL ISLAH INTERNATIONAL login code: ${code}\nValid for 5 minutes. Do not share this code.`,
+      body: `PROBASH LINK login code: ${code}\nValid for 5 minutes. Do not share this code.`,
     }),
     signal: AbortSignal.timeout(10000),
     cache: "no-store",
+    redirect: "error",
   });
 
   let result: { error?: unknown; sent?: unknown };

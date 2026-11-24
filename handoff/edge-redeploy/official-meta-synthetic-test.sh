@@ -6,7 +6,7 @@ set -u
 ENV_FILE="${1:-$HOME/Desktop/central-secrets-restore.env}"
 URL="https://qxuxaymcsrjpzjserwzd.supabase.co/functions/v1/official-meta-inbox"
 val(){ grep -m1 -E "^$1=" "$ENV_FILE" | cut -d= -f2-; }
-SECRET="$(val OFFICIAL_META_APP_SECRET)"; VERIFY="$(val OFFICIAL_META_VERIFY_TOKEN)"
+SECRET=$(val OFFICIAL_META_APP_SECRET); VERIFY=$(val OFFICIAL_META_VERIFY_TOKEN)
 [ -n "$SECRET" ] && [ -n "$VERIFY" ] || { echo "env file lacks OFFICIAL_META_APP_SECRET / OFFICIAL_META_VERIFY_TOKEN"; exit 1; }
 code(){ curl -s -o /dev/null -w '%{http_code}' "$@"; }
 TS=$(date +%s); MID="wamid.SYNTHETIC.$TS"

@@ -44,7 +44,8 @@ export async function loadOverview(request: Request): Promise<Overview> {
   const jobs: Array<() => Promise<unknown>> = [
     () => rows<PassportSummary>(read, 'passport_list', 'id,status,medical_status,police_status,mofa_status,tasheer_status,visa_status,bmet_status,ticket_status,is_delivered,due,amount,paid'),
     () => rows<ReceiptSummary>(read, 'money_receipts', 'id,date,amount,status'),
-    () => count(read, 'interview_list'), () => count(read, 'staff_list'), () => count(read, 'leads'),
+    // A legacy interview query can return zero under default-deny RLS. Other verified totals remain independent.
+    () => count(read, 'interview_list').catch(() => null), () => count(read, 'staff_list'), () => count(read, 'leads'),
     () => count(read, 'whatsapp_conversations'),
     () => count(read, 'leads', { next_followup_date: `eq.${today}`, status: 'not.in.(Not Interested,Recycled)' }),
     () => count(read, 'leads', { next_followup_date: `lt.${today}`, status: 'in.(New,Contacted,Interested,Will Visit Office)' }),
@@ -58,12 +59,12 @@ export async function loadOverview(request: Request): Promise<Overview> {
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < jobs.length) { const index = next++; const started=Date.now(); try{results[index] = await jobs[index]();}catch(error){console.error('[dashboard-read-job]',{job:index,elapsedMs:Date.now()-started});throw error;} }
   }));
-  const [passports, receipts, interviews, staff, leads, conversations, followupsToday, followupsOverdue] = results as [PassportSummary[], ReceiptSummary[], number, number, number, number, number, number];
+  const [passports, receipts, interviews, staff, leads, conversations, followupsToday, followupsOverdue] = results as [PassportSummary[], ReceiptSummary[], number | null, number, number, number, number, number];
   const stages = stageLabels.map((label, i) => ({ label, count: results[8 + i] as number }));
   const known = stages.reduce((sum, stage) => sum + stage.count, 0);
   if (known > leads) throw Error('OVERVIEW_DATA_CHANGED_RETRY');
   if (known < leads) stages.push({ label: 'Other / unset', count: leads - known });
   return { ...summarizeRecords(passports, receipts, today), checkedAt: new Date().toISOString(), today,
-    interviews, staff, leads, conversations, followupsToday, followupsOverdue, stages,
+    interviews: interviews !== null && interviews > 0 ? interviews : null, staff, leads, conversations, followupsToday, followupsOverdue, stages,
     notices: results[15] as Overview['notices'], activity: results[16] as Overview['activity'] };
 }

@@ -1,0 +1,24 @@
+[
+  {
+    "option": "E",
+    "bucket": "payment_proofs",
+    "policyBefore": "aca5dba802f634a65200c95a37fb20561b3fa76f6c1759e090e65a464f8c34a4",
+    "policyAfter": "661c937c605fd6185d83d7ef5148f9475ee2b318701ae019f38d036a86d80a9e",
+    "sha256": {
+      "restrict.sql": "385eb751f72b9ef0f3b151981dca41fc33498a9596a5b47d53c88875bbeb2702",
+      "cancel-before-private.sql": "e7f0d2d469817969203cebe4cbf91bd31da2c1532ff656bf373294c976b7664e",
+      "visibility-body.json": "0758ab0eea437937eca2d1df7c75508719cb99dfa881ad9f1724666a01ff8ffa"
+    }
+  },
+  {
+    "option": "H-remote",
+    "bucket": "remote_docs",
+    "policyBefore": "661c937c605fd6185d83d7ef5148f9475ee2b318701ae019f38d036a86d80a9e",
+    "policyAfter": "944ef17630dfcabfd819e29c4a18d67480289dff0e5bff06bfe82fd7c614e616",
+    "sha256": {
+      "restrict.sql": "af5982f326e24b8e5fbbdc0ee409f002fe35355da9c6c0c32d8a5aa165ec7db6",
+      "cancel-before-private.sql": "1f2b7bad13b34b5b5e843c8918897c606788655ff31425196808c0c2f0166683",
+      "visibility-body.json": "ecdc698f9a096dd56ab40541a97d36343a234619708bf95807a8c9cf6e6dc2c3"
+    }
+  }
+]

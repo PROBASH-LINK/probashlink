@@ -1,14 +1,30 @@
 import {companies, type CompanyId} from './companies';
 import {controlLinks, scopeRows, type CompanyScope, type ControlLink} from './control-center';
-import {combinedMetrics, type CompanyMetrics, type MasterSnapshot} from './model';
+import {combinedMetrics, type CompanyMetrics, type CompanyReadFailure, type MasterSnapshot} from './model';
 
-export type SectionCompany = {id:CompanyId; name:string; metrics:CompanyMetrics|null; checkedAt:string|null; links:ControlLink[]};
+export type SectionCompany = {id:CompanyId; name:string; metrics:CompanyMetrics|null; moneyReceipts?:number; checkedAt:string|null; reason?:CompanyReadFailure; links:ControlLink[]};
 export type SectionMetric = keyof CompanyMetrics;
+const statusLabels = {
+ loading: ['আসছে…','Loading…'],
+ empty: ['কোনো রেকর্ড নেই','No records'],
+ available: ['তথ্য পাওয়া গেছে','Available'],
+ configuration: ['রিপোর্টের উৎস কনফিগার করা নেই','Report source is not configured'],
+ access: ['রিপোর্টের অনুমতি নেই','Report access denied'],
+ session: ['সেশন যাচাই প্রয়োজন','Report session needs verification'],
+ unavailable: ['রিপোর্টের উৎস সাড়া দিচ্ছে না','Report source unavailable'],
+} as const;
+
+export function sectionCompanyStatus(row: Pick<SectionCompany,'metrics'|'moneyReceipts'|'reason'>, loading: boolean) {
+ if(loading)return statusLabels.loading;
+ if(row.metrics)return row.moneyReceipts===0&&Object.values(row.metrics).every(value=>value===0)?statusLabels.empty:statusLabels.available;
+ return row.reason&&Object.hasOwn(statusLabels,row.reason)?statusLabels[row.reason]:statusLabels.unavailable;
+}
+
 export function sectionCompanies(snapshot:MasterSnapshot|null, scope:CompanyScope, query=''):SectionCompany[]{
  const rows=scopeRows(snapshot,scope), needle=query.trim().toLocaleLowerCase();
  return Object.values(companies).filter(company=>scope==='all'||company.id===scope).map(company=>{
   const row=rows.find(item=>item.id===company.id);
-  return {id:company.id,name:company.name,metrics:row?.status==='available'?row.metrics:null,checkedAt:row?.checkedAt??null,links:controlLinks(company.id).filter(link=>link.id!=='export')};
+  return {id:company.id,name:company.name,metrics:row?.status==='available'?row.metrics:null,moneyReceipts:row?.moneyReceipts,checkedAt:row?.checkedAt??null,reason:row?.reason,links:controlLinks(company.id).filter(link=>link.id!=='export')};
  }).filter(company=>!needle||[company.name,...company.links.flatMap(link=>[link.bn,link.en,link.descriptionBn,link.descriptionEn])].join(' ').toLocaleLowerCase().includes(needle));
 }
 export function sectionSummary(snapshot:MasterSnapshot|null,scope:CompanyScope){

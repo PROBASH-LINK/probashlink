@@ -1,6 +1,6 @@
 "use client";
 import {loadVerifiedProfile} from "@/lib/security/browser-session";
-import {uploadLegacyDocument} from '@/lib/documents/legacy-client';
+import {legacyDocumentMaxBytes} from '@/lib/documents/legacy-reference';
 import PassportScanPreview from '@/components/passports/PassportScanPreview';
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
 
@@ -117,30 +117,27 @@ export default function AgentPassportsPage() {
 
       setIsSubmitting(true);
       try {
-          // 🚀 রেট পার্স করা (কমা রিমুভ করে নাম্বারে কনভার্ট করা)
-          const rateString = selectedTradeObj ? selectedTradeObj.rate.toString().replace(/,/g, '') : "0";
-          const packageAmount = parseFloat(rateString) || 0;
-
-          // The server validates the current actor before any private document upload.
-          const fileUrl = await uploadLegacyDocument(passportFile, {
-              bucket: 'tickets', recordType: 'passport-draft', purpose: 'passport-scan'
+          if (passportFile.size > legacyDocumentMaxBytes) throw Error('ফাইলের আকার সর্বোচ্চ ৪ MB হতে হবে।');
+          const body = new FormData();
+          body.set('file', passportFile);
+          body.set('name', formData.name);
+          body.set('passportNumber', formData.passport_no);
+          body.set('country', formData.country);
+          body.set('category', formData.category);
+          const response = await fetch('/api/agent/passport-drafts', {
+              method: 'POST', credentials: 'same-origin', cache: 'no-store', body,
           });
-
-          // 2. Insert into database
-          const { error: insertError } = await supabase.from('passport_list').insert({
-              name: formData.name,
-              passport_no: formData.passport_no.toUpperCase(),
-              country: formData.country,
-              category: formData.category,
-              staff: currentUser.username || currentUser.name,
-              status: "Pending",
-              date: new Date().toISOString().split('T')[0],
-              passport_scan: fileUrl,
-              amount: packageAmount, // 🚀 রেট এখানে সেভ হচ্ছে
-              due: packageAmount     // 🚀 শুরুতে পুরো রেট-ই ডিউ থাকবে
-          });
-
-          if (insertError) throw insertError;
+          const result = await response.json().catch(() => null);
+          if (!response.ok || !result?.success) {
+              const messages: Record<string, string> = {
+                  SIGN_IN_REQUIRED: 'আবার সাইন ইন করে চেষ্টা করুন।',
+                  DOCUMENT_RECORD_CONFLICT: 'এই পাসপোর্টের রেকর্ড আগে থেকেই আছে।',
+                  DOCUMENT_FORMAT_INVALID: 'সঠিক PDF, JPG বা PNG ফাইল দিন।',
+                  LEGACY_DOCUMENT_SETUP_PENDING: 'নিরাপদ ফাইল ব্যবস্থার সেটআপ এখনো সম্পূর্ণ হয়নি।',
+                  LEGACY_DOCUMENT_BUCKET_NOT_PRIVATE: 'পাসপোর্ট ফাইল আপলোড এখনো চালু হয়নি।',
+              };
+              throw Error(messages[result?.error] || 'রেকর্ড সংরক্ষণ নিশ্চিত হয়নি। আবার চেষ্টা করার আগে তালিকা দেখুন।');
+          }
 
           toast.success("সফলভাবে নতুন ক্যান্ডিডেট যোগ করা হয়েছে!");
           setIsAddModalOpen(false);

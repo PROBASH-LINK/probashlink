@@ -1,4 +1,4 @@
-import { runQueue } from "@/lib/lead-routing/projection-worker.mjs";
+import { legacyProjectionEnabled, runQueue } from "@/lib/lead-routing/projection-worker.mjs";
 import { validCron } from "@/lib/security/secrets";
 import { previewRuntime } from "@/lib/security/preview-write-policy";
 import { privateHeaders } from "@/lib/security/http";
@@ -17,8 +17,7 @@ export async function GET(request: Request) {
   if (
     process.env.NODE_ENV !== "production" ||
     process.env.VERCEL_ENV !== "production" ||
-    process.env.LEAD_ROUTING_WORKER_ENABLED !== "true" ||
-    process.env.PROBASHLINK_DATABASE_MODE === "central" ||
+    !legacyProjectionEnabled(process.env) ||
     process.env.ROUTING_FIXTURE_DATABASE ||
     previewRuntime(process.env)
   ) {

@@ -1,12 +1,13 @@
 import {isCompanyId} from '../companies/catalog';
 import {isUuid} from '../security/policy';
-import {legacyDocumentUrl,parseLegacyDocument} from './legacy-client';
+import {legacyGatewayUrl,legacyReadReference} from './legacy-reference';
 
 /** Format hints affect display only; document permission remains server-side. */
 export function isPdfDocument(value:unknown):boolean {
  if(typeof value!=='string')return false;
  if(/^data:application\/pdf;base64,JVBERi0/i.test(value))return true;
- const legacy=parseLegacyDocument(value);
+ const legacy=legacyReadReference(value);
+ if(legacy==='invalid')return false;
  if(legacy)return /\.pdf$/i.test(legacy.name);
  try{return /\.pdf$/i.test(new URL(value,'https://probashlink.com').pathname);}catch{return false;}
 }
@@ -19,8 +20,9 @@ export function passportScanPreview(value:unknown):{url:string;kind:'pdf'|'image
   if(value.startsWith('data:application/pdf')&&!isPdfDocument(value))return null;
   return {url:value,kind:isPdfDocument(value)?'pdf':'image'};
  }
- const legacy=parseLegacyDocument(value);
- if(legacy)return {url:legacyDocumentUrl(value),kind:isPdfDocument(value)?'pdf':'image'};
+ const legacy=legacyReadReference(value);
+ if(legacy==='invalid')return null;
+ if(legacy)return {url:legacyGatewayUrl(legacy),kind:/\.pdf$/i.test(legacy.name)?'pdf':'image'};
  try{
   const url=new URL(value,'https://probashlink.com');
   const reader=/^\/api\/passport-reader\/document\/([a-f0-9-]+)\.(jpg|png|webp|pdf)\?company=([a-z]+)$/i.exec(value);

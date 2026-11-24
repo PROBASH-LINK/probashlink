@@ -30,6 +30,8 @@ export async function verifyBoundWorkflowRoutes(db, company, project, grant) {
       ?{data:grant(),error:null}:{data:null,error:{code:'42501'}};},
   }};
   modules.set('server-only',{});
+  modules.set('./official-meta-mock',load('src/lib/lead-routing/official-meta-mock.ts'));
+  modules.set('@/lib/lead-routing/passport-demo',load('src/lib/lead-routing/passport-demo.ts'));
   modules.set('@/lib/security/access',{AccessError,accessFailure:e=>Response.json({error:e.message},{status:e.status??500})});
   modules.set('@/lib/security/master-owner',{requireMasterOwner:async()=>master});
   modules.set('./business-project',{companyProjectRefs:{[company]:project}});

@@ -1,13 +1,15 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- These private images need the signed-in browser cookie on the document gateway. */
 import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
+import {isPdfDocument} from '@/lib/documents/scan-preview';
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import toast from "react-hot-toast";
-import { Toaster } from "@/components/theme/ThemedToaster";
+import {agentApplicationFields, directorySearch} from "@/lib/operations/legacy-agent-directory";
+import {loadVerifiedProfile} from "@/lib/security/browser-session";
 import { Loader2 } from "lucide-react";
 
-type AgentApplication = { id: number; full_name: string; agency_name: string; whatsapp_number: string; mobile_number: string; phone_number: string; status: string; created_at: string; team_leader: string; address: string; district: string; division: string; education: string; nid_number: string; nid_back_url: string; nid_front_url: string; photo_url: string; trade_license_url: string; available_hours: string; target_position: string; age: string | number; on_ad: boolean };
+type AgentApplication = { id: number; full_name: string; agency_name: string; whatsapp_number: string; mobile_number: string; status: string; created_at: string; team_leader: string; address: string; district: string; division: string; education: string; nid_number: string; nid_back_url: string; nid_front_url: string; photo_url: string; trade_license_url: string; age: string | number; };
 
 export default function AgentApplicationsPage() {
   const[applications, setApplications] = useState<AgentApplication[]>([]);
@@ -17,100 +19,43 @@ export default function AgentApplicationsPage() {
   // View Details Modal States
   const [selectedAgent, setSelectedAgent] = useState<AgentApplication | null>(null);
 
-  // === Relation Manager Assignment States ===
-  const[teamLeaders, setTeamLeaders] = useState<{name: string; count: number}[]>([]);
-  const [selectedLeader, setSelectedLeader] = useState("");
-
-  // ==========================================
-  // ১. LOGIC & DATA FETCHING
-  // ==========================================
-  const fetchTeamLeaders = async () => {
-    // মেইন স্টাফ লিস্ট আনা
-    const { data: staffData } = await supabase.from('staff_list').select('name');
-    // ইতিমধ্যে অ্যাসাইন হওয়া এজেন্টের ডাটা আনা
-    const { data: agentData } = await supabase.from('agent_list').select('team_leader').eq('status', 'Approved');
-
-    if (staffData) {
-        const leaderCounts = staffData.map(staff => {
-            const count = agentData ? agentData.filter(a => a.team_leader === staff.name).length : 0;
-            return { name: staff.name, count };
-        });
-        setTeamLeaders(leaderCounts);
-    }
-  };
-
-  const fetchApplications = useCallback(async () => {
-    setLoading(true);
-
-    // Rejected ডাটা লিস্টে আসবে না
-    let query = supabase.from('agent_list').select('*').neq('status', 'Rejected');
-
-    if (searchTerm) {
-        query = query.or(`full_name.ilike.%${searchTerm}%,agency_name.ilike.%${searchTerm}%,whatsapp_number.ilike.%${searchTerm}%`);
-    }
-
-    const { data, error } = await query.order('created_at', { ascending: false });
-
-    if (!error && data) {
-        // ডেটা সর্ট করা হচ্ছে (Priority: 1. Approved, 2. Pending)
-        const sortedData = data.sort((a, b) => {
-            if (a.status === 'Approved' && b.status !== 'Approved') return -1;
-            if (a.status !== 'Approved' && b.status === 'Approved') return 1;
-            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        });
-        setApplications(sortedData);
-    }
-
-    // Fetch Main Staffs to assign as Managers
-    fetchTeamLeaders();
-    setLoading(false);
-  },[searchTerm]);
-
+  const [unavailable, setUnavailable] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-        fetchApplications();
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [fetchApplications]);
-
-  // === Approve Function (With Manager Assignment) ===
-  const handleApproveAgent = async (agent: AgentApplication) => {
-    if (!selectedLeader) {
-        toast.error("Please select a Relation Manager to assign this agent!");
-        return;
-    }
-
-    if (!confirm(`Are you sure you want to approve ${agent.agency_name || agent.full_name} and assign under ${selectedLeader}?`)) return;
-
-    try {
-      const { error } = await supabase
-        .from('agent_list')
-        .update({ status: 'Approved', team_leader: selectedLeader })
-        .eq('id', agent.id);
-
-      if (error) throw error;
-
-      // The trusted Pending -> Approved event queues the Meta notification.
-      // Approval does not create an Auth account or grant dashboard access.
-
-      toast.success(`${agent.full_name} Approved & Assigned to ${selectedLeader}!`);
-      setSelectedAgent(null);
-      setSelectedLeader("");
-      fetchApplications();
-    } catch (err) {
-      toast.error("Error: " + (err instanceof Error ? err.message : 'The operation could not be confirmed. Please retry.'));
-    }
-  };
-
-
+    const controller = new AbortController();
+    const {signal} = controller;
+    const timer = setTimeout(async () => {
+      try {
+        await loadVerifiedProfile('management', {workspace: true, signal});
+        if (signal.aborted) return;
+        let query = supabase.from('agent_list').select(agentApplicationFields).neq('status', 'Rejected');
+        const filter = directorySearch(['full_name', 'agency_name', 'whatsapp_number'], searchTerm);
+        if (filter) query = query.or(filter);
+        const {data, error} = await query.order('created_at', {ascending: false}).abortSignal(signal);
+        if (signal.aborted) return;
+        if (error || !data) throw Error('APPLICATIONS_UNAVAILABLE');
+        setApplications(data.sort((a, b) =>
+          Number(b.status === 'Approved') - Number(a.status === 'Approved') ||
+          Date.parse(b.created_at) - Date.parse(a.created_at)));
+        setUnavailable(false);
+      } catch {
+        if (signal.aborted) return;
+        setApplications([]);
+        setUnavailable(true);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }, 300);
+    return () => {clearTimeout(timer); controller.abort();};
+  }, [searchTerm, revision]);
 
   // ==========================================
   // RESPONSIVE UI
   // ==========================================
   return (
     <div className="w-full animate-in fade-in duration-500 pb-20 font-sans relative">
-      <Toaster position="top-center" />
+
 
       {/* === পেজ হেডার & সার্চ বার === */}
       <div className="mb-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
@@ -127,13 +72,13 @@ export default function AgentApplicationsPage() {
                 <input
                     type="text"
                     value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onChange={(e) => {setSearchTerm(e.target.value); setSelectedAgent(null); setLoading(true);}}
                     placeholder="Search name, agency or mobile..."
                     className="w-full pl-10 pr-4 py-3 bg-surface-white border border-line-slate-200 rounded-2xl text-sm font-bold text-ink-slate-700 outline-none focus:ring-4 focus:ring-line-blue-50 focus:border-blue-500 shadow-sm transition-all placeholder:text-ink-slate-600 placeholder:font-medium"
                 />
             </div>
             <button
-                onClick={fetchApplications}
+                onClick={() => {setSelectedAgent(null); setLoading(true); setRevision(n => n + 1);}}
                 className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-line-slate-200 transition active:scale-95 flex items-center justify-center gap-2"
             >
                 🔄 Refresh
@@ -160,7 +105,7 @@ export default function AgentApplicationsPage() {
                       {loading ? (
                           <tr><td colSpan={5} className="p-10 text-center text-ink-slate-600 font-black tracking-widest uppercase animate-pulse"><Loader2 className="w-8 h-8 animate-spin mx-auto text-ink-blue-700 mb-2" /> Loading...</td></tr>
                       ) : applications.length === 0 ? (
-                          <tr><td colSpan={5} className="p-10 text-center text-ink-slate-600 font-black tracking-widest uppercase">No applications found.</td></tr>
+                          <tr><td colSpan={5} className="p-10 text-center text-ink-slate-600 font-black tracking-widest uppercase">{unavailable ? 'Agent application details are unavailable.' : 'No matching applications are visible to your account.'}</td></tr>
                       ) : applications.map((item, index) => (
                           <tr key={item.id} className="hover:bg-surface-blue-50/30 transition duration-150">
                               <td className="px-6 py-5 text-slate-300 font-mono font-black text-center">{index + 1}</td>
@@ -223,7 +168,7 @@ export default function AgentApplicationsPage() {
           ) : applications.length === 0 ? (
               <div className="text-center py-20 flex flex-col items-center gap-3 opacity-50 bg-surface-white rounded-[2rem] border border-line-slate-100 border-dashed">
                   <span className="text-5xl mb-2">📭</span>
-                  <p className="text-ink-slate-500 font-black text-sm uppercase tracking-widest">No Applications</p>
+                  <p className="text-ink-slate-500 font-black text-sm uppercase tracking-widest">{unavailable ? 'Agent application details are unavailable.' : 'No matching applications are visible to your account.'}</p>
               </div>
           ) : applications.map((item) => (
               <div key={item.id} className="bg-surface-white p-6 rounded-[2rem] shadow-lg shadow-line-slate-200/20 border border-line-slate-100 relative flex flex-col gap-4">
@@ -282,7 +227,7 @@ export default function AgentApplicationsPage() {
                     <span className="font-black uppercase tracking-widest text-xs flex items-center gap-2">
                         🤝 Agent Details
                     </span>
-                    <button onClick={() => {setSelectedAgent(null); setSelectedLeader("");}} className="text-white hover:text-ink-red-400 transition text-2xl absolute right-6 top-4">✕</button>
+                    <button onClick={() => setSelectedAgent(null)} className="text-white hover:text-ink-red-400 transition text-2xl absolute right-6 top-4">✕</button>
                 </div>
 
                 <div className="p-6 md:p-8 max-h-[75vh] overflow-y-auto custom-scrollbar">
@@ -360,7 +305,7 @@ export default function AgentApplicationsPage() {
                             <div className="bg-surface-slate-50 rounded-2xl border border-line-slate-200 overflow-hidden aspect-video flex items-center justify-center">
                                 {selectedAgent.trade_license_url ? (
                                     <a href={legacyDocumentUrl(selectedAgent.trade_license_url)} target="_blank" rel="noopener noreferrer" className="w-full h-full">
-                                        {selectedAgent.trade_license_url.endsWith('.pdf') ? (
+                                        {isPdfDocument(selectedAgent.trade_license_url) ? (
                                             <div className="w-full h-full flex flex-col items-center justify-center bg-surface-blue-50 text-ink-blue-700 hover:bg-surface-blue-100 transition">
                                                 <span className="text-3xl mb-1">📄</span>
                                                 <span className="text-xs font-bold">View PDF</span>
@@ -374,33 +319,10 @@ export default function AgentApplicationsPage() {
                         </div>
                     </div>
 
-                    {/* === Relation Manager Selection & Actions (Visible only if Pending) === */}
                     {selectedAgent.status === 'Pending' && (
-                        <div className="bg-surface-blue-50/50 p-6 rounded-3xl border border-line-blue-100 mt-6">
-                            <label className="text-xs print:text-[10px] font-black text-ink-blue-700 uppercase tracking-widest mb-2 block">
-                                Assign Relation Manager <span className="text-ink-red-700">*</span>
-                            </label>
-
-                            <select
-                                value={selectedLeader}
-                                onChange={(e) => setSelectedLeader(e.target.value)}
-                                className="w-full mb-6 bg-surface-white border border-line-blue-200 text-ink-slate-700 p-4 rounded-xl text-sm font-bold outline-none focus:ring-4 focus:ring-line-blue-100 focus:border-blue-500 transition shadow-sm appearance-none"
-                            >
-                                <option value="">-- Select Manager --</option>
-                                {teamLeaders.map((leader, i) => (
-                                    <option key={i} value={leader.name}>
-                                        {leader.name} ({leader.count} Agents Assigned)
-                                    </option>
-                                ))}
-                            </select>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <button onClick={() => handleApproveAgent(selectedAgent)} className="w-full bg-[#087f5b] hover:bg-[#1DA851] text-white py-4 rounded-xl text-sm font-black shadow-lg shadow-line-green-200 active:scale-95 transition tracking-widest uppercase flex items-center justify-center gap-2">
-                                    ✅ Approve Agent
-                                </button>
-
-                            </div>
-                        </div>
+                        <p className="text-sm font-bold text-ink-slate-700" role="status">
+                            Agent approval is pending verification of the agency and assigned manager.
+                        </p>
                     )}
                 </div>
             </div>

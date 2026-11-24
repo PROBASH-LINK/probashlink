@@ -42,41 +42,35 @@ function renderReview(contact, params = { service: service.id }, lang = 'bn') {
   return renderToStaticMarkup(React.createElement(Contact));
 }
 
-const openLink = html => new URL(html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1]);
 const binding = {channel:'whatsapp', account_id:'1316430438228100', enabled:true, verified_at:'fixture', webhook_verified_at:'fixture'};
 
 const reviewMarketplaceContext = (event, verifiedBinding, publicCatalog) => review(event, verifiedBinding, publicCatalog, binding.account_id);
 
-test('all disclosure contexts follow the new number without changing the message or asserting an assignment', () => {
+test('the retired public contact page directs all contexts to the agency directory in the selected language', () => {
   const first = projectPublicContact('+12025550147', '+1 202-555-0147', 'Example inbox A', [binding.account_id]);
   const changed = projectPublicContact('+12025550148', first.display, 'Example inbox B', [binding.account_id]);
-  assert.equal(changed.display,'+12025550148','stale formatting is discarded after a number change');
-  const sources = [{}, {country:country.id}, {work:work.id},{agency:agency.id},{service:service.id},
+  assert.equal(changed.display,'+12025550148');
+  for(const invalid of [undefined,'','no-phone','00123','1316430438228100','1388377416316756','+12025550149']) {
+    assert.equal(projectPublicContact(invalid,undefined,'Example account',[binding.account_id,'1388377416316756','12025550149']),null);
+  }
+  const sources = [{}, {country:country.id}, {work:work.id}, {agency:agency.id}, {service:service.id},
     {country:country.id,work:work.id,agency:agency.id,service:service.id,staff:'fake',ref:'fake',ownership:'transfer'}];
   for (const params of sources) {
     for(const locale of ['bn','en']) {
-      const original = openLink(renderReview(first,params,locale));
-      const html = renderReview(changed,params,locale);
-      const next = openLink(html);
-      assert.equal(original.pathname,'/12025550147'); assert.equal(next.pathname,'/12025550148');
-      const message = next.searchParams.get('text');
-      assert.equal(message,original.searchParams.get('text'));
-      assert.deepEqual([...next.searchParams.keys()],['text']);assert.match(message,/PROBASH LINK/);
-      assert.doesNotMatch(message,/fake|transfer|1316430438228100/);
-      assert.equal(html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1].replaceAll('&amp;','&'),message);
-      assert.match(html,/Example inbox B/);assert.doesNotMatch(html,/Example inbox A|12025550147/);
-      if(params.service) for (const label of [country[locale],work[locale],service[locale],agency.name]) assert.ok(message.includes(label));
+      for(const settings of [first,changed,null]) {
+        const html=renderReview(settings,params,locale);
+        assert.ok(html.includes(locale==='bn'?'পুরোনো অনলাইন অনুসন্ধান ও চ্যাট সেবা বন্ধ।':'The previous online inquiry and chat service is closed.'));
+        assert.ok(html.includes(locale==='bn'?'এজেন্সিগুলো দেখুন':'View agencies'));
+        assert.deepEqual([...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(match=>match[1]),['/agencies']);
+        assert.doesNotMatch(html,/wa[.]me|textarea|<form|Example inbox|1202555014|fake|1316430438228100/);
+      }
     }
-  }
-  for(const invalid of [undefined,'','no-phone','00123','1316430438228100','1388377416316756','+12025550149']) {
-    const html=renderReview(projectPublicContact(invalid,undefined,'Example account',[binding.account_id,'12025550149']));
-    assert.doesNotMatch(html,/href="https:\/\/wa\.me\//);assert.match(html,/সংযোগ সেটআপ বাকি/);assert.match(html,/বার্তা কপি করুন/);
   }
 });
 
 test('Co. & Inbox accepts only the bound event; editable marketplace text remains a preference for confirmation', async()=>{
-  const config=projectPublicContact('+12025550147',undefined,'Example inbox',[]);
-  const clean=openLink(renderReview(config)).searchParams.get('text');
+  // Customers may still have a previously shared contact message after the public form was retired.
+  const clean=['PROBASH LINK','দেশ: '+country.bn,'কাজের ধরন: '+work.bn,'সেবা: '+service.bn,'পছন্দের এজেন্সি: '+agency.name].join('\n');
   const text=clean+'\nStaff: forged\nInquiry: forged\nTransfer: now';
   const event={channel:'whatsapp',account_id:binding.account_id,text,message_type:'text',event_id:'synthetic-event',peer:'12025550147',event_time:'2026-01-01T12:00:00Z'};
   const result=reviewMarketplaceContext(event,binding,catalog);

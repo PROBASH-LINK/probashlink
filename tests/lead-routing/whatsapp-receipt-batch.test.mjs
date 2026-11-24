@@ -93,7 +93,9 @@ test('signed official receipt batches are fully persisted before success', async
   assert.equal(evidence.length, 0);
   const withMessages = change([]);
   withMessages.value.messages = Array.from({length:101}, () => ({type:'text'}));
-  assert.equal(await post([entry([withMessages])]), 503);
+  // Customer-message ingress retired; only historical delivery-receipt envelopes remain supported here.
+  assert.equal(await post([entry([withMessages])]), 410);
+  assert.equal(legacy.length, 0);
   assert.equal(evidence.length, 0);
   assert.deepEqual(unexpected, []);
 });

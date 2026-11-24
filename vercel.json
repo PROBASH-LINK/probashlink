@@ -31,7 +31,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "feat/premium-public-homepage": false
+      "feat/premium-public-homepage": false,
+      "codex/batch-02-sprint-20-production-release": false
     }
   }
 }

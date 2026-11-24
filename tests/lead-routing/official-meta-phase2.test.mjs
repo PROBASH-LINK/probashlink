@@ -39,12 +39,58 @@ test('Edge retries storage failures and only acknowledges persisted batches',asy
  });
  assert.equal((await handler(request())).status,503);
  stored=true;
- assert.equal((await handler(request())).status,200);
+ const complete=await handler(request());
+ assert.equal(complete.status,200);
+ assert.equal(complete.headers.get('X-Official-Meta-Durable'),'accepted');
  const disabled=createOfficialMetaInbox(
   name=>name==='OFFICIAL_META_ENABLED_CHANNELS'?'messenger':env(name),
   async()=>assert.fail('Disabled WhatsApp ingress must not reach storage'),
  );
- assert.equal((await disabled(request())).status,200);
+ const ignored=await disabled(request());
+ assert.equal(ignored.status,200);
+ assert.equal(ignored.headers.get('X-Official-Meta-Durable'),null);
+});
+
+test('a signed WhatsApp callback marks only a completed storage response as durable',async()=>{
+ const packet=whatsapp('wamid.ack-test');
+ const request=()=>post({object:'whatsapp_business_account',entry:[{id:'1124770890155238',
+  changes:[{field:'messages',value:{messaging_product:'whatsapp',metadata:{phone_number_id:account},messages:[packet.payload]}}]}]});
+ const interrupted=new ReadableStream({start(controller){controller.error(new Error('fixture interrupted response'));}});
+ for(const storage of [new Response(null,{status:202}),new Response(null,{status:206}),new Response(interrupted,{status:200})]){
+  const handler=createOfficialMetaInbox(env,async()=>storage);
+  const response=await handler(request());
+  assert.equal(response.status,503);
+  assert.equal(response.headers.get('X-Official-Meta-Durable'),null);
+ }
+ const committed=createOfficialMetaInbox(env,async()=>new Response('[]',{status:200}));
+ const response=await committed(request());
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('X-Official-Meta-Durable'),'accepted');
+});
+
+test('ignored signed WhatsApp records log only counts and valid records in a mixed batch persist',async t=>{
+ const warn=t.mock.method(console,'warn',()=>{});
+ const packet=whatsapp('wamid.valid-mixed');
+ const accepted=[];
+ const handler=createOfficialMetaInbox(env,async(_url,init)=>{
+  accepted.push(JSON.parse(init.body).events);
+  return new Response(null,{status:204});
+ });
+ const request=entries=>post({object:'whatsapp_business_account',entry:[{id:'1124770890155238',
+  changes:entries.map(value=>({field:'messages',value:{messaging_product:'whatsapp',metadata:{phone_number_id:account},...value}}))}]});
+ const invalidMessage={id:'wamid.fixture-ignored',type:'text',text:{body:'fixture must not appear in logs'}};
+ const invalidStatus={id:'wamid.fixture-status',recipient_id:peer,status:'unknown'};
+ const ignored=await handler(request([{messages:[invalidMessage],statuses:[invalidStatus]},{messages:{unexpected:true}}]));
+ assert.equal(ignored.status,200);
+ assert.equal(ignored.headers.get('X-Official-Meta-Durable'),null);
+ assert.deepEqual(accepted,[]);
+ assert.deepEqual(warn.mock.calls[0].arguments,['OFFICIAL_META_PERMANENTLY_IGNORED',{invalidMessages:1,invalidReceipts:1,invalidCollections:1}]);
+ const mixed=await handler(request([{messages:[invalidMessage,packet.payload]}]));
+ assert.equal(mixed.status,200);
+ assert.equal(mixed.headers.get('X-Official-Meta-Durable'),'accepted');
+ assert.deepEqual(accepted,[[packet]]);
+ assert.deepEqual(warn.mock.calls[1].arguments,['OFFICIAL_META_PERMANENTLY_IGNORED',{invalidMessages:1,invalidReceipts:0,invalidCollections:0}]);
+ assert.equal(warn.mock.callCount(),2);
 });
 
 test('Messenger delivery batches sharing a watermark retain each message and deduplicate retries',async()=>{
@@ -72,23 +118,33 @@ test('Messenger delivery batches sharing a watermark retain each message and ded
 test('sender requires worker access and distinguishes explicit throttling from ambiguous failures',async()=>{
  let result;
  let graphCode=429;
+ let graphBody={error:{code:130429}};
+ let claimChecks=0, allowFinalClaim=true, posts=0;
  const handler=createOfficialMetaSender(env,async(url,init)=>{
   const destination=String(url);
   if(destination.endsWith('/official_meta_recover_replies'))return Response.json(0);
-  if(destination.endsWith('/official_meta_catalog_for_claim'))return Response.json({allowed:true});
+  if(destination.endsWith('/official_meta_catalog_for_claim'))return Response.json({allowed:++claimChecks%2===1||allowFinalClaim});
   if(destination.endsWith('/official_meta_claim_reply'))return Response.json({key:'fixture',channel:'whatsapp',account,peer,body:'Reply',attempt:1});
   if(destination.endsWith('/official_meta_finish_reply')){result=JSON.parse(init.body);return Response.json(null);}
   assert.equal(destination,'https://graph.facebook.com/v27.0/'+account+'/messages');
   assert.equal(JSON.parse(init.body).to,peer);
-  return new Response(null,{status:graphCode});
+  posts++;
+  return graphBody===null?new Response(null,{status:graphCode}):Response.json(graphBody,{status:graphCode});
  });
  const request=token=>new Request('https://edge.test/official-meta-inbox/dispatch',{method:'POST',headers:{Authorization:'Bearer '+token}});
  assert.equal((await handler(request('bad'))).status,403);
  assert.equal((await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN))).status,204);
  assert.equal(result.p_status,'queued');
+ graphBody=null;
+ await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN));
+ assert.equal(result.p_status,'uncertain');
  graphCode=502;
  await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN));
  assert.equal(result.p_status,'uncertain');
+ allowFinalClaim=false;
+ await handler(request(fixtures.OFFICIAL_META_WORKER_TOKEN));
+ assert.equal(result.p_status,'failed');
+ assert.equal(posts,3);
 });
 
 test('database deduplicates batches, quarantines ambiguous inquiries and restricts replies and reads', async()=>{

@@ -20,19 +20,31 @@ export function createOfficialMetaInbox(env: (name: string) => string | undefine
     verifyToken: env('OFFICIAL_META_VERIFY_TOKEN') ?? '',
     accept: async received => {
       const entries = received.filter(({channel}) => officialMetaChannelEnabled(env,channel));
+      // Signed records that cannot fit the existing numeric-peer contract are
+      // terminally ignored, not retried as if storage were temporarily down.
+      // Keep only safe counts: never log message bodies, peers or credentials.
+      const ignored = {invalidMessages: 0, invalidReceipts: 0, invalidCollections: 0};
+      const whatsappRecords = (value: unknown): Json[] => {
+        if (value !== undefined && !Array.isArray(value)) {
+          ignored.invalidCollections++;
+          return [];
+        }
+        return objects(value);
+      };
       const events = entries.flatMap(({channel, accountId, events}) => events.flatMap(event => {
         if(channel==='comment'||channel==='call')return [];
         const base = {channel, account: accountId};
         if (channel === 'whatsapp') {
           return [
-            ...objects(event.messages).flatMap(message => {
+            ...whatsappRecords(event.messages).flatMap(message => {
               const key = id(message.id), peer = peerId(message.from);
-              return key && peer ? [{...base, key, peer, kind: 'message', payload: message}] : [];
+              if (!key || !peer) { ignored.invalidMessages++; return []; }
+              return [{...base, key, peer, kind: 'message', payload: message}];
             }),
-            ...objects(event.statuses).flatMap(status => {
+            ...whatsappRecords(event.statuses).flatMap(status => {
               const key = id(status.id), peer = peerId(status.recipient_id), state = status.status;
               if (!key || !peer || typeof state !== 'string' ||
-                  !['sent', 'delivered', 'read', 'failed'].includes(state)) return [];
+                  !['sent', 'delivered', 'read', 'failed'].includes(state)) { ignored.invalidReceipts++; return []; }
               return [{...base, key: key + ':' + state, peer, kind: 'receipt', payload: status}];
             }),
           ];
@@ -67,10 +79,23 @@ export function createOfficialMetaInbox(env: (name: string) => string | undefine
           method:'POST',headers:{apikey:serviceKey!,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},
           body:JSON.stringify({events:values}),redirect:'error',signal:AbortSignal.timeout(8000),
         });
-        if(!response.ok)throw Error('EVENT_STORAGE_UNAVAILABLE');
+        // RPCs complete synchronously (200/204). An async/partial response,
+        // configuration/permission error, timeout or interrupted response does
+        // not prove a commit; ingress must return 503 and let dedupe handle retry.
+        if(response.status !== 200 && response.status !== 204) {
+          await response.body?.cancel().catch(() => {});
+          throw Error('EVENT_STORAGE_UNAVAILABLE');
+        }
+        await response.arrayBuffer();
       }
       await persist('official_meta_accept',events);
       await persist('official_meta_accept_interactions',interactions);
+      if (Object.values(ignored).some(count => count > 0)) {
+        console.warn('OFFICIAL_META_PERMANENTLY_IGNORED', ignored);
+      }
+      // No durable marker for an ignored-only batch. Mixed batches are ACKed
+      // only after all supported records have completed the existing RPC path.
+      return {durable: events.length > 0 || interactions.length > 0};
 
     },
   });

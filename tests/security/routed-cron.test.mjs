@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {runQueue,projectRefs} from '../../src/lib/lead-routing/projection-worker.mjs';
+import * as projectionWorker from '../../src/lib/lead-routing/projection-worker.mjs';
 import {validCron} from '../../src/lib/security/secrets.ts';
 import {previewRuntime} from '../../src/lib/security/preview-write-policy.ts';
 
+const {projectRefs}=projectionWorker;
 const url='http://127.0.0.1/api/cron/lead-routing';
 const env={NODE_ENV:'production',VERCEL_ENV:'production',LEAD_ROUTING_WORKER_ENABLED:'true',CRON_SECRET:randomUUID()};
 for(const agency of Object.keys(projectRefs))env['LEAD_ROUTING_'+agency.toUpperCase()+'_WORKER_KEY']=randomUUID();
@@ -15,7 +16,7 @@ const source=readFileSync(new URL('../../src/app/api/cron/lead-routing/route.ts'
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function route(testEnv,transport=()=>assert.fail('Unexpected transport')){
  const exports={};
- const modules={'@/lib/lead-routing/projection-worker.mjs':{runQueue},'@/lib/security/secrets':{validCron},
+ const modules={'@/lib/lead-routing/projection-worker.mjs':projectionWorker,'@/lib/security/secrets':{validCron},
    '@/lib/security/preview-write-policy':{previewRuntime},'@/lib/security/http':{privateHeaders:{'Cache-Control':'private, no-store'}}};
  runInNewContext(compiled,{exports,require:key=>{assert.ok(Object.hasOwn(modules,key));return modules[key];},
    process:{env:testEnv},Response,fetch:transport});
@@ -30,12 +31,13 @@ test('cron rejects unauthenticated, weak or missing secrets, HEAD and all disabl
  for(const secret of ['',undefined,'short'])assert.equal((await route({...env,CRON_SECRET:secret}).GET(request('Bearer '+secret))).status,401);
  assert.equal((await route(env).GET(request(undefined,'HEAD'))).status,405);
  for(const change of [{NODE_ENV:'development'},{VERCEL_ENV:undefined},{VERCEL_ENV:'preview'},{APP_ENV:'isolated'},
+  {PROBASHLINK_DATABASE_MODE:'central'},{PROBASHLINK_COMMUNICATION_MODE:'central'},
   {UPGRADE_PREVIEW:'true'},{ROUTING_FIXTURE_DATABASE:'/tmp/synthetic'},{LEAD_ROUTING_WORKER_ENABLED:undefined}]){
    const r=await route({...env,...change}).GET(request());assert.deepEqual(await r.json(),{state:'disabled'});
  }
 });
 
-test('authorized cron processes at most one committed message at the pinned destination',async()=>{
+test('explicitly enabled routing worker processes one committed message at its pinned destination',async()=>{
  const calls=[];
  const event={account_id:'1316430438228100',conversation_id:'4',agency_id:'thawabet',staff_id:'T2',owner_version:'1',
   event_id:'test-message',occurred_at:'2026-11-18T00:00:00Z',lease_token:randomUUID(),content:{text:'fictional',type:'text'}};
@@ -56,8 +58,12 @@ test('authorized cron processes at most one committed message at the pinned dest
  const result=await cron.GET(request());assert.equal(result.status,200);
  assert.deepEqual(await result.json(),{applied:1,failedAttempts:0,expired:0});
  assert.equal(calls.length,3);
- const schedule=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url)));
- assert.deepEqual(schedule.crons.filter(c=>c.path===new URL(url).pathname),[{path:'/api/cron/lead-routing',schedule:'* * * * *'}]);
+});
+
+test('production does not automatically schedule the retired lead routing worker',()=>{
+ const config=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url)));
+ assert.ok(Array.isArray(config.crons));
+ assert.equal(config.crons.some(cron=>cron.path===new URL(url).pathname),false);
 });
 
 test('unavailable central transport produces a redacted failure; incomplete configuration makes zero RPCs',async()=>{

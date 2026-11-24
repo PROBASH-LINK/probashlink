@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack --hostname localhost --port 3000",
+    "dev": "node scripts/development/start.mjs",
     "dev:staff": "APP_ENV=localqa UPGRADE_PREVIEW=true APP_ORIGIN=http://localhost:3000 npm run dev",
     "build": "next build --webpack",
     "start": "next start",

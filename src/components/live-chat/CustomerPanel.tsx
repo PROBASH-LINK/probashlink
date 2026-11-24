@@ -15,6 +15,7 @@ export function CustomerPanel({contact,cached,onContext,onClose,preview,focusFol
  const [creating,setCreating]=useState(false),[name,setName]=useState(contact.contact_name||''),[phone,setPhone]=useState(channelOf(contact.phone_number)==='WhatsApp'?contact.phone_number:''),[country,setCountry]=useState(''),[trade,setTrade]=useState('');
  const callback=useRef(onContext);useLayoutEffect(()=>{callback.current=onContext;},[onContext]);
  const pending=useRef<{key:string;id:string}|null>(null);
+ const saving=useRef(false);
  const followup=useRef<HTMLInputElement>(null);
  useEffect(()=>{if(focusFollowup)followup.current?.focus();},[focusFollowup]);
  useEffect(()=>{
@@ -27,24 +28,31 @@ export function CustomerPanel({contact,cached,onContext,onClose,preview,focusFol
  },[contact.id,retry]);
  function accept(value:CustomerContext){setData(value);setWork(value.work);if(contact.id)onContext(contact.id,value);}
  async function save(action:string,fields:Record<string,unknown>){
-  if(!data||!contact.id||busy)return;setError('');
-  if(action==='customer_save'&&fields.stage==='Follow-up'&&!fields.followup_at){setError('Choose a follow-up time.');return;}
+  if(!data||!contact.id||saving.current)return;setError('');
+  if(action==='customer_save'){
+   if((fields.stage==='Follow-up'||fields.followup_at)&&
+     (typeof fields.followup_at!=='string'||!Number.isFinite(Date.parse(fields.followup_at)))){setError('Choose a valid follow-up time.');return;}
+   const current=data.work;
+   if(current.version>0&&fields.stage===current.stage&&fields.followup_at===current.followup_at&&
+      JSON.stringify(fields.tags)===JSON.stringify(current.tags))return;
+  }
   if(preview){
    const event:WorkEvent={id:crypto.randomUUID(),kind:action,body:action==='customer_note'?String(fields.body):action==='customer_lead'?'Lead form প্রস্তুত — preview-তে lead তৈরি হয়নি।':`Status: ${fields.stage}${fields.followup_at?' • Follow-up নির্ধারিত':''}`,actor:'Local preview',created_at:new Date().toISOString()};
    accept({...data,work:action==='customer_save'?{...work,...fields,version:work.version+1} as WorkState:data.work,events:[event,...data.events]});setCreating(false);return;
   }
   if(!data.enabled){setError('Saving is unavailable. Contact your admin.');return;}
-  setBusy(true);
+  saving.current=true;setBusy(true);
   try{
    const key=JSON.stringify([action,contact.id,fields]);if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
    const r=await (workspace?.request??fetch)('/api/live-chat/customer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data:{id:contact.id,...fields,request_id:pending.current.id}})});
    const value=await r.json();if(!r.ok||value.success===false)throw Error('Could not save. Reopen customer details and retry.');
    accept(value);pending.current=null;setCreating(false);
-  }catch(e){setError(e instanceof Error?e.message:'Could not save. Please retry.');}finally{setBusy(false);}
+  }catch(e){setError(e instanceof Error?e.message:'Could not save. Please retry.');}finally{saving.current=false;setBusy(false);}
  }
  const summary=customerSummary(contact,data);
  const field='w-full rounded-lg border border-line-slate-200 bg-[var(--chat-surface)] px-2.5 py-2 text-sm text-ink-slate-900';
- const dateValue=work.followup_at?new Date(Date.parse(work.followup_at)-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+ const nextFollowup=work.followup_at?new Date(work.followup_at):null;
+ const dateValue=nextFollowup&&Number.isFinite(nextFollowup.getTime())?new Date(nextFollowup.getTime()-nextFollowup.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
  return <aside aria-label="Customer and lead details" className="flex h-full min-h-0 flex-col bg-[var(--chat-surface)] text-ink-slate-900">
   <header className="flex items-center justify-between border-b border-line-slate-200 p-4"><div><h3 className="flex items-center gap-2 font-bold"><UserRound size={17}/>Customer details</h3><p className="mt-1 text-xs text-ink-slate-500">Lead · Follow-up</p></div><button onClick={onClose} aria-label="Close customer details" className="rounded-lg p-2"><X size={18}/></button></header>
   <div className="flex-1 space-y-5 overflow-y-auto p-4">

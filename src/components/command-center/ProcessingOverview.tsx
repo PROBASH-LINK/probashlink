@@ -8,7 +8,7 @@ import { canOpenManagementPath } from '@/lib/security/management-access';
 const groups = [
   { title: 'Initial Processing', items: [
     { key: 'registered', title: 'Registered', icon: '📋', tone: 'blue' },
-    { key: 'interviewed', title: 'Interviewed', icon: '🗣️', tone: 'violet' },
+    { key: 'interviewed', title: 'Interview records', icon: '🗣️', tone: 'violet' },
     { key: 'medical', title: 'Medical FIT', icon: '🏥', tone: 'green' },
     { key: 'police', title: 'Police Clearance', icon: '👮', tone: 'blue' },
   ] },
@@ -35,16 +35,16 @@ const groups = [
 export default function ProcessingOverview({ data, role, resolveHref=(value:string)=>value, workflowVisible=true }: { data: Overview; role?: string; resolveHref?:(value:string)=>string; workflowVisible?:boolean }) {
   const values = new Map(data.processing.map(item => [item.key, item]));
   values.set('registered', { key: 'registered', label: 'Registered', count: data.passports, href: '/management/dashboard/passports' });
-  // The original source linked Interviewed to a route that does not exist.
-  // Keep its real count visible without introducing a broken destination.
-  values.set('interviewed', { key: 'interviewed', label: 'Interviewed', count: data.interviews });
+  if (data.interviews !== null) values.set('interviewed', { key: 'interviewed', label: 'Interview records', count: data.interviews });
   values.set('new-leads', { key: 'new-leads', label: 'New Leads', count: data.stages.find(stage => stage.label === 'New')?.count || 0, href: leadInboxHref() });
 
   return <section className={styles.processingOverview} aria-label="Application processing overview">
     {groups.map(group => <section key={group.title} aria-label={group.title}>
       <h2 className={styles.processingGroupTitle}>{group.title}</h2>
       <div className={styles.processingGrid}>{group.items.map(item => {
-        const unavailable = unavailableProcessingStages.find(stage => stage.key === item.key);
+        const unavailable = item.key === 'interviewed' && data.interviews === null
+          ? {reason: 'সাক্ষাৎকারের সম্পূর্ণ রেকর্ড যাচাই করা যায়নি।'}
+          : unavailableProcessingStages.find(stage => stage.key === item.key);
         const value = unavailable ? undefined : values.get(item.key);
         const content = <><div className={styles.processingCardTop}><span>{item.title}</span><span aria-hidden="true" className={styles.processingEmoji}>{item.icon}</span></div><strong>{value ? value.count.toLocaleString('en-US') : '—'}</strong>{(unavailable || value?.definition) && <small className={styles.processingMetricNote}>{unavailable ? `তথ্য অনুপলব্ধ · ${unavailable.reason}` : value?.definition}</small>}</>;
         return value?.href && (workflowVisible||value.href.split('?')[0]!=='/management/dashboard/passports/workflow') && canOpenManagementPath(role, value.href.split('?')[0])

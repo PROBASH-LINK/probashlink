@@ -318,7 +318,13 @@ test('preview and read-only deployments block recovery, rule and registry writes
     {PROBASHLINK_COMMUNICATION_DEMO:'true'},{PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'}]){
     const f=fixture({...results,app_master_marketplace_channel_failures:{data:[]},app_master_handover_queue:{data:{items:[]}}},
       {env:{...env,PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'}});
-    for(const [path,body] of actions)assert.equal((await f.invoke(path,'',body)).status,403);
+    for(const [path,body] of actions) {
+      const res=await f.invoke(path,'',body);
+      if(path==='communication') {
+        assert.equal(res.status,410);
+        assert.equal((await res.json()).error,'META_CHANNEL_DISCONNECTED');
+      } else assert.equal(res.status,403);
+    }
     assert.equal(f.calls.length,0);
     for(const view of ['channel-failures','handover']){
       const res=await f.invoke('communication','?view='+view);
@@ -327,6 +333,13 @@ test('preview and read-only deployments block recovery, rule and registry writes
   }
   const production=fixture(results,{env:{VERCEL_ENV:'production',PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'}});
   for(const [path,body,rpc] of actions){
-    assert.equal((await production.invoke(path,'',body)).status,200);assert.equal(production.calls.at(-1).name,rpc);
+    const before=production.calls.length;
+    const res=await production.invoke(path,'',body);
+    if(path==='communication') {
+      assert.equal(res.status,410);assert.equal((await res.json()).error,'META_CHANNEL_DISCONNECTED');
+      assert.equal(production.calls.length,before);
+    } else {
+      assert.equal(res.status,200);assert.equal(production.calls.at(-1).name,rpc);
+    }
   }
 });
