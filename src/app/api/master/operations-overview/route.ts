@@ -2,7 +2,7 @@ import { connectedMedicalDevices, validMedicalBrowserState } from '@/components/
 import { requireDashboardMaster } from '@/lib/access-control/master-dashboard';
 import { isCompanyId } from '@/lib/companies/catalog';
 import { requireCompanyWorkspaces } from '@/lib/companies/server-config';
-import { readPortalCompanyReport } from '@/lib/companies/report-gateway';
+import { readScopedPortalCompanyReport } from '@/lib/companies/report-gateway';
 import { managementOperations } from '@/lib/master-dashboard/management-operations';
 import { createOwnerReader } from '@/lib/security/preview-reader';
 import { masterOverviewSource, readCentralMasterReport } from '@/lib/master-dashboard/company-report';
@@ -50,9 +50,9 @@ export async function GET(request: Request) {
     if (!isCompanyId(agency)) throw new AccessError(400, 'INVALID_COMPANY');
     if (agency === 'alislah') return reply(await managementOperations(await createOwnerReader(request, { request, actor: owner })));
     const selected = masterOverviewSource(agency, process.env);
-    const report = selected === 'central-company-gateway'
-      ? (await readCentralMasterReport(request, agency, { request, actor: owner })).report
-      : await readPortalCompanyReport(request, agency, owner);
-    return reply(agencySummary(agency, selected, report));
+    const { report, role } = selected === 'central-company-gateway'
+      ? await readCentralMasterReport(request, agency, { request, actor: owner })
+      : await readScopedPortalCompanyReport(request, agency, owner);
+    return reply(agencySummary(agency, selected, role, report));
   } catch (error) { return accessFailure(error); }
 }

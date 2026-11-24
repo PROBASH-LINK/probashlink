@@ -16,7 +16,9 @@ function load(path,modules={}) {
 }
 
 const reportAmounts=load('lib/company-finance/report-amounts.ts',{'@/lib/dashboard/overview':overview});
-const executive=load('lib/master-dashboard/executive.ts',{'@/lib/company-finance/report-amounts':reportAmounts});
+const closingSummary=load('lib/company-finance/closing-summary.ts',{'@/lib/company-finance/report-amounts':reportAmounts});
+const executive=load('lib/master-dashboard/executive.ts',{'@/lib/company-finance/closing-summary':closingSummary});
+const operationalSummary=load('lib/master-dashboard/operational-summary.ts');
 const day=load('lib/reports/daily-assignment.ts',{'@/lib/companies/catalog':{isCompanyId}});
 const metrics={leads:0,newLeads:0,passports:0,staff:0,conversations:0,followupsToday:0,followupsOverdue:0};
 const agencyRow={id:'alislah',status:'available',metrics,moneyReceipts:0,interviews:0};
@@ -58,6 +60,7 @@ test('one report per isolated agency reuses its interviews and leaves failed AL 
   let interviewUnavailable = true;
   const visits=[];
   const read=load('lib/master-dashboard/load.ts',{
+    './operational-summary':operationalSummary,
     'server-only':{},'@/lib/security/access':access,'@/lib/dashboard/overview':overview,
     '@/lib/companies/catalog':{companies},'./company-report':{masterOverviewSource:()=> 'destination'},
     '@/lib/security/preview-reader':{createOwnerReader:async()=>async(table,params,headers,method)=>{
@@ -69,7 +72,7 @@ test('one report per isolated agency reuses its interviews and leaves failed AL 
     '@/lib/companies/report-gateway':{readScopedPortalCompanyReport:async(_request,company)=>{
       visits.push(company);
       if(company==='mahmuda')throw new AccessError(403,'COMPANY_ACCESS_DENIED');
-      return {report:{...metrics,interviews:company==='thawabet'?2:0,receiptsByStatus:[],leadsByStatus:[]},role:'owner'};
+      return {report:{...metrics,company,interviews:company==='thawabet'?2:0,receiptsByStatus:[],leadsByStatus:[]},role:'owner'};
     }},
   });
   const request=new Request('https://fixture.invalid/api/admin/overview');
@@ -98,6 +101,7 @@ test('a large directory uses bounded concurrent reads and never retries into ano
   let running=0,peak=0;
   const visits=new Set();
   const {loadMasterSnapshot}=load('lib/master-dashboard/load.ts',{
+    './operational-summary':operationalSummary,
     'server-only':{},'@/lib/security/access':access,'@/lib/dashboard/overview':overview,
     '@/lib/companies/catalog':{companies:Object.fromEntries(ids.map(id=>[id,{id}]))},
     './company-report':{masterOverviewSource:()=> 'destination'},'@/lib/security/preview-reader':{},
@@ -107,7 +111,7 @@ test('a large directory uses bounded concurrent reads and never retries into ano
       await Promise.resolve();
       running--;
       if(agency==='agency-27')throw new AccessError(503,'SOURCE_UNAVAILABLE');
-      return {report:{...metrics,interviews:0,receiptsByStatus:[],leadsByStatus:[]},role:'owner'};
+      return {report:{...metrics,company:agency,interviews:0,receiptsByStatus:[],leadsByStatus:[]},role:'owner'};
     }},
   });
   const request=new Request('https://fixture.invalid/api/admin/overview');
@@ -119,20 +123,65 @@ test('a large directory uses bounded concurrent reads and never retries into ano
   assert.equal(result.companies[28].interviews,0);
 });
 
-const financeInput={company:'srp',country:'Saudi Arabia',passports:[
+const financeInput={company:'srp',country:'Saudi Arabia',currency:'BDT',passports:[
   {id:5,name:'synthetic private field',amount:'9.08',paid:'3.01',due:'6.07'},
   {id:9,passport_no:'synthetic private field',amount:'0.20',paid:'0.19',due:'0.01'},
 ],transactions:[],commissions:[]};
 
 test('Finance uses exact stored amounts and fails closed for wrong scopes or incomplete rows',()=>{
   assert.deepEqual(plain(executive.executiveFinance(financeInput,'srp','Saudi Arabia')),
-    {company:'srp',country:'Saudi Arabia',currency:'BDT',passports:2,amountMinor:'928',paidMinor:'320',dueMinor:'608'});
+    {company:'srp',country:'Saudi Arabia',currency:'BDT',currencyStatus:'verified',passports:2,amountMinor:'928',paidMinor:'320',dueMinor:'608'});
   assert.equal(executive.executiveFinance(financeInput,'ayman','Saudi Arabia'),null);
   assert.equal(executive.executiveFinance(financeInput,'srp','Malaysia'),null);
   assert.equal(executive.executiveFinance({...financeInput,passports:[...financeInput.passports,financeInput.passports[0]]},'srp','Saudi Arabia'),null);
   assert.equal(executive.executiveFinance({...financeInput,passports:[{id:5,amount:'0.15',paid:null,due:'0.15'}]},'srp','Saudi Arabia'),null);
   assert.equal(executive.executiveFinance({...financeInput,passports:undefined},'srp','Saudi Arabia'),null);
   assert.equal(executive.executiveFinance({...financeInput,passports:[]},'srp','Saudi Arabia').passports,0);
+});
+
+test('package balances require a consistent source denomination independently of country and record count',()=>{
+  const read=(overrides)=>executive.executiveFinance({...financeInput,...overrides},'srp','Saudi Arabia');
+  const first=financeInput.passports[0];
+  for (const [input,status] of [
+    [{currency:null},'unverified'],
+    [{currency:'XXX'},'unverified'],
+    [{currency:null,passports:[first,{...financeInput.passports[1],currency:'BDT'}]},'unverified'],
+    [{passports:[{...first,currency:'SAR'}]},'mixed'],
+    [{currency:null,passports:[{...first,currency:'BDT'},{...financeInput.passports[1],currency:'SAR'}]},'mixed'],
+    [{currency:null,passports:[]},'unverified'],
+  ]) {
+    const result=read(input);
+    assert.equal(result.currencyStatus,status);
+    assert.equal(result.currency,null);
+    assert.equal(result.amountMinor,null);
+    assert.equal(result.paidMinor,null);
+    assert.equal(result.dueMinor,null);
+  }
+  assert.equal(read({currency:'SAR'}).currency,'SAR');
+  assert.equal(read({currency:undefined,passports:[{...first,currency_code:'KWD',amount:'9.008'}]}).amountMinor,'9008');
+  assert.equal(read({currency:'JPY',passports:[{...first,amount:9,paid:5,due:4}]}).dueMinor,'4');
+  assert.equal(read({currency:'JPY'}),null);
+  assert.equal(read({currency:'SAR',passports:[]}).dueMinor,'0');
+  assert.equal(reportAmounts.formatCurrencyMinor(9008n,'KWD','en'),'KWD 9.008');
+  assert.equal(reportAmounts.formatCurrencyMinor(28n,'BDT','en'),'৳0.28 BDT');
+});
+
+test('Finance rejects JSON numbers where adjacent currency minor units become indistinguishable',()=>{
+  const one = '8796093022208.001';
+  const two = '8796093022208.002';
+  const {currencyMinor} = reportAmounts;
+  assert.equal(JSON.parse(one),JSON.parse(two));
+  assert.equal(currencyMinor(JSON.parse(one),'KWD'),null);
+  assert.equal(currencyMinor(-JSON.parse(two),'KWD'),null);
+  assert.equal(currencyMinor(JSON.parse('8796093022207.999'),'KWD'),8796093022207999n);
+  assert.equal(currencyMinor(one,'KWD'),8796093022208001n);
+  assert.equal(currencyMinor(two,'KWD'),8796093022208002n);
+  assert.equal(currencyMinor('-'+one,'KWD'),-8796093022208001n);
+  const summarize = amount => executive.executiveFinance({
+    ...financeInput,currency:'KWD',passports:[{id:1,amount,paid:0,due:amount}],
+  },'srp','Saudi Arabia');
+  assert.equal(summarize(JSON.parse(one)),null);
+  assert.equal(summarize(one).dueMinor,'8796093022208001');
 });
 
 function financeRoute({deny=false,report=financeInput}={}){
@@ -145,8 +194,11 @@ function financeRoute({deny=false,report=financeInput}={}){
     '@/lib/companies/business-data':{companyBusinessData:async actor=>({client:{rpc:async(name,args)=>{
       calls.push({company:actor.company,name,args});return {data:report,error:null};
     }}})},
-    '@/lib/companies/catalog':{isCompanyId},'@/lib/security/preview-write-policy':{previewRuntime:()=>false},
-    '@/lib/security/http':{privateHeaders:headers},'@/lib/master-dashboard/executive':executive,
+    '@/lib/companies/catalog':{isCompanyId},'@/lib/companies/business-project':{centralBusinessOrigin:'https://central.invalid'},
+    '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+    '@/lib/company-finance/package-attestation':{applyPackageAttestation:value=>value},
+    '@/lib/company-finance/exact-response':load('lib/company-finance/exact-response.ts'),
+    '@/lib/security/http':{privateHeaders:headers},'@/lib/company-finance/closing-summary':closingSummary,
   });
   return {route,calls};
 }

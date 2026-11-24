@@ -5,6 +5,7 @@ import {readScopedPortalCompanyReport} from '@/lib/companies/report-gateway';
 import {dhakaDay} from '@/lib/dashboard/overview';
 import {companies,type CompanyId} from '@/lib/companies/catalog';
 import {masterOverviewSource,readCentralMasterReport} from './company-report';
+import {scopedReceiptGroups} from './operational-summary';
 import type {CompanyMetrics,CompanyReadFailure,CompanySnapshot,MasterSnapshot} from './model';
 
 type OwnerReader = Awaited<ReturnType<typeof createOwnerReader>>;
@@ -61,12 +62,9 @@ export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedO
         const {report:data,role}=source ? await readCentralMasterReport(request,id,verifiedOwner)
           : await readScopedPortalCompanyReport(request,id,verifiedOwner.actor);
         if(executive)interviews=data.interviews;
-        const counts=data.receiptsByStatus.map(row=>row?.count);
-        // The report RPC also returns [] when receipt access is restricted.
-        const receiptScope=role==='owner'||role==='admin'||(role==='hr'&&
-          (counts.length>0||(source==='central-company-gateway'&&(id==='mahmuda'||id==='ayman'))));
-        if(receiptScope&&counts.every(count=>Number.isSafeInteger(count)&&count>=0)){
-          const total=counts.reduce((sum,count)=>sum+count,0);
+        const groups=scopedReceiptGroups(id,selected,role,data);
+        if(groups){
+          const total=groups.reduce((sum,group)=>sum+group.count,0);
           if(Number.isSafeInteger(total))moneyReceipts=total;
         }
         metrics={leads:data.leads,newLeads:data.leadsByStatus.find(s=>s.label==='New')?.count??0,

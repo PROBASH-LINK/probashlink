@@ -5,6 +5,7 @@ import {requireMasterOwner} from '@/lib/security/master-owner';
 import {companyMasterWorkspaceService} from './business-service';
 import {companyProjectRefs} from './business-project';
 import type {IsolatedCompanyId} from './catalog';
+import type {exactFinanceResponse} from '@/lib/company-finance/exact-response';
 
 export function masterWorkspaceMode(company:IsolatedCompanyId) {
   if (process.env.PROBASHLINK_DATABASE_MODE !== undefined) return false;
@@ -29,7 +30,7 @@ export async function originalWorkspaceMaster(actor:CompanyActor,request:Request
 
 type Operation='company_master_passport_page'|'company_master_workflow_page'|'company_master_passport_status'|'company_master_fit_card'|'company_master_finance_read'|'company_master_finance_save';
 
-export async function masterWorkspaceRpc(master:Master,actor:CompanyActor,routine:Operation,input:Record<string,unknown>) {
+export async function masterWorkspaceRpc(master:Master,actor:CompanyActor,routine:Operation,input:Record<string,unknown>,exactResponse?:typeof exactFinanceResponse) {
   const company=actor.company;
   if(!masterWorkspaceMode(company)||master.user.id!==actor.user.id||actor.companyRole!=='owner'||master.masterStaffId!=='7'||
     (actor.profile.identityScope==='management'&&actor.profile.organizationId!==master.organizationId))
@@ -38,7 +39,7 @@ export async function masterWorkspaceRpc(master:Master,actor:CompanyActor,routin
   if(error||grant?.company!==company||grant.subject!==actor.user.id||grant.organization!==master.organizationId||grant.staff!==7)
     throw new AccessError(error&&error.code!=='42501'?503:403,'MASTER_AUTHORITY_UNAVAILABLE');
   const write=routine==='company_master_finance_save'||routine==='company_master_passport_status';
-  const client=companyMasterWorkspaceService(company,write);
+  const client=companyMasterWorkspaceService(company,write,exactResponse);
   const result=await client.rpc(routine,{...input,p_company:company,p_authority:grant});
   if(!result.error&&(result.data?.company!==company||result.data.project!==companyProjectRefs[company]))
     throw new AccessError(503,'COMPANY_RESPONSE_NOT_VERIFIED');

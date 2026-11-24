@@ -127,7 +127,10 @@ async function centralMasterFinanceRead(actor: Actor, request: Request) {
 }
 
 /** Authenticate the session again on the selected project and enforce the verified agency grant. */
-export async function companyBusinessData(actor: Actor, request: Request) {
+export async function companyBusinessData(actor: Actor, request: Request, finance?:{
+  country:string;
+  exactResponse:(input:RequestInfo|URL,init:RequestInit|undefined,response:Response)=>Promise<Response>;
+}) {
   const centralRead = await centralDashboardRead(actor, request);
   if (centralRead) return centralRead;
   const financeRead = await centralMasterFinanceRead(actor,request);
@@ -163,10 +166,11 @@ export async function companyBusinessData(actor: Actor, request: Request) {
       const target = new URL(url instanceof Request ? url.url : String(url));
       if (target.origin !== config.url || target.username || target.password) throw Error('COMPANY_DESTINATION_MISMATCH');
       if (central) {
-        const bound = await centralTenantRequest(company,actor.user.id,url,init,companyServices[company].accessRpc,write);
+        const bound = await centralTenantRequest(company,actor.user.id,url,init,companyServices[company].accessRpc,write,finance?.country);
         if (bound.href !== target.href) url = url instanceof Request ? new Request(bound,url) : bound;
       }
-      return fetch(url,{...init,cache:'no-store',redirect:'error',signal:init?.signal ?? AbortSignal.timeout(20000)});
+      const response=await fetch(url,{...init,cache:'no-store',redirect:'error',signal:init?.signal ?? AbortSignal.timeout(20000)});
+      return finance ? finance.exactResponse(url,init,response) : response;
     }},
   });
   const denied = () => new AccessError(403,'COMPANY_ACCESS_DENIED');

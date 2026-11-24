@@ -35,7 +35,7 @@ test('registry distinguishes explicit activation, suspension and inherited decis
 test('agency report verifies agency, currency and generation time, preserving per-domain unknowns', () => {
   const raw = { company: 'mahmuda', currency: 'BDT', generatedAt: now, staff: 0, passports: 1, followupsOverdue: 3,
     processing: { visa: 1, medical: 1 }, receiptsByStatus: [{ label: 'Approved', count: 1, amount: '111.93' }] };
-  const project = row => agencySummary('mahmuda', 'destination', row);
+  const project = row => agencySummary('mahmuda', 'destination', 'owner', row);
   const confirmed = project(raw);
   assert.equal(confirmed.approvedBDT, '111.93'); assert.equal(confirmed.pendingReceipts, 0);
   assert.equal(confirmed.staff, 0); assert.equal(confirmed.flights, null);
@@ -129,16 +129,16 @@ test('local review allows loopback GET without Origin, rejects unconfirmed appli
 
 test('executive API cannot be called by an agency or staff account or cross-bind a company source', async () => {
   class AccessError extends Error { constructor(status,code) { super(code); this.status=status; } }
-  const state = { master:false, legacy:'verified', dataCompany:'mahmuda', source:'destination', loads:0 };
-  const report = () => ({company:state.dataCompany,currency:'BDT',generatedAt:now,processing:{},receiptsByStatus:[]});
+  const state = { master:false, legacy:'verified', dataCompany:'mahmuda', source:'destination', role:'owner', groups:[], loads:0 };
+  const report = () => ({company:state.dataCompany,currency:'BDT',generatedAt:now,processing:{},receiptsByStatus:state.groups});
   const route = load('app/api/master/operations-overview/route.ts', {
     '@/components/master-dashboard/medical-browser-client':{},
     '@/lib/access-control/master-dashboard':{requireDashboardMaster:async()=>{if(!state.master)throw new AccessError(403,'MASTER_REQUIRED');return {authority:{userId:'verified'},client:{}};}},
     '@/lib/security/master-owner':{requireMasterOwner:async()=>({user:{id:state.legacy}})},
     '@/lib/companies/catalog':{isCompanyId:v=>v==='mahmuda'},'@/lib/companies/server-config':{requireCompanyWorkspaces:()=>{}},
     '@/lib/security/preview-reader':{},'@/lib/master-dashboard/management-operations':{},'@/lib/master-dashboard/messaging-health':{},
-    '@/lib/master-dashboard/company-report':{masterOverviewSource:()=>state.source,readCentralMasterReport:async()=>({report:report(),role:'owner'})},
-    '@/lib/companies/report-gateway':{readPortalCompanyReport:async()=>{state.loads++;return report();}},
+    '@/lib/master-dashboard/company-report':{masterOverviewSource:()=>state.source,readCentralMasterReport:async()=>({report:report(),role:state.role})},
+    '@/lib/companies/report-gateway':{readScopedPortalCompanyReport:async()=>{state.loads++;return {report:report(),role:state.role};}},
     '@/lib/master-dashboard/operational-summary':summaries,'@/lib/security/http':{privateHeaders:{}},
     '@/lib/security/workspace-origin':{workspaceReadOrigin:()=>true},'@/lib/security/access':{AccessError,accessFailure:e=>Response.json({},{status:e.status || 503})},
   });
@@ -152,8 +152,21 @@ test('executive API cannot be called by an agency or staff account or cross-bind
   assert.equal((await get('source=agency&agency=mahmuda')).status,503);
   assert.equal(state.loads,1);
   state.dataCompany='mahmuda'; assert.equal((await get('source=agency&agency=mahmuda')).status,200);
+  const receiptTotals = async () => {
+    const response=await get('source=agency&agency=mahmuda');
+    assert.equal(response.status,200);
+    const {pendingReceipts,approvedBDT}=await response.json();
+    return [pendingReceipts,approvedBDT];
+  };
+  assert.deepEqual(await receiptTotals(),[0,'0.00']);
+  state.role='hr';
+  assert.deepEqual(await receiptTotals(),[null,null]);
   state.source='central-company-gateway';
-  assert.equal((await get('source=agency&agency=mahmuda')).status,200);
+  assert.deepEqual(await receiptTotals(),[0,'0.00']);
+  state.groups=[{label:'Approved',count:1,amount:'15.50'}];
+  assert.deepEqual(await receiptTotals(),[0,'15.50']);
+  state.role='staff';
+  assert.deepEqual(await receiptTotals(),[null,null]);
   state.dataCompany='ayman';
   assert.equal((await get('source=agency&agency=mahmuda')).status,503);
 });

@@ -1,5 +1,4 @@
 import type {CompanyId} from '@/lib/companies/catalog';
-import {reportAmountMinor} from '@/lib/company-finance/report-amounts';
 import type {DailyAssignmentReportData} from '@/lib/reports/daily-assignment';
 import type {CompanySnapshot} from './model';
 
@@ -61,26 +60,4 @@ export function executiveAssignments(report:DailyAssignmentReportData):Executive
   })};
 }
 
-export type ExecutiveFinance = {company:CompanyId;country:string;currency:'BDT';passports:number;amountMinor:string;paidMinor:string;dueMinor:string};
-
-export function executiveFinance(input:unknown,company:CompanyId,country:string):ExecutiveFinance|null {
-  if(!input||typeof input!=='object')return null;
-  const snapshot=input as Record<string,unknown>;
-  if(snapshot.company!==company||snapshot.country!==country||!Array.isArray(snapshot.passports)||
-    !Array.isArray(snapshot.commissions)||!Array.isArray(snapshot.transactions))return null;
-  let amount=0n,paid=0n,due=0n;
-  const passportIds=new Set<string>();
-  for(const passport of snapshot.passports){
-    if(!passport||typeof passport!=='object'||
-      (typeof passport.id!=='string'&&!exactCount(passport.id))||!/^\d{1,19}$/.test(String(passport.id)))return null;
-    const id=String(passport.id);
-    if(passportIds.has(id))return null;
-    passportIds.add(id);
-    const amountMinor=reportAmountMinor(passport.amount),paidMinor=reportAmountMinor(passport.paid),dueMinor=reportAmountMinor(passport.due);
-    if(amountMinor===null||paidMinor===null||dueMinor===null)return null;
-    amount+=amountMinor;
-    paid+=paidMinor;
-    due+=dueMinor;
-  }
-  return {company,country,currency:'BDT',passports:passportIds.size,amountMinor:String(amount),paidMinor:String(paid),dueMinor:String(due)};
-}
+export {closingFinanceSummary,executiveFinance,isClosingFinanceSummary,type ExecutiveFinance,type ClosingFinanceSummary} from '@/lib/company-finance/closing-summary';
