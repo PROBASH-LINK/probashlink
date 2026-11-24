@@ -4,7 +4,7 @@ import {useId,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import CompanyLogoMark from '@/components/branding/CompanyLogoMark';
-import {reportTaka} from '@/lib/company-finance/report-amounts';
+import {formatCurrencyMinor,reportCurrency} from '@/lib/company-finance/report-amounts';
 import {ReadFailure} from '@/lib/dashboard/read-json';
 import {DEFAULT_COUNTRY,REPORT_COUNTRIES} from '@/lib/finance/country-scope';
 import type {CompanyId} from '@/lib/companies/catalog';
@@ -53,9 +53,14 @@ function FinanceSummary({agency,language,onClose}:{agency:Agency;language:Langua
       const params=new URLSearchParams({company:agency.id,country,view:'finance',summary:'executive'});
       const value=await readSummary(`/api/master/company-finance?${params}`,signal,62000);
       const minorFields=['amountMinor','paidMinor','dueMinor'] as const;
-      if(value?.company!==agency.id||value.country!==country||value.currency!=='BDT'||!exactCount(value.passports)||
-        minorFields.some(field=>typeof value[field]!=='string'||!/^-?\d{1,30}$/.test(value[field]))||
-        (value.passports===0&&minorFields.some(field=>value[field]!=='0')))throw Error('INVALID_FINANCE_SUMMARY');
+      if(value?.company!==agency.id||value.country!==country||!exactCount(value.passports)) throw Error('INVALID_FINANCE_SUMMARY');
+      if(value.currencyStatus==='verified'){
+        if(!value.currency || reportCurrency({currency:value.currency},[]).currency!==value.currency ||
+          minorFields.some(field=>typeof value[field]!=='string'||!/^-?\d{1,30}$/.test(value[field]))||
+          (value.passports===0&&minorFields.some(field=>value[field]!=='0'))) throw Error('INVALID_FINANCE_SUMMARY');
+      }else if(!['unverified','mixed'].includes(value.currencyStatus)||value.currency!==null||minorFields.some(field=>value[field]!==null)){
+        throw Error('INVALID_FINANCE_SUMMARY');
+      }
       return value;
     },
   });
@@ -70,9 +75,13 @@ function FinanceSummary({agency,language,onClose}:{agency:Agency;language:Langua
       <button type="button" onClick={onClose}>{t('বন্ধ করুন','Close')}</button>
     </div>
     <div role="status"><Status value={state} language={language}/></div>
-    {state==='available'&&query.data&&<dl className={s.totals}>
+    {(state==='available'||state==='empty')&&query.data&&<p>{t('পাসপোর্ট','Passports')}: {query.data.passports}</p>}
+    {(state==='available'||state==='empty')&&query.data&&query.data.currencyStatus!=='verified'&&<p role="status">{query.data.currencyStatus==='mixed'
+      ?t('একাধিক বা পরস্পরবিরোধী মুদ্রা আছে। মোট হিসাব দেখানো যাচ্ছে না।','Multiple or conflicting currencies. Totals are unavailable.')
+      :t('উৎসে মুদ্রা নিশ্চিত করা যায়নি। মোট হিসাব দেখানো যাচ্ছে না।','The source does not confirm the currency. Totals are unavailable.')}</p>}
+    {(state==='available'||state==='empty')&&query.data?.currency&&<dl className={s.totals}>
       {([[t('বিল','Billed'),'amountMinor'],[t('আদায়','Collected'),'paidMinor'],[t('নথিভুক্ত বকেয়া','Recorded outstanding'),'dueMinor']] as const)
-        .map(([label,field])=><div key={field}><dt>{label}</dt><dd>{reportTaka(BigInt(query.data![field]),language,'—')}</dd></div>)}
+        .map(([label,field])=><div key={field}><dt>{label}</dt><dd>{formatCurrencyMinor(BigInt(query.data![field]!),query.data!.currency!,language)}</dd></div>)}
     </dl>}
     <div className={s.controls}>
       {state==='unavailable'&&<button type="button" onClick={()=>void query.refetch()}>{t('আবার চেষ্টা করুন','Retry')}</button>}

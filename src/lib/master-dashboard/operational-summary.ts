@@ -1,5 +1,5 @@
 import type { CompanyId } from '../companies/catalog';
-import type { CompanyReport } from '../companies/report-gateway';
+import type { CompanyReport, readScopedPortalCompanyReport } from '../companies/report-gateway';
 import type { MessagingHealth } from './messaging-health';
 
 export type AgencyOperations = {
@@ -22,11 +22,22 @@ export function registrySummary(raw: unknown): RegistrySummary | null {
   return { agencies, activeAgencies, suspendedAgencies, inheritedAgencies, assignedUsers };
 }
 
-export function agencySummary(agency: Exclude<CompanyId,'alislah'>, source: 'central-company-gateway' | 'destination', row: CompanyReport): AgencyOperations {
+type ReportRole = Awaited<ReturnType<typeof readScopedPortalCompanyReport>>['role'];
+type ReportSource = 'central-company-gateway' | 'destination';
+
+export function scopedReceiptGroups(agency: Exclude<CompanyId,'alislah'>, source: ReportSource, role: ReportRole, row: CompanyReport) {
+  const groups = row.receiptsByStatus;
+  if (row.company !== agency || !Array.isArray(groups) || groups.some(item =>
+    !item || typeof item.label !== 'string' || count(item.count) === null) ||
+    new Set(groups.map(item => item.label)).size !== groups.length) return null;
+  // Some reports return an empty array when this company role cannot see receipts.
+  const hrSource = groups.length > 0 || (source === 'central-company-gateway' && (agency === 'mahmuda' || agency === 'ayman'));
+  return role === 'owner' || role === 'admin' || (role === 'hr' && hrSource) ? groups : null;
+}
+
+export function agencySummary(agency: Exclude<CompanyId,'alislah'>, source: ReportSource, role: ReportRole, row: CompanyReport): AgencyOperations {
   if (row.company !== agency || row.currency !== 'BDT' || !date(row.generatedAt)) throw Error('INVALID_AGENCY_REPORT');
-  const groups = Array.isArray(row.receiptsByStatus) && row.receiptsByStatus.every(item =>
-    item && typeof item.label === 'string' && count(item.count) !== null) &&
-    new Set(row.receiptsByStatus.map(item => item.label)).size === row.receiptsByStatus.length ? row.receiptsByStatus : null;
+  const groups = scopedReceiptGroups(agency, source, role, row);
   // These are grouped totals from this tenant's report. An absent group has zero rows only when the grouping is complete.
   const approved = groups?.find(item => item.label === 'Approved');
   return { agency, source, asOf: row.generatedAt, staff: count(row.staff), passports: count(row.passports),

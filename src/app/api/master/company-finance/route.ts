@@ -43,6 +43,7 @@ async function handle(request:Request){
    if(!aggregate)throw new AccessError(503,'FINANCE_SUMMARY_UNVERIFIED');
    return Response.json(aggregate,{headers:privateHeaders});
   }
+  if(request.method==='GET'&&view==='finance'&&result.data.country!==country)throw new AccessError(503,'FINANCE_COUNTRY_MISMATCH');
   const data=bound && request.method==='GET' && view==='ksa' ? {...result.data,requiresDepartureCommand:true}:result.data;
   return Response.json(data,{headers:privateHeaders});
  }catch(e){return accessFailure(e);}

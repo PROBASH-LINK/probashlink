@@ -66,6 +66,7 @@ function fixture(options={}) {
     '@/lib/companies/report-gateway':gateway,'@/lib/security/access':{AccessError,authenticationFailureStatus:()=>401},...readConfig,
   },globals);
   const overview=load('lib/master-dashboard/load.ts',{'server-only':{},'@/lib/companies/catalog':{companies},
+    './operational-summary':load('lib/master-dashboard/operational-summary.ts'),
     './company-report':central,'@/lib/security/access':{AccessError},
     '@/lib/dashboard/overview':{dhakaDay:()=>'2026-11-18'},'@/lib/companies/report-gateway':gateway,
     '@/lib/security/preview-reader':{createOwnerReader:async()=>async()=>new Response(null,{headers:{'Content-Range':'0-0/5'}})},

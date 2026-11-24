@@ -19,7 +19,8 @@ function financeRoute(options = {}) {
   const client = (database) => ({
     async rpc(name, args) {
       calls.push({database, name, args});
-      return {data: {company: args.p_company}, error: options.rpcError ?? null};
+      const country = Object.hasOwn(options,'reportedCountry') ? options.reportedCountry : args.p_country;
+      return {data: {company: args.p_company, country, passports:[]}, error: options.rpcError ?? null};
     },
   });
   const modules = {
@@ -59,6 +60,19 @@ function financeRoute(options = {}) {
   const get = company => mod.exports.GET(new Request(`https://fixture.invalid/api/master/company-finance?company=${company}`));
   return {get, post, calls};
 }
+
+test('a detailed Finance read rejects a missing or mismatched report country before returning rows', async () => {
+  for (const company of ['alislah','srp']) {
+    for (const reportedCountry of [undefined,'Malaysia']) {
+      const fixture=financeRoute({reportedCountry});
+      const response=await fixture.get(company);
+      assert.equal(response.status,503);
+      assert.deepEqual(await response.json(),{error:'FINANCE_COUNTRY_MISMATCH'});
+      assert.equal(fixture.calls.length,1);
+      assert.equal(fixture.calls[0].args.p_country,'Saudi Arabia');
+    }
+  }
+});
 
 test('Master finance reads AL ISLAH on its own client and sends each isolated RPC only to the resolved business client', async () => {
   const fixture = financeRoute();

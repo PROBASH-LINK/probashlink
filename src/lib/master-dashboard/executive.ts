@@ -1,5 +1,5 @@
 import type {CompanyId} from '@/lib/companies/catalog';
-import {reportAmountMinor} from '@/lib/company-finance/report-amounts';
+import {currencyTotal, reportCurrency, type ReportCurrency} from '@/lib/company-finance/report-amounts';
 import type {DailyAssignmentReportData} from '@/lib/reports/daily-assignment';
 import type {CompanySnapshot} from './model';
 
@@ -61,14 +61,13 @@ export function executiveAssignments(report:DailyAssignmentReportData):Executive
   })};
 }
 
-export type ExecutiveFinance = {company:CompanyId;country:string;currency:'BDT';passports:number;amountMinor:string;paidMinor:string;dueMinor:string};
+export type ExecutiveFinance = ReportCurrency & {company:CompanyId;country:string;passports:number;amountMinor:string|null;paidMinor:string|null;dueMinor:string|null};
 
 export function executiveFinance(input:unknown,company:CompanyId,country:string):ExecutiveFinance|null {
   if(!input||typeof input!=='object')return null;
   const snapshot=input as Record<string,unknown>;
   if(snapshot.company!==company||snapshot.country!==country||!Array.isArray(snapshot.passports)||
     !Array.isArray(snapshot.commissions)||!Array.isArray(snapshot.transactions))return null;
-  let amount=0n,paid=0n,due=0n;
   const passportIds=new Set<string>();
   for(const passport of snapshot.passports){
     if(!passport||typeof passport!=='object'||
@@ -76,11 +75,13 @@ export function executiveFinance(input:unknown,company:CompanyId,country:string)
     const id=String(passport.id);
     if(passportIds.has(id))return null;
     passportIds.add(id);
-    const amountMinor=reportAmountMinor(passport.amount),paidMinor=reportAmountMinor(passport.paid),dueMinor=reportAmountMinor(passport.due);
-    if(amountMinor===null||paidMinor===null||dueMinor===null)return null;
-    amount+=amountMinor;
-    paid+=paidMinor;
-    due+=dueMinor;
   }
-  return {company,country,currency:'BDT',passports:passportIds.size,amountMinor:String(amount),paidMinor:String(paid),dueMinor:String(due)};
+  const denomination=reportCurrency(snapshot,snapshot.passports);
+  const base={company,country,...denomination,passports:passportIds.size};
+  if (!denomination.currency) return {...base,amountMinor:null,paidMinor:null,dueMinor:null};
+  const amount=currencyTotal(snapshot.passports,'amount',denomination.currency);
+  const paid=currencyTotal(snapshot.passports,'paid',denomination.currency);
+  const due=currencyTotal(snapshot.passports,'due',denomination.currency);
+  if (amount===null || paid===null || due===null) return null;
+  return {...base,amountMinor:amount.toString(),paidMinor:paid.toString(),dueMinor:due.toString()};
 }
