@@ -90,6 +90,15 @@ test('withdrawal and receipt use bound private uploads and a stable gateway refe
  }
 });
 
+test('custom API domain links resolve to the same document gateway on both domains', () => {
+ const path = '/storage/v1/object/public/tickets/fixture/ticket.pdf';
+ const expected = ref.legacyGatewayUrl(ref.parseLegacyDocument(origin + path));
+ for (const host of ['api.alislahint.com', 'api.probashlink.com']) {
+   assert.equal(ref.legacyGatewayUrl(ref.parseLegacyDocument('https://' + host + path)), expected);
+ }
+ assert.equal(ref.parseLegacyDocument('https://api.probashlink.com.example.invalid' + path), null);
+});
+
 test('historical links for all six buckets resolve only after record authorization', async()=>{
  for(const bucket of ref.legacyBuckets) {
    const historical=`${origin}/storage/v1/object/public/${bucket}/fixture/old.pdf?t=123`;

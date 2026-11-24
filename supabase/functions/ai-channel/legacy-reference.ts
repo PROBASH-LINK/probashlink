@@ -3,6 +3,8 @@ export const legacyBuckets = ['passport_docs','receipts','remote_docs','tickets'
 export type LegacyBucket = typeof legacyBuckets[number];
 export type LegacyReference = {bucket:LegacyBucket;name:string};
 export const legacyStorageOrigins = ['https://qxuxaymcsrjpzjserwzd.supabase.co','https://api.alislahint.com'] as const;
+// Incoming links are parsed into a bucket and name; privileged requests use legacyStorageOrigins.
+export const legacyReferenceOrigins: readonly string[] = [...legacyStorageOrigins, 'https://api.probashlink.com'];
 export const legacyGatewayOrigins = ['https://probashlink.com','https://alislahint.com','https://www.alislahint.com'] as const;
 // Keep multipart overhead below the hosting platform request body limit.
 export const legacyDocumentMaxBytes = 4 * 1024 * 1024;
@@ -27,7 +29,7 @@ export function parseLegacyDocument(value:unknown):LegacyReference|null {
   const url=new URL(value,relative?'https://probashlink.com':undefined);
   if(url.protocol!=='https:'||url.username||url.password||url.hash)return null;
   if((legacyGatewayOrigins as readonly string[]).includes(url.origin)&&url.pathname===legacyGatewayPath)return legacyReferenceQuery(url.searchParams);
-  if(!(legacyStorageOrigins as readonly string[]).includes(url.origin))return null;
+  if(!legacyReferenceOrigins.includes(url.origin))return null;
   if(url.search&&([...url.searchParams.keys()].some(k=>k!=='t')||url.searchParams.getAll('t').length!==1||!/^\d{1,16}$/.test(url.searchParams.get('t')||'')))return null;
   // Reject dot segments before URL's path-normalization can erase them.
   const decoded=decodeURIComponent(value.split('?')[0]);

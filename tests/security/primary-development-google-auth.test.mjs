@@ -265,6 +265,9 @@ test('Google may return to the verified central Auth custom domain only on the c
   const location = new URL(google);
   for (const [target, expected] of [
     ['https://api.alislahint.com/auth/v1/callback', 302],
+    ['https://api.probashlink.com/auth/v1/callback', 302],
+    ['https://api.probashlink.com.example.invalid/auth/v1/callback', 502],
+    ['https://api.probashlink.com/auth/v1/callback?next=other', 502],
     ['https://api.alislahint.com/auth/callback', 502],
     ['https://api.alislahint.com.example.invalid/auth/v1/callback', 502],
     ['https://api.alislahint.com/auth/v1/callback?redirect=elsewhere', 502],

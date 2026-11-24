@@ -272,7 +272,10 @@ function googleLocation(response, config) {
   const target = one('redirect_uri');
   const validCallback =
     target === config.upstream + '/auth/v1/callback' ||
-    (config.upstream === hostedOrigin && target === 'https://api.alislahint.com/auth/v1/callback');
+    (config.upstream === hostedOrigin && [
+      'https://api.alislahint.com/auth/v1/callback',
+      'https://api.probashlink.com/auth/v1/callback',
+    ].includes(target));
   if (
     url.origin !== 'https://accounts.google.com' ||
     url.username ||
