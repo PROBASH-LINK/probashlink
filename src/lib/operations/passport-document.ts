@@ -1,5 +1,5 @@
 import type {CompanyId} from '@/lib/companies/catalog';
-import {legacyGatewayOrigins,legacyGatewayUrl,parseLegacyDocument} from '@/lib/documents/legacy-reference';
+import {legacyGatewayOrigins,legacyGatewayUrl,legacyReadReference} from '@/lib/documents/legacy-reference';
 
 const prefixes:Partial<Record<CompanyId,string>>={srp:'srpdoc',mahmuda:'mahmudadoc',ayman:'aymandoc'};
 const uuid='[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
@@ -16,7 +16,8 @@ export function operationDocumentUrl(value:unknown,context:{company:CompanyId;id
     return '/api/operations/document?'+new URLSearchParams({company,id:String(id),field});
   }
   if(company==='alislah'){
-    const legacy=parseLegacyDocument(value);
+    const legacy=legacyReadReference(value);
+    if(legacy==='invalid')return null;
     if(legacy)return legacyGatewayUrl(legacy);
   }
   try{
