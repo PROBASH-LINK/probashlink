@@ -26,19 +26,26 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
  useEffect(()=>{
   const controller=new AbortController();
   const callbackError=new URLSearchParams(window.location.search).get('error');
-  if(callbackError)window.history.replaceState(null,'',window.location.pathname);
+
   void(async()=>{
+   let clientReady=false;
    try{
     const current=await authClientConfiguration();
     if(controller.signal.aborted)return;
-    if(callbackError)setError(loginError(callbackError));
+    // Consume a callback error only after this effect is still active. React's
+    // development setup/cleanup cycle must not erase it before the UI sees it.
+    if(callbackError){setError(loginError(callbackError));window.history.replaceState(null,'',window.location.pathname);}
     setConfig({whatsappLogin:current.whatsappLogin===true,googleLogin:current.googleLogin===true,preview:current.preview===true});
     await createClient();
+    clientReady=true;
     const path=await resumeVerifiedSession(controller.signal, fetch, probashLinkLaunch(window.location.search));
     if(controller.signal.aborted)return;
     if(path){window.location.replace(path);return;}
    }catch{
-    if(!controller.signal.aborted){setResumeError(true);setCanSwitch(true);setError('We could not restore workspace access. Check your connection and try again.');}
+    if(!controller.signal.aborted){
+     setResumeError(true);setCanSwitch(clientReady);
+     setError(clientReady?'We could not restore workspace access. Check your connection and try again.':loginError('AUTH_NOT_CONFIGURED'));
+    }
    }
    if(!controller.signal.aborted)setCheckingSession(false);
   })();
