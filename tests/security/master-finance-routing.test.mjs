@@ -15,6 +15,7 @@ class AccessError extends Error {
 
 function financeRoute(options = {}) {
   const calls = [];
+  const attestationCalls = [];
   const user = {id: 'synthetic-master'};
   const client = (database) => ({
     async rpc(name, args) {
@@ -25,6 +26,10 @@ function financeRoute(options = {}) {
     },
   });
   const modules = {
+    '@/lib/company-finance/package-attestation': {applyPackageAttestation: (value,company,country,setting) => {
+      attestationCalls.push({company,country,setting});
+      return value;
+    }},
     '@/lib/company-finance/closing-summary': {closingFinanceSummary: (data,company,country) => ({company,country,passports:data.passports.length})},
     '@/lib/companies/business-project': {centralBusinessOrigin:'https://central.invalid'},
     '@/lib/company-finance/exact-response': {exactFinanceResponse: async (_input,_init,response)=>response},
@@ -42,16 +47,19 @@ function financeRoute(options = {}) {
       return {user:options.mismatchedUser ? {id:'another-subject'} : user, company,
         profile:{identityScope:'management',organizationId:options.mismatchedOrg?'another-org':'fixture-org'}};
     }},
-    '@/lib/companies/master-workspace-rpc': {masterWorkspaceMode:()=>false},
+    '@/lib/companies/master-workspace-rpc': {
+      masterWorkspaceMode:()=>options.bound??false,
+      masterWorkspaceRpc:(_master,actor,name,args)=>client(actor.company).rpc(name,args),
+    },
     '@/lib/companies/business-data': {companyBusinessData: async actor => {
       if (options.unavailable) throw new AccessError(503, 'DESTINATION_UNAVAILABLE');
-      return {client:client(actor.company)};
+      return {client:client(actor.company),origin:options.sourceOrigin};
     }},
   };
   const mod = {exports:{}};
   vm.runInNewContext(routeSource, {
     module:mod, exports:mod.exports, URL, Response,
-    process:{env:{COMPANY_WORKSPACE_WRITES_ENABLED:'true'}},
+    process:{env:{COMPANY_WORKSPACE_WRITES_ENABLED:'true',NEXT_PUBLIC_SUPABASE_URL:options.authOrigin,MASTER_FINANCE_PACKAGE_ATTESTATION:'fixture'}},
     require: name => { assert.ok(Object.hasOwn(modules,name), name); return modules[name]; },
   });
   const post = (company, key = 'c6187ed3-c4a9-47d0-89d7-289caa879ea1') => mod.exports.POST(new Request(
@@ -60,8 +68,8 @@ function financeRoute(options = {}) {
       body:JSON.stringify({resource:'debt_repayments',action:'insert',input:{amount:'0.15'}}),
     },
   ));
-  const get = company => mod.exports.GET(new Request(`https://fixture.invalid/api/master/company-finance?company=${company}`));
-  return {get, post, calls};
+  const get = (company,view='finance') => mod.exports.GET(new Request(`https://fixture.invalid/api/master/company-finance?company=${company}&view=${view}`));
+  return {get, post, calls, attestationCalls};
 }
 
 test('a detailed Finance read rejects a missing or mismatched report country before returning rows', async () => {
@@ -110,5 +118,22 @@ test('a destination RPC denial or unavailable finance function never retries on 
     const fixture = financeRoute({rpcError:{code,message:'failed'}});
     assert.equal((await fixture.post('ayman')).status,status);
     assert.deepEqual(fixture.calls.map(call=>call.database),['ayman']);
+  }
+});
+
+test('package declarations are only consulted for original Central Finance reads',async()=>{
+  const central='https://central.invalid';
+  for(const [company,options,allowed] of [
+    ['alislah',{authOrigin:central},true],['alislah',{authOrigin:'https://other.invalid'},false],
+    ['srp',{sourceOrigin:central},true],['ayman',{sourceOrigin:'https://native.invalid'},false],
+    ['mahmuda',{bound:true,sourceOrigin:central},false],
+  ]){
+    const fixture=financeRoute(options);
+    assert.equal((await fixture.get(company)).status,200);
+    assert.deepEqual(fixture.attestationCalls,allowed?[{company,country:'Saudi Arabia',setting:'fixture'}]:[]);
+    const count=fixture.attestationCalls.length;
+    assert.equal((await fixture.get(company,'savings')).status,200);
+    assert.equal((await fixture.post(company)).status,200);
+    assert.equal(fixture.attestationCalls.length,count);
   }
 });

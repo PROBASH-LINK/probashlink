@@ -196,6 +196,7 @@ function financeRoute({deny=false,report=financeInput}={}){
     }}})},
     '@/lib/companies/catalog':{isCompanyId},'@/lib/companies/business-project':{centralBusinessOrigin:'https://central.invalid'},
     '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+    '@/lib/company-finance/package-attestation':{applyPackageAttestation:value=>value},
     '@/lib/company-finance/exact-response':load('lib/company-finance/exact-response.ts'),
     '@/lib/security/http':{privateHeaders:headers},'@/lib/company-finance/closing-summary':closingSummary,
   });

@@ -8,6 +8,7 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {previewRuntime,previewBlockedResponse} from '@/lib/security/preview-write-policy';
 import {privateHeaders,readJson} from '@/lib/security/http';
+import {applyPackageAttestation} from '@/lib/company-finance/package-attestation';
 import {closingFinanceSummary} from '@/lib/company-finance/closing-summary';
 import {exactFinanceResponse} from '@/lib/company-finance/exact-response';
 export const dynamic='force-dynamic';
@@ -56,9 +57,15 @@ async function handle(request:Request){
      if(!scoped.error)receipts=scoped.data;
     }catch(error){if(error instanceof AccessError)throw error;}
    }
-   const aggregate=closingFinanceSummary(result.data,company,country,receipts);
+   const centralPackages=company==='alislah'
+    ? process.env.NEXT_PUBLIC_SUPABASE_URL===centralBusinessOrigin
+    : source?.origin===centralBusinessOrigin;
+   const packages=centralPackages
+    ? applyPackageAttestation(result.data,company,country,process.env.MASTER_FINANCE_PACKAGE_ATTESTATION)
+    : result.data;
+   const aggregate=closingFinanceSummary(packages,company,country,receipts);
    if(!aggregate)throw new AccessError(503,'FINANCE_SUMMARY_UNVERIFIED');
-   return Response.json(summary.length?aggregate:{...result.data,financeSummary:aggregate},{headers:privateHeaders});
+   return Response.json(summary.length?aggregate:{...packages,financeSummary:aggregate},{headers:privateHeaders});
   }
   const data=bound && request.method==='GET' && view==='ksa' ? {...result.data,requiresDepartureCommand:true}:result.data;
   return Response.json(data,{headers:privateHeaders});

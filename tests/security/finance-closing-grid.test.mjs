@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -32,11 +33,16 @@ class AccessError extends Error {
 const security={AccessError,authenticationFailureStatus:()=>401,accessFailure:e=>Response.json({error:e.message},{status:e.status??503})};
 const routing=load('lib/companies/business-project.ts',{'../security/public-auth-config':{publicAuthConfiguration}});
 const amounts=load('lib/company-finance/report-amounts.ts',{'@/lib/dashboard/overview':overview});
+const attestation=load('lib/company-finance/package-attestation.ts',{
+  'server-only':{},'node:crypto':{createHash},'@/lib/companies/catalog':catalog,
+  '@/lib/finance/country-scope':countries,'@/lib/company-finance/report-amounts':amounts,
+});
 const closing=load('lib/company-finance/closing-summary.ts',{'@/lib/company-finance/report-amounts':amounts,'./report-amounts':amounts});
 const auth={getSession:async()=>({data:{session:{user,access_token:'synthetic-owner-token'}}}),getUser:async()=>({data:{user}})};
 function fixture(options={}) {
   const calls=[];
-  const env={PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',NEXT_PUBLIC_SUPABASE_URL:origin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key};
+  const env={PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only',NEXT_PUBLIC_SUPABASE_URL:origin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,
+    MASTER_FINANCE_PACKAGE_ATTESTATION:options.attestation};
   async function transport(input,init) {
     const url=new URL(input);
     assert.equal(url.origin,origin);
@@ -83,10 +89,11 @@ function fixture(options={}) {
     }},
     '@/lib/companies/master-workspace-rpc':{masterWorkspaceMode:()=>false},'@/lib/security/access':security,
     '@/lib/security/preview-write-policy':{previewRuntime:()=>false},'@/lib/security/http':{privateHeaders:{'Cache-Control':'private, no-store'}},
-    '@/lib/company-finance/closing-summary':closing,
+    '@/lib/company-finance/closing-summary':closing,'@/lib/company-finance/package-attestation':attestation,
   },{process:{env}});
-  return {calls,async get(company,country,extra=''){
-    const query=new URLSearchParams({company,view:'finance',country,summary:'executive'});
+  return {calls,async get(company,country,extra='',detail=false){
+    const query=new URLSearchParams({company,view:'finance',country});
+    if(!detail)query.set('summary','executive');
     return route.GET(new Request('https://test.invalid/api/master/company-finance?'+query+extra));
   }};
 }
@@ -166,4 +173,31 @@ test('the Finance wire adapter preserves safe legacy primitives and exact large 
   }
   const malformed=new Response('{"passports":[{"id":1.000000000000000001}]}');
   await assert.rejects(exactFinanceResponse(rpc,options('finance'),malformed),/FINANCE_ID_UNVERIFIED/);
+});
+
+test('an exact owner declaration labels the same Central package ledger in detail and summary and leaves receipts independent',async()=>{
+  const country='Bahrain';
+  for(const company of companies){
+    const index=companies.indexOf(company)*countries.REPORT_COUNTRIES.length+countries.REPORT_COUNTRIES.indexOf(country)+1;
+    const gross=9007199254740992n+BigInt(index);
+    const digest=createHash('sha256').update([
+      'probashlink.master-finance.package-attestation.v1',company,country,'USD','1',
+      `${index}|${gross}.19|0.17|${gross}.02`,'',
+    ].join('\n')).digest('hex');
+    const declaration={company,country,currency:'USD',rows:1,sha256:digest};
+    const app=fixture({unknown:true,attestation:JSON.stringify(declaration)});
+    const executive=await (await app.get(company,country)).json();
+    const detail=await (await app.get(company,country,'',true)).json();
+    assert.equal(executive.currency,'USD');
+    assert.equal(executive.amountMinor,String(gross*100n+19n));
+    assert.equal(executive.receipts.buckets[0].currency,'BDT');
+    assert.equal(detail.currency,'USD');
+    assert.deepEqual(detail.financeSummary,executive);
+    assert.equal(detail.passports[0].paid,0.17);
+    assert.equal(JSON.stringify(executive).includes('CONFIDENTIAL_FIXTURE'),false);
+    const stale=fixture({unknown:true,attestation:JSON.stringify({...declaration,sha256:'0'.repeat(64)})});
+    const unchanged=await (await stale.get(company,country,'',true)).json();
+    assert.equal(Object.hasOwn(unchanged,'currency'),false);
+    assert.equal(unchanged.financeSummary.unknownPackageCount,1);
+  }
 });
