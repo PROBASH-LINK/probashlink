@@ -1,6 +1,6 @@
 import 'server-only';
 import {AccessError} from '@/lib/security/access';
-import {createOwnerReader,type VerifiedOwnerRequest} from '@/lib/security/preview-reader';
+import {createMasterOverviewCountReader,type VerifiedOwnerRequest} from '@/lib/security/preview-reader';
 import {readScopedPortalCompanyReport} from '@/lib/companies/report-gateway';
 import {dhakaDay} from '@/lib/dashboard/overview';
 import {companies,type CompanyId} from '@/lib/companies/catalog';
@@ -8,7 +8,7 @@ import {masterOverviewSource,readCentralMasterReport} from './company-report';
 import {scopedReceiptGroups} from './operational-summary';
 import type {CompanyMetrics,CompanyReadFailure,CompanySnapshot,MasterSnapshot} from './model';
 
-type OwnerReader = Awaited<ReturnType<typeof createOwnerReader>>;
+type OwnerReader = Awaited<ReturnType<typeof createMasterOverviewCountReader>>;
 
 async function readAlIslah(read:OwnerReader):Promise<CompanyMetrics> {
   const today=dhakaDay(new Date());
@@ -50,7 +50,7 @@ export async function loadMasterSnapshot(request:Request,verifiedOwner:VerifiedO
       let moneyReceipts:number|undefined;
       let interviews:number|undefined;
       if(id==='alislah') {
-        const read=await createOwnerReader(request,verifiedOwner);
+        const read=await createMasterOverviewCountReader(request,verifiedOwner);
         [metrics,moneyReceipts,interviews]=await Promise.all([
           readAlIslah(read),
           readOptionalCount(read,'money_receipts').catch(()=>undefined),

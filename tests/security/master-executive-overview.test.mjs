@@ -63,7 +63,7 @@ test('one report per isolated agency reuses its interviews and leaves failed AL 
     './operational-summary':operationalSummary,
     'server-only':{},'@/lib/security/access':access,'@/lib/dashboard/overview':overview,
     '@/lib/companies/catalog':{companies},'./company-report':{masterOverviewSource:()=> 'destination'},
-    '@/lib/security/preview-reader':{createOwnerReader:async()=>async(table,params,headers,method)=>{
+    '@/lib/security/preview-reader':{createMasterOverviewCountReader:async()=>async(table,params,headers,method)=>{
       visits.push(table);
       assert.equal(method,'HEAD');assert.equal(params.get('select'),'id');assert.equal(headers.get('prefer'),'count=exact');
       if(table==='interview_list' && interviewUnavailable)throw new AccessError(503,'SOURCE_UNAVAILABLE');

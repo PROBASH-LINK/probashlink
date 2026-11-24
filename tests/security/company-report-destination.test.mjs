@@ -69,7 +69,7 @@ function fixture(options={}) {
     './operational-summary':load('lib/master-dashboard/operational-summary.ts'),
     './company-report':central,'@/lib/security/access':{AccessError},
     '@/lib/dashboard/overview':{dhakaDay:()=>'2026-11-18'},'@/lib/companies/report-gateway':gateway,
-    '@/lib/security/preview-reader':{createOwnerReader:async()=>async()=>new Response(null,{headers:{'Content-Range':'0-0/5'}})},
+    '@/lib/security/preview-reader':{createMasterOverviewCountReader:async()=>async()=>new Response(null,{headers:{'Content-Range':'0-0/5'}})},
   },{process:{env:options.env??{}}});
   const accessFailure=error=>Response.json({error:error.message},{status:error.status??503});
   const master=load('app/api/admin/overview/route.ts',{
