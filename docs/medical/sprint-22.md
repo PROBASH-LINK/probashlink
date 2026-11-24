@@ -23,7 +23,7 @@ Pay Now ও Pay Later একই Order ID ও মূল্য ব্যবহা�
 | Sprint | অবস্থা ও সীমা |
 |---|---|
 | 21 | স্থানীয় foundation গৃহীত; role, নথি, clinical authority, assignment ও payable চুক্তি বহাল |
-| 22 | Customer Portal-এর স্থানীয় ফল নিচে |
+| 22 | স্থানীয় পোর্টাল ও অর্ডার যাত্রা যাচাইকৃত; নিচে ফল |
 | 23 | শুরু হয়নি। Owner-এর অনুমোদিত পরিধি প্রয়োজন। বাস্তব identity বা intake থাকলে যাচাইকৃত org/customer binding, RLS evidence ও privacy acceptance পূর্বশর্ত |
 | 24 | ভবিষ্যৎ · উপযুক্ত সক্রিয় Partner খোঁজা ও assignment automation |
 | 25 | ভবিষ্যৎ · private document collection ও বাস্তব upload যাচাই |
@@ -46,4 +46,16 @@ Customer UI দায়িত্বে control; disposable order store, price ও 
 | `src/proxy.ts`, `src/app/api/medical/customer/route.ts`, `src/lib/medical/customer-session.ts` | স্থানীয় write exception, সেশন, rate limit ও owner-bound operations |
 | `src/lib/medical/{customer-order.ts,customer-order-store.ts,customer-order-directory.ts,customer-events.ts}` | মূল্য, draft, transaction, assignment eligibility, audit, support ও Official Meta notice |
 | `tests/security/medical-customer-{order,session,events}.test.mjs` | ব্যবসায়িক নিয়ম, concurrency, privacy, authentication ও notification tests |
+| `tests/medical/customer-portal.browser.mjs` | Chromium journey, network retry ও চারটি viewport-এর regression |
 | `docs/medical/{master-plan-v1,architecture,schema-proposal,sprint-22}.md` | ব্যবসায়িক মডেল, আর্কিটেকচার, স্কিমা ও হ্যান্ডঅফ |
+
+## স্থানীয় গ্রহণযোগ্যতার প্রমাণ
+
+- পরীক্ষিত application revision `8b19dabe`। Primary branch `codex/batch-03-medical-primary`; সমন্বিত Medical worktree `codex/batch-03-medical`।
+- ১১টি test file-এ **৬৬/৬৬ পাস**। Sprint 21-এর ৫২টি এবং নতুন event, order ও session-এর ১৪টি পরীক্ষা। চারটি আলাদা OS process-এর একই আবেদন থেকে একটি অর্ডার, একটি audit record ও একটি notice হয়েছে।
+- Chromium-এ ৩২০, ৩৭৫, ৩৯০ ও ৭৬৮ CSS pixel-এ landing, personal, service, review, tracking ও support পর্যায়ে ২৪/২৪ layout check পাস। Horizontal scroll ছিল না। সক্রিয় দৃশ্যমান form control-এ accessible label পাওয়া গেছে। Keyboard দিয়ে প্রধান CTA, ব্যক্তিগত তথ্য ও পরের ধাপে যাওয়া গেছে। পূর্ণ screen-reader বা ব্যবহারকারী গবেষণা করা হয়নি।
+- ফাঁকা ফর্মের বাংলা validation, নমুনা autofill দিয়ে recovery, অনুপলব্ধ home service, refresh-এর পরে draft, confirm-এর সময় পরীক্ষামূলক network failure ও একই আবেদন retry, Pay Later থেকে Pay Now, order-linked support এবং খোলা complaint status Chromium-এ যাচাই হয়েছে।
+- Primary HTTP-তে Homepage, Login, Medical ও Customer Portal 200; anonymous admin 307; অবৈধ Host, ভিন্ন origin, ভুল content type, server-action header এবং পুরোনো finance route-এ স্থানীয় POST প্রত্যাখ্যাত। আলাদা দুই synthetic session-এ owner isolation, session revoke, payable status ও সহায়তার পুনরাবৃত্তি পরীক্ষা পাস।
+- Primary-র ১,৪৪৭টি পূর্ববর্তী untracked entry ও ৪টি modified tracked file-এর নাম ও byte digest অক্ষত (`da4624324692668349e7b09db7124ce0d87015935ed19643c9faf2c26c0ade0e`)।
+- স্ক্রিনশট ও লগের স্থানীয় অবস্থান `/Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/output/medical-sprint22-local/`। Chromium পরীক্ষা পুনরায় চালাতে একটি ইনস্টল করা playwright-core-এর জন্য NODE_PATH ও Chromium-এর CHROME_EXECUTABLE দিয়ে `node tests/medical/customer-portal.browser.mjs` চালান। ঐচ্ছিক MEDICAL_BROWSER_EVIDENCE directory-তে screenshot সংরক্ষণ করা যায়।
+- চূড়ান্ত application source-এর পরিষ্কার archive-এ Next.js production build, পৃথক TypeScript ও changed-source ESLint পাস। স্থানীয় production-mode build-এ flag দিয়েও portal, catalog ও order POST প্রত্যেকটি HTTP 404। Sprint 22 LOCAL COMPLETE।
