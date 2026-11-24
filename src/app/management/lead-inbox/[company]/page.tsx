@@ -7,6 +7,7 @@ import { notFound,redirect } from "next/navigation";
 import { companyLabels, isCompanyId } from "@/lib/companies/catalog";
 import InquiryNotifications from '@/components/notifications/InquiryNotifications';
 import AssignedInbox from "./AssignedInbox";
+import AssignedInquiryFrame from '@/components/staff-dashboard/AssignedInquiryFrame';
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -46,7 +47,7 @@ export default async function Page({
     label=companyLabels[company];
   }
   return (
-    <main lang="bn" className="mx-auto max-w-3xl space-y-4 p-4">
+    <AssignedInquiryFrame company={company} agencyView={agencyView}><section lang="bn" aria-label="Assigned inquiry inbox" className="mx-auto max-w-3xl space-y-4 p-4">
       <BrandLogo role="staff" surface="header"/>
       <h1 className="text-xl font-semibold">
         {label} · {agencyView?'এজেন্সির অনুসন্ধান ড্যাশবোর্ড':central?'আমার অনুসন্ধান ইনবক্স':'আমার WhatsApp ইনবক্স'}
@@ -63,6 +64,6 @@ export default async function Page({
         canOpenMedia={process.env.LEAD_ROUTING_STAFF_MEDIA_ENABLED==='true'}
         canSend={staffSendEnabled(process.env)}
       />
-    </main>
+    </section></AssignedInquiryFrame>
   );
 }

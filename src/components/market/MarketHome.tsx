@@ -3,12 +3,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, BriefcaseBusiness, ChevronDown, FileText, ShieldQuestionMark, ClipboardList, ConciergeBell, Globe2, HardHat, Layers3, Search, UsersRound, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, ChevronDown, FileText, ShieldQuestionMark, Plane, MapPin, Compass, HeartHandshake, ClipboardList, ConciergeBell, Globe2, HardHat, Layers3, Search, UsersRound, type LucideIcon } from 'lucide-react';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket, useMarketReady } from './navigation';
 import { Flag, WhatsAppMark, WorkIcon, SteeringWheel } from './MarketIcons';
 import s from './home.module.css';
-import {heroArtwork,destinationArtwork,jobArtwork} from './visual-assets';
+import CinematicHero from './CinematicHero';
+import {cinematicHeroSlides} from './cinematic-hero';
+import {offerContext} from './catalog';
+import {useMarketContact} from './MarketContactContext';
+import {destinationArtwork,jobArtwork} from './visual-assets';
 
 function SearchPanel() {
   const { agencies, countries, works, central } = usePublicCatalog();
@@ -84,7 +88,8 @@ function PhotoCard({ image, name, to, country, icon: Icon }: {image:string;name:
 }
 
 export default function MarketHome() {
-  const { agencies, mode, countries, works } = usePublicCatalog();
+  const contact = useMarketContact();
+  const { agencies, mode, countries, works, offerings } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const context = {country:params.get('country') || undefined, work:params.get('work') || undefined, agency:params.get('agency') || undefined};
   const process = [
@@ -97,21 +102,41 @@ export default function MarketHome() {
     {icon:Layers3, title:t('প্রক্রিয়া সম্পর্কে জানুন','Understand the process'), body:t('বিদেশে কাজের ধাপ','See the steps'), path:'/how-it-works'},
     {icon:ShieldQuestionMark, title:t('সহায়তা','Support'), body:t('প্রশ্ন ও প্রয়োজনীয় তথ্য','Read common questions'), path:'/help'},
   ];
+  const serviceIcons = [HardHat, Compass, Plane, Globe2];
+  const quickLinks = [
+    {icon:BriefcaseBusiness, path:'/jobs', name:t('কাজের তথ্য','Work information')},
+    {icon:Globe2, path:'/countries', name:t('গন্তব্যসমূহ','Destinations')},
+    {icon:UsersRound, path:'/agencies', name:t('এজেন্সির পরিচয়','Agency profiles')},
+    {icon:Layers3, path:'/how-it-works', name:t('প্রক্রিয়া জানুন','The process')},
+    {icon:HeartHandshake, path:'/contact', name:t('যোগাযোগ','Get in touch')},
+  ];
+  const benefits = [
+    {icon:Search, title:t('আপনার মতো করে খুঁজুন','Explore your way'), body:t('দেশ, কাজ ও এজেন্সি দিয়ে একই তালিকা সাজান।','Narrow the directory by destination, work type and agency.')},
+    {icon:FileText, title:t('আগে বিস্তারিত জানুন','Details before decisions'), body:t('প্রকাশিত তথ্য এবং এজেন্সির প্রোফাইল একসঙ্গে দেখুন।','Read the published information alongside its agency profile.')},
+    {icon:HeartHandshake, title:t('প্রশ্ন নিয়ে এগিয়ে যান','Keep your inquiry connected'), body:t('নির্বাচিত দেশ ও কাজের তথ্যসহ যোগাযোগ পাতায় যান।','Carry your country and work selection through to your inquiry.')},
+  ];
+  // Catalogue information is not an assertion of an active vacancy.
+  const featured = offerings.filter(offer => countries.some(c=>c.id===offer.country) && works.some(w=>w.id===offer.work) && (offer.opportunityType==='information' || agencies.some(a=>a.id===offer.agency))).slice(0,4);
   const icons: Record<string,LucideIcon> = {construction:HardHat,driving:SteeringWheel,hospitality:ConciergeBell};
   return <>
-    <section className={s.hero} aria-labelledby="home-title">
-      <div className={s.heroPhoto} role="img" aria-label={t('আন্তর্জাতিক কর্মসংস্থান ও যাত্রার প্রতীকী ছবি','Illustrative international recruitment and travel scene')}>
-        <picture><source media="(max-width:700px)" srcSet={heroArtwork.mobile}/><Image src={heroArtwork.desktop} alt="" fill sizes="(max-width:700px) 100vw, 55vw" loading="eager" fetchPriority="high" unoptimized/></picture>
-      </div>
-      <div className={'mk-wrap '+s.heroInner}><div className={s.heroCopy}>
+    <CinematicHero>
+      <div className={s.heroInner}><div className={s.heroCopy}>
         <span className="mk-kicker">{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য','Design preview • Sample data') : t('দেশ ও কাজের তথ্য', 'Country and work information')}</span>
         <h1 id="home-title">{t('আপনার দক্ষতা।','Your skills.')}<br/><em>{t('বিশ্বজুড়ে সম্ভাবনা!','Global possibilities!')}</em></h1>
         <p>{t('দেশ ও কাজের তথ্য তুলনা করুন। এজেন্সির পরিচয় জেনে আপনার পরবর্তী পদক্ষেপ ঠিক করুন।','Compare destinations and work information. Get to know the agencies before taking your next step.')}</p>
-        <div className={s.heroActions}><a className={s.primaryAction} href="#home-search">{t('তথ্য খুঁজুন','Explore the directory')}<ArrowRight size={18} aria-hidden="true"/></a><Link className={s.secondaryAction} href={href('/how-it-works',context)}>{t('প্রক্রিয়া জানুন','How it works')}</Link></div>
+        <div className={s.heroActions}><Link className={s.secondaryAction} href={href('/how-it-works',context)}>{t('প্রক্রিয়া জানুন','How it works')}<ArrowRight size={18} aria-hidden="true"/></Link><Link className={contact ? s.whatsappAction : s.primaryAction} href={href('/contact',context)}>{contact ? <WhatsAppMark size={20}/> : <HeartHandshake size={20} aria-hidden="true"/>}{contact ? t('WhatsApp-এ কথা বলুন','Discuss on WhatsApp') : t('যোগাযোগ করুন','Contact us')}</Link></div>
         <p className={s.heroNote}><FileText size={16} aria-hidden="true"/>{t('আবেদনের আগে সেবার শর্ত ও এজেন্সির পরিচয় যাচাই করুন।','Review service terms and agency details before applying.')}</p>
       </div></div>
-    </section>
+    </CinematicHero>
     <SearchPanel/>
+    <section className={'mk-wrap '+s.serviceSection} aria-labelledby="home-services-title">
+      <div className={s.sectionTitle}><div><span className={s.sectionEyebrow}>{t('বিশ্বজুড়ে সম্ভাবনা','GLOBAL PERSPECTIVES')}</span><h2 id="home-services-title">{t('আপনার যাত্রার অনুপ্রেরণা','A world of possibilities')}</h2></div><p className={s.sectionIntro}>{t('প্রতীকী দৃশ্য। বর্তমান সেবা ও প্রাপ্যতা সম্পর্কে আগে জেনে নিন।','Illustrative scenes. Ask about current services and availability.')}</p></div>
+      <div className={s.serviceCards}>{cinematicHeroSlides.map((slide,index)=>{const Icon=serviceIcons[index];return <article key={slide.id} className={s.serviceCard}>
+        <div className={s.serviceImage}><Image src={slide.src} alt="" fill unoptimized sizes="(max-width:600px) 90vw, (max-width:1000px) 45vw, 24vw" loading="lazy" style={{objectPosition:slide.position}}/></div>
+        <div className={s.serviceCaption}><Icon size={23} aria-hidden="true"/><h3>{t(slide.label.bn,slide.label.en)}</h3></div>
+      </article>;})}</div>
+    </section>
+    <nav className={'mk-wrap '+s.quickNav} aria-label={t('তথ্যে দ্রুত প্রবেশ','Explore information')}>{quickLinks.map(({icon:Icon,path,name})=><Link key={path} href={href(path,context)}><Icon size={25} aria-hidden="true"/><span>{name}</span><ArrowRight size={16} aria-hidden="true"/></Link>)}</nav>
     <div className={'mk-wrap '+s.sections}>
       <p className={s.imageDisclosure}>{t('ছবিগুলো AI-সৃষ্ট প্রতীকী দৃশ্য; বাস্তব নিয়োগ, গ্রাহক বা চাকরির প্রমাণ নয়।','AI-created illustrative imagery; not evidence of actual recruitment, customers or vacancies.')}</p>
       <section><SectionTitle eyebrow={t('গন্তব্য','DESTINATIONS')} title={t('কোন দেশে যেতে চান?','Where would you like to go?')} label={t('সব দেশ দেখুন','All countries')} to={href('/countries',context)}/>
@@ -122,8 +147,19 @@ export default function MarketHome() {
         {!works.length&&<p className={s.empty}>{t('এই মুহূর্তে প্রকাশিত কাজের তথ্য নেই।','No work categories are currently published.')}</p>}
         <div className={s.works}>{works.slice(0,3).map(w=><PhotoCard key={w.id} icon={icons[w.id]} image={jobArtwork(w.id,w.image)} name={t(w.bn,w.en)} to={href('/jobs',{...context, work:w.id})}/>)}</div>
       </section>
+      <section aria-labelledby="home-benefits-title"><div className={s.sectionTitle}><div><span className={s.sectionEyebrow}>{t('আপনার সিদ্ধান্ত, আপনার পথ','YOUR NEXT CHAPTER')}</span><h2 id="home-benefits-title">{t('কেন PROBASH LINK?','Why PROBASH LINK?')}</h2></div></div>
+        <div className={s.benefits}>{benefits.map(({icon:Icon,title,body})=><article key={title}><span className={s.featureIcon}><Icon size={25} aria-hidden="true"/></span><h3>{title}</h3><p>{body}</p></article>)}</div>
+      </section>
+      <section aria-labelledby="home-featured-title"><div className={s.sectionTitle}><div><span className={s.sectionEyebrow}>{mode==='demo'?t('নমুনা তথ্য','SAMPLE INFORMATION'):t('প্রকাশিত তথ্য','PUBLISHED INFORMATION')}</span><h2 id="home-featured-title">{t('নির্বাচিত কাজ ও সেবার তথ্য','Explore work & service information')}</h2></div><Link href={href('/jobs',context)}>{t('সব তথ্য দেখুন','View the directory')}<ArrowRight size={17}/></Link></div>
+        <p className={s.sectionIntro}>{t('বর্তমান প্রাপ্যতা, যোগ্যতা ও শর্ত এজেন্সির সঙ্গে নিশ্চিত করুন। এখানে প্রদর্শিত তথ্য সক্রিয় নিয়োগের নিশ্চয়তা নয়।','Confirm current availability, eligibility and terms with the agency. A listing is not a guarantee of an active vacancy.')}</p>
+        {featured.length?<div className={s.featured}>{featured.map(offer=>{const country=countries.find(c=>c.id===offer.country)!;const agency=agencies.find(a=>a.id===offer.agency);const ctx=offerContext(offer);return <article key={offer.id}>
+          <div className={s.featuredImage}><Image src={jobArtwork(offer.work,offer.image)} alt="" fill unoptimized loading="lazy" sizes="(max-width:600px) 90vw, 24vw"/></div>
+          <div className={s.featuredBody}><span className={s.place}><MapPin size={15} aria-hidden="true"/>{t(country.bn,country.en)}</span><h3><Link href={href('/jobs/'+offer.id,ctx)}>{t(offer.bn,offer.en)}</Link></h3><p>{offer.opportunityType==='information'?t('কাজ সম্পর্কে তথ্য','Work information'):agency?.name}</p><Link className={s.profile} href={href('/jobs/'+offer.id,ctx)}>{t('বিস্তারিত দেখুন','Explore details')}<ArrowRight size={16}/></Link></div>
+        </article>;})}</div>:<p className={s.empty}>{t('এই মুহূর্তে নির্বাচিত কাজ বা সেবার প্রকাশিত তথ্য নেই।','No work or service listings are currently published.')}</p>}
+      </section>
       <section><SectionTitle eyebrow={t('এজেন্সির পরিচয়','AGENCY DIRECTORY')} title={t('সহযোগী এজেন্সির পরিচয়','Meet the agencies')} label={t('সব এজেন্সি দেখুন','All agencies')} to={href('/agencies',context)}/>
         {!agencies.length&&<p className={s.empty}>{t('এই মুহূর্তে প্রকাশিত এজেন্সি নেই।','No agencies are currently published.')}</p>}
+        <p className={s.sectionIntro}>{t('প্রতিটি এজেন্সির নিজস্ব পরিচয় ও তথ্য দেখুন। তালিকায় থাকা কোনো এজেন্সির অনুমোদন বা প্ল্যাটফর্মের মালিকানার নিশ্চয়তা নয়।','Explore each agency’s own profile and details. Directory inclusion does not certify an agency or imply platform ownership.')}</p>
         <div className={s.agencies}>{agencies.map(a=><article key={a.id}><span className={s.initial} style={{color:a.color,backgroundColor:`light-dark(${a.color}16,color-mix(in srgb, ${a.color} 15%, white))`}}>{a.initial}</span><h3>{a.name.replace(/ (INTERNATIONAL|RECRUITING AGENCY|GLOBAL)$/, '\n$1')}</h3>
           <Link className={s.profile} href={href('/agencies/'+a.id,{...context,agency:a.id})}>{t('প্রোফাইল দেখুন','View profile')}<ArrowRight size={16}/></Link>
           <Link className={s.licence} href={href('/agencies/'+a.id,{...context,agency:a.id,tab:'licence'})}>{a.type === 'travel' ? t('নিবন্ধনের তথ্য','Registration details') : t('লাইসেন্সের তথ্য','Licence details')}</Link>
@@ -131,6 +167,7 @@ export default function MarketHome() {
       </section>
       <section className={s.process}><h2>{t('যেভাবে কাজ করে?','How it works')}</h2><div>{process.map(({icon:Icon,title,body,path})=><Link href={href(path,context)} key={path}><span><Icon size={24}/></span><div><strong>{title}</strong><p>{body}</p></div><ArrowRight className={s.stepArrow} size={17}/></Link>)}</div></section>
     </div>
+    <section className={'mk-wrap '+s.trust} aria-labelledby="home-trust-title"><div><span className={s.sectionEyebrow}>{t('জেনে নিন, তারপর এগিয়ে যান','INFORMED AT EVERY STEP')}</span><h2 id="home-trust-title">{t('পরিচয়, শর্ত ও তথ্য যাচাই করুন','Clarity before commitment')}</h2><p>{t('আবেদন বা অর্থ প্রদানের আগে এজেন্সির পরিচয়, লিখিত শর্ত ও প্রয়োজনীয় নথি স্বাধীনভাবে যাচাই করুন।','Before applying or making a payment, independently check the agency, written terms and required documents.')}</p></div><div className={s.trustLinks}><Link href={href('/terms',context)}><FileText size={21}/>{t('শর্তাবলি পড়ুন','Read the terms')}<ArrowRight size={16}/></Link><Link href={href('/privacy',context)}><ShieldQuestionMark size={21}/>{t('গোপনীয়তা সম্পর্কে জানুন','Understand privacy')}<ArrowRight size={16}/></Link><Link href={href('/help',context)}><HeartHandshake size={21}/>{t('সহায়তা ও সাধারণ প্রশ্ন','Help & common questions')}<ArrowRight size={16}/></Link></div></section>
     <section className={s.help}><div className={'mk-wrap '+s.helpInner}><h2>{t('তথ্য জেনে সিদ্ধান্ত নিন','Make an informed choice')}</h2>{info.map(({icon:Icon,title,body,path})=><Link href={href(path,context)} key={path}><Icon size={23}/><div><strong>{title}</strong><p>{body}</p></div></Link>)}</div></section>
     <section className={'mk-wrap '+s.conversion}><div><h2>{t('পরবর্তী পদক্ষেপ নিয়ে কথা বলুন','Let’s discuss your next step')}</h2><p>{t('আপনার পছন্দের দেশ, কাজ বা এজেন্সির তথ্য নিয়ে বিদ্যমান যোগাযোগ পাতায় এগিয়ে যান।','Continue to our contact page with your preferred country, work type or agency.')}</p></div><Link className="mk-btn" href={href('/contact',context)}>{t('যোগাযোগ করুন','Start a discussion')}<ArrowRight size={18} aria-hidden="true"/></Link></section>
   </>;

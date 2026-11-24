@@ -1,6 +1,7 @@
 /** Presentation-only artwork. Catalogue publication, IDs, labels and routes remain authoritative. */
 const root='/market/enterprise-v2/';
-export const heroArtwork={desktop:root+'hero-desktop-v2.webp',mobile:root+'hero-mobile-v2.webp'} as const;
+// Owner-approved ZIP assets; alternatives remain stored, never auto-rotated.
+export const heroArtwork={desktop:'/market/hero/hero-main-desktop.webp',mobile:'/market/hero/hero-main-mobile.webp'} as const;
 const destinations:Record<string,string>={
   'saudi-arabia':'saudi-arabia','qatar':'qatar','uae':'uae','malaysia':'malaysia',
 };
