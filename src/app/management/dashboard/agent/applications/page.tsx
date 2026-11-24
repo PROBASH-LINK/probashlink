@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- These private images need the signed-in browser cookie on the document gateway. */
 import {legacyDocumentUrl} from '@/lib/documents/legacy-client';
+import {isPdfDocument} from '@/lib/documents/scan-preview';
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
@@ -304,7 +305,7 @@ export default function AgentApplicationsPage() {
                             <div className="bg-surface-slate-50 rounded-2xl border border-line-slate-200 overflow-hidden aspect-video flex items-center justify-center">
                                 {selectedAgent.trade_license_url ? (
                                     <a href={legacyDocumentUrl(selectedAgent.trade_license_url)} target="_blank" rel="noopener noreferrer" className="w-full h-full">
-                                        {selectedAgent.trade_license_url.endsWith('.pdf') ? (
+                                        {isPdfDocument(selectedAgent.trade_license_url) ? (
                                             <div className="w-full h-full flex flex-col items-center justify-center bg-surface-blue-50 text-ink-blue-700 hover:bg-surface-blue-100 transition">
                                                 <span className="text-3xl mb-1">📄</span>
                                                 <span className="text-xs font-bold">View PDF</span>

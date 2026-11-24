@@ -114,14 +114,16 @@ async function upload(ref:LegacyReference,bytes:Uint8Array,mime:string){
  const {error}=await admin.storage.from(ref.bucket).upload(ref.name,bytes,{contentType:mime,upsert:false,cacheControl:'0'});
  if(error)throw new LegacyDocumentError(503,'DOCUMENT_UPLOAD_NOT_CONFIRMED');
 }
-async function signedUrl(ref:LegacyReference){
+const previewExtensions=new Map([['application/pdf','pdf'],['image/jpeg','jpg'],['image/png','png'],['image/webp','webp'],['audio/webm','webm'],['video/webm','webm']]);
+async function signedUrl(ref:LegacyReference,download=false){
  const admin=storageAdmin(15000);
  const storage=admin.storage.from(ref.bucket),{data:info,error:infoError}=await storage.info(ref.name);
  if(infoError||!info)throw new LegacyDocumentError(404,'DOCUMENT_UNAVAILABLE');
  // Legacy files include large photos, HEIC and voice attachments. Preserve the
  // files without proxy buffering or applying the new upload cap retroactively.
- const inline=['application/pdf','image/jpeg','image/png','image/webp','audio/webm','video/webm'].includes(info.contentType||'');
- const {data,error}=await storage.createSignedUrl(ref.name,60,{download:inline?false:'document'});
+ const extension=previewExtensions.get(info.contentType||'');
+ const attachmentName=extension?'document.'+extension:'document';
+ const {data,error}=await storage.createSignedUrl(ref.name,60,{download:download||!extension?attachmentName:false});
  if(error||!data?.signedUrl)throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
  return data.signedUrl;
 }

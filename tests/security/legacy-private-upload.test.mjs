@@ -190,6 +190,76 @@ test('historical links for all six buckets resolve only after record authorizati
  }
 });
 
+test('private download and inline preview sign the same authorized object with the requested disposition',async()=>{
+ let mime='application/pdf',allow=true;
+ const calls=[],dispositions=[];
+ const storage={from(bucket){return {
+   async info(){calls.push('metadata');return {data:{contentType:mime},error:null};},
+   async createSignedUrl(name,expires,options){
+     assert.equal(expires,60);dispositions.push(options.download);calls.push('sign');
+     const url=new URL(origin+'/storage/v1/object/sign/'+bucket+'/'+name);
+     url.searchParams.set('token','fixture');
+     if(options.download)url.searchParams.set('download',options.download);
+     return {data:{signedUrl:url.href},error:null};
+   },
+ };}};
+ const server=await load('src/lib/documents/legacy-server.ts',{
+   'server-only':{},'@supabase/supabase-js':{createClient:()=>({storage})},'@/utils/supabase/server':{},
+   '@/lib/security/auth-config':{},'@/lib/security/access':{},'@/lib/security/policy':{},'@/lib/security/workspace-origin':{},
+   '@/lib/security/preview-write-policy':{previewRuntime:()=>false},'./format':format,'./legacy-reference':ref,'./legacy-handler':handler,
+ },{NEXT_PUBLIC_SUPABASE_URL:origin,SUPABASE_SERVICE_ROLE_KEY:'fixture'});
+ const deps={
+   authenticate:async()=>{calls.push('authenticate');return {};},
+   authorize:async()=>{calls.push('authorize');if(!allow)throw new handler.LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');},
+   signedUrl:server.legacyDocumentDependencies.signedUrl,
+ };
+ for(const bucket of ref.legacyBuckets){
+   mime='application/pdf';
+   const gateway=ref.legacyGatewayUrl({bucket,name:'fixture/archive.pdf'});
+   const oldSigned=origin+'/storage/v1/object/sign/'+bucket+'/fixture/archive.pdf?token=old';
+   assert.equal(ref.legacyDownloadUrl(oldSigned),gateway+'&download=1');
+   assert.equal(ref.legacyDownloadUrl(gateway+'&download=1'),gateway+'&download=1');
+   assert.equal(ref.parseLegacyDocument(gateway+'&download=1'),null);
+   for(const [suffix,want] of [['',false],['&download=1','document.pdf']]){
+     calls.length=0;
+     const response=await handler.legacyGet(new Request('https://probashlink.com'+gateway+suffix),deps);
+     assert.equal(response.status,302);assert.equal(dispositions.at(-1),want);
+     assert.deepEqual(calls,['authenticate','authorize','metadata','sign','authorize']);
+     assert.equal(new URL(response.headers.get('location')).searchParams.get('download'),want||null);
+   }
+ }
+ const gateway=ref.legacyDownloadUrl(origin+'/storage/v1/object/public/tickets/fixture/image');
+ mime='application/octet-stream';
+ assert.equal((await handler.legacyGet(new Request('https://probashlink.com'+gateway),deps)).status,302);
+ assert.equal(dispositions.at(-1),'document');
+ allow=false;calls.length=0;
+ const denied=await handler.legacyGet(new Request('https://probashlink.com'+gateway),deps);
+ assert.equal(denied.status,403);assert.equal(denied.headers.get('location'),null);
+ assert.deepEqual(calls,['authenticate','authorize']);
+ for(const suffix of ['&download=1','&token=fixture']){
+   calls.length=0;
+   assert.equal((await handler.legacyGet(new Request('https://probashlink.com'+gateway+suffix),deps)).status,400);
+   assert.deepEqual(calls,[]);
+ }
+ assert.equal(ref.legacyDownloadUrl('https://unrelated.invalid/archive.pdf'),null);
+ const action='/api/legacy-documents?bucket=receipts&name=fixture.pdf&download=1';
+ for(const malformed of ['//probashlink.com'+action, '/other/..'+action, action+'\n',
+     'https://probashlink.com\\'+action, action.replace('fixture.pdf','%F0%9F%92%A7'.repeat(340))]){
+   assert.equal(ref.legacyDownloadUrl(malformed),null);
+ }
+});
+
+test('Agent trade-license and Money Return previews recognize private PDF names behind old URL options',async()=>{
+ const preview=await load('src/lib/documents/scan-preview.ts',{'../companies/catalog':{},'../security/policy':{},'./legacy-reference':ref});
+ for(const bucket of ['agent_docs','passport_docs']){
+  const stored=origin+'/storage/v1/render/image/authenticated/'+bucket+'/fixture/COPY.PDF?width=120';
+  assert.equal(preview.isPdfDocument(stored),true);
+  const image=origin+'/storage/v1/object/sign/'+bucket+'/fixture/photo.png?download=name.pdf';
+  assert.equal(preview.isPdfDocument(image),false);
+  assert.equal(preview.isPdfDocument(ref.legacyDownloadUrl(stored)),true);
+ }
+});
+
 test('a document grant revoked while Storage is signing withholds the redirect',async()=>{
  const document={bucket:'tickets',name:'fixture/old.pdf'};
  let allowed=true;

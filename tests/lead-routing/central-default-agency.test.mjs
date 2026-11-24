@@ -366,11 +366,12 @@ test('Central WhatsApp inquiries without an agency reach exactly one MAHMUDA Sta
     const from=peer(),event='wamid.fixture.webhook.text';
     assert.equal((await webhook.postMessage(from,'wamid.fixture.webhook.unsigned','Unsigned',{signature:false})).status,401);
     assert.equal(await owner('wamid.fixture.webhook.unsigned'),undefined);
-    assert.equal((await webhook.postMessage(from,event,'Hello from the webhook')).status,200);
+    const sourceTimestamp=new Date();
+    assert.equal((await webhook.postMessage(from,event,'Hello from the webhook',{timestamp:sourceTimestamp})).status,200);
     await actor();
     const routed=await owner(event);
     assert.deepEqual([routed.kind,routed.agency,routed.staff!==null,routed.campaign],['inquiry','mahmuda',true,'central-default']);
-    assert.equal((await webhook.postMessage(from,event,'Hello from the webhook')).status,200);
+    assert.equal((await webhook.postMessage(from,event,'Hello from the webhook',{timestamp:sourceTimestamp})).status,200);
     await actor();assert.deepEqual(await owner(event),routed);
     const photo='wamid.fixture.webhook.photo';
     assert.equal((await webhook.postMessage(from,photo,'',{message:{type:'image',image:{id:'fixture-media-6',mime_type:'image/jpeg'}}})).status,200);

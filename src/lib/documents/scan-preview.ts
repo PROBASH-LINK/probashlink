@@ -1,12 +1,13 @@
 import {isCompanyId} from '../companies/catalog';
 import {isUuid} from '../security/policy';
-import {legacyGatewayUrl,legacyReadReference,parseLegacyDocument} from './legacy-reference';
+import {legacyGatewayUrl,legacyReadReference} from './legacy-reference';
 
 /** Format hints affect display only; document permission remains server-side. */
 export function isPdfDocument(value:unknown):boolean {
  if(typeof value!=='string')return false;
  if(/^data:application\/pdf;base64,JVBERi0/i.test(value))return true;
- const legacy=parseLegacyDocument(value);
+ const legacy=legacyReadReference(value);
+ if(legacy==='invalid')return false;
  if(legacy)return /\.pdf$/i.test(legacy.name);
  try{return /\.pdf$/i.test(new URL(value,'https://probashlink.com').pathname);}catch{return false;}
 }
