@@ -18,3 +18,6 @@
  .table tbody .detailRow{padding:0;border:0}
 }
 .workspaces{display:inline-flex;align-items:center;min-height:42px;text-decoration:underline;text-underline-offset:.2em;font-weight:600;color:var(--ink,#193c57)}
+.medicalNavigation{display:flex;align-items:center;min-height:44px;padding:.45rem .75rem;border-radius:.5rem;text-decoration:none;overflow-wrap:anywhere}
+.medicalNavigation:hover{background:var(--surface,#f2f7fa)}
+.medicalNavigation[aria-current="page"]{background:#164a66;color:white;font-weight:650}

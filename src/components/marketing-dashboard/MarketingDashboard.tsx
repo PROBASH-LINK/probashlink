@@ -15,7 +15,7 @@ import b from '@/components/central-dashboard/central-dashboard.module.css';
 import s from './marketing-dashboard.module.css';
 
 const icons={overview:LayoutDashboard,leads:UsersRound,adLeads:Megaphone,inquiries:MailOpen,campaigns:Megaphone,inbox:Inbox,tasks:ClipboardList,reports:ChartColumn,activity:Activity};
-export default function MarketingDashboard({selectedAgency,initialSection}:{selectedAgency?:string;initialSection?:string}) {
+export default function MarketingDashboard({selectedAgency,initialSection,medicalPreview}:{selectedAgency?:string;initialSection?:string;medicalPreview?:boolean}) {
   const {language,setLanguage}=useMasterLanguage();
   const [agency,setAgency]=useState(selectedAgency),[section,setSection]=useState(initialSection??'overview');
   const [filter,setFilter]=useState(firstPage),[revision,setRevision]=useState(0);
@@ -56,7 +56,7 @@ export default function MarketingDashboard({selectedAgency,initialSection}:{sele
   }
   return <main className={b.main} lang={language} data-natural-case>
     <header className={b.top}><div className={b.title}><span className={b.brand}>Probash Link</span><h1>{copy(language,['Marketing Dashboard','মার্কেটিং ড্যাশবোর্ড'])}</h1></div>
-      <div className={b.tools}><button type="button" aria-label={copy(language,['Change language','ভাষা পরিবর্তন'])}
+      <div className={b.tools}>{medicalPreview&&<Link href="/marketing-dashboard/medical" prefetch={false}>{copy(language,['Medical marketing','মেডিকেল মার্কেটিং'])}</Link>}<button type="button" aria-label={copy(language,['Change language','ভাষা পরিবর্তন'])}
         onClick={()=>setLanguage(language==='bn'?'en':'bn')}><Globe2 size={17} aria-hidden="true"/>{language==='bn'?'English':'বাংলা'}</button>
         <button type="button" onClick={refresh}><RefreshCw size={16} aria-hidden="true"/>{copy(language,['Refresh','রিফ্রেশ'])}</button>
         <button type="button" onClick={logout} disabled={leaving}>{copy(language,['Sign out','সাইন আউট'])}</button></div></header>

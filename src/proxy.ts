@@ -5,6 +5,7 @@ import { isPrivatePath } from '@/lib/security/policy';
 import { authConfiguration } from '@/lib/security/auth-config';
 import { ownerAuthFetch } from '@/lib/security/owner-pilot';
 import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/workspace-routing';
+import {medicalMarketingApi,medicalMarketingEnabled,medicalMarketingPage} from '@/lib/medical/marketing-preview';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
 export async function proxy(request: NextRequest) {
@@ -18,7 +19,7 @@ export async function proxy(request: NextRequest) {
     const medicalPath = request.nextUrl.pathname;
     const contentType = request.headers.get('content-type')?.split(';')[0].trim();
     const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
-      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance'].includes(medicalPath) &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance', medicalMarketingApi].includes(medicalPath) &&
       request.headers.get('origin') === 'http://' + host &&
       (contentType === 'application/json' || medicalPath === '/api/medical/documents' && contentType === 'multipart/form-data') &&
       !request.headers.has('next-action');
@@ -33,6 +34,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: 'DATA_DELETION_DISABLED', message: 'এই ওয়েবসাইটে তথ্য মুছে ফেলা বন্ধ।' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
   const path = request.nextUrl.pathname;
+  // The local marketing preview uses its own purpose-bound fixture session.
+  if (medicalMarketingEnabled(request.headers.get('host')??'') &&
+    (path===medicalMarketingApi || path===medicalMarketingPage || path.startsWith(medicalMarketingPage+'/'))) {
+    return NextResponse.next({request,headers:{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});
+  }
   if ((path === '/demo' || path.startsWith('/demo/')) && !['GET', 'HEAD'].includes(request.method)) {
     return new NextResponse(null, { status: 405, headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' } });
   }

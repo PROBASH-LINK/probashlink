@@ -1,3 +1,5 @@
+import {headers} from 'next/headers';
+import {medicalMarketingEnabled} from '@/lib/medical/marketing-preview';
 import { notFound, redirect } from 'next/navigation';
 import MarketingDashboard from '@/components/marketing-dashboard/MarketingDashboard';
 import { isMarketingSection } from '@/lib/marketing-dashboard/contract';
@@ -28,5 +30,5 @@ export default async function MarketingPage({ searchParams }: {
       <p role="status">এখন মার্কেটিং অ্যাক্সেস যাচাই করা যাচ্ছে না।</p>
       <a href="/marketing-dashboard" className="underline">আবার চেষ্টা করুন</a></main>;
   }
-  return <MarketingDashboard selectedAgency={agency} initialSection={section} />;
+  return <MarketingDashboard selectedAgency={agency} initialSection={section} medicalPreview={medicalMarketingEnabled((await headers()).get('host')??'')} />;
 }

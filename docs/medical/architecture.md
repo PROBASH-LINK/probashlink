@@ -176,3 +176,25 @@ The opt-in local launcher and the finance endpoint both enforce the loopback fix
 Central Finance retains the receipt and posting boundary. The existing `verified_receipts` local registry issues the reference once, the funds projection joins the captured evidence, and an attached SQLite rollback-journal transaction commits both databases. The existing task store owns collection payables and correction holds. The local audit and outbox carry opaque event and source references. The Postgres proposal links to the native receipt and journal rather than copying them.
 
 The legacy Central writer `s18_post_receipt → s15_staff_receipt_create → app_receipt_accounts_create` requires a recruiting passport and a native cash account. A reviewed Medical-order source binding and transaction adapter are required for hosted integration. The local issuer, sandbox callback and notification outbox carry no real payment, posting or message. [Sprint 26 handoff](sprint-26.md)
+
+## Sprint 28 marketing and communication
+
+```mermaid
+flowchart LR
+  A["Existing Marketing Dashboard · Medical"] --> D["Customer and partner drafts"]
+  D --> R["Independent review and audit"]
+  A --> L["Qualified lead and approved campaign reference"]
+  O["Customer Order · Assignment · Partner · Finance"] --> S["Scoped evidence and district signals"]
+  S --> L
+  S --> G["Recruit, pause and conversion reports"]
+  M["Official Meta envelope contract"] --> V["Signed, scoped fixture ingress"]
+  V --> C["Intent and consent"]
+  C --> P["Authenticated customer or partner portal"]
+  C --> Q["Deduplicated simulated delivery queue"]
+  C --> H["Authorized complaint assignment and escalation"]
+  O --> Q
+```
+
+The Medical workspace uses the existing Marketing Dashboard route, styles and navigation with a purpose-bound local fixture session. Finance and hosted access retain their own authorities. Current Medical order, assignment and finance evidence supplies narrowly scoped projections. Lead rows hold opaque contact and campaign references. A verified link to the existing order supplies conversion evidence. Campaign approval is an audited draft transition. Ad reports need their own attributed evidence before cost and performance metrics appear.
+
+The current Official Meta webhook and staff channel remain the provider boundary. The loopback simulator uses the existing raw-body HMAC helper and delivery-state rules, separate fixture provenance, a durable event key, per-recipient consent, bounded retries, frequency checks and human escalation. Only exact same-organization source events enter the local queue. Entries without bound recipients or current consent stay held. Clinical processing and result notices remain interface-only. [Sprint 28 handoff](sprint-28.md)

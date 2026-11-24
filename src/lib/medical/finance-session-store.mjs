@@ -6,6 +6,8 @@ import {join} from 'node:path';
 
 export const financeOrganization='synthetic-medical-portal';
 export const operatorRoles=['maker','checker','poster','manager','master'];
+export const marketingOperatorRoles=['marketing_writer','marketing_manager','marketing_master'];
+const operatorsFor=purpose=>purpose==='marketing'?marketingOperatorRoles:purpose==='finance'?operatorRoles:[];
 const minute=60_000;
 const oneHour=60*minute;
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -50,8 +52,8 @@ function secret(db,purpose){
   db.prepare('INSERT OR IGNORE INTO finance_keys VALUES(?,?)').run(purpose,randomBytes(32));
   return db.prepare('SELECT secret FROM finance_keys WHERE purpose=?').get(purpose).secret;
 }
-export function issueFinanceCode(directory,role,now=Date.now()){
-  check(operatorRoles.includes(role),400,'invalid_role');
+export function issueFinanceCode(directory,role,now=Date.now(),purpose='finance'){
+  check(operatorsFor(purpose).includes(role),400,'invalid_role');
   const db=open(directory);
   try{
     const code=opaque();
@@ -76,7 +78,7 @@ export function revokeFinanceGrant(directory,subject){
   try{return db.prepare('UPDATE finance_grants SET revoked=1 WHERE subject=? AND revoked=0').run(subject).changes===1;}
   finally{db.close();}
 }
-export function redeemFinanceCode(directory,host,existingToken,code,now=Date.now()){
+export function redeemFinanceCode(directory,host,existingToken,code,now=Date.now(),purpose='finance'){
   const db=open(directory);
   try{
     db.exec('BEGIN IMMEDIATE');
@@ -84,8 +86,9 @@ export function redeemFinanceCode(directory,host,existingToken,code,now=Date.now
       const existing=db.prepare('SELECT 1 FROM finance_sessions WHERE hash=? AND host=? AND expires>?').get(hash(existingToken),host,now);
       check(!existing,409,'separate_session_required');
     }
-    rate(db,'operator-login',16,now);
-    const grant=validToken(code)?db.prepare('DELETE FROM finance_invites WHERE hash=? AND expires>? RETURNING role').get(hash(code),now):null;
+    rate(db,purpose==='finance'?'operator-login':'marketing/operator-login',16,now);
+    const grant=validToken(code)?db.prepare(`DELETE FROM finance_invites WHERE hash=? AND expires>?
+      AND role IN (SELECT value FROM json_each(?)) RETURNING role`).get(hash(code),now,JSON.stringify(operatorsFor(purpose))):null;
     if(!grant){db.exec('COMMIT');throw new FinanceSessionError(403,'operator_code_invalid');}
     const role=grant.role,subject='fixture-medical-finance-'+role+'-'+randomUUID(),expires=now+oneHour,token=opaque();
     db.prepare('INSERT INTO finance_grants(subject,role,org,expires) VALUES(?,?,?,?)').run(subject,role,financeOrganization,expires);
@@ -130,9 +133,9 @@ export function resolveFinanceSession(directory,host,token,expected,mutation,now
   try{
     const row=db.prepare('SELECT subject,role,org FROM finance_sessions WHERE hash=? AND host=? AND expires>?').get(hash(token),host,now);
     check(row,401,'session_required');
-    const isOperator=operatorRoles.includes(row.role);
-    check(expected==='operator'?isOperator:row.role===expected,403,'forbidden');
-    const active=isOperator?activeGrant(db,row.subject,row.role,row.org,now):liveParent(directory,host,row.subject,row.role,now)?.org===row.org;
+    const isOperator=operatorRoles.includes(row.role), isMarketing=marketingOperatorRoles.includes(row.role);
+    check(expected==='operator'?isOperator:expected==='marketing_operator'?isMarketing:row.role===expected,403,'forbidden');
+    const active=isOperator||isMarketing?activeGrant(db,row.subject,row.role,row.org,now):liveParent(directory,host,row.subject,row.role,now)?.org===row.org;
     check(active,401,'session_required');
     if(mutation)rate(db,row.subject+'/changes',60,now);
     return {subject:row.subject,role:row.role,organization:row.org,sector:'medical'};

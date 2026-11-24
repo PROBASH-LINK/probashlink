@@ -88,3 +88,11 @@ Reference [Supabase RLS guidance](https://supabase.com/docs/guides/database/post
 Manual proposals retain the original evidence and do not change the amount posted. A current grant and order lock are checked before posting. Current amount, payable hold, and duplicate source are checked again inside that transaction. Refund and its corresponding bill reduction preserve the original receipt. Standalone credits reduce the remaining balance, and neither type makes estimated income an actual revenue or profit figure.
 
 The proposal depends on authenticated Central order, receipt, payable and posting attestations. The test harness supplies those interfaces in a disposable database. RLS uses subject, organization, scope and current assignment, with column-limited read grants and controlled write entry points. Live rollout requires a Medical-compatible native writer, verified provider and financial operator bindings, DBA review and separate approval. Preserve records by disabling new entry points during rollback and retaining audit, receipt and posting references.
+
+## Sprint 28 marketing and communication proposal
+
+[Disposable PostgreSQL proposal](marketing-communication-proposal.sql) and [native verification](../../tests/security/medical-marketing-postgres.test.mjs).
+
+The proposal references canonical order, inquiry, verified contact, approval, and template evidence through a server-owned source contract. It models distinct campaign streams, draft and review references, bounded budget proposals, scoped attribution, consent and opt-out, protected notification intents, attempts and monotone delivery status, and authorized complaint references. Unique event and source keys and transaction-scoped locks prevent replay and double processing. Customer and partner ownership checks are scoped separately from manager and reviewer authority. RLS defaults to deny and direct client writes do not bypass the transaction contract.
+
+The loopback application uses isolated fixture persistence and scoped reads of Sprint 22–26 records. Any hosted adapter needs explicit source bindings, current production Auth grants, supported Official Meta and Ads configuration, a separate DBA review, and independent release approval. Retain audit and source references during rollback.
