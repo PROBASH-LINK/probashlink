@@ -520,3 +520,28 @@
  :global([data-staff-module]) .staffGroup .groupBody {overflow-wrap:anywhere}
  :global([data-staff-module]) .staffGroup .groupSender {color:var(--st-accent-ink)}
 }
+
+/* Staff-only embedding: inherit the existing Staff palette in both themes. */
+.root[data-staff-embedded] {
+ --chat-surface:var(--st-surface);--chat-chrome:var(--st-soft);--chat-canvas:var(--st-bg);
+ --chat-selected:var(--st-accent-soft);--chat-hover:var(--st-soft);--chat-empty:var(--st-bg);
+ --chat-ink:var(--st-ink);--chat-meta:var(--st-muted);--chat-border:var(--st-line);
+ --chat-accent:var(--st-accent-ink);--chat-active:var(--st-accent-soft);
+ --chat-incoming:var(--st-raised);--chat-outgoing:var(--st-accent-soft);--chat-ai:var(--st-accent-soft);
+ color-scheme:inherit;
+}
+.root[data-staff-embedded] .rail {padding-bottom:12px}
+.root[data-staff-embedded] .railBottom {position:static;margin-top:auto}
+
+@media(max-width:767px){
+ .root[data-staff-embedded][data-chat-viewport] {position:relative;inset:auto;height:100%;max-height:100%;flex:1}
+}
+
+/* Role-shell embedding bounds the existing inbox without mounting another state owner. */
+.root[data-workspace-embedded]:not([data-staff-embedded]) {height:clamp(280px,calc(100dvh - 200px),1000px);flex:none}
+.root[data-workspace-embedded] .rail {padding-bottom:12px}
+.root[data-workspace-embedded] .railBottom {position:static;margin-top:auto}
+@media(max-width:767px){
+ .root[data-workspace-embedded][data-chat-viewport] {position:relative;inset:auto;max-height:100%;flex:1}
+ .root[data-workspace-embedded][data-staff-embedded][data-chat-viewport] {height:100%}
+}

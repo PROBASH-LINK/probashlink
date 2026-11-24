@@ -2,18 +2,18 @@
 import Link from 'next/link';
 import BrandLogo from '@/components/branding/BrandLogo';
 import { useState, type ReactNode } from 'react';
-import { Activity, ArrowDownLeft, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ChevronsLeft, Command, FileBarChart2, FileCheck2, Fingerprint, LayoutDashboard, LockKeyhole, Menu, MessageCircle, Moon, Plus, Search, Settings2, ShieldCheck, Sparkles, Sun, Users, Wallet } from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ChevronsLeft, Command, FileBarChart2, FileCheck2, Fingerprint, LayoutDashboard, LockKeyhole, Menu, MessageCircle,  Plus, Search, Settings2, ShieldCheck, Sparkles,  Users, Wallet } from 'lucide-react';
 import { sections, type Section, type WorkspaceData } from './model';
 import styles from './workspace.module.css';
 import { useTheme } from '@/components/theme/ThemeProvider';
 const icons={overview:LayoutDashboard,command:Command,organizations:Building2,whatsapp:MessageCircle,leads:BriefcaseBusiness,clients:Users,processing:FileCheck2,staff:Fingerprint,knowledge:BookOpen,finance:Wallet,reports:FileBarChart2,health:Activity,settings:Settings2};
 const links:Record<Section,string>={overview:'',command:'/command-center',organizations:'/organizations',whatsapp:'/whatsapp',leads:'/whatsapp-chat?view=leads',clients:'/passports',processing:'/passports/workflow',staff:'/staff-list',knowledge:'/ai-center',finance:'/money-receipt',reports:'/reports',health:'/system-health',settings:'/settings'};
 export default function Workspace({section='overview',data,preview=false,children}:{section?:Section;data:WorkspaceData;preview?:boolean;children?:ReactNode}){
-  const [drawer,setDrawer]=useState(false);const[collapsed,setCollapsed]=useState(false);const{theme,setPreference}=useTheme();const dark=theme==='dark';const[branch,setBranch]=useState('all');
+  const [drawer,setDrawer]=useState(false);const[collapsed,setCollapsed]=useState(false);const{theme}=useTheme();const[branch,setBranch]=useState('all');
   const current=sections.find(s=>s[0]===section)??sections[0];
   const href=(key:Section)=>preview?`/upgrade-preview?section=${key}`:`/management/dashboard${links[key]}`;
   const known=data.state==='ready';
-  return <div className={`${styles.workspace} ${dark?styles.dark:''} ${collapsed?styles.collapsed:''}`}>
+  return <div className={`${styles.workspace} ${theme==='dark'?styles.dark:''} ${collapsed?styles.collapsed:''}`}>
     {drawer&&<button className={styles.backdrop} aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
     <aside className={`${styles.sidebar} ${drawer?styles.drawerOpen:''}`} aria-label="Workspace navigation">
       <Link href={href('overview')} className={styles.brand}><BrandLogo role="company-admin" theme={theme} mode={collapsed&&!drawer?"mark":"wordmark"} compact={drawer}/></Link>
@@ -23,7 +23,7 @@ export default function Workspace({section='overview',data,preview=false,childre
       <div className={styles.sidebarBottom}><div className={styles.secureNote}><ShieldCheck size={18}/><span>সুরক্ষিত workspace<small>পরিচয় ও অনুমতি যাচাইসাপেক্ষ</small></span></div><button onClick={()=>setCollapsed(!collapsed)} className={styles.collapseButton} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}><ChevronsLeft size={17}/><span>Collapse sidebar</span></button></div>
     </aside>
     <div className={styles.main}>
-      <header className={styles.topbar}><div className={styles.breadcrumb}><button className={styles.mobileMenu} aria-label="Open navigation" onClick={()=>setDrawer(true)}><Menu size={21}/></button><span>Workspace</span><span>/</span><strong>{current[1]}</strong></div><div className={styles.topActions}><div className={styles.search}><Search size={16}/><input aria-label="Search workspace" placeholder="Search workspace…" disabled={!known}/><kbd>⌘ K</kbd></div><button aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>setPreference(dark?'light':'dark')}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><button aria-label="Notifications unavailable" disabled title="যাচাইকৃত সংযোগের পরে notifications পাওয়া যাবে"><Bell size={18}/></button><span className={styles.avatar}>{preview?'P':'AI'}</span></div></header>
+      <header className={styles.topbar}><div className={styles.breadcrumb}><button className={styles.mobileMenu} aria-label="Open navigation" onClick={()=>setDrawer(true)}><Menu size={21}/></button><span>Workspace</span><span>/</span><strong>{current[1]}</strong></div><div className={styles.topActions}><div className={styles.search}><Search size={16}/><input aria-label="Search workspace" placeholder="Search workspace…" disabled={!known}/><kbd>⌘ K</kbd></div><button aria-label="Notifications unavailable" disabled title="যাচাইকৃত সংযোগের পরে notifications পাওয়া যাবে"><Bell size={18}/></button><span className={styles.avatar}>{preview?'P':'AI'}</span></div></header>
       {preview&&<div className={styles.previewBanner}><span className={styles.liveDot}/><strong>লাইভ ডেভেলপমেন্ট প্রিভিউ</strong><span>পরিবর্তন সরাসরি দেখছেন · আসল ব্যবসার ডাটা সংযুক্ত নয়</span><Link href="/login">নিরাপদ লগইন <ArrowRight size={13}/></Link></div>}
       <main className={styles.content}>
         <div className={styles.pageTitle}><div><div className={styles.eyebrow}>YOUR BUSINESS, IN FOCUS</div><h1>{current[1]}</h1><p>{section==='overview'?'প্রতিটি শাখা, প্রতিটি ক্লায়েন্ট, প্রতিটি অগ্রগতি — এক জায়গায়।':current[2]+' · আপনার অনুমোদিত workspace-এর তথ্য'}</p></div><label className={styles.branchSelector}><Building2 size={16}/><select value={branch} onChange={e=>setBranch(e.target.value)} aria-label="Branch"><option value="all">সব শাখা</option><option value="bd">বাংলাদেশ</option><option value="ksa">সৌদি আরব</option></select></label></div>

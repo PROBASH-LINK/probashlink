@@ -1,7 +1,7 @@
 'use client';
 
 import type {ReactNode} from 'react';
-import {ArrowLeft,Moon,Sun} from 'lucide-react';
+import {ArrowLeft} from 'lucide-react';
 import BrandLogo from '@/components/branding/BrandLogo';
 import {useTheme} from '@/components/theme/ThemeProvider';
 import master from '@/components/master-dashboard/master-control-center.module.css';
@@ -9,7 +9,7 @@ import {usePaymentLanguage} from './usePaymentLanguage';
 import s from './payment-review-shell.module.css';
 
 export default function PaymentReviewShell({service,children}:{service:'medical'|'takamol';children:ReactNode}){
- const {theme,setPreference}=useTheme();
+ const {theme}=useTheme();
  const {language,setLanguage,t}=usePaymentLanguage();
  return <div className={`${master.shell} ${s.shell}`} data-theme={theme} lang={language}>
   <a className={s.skip} href="#payment-review-content">{t('মূল কনটেন্টে যান','Skip to content')}</a>
@@ -22,8 +22,8 @@ export default function PaymentReviewShell({service,children}:{service:'medical'
      <button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>EN</button>
     </div>
     <div className={s.segment} role="group" aria-label={t('ডিসপ্লে মোড','Appearance')}>
-     <button type="button" aria-label={t('লাইট থিম','Light mode')} aria-pressed={theme==='light'} onClick={()=>setPreference('light')}><Sun size={18}/></button>
-     <button type="button" aria-label={t('ডার্ক থিম','Dark mode')} aria-pressed={theme==='dark'} onClick={()=>setPreference('dark')}><Moon size={18}/></button>
+     
+     
     </div>
    </div>
   </header>

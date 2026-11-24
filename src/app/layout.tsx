@@ -7,7 +7,6 @@ import LegacyWidgets from "@/components/market/LegacyWidgets";
 import FloatingUI from "@/components/FloatingUI";
 import Providers from "./providers";
 import ThemeProvider from "@/components/theme/ThemeProvider";
-import ThemeControl from "@/components/theme/ThemeControl";
 import SafeOfflineAssets from '@/components/SafeOfflineAssets';
 import { CountryProvider } from "@/context/CountryContext"; // 🚀 গ্লোবাল স্টেট প্রোভাইডার ইম্পোর্ট
 
@@ -96,7 +95,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#071426",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -108,8 +107,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={mahmudaDashboardFontClass} suppressHydrationWarning>
-      <head><script id="site-theme" dangerouslySetInnerHTML={{ __html: `(function(){var p;try{p=localStorage.getItem('alislah-dashboard-theme')}catch(e){}document.documentElement.dataset.theme=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})()` }} /></head>
+    <html data-theme="dark" lang="en" className={mahmudaDashboardFontClass} suppressHydrationWarning>
+      <head><script id="site-theme" dangerouslySetInnerHTML={{ __html: `document.documentElement.dataset.theme='dark'` }} /></head>
       <body suppressHydrationWarning>
 
         <ThemeProvider>
@@ -130,7 +129,6 @@ export default function RootLayout({
 
           </CountryProvider>
         </Providers>
-        <LegacyWidgets><ThemeControl /></LegacyWidgets>
         </ThemeProvider>
 
       </body>

@@ -112,3 +112,39 @@
 .market[data-market-home=true] .mk-nav-actions>.secondary:hover {background:#b4f7ff;color:#071629}
 .market[data-market-home=true] .mk-lang {border-radius:999px;background:linear-gradient(135deg,#7655e840,#0b1f3a);border:1px solid #a18be155;min-width:44px}
 .market[data-market-home=true] .mk-footer-contact {background:linear-gradient(135deg,#12334b90,#29234560);border-color:#43d9ef45}
+
+/* Semantic daylight surfaces. Cinematic hero and branded footer remain intentionally navy. */
+.market[data-market-home=true] {
+ --pl-day-ink:#0b1f3a;--pl-day-muted:#40566f;--pl-day-accent:#08647a;
+ --pl-day-surface:#fff;--pl-day-raised:#edf5fa;--pl-day-line:#b7cbdc;
+ --pl-day-control-line:#7895aa;--pl-day-active:#dff4f8;
+ --pl-day-panel:linear-gradient(120deg,#fff,#f0f8fc);
+ --pl-day-shadow:0 8px 24px #0b1f3a12,inset 0 1px #fff;
+}
+
+
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header {color-scheme:light;background:var(--pl-day-panel);color:var(--pl-day-ink);border-color:var(--pl-day-line);box-shadow:var(--pl-day-shadow)}
+.market[data-market-home=true][data-market-theme=light] .mk-utility {background:var(--pl-day-raised);color:var(--pl-day-muted);border-color:var(--pl-day-line)}
+.market[data-market-home=true][data-market-theme=light] .mk-utility :is(a,svg) {color:var(--pl-day-accent)}
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header nav>a {color:var(--pl-day-ink)}
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header nav>a:is(:hover,:focus-visible,[aria-current=page]) {color:var(--pl-day-accent);background:var(--pl-day-active);box-shadow:inset 0 0 0 1px var(--pl-day-line)}
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header :is(.mk-workspace-link,.mk-lang,.mk-theme-control) {color:var(--pl-day-accent)}
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header .mk-lang {background:var(--pl-day-raised);border-color:var(--pl-day-line)}
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header .mk-menu-toggle {background:var(--pl-day-surface);color:var(--pl-day-ink);border-color:var(--pl-day-control-line)}
+.market[data-market-home=true][data-market-theme=light] .mk-orbit-header :is(a,button):focus-visible {outline-color:var(--pl-day-accent)}
+@media(max-width:800px){.market[data-market-home=true][data-market-theme=light] .mk-orbit-header nav {background:var(--pl-day-surface);border-color:var(--pl-day-line)}}
+
+@media(prefers-color-scheme:light){
+
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header {color-scheme:light;background:var(--pl-day-panel);color:var(--pl-day-ink);border-color:var(--pl-day-line);box-shadow:var(--pl-day-shadow)}
+.market[data-market-home=true][data-market-theme=system] .mk-utility {background:var(--pl-day-raised);color:var(--pl-day-muted);border-color:var(--pl-day-line)}
+.market[data-market-home=true][data-market-theme=system] .mk-utility :is(a,svg) {color:var(--pl-day-accent)}
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header nav>a {color:var(--pl-day-ink)}
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header nav>a:is(:hover,:focus-visible,[aria-current=page]) {color:var(--pl-day-accent);background:var(--pl-day-active);box-shadow:inset 0 0 0 1px var(--pl-day-line)}
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header :is(.mk-workspace-link,.mk-lang,.mk-theme-control) {color:var(--pl-day-accent)}
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header .mk-lang {background:var(--pl-day-raised);border-color:var(--pl-day-line)}
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header .mk-menu-toggle {background:var(--pl-day-surface);color:var(--pl-day-ink);border-color:var(--pl-day-control-line)}
+.market[data-market-home=true][data-market-theme=system] .mk-orbit-header :is(a,button):focus-visible {outline-color:var(--pl-day-accent)}
+@media(max-width:800px){.market[data-market-home=true][data-market-theme=system] .mk-orbit-header nav {background:var(--pl-day-surface);border-color:var(--pl-day-line)}}
+
+}

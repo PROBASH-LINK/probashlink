@@ -64,3 +64,11 @@ The primary Codex agent may autonomously create, select, delegate to, coordinate
 15. Report the subagents used, their responsibilities, completed work, integration and verification results, and any unresolved blockers.
 
 **Finish → Verify → Stop for Owner Instruction.**
+
+## Multi-developer synchronization for Batch 03 and later
+
+Fetch the latest shared branches before starting implementation. Before every release, record the current main commit, open release PR head, live domain assignment and actual deployment source. Compare these with the primary project and account for local-only files. Recover any missing live implementation from its original source.
+
+Preserve each developer's verified work. Resolve overlaps by checking functionality, authorization, agency isolation and compatibility, and exercise both implementations with regression tests. Document the evidence for a superseded change. Never force-push a shared branch, silently discard a developer's implementation or publish stale local code over newer functionality.
+
+Integrate verified source into the authoritative primary project and use a reviewed GitHub pull request for shared production changes. Recheck main and live immediately before release. If either has moved, reconcile the new work and retest the affected candidate. After promotion, verify the actual deployed source and domain against the accepted commit and tree, and record source parity in the shared handoff.

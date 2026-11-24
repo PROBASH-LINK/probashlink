@@ -6,7 +6,7 @@ import {companyAccountHref} from '@/lib/companies/module-access';
 import Link from 'next/link';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowUpRight,ChevronDown,BookOpenCheck,Building2,ChevronRight,ContactRound,FileText,LayoutDashboard,LogOut,Menu,Moon,MoreHorizontal,Receipt,ShieldCheck,Sun,UserRound,Wallet,CalendarDays,Wrench,X,type LucideIcon} from 'lucide-react';
+import {ArrowUpRight,ChevronDown,BookOpenCheck,Building2,ChevronRight,ContactRound,FileText,LayoutDashboard,LogOut,Menu,MoreHorizontal,Receipt,ShieldCheck,UserRound,Wallet,CalendarDays,Wrench,X,type LucideIcon} from 'lucide-react';
 import {useTheme} from '@/components/theme/ThemeProvider';
 import {DashboardScope} from '@/components/command-center/DashboardScope';
 import type {ManagementProfile} from '@/components/command-center/ManagementNavigation';
@@ -18,7 +18,7 @@ import s from './accounts.module.css';
 
 const icons:Record<string,LucideIcon>={today:LayoutDashboard,receipts:Receipt,services:Wallet,passports:ContactRound,followups:CalendarDays,reports:FileText,expenses:BookOpenCheck,settlements:ArrowUpRight,tools:Wrench};
 export default function AccountsShell({company,profile,onSignOut,children,preview=false}:{company:CompanyId;profile:ManagementProfile;onSignOut:()=>void;children:ReactNode;preview?:boolean}){
- const {language,setLanguage}=useAccountsLanguage(),{theme,setPreference}=useTheme();
+ const {language,setLanguage}=useAccountsLanguage(),{theme}=useTheme();
  const t=(bn:string,en:string)=>language==='bn'?bn:en;
  const path=usePathname(),params=useSearchParams();
  const menu=useRef<HTMLDialogElement>(null),account=useRef<HTMLDialogElement>(null);
@@ -54,7 +54,7 @@ export default function AccountsShell({company,profile,onSignOut,children,previe
    <div className={s.sidebarFoot}><div className={s.notice}><ShieldCheck size={18}/><span>{t('নিজ এজেন্সির অনুমোদিত হিসাব','Your agency. Your permitted records.')}</span></div><button className={s.navItem} type="button" onClick={()=>open(account)} aria-label={t('আমার অ্যাকাউন্ট','My account')}><span className={s.avatar}>{profile.name?.charAt(0)||'A'}</span><span><strong>{profile.name}</strong><small>Accounts</small></span><ChevronRight size={16}/></button></div>
   </aside>
   <div className={s.workspace}>
-   <header className={s.topbar}><button className={`${s.iconButton} ${s.mobileOnly}`} type="button" aria-label={t('সব মেনু','All menus')} aria-haspopup="dialog" onClick={()=>open(menu)}><Menu size={21}/></button><span className={s.mobileBrand}><BrandLogo role="accounts" theme={theme} compact/><small>Accounts</small></span><div className={s.breadcrumb}><span>{companyLabels[company]}</span><ChevronRight size={14}/><strong>{title}</strong></div><div className={s.topActions}><div className={s.language} role="group" aria-label={t('ভাষা','Language')}><button type="button" aria-pressed={language==='bn'} onClick={()=>setLanguage('bn')}>বাংলা</button><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>EN</button></div><NotificationBell company={company} identity={identity} language={language} preview={preview} className={s.iconButton}/><button className={s.iconButton} type="button" aria-label={theme==='dark'?t('লাইট মোড','Light mode'):t('ডার্ক মোড','Dark mode')} onClick={()=>setPreference(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={20}/>:<Moon size={20}/>}</button><button type="button" className={`${s.avatar} ${s.desktopOnly}`} onClick={()=>open(account)} aria-label={t('আমার অ্যাকাউন্ট','My account')}>{profile.name?.charAt(0)||'A'}</button></div></header>
+   <header className={s.topbar}><button className={`${s.iconButton} ${s.mobileOnly}`} type="button" aria-label={t('সব মেনু','All menus')} aria-haspopup="dialog" onClick={()=>open(menu)}><Menu size={21}/></button><span className={s.mobileBrand}><BrandLogo role="accounts" theme={theme} compact/><small>Accounts</small></span><div className={s.breadcrumb}><span>{companyLabels[company]}</span><ChevronRight size={14}/><strong>{title}</strong></div><div className={s.topActions}><div className={s.language} role="group" aria-label={t('ভাষা','Language')}><button type="button" aria-pressed={language==='bn'} onClick={()=>setLanguage('bn')}>বাংলা</button><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>EN</button></div><NotificationBell company={company} identity={identity} language={language} preview={preview} className={s.iconButton}/><button type="button" className={`${s.avatar} ${s.desktopOnly}`} onClick={()=>open(account)} aria-label={t('আমার অ্যাকাউন্ট','My account')}>{profile.name?.charAt(0)||'A'}</button></div></header>
    <main id="accounts-main" className={s.main}><DashboardScope key={identity} identity={identity}><AccountsRuntimeProvider value={{company,profile}}>{children}</AccountsRuntimeProvider></DashboardScope></main>
    <footer className={s.footer}><span><ShieldCheck size={14}/>{t('রসিদ, পেমেন্ট ও হিসাব — এক জায়গায়','Receipts, payments and accounts — together')}</span><span>{companyLabels[company]} · Accounts</span></footer>
   </div>

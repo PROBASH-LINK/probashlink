@@ -7,6 +7,7 @@ import {requireDashboardMaster} from '@/lib/access-control/master-dashboard';
 import {isPlatformSection,platformSections} from '@/lib/master-dashboard/platform-sections';
 import MasterPlatformWorkspace from '@/components/master-dashboard/MasterPlatformWorkspace';
 import {requireMasterOwner} from '@/lib/security/master-owner';
+import {isConfiguredGrandMaster} from '@/lib/security/grand-master';
 import {canReviewLocalApplications} from '@/lib/marketplace/agency-application-reviewer';
 import {isLocalIntakeEnvironment} from '@/lib/marketplace/local-partner-intake.mjs';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
@@ -37,9 +38,13 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   </main>;
   if(query.section!==undefined&&!isPlatformSection(query.section))notFound();
   let reviewLink = false;
-  if (isLocalIntakeEnvironment(process.env)) {
+  let grandMasterEligible = false;
+  const localIntake = isLocalIntakeEnvironment(process.env);
+  if (localIntake || process.env.PROBASHLINK_GRAND_MASTER_USER_ID) {
     try {
-      reviewLink = canReviewLocalApplications(await requireMasterOwner());
+      const actor = await requireMasterOwner();
+      grandMasterEligible = isConfiguredGrandMaster(actor.user.id);
+      reviewLink = localIntake && canReviewLocalApplications(actor);
     } catch (error) {
       // The legacy reviewer is an independent grant. Its absence does not block platform access.
       if (!(error instanceof AccessError)) throw error;
@@ -49,12 +54,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
     ? <Link href="/admin/agency-applications" className="underline">স্থানীয় এজেন্সির আবেদন</Link>
     : undefined;
   const section=query.section??(!query.view&&!query.company&&!query.scope?'overview':null);
-  if(section) return <MasterDashboard initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>
+  if(section) return <MasterDashboard grandMasterEligible={grandMasterEligible} initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>
     <MasterPlatformWorkspace section={section}/>
   </MasterDashboard>;
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
   const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
-  return <MasterDashboard initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}
+  return <MasterDashboard grandMasterEligible={grandMasterEligible} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}
     agencyRegistry={agencyRegistry}/>;
 }
