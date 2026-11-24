@@ -4,6 +4,10 @@ export const operationsApi='/api/medical/operations';
 export const managerOperationsPath='/medical/operations';
 export const masterOperationsPath='/admin/medical';
 
+export function isMasterOperationsPath(pathname:string){
+  return pathname===masterOperationsPath||pathname===masterOperationsPath+'/configuration';
+}
+
 export function medicalOperationsEnabled(host:string){
   // Use the same explicitly opt-in, fixture-only local launch conditions.
   return medicalMarketingEnabled(host);

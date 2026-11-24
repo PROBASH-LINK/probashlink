@@ -6,6 +6,7 @@ import {usePathname} from 'next/navigation';
 import {useQueryClient} from '@tanstack/react-query';
 import {createClient} from '@/utils/supabase/client';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
+import {isMasterOperationsPath} from '@/lib/medical/operations-preview';
 
 function scopeEndpoint(path:string) {
   if (path === '/marketing-dashboard') return '/api/marketing-dashboard/context';
@@ -20,12 +21,19 @@ function scopeEndpoint(path:string) {
 }
 
 /** Re-enter the normal server access checks when an open workspace changes hands. */
-export default function WorkspaceSessionBoundary({children}:{children:ReactNode}) {
+export default function WorkspaceSessionBoundary({children,allowMedicalOperationsFixture=false}:{
+  children:ReactNode;
+  allowMedicalOperationsFixture?:boolean;
+}) {
   const pathname=usePathname()??'', endpoint=scopeEndpoint(pathname);
   const cache=useQueryClient();
   const [leaving,setLeaving]=useState(false);
   useEffect(()=>{
     if(!endpoint)return;
+    // Only the opted-in Medical fixture pages use their own purpose-bound session.
+    // The page and its API independently check the server-side loopback gate.
+    if(allowMedicalOperationsFixture&&isMasterOperationsPath(pathname)&&
+      ['localhost:3000','127.0.0.1:3000'].includes(window.location.host))return;
     let active=true, navigating=false, sessionUser:string|null|undefined, scope:string|undefined;
     let inFlight:AbortController|undefined, unsubscribe:(()=>void)|undefined;
     function leave(login:boolean, workspaceHome?:string){
@@ -92,6 +100,6 @@ export default function WorkspaceSessionBoundary({children}:{children:ReactNode}
     window.addEventListener('pageshow',restored);
     const timer=window.setInterval(focus,60000);
     return ()=>{active=false;inFlight?.abort();unsubscribe?.();clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);window.removeEventListener('pageshow',restored);};
-  },[pathname,endpoint,cache]);
+  },[pathname,endpoint,cache,allowMedicalOperationsFixture]);
   return leaving?null:children;
 }
