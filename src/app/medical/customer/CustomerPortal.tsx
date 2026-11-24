@@ -86,6 +86,10 @@ export default function CustomerPortal({ offer, contact, locations }: { offer: O
 
   const load = useCallback(async (next: View, start: boolean) => {
     setError(''); setRetry(null); setReady(false); setNotice(''); setTicket(null);
+    if (next === 'home') {
+      setReady(true);
+      return;
+    }
     let identity = await customerRequest('session');
     if (!identity.active && start) identity = await customerRequest('session', { action: 'start' });
     receiveSession(identity);

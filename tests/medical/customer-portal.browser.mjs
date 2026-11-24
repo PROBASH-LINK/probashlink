@@ -69,6 +69,10 @@ run(async (p) => {
   await evidence(p, '01-landing');
   const main = p.locator('main[lang="bn"]');
   const apply = main.getByRole('button', { name: 'মেডিকেলের আবেদন করুন' });
+  await p.waitForFunction(() => {
+    const button = document.querySelector('main button');
+    return button && !button.disabled;
+  });
   await apply.focus();
   await p.keyboard.press('Enter');
   await p.getByRole('heading', { name: /ধাপ ১/ }).waitFor();
