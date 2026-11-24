@@ -14,6 +14,8 @@ if (dir) mkdirSync(dir, { recursive: true });
 async function newContext(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'bn-BD' });
   await context.route(/^(https?|wss?):\/\/(?!127\.0\.0\.1:3000(?:\/|$))/, (route) => route.abort());
+  // Keep the exact archived preview stable while webpack disposes idle routes.
+  await context.routeWebSocket(/webpack-hmr/, (socket) => socket.onMessage(() => {}));
   const page = await context.newPage();
   page.setDefaultTimeout(14000);
   return page;
@@ -312,6 +314,7 @@ async function run() {
         return window.testOriginalCamera(...args);
       };
     });
+    await p.bringToFront();
     await p.goto(origin + cameraDocs);
     await b(p, 'ক্যামেরা চালু করুন').press('Enter');
     await b(p, 'আবার ক্যামেরা চালু করুন').waitFor();
@@ -335,8 +338,14 @@ async function run() {
       ),
     );
     await b(p, 'ছবি তুলুন').press('Enter');
+    const uploadFinished = p.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/medical/documents') &&
+        response.request().headers()['content-type']?.startsWith('multipart/form-data'),
+    );
     await b(p, 'এই ছবি জমা দিন').press('Enter');
-    await slot(p, 2).getByText('ম্যানেজারের যাচাইয়ের অপেক্ষায়', {exact:true}).waitFor();
+    assert.equal((await uploadFinished).status(), 200);
+    await slot(p, 2).getByText('ম্যানেজারের যাচাইয়ের অপেক্ষায়', { exact: true }).waitFor();
     await layout(p, 'guided-camera');
     await b(m, 'নথির সর্বশেষ অবস্থা দেখুন').click();
     await slot(m, 2).getByRole('button', { name: 'বর্তমান নথি দেখুন' }).click();
