@@ -27,9 +27,17 @@ async function rpc(agency, keys, action, body, transport) {
   return response.json();
 }
 
+// The fixed destinations belong to the legacy inbox. Central dashboard reads can
+// be rolled out independently while that inbox and its queue are still in use.
+export function legacyProjectionEnabled(env) {
+  return env.LEAD_ROUTING_WORKER_ENABLED === "true" &&
+    env.PROBASHLINK_DATABASE_MODE !== "central" &&
+    env.PROBASHLINK_COMMUNICATION_MODE !== "central";
+}
+
 // Invocation gate plus bounded batch size allow an operator to stop the pump without dropping intake.
 export async function runQueue(env, transport = fetch, limit = 50) {
-  if (env.LEAD_ROUTING_WORKER_ENABLED !== "true" || env.PROBASHLINK_DATABASE_MODE === "central")
+  if (!legacyProjectionEnabled(env))
     throw Error("WORKER_DISABLED");
   if (!Number.isInteger(limit) || limit < 1 || limit > 50)
     throw Error("INVALID_BATCH");
