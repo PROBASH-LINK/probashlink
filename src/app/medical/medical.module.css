@@ -41,3 +41,22 @@
   .areas { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: .3rem; }
   .areas a { flex: none; }
 }
+
+.topline { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+.topline a { color: #13584b; font-weight: 600; }
+.partnerWorkspace { max-width: 48rem; }
+.partnerTask + .partnerTask { border-top: 1px solid #c4d4cc; margin-top: 2rem; padding-top: 1.25rem; }
+.partnerTask h3 { margin: .5rem 0; }
+.partnerTask p { margin: .55rem 0 .85rem; }
+.partnerButton, .upload select { font: inherit; min-height: 2.75rem; border-radius: .4rem; }
+.partnerButton { background: #155e50; color: white; border: 1px solid #155e50; padding: .55rem .9rem; cursor: pointer; }
+.partnerButton:disabled, .upload:disabled .partnerButton { background: #e6ece9; color: #495953; border-color: #c4d4cc; cursor: default; }
+.partnerButton:focus-visible, .upload select:focus-visible, .taskDetails summary:focus-visible { outline: 3px solid #248978; outline-offset: .18rem; }
+.upload { margin: 1.2rem 0 .7rem; min-width: 0; border: 1px solid #c4d4cc; padding: .8rem 1rem 1rem; border-radius: .5rem; }
+.upload legend { padding: 0 .25rem; font-weight: 700; }
+.upload label { display: grid; gap: .25rem; max-width: 25rem; }
+.upload select { width: 100%; background: white; color: #192f30; border: 1px solid #778e84; padding: .4rem; }
+.taskDetails summary { color: #13584b; cursor: pointer; padding: .65rem 0; font-weight: 700; }
+.taskDetails ul { list-style: none; margin: .3rem 0; padding: 0; }
+.taskDetails li { display: flex; flex-wrap: wrap; gap: .2rem .7rem; justify-content: space-between; padding: .45rem 0; border-bottom: 1px solid #d5dfd8; }
+.taskNotice { color: #184e41; font-weight: 650; }

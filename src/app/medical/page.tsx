@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { medicalPreviewEnabled, medicalPreviewOrders } from '@/lib/medical/foundation';
+import { medicalPreviewEnabled, medicalPreviewOrders, medicalPreviewPartnerTasks } from '@/lib/medical/foundation';
+import { requiredDocumentKinds } from '@/lib/medical/task';
+import { documentLabels } from './document-labels';
+import PartnerTask from './PartnerTask';
 import styles from './medical.module.css';
 
 export const metadata: Metadata = {
@@ -11,23 +14,17 @@ export const metadata: Metadata = {
 };
 
 const personas = {
-  manager: { name: 'Sector manager', scope: 'Orders in the assigned medical sector', home: 'overview' },
+  manager: { name: 'Sector manager', scope: 'Authorized nationwide medical orders', home: 'overview' },
   partner: { name: 'Diagnostic partner', scope: 'Orders assigned to this diagnostic partner', home: 'orders' },
   customer: { name: 'Customer', scope: 'Orders owned by this customer', home: 'customer' },
-  master: { name: 'Master', scope: 'Medical orders across authorized platform sectors', home: 'overview' },
+  master: { name: 'Master', scope: 'Authorized medical operations', home: 'overview' },
 } as const;
 
 type Role = keyof typeof personas;
 type Order = { id: string; status: string };
 type Area = { id: string; name: string; roles: readonly Role[]; description: string };
-const proposedDocuments = [
-  { name: 'Medical service request', bengali: 'মেডিকেল সেবার আবেদনপত্র' },
-  { name: 'Identity verification attestation', bengali: 'পরিচয় যাচাইয়ের প্রত্যয়ন' },
-  { name: 'Consent or representative authorization', bengali: 'সম্মতিপত্র বা প্রতিনিধির অনুমতিপত্র' },
-] as const;
-
 const management = ['manager', 'master'] as const;
-const team = ['manager', 'master', 'partner'] as const;
+const operationalViews = ['manager', 'customer', 'master'] as const;
 const all = ['manager', 'partner', 'customer', 'master'] as const;
 const areas: readonly Area[] = [
   { id: 'overview', name: 'Sector manager dashboard', roles: management, description: 'Medical orders by current processing status.' },
@@ -35,11 +32,11 @@ const areas: readonly Area[] = [
   { id: 'orders', name: 'Medical order management', roles: all, description: 'View the orders available to this demo persona.' },
   { id: 'partners', name: 'Diagnostic partner management', roles: management, description: 'Review the partner assignment workflow for orders in your sector.' },
   { id: 'assignment', name: 'Smart partner assignment', roles: management, description: 'A partner can process only orders assigned to that partner.' },
-  { id: 'appointments', name: 'Appointments and booking', roles: all, description: 'Review booking information for orders in your scope.' },
-  { id: 'requirements', name: 'Required documents', roles: all, description: 'The draft Medical Master Plan proposes three mandatory document types.' },
-  { id: 'verification', name: 'Document verification', roles: team, description: 'Review the proposed document types for the verification workflow.' },
-  { id: 'results', name: 'Medical processing and results', roles: all, description: 'Follow the processing status for each order in your scope.' },
-  { id: 'complaints', name: 'Complaints and escalation', roles: all, description: 'Review cases connected to orders in your scope.' },
+  { id: 'appointments', name: 'Appointments and booking', roles: operationalViews, description: 'Review booking information for orders in your scope.' },
+  { id: 'requirements', name: 'Required documents', roles: operationalViews, description: 'Required for the partner’s document collection task.' },
+  { id: 'verification', name: 'Document verification', roles: management, description: 'Document review requires separate verification authority.' },
+  { id: 'results', name: 'Medical processing and results', roles: operationalViews, description: 'Follow the processing status for each order in your scope.' },
+  { id: 'complaints', name: 'Complaints and escalation', roles: operationalViews, description: 'Review cases connected to orders in your scope.' },
 ];
 
 function path(role: Role, area: string) {
@@ -62,6 +59,11 @@ function OrderTable({ orders }: { orders: readonly Order[] }) {
 }
 
 function AreaContent({ area, role, orders }: { area: string; role: Role; orders: readonly Order[] }) {
+  if (role === 'partner') {
+    const tasks = medicalPreviewPartnerTasks();
+    return tasks.length ? tasks.map(task => <PartnerTask key={task.id} task={task} />) :
+      <p className={styles.empty}>No document collection tasks are assigned.</p>;
+  }
   switch (area) {
     case 'overview': {
       const counts = new Map<string, number>();
@@ -73,8 +75,11 @@ function AreaContent({ area, role, orders }: { area: string; role: Role; orders:
     }
     case 'requirements':
     case 'verification':
-      return <><p className={styles.notice}>Draft document requirements · Synthetic preview only. Upload and verification are unavailable.</p>
-        <ol className={styles.documentList}>{proposedDocuments.map(document => <li key={document.name}><strong>{document.name}</strong><span lang="bn">{document.bengali}</span></li>)}</ol></>;
+      return <ol className={styles.documentList}>{requiredDocumentKinds.map(kind => <li key={kind}>
+        <strong>{documentLabels[kind].en}</strong><span lang="bn">{documentLabels[kind].bn}</span>
+      </li>)}</ol>;
+    case 'results':
+      return <p className={styles.empty}>No released clinical result is available in this preview.</p>;
     case 'appointments':
       return <><p className={styles.empty}>No appointment dates are supplied in these sample orders.</p><OrderTable orders={orders} /></>;
     case 'complaints':
@@ -84,7 +89,7 @@ function AreaContent({ area, role, orders }: { area: string; role: Role; orders:
         <Link className={styles.action} href={path('partner', 'orders')} prefetch={false}>View partner demo <span aria-hidden="true">→</span></Link></>;
     case 'assignment': {
       const awaitingAssignment = orders.filter(order => order.status === 'Pending');
-      return <><p className={styles.notice}>Pending orders are shown for review. Assignments are read-only in this preview.</p>
+      return <><p className={styles.notice}>Assignment starts in the customer’s upazila and widens only when no eligible, available partner can serve the order. This preview shows orders awaiting assignment.</p>
         <OrderTable orders={awaitingAssignment} /></>;
     }
     case 'customer':
@@ -111,21 +116,24 @@ export default async function MedicalDashboard({ searchParams }: { searchParams:
   if (!area) notFound();
 
   return <main className={styles.shell} data-natural-case lang="en">
-    <header className={styles.header}><div className={styles.brand}>PROBASH LINK</div>
+    <header className={styles.header}>
+      <div className={styles.topline}><div className={styles.brand}>PROBASH LINK</div>
+        <Link href="/admin" prefetch={false}>Central dashboard</Link></div>
       <div className={styles.heading}><h1>Medical sector</h1><span>Local preview · Synthetic orders</span></div>
     </header>
     <nav className={styles.personas} aria-label="Demo personas">
       {all.map(person => <Link key={person} href={path(person, personas[person].home)} prefetch={false}
         aria-current={person === role ? 'true' : undefined}>{personas[person].name}</Link>)}
     </nav>
-    <div className={styles.workspace}>
-      <nav className={styles.areas} aria-label="Medical sector navigation">
+    <div className={role === 'partner' ? styles.partnerWorkspace : styles.workspace}>
+      {role !== 'partner' && <nav className={styles.areas} aria-label="Medical sector navigation">
         {available.map(item => <Link key={item.id} href={path(role, item.id)} prefetch={false}
           aria-current={item.id === area.id ? 'page' : undefined}>{item.name}</Link>)}
-      </nav>
+      </nav>}
       <section className={styles.panel} aria-labelledby="medical-area">
         <div className={styles.intro}><p className={styles.scope}>{persona.name} · {persona.scope}</p>
-          <h2 id="medical-area">{area.name}</h2><p>{area.description}</p></div>
+          <h2 id="medical-area">{role === 'partner' ? 'Assigned document collection' : area.name}</h2>
+          {role !== 'partner' && <p>{area.description}</p>}</div>
         <AreaContent area={area.id} role={role} orders={medicalPreviewOrders(role)} />
       </section>
     </div>

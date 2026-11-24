@@ -1,6 +1,8 @@
 import {isCompanyId} from '@/lib/companies/catalog';
 import {isControlView} from '@/lib/master-dashboard/control-center';
 import Link from 'next/link';
+import {headers} from 'next/headers';
+import {medicalPreviewEnabled} from '@/lib/medical/foundation';
 import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
 import {requireDashboardMaster} from '@/lib/access-control/master-dashboard';
@@ -50,9 +52,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
       if (!(error instanceof AccessError)) throw error;
     }
   }
-  const agencyRegistry = reviewLink
+  const reviewNavigation = reviewLink
     ? <Link href="/admin/agency-applications" className="underline">স্থানীয় এজেন্সির আবেদন</Link>
     : undefined;
+  const showMedical = process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
+    medicalPreviewEnabled((await headers()).get('host') ?? '');
+  const agencyRegistry = showMedical
+    ? <div className="grid gap-2">{reviewNavigation}<Link href="/medical" className="underline">Medical sector · স্থানীয় প্রিভিউ</Link></div>
+    : reviewNavigation;
   const section=query.section??(!query.view&&!query.company&&!query.scope?'overview':null);
   if(section) return <MasterDashboard grandMasterEligible={grandMasterEligible} initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>
     <MasterPlatformWorkspace section={section}/>

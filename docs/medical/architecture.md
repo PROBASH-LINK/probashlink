@@ -1,61 +1,72 @@
 # PROBASH LINK medical sector architecture
 
-## Sprint 21 scope
+## Platform and release boundary
 
-This worktree starts at `313b01a9`. The local route [`/medical`](../../src/app/medical/page.tsx) presents three fictional orders to four fixed personas. The server checks development mode, the isolated environment, an explicit medical preview switch and the exact loopback host on port 3021. A demo role selects a fixture. Production authentication and database permissions must establish an actual person's role and relationships independently. The page exposes only the order reference and status.
+The [Medical Master Plan V1.0](master-plan-v1.md) defines a hybrid on-demand medical service within the existing PROBASH LINK website. One Central Management Dashboard records and manages the work. Routine communications go through the single Official Meta WhatsApp Business API. Each sector has independent permissions. One accountable Medical Sector Manager coordinates nationwide medical operations. The existing seven platform roles and five dashboard types stay in use. Customers and approved partners receive case-specific relationships through the existing identity system.
 
-The requested earlier **PL Medical Master Plan V1.0** was not located in the project, available attachments, indexed local documents or connected Drive title and content searches. The owner requested a new [Medical Master Plan V1.0](master-plan-v1.md). It supplies the working proposal. Its three proposed intake documents are **Medical service request**, **Identity verification attestation** and **Consent or representative authorization**. The original plan's three names, accepted contents, retention periods and approval authority remain unverified. Keep these proposal labels in the local requirements view until policy approval.
+The [medical page](../../src/app/medical/page.tsx) is a module of the existing Next.js app. Its Central dashboard link returns to the ordinary protected dashboard. The local demo uses fixed personas and artificial order and document references. The primary development URL is `http://localhost:3000/medical`; the isolated medical worktree uses `http://127.0.0.1:3021/medical`. The [server feature gate](../../src/lib/medical/foundation.ts) controls both. Switching the demo persona selects synthetic fixtures and confers no signed-in authority.
 
-## Boundaries and data flow
+## Order and document flow
 
-Solid arrows show the local preview. Dotted arrows show proposed Sprint 22 or later connections that require implementation and acceptance.
+Solid arrows show the local foundation. Dotted arrows show service integrations or persistence intended for later sprints.
 
 ```mermaid
 flowchart TD
-    Browser["Local browser at port 3021"] --> Gate["Loopback and development checks"]
-    Gate --> Views["Medical workspaces and fixed demo personas"]
-    Views --> Filter["Medical-sector order filter"]
-    Fixtures["Three fictional orders"] --> Filter
-    Filter --> Rows["Order reference and status"]
-    Identity["Verified session and active relationships"] -.-> Service["Medical case service"]
-    Views -.-> Service
-    Service -.-> Store["Agency-scoped cases, assignments and appointments"]
-    Service -.-> Evidence["Private documents and versioned results"]
-    Service -.-> Contracts["Finance, document, workflow, audit and notification contracts"]
-    Contracts -.-> Existing["Existing platform services with their own authorization"]
+    Browser["PROBASH LINK medical module"] --> Gate["Server checks environment, host and medical scope"]
+    Gate --> Manager["Nationwide medical operations"]
+    Gate --> Customer["Customer-owned orders"]
+    Gate --> Partner["Approved partner's assigned task"]
+    Partner --> Confirm["Confirm order"]
+    Confirm --> Docs["Passport scan, passport-size photo and guided camera photo"]
+    Docs --> Check["Verify each current document revision"]
+    Check --> Complete["Automatically complete document collection"]
+    Complete -.-> Payable["Central Finance: one eligible payable per task"]
+    Manager -.-> Assignment["Geographic assignment and deadline workflow"]
+    Assignment -.-> Partner
+    Institution["Authorized clinical institution"] -.-> Clinical["Verify and separately publish a clinical result"]
+    Clinical -.-> Customer
+    Payable -.-> Notify["Official WhatsApp payment-status notification"]
 ```
 
-| Workspace | Present in the local route | Next boundary |
-| --- | --- | --- |
-| Manager dashboard and order management | Reads scoped sample orders and processing status. | Derive the active medical capability, agency and sector on the server before listing cases. |
-| Customer tracking and appointments | Fixed customer sees their own sample. Appointment dates are empty. | Verify the customer-to-case link. Keep booking separate from a referral or a paid receipt. |
-| Diagnostic partners and smart assignment | Fixed partner sees their assigned sample. Management can review its view. | Check current partner membership and explicit assignment. Recheck on reassignment. A proposed match must pass the same controls as a manual assignment. |
-| Document requirements and verification | The draft types are displayed. Upload and verification are unavailable. | Validate content, private storage ownership and the case/document revision. Separate permission to verify a document from permission to read a clinical result. |
-| Medical processing, results, complaints and escalation | Processing status is synthetic. Complaints have an empty state. | Separate internal findings from the released customer result. Link complaints and escalation recipients to authorized cases and audit subsequent transitions. |
+The partner has three task actions. **Confirm Order** accepts the assignment and starts the configured deadline. **Upload three mandatory documents** collects **Passport Scan Copy**, **Passport-size Photo** and **Guided Camera-captured Photo**. The third item requires the guided camera source. **View Task Status** shows the verification state and what remains. The [partner demo](../../src/app/medical/PartnerTask.tsx) handles synthetic samples entirely in memory. Each accepted sample models a separate successful verifier response. The partner cannot choose a real file, take a real photo, approve a document or manually complete this task in the demo.
 
-The [local access model](../../src/lib/medical/foundation.ts) selects Master, manager, partner and customer sample visibility. [Interface definitions](../../src/lib/medical/integrations.ts) specify read-only reference lookups and carry order, organization and sector. The [private-schema proposal](schema-proposal.md) covers composite ownership, relationships, revocation, document versions and result release. Before a repository takes an order reference, it must reload case ownership and verify the actor's current capabilities. A client-supplied organization, role, partner name or order identifier can never establish permission.
+The [collection rule](../../src/lib/medical/task.ts) determines completion from the confirmed task and the three verified current document revisions. A missing, rejected, outdated or wrongly bound document keeps the task pending. Identity checks and consent are supporting controls where applicable. Document collection completion, medical service completion and clinical fitness are independent. No clinical result appears in the synthetic preview.
 
-## Existing implementation and integration points
+## Who may see or act
 
-| Area | Source reviewed | Intended use |
-| --- | --- | --- |
-| Employee identity and agency grants | [Access control](../../src/lib/access-control/server.ts), [Sprint 11 SQL](../../supabase/migrations/20261123190837_sprint11_access_control.sql) | Resolve employee identity and permissions from the existing authority. Establish separate verified relationships for patients and diagnostic partners. |
-| Passport intake and referrals | [Medical entry](../../src/lib/passport-reader/medical-entry.ts), [office referral](../../src/lib/central-services/medical-referral.ts) | Reuse scoped references if approved. Office referral, registration and medical result each have different meanings. Preserve previous records when introducing a case. |
-| Finance | [Medical payment route](../../src/app/api/medical-payments/route.ts), [Master company list](../../src/lib/medical-payments/master-list.ts) | Return authorized receipt references for a verified case. Existing amounts, approvals and ledger entries remain under their original service. A payment cannot establish patient identity. |
-| Documents and diagnostic centers | [Private document service](../../src/lib/documents/legacy-server.ts), [assigned centers](../../src/lib/medical-payments/assigned-center.ts), [existing representative handler](../../src/app/api/medical-representative/route.ts) | Retain scoped private retrieval and historical center assignments. A new customer or partner needs a medical case grant. Existing representative or payment access cannot supply it. |
-| Workflow and audit | [Approval service](../../src/lib/workflow-center/server.ts), [audit service](../../src/lib/audit-center/server.ts) | Associate approved reference IDs with a case. Future writes need a revision or idempotency key and a matching audit outcome. Limit logs to identifiers, action and outcome. |
-| Status checks and results | [Company-scoped check service](../../src/lib/medical-reports/server.ts), [device protocol](../../src/lib/medical-reports/device-protocol.ts), [validation](../../src/lib/medical-reports/validation.ts) | Preserve company and source provenance on any future result intake. A browser lookup, saved result, verifier decision and customer release are distinct events. |
-| Notifications | [Receipt delivery](../../src/lib/medical-payments/receipt-delivery.ts), [slip delivery](../../src/lib/medical-payments/slip-delivery.ts), [group routing](../../src/lib/medical-payments/group-routing.ts) | Read a case-authorized delivery reference when available. A clinical or customer workflow requires explicit recipient and disclosure rules before enabling dispatch. |
+| Authority | Scope and boundary |
+| --- | --- |
+| Platform | The Master may manage authorized operational records and permissions across the platform. Sensitive clinical data needs an authorized purpose and a separately scoped grant. |
+| Sector | One verified Medical Sector Manager can manage nationwide medical orders, partner assignments, complaints and escalation. A single recruiting agency cannot limit that sector grant by default. Other sectors, Finance transactions, clinical verification and publication require their own grants. |
+| Agency | Recruiting-agency membership governs agency-owned resources independently. Resolving a medical order must preserve its originating agency and verified customer. A sector-wide medical view confers no general agency record access. |
+| Assigned order | An approved diagnostic partner must have an active assignment to that order and task. Necessary contact fields may be exposed only during that authorization. Revocation or reassignment must end contact and private-document access. |
+| Customer ownership | Link the authenticated subject to its own order. Apply explicit document or result release policy on that case. Knowledge of a phone, name, passport, receipt or reference cannot establish a link. |
+| Clinical authority | The result originates with an authorized medical institution or clinical provider. Verifying a result, publishing a reviewed revision and releasing it to the customer are separate checks. Operational updates and document verification need distinct permissions. Each decision is auditable. |
 
-## Local HTTP 431 investigation
+The [server-side foundation](../../src/lib/medical/foundation.ts) and [private schema proposal](schema-proposal.md) describe distinct authority dimensions. A future API must resolve the actor, case, assignment, current grant and revision from trusted data. Proposed RLS and private-storage policies must enforce those same relationships when an API call or a previously issued reference is retried. Private objects use opaque references and short-lived authorized access. Avoid health contents, original filenames, contact information and signed URLs in logs.
 
-On 25 November 2026 the listener on `localhost:3000` belonged to the primary checkout at `/Users/miraj/probashlink`. A fresh anonymous GET of `/admin?view=companies&scope=all` returned HTTP **307**. The reported HTTP 431 was not reproduced on that ordinary request. No browser cookies, session contents, live records or credentials were inspected or cleared.
+## Existing systems and integration contracts
 
-The locally installed Node 24.12.0 reports a default HTTP parser limit of 16,384 bytes. The [development launcher](../../scripts/development/start.mjs) starts Next.js at port 3000. Its read-only [API relay](../../scripts/development/relay.mjs) is a separate listener at port 54328 with a 24,576-byte header limit. Those values do not identify which listener produced an earlier browser response or which header contributed. If 431 recurs during normal use, record the request host, path, status, time and responding layer, and compare header sizes in aggregate without copying values. Preserve both the existing browser session and server limits. A distinct port on the same hostname does not isolate browser cookies.
+| Area | Existing source and intended connection |
+| --- | --- |
+| Authentication and dashboard | Reuse [access control](../../src/lib/access-control/server.ts), [Sprint 11 authorization](../../supabase/migrations/20261123190837_sprint11_access_control.sql) and [Central dashboard](../../src/app/admin/page.tsx). Keep signed roles separate from selectable local demo personas. |
+| Orders, appointments and referrals | Reuse verified [medical-entry references](../../src/lib/passport-reader/medical-entry.ts), [office referrals](../../src/lib/central-services/medical-referral.ts) and [assigned centers](../../src/lib/medical-payments/assigned-center.ts). Keep the same medical order ID through booking, Pay Now and Pay Later. A payment or referral alone cannot establish a booking, released result or patient identity. |
+| Central Finance and Money Receipts | [Medical payment handler](../../src/app/api/medical-payments/route.ts), [Master company reader](../../src/lib/medical-payments/master-list.ts) and [company Finance route](../../src/app/api/master/company-finance/route.ts) keep existing finance permissions. Identify the medical sector, order and collection task separately on its financial references. |
+| Private documents | Reuse [private document service](../../src/lib/documents/legacy-server.ts). The [representative handler](../../src/app/api/medical-representative/route.ts) illustrates scoped retrieval and revalidation. Existing representative, agency or payment permissions do not create the new patient's or partner's case grant. |
+| Clinical evidence | The [company check service](../../src/lib/medical-reports/server.ts), [device protocol](../../src/lib/medical-reports/device-protocol.ts) and [lookup validation](../../src/lib/medical-reports/validation.ts) have distinct source and company checks. Preserve those when recording evidence. A lookup or an operational status cannot publish a clinical result. |
+| Workflow, complaints and audit | The [Workflow and Approval Center](../../src/lib/workflow-center/server.ts) and [Audit Center](../../src/lib/audit-center/server.ts) own assigned tasks and audit references. Later writes should version decisions and deduplicate retries. Escalation records the deadline, manager response and, for critical exceptions, the owner alert. |
+| Messaging and notifications | Reuse the [official WhatsApp channel](../../supabase/functions/official-meta-inbox/send.ts) and [existing delivery integration](../../src/lib/medical-payments/receipt-delivery.ts). Route routine notices through that one official channel. Keep event references and delivery outcomes on the central record. |
 
-## Sprint 22 readiness
+The [integration contracts](../../src/lib/medical/integrations.ts) describe the boundary with those systems. No production adapter, message dispatch, financial transaction, medical result or file upload is required for the Sprint 21 demo.
 
-- **Ready for local synthetic development** — view navigation, fixture visibility, read-only integration signatures and draft schema review. Run the [medical foundation tests](../../tests/security/medical-foundation.test.mjs) to verify host restrictions and the role/organization/case boundaries.
-- **Resolve before real intake** — approve the new plan's document rules, authoritative sector/organization mapping, the customer verification process and partner assignment authority. Confirm which clinical role may verify, correct and release each result, its audience and retention.
-- **Verify before enabling persistence** — use disposable fixtures for cross-agency access, unrelated customers, unassigned and reassigned partners, suspended users, expired grants and unreleased results. Check duplicate bookings, stale updates and repeated notifications. Verify the existing Finance and document services enforce their own authorization for every returned reference.
-- **Release gate** — reconcile the latest shared source, prepare a separately reviewed migration and private-storage policy if needed, then obtain the applicable authorization before production use. The Sprint 21 prototype contains no live clinical-data adapter.
+## Assignment, fee and future automation
+
+- **Geographic assignment, Sprint 24.** Search in this order: local area or upazila → same district → neighboring districts → other districts of the same division → neighboring divisions → nationwide eligible partners. At each stage evaluate eligibility, availability and service feasibility. If the sole eligible and available partner in the country can deliver, assign that partner. If none is feasible, leave the order pending for the manager. Confirmation starts the configured deadline and later workflows can issue a reminder, reassign or escalate.
+- **Document fee, Sprint 26.** A verified collection task can create one payable, for a maximum total of BDT 500 (50,000 poisha), under its existing medical order. Incomplete or rejected uploads keep settlement pending. A database uniqueness constraint on the eligible task, an idempotent creation transaction and an audit trail must protect against duplicate payables during retries or concurrent verification. Payment-status notifications use the official WhatsApp channel. Sample collection and transport require separate service agreements. The local rule verifies eligibility without executing a payment.
+- **Marketing and service operations.** Continuous customer acquisition is the priority. Recruit diagnostic partners in response to demand using a three-step application. Later sprints can add AI-assisted support, automated notifications, complaint resolution deadlines and escalation to the manager. Notify the owner for critical exceptions and seek customer confirmation before closing complaints where appropriate.
+
+## Local HTTP 431 and Sprint 22 readiness
+
+The earlier primary preview reported HTTP 431 in the usual browser profile. A clean request to the primary dashboard returned an ordinary sign-in redirect. The local Node 24.12.0 process reports a default parser limit of 16,384 bytes. The [development launcher](../../scripts/development/start.mjs) runs Next.js on port 3000; the [read-only API relay](../../scripts/development/relay.mjs) on port 54328 configures its separate 24,576-byte limit. These observations cannot establish the header or listener responsible for a prior browser request. Preserve existing sessions. Diagnose a recurrence by comparing route, response layer and aggregate header sizes without exporting values. Cookies can be shared across ports on the same hostname.
+
+Before Sprint 22, use the [Sprint 21 handoff](sprint-21.md) to confirm the tested primary commit, working primary preview, protected existing routes and the actual Master-session evidence. The foundation and proposal support the next local sprint. Real intake, persistent RLS, private-file issuance, eligibility-based assignment, finance posting and WhatsApp delivery each require implementation and their own acceptance. Match all future releases to the current shared source and retain separate release authorization.
