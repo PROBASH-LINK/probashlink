@@ -1,0 +1,111 @@
+'use client';
+
+import {useCallback,useEffect,useRef,useState, type FormEvent} from 'react';
+import Link from 'next/link';
+import type {PartnerApplicationInput,PartnerProfile} from '@/lib/medical/partner-registry';
+import Application from './Application';
+import Dashboard from './Dashboard';
+import Manager from './Manager';
+import {errorText,PartnerApiError,request,stateNames,type ProfileResponse,type Session,type View} from './partner-api';
+import styles from './partners.module.css';
+
+const sessionsEqual=(a:Session|null,b:Session)=>a?.active===b.active&&a.role===b.role&&a.expiresAt===b.expiresAt;
+export default function Portal({view,title}:{view:View;title:string}){
+  const [identity,setIdentity]=useState<Session|null>(null);
+  const [own,setOwn]=useState<ProfileResponse|null>(null);
+  const [profiles,setProfiles]=useState<PartnerProfile[]>([]);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [updated,setUpdated]=useState(0);
+  const active=useRef<Session|null>(null);
+  const lock=useRef(false);
+  const generation=useRef(0);
+  const keys=useRef(new Map<string,string>());
+  const expected=view==='manager'?'manager':'partner';
+
+  const accept=useCallback((session:Session)=>{
+    const valid=session.active&&(!session.expiresAt||Date.parse(session.expiresAt)<=Date.now())?{active:false,role:null,expiresAt:null}:session;
+    if(!sessionsEqual(active.current,valid)){generation.current++;setOwn(null);setProfiles([]);keys.current.clear();setNotice('');}
+    active.current=valid;setIdentity(valid);
+    return valid;
+  },[]);
+  const reload=useCallback(async()=>{
+    const {session}=await request<{session:Session}>('session');
+    const valid=accept(session);
+    if(!valid.active||valid.role!==expected)return;
+    const epoch=generation.current;
+    const data=expected==='manager'?await request<{profiles:PartnerProfile[]}>('registry'):await request<ProfileResponse>('profile');
+    const after=accept((await request<{session:Session}>('session')).session);
+    if(epoch!==generation.current||!sessionsEqual(valid,after))return;
+    if('profiles' in data)setProfiles(data.profiles);else setOwn(data);
+    setUpdated(Date.now());
+  },[accept,expected]);
+  const fail=useCallback((cause:unknown)=>{
+    if(cause instanceof PartnerApiError&&cause.status===401)accept({active:false,role:null,expiresAt:null});
+    setError(errorText(cause));
+  },[accept]);
+  const run=useCallback((operation:()=>Promise<void>)=>{
+    if(lock.current)return;
+    lock.current=true;setBusy(true);setError('');setNotice('');
+    void operation().catch(fail).finally(()=>{lock.current=false;setBusy(false);});
+  },[fail]);
+
+  useEffect(()=>{run(reload);},[reload,run]);
+  useEffect(()=>{
+    if(!identity?.active||!identity.expiresAt)return;
+    const expire=()=>{accept({active:false,role:null,expiresAt:null});setError('নমুনা সেশনের মেয়াদ শেষ হয়েছে।');};
+    const timer=window.setTimeout(expire,Math.max(0,Date.parse(identity.expiresAt)-Date.now()));
+    const refresh=()=>{if(!document.hidden)run(reload);};
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};
+  },[identity?.active,identity?.expiresAt,accept,run,reload]);
+
+  function start(code?:string){run(async()=>{
+    const result=await request<{session:Session}>(code!==undefined?{action:'manager',code}:{action:'start'});
+    accept(result.session);await reload();
+  });}
+  function managerAccess(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();const input=e.currentTarget.elements.namedItem('code');
+    if(input instanceof HTMLInputElement&&input.value){const code=input.value;input.value='';start(code);}
+  }
+  function update(payload:Record<string,unknown>,message:string){run(async()=>{
+    const epoch=generation.current;
+    const token=JSON.stringify(payload);
+    let key=keys.current.get(token);if(!key){key=crypto.randomUUID();keys.current.set(token,key);}
+    await request<{profile:PartnerProfile}>({...payload,idempotencyKey:key});
+    await reload();
+    if(epoch!==generation.current||active.current?.role!==expected)return;
+    keys.current.delete(token);setNotice(message);
+  });}
+  const ownProfile=own?.profile;
+  const apply=(input:PartnerApplicationInput,draft=false)=>update({action:draft?'draft':'submit',input},draft?'নমুনা খসড়া সংরক্ষিত হয়েছে।':'আবেদন জমা হয়েছে। আপনার প্রতিষ্ঠান যাচাইয়ের অপেক্ষায়।');
+  return <>
+    <nav className={styles.nav} aria-label="পার্টনার কার্যক্রম">
+      {view!=='apply'&&<Link href="/medical/partners/apply" prefetch={false}>পার্টনার আবেদন</Link>}
+      {view!=='dashboard'&&<Link href="/medical/partners/dashboard" prefetch={false}>নিজের ড্যাশবোর্ড</Link>}
+      {view==='manager'&&<Link href="/medical?role=manager&area=partners" prefetch={false}>মেডিকেল ম্যানেজার</Link>}
+    </nav>
+    <h1>{title}</h1>
+    {view==='apply'&&<p>আপনার ডায়াগনস্টিক প্রতিষ্ঠানকে মেডিকেল সেবার জন্য তিন ধাপে নিবন্ধনের আবেদন করুন। যাচাই শেষে অনুমোদিত সেবাগুলো চালু করা যাবে।</p>}
+    {error&&<div role="alert" className={styles.error}>{error} <button className={styles.link} onClick={()=>run(reload)} disabled={busy}>সর্বশেষ তথ্য দেখুন</button></div>}
+    {notice&&<p role="status" className={styles.notice}>{notice}</p>}
+    {!identity?<p role="status">সেশনের তথ্য আনা হচ্ছে…</p>:!identity.active?
+      view==='manager'?<form className={styles.card} onSubmit={managerAccess}><h2>স্থানীয় পর্যালোচকের প্রবেশ</h2>
+        <p>অনুমোদিত পর্যালোচকের জন্য প্রস্তুত একবারের কোড ব্যবহার করুন।</p>
+        <label>পর্যালোচকের একবারের কোড<input name="code" type="password" autoComplete="off" required spellCheck={false}/></label>
+        <button className={styles.primary} disabled={busy} type="submit">পর্যালোচক হিসেবে প্রবেশ করুন</button>
+      </form>:<div className={styles.card}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
+        <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>:
+      identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
+      view==='manager' ? <><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>
+        {updated>0?<Manager {...{profiles,busy,update}}/>:<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
+      !own?<p>নিজের প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>:
+      view==='apply'&&(!ownProfile||ownProfile.state==='draft'||ownProfile.state==='information_required')?
+        <Application key={own.fixture.licenseNumber} fixture={own.fixture} profile={ownProfile??null} busy={busy} submit={apply}/>:
+      view==='apply'&&ownProfile?<section className={styles.card}><h2>{stateNames[ownProfile.state]}</h2><p>আবেদন নম্বর <bdi>{ownProfile.id}</bdi></p>
+        <Link className={styles.primary} href="/medical/partners/dashboard" prefetch={false}>নিজের ড্যাশবোর্ড দেখুন</Link></section>:
+      ownProfile?<><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>নিজের তথ্য হালনাগাদ করুন</button><Dashboard profile={ownProfile} {...{busy,update}}/></>:
+      <section className={styles.card}><p>এই সেশনে এখনও পার্টনার আবেদন জমা হয়নি।</p><Link className={styles.primary} href="/medical/partners/apply" prefetch={false}>আবেদন শুরু করুন</Link></section>}
+  </>;
+}

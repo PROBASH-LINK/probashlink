@@ -13,10 +13,10 @@ export async function proxy(request: NextRequest) {
     if (!host || !['localhost:3000', '127.0.0.1:3000', '[::1]:3000'].includes(host)) {
       return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
     }
-    // This exact opt-in fixture endpoint writes only the disposable local
-    // customer store. The read-only relay and business routes keep their gates.
+    // These exact opt-in fixture endpoints write only the disposable local
+    // Medical stores. The read-only relay and business routes keep their gates.
     const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
-      request.method === 'POST' && request.nextUrl.pathname === '/api/medical/customer' &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner'].includes(request.nextUrl.pathname) &&
       request.headers.get('origin') === 'http://' + host &&
       request.headers.get('content-type')?.split(';')[0].trim() === 'application/json' &&
       !request.headers.has('next-action');

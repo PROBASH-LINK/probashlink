@@ -90,3 +90,22 @@ flowchart LR
 The API accepts its session identity from a server-checked local cookie. A phone, order ID or submitted role never grants access. Client input cannot select the owning organization or mark a payment or clinical result verified. The fixture endpoint is the only new POST allowed by the primary local read-only proxy. Its disposable store has no route to hosted business data. Real sign-in and RLS bindings remain prerequisites to customer onboarding.
 
 Each local notice refers to a committed source event and order. Use the same key for retries. Before any future delivery the existing messaging worker must verify the current recipient, consent, approved template, source transition and reminder policy. An authorized result notice must point to authenticated portal navigation without including clinical content or a bearer URL. Provider delivery needs authenticated receipt evidence bound to its message ID. The local portal never dispatches a message. Full service escalation, resolution deadlines, AI support and critical alerts remain with the central support workflow.
+
+## Sprint 23 onboarding and registry
+
+```mermaid
+flowchart LR
+    A[Partner application] --> E[Institution details, sample evidence and terms]
+    E --> Q[Medical verification queue]
+    Q --> V[Identity and license evidence]
+    V --> P[Separate operating approval]
+    P --> R[Registry and service coverage]
+    R --> C[Capability, expiry, availability and capacity checks]
+    C -. Sprint 24 .-> S[Six-stage assignment search]
+    Q --> O[Audit and local Official Meta events]
+    C --> T[Existing assigned task contract]
+```
+
+The application, Partner dashboard and Manager queue run on the primary application's opt-in local fixture routes. The existing customer preview and clinical permission model remain separate. The Manager preview requires a local one-use invitation. Partner sessions project only their own records. Production identity, private-object submission and license verification require their existing central adapters and applicable authority.
+
+The onboarding list supports 64 known district entries, reusing the agency registration catalogue cross-checked against the [Bangladesh National Portal](https://bangladesh.gov.bd/views/district-list/). The [official upazila list](https://bangladesh.gov.bd/views/upazila-list/Upazilla-List/) supplies the selectable district-to-upazila relationships. Local-area descriptions do not establish operational coverage. The coverage view follows active service capabilities and availability. The complete six-stage search remains a Sprint 24 contract. Recruitment recommendations depend on verified demand and capacity. Quality metrics with insufficient evidence show unknown. Neither proposal runs ads, sends messages or changes a Partner status by itself.

@@ -37,3 +37,19 @@ First create private relations and composite constraints in a disposable databas
 For a later hosted migration, bind each order to the verified subject and accountable organization using server-resolved identifiers. Uniquely constrain (organization, subject, creation key). Store a normalized request fingerprint: retries of the same request return the same order, conflicting reuse is rejected. Freeze the accepted quote, currency, terms revision and service availability decision with the order. Future price changes apply only to new accepted quotes. Keep payment, assignment, collection, appointment and clinical release as independent state dimensions.
 
 Commit the order mutation, append-only audit reference and unique notification source key atomically. Restrict drafts and support history to the same owner boundary. Never turn a customer payment choice into a receipt; only a verified Finance event with the correct order, amount, currency and unique evidence can advance payment. Proposed hosted tables require default-deny policies and direct role-based tests. No migration is applied by Sprint 22.
+
+## Sprint 23 partner registry proposal
+
+| Private relation | Proposed constraints and evidence |
+|---|---|
+| Applications | Verified submitting subject, declared district/locality, status, immutable signed terms revision and timestamp, unique (actor, retry key) and normalized registration/institution identity |
+| Institutions and memberships | Approved institution ID, verified owner or member subject, current membership and revocation state. Activation is a dedicated audited operation. |
+| License and review evidence | Institution, issuer, normalized registration reference, evidence object version, checking reviewer, reason, decision timestamp and applicable expiry |
+| Capabilities and coverage | Service-specific grants tied to authorization evidence; institution and district composite references; applicant-declared locality remains separate from verified service area |
+| Availability and capacity | Partner ID, operating intervals and timezone, configured daily limit, reservations and availability revision. A failed or concurrent reservation must preserve the last valid version. |
+| Tasks, complaints and compensation | Reuse assignment, collection, auditable complaint events and Central Finance's unique payable reference. Keep complaint observations and responses separate from signed decisions. |
+| Audit and notices | Append audit and source-keyed outbox in the same transaction as each consequential change. Record references without private file URLs or sensitive contents. |
+
+Default-deny RLS. Partner identity depends on current private membership and verified Auth subject. Read projections require the specific institution, capability and active assignment. A nationwide Medical manager uses an explicit, current Medical grant. Institution ownership, reviewer authorization and organization/sector checks belong inside the transactional write path. Preserve checks on old and new row versions and prevent direct changes to review evidence, payment status, visibility or clinical results. Prefer invoker-rights procedures with narrow grants. When issuing private document access, authenticate and authorize the exact institution filing or task and object revision, then use a short-lived opaque reference. Verify anon, unrelated roles, revoked sessions, foreign memberships, expired licenses and audit atomicity in disposable Postgres before proposing a hosted migration.
+
+Reference [Supabase RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security).

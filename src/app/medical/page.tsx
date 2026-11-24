@@ -86,7 +86,8 @@ function AreaContent({ area, role, orders }: { area: string; role: Role; orders:
       return <p className={styles.empty}>No complaint or escalation cases are included in this preview.</p>;
     case 'partners':
       return <><p className={styles.notice}>View the assigned workload for the diagnostic partner demo.</p>
-        <Link className={styles.action} href={path('partner', 'orders')} prefetch={false}>View partner demo <span aria-hidden="true">→</span></Link></>;
+        <div className={styles.actions}><Link className={styles.action} href="/medical/partners/manager" prefetch={false} lang="bn">পার্টনার ব্যবস্থাপনা</Link>
+        <Link className={styles.action} href="/medical/partners/dashboard" prefetch={false} lang="bn">পার্টনারের কাজ</Link></div></>;
     case 'assignment': {
       const awaitingAssignment = orders.filter(order => order.status === 'Pending');
       return <><p className={styles.notice}>Assignment starts in the customer’s upazila and widens only when no eligible, available partner can serve the order. This preview shows orders awaiting assignment.</p>
@@ -118,6 +119,7 @@ export default async function MedicalDashboard({ searchParams }: { searchParams:
   return <main className={styles.shell} data-natural-case lang="en">
     <header className={styles.header}>
       <div className={styles.topline}><div className={styles.brand}>PROBASH LINK</div>
+        <Link href="/medical/partners/apply" lang="bn" prefetch={false}>পার্টনার আবেদন</Link>
         <Link href="/medical/customer" lang="bn" prefetch={false}>মেডিকেল গ্রাহক পোর্টাল</Link>
         <Link href="/admin" prefetch={false}>Central dashboard</Link></div>
       <div className={styles.heading}><h1>Medical sector</h1><span>Local preview · Synthetic orders</span></div>

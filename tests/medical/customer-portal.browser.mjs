@@ -104,7 +104,7 @@ run(async (p) => {
     return route.continue();
   });
   await button('অর্ডার নিশ্চিত করুন').click();
-  await p.getByRole('alert').waitFor();
+  await main.getByRole('alert').filter({ hasText: 'সংযোগ পাওয়া যায়নি' }).waitFor();
   assert.equal(fail, false, 'network failure must occur on initial submission');
   await button('অর্ডার নিশ্চিত করুন').click();
   await p.waitForFunction(
