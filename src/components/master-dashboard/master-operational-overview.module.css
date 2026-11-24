@@ -1,4 +1,4 @@
-.panel { display:grid; gap:1rem; color:var(--foreground,#172a40); min-width:0; }
+.panel { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; color:var(--foreground,#172a40); min-width:0; }
 .panel header,.panel section,.metrics,.panel>p { padding:1rem; border:1px solid #cfdde4; background:var(--surface,#fff); border-radius:14px; margin:0; }
 .panel header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
 .panel h1,.panel h3,.panel h4,.panel dt,.panel dd { margin:0; }

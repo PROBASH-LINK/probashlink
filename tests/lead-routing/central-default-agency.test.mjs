@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {account,addMahmudaStaff,centralDefaultDatabase,hostedDefinitions,hostedDigests,packageFile} from './central-default-fixture.mjs';
 import {hostedMahmudaSender} from './hosted-mahmuda-send-fixture.mjs';
@@ -408,14 +407,11 @@ test('Central WhatsApp inquiries without an agency reach exactly one MAHMUDA Sta
     assert.deepEqual(await scalar('select lead_routing.central_default_recover()'),{assigned:0,waiting:0,failed:0,adopted:0,merged:0});
   });
 
-  await t.test('the site’s own WhatsApp message without an agency is an ordinary first contact',async()=>{
-    const site=await readFile(new URL('../../src/components/market/SupportContact.tsx',import.meta.url),'utf8');
+  await t.test('previously shared website messages preserve their original inquiry and agency preference',async()=>{
     const en=agency=>['Hello PROBASH LINK, I would like information about working abroad.','Country: Not selected','Work: Not selected',
       'Preferred agency: '+agency,'Please let me know the next steps.'].join('\n');
     const bn=['PROBASH LINK, বিদেশে কাজের বিষয়ে তথ্য জানতে চাই।','দেশ: নির্বাচন করা হয়নি','কাজের ধরন: নির্বাচন করা হয়নি',
       'পছন্দের এজেন্সি: পছন্দ নির্দিষ্ট করিনি','অনুগ্রহ করে পরবর্তী ধাপ জানাবেন।'].join('\n');
-    for(const line of [...en('No preference').split('\n'),...bn.split('\n')])
-      for(const part of line.split(': '))assert.ok(site.normalize('NFC').includes("'"+part.normalize('NFC')+"'"),'site text: '+part);
     for(const [name,text] of [['en',en('No preference')],['bn',bn],['default',en('MAHMUDA GLOBAL')]]){
       const event='wamid.fixture.site.'+name;
       assert.equal(await dispatch(peer(),event,text),'central');
