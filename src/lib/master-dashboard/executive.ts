@@ -1,5 +1,4 @@
 import type {CompanyId} from '@/lib/companies/catalog';
-import {currencyTotal, reportCurrency, type ReportCurrency} from '@/lib/company-finance/report-amounts';
 import type {DailyAssignmentReportData} from '@/lib/reports/daily-assignment';
 import type {CompanySnapshot} from './model';
 
@@ -61,27 +60,4 @@ export function executiveAssignments(report:DailyAssignmentReportData):Executive
   })};
 }
 
-export type ExecutiveFinance = ReportCurrency & {company:CompanyId;country:string;passports:number;amountMinor:string|null;paidMinor:string|null;dueMinor:string|null};
-
-export function executiveFinance(input:unknown,company:CompanyId,country:string):ExecutiveFinance|null {
-  if(!input||typeof input!=='object')return null;
-  const snapshot=input as Record<string,unknown>;
-  if(snapshot.company!==company||snapshot.country!==country||!Array.isArray(snapshot.passports)||
-    !Array.isArray(snapshot.commissions)||!Array.isArray(snapshot.transactions))return null;
-  const passportIds=new Set<string>();
-  for(const passport of snapshot.passports){
-    if(!passport||typeof passport!=='object'||
-      (typeof passport.id!=='string'&&!exactCount(passport.id))||!/^\d{1,19}$/.test(String(passport.id)))return null;
-    const id=String(passport.id);
-    if(passportIds.has(id))return null;
-    passportIds.add(id);
-  }
-  const denomination=reportCurrency(snapshot,snapshot.passports);
-  const base={company,country,...denomination,passports:passportIds.size};
-  if (!denomination.currency) return {...base,amountMinor:null,paidMinor:null,dueMinor:null};
-  const amount=currencyTotal(snapshot.passports,'amount',denomination.currency);
-  const paid=currencyTotal(snapshot.passports,'paid',denomination.currency);
-  const due=currencyTotal(snapshot.passports,'due',denomination.currency);
-  if (amount===null || paid===null || due===null) return null;
-  return {...base,amountMinor:amount.toString(),paidMinor:paid.toString(),dueMinor:due.toString()};
-}
+export {closingFinanceSummary,executiveFinance,isClosingFinanceSummary,type ExecutiveFinance,type ClosingFinanceSummary} from '@/lib/company-finance/closing-summary';

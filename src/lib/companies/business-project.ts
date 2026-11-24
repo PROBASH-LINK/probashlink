@@ -51,6 +51,7 @@ const centralScopedWrites = new Set([
 
 export async function centralTenantRequest(
   company:IsolatedCompanyId, subject:string, input:RequestInfo|URL, init:RequestInit|undefined, accessRpc:string, writeAllowed:boolean,
+  financeCountry?:string,
 ) {
   const url = new URL(input instanceof Request ? input.url : String(input));
   const denied = () => Error('COMPANY_ACCESS_DENIED');
@@ -76,6 +77,10 @@ export async function centralTenantRequest(
       if (writeAllowed && ['finance_command','passport_profile_save','work_categories_save'].some(name => rpc === prefix + name)) return url;
     }
     if (args.p_company !== company) throw denied();
+    if (rpc === 'master_company_finance_receipts') {
+      if (!financeCountry || args.p_country !== financeCountry || Object.keys(args).length !== 2) throw denied();
+      return url;
+    }
     // These reservations would require a later generic service-role upload. Keep the
     // workflow closed before it creates a partial order or changes its revision.
     if (rpc === 'app_central_service_command' && args.p_command === 'reserve_document') throw denied();

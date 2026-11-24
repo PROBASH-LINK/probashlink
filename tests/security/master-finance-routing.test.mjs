@@ -19,12 +19,15 @@ function financeRoute(options = {}) {
   const client = (database) => ({
     async rpc(name, args) {
       calls.push({database, name, args});
+      if (name === 'master_company_finance_receipts') return {data:null,error:{code:'PGRST202'}};
       const country = Object.hasOwn(options,'reportedCountry') ? options.reportedCountry : args.p_country;
       return {data: {company: args.p_company, country, passports:[]}, error: options.rpcError ?? null};
     },
   });
   const modules = {
-    '@/lib/master-dashboard/executive': {executiveFinance: () => { throw Error('Unexpected aggregate read'); }},
+    '@/lib/company-finance/closing-summary': {closingFinanceSummary: (data,company,country) => ({company,country,passports:data.passports.length})},
+    '@/lib/companies/business-project': {centralBusinessOrigin:'https://central.invalid'},
+    '@/lib/company-finance/exact-response': {exactFinanceResponse: async (_input,_init,response)=>response},
     '@/lib/security/access': {AccessError, accessFailure: error => Response.json({error: error.message}, {status: error.status ?? 503})},
     '@/lib/security/preview-write-policy': {previewRuntime: () => false},
     '@/lib/security/http': {privateHeaders: {'Cache-Control':'private, no-store'}, readJson: request => request.json()},
@@ -81,10 +84,11 @@ test('Master finance reads AL ISLAH on its own client and sends each isolated RP
     assert.equal((await fixture.get(company)).status, 200);
     assert.equal((await fixture.post(company)).status, 200);
   }
-  assert.equal(fixture.calls.length, 9);
+  assert.equal(fixture.calls.length, 10);
   for (const {database,name,args} of fixture.calls) {
     assert.equal(database,args.p_company);
     if (name === 'master_company_finance_save') assert.equal(args.p_request_id,'c6187ed3-c4a9-47d0-89d7-289caa879ea1');
+    else if(name==='master_company_finance_receipts')assert.equal(database,'alislah');
     else assert.equal(name,'master_company_finance_read');
   }
 });

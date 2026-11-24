@@ -16,7 +16,8 @@ function load(path,modules={}) {
 }
 
 const reportAmounts=load('lib/company-finance/report-amounts.ts',{'@/lib/dashboard/overview':overview});
-const executive=load('lib/master-dashboard/executive.ts',{'@/lib/company-finance/report-amounts':reportAmounts});
+const closingSummary=load('lib/company-finance/closing-summary.ts',{'@/lib/company-finance/report-amounts':reportAmounts});
+const executive=load('lib/master-dashboard/executive.ts',{'@/lib/company-finance/closing-summary':closingSummary});
 const operationalSummary=load('lib/master-dashboard/operational-summary.ts');
 const day=load('lib/reports/daily-assignment.ts',{'@/lib/companies/catalog':{isCompanyId}});
 const metrics={leads:0,newLeads:0,passports:0,staff:0,conversations:0,followupsToday:0,followupsOverdue:0};
@@ -193,8 +194,10 @@ function financeRoute({deny=false,report=financeInput}={}){
     '@/lib/companies/business-data':{companyBusinessData:async actor=>({client:{rpc:async(name,args)=>{
       calls.push({company:actor.company,name,args});return {data:report,error:null};
     }}})},
-    '@/lib/companies/catalog':{isCompanyId},'@/lib/security/preview-write-policy':{previewRuntime:()=>false},
-    '@/lib/security/http':{privateHeaders:headers},'@/lib/master-dashboard/executive':executive,
+    '@/lib/companies/catalog':{isCompanyId},'@/lib/companies/business-project':{centralBusinessOrigin:'https://central.invalid'},
+    '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+    '@/lib/company-finance/exact-response':load('lib/company-finance/exact-response.ts'),
+    '@/lib/security/http':{privateHeaders:headers},'@/lib/company-finance/closing-summary':closingSummary,
   });
   return {route,calls};
 }

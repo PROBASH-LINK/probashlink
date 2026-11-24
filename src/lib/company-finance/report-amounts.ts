@@ -80,7 +80,7 @@ function fractionDigits(currency: string) {
 
 export function currencyMinor(value: unknown, currency: string): bigint | null {
   if (!currencies.has(currency) || (typeof value !== 'number' && typeof value !== 'string')) return null;
-  const parts = /^(-?)(\d{1,13})(?:\.(\d{1,8}))?$/.exec(String(value).trim());
+  const parts = /^(-?)(\d{1,30})(?:\.(\d{1,16}))?$/.exec(String(value).trim());
   if (!parts) return null;
   const digits = fractionDigits(currency);
   // Above this boundary, adjacent legal amounts can round to the same JSON Number.

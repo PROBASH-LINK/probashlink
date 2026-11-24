@@ -4,13 +4,13 @@ import {useId,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import CompanyLogoMark from '@/components/branding/CompanyLogoMark';
-import {formatCurrencyMinor,reportCurrency} from '@/lib/company-finance/report-amounts';
+import FinanceLedgerSummary from '@/components/company-finance/FinanceLedgerSummary';
 import {ReadFailure} from '@/lib/dashboard/read-json';
 import {DEFAULT_COUNTRY,REPORT_COUNTRIES} from '@/lib/finance/country-scope';
 import type {CompanyId} from '@/lib/companies/catalog';
 import {inboxHref,type CompanyScope,type Language} from '@/lib/master-dashboard/control-center';
-import {exactCount,executivePage,matchesExecutiveWork,reportAvailability,responseAvailability,
-  type Availability,type ExecutiveAssignments,type ExecutiveFinance,type WorkFilter} from '@/lib/master-dashboard/executive';
+import {exactCount,isClosingFinanceSummary,executivePage,matchesExecutiveWork,reportAvailability,responseAvailability,
+  type Availability,type ExecutiveAssignments,type ClosingFinanceSummary,type WorkFilter} from '@/lib/master-dashboard/executive';
 import {masterModuleHref} from '@/lib/master-dashboard/menu-routes';
 import type {CompanySnapshot} from '@/lib/master-dashboard/model';
 import {DAILY_COMPANIES,dailyReportToday} from '@/lib/reports/daily-assignment';
@@ -49,25 +49,18 @@ function FinanceSummary({agency,language,onClose}:{agency:Agency;language:Langua
   const t=(bn:string,en:string)=>language==='bn'?bn:en;
   const [country,setCountry]=useState<(typeof REPORT_COUNTRIES)[number]>(DEFAULT_COUNTRY);
   const query=useQuery({queryKey:['master-executive-finance',agency.id,country],retry:false,gcTime:0,refetchOnWindowFocus:false,
-    queryFn:async({signal}):Promise<ExecutiveFinance>=>{
+    queryFn:async({signal}):Promise<ClosingFinanceSummary>=>{
       const params=new URLSearchParams({company:agency.id,country,view:'finance',summary:'executive'});
       const value=await readSummary(`/api/master/company-finance?${params}`,signal,62000);
-      const minorFields=['amountMinor','paidMinor','dueMinor'] as const;
-      if(value?.company!==agency.id||value.country!==country||!exactCount(value.passports)) throw Error('INVALID_FINANCE_SUMMARY');
-      if(value.currencyStatus==='verified'){
-        if(!value.currency || reportCurrency({currency:value.currency},[]).currency!==value.currency ||
-          minorFields.some(field=>typeof value[field]!=='string'||!/^-?\d{1,30}$/.test(value[field]))||
-          (value.passports===0&&minorFields.some(field=>value[field]!=='0'))) throw Error('INVALID_FINANCE_SUMMARY');
-      }else if(!['unverified','mixed'].includes(value.currencyStatus)||value.currency!==null||minorFields.some(field=>value[field]!==null)){
-        throw Error('INVALID_FINANCE_SUMMARY');
-      }
+      if(!isClosingFinanceSummary(value,agency.id,country))throw Error('INVALID_FINANCE_SUMMARY');
       return value;
     },
   });
-  const state=query.isFetching?'loading':query.isError?failureStatus(query.error):query.data?.passports===0?'empty':query.data?'available':'unavailable';
+  const empty=query.data?.passports===0&&query.data.coverage.receipts==='available'&&query.data.receipts?.approvedCount===0;
+  const state=query.isFetching?'loading':query.isError?failureStatus(query.error):empty?'empty':query.data?'available':'unavailable';
   return <section className={s.finance} aria-label={`${agency.name} · ${t('ফাইন্যান্স','Finance')}`}>
     <div className={s.controls}>
-      <strong>{agency.name} · {t('মূল প্যাকেজের বর্তমান হিসাব','Current base package balances')}</strong>
+      <strong>{agency.name} · {t('দেশভিত্তিক ফাইন্যান্স','Finance by country')}</strong>
       <label>{t('দেশ','Country')} <select value={country} onChange={event=>{
         const next=REPORT_COUNTRIES.find(item=>item===event.target.value);
         if(next)setCountry(next);
@@ -75,14 +68,7 @@ function FinanceSummary({agency,language,onClose}:{agency:Agency;language:Langua
       <button type="button" onClick={onClose}>{t('বন্ধ করুন','Close')}</button>
     </div>
     <div role="status"><Status value={state} language={language}/></div>
-    {(state==='available'||state==='empty')&&query.data&&<p>{t('পাসপোর্ট','Passports')}: {query.data.passports}</p>}
-    {(state==='available'||state==='empty')&&query.data&&query.data.currencyStatus!=='verified'&&<p role="status">{query.data.currencyStatus==='mixed'
-      ?t('একাধিক বা পরস্পরবিরোধী মুদ্রা আছে। মোট হিসাব দেখানো যাচ্ছে না।','Multiple or conflicting currencies. Totals are unavailable.')
-      :t('উৎসে মুদ্রা নিশ্চিত করা যায়নি। মোট হিসাব দেখানো যাচ্ছে না।','The source does not confirm the currency. Totals are unavailable.')}</p>}
-    {(state==='available'||state==='empty')&&query.data?.currency&&<dl className={s.totals}>
-      {([[t('বিল','Billed'),'amountMinor'],[t('আদায়','Collected'),'paidMinor'],[t('নথিভুক্ত বকেয়া','Recorded outstanding'),'dueMinor']] as const)
-        .map(([label,field])=><div key={field}><dt>{label}</dt><dd>{formatCurrencyMinor(BigInt(query.data![field]!),query.data!.currency!,language)}</dd></div>)}
-    </dl>}
+    {(state==='available'||state==='empty')&&query.data&&<FinanceLedgerSummary summary={query.data} language={language}/>}
     <div className={s.controls}>
       {state==='unavailable'&&<button type="button" onClick={()=>void query.refetch()}>{t('আবার চেষ্টা করুন','Retry')}</button>}
       <a href={masterModuleHref(agency.id,'finance')}>{t('ফাইন্যান্স সেন্টার খুলুন','Open Finance Center')}</a>
