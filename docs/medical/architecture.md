@@ -70,3 +70,23 @@ The [integration contracts](../../src/lib/medical/integrations.ts) describe the 
 The earlier primary preview reported HTTP 431 in the usual browser profile. A clean request to the primary dashboard returned an ordinary sign-in redirect. The local Node 24.12.0 process reports a default parser limit of 16,384 bytes. The [development launcher](../../scripts/development/start.mjs) runs Next.js on port 3000; the [read-only API relay](../../scripts/development/relay.mjs) on port 54328 configures its separate 24,576-byte limit. These observations cannot establish the header or listener responsible for a prior browser request. Preserve existing sessions. Diagnose a recurrence by comparing route, response layer and aggregate header sizes without exporting values. Cookies can be shared across ports on the same hostname.
 
 Before Sprint 22, use the [Sprint 21 handoff](sprint-21.md) to confirm the tested primary commit, working primary preview, protected existing routes and the actual Master-session evidence. The foundation and proposal support the next local sprint. Real intake, persistent RLS, private-file issuance, eligibility-based assignment, finance posting and WhatsApp delivery each require implementation and their own acceptance. Match all future releases to the current shared source and retain separate release authorization.
+
+## Sprint 22 customer journey
+
+The Bengali customer page lives at `/medical/customer` in the same application. It presents one guided application, the customer's order history and a support entry. A synthetic order never requires passport upload. The customer chooses center service or sees the availability limit on home service before accepting a quote. Changing the payment choice preserves the order reference and captured quote.
+
+```mermaid
+flowchart LR
+    Customer[Customer portal] --> Gate[Local feature and session checks]
+    Gate --> Order[Owner-scoped order transaction]
+    Order --> Quote[Versioned BDT quote]
+    Order --> History[Payment, assignment and service states]
+    Order --> Help[Order-linked support history]
+    Order --> Outbox[Local notice and audit references]
+    Outbox -. future delivery .-> Official[Official Meta channel]
+    Finance[Central Finance verified evidence] -. future adapter .-> History
+```
+
+The API accepts its session identity from a server-checked local cookie. A phone, order ID or submitted role never grants access. Client input cannot select the owning organization or mark a payment or clinical result verified. The fixture endpoint is the only new POST allowed by the primary local read-only proxy. Its disposable store has no route to hosted business data. Real sign-in and RLS bindings remain prerequisites to customer onboarding.
+
+Each local notice refers to a committed source event and order. Use the same key for retries. Before any future delivery the existing messaging worker must verify the current recipient, consent, approved template, source transition and reminder policy. An authorized result notice must point to authenticated portal navigation without including clinical content or a bearer URL. Provider delivery needs authenticated receipt evidence bound to its message ID. The local portal never dispatches a message. Full service escalation, resolution deadlines, AI support and critical alerts remain with the central support workflow.

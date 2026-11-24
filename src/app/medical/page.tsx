@@ -118,6 +118,7 @@ export default async function MedicalDashboard({ searchParams }: { searchParams:
   return <main className={styles.shell} data-natural-case lang="en">
     <header className={styles.header}>
       <div className={styles.topline}><div className={styles.brand}>PROBASH LINK</div>
+        <Link href="/medical/customer" lang="bn" prefetch={false}>মেডিকেল গ্রাহক পোর্টাল</Link>
         <Link href="/admin" prefetch={false}>Central dashboard</Link></div>
       <div className={styles.heading}><h1>Medical sector</h1><span>Local preview · Synthetic orders</span></div>
     </header>

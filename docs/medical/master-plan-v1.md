@@ -29,3 +29,11 @@ probashlink.com একটি ওয়েবসাইট, একটি Central Mana
 ## Marketing, support ও ভবিষ্যৎ বাস্তবায়ন
 
 Customer acquisition marketing চলমান এবং প্রধান অগ্রাধিকার। চাহিদামাফিক diagnostic partner acquisition, সহজ তিন ধাপের partner application এবং automated WhatsApp notification থাকবে। AI সহায়তা সাধারণ customer support-এ সীমিত থাকবে। অভিযোগের tracking, configured resolution deadline, Manager escalation ও critical Owner alert থাকবে। প্রযোজ্য ক্ষেত্রে customer confirmation নিয়ে অভিযোগ বন্ধ করা হবে। ভবিষ্যৎ rollout-এর আগে দায়িত্বপ্রাপ্ত প্রতিষ্ঠান, private retention policy, configured rates, service feasibility ও যাচাইয়ের প্রমাণ স্থির করতে হবে। Sprint 21-এ বাস্তব document intake, clinical decision, payment, messaging বা production automation চালু হয়নি।
+
+## Sprint 22 · Customer Portal ও প্যাকেজ
+
+গ্রাহক তিন ধাপে প্রয়োজনীয় পরিচিতি ও এলাকা দেন, সেবা বাছেন এবং মোট মূল্য ও শর্ত দেখে অর্ডার নিশ্চিত করেন। প্রাথমিক আবেদনে নথি আপলোড লাগে না। কেন্দ্র ভিজিট ও এলাকার সক্ষমতা সাপেক্ষে হোম সার্ভিস আলাদা বিকল্প। সেবা, অতিরিক্ত খরচ, সময় ও বাতিলের শর্ত অনিশ্চিত থাকলে নিশ্চিত বুকিং বা টাকা গ্রহণ করা যাবে না।
+
+মালিকের **প্রস্তাবিত** মূল্য ২০,০০০ টাকা। আনুমানিক মেডিকেল ফি ৮,৫০০, অ্যাপয়েন্টমেন্ট ফি ১,৫০০ এবং পরিচালন ব্যয়ের আগে অবশিষ্ট সেবার আয় ১০,০০০ টাকা। এটি বাজার যাচাই বা নিট লাভের হিসাব নয়। অর্ডারে গৃহীত মূল্যের সংস্করণ সংরক্ষিত থাকবে। Partner-এর নথি সংগ্রহের সর্বোচ্চ ৫০০ টাকা স্বয়ংক্রিয় customer surcharge নয়। একই Order ID-তে এখন বা পরে পেমেন্ট বেছে নেওয়া যায়। টাকা প্রাপ্তির প্রমাণ আসবে কেন্দ্রীয় যাচাইকৃত উৎস থেকে।
+
+স্থানীয় পরীক্ষার URL `/medical/customer`। Sprint 24-এ assignment, 25-এ document upload, 26-এ অর্থ লেনদেন, 28-এ যোগাযোগ ও marketing automation এবং 29-এ sector management ও অভিযোগ ব্যবস্থাপনার পূর্ণ কাজ নির্ধারিত। বাস্তব customer onboarding-এর আগে hosted identity, RLS ও private storage-এর গ্রহণযোগ্যতা যাচাই আবশ্যক।

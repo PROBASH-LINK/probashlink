@@ -1,0 +1,69 @@
+import type { CustomerOrderView, PaymentChoice, SupportCategory } from '@/lib/medical/customer-order';
+import type { SupportView } from './portal-api';
+import { money, serviceNames, supportNames } from './portal-api';
+import styles from './customer.module.css';
+
+export function Orders({ orders, chosen, choose, pay, help, apply, busy }: {
+  orders: CustomerOrderView[]; chosen: string; choose: (id: string) => void;
+  pay: (order: CustomerOrderView, choice: PaymentChoice) => void; help: (id: string) => void; apply: () => void; busy: boolean;
+}) {
+  const order = orders.find(item => item.id === chosen) ?? orders[0];
+  return <section className={styles.section} aria-labelledby="tracking-heading">
+    <h1 id="tracking-heading" tabIndex={-1}>আমার অর্ডার</h1>
+    {!order ? <><p>এই নমুনা সেশনে এখনও কোনো আবেদন নেই।</p><button className={styles.primary} onClick={apply}>মেডিকেলের আবেদন করুন</button></> :
+      <>
+        {orders.length > 1 && <label className={styles.field}>অর্ডার নির্বাচন করুন
+          <select value={order.id} onChange={event => choose(event.target.value)}>
+            {orders.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
+          </select>
+        </label>}
+        <div className={styles.tracking}>
+          <p className={styles.kicker}>আবেদন গ্রহণ করা হয়েছে</p><h2>{serviceNames[order.service]}</h2>
+          <p>অর্ডার নম্বর <bdi className={styles.reference}>{order.id}</bdi></p>
+          <dl className={styles.facts}><div><dt>আবেদনের তারিখ</dt><dd>{new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' }).format(new Date(order.createdAt))}</dd></div>
+            <div><dt>মোট প্যাকেজ মূল্য</dt><dd>{money(order.price.totalMinor)}</dd></div>
+            <div><dt>এলাকা</dt><dd>{order.locality}, {order.district}</dd></div>
+            <div><dt>পেমেন্ট</dt><dd>{order.paymentStatus === 'verified' ? 'পেমেন্ট যাচাই হয়েছে' : 'পেমেন্ট অপেক্ষমাণ'}</dd></div>
+            <div><dt>পার্টনার</dt><dd>{order.assignmentStatus === 'awaiting_partner' && 'এখনও নির্ধারিত হয়নি'}</dd></div>
+            <div><dt>নথি সংগ্রহ</dt><dd>{order.documentStatus === 'not_started' && 'শুরু হয়নি'}</dd></div>
+            <div><dt>অ্যাপয়েন্টমেন্ট</dt><dd>{order.appointmentStatus === 'not_booked' && 'সময় নিশ্চিত হয়নি'}</dd></div>
+            <div><dt>মেডিকেল ও ফলাফল</dt><dd>{order.clinicalStatus === 'not_started' && 'মেডিকেল শুরু হয়নি'}</dd></div>
+          </dl>
+        </div>
+        {order.paymentStatus === 'pending' && <section className={styles.subsection}><h2>পেমেন্টের পছন্দ</h2>
+          <p>নমুনা অর্ডারে আপনার পছন্দ: {order.paymentChoice === 'pay_now' ? 'এখন পেমেন্ট' : 'পরে পেমেন্ট'}। এই প্রিভিউতে টাকা নেওয়া হবে না।</p>
+          <div className={styles.formActions}>
+            <button className={styles.secondary} disabled={busy || order.paymentChoice === 'pay_now'} onClick={() => pay(order, 'pay_now')}>এখন পেমেন্ট করুন</button>
+            <button className={styles.secondary} disabled={busy || order.paymentChoice === 'pay_later'} onClick={() => pay(order, 'pay_later')}>পরে পেমেন্ট করুন</button>
+          </div></section>}
+        <details className={styles.details}><summary>কোন নথিগুলো লাগবে?</summary><p>নির্ধারিত পার্টনার পাসপোর্টের স্ক্যান কপি, পাসপোর্ট সাইজের ছবি ও নির্দেশনা মেনে ক্যামেরায় তোলা ছবি সংগ্রহ করবেন। আবেদন করার সময় নথি আপলোড করতে হয় না।</p></details>
+        <section className={styles.subsection}><h2>অর্ডারের সহায়তা</h2>
+          {order.support.length > 0 && <ul>{order.support.map(item => <li key={item.id}>{supportNames[item.category]} · সমাধানের অপেক্ষায়</li>)}</ul>}
+          <button className={styles.secondary} disabled={busy} onClick={() => help(order.id)}>সাহায্য নিন</button>
+        </section>
+      </>}
+  </section>;
+}
+
+export function Support({ orders, orderId, category, ticket, setOrder, setCategory, submit, busy }: {
+  orders: CustomerOrderView[]; orderId: string; category: SupportCategory; ticket: SupportView | null; busy: boolean;
+  setOrder: (id: string) => void; setCategory: (category: SupportCategory) => void; submit: () => void;
+}) {
+  return <section className={styles.section}><h1 tabIndex={-1}>সাহায্য নিন</h1>
+    {ticket ? <div className={styles.tracking} role="status"><h2>সাহায্যের অনুরোধ গ্রহণ করা হয়েছে</h2>
+      <p>{supportNames[ticket.category]} · সমাধানের অপেক্ষায়</p><p>অনুরোধ নম্বর <bdi className={styles.reference}>{ticket.id}</bdi></p>
+      <p>এটি স্থানীয় অনুশীলন। কোনো হোয়াটসঅ্যাপ বার্তা পাঠানো হয়নি।</p>
+    </div> : <form className={styles.form} onSubmit={event => { event.preventDefault(); submit(); }}>
+      <fieldset disabled={busy}><legend>কী বিষয়ে সাহায্য প্রয়োজন?</legend>
+        <label className={styles.field}>কোন অর্ডার নিয়ে?
+          <select value={orderId} onChange={event => setOrder(event.target.value)}><option value="">সাধারণ সহায়তা</option>
+            {orders.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}</select></label>
+        <label className={styles.field}>বিষয় নির্বাচন করুন
+          <select value={category} onChange={event => setCategory(event.target.value as SupportCategory)}>
+            {Object.entries(supportNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+        <p>অর্ডার নির্বাচিত থাকলে আগের তথ্যই ব্যবহার হবে। মোবাইল নম্বর, পাসপোর্ট বা চিকিৎসার তথ্য আবার দেওয়ার প্রয়োজন নেই।</p>
+        <button className={styles.primary} disabled={busy} type="submit">সাহায্যের অনুরোধ জানান</button>
+      </fieldset></form>}
+  </section>;
+}
