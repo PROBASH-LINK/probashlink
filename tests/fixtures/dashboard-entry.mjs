@@ -36,6 +36,10 @@ export function dashboardEntryFixture(kind) {
   const guard=load(`lib/${kind}-dashboard/server.ts`);
   modules.set(`@/lib/${kind}-dashboard/server`,guard);
   modules.set('next/navigation',{redirect:path=>{throw Error(path);},notFound:()=>{throw Error('NOT_FOUND');}});
+  if(kind==='marketing'){
+    modules.set('next/headers',{headers:async()=>new Headers({host:'localhost:3000'})});
+    modules.set('@/lib/medical/marketing-preview',load('lib/medical/marketing-preview.ts'));
+  }
   modules.set('react/jsx-runtime',{jsx:(_type,props)=>props,jsxs:(_type,props)=>props});
   const route={central:'central',agency:'agency-admin',staff:'staff-dashboard',marketing:'marketing-dashboard'}[kind];
   if(kind==='staff'||kind==='marketing'){
