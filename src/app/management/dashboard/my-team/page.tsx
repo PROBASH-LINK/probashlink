@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import {directorySearch, teamDirectoryFields, teamWhatsAppHref} from '@/lib/operations/legacy-agent-directory';
 import {loadVerifiedProfile} from '@/lib/security/browser-session';
 import { supabase } from "@/lib/supabase";
 import { Loader2, Search, MapPin, Phone, User, Users } from "lucide-react";
@@ -11,6 +12,7 @@ export default function MyTeamPage() {
   const [activeTab, setActiveTab] = useState<'remote' | 'agent'>('remote');
   const [teamMembers, setTeamMembers] = useState<{id: number; created_at: string; district: string; full_name: string; phone_number: string; status: string; team_leader: string; whatsapp_number: string}[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
   // Admin Filter States
@@ -37,7 +39,7 @@ export default function MyTeamPage() {
 
     let query = supabase
       .from(tableName)
-      .select('*')
+      .select(teamDirectoryFields)
       .order('created_at', { ascending: false });
 
     // 🚀 মেইন লজিক: এডমিন/এইচআর সবার ডাটা দেখবে, স্টাফ শুধু তার নিজের ডাটা দেখবে
@@ -48,19 +50,20 @@ export default function MyTeamPage() {
         query = query.eq('team_leader', selectedTL);
     }
 
-    if (searchTerm) {
-      query = query.or(`full_name.ilike.%${searchTerm}%,phone_number.ilike.%${searchTerm}%,whatsapp_number.ilike.%${searchTerm}%`);
-    }
+    const search = directorySearch(['full_name','phone_number','whatsapp_number'], searchTerm);
+    if (search) query = query.or(search);
 
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (signal?.aborted) return;
     if (!error && data) {
+      setUnavailable(false);
       setTeamMembers(data);
     } else {
+      setUnavailable(true);
       setTeamMembers([]);
     }
-    }).catch(() => { if (!signal?.aborted) setTeamMembers([]); }).finally(() => { if (!signal?.aborted) setLoading(false); });
+    }).catch(() => { if (!signal?.aborted) {setCurrentUser(null); setUnavailable(true); setTeamMembers([]);} }).finally(() => { if (!signal?.aborted) setLoading(false); });
   }, [activeTab, searchTerm, selectedTL]);
 
   useEffect(() => {
@@ -102,7 +105,7 @@ export default function MyTeamPage() {
                 <div className="relative w-full sm:w-64">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-gray-600" size={16} />
                     <input
-                        type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                        type="text" value={searchTerm} onChange={(e) => {setLoading(true); setSearchTerm(e.target.value);}}
                         placeholder="Search by name, phone..."
                         className="w-full pl-10 pr-4 py-2.5 bg-surface-gray-100 border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-medium"
                     />
@@ -115,11 +118,11 @@ export default function MyTeamPage() {
 
         {/* Tabs */}
         <div className="flex gap-4 border-b border-line-gray-200 mb-6 overflow-x-auto whitespace-nowrap">
-            <button onClick={() => {setActiveTab('remote'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'remote' ? 'border-cyan-600 text-ink-cyan-600' : 'border-transparent text-ink-gray-600 hover:text-ink-gray-600'}`}>
-                💻 Remote Staff <span className="ml-1 text-xs print:text-[10px] bg-surface-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'remote' ? teamMembers.length : ""}</span>
+            <button onClick={() => {if(activeTab!=='remote') setLoading(true); setActiveTab('remote'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'remote' ? 'border-cyan-600 text-ink-cyan-600' : 'border-transparent text-ink-gray-600 hover:text-ink-gray-600'}`}>
+                💻 Remote Staff <span className="ml-1 text-xs print:text-[10px] bg-surface-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'remote' ? (loading || unavailable ? "" : teamMembers.length) : ""}</span>
             </button>
-            <button onClick={() => {setActiveTab('agent'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'agent' ? 'border-cyan-600 text-ink-cyan-600' : 'border-transparent text-ink-gray-600 hover:text-ink-gray-600'}`}>
-                🤝 Official Agent <span className="ml-1 text-xs print:text-[10px] bg-surface-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'agent' ? teamMembers.length : ""}</span>
+            <button onClick={() => {if(activeTab!=='agent') setLoading(true); setActiveTab('agent'); setSearchTerm("");}} className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider border-b-2 transition ${activeTab === 'agent' ? 'border-cyan-600 text-ink-cyan-600' : 'border-transparent text-ink-gray-600 hover:text-ink-gray-600'}`}>
+                🤝 Official Agent <span className="ml-1 text-xs print:text-[10px] bg-surface-slate-100 px-2 py-0.5 rounded-full">{activeTab === 'agent' ? (loading || unavailable ? "" : teamMembers.length) : ""}</span>
             </button>
         </div>
 
@@ -131,7 +134,7 @@ export default function MyTeamPage() {
             </div>
         ) : teamMembers.length === 0 ? (
             <div className="text-center py-20 bg-surface-white rounded-3xl border border-dashed border-line-gray-200 text-ink-gray-600 font-bold uppercase tracking-widest">
-                No {activeTab === 'remote' ? 'Remote Staff' : 'Official Agent'} found.
+                {unavailable ? 'Team records are unavailable.' : 'No matching team members are visible to your account.'}
             </div>
         ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -173,9 +176,9 @@ export default function MyTeamPage() {
 
                         {/* WhatsApp Action */}
                         <div className="mt-auto border-t border-line-gray-100 pt-4">
-                            <a href={`https://wa.me/${(member.whatsapp_number || member.phone_number || '').replace(/\D/g, '').startsWith('01') ? '88' + (member.whatsapp_number || member.phone_number || '').replace(/\D/g, '') : (member.whatsapp_number || member.phone_number || '').replace(/\D/g, '')}`} target="_blank" className="w-full bg-[#087f5b] hover:bg-[#128C7E] text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+                            {teamWhatsAppHref(member.whatsapp_number) && <a href={teamWhatsAppHref(member.whatsapp_number) ?? undefined} target="_blank" rel="noopener noreferrer" className="w-full bg-[#087f5b] hover:bg-[#128C7E] text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
                                 Message on WhatsApp
-                            </a>
+                            </a>}
                         </div>
                     </div>
                 ))}

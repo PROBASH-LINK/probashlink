@@ -1,0 +1,2626 @@
+{
+  "selection": "Public RPC candidates referenced in source paths touched by the integrated batches; static call sites and matching SQL-name literals. Presence on Central alone is not behavioral compatibility. Include the explicit 39 in rpc-contracts.json for exact semantics. Dynamic dispatch and legacy gateway paths are separately identified.",
+  "entries": [
+    {
+      "name": "alislah_ksa_notice_bind",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:91"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_notice_bind",
+        "args": "p_job_id uuid, p_lease_id uuid, p_phone text, p_source text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "1b72c46ae2ab05a0d3d852f4ebc3b5181c3a6e26717c649c3881ee08af601b34"
+      }
+    },
+    {
+      "name": "alislah_ksa_notice_claim",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:76"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_notice_claim",
+        "args": "p_limit integer",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "5ab5f02f58022ae2d3452f5b3581a4f92ea603c41c5830513a128cafbd5a8818"
+      }
+    },
+    {
+      "name": "alislah_ksa_notice_context",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:103"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_notice_context",
+        "args": "p_job_id uuid, p_lease_id uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "89005889291876ebc7278873c0356b817901e1540c8fdba913a1961774848e46"
+      }
+    },
+    {
+      "name": "alislah_ksa_notice_finish",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:83"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_notice_finish",
+        "args": "p_job_id uuid, p_lease_id uuid, p_outcome text, p_provider_id text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "10b1857616ece1a1d420b532e2779b3adc9c12855be4bb7a565850be55f14ca6"
+      }
+    },
+    {
+      "name": "alislah_ksa_notice_gate",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:65",
+        "src/lib/ksa-flight-notices/worker.ts:73"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_notice_gate",
+        "args": "",
+        "result": "boolean",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "3e0e7babcb54715bb4b48c62f4704925db259185efcec3c8538f526a4dd05819"
+      }
+    },
+    {
+      "name": "alislah_ksa_notice_sender",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:66",
+        "src/lib/ksa-flight-notices/worker.ts:97"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_notice_sender",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "0f40150ae7401a1bee53775ee11d27916107282fd6e8aff67cd3ea7cfc1909ee"
+      }
+    },
+    {
+      "name": "alislah_ksa_template_probe",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:63"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_template_probe",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "0f640e2a7f0c41648225e94dd14825ba3d14ea8ecec3947f8bfd3c1c59ab24b9"
+      }
+    },
+    {
+      "name": "alislah_ksa_template_review",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/ksa-flight-notices/worker.ts:71"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "alislah_ksa_template_review",
+        "args": "p_manifest_version text, p_observations jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "853e43bc136d7cda28bc7c04c05dfb42b51dd643bfc800b73e6c0289e209d22f"
+      }
+    },
+    {
+      "name": "app_agent_passport_document_access",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/lib/documents/legacy-server.ts:36"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/storage-compatibility.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "app_agent_passport_draft_commit",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/lib/documents/legacy-server.ts:146"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/storage-compatibility.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "app_agent_passport_draft_reserve",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/lib/documents/legacy-server.ts:137"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/storage-compatibility.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "app_approve_receipt",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/finance/receipts/[id]/approve/route.ts:13"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_approve_receipt",
+        "args": "p_organization_id uuid, p_receipt_id bigint, p_request_id uuid",
+        "result": "jsonb",
+        "definer": false,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "e85cd48fdd02b90b8bcbe8ba75194f8767309a1eeec2034511cc64a8ecb3c7bc"
+      }
+    },
+    {
+      "name": "app_central_service_command",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/central-services/server.ts:122",
+        "src/lib/central-services/server.ts:78",
+        "src/lib/companies/business-project.ts:46",
+        "src/lib/companies/business-project.ts:81"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_central_service_command",
+        "args": "p_company text, p_request_id uuid, p_expected_revision bigint, p_command text, p_payload jsonb, p_idempotency_key uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "06ad7805c0b3ac57c222b20064fde213d943fdf1ca288a500b7d2dcc2ea4d58d"
+      }
+    },
+    {
+      "name": "app_central_service_document_path",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/central-services/server.ts:163",
+        "src/lib/companies/business-project.ts:38"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_central_service_document_path",
+        "args": "p_company text, p_request_id uuid, p_document_id uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "20a2af12fb56e5f3c0600f2f658d636c3afddd4e0853b109bac27c26665f9d73"
+      }
+    },
+    {
+      "name": "app_central_service_read",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/central-services/server.ts:59",
+        "src/lib/companies/business-project.ts:38"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_central_service_read",
+        "args": "p_company text, p_request_id uuid, p_payload jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "ab11ca89b818696b4de353f1c9e184ccb4d8d8ad2a3f5f356cefe546c71485d1"
+      }
+    },
+    {
+      "name": "app_legacy_document_access",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/documents/legacy-server.ts:33"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_legacy_document_access",
+        "args": "p_bucket text, p_name text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "4bab44e345d1aa02a26f67800f17a59e29eb05219ad533a905e9b9469e3b8af1"
+      }
+    },
+    {
+      "name": "app_legacy_document_reserve",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/documents/legacy-server.ts:54"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_legacy_document_reserve",
+        "args": "p_bucket text, p_record_type text, p_record_id bigint, p_purpose text, p_extension text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "5143c555e8a1b7d19b9decf7e6812778e99d0cdaeb81f6f63fe7c9d3b1afb0af"
+      }
+    },
+    {
+      "name": "app_master_company_access",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/access.ts:36",
+        "src/lib/companies/business-data.ts:175",
+        "src/lib/companies/business-data.ts:193",
+        "src/lib/companies/business-project.ts:37"
+      ],
+      "sql_sources": [
+        "supabase/migrations/202611180001_master_delegation.sql"
+      ],
+      "central_catalog": {
+        "name": "app_master_company_access",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "fb2894e0daa83b364dd858c17c4bb43c87298a98ffbb7432a0d27412fa1efa4e"
+      }
+    },
+    {
+      "name": "app_master_daily_assignments",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/reports/hourly-assignments/route.ts:19"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_daily_assignments",
+        "args": "p_date date, p_company text",
+        "result": "jsonb",
+        "definer": false,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "d43239c997854f868f877137b4cc1c22ae7f9bfd447094c898f17a699b471b80"
+      }
+    },
+    {
+      "name": "app_master_meta_bind",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/meta-triage/route.ts:43"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261122211500_official_meta_master_triage.sql"
+      ],
+      "central_catalog": {
+        "name": "app_master_meta_bind",
+        "args": "p_org uuid, p_kind text, p_id text, p_inquiry bigint, p_version bigint, p_evidence text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "2c2301ce2834b650a146d6f6b0a921782a72896409cbf4a60c21c7610d26eef6"
+      }
+    },
+    {
+      "name": "app_master_meta_triage",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/meta-triage/route.ts:30"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261122211500_official_meta_master_triage.sql"
+      ],
+      "central_catalog": {
+        "name": "app_master_meta_triage",
+        "args": "p_org uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "9c696b4bb1c59d30253fdb05b67081e78a696cfe1a8c0125bce0687d92a6f72b"
+      }
+    },
+    {
+      "name": "app_master_staff_ads",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:69"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_ads",
+        "args": "p_company text, p_staff bigint, p_enabled boolean, p_expected boolean",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "aa0d40905a041f95aaff10b85e7f99d7a83a3352bac71dde065ece51ce1e19d1"
+      }
+    },
+    {
+      "name": "app_master_staff_connect_reserve",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:90"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_connect_reserve",
+        "args": "p_request uuid, p_company text, p_staff bigint, p_data jsonb, p_expected jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "9f552e316b9fff3b870bbfd8d002386cb65648da2aa47e32006fa7dca9dd010a"
+      }
+    },
+    {
+      "name": "app_master_staff_delete",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:62"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_delete",
+        "args": "p_company text, p_staff bigint, p_action text, p_expected_username text, p_expected_role text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "58cc2bf8ec0981903efde971cc0691bca5f0c6351b12882974667595b93565bb"
+      }
+    },
+    {
+      "name": "app_master_staff_deleted_directory",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:44"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_deleted_directory",
+        "args": "p_company text, p_search text, p_role text, p_page integer",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "7cc9b7d379925fc8454b829cd1ddc250f70fd105cb42f81c8cd7952e0e6db330"
+      }
+    },
+    {
+      "name": "app_master_staff_directory",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/directory/route.ts:18",
+        "src/app/api/admin/staff/route.ts:135",
+        "src/app/api/admin/staff/route.ts:44"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_directory",
+        "args": "p_company text, p_search text, p_role text, p_page integer",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "3a42a47b498b87db9cbae180cca46cd0363922701bca73ae080fe08001b75fa1"
+      }
+    },
+    {
+      "name": "app_master_staff_history",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:39"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_history",
+        "args": "p_company text, p_staff bigint",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "b9d28afbfe20f74184262e2e1af2e43db2f9d9d8f733486ab8d1b56ad9c0a76a"
+      }
+    },
+    {
+      "name": "app_master_staff_manage",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:121"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_manage",
+        "args": "p_company text, p_staff bigint, p_action text, p_role text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "272578197502bd63c3fe7e7f2e6d04601eb65296701818a2ee554621e0b7a346"
+      }
+    },
+    {
+      "name": "app_master_staff_reconcile",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:102"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_reconcile",
+        "args": "p_request uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "3cdda8269fb7f01d64217c4a18e63651d632485c5aac7415dfcd3338c0022160"
+      }
+    },
+    {
+      "name": "app_master_staff_reserve",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:81"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_reserve",
+        "args": "p_request uuid, p_data jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "46a5db9efc2c35f3492bfbe7bc047cfa5f5c88137b6f5c7b675051b286d34326"
+      }
+    },
+    {
+      "name": "app_master_staff_role",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/admin/staff/route.ts:111"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_master_staff_role",
+        "args": "p_company text, p_staff bigint, p_role text, p_expected_role text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "58ad3307b4e755046c7c100f98f64116eaeca532d4bbccbd51f9fbf5760c5bcd"
+      }
+    },
+    {
+      "name": "app_medical_browser",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/master/operations-overview/route.ts:39",
+        "src/lib/medical-reports/device-server.ts:24"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_browser",
+        "args": "p_operation text, p_data jsonb",
+        "result": "jsonb",
+        "definer": false,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "cbab451b1d304e60e45d4f6303390d2dfdffb7673999bca24b7ed513ec4d5052"
+      }
+    },
+    {
+      "name": "app_medical_entry_register",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/register/route.ts:29",
+        "src/lib/companies/business-project.ts:48"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_entry_register",
+        "args": "p_company text, p_request_id uuid, p_passport_ref uuid, p_photo_ref uuid, p_fields jsonb, p_input jsonb, p_medical_mode text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "992b1a99af1bc645e0fb71bd25ff4aff636b4c5dad267e68e9fdf75814b048f3"
+      }
+    },
+    {
+      "name": "app_medical_entry_saved",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/register/route.ts:24",
+        "src/lib/companies/business-project.ts:39"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_entry_saved",
+        "args": "p_company text, p_request_id uuid, p_passport_ref uuid, p_photo_ref uuid, p_fields jsonb, p_input jsonb, p_medical_mode text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "b6b35bf7964487e6b293d5995e8fcffc21d2a10a458e43290d2c598a850b7bda"
+      }
+    },
+    {
+      "name": "app_medical_entry_status",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/medical-entry/route.ts:21",
+        "src/lib/companies/business-project.ts:39"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_entry_status",
+        "args": "p_company text, p_passport_id bigint",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "6eebc739acbb8829cea1eca6ad523f1f8cc6dde44684ee3f5c96bc24573d5bcc"
+      }
+    },
+    {
+      "name": "app_medical_payment_company_list",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:38",
+        "src/lib/medical-payments/master-list.ts:44"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119022001_company_medical_payment_list.sql",
+        "supabase/destination-migrations/mahmuda/20261119022001_company_medical_payment_list.sql",
+        "supabase/destination-migrations/srp/20261119022001_company_medical_payment_list.sql",
+        "supabase/destination-migrations/thawabet/20261119022001_company_medical_payment_list.sql",
+        "supabase/migrations/20261119022001_company_medical_payment_list.sql"
+      ],
+      "central_catalog": {
+        "name": "app_medical_payment_company_list",
+        "args": "p_company text, p_state text, p_cursor jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "c3cdcfef981f1cb2c16e6dee06444a3ad7ccd52b8b61ba7ee08aa121316f9065"
+      }
+    },
+    {
+      "name": "app_medical_payment_complete",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/medical-payments/route.ts:34",
+        "src/lib/companies/business-project.ts:48"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_payment_complete",
+        "args": "p_company text, p_payment_id uuid, p_request_id uuid, p_expected_revision integer",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "43f5892eceb6e30cbfe50d30a157f8e29fcc7bb9a5d2cbe1c4da1e1d2cb379bf"
+      }
+    },
+    {
+      "name": "app_medical_payment_context",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:38",
+        "src/lib/medical-payments/server.ts:41"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_payment_context",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "467484ef30e779b68cbbf9e7d6a42dac47f27d14c55f4ad40528b184d56627e7"
+      }
+    },
+    {
+      "name": "app_medical_payment_create",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/medical-payments/route.ts:30",
+        "src/lib/companies/business-project.ts:48"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_payment_create",
+        "args": "p_company text, p_passport_id bigint, p_request_id uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "534f3097ac24f6290ebcea820b8fc63404cde2d63b4c200d0220c6307a3529a6"
+      }
+    },
+    {
+      "name": "app_medical_payment_document",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:39",
+        "src/lib/medical-payments/server.ts:109"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_payment_document",
+        "args": "p_company text, p_payment_id uuid, p_kind text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "76a44d0a7133c40113e48b4dd9dfc14664909d52f2c8e750bbf2c4b142cf0556"
+      }
+    },
+    {
+      "name": "app_medical_payment_get",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:39",
+        "src/lib/medical-payments/center-slip.ts:49",
+        "src/lib/medical-payments/server.ts:63"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_payment_get",
+        "args": "p_company text, p_payment_id uuid, p_passport_id bigint",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "c21ac806a7132078d7493f1e3f921643824d13710d432e8e2159e0851bb1f4e0"
+      }
+    },
+    {
+      "name": "app_medical_payment_register",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/register/route.ts:29",
+        "src/lib/companies/business-project.ts:48"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_payment_register",
+        "args": "p_company text, p_request_id uuid, p_passport_ref uuid, p_photo_ref uuid, p_fields jsonb, p_input jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "859c05019d4a6ea266a7837b7bf796a5def76fb1aebfa05df381fa2b8c810af2"
+      }
+    },
+    {
+      "name": "app_medical_receipt_claim",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/medical-payments/receipt-delivery.ts:49"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_receipt_claim",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "0d1949a41068a01395518b6ee6a3c4bdc25dd75a2815a667addaad9b072fa2da"
+      }
+    },
+    {
+      "name": "app_medical_receipt_sender",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/medical-payments/receipt-delivery.ts:43",
+        "src/lib/medical-payments/receipt-delivery.ts:65"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_receipt_sender",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "57026349367f01031efeba33424bd432871c88d4476645d85eab5d71929b18ed"
+      }
+    },
+    {
+      "name": "app_medical_receipt_transition",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/medical-payments/receipt-delivery.ts:52"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_receipt_transition",
+        "args": "p_payment_id uuid, p_lease_token uuid, p_action text, p_value text",
+        "result": "boolean",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "4b5cdeaf2f227dbed1bd453d6fd50c0b6976105ae1a021d0d27229f4b72cf8b1"
+      }
+    },
+    {
+      "name": "app_medical_slip_claim",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/medical-payments/slip-delivery.ts:49"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_slip_claim",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "35ec3a5fb34243f51d5b1879b02bdd726a96bad5f9424e4beb6f55031fa0fff0"
+      }
+    },
+    {
+      "name": "app_medical_slip_sender",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/medical-payments/slip-delivery.ts:43",
+        "src/lib/medical-payments/slip-delivery.ts:65"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_slip_sender",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "e9dff0718b55624a32cc2c9d6e4f1bb4c6543c530579ef451946af84bdae5c75"
+      }
+    },
+    {
+      "name": "app_medical_slip_transition",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/medical-payments/slip-delivery.ts:52"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_medical_slip_transition",
+        "args": "p_payment_id uuid, p_lease_token uuid, p_action text, p_value text",
+        "result": "boolean",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": false,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "d9d68bda7800c1722665a338db4b4d590d0b0cf53f3c7d9e368b7672c8d0c98c"
+      }
+    },
+    {
+      "name": "app_messaging_health",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/master/operations-overview/route.ts:44"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_messaging_health",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": false,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "28b24c57b2e7b164f3e9a70985cb968918f8ccc1c548088f3940cf34845e7279"
+      }
+    },
+    {
+      "name": "app_my_isolated_company_access",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/auth/session/route.ts:62",
+        "src/app/auth/callback/route.ts:81",
+        "src/app/management/agencies/page.tsx:14"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_my_isolated_company_access",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "26ed97786fda672aeda5dc94c160e4540d84af3debf2110afeec3930e274e73b"
+      }
+    },
+    {
+      "name": "app_operations_attachment_capabilities",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/passports/route.ts:50",
+        "src/lib/companies/business-project.ts:43"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/mahmuda/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/srp/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/thawabet/20261119023550_native_operations_scan.sql",
+        "supabase/migrations/20261120013200_central_operations_scan.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_attachment_capabilities",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "74da50b392778f4784541944592139ea220064e18d0abf51073ce60b0cedf16c"
+      }
+    },
+    {
+      "name": "app_operations_document",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:42"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_operations_document",
+        "args": "p_company text, p_id bigint, p_field text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\"",
+          "statement_timeout=8s"
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "72fa158d83a10d25f8538822f9e923cbac16caefb30536914d875a13c03a6425"
+      }
+    },
+    {
+      "name": "app_operations_passport_attach",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/passports/route.ts:66",
+        "src/lib/companies/business-project.ts:47"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/mahmuda/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/srp/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/thawabet/20261119023550_native_operations_scan.sql",
+        "supabase/migrations/20261120013200_central_operations_scan.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_passport_attach",
+        "args": "p_company text, p_id bigint, p_file uuid, p_expected text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "d4587e8dcebe7c746b0892483c34516ecf90df619adb5374aa2e063e45fadf62"
+      }
+    },
+    {
+      "name": "app_operations_passport_page",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/passports/route.ts:24",
+        "src/lib/companies/business-project.ts:42"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/ayman/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/mahmuda/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/mahmuda/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/srp/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/srp/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/thawabet/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/thawabet/20261119023550_native_operations_scan.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_passport_page",
+        "args": "p_company text, p_view text, p_page integer, p_search text, p_status text, p_staff text, p_id bigint",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "ffffbf825d96892800477c9ff1e1c0b98991e64f13a94054c3f67b140dbaeccd"
+      }
+    },
+    {
+      "name": "app_operations_register_passport",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/registration/route.ts:26",
+        "src/lib/companies/business-project.ts:47"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/ayman/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/mahmuda/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/mahmuda/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/srp/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/srp/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/thawabet/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/thawabet/20261119023550_native_operations_scan.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_register_passport",
+        "args": "p_company text, p_request_id uuid, p_input jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "dcd80caa397039aa5a665fbba2d41854a1569c4aa3f1786fe6cea7b36cf22603"
+      }
+    },
+    {
+      "name": "app_operations_register_with_scan",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/registration/route.ts:25",
+        "src/lib/companies/business-project.ts:47"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/mahmuda/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/srp/20261119023550_native_operations_scan.sql",
+        "supabase/destination-migrations/thawabet/20261119023550_native_operations_scan.sql",
+        "supabase/migrations/20261120013200_central_operations_scan.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_register_with_scan",
+        "args": "p_company text, p_request_id uuid, p_input jsonb, p_file uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "e2404b589c14e258b968b86980766459776857f2c1e5aadd3d0e28ef2e6e0985"
+      }
+    },
+    {
+      "name": "app_operations_registration_options",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/registration/route.ts:13",
+        "src/lib/companies/business-project.ts:43"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/mahmuda/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/srp/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/thawabet/20261119023500_native_operations.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_registration_options",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "2a0de03d9c6bf1bfb62ef8e4ac69fa10c3018acb6d4dbdd433943e7dbb3a6a2b"
+      }
+    },
+    {
+      "name": "app_operations_work",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/work/route.ts:17",
+        "src/lib/companies/business-project.ts:43"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/mahmuda/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/srp/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/thawabet/20261119023500_native_operations.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_work",
+        "args": "p_company text, p_after bigint, p_limit integer",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\"",
+          "statement_timeout=8s"
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "f24a729ca6bb5babf09de835d6b4b8091ff2c4c49f1dfa239463d5b45993494e"
+      }
+    },
+    {
+      "name": "app_operations_work_update",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/operations/work/route.ts:27",
+        "src/lib/companies/business-project.ts:47"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/mahmuda/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/srp/20261119023500_native_operations.sql",
+        "supabase/destination-migrations/thawabet/20261119023500_native_operations.sql"
+      ],
+      "central_catalog": {
+        "name": "app_operations_work_update",
+        "args": "p_company text, p_id bigint, p_field text, p_value text, p_expected text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\"",
+          "statement_timeout=8s"
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "273397ced48dc32fb13afbb9f0d5ae96d396a6e3e0f6fd1ada3d07b4187ec9dc"
+      }
+    },
+    {
+      "name": "app_paid_service_context",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:40",
+        "src/lib/paid-services/server.ts:22"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_context",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "34d454a2d8e1944ceaa29bd707c7ccebf42a8843fff9cefc124060692caea7c7"
+      }
+    },
+    {
+      "name": "app_paid_service_create",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/paid-services/route.ts:57",
+        "src/lib/companies/business-project.ts:46"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_create",
+        "args": "p_company text, p_request_id uuid, p_service text, p_passport_id bigint, p_name text, p_passport_no text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "fc9b01c843f99af6b9521de151f5df358e3842819885ce3272f320c7b467f648"
+      }
+    },
+    {
+      "name": "app_paid_service_document_path",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/paid-services/route.ts:19",
+        "src/lib/companies/business-project.ts:41"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_document_path",
+        "args": "p_company text, p_request_id uuid",
+        "result": "text",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "94139b9938ce342dbdc6069d0c654ecced2664127d651d7d0729b0f221711c22"
+      }
+    },
+    {
+      "name": "app_paid_service_passports",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/central-services/route.ts:16",
+        "src/app/api/paid-services/route.ts:15",
+        "src/lib/companies/business-project.ts:40"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_passports",
+        "args": "p_company text, p_search text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "c289e9d6b6c0027cb71c89fa727ff405fc2fb1b84d4ed0e5516b46cf4338ac20"
+      }
+    },
+    {
+      "name": "app_paid_service_payment_binding",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:40",
+        "src/lib/paid-services/server.ts:60",
+        "src/lib/paid-services/server.ts:76",
+        "src/lib/paid-services/server.ts:87"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_payment_binding",
+        "args": "p_company text, p_request_id uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "ffdb63b71ad2c51438f57af4fc9654f6f720b45d31968c7328bb20e4e481c8be"
+      }
+    },
+    {
+      "name": "app_paid_service_requests",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/paid-services/route.ts:29",
+        "src/lib/companies/business-project.ts:40"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_requests",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "c2253017070522befa90f7671da7c52aeef3e5a4796229a218a609887bbb2dbe"
+      }
+    },
+    {
+      "name": "app_paid_service_upload_check",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/paid-services/route.ts:41",
+        "src/lib/companies/business-project.ts:41"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_upload_check",
+        "args": "p_company text, p_request_id uuid",
+        "result": "boolean",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "015c9d71bdcf23aef834b6139de23eb8da9dc21fbd7967b3d61333013cffca85"
+      }
+    },
+    {
+      "name": "app_paid_service_work_status",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/paid-services/route.ts:64",
+        "src/lib/companies/business-project.ts:46"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_paid_service_work_status",
+        "args": "p_company text, p_request_id uuid, p_status text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "56c0a867140a161f31e6b7d72420fce351d2cda21b7aedc55790596aa7ad86cf"
+      }
+    },
+    {
+      "name": "app_passport_reader_actor",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:41",
+        "src/lib/live-chat/assistance-server.ts:12",
+        "src/lib/passport-reader/server.ts:26"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023000_native_passport_reader_actions.sql",
+        "supabase/destination-migrations/mahmuda/20261119023000_native_passport_reader_actions.sql",
+        "supabase/destination-migrations/srp/20261119023000_native_passport_reader_actions.sql",
+        "supabase/destination-migrations/thawabet/20261119023000_native_passport_reader_actions.sql"
+      ],
+      "central_catalog": {
+        "name": "app_passport_reader_actor",
+        "args": "p_company text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "df12b58740105f6ede64d79d20bec6bf2d4bb2fa1552b2de03639ddf93d30444"
+      }
+    },
+    {
+      "name": "app_passport_reader_file",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:41",
+        "src/lib/passport-reader/delivery.ts:22",
+        "src/lib/passport-reader/server.ts:42"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119023000_native_passport_reader_actions.sql",
+        "supabase/destination-migrations/mahmuda/20261119023000_native_passport_reader_actions.sql",
+        "supabase/destination-migrations/srp/20261119023000_native_passport_reader_actions.sql",
+        "supabase/destination-migrations/thawabet/20261119023000_native_passport_reader_actions.sql"
+      ],
+      "central_catalog": {
+        "name": "app_passport_reader_file",
+        "args": "p_company text, p_ref uuid, p_registered boolean",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "7ed0d2dfac0bf0d8c933f072eed1bc5ddbce4515b4037f0e5effc9e956856261"
+      }
+    },
+    {
+      "name": "app_passport_reader_record",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/record/route.ts:8",
+        "src/lib/companies/business-project.ts:42"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_passport_reader_record",
+        "args": "p_company text, p_id bigint",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "cad55e1722b50c82a291205a18febed0d3ef3b6f412799af43368a18c457c13e"
+      }
+    },
+    {
+      "name": "app_passport_reader_register",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/register/route.ts:29",
+        "src/lib/companies/business-project.ts:49"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_passport_reader_register",
+        "args": "p_company text, p_request_id uuid, p_passport_ref uuid, p_photo_ref uuid, p_fields jsonb, p_input jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "c84096f29383a74df5bb4aa8f5c0e8d75761a155e8d7f10dffe8bdc05e8303ae"
+      }
+    },
+    {
+      "name": "app_passport_reader_saved",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/register/route.ts:24",
+        "src/lib/companies/business-project.ts:42"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_passport_reader_saved",
+        "args": "p_company text, p_request_id uuid, p_passport_ref uuid, p_photo_ref uuid, p_fields jsonb, p_input jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "e54743f0f951510485ad3179aa304779648a4814ebc642508b0f4f7e40745921"
+      }
+    },
+    {
+      "name": "app_remote_staff_action",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/remote-staff/actions/route.ts:31"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/remote-staff.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "app_remote_staff_claim_notification",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/remote-staff/actions/route.ts:60"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/remote-staff.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "app_remote_staff_settle_notification",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/remote-staff/actions/route.ts:65"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/remote-staff.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "app_thawabet_chat_inbox",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/companies/thawabet/chat-inbox/route.ts:14",
+        "src/lib/companies/business-project.ts:70"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_thawabet_chat_inbox",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "c1c943c44b69d5c7222a015e23dc4717f26284abc42c4561d25d11978d5fe66b"
+      }
+    },
+    {
+      "name": "app_thawabet_navigation_counts",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/companies/thawabet/navigation-counts/route.ts:13",
+        "src/lib/companies/business-project.ts:70"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "app_thawabet_navigation_counts",
+        "args": "",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "82d170fd662897512f307d516acc38227f49a57f9c535ceb743f45b9326b9827"
+      }
+    },
+    {
+      "name": "app_withdrawal_proof_reserve",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/lib/documents/legacy-server.ts:50"
+      ],
+      "sql_sources": [
+        "supabase/reviewed-auth/security-sprint-01/storage-compatibility.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "company_business_binding",
+      "verification": "blocked_destination_verification",
+      "target": "destination",
+      "source_locations": [
+        "src/lib/companies/business-data.ts:187"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/20261118174325_company_business_binding.sql",
+        "supabase/destination-migrations/ayman/20261118185001_company_business_connection.sql",
+        "supabase/destination-migrations/mahmuda/20261118185001_company_business_connection.sql",
+        "supabase/destination-migrations/srp/20261118185001_company_business_connection.sql",
+        "supabase/destination-migrations/thawabet/20261118185001_company_business_connection.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "company_master_finance_read",
+      "verification": "blocked_destination_verification",
+      "target": "destination",
+      "source_locations": [
+        "src/app/api/master/company-finance/route.ts:37",
+        "src/lib/companies/master-workspace-rpc.ts:30"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/mahmuda/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/srp/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/thawabet/20261119052501_bound_master_finance.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "company_master_finance_save",
+      "verification": "blocked_destination_verification",
+      "target": "destination",
+      "source_locations": [
+        "src/app/api/master/company-finance/route.ts:37",
+        "src/lib/companies/master-workspace-rpc.ts:30",
+        "src/lib/companies/master-workspace-rpc.ts:40"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/ayman/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/ayman/20261119054700_protected_stage_commands.sql",
+        "supabase/destination-migrations/mahmuda/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/mahmuda/20261119054700_protected_stage_commands.sql",
+        "supabase/destination-migrations/srp/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/srp/20261119054700_protected_stage_commands.sql",
+        "supabase/destination-migrations/thawabet/20261119052501_bound_master_finance.sql",
+        "supabase/destination-migrations/thawabet/20261119054700_protected_stage_commands.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "master_company_finance_read",
+      "verification": "installed_pre_patch",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/company-finance/route.ts:27",
+        "src/lib/companies/business-project.ts:37"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "master_company_finance_read",
+        "args": "p_company text, p_view text, p_country text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "fcdbd595aad7f4e4f38ce191ad08df5a87a043198907f8410c83794f8e4a8b45"
+      }
+    },
+    {
+      "name": "master_company_finance_save",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/master/company-finance/route.ts:33",
+        "src/lib/companies/business-project.ts:46"
+      ],
+      "sql_sources": [
+        "supabase/destination-migrations/20261118174338_ksa_passport_conflict.sql"
+      ],
+      "central_catalog": {
+        "name": "master_company_finance_save",
+        "args": "p_company text, p_request_id uuid, p_resource text, p_action text, p_input jsonb, p_id bigint, p_expected jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "d4d5c04b075818eaa2369ca2921a4b7f1c4f4a3a53e74e9739e6f1f4203080d2"
+      }
+    },
+    {
+      "name": "probashlink_finance_document",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/lib/companies/business-project.ts:37",
+        "src/lib/companies/business-service.ts:38"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261119222000_central_finance_document.sql"
+      ],
+      "central_catalog": {
+        "name": "probashlink_finance_document",
+        "args": "p_company text, p_service uuid, p_document uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "548451dac29db20c4bad4e7f1175f6b999b675c1d70c033af2e73b9128bc691d"
+      }
+    },
+    {
+      "name": "probashlink_passport_reader_reserve",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/passport-reader/uploads/route.ts:20",
+        "src/lib/companies/business-project.ts:49"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261120000954_central_passport_reader_reservation.sql"
+      ],
+      "central_catalog": {
+        "name": "probashlink_passport_reader_reserve",
+        "args": "p_company text, p_kind text, p_mime text, p_size integer, p_name text, p_request_id uuid, p_sha256 text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "d0f54b00dadcf8232f63ffd362365a39cb2515eddbbf2277531ee57214286f2d"
+      }
+    },
+    {
+      "name": "probashlink_staff_account",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/companies/[company]/account/route.ts:28",
+        "src/lib/companies/business-project.ts:82"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261119222100_central_staff_account.sql"
+      ],
+      "central_catalog": {
+        "name": "probashlink_staff_account",
+        "args": "p_company text, p_update boolean, p_phone text, p_previous text",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "62e98431cad3602f329bd32d91ba1016ce28424fc1dbe72f01582f73e71373b1"
+      }
+    },
+    {
+      "name": "routing_my_scope",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/lead-routing/inbox/[company]/route.ts:173",
+        "src/app/api/lead-routing/inbox/[company]/send/route.ts:30",
+        "src/lib/access-control/server.ts:109"
+      ],
+      "sql_sources": [
+        "supabase/migrations/202611180008_staff_lead_scope.sql"
+      ],
+      "central_catalog": {
+        "name": "routing_my_scope",
+        "args": "p_agency text, p_id bigint, p_before bigint",
+        "result": "TABLE(id text, agency text, staff text, version text)",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=pg_catalog"
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": false,
+        "definition_sha256": "f5636add08a2d792e6470e6f269f17cc9074b9d2609bb18d0280a57ab3a65e0e"
+      }
+    },
+    {
+      "name": "s11_access_context",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/lib/access-control/server.ts:69"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123190837_sprint11_access_control.sql",
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql",
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s11_set_agency_grant",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/access-control/grants/route.ts:39"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123190837_sprint11_access_control.sql",
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s11_set_platform_master",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/access-control/grants/route.ts:36"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123190837_sprint11_access_control.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_master_activity",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/administration/route.ts:56"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_master_agencies",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/administration/route.ts:57"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_master_overview",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/operations-overview/onboarding/route.ts:18",
+        "src/app/api/master/operations-overview/route.ts:29"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_master_user",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/administration/route.ts:47"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_master_users",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/administration/route.ts:57"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_set_agency_access",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/administration/route.ts:79"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s12_set_user_grant",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/master/administration/route.ts:94"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123193546_sprint12_master_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s13_central_agencies",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/central/assignments/route.ts:14"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123202357_sprint13_central_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s13_central_section",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/central/workspace/route.ts:18"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123202357_sprint13_central_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s13_central_task_status",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/central/tasks/status/route.ts:17"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123202357_sprint13_central_dashboard.sql",
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_agency_context",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/context/route.ts:13"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_agency_invite",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/staff/invite/route.ts:15"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_agency_staff_access",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/staff/access/route.ts:16"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_agency_staff_member",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/staff/member/route.ts:13"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_agency_task_status",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/tasks/status/route.ts:15"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_agency_workspace",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/workspace/route.ts:17"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_answer_invitation",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/agency-admin/invitations/route.ts:27"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s14_my_invitations",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/lib/access-control/server.ts:122",
+        "src/lib/agency-dashboard/invitations.ts:31"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_context",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/context/route.ts:11"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_document",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/documents/[id]/route.ts:21"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_receipt_create",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/receipts/create/route.ts:12"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_receipt_options",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/receipts/options/route.ts:15"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_task_followup",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/tasks/followup/route.ts:20"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_task_status",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/tasks/status/route.ts:17"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_workflow_options",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/workflow/options/route.ts:12"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123212403_sprint15_operations_transitions.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_workflow_update",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/workflow/update/route.ts:13"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123212403_sprint15_operations_transitions.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s15_staff_workspace",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/staff-dashboard/workspace/route.ts:14"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s16_marketing_channel",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/marketing-dashboard/workspace/route.ts:14"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123215502_sprint16_marketing_channels.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s16_marketing_context",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/marketing-dashboard/context/route.ts:11"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123213500_sprint16_marketing_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s16_marketing_detail",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/marketing-dashboard/detail/route.ts:14"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123213500_sprint16_marketing_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s16_marketing_update",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/marketing-dashboard/update/route.ts:15"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123213500_sprint16_marketing_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s16_marketing_workspace",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/marketing-dashboard/workspace/route.ts:14"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261123213500_sprint16_marketing_dashboard.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s17_audit_export",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/audit-center/export/route.ts:22"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261124010200_sprint17_audit_center.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s17_audit_read",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/audit-center/route.ts:14"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261124010200_sprint17_audit_center.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s18_workflow_action",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/workflow-center/route.ts:33"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261124020100_sprint18_workflows.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "s18_workflow_read",
+      "verification": "missing",
+      "target": "central",
+      "source_locations": [
+        "src/app/api/workflow-center/route.ts:16"
+      ],
+      "sql_sources": [
+        "supabase/migrations/20261124020100_sprint18_workflows.sql"
+      ],
+      "central_catalog": null
+    },
+    {
+      "name": "thawabet_receipts_read",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/companies/thawabet/receipts/route.ts:20",
+        "src/lib/agency-dashboard/data-receipts.ts:45",
+        "src/lib/companies/business-project.ts:70"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "thawabet_receipts_read",
+        "args": "p_view text, p_search text, p_page integer, p_document uuid",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "3f2dedfdcaa94917bce978316c2d2d8b259e93fbbf9d25e393f606bed04b8464"
+      }
+    },
+    {
+      "name": "thawabet_receipts_save",
+      "verification": "installed_metadata_only",
+      "target": "central_catalog_observation",
+      "source_locations": [
+        "src/app/api/companies/thawabet/receipts/route.ts:31",
+        "src/lib/companies/business-project.ts:71"
+      ],
+      "sql_sources": [],
+      "central_catalog": {
+        "name": "thawabet_receipts_save",
+        "args": "p_request_id uuid, p_action text, p_input jsonb",
+        "result": "jsonb",
+        "definer": true,
+        "volatility": "v",
+        "config": [
+          "search_path=\"\""
+        ],
+        "authenticated": true,
+        "anon": false,
+        "service_role": true,
+        "definition_sha256": "284427f09c1da2ef3d3500582cd5c1c99939906002f17295bf8bb61d7f82a3b0"
+      }
+    }
+  ],
+  "dynamic_calls": [
+    "src/app/api/admin/communication/report/route.ts:101",
+    "src/app/api/admin/communication/route.ts:105",
+    "src/app/api/admin/communication/setup/route.ts:83",
+    "src/app/api/admin/lead-routing/route.ts:33",
+    "src/app/api/admin/marketing/training/route.ts:15",
+    "src/app/api/admin/marketing/training/route.ts:39",
+    "src/app/api/admin/marketplace-agencies/route.ts:52",
+    "src/app/api/admin/staff/route.ts:44",
+    "src/app/api/internal/ksa-pickup-group/route.ts:49",
+    "src/app/api/lead-routing/inbox/[company]/route.ts:174",
+    "src/app/api/lead-routing/inbox/[company]/send/route.ts:30",
+    "src/app/api/marketing-dashboard/workspace/route.ts:14",
+    "src/app/api/master/administration/route.ts:57",
+    "src/app/api/master/company-finance/route.ts:38",
+    "src/app/api/medical-center-account/route.ts:8",
+    "src/app/api/medical-representative/route.ts:11",
+    "src/app/api/passport-reader/register/route.ts:24",
+    "src/app/api/passport-reader/register/route.ts:29",
+    "src/app/api/passport-reader/uploads/route.ts:21",
+    "src/app/api/workflow-records/route.ts:11",
+    "src/lib/ayman-finance/server.ts:33",
+    "src/lib/companies/access.ts:31",
+    "src/lib/companies/business-data.ts:176",
+    "src/lib/companies/business-data.ts:194",
+    "src/lib/companies/master-workspace-rpc.ts:42",
+    "src/lib/ksa-flight-notices/worker.ts:57",
+    "src/lib/mahmuda-finance/server.ts:33",
+    "src/lib/manpower/server.ts:24",
+    "src/lib/medical-payments/server.ts:52",
+    "src/lib/medical-posters/dispatch.ts:50",
+    "src/lib/mobile/dispatcher.ts:15",
+    "src/lib/mofa-passengers/finger.ts:102",
+    "src/lib/mofa-passengers/server.ts:23",
+    "src/lib/okala-visa/server.ts:25",
+    "src/lib/paid-services/server.ts:28",
+    "src/lib/passport-reader/server.ts:58",
+    "src/lib/police-clearance/server.ts:25",
+    "src/lib/processing-manpower/server.ts:24",
+    "src/lib/receipt-accounts/server.ts:30"
+  ]
+}
