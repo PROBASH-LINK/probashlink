@@ -2,6 +2,14 @@
 
 Open `/Users/miraj/probashlink` in VS Code. The integrated development branch is `codex/consolidated-development`. It includes both Batch 01 Sprint 01–10 (`6270e1c3`) and Batch 02 Sprint 11–16 (`e72b3012`) through the two-parent merge `6cdb116a`. The published five-agency demo release and the GitHub main revision `c61c4246` are ancestors.
 
+## Production security checkpoint · 24 November 2026
+
+The four remaining Central document buckets now have private visibility and restrictive object policies. All six bucket flags agree between the Storage API and the database. The existing 1,793 object metadata rows and 2,666 associations matched their before-change fingerprints. The owner accepted a temporary interruption to legacy upload, attachment preview and print workflows. Keep the buckets private as compatible workflows return.
+
+The withdrawal-proof schema is installed. Its registry is empty, with eight routine definitions and three authenticated entry points verified. Central `ai-channel` v19 contains the reviewed official-channel guards. The previous outbound fallback is removed. Case-level acceptance for withdrawal uploads, web-client credential containment and Vercel single-operator staging remain pending.
+
+The Batch branch and Draft PR #20 include the same outbound security guards. The emergency v19 deployment has a separately pinned 40-file source package in the private evidence. The Vercel canonical domain continues to serve the existing Finance deployment. Draft PR #20 is open. The private shared workspace contains the Phase 03 results, acceptance checklist and next release steps under `output/final-production-phase-03-master-20261124/`.
+
 ## Central Storage checkpoint on 24 November 2026
 
 At 12:26 Asia/Dhaka the owner-approved Phase 03 Options B and H-remote took effect for `remote_docs`. The gateway requires a verified organization for the native Remote Staff record before issuing a new signed URL. At verification, none of the 350 documents met that condition. The Storage API and database both reported the bucket private. A restrictive policy covers all direct object operations for `anon` and `authenticated`. Legacy Remote Staff document reads and uploads are suspended.
