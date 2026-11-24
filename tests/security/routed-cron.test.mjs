@@ -35,7 +35,7 @@ test('cron rejects unauthenticated, weak or missing secrets, HEAD and all disabl
  }
 });
 
-test('authorized cron processes at most one committed message at the pinned destination',async()=>{
+test('explicitly enabled routing worker processes one committed message at its pinned destination',async()=>{
  const calls=[];
  const event={account_id:'1316430438228100',conversation_id:'4',agency_id:'thawabet',staff_id:'T2',owner_version:'1',
   event_id:'test-message',occurred_at:'2026-11-18T00:00:00Z',lease_token:randomUUID(),content:{text:'fictional',type:'text'}};
@@ -56,8 +56,12 @@ test('authorized cron processes at most one committed message at the pinned dest
  const result=await cron.GET(request());assert.equal(result.status,200);
  assert.deepEqual(await result.json(),{applied:1,failedAttempts:0,expired:0});
  assert.equal(calls.length,3);
- const schedule=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url)));
- assert.deepEqual(schedule.crons.filter(c=>c.path===new URL(url).pathname),[{path:'/api/cron/lead-routing',schedule:'* * * * *'}]);
+});
+
+test('production does not automatically schedule the retired lead routing worker',()=>{
+ const config=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url)));
+ assert.ok(Array.isArray(config.crons));
+ assert.equal(config.crons.some(cron=>cron.path===new URL(url).pathname),false);
 });
 
 test('unavailable central transport produces a redacted failure; incomplete configuration makes zero RPCs',async()=>{

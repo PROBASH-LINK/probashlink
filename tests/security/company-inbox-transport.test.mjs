@@ -85,6 +85,7 @@ test('chat API stops at incomplete destination configuration and preserves verif
     '@supabase/supabase-js':{createClient(){throw Error('Configuration must fail before constructing a client');}},
     './catalog':{isIsolatedCompanyId}, '@/lib/companies/server-config':{requireCompanyWorkspaces(){}},
     '@/lib/companies/master-workspace-rpc':{}, '@/lib/companies/passport-document':{},
+    '@/lib/lead-routing/passport-demo':{passportDemoEnabled(){assert.fail('The chat inbox must use its verified business gateway');}},
     '@/lib/security/preview-write-policy':{}, '@/lib/companies/chat-inbox':{},
     '@/lib/security/access':{AccessError, accessFailure:e=>Response.json({error:e.message},{status:e.status})},
     '@/lib/companies/access':{requireCompanyAccess:async company=>({company, profile:{role:'Staff'}})},
