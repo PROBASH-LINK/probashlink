@@ -1,0 +1,40 @@
+/* Public market navigation only; company sites and authenticated shells are untouched. */
+.market {--mk-sticky-offset:104px}
+.market .mk-orbit-header {
+  position:sticky;top:0;z-index:60;isolation:isolate;color-scheme:dark;
+  background:linear-gradient(110deg,#091b33,#0b2743);color:#f2f6ff;
+  border-bottom:1px solid #43d9ef38;transform:translate3d(0,0,0);
+  transition:transform 180ms ease-out;
+}
+.market .mk-orbit-header[data-scrolled=true] {box-shadow:0 8px 24px #00132140}
+.market .mk-orbit-header[data-scrolling=true] {transform:translate3d(0,-3px,0)}
+.market .mk-orbit-header:focus-within {transform:translate3d(0,0,0)}
+.market .mk-orbit-header .mk-header-row {position:relative;z-index:1}
+.market .mk-navbar-orbits {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.market .mk-navbar-orbits::before,.market .mk-navbar-orbits::after {
+  content:"";position:absolute;width:164px;height:164px;border:1px solid #43d9ef;
+  border-radius:50%;opacity:.08;pointer-events:none;transform:scale(1);
+}
+.market .mk-navbar-orbits::before {left:38%;top:-112px}
+.market .mk-navbar-orbits::after {right:6%;top:36px;width:112px;height:112px}
+.market .mk-orbit-header[data-scrolling=true] .mk-navbar-orbits::before,
+.market .mk-orbit-header[data-scrolling=true] .mk-navbar-orbits::after {animation:pl-nav-orbit 1100ms ease-in-out infinite}
+.market .mk-orbit-header[data-scrolling=true] .mk-navbar-orbits::after {animation-delay:-550ms}
+@keyframes pl-nav-orbit {0%,100%{transform:scale(1);opacity:.12}50%{transform:scale(1.12);opacity:.26}}
+.market .mk-orbit-header nav > a {position:relative;border-radius:8px;padding-inline:8px;color:#e5edf7}
+.market .mk-orbit-header nav > a:is(:hover,:focus-visible,[aria-current=page]) {
+  color:#43d9ef;background:#43d9ef12;box-shadow:inset 0 -2px #43d9ef;
+}
+.market .mk-orbit-header .mk-workspace-link,.market .mk-orbit-header .mk-lang {color:#8ceaf5}
+.market .mk-orbit-header .mk-menu-toggle {background:#102d48;color:#dffaff;border-color:#43d9ef55}
+.market .mk-orbit-header nav {scrollbar-gutter:stable}
+@media(max-width:800px) {
+  .market .mk-orbit-header nav {
+    max-height:calc(100dvh - var(--mk-sticky-offset));overflow-y:auto;
+    border:1px solid #43d9ef38;border-radius:0 0 12px 12px;background:#0b1f3a;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .market .mk-orbit-header {transition:none;transform:none!important}
+  .market .mk-navbar-orbits::before,.market .mk-navbar-orbits::after {animation:none!important;transform:none}
+}

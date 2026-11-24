@@ -10,7 +10,7 @@ import ts from 'typescript';
 const require=createRequire(import.meta.url);
 const styles=new Proxy({},{get:(_,key)=>String(key)});
 const Link=({href,children,...props})=>{delete props.scroll;delete props.onNavigate;return React.createElement('a',{href,...props},children);};
-const Image=({src,alt,sizes})=>React.createElement('img',{src,alt,sizes});
+const Image=({src,alt,sizes,loading,preload})=>React.createElement('img',{src,alt,sizes,loading,'data-preload':preload?'true':undefined});
 function load(path,stubs){
   const source=readFileSync(new URL('../../'+path,import.meta.url),'utf8');
   const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
@@ -18,7 +18,9 @@ function load(path,stubs){
   vm.runInNewContext(js,{exports,URLSearchParams,require:key=>key.endsWith('.css')?styles:Object.hasOwn(stubs,key)?stubs[key]:require(key)});
   return exports;
 }
+const catalogue=load('src/components/market/catalog.ts',{});
 const visuals=load('src/components/market/visual-assets.ts',{});
+const cinematic=load('src/components/market/cinematic-hero.ts',{});
 const country={id:'malaysia',bn:'মালয়েশিয়া',en:'Malaysia'};
 const work={id:'driving',bn:'ড্রাইভিং',en:'Driving',image:'/market/driving.webp'};
 const agency={id:'srp',name:'Example <Agency>',type:'recruiting',initial:'S',color:'#007e67'};
@@ -30,11 +32,12 @@ function navigation(query='lang=en'){
     return path+(next.size?'?'+next:'');
   }})};
 }
-function home({query='lang=en',empty=false,mode='published'}={}){
+function home({query='lang=en',empty=false,mode='published',offers=[],contact=null}={}){
+  const {default:Gallery}=load('src/components/market/CinematicHero.tsx',{'next/image':Image,'./cinematic-hero':cinematic,'./navigation':navigation(query)});
   const {default:Home}=load('src/components/market/MarketHome.tsx',{
-    './visual-assets':visuals,'next/image':Image,'next/link':Link,'next/navigation':{useRouter:()=>({push:()=>{}})},
-    './PublicCatalog':{usePublicCatalog:()=>({agencies:empty?[]:[agency],countries:empty?[]:[country],works:empty?[]:[work],central:true,mode})},
-    './navigation':navigation(query),
+    './cinematic-hero':cinematic,'./catalog':catalogue,'./CinematicHero':Gallery,'./visual-assets':visuals,'next/image':Image,'next/link':Link,'next/navigation':{useRouter:()=>({push:()=>{}})},
+    './PublicCatalog':{usePublicCatalog:()=>({agencies:empty?[]:[agency],countries:empty?[]:[country],works:empty?[]:[work],central:true,mode,offerings:offers})},
+    './navigation':navigation(query),'./MarketContactContext':{useMarketContact:()=>contact},
     './MarketIcons':{Flag:()=>null,WhatsAppMark:()=>null,WorkIcon:()=>null,SteeringWheel:()=>null},
   });
   return renderToStaticMarkup(React.createElement(Home));
@@ -45,7 +48,7 @@ test('homepage renders supplied public catalogue and labelled search, without in
   assert.match(html,/id="home-search"/);assert.match(html,/aria-labelledby="home-search-title"/);
   assert.match(html,/Malaysia/);assert.match(html,/Example &lt;Agency&gt;/);assert.doesNotMatch(html,/<Agency>/);
   assert.match(html,/>Destination country<\/span>/);
-  assert.match(html,/href="#home-search"/);
+  assert.doesNotMatch(html,/href="#home-search"/);assert.equal((html.match(/type="submit"/g)||[]).length,1);
   assert.doesNotMatch(html,/Government Approved|10,000|Qatar|Saudi Arabia|Design preview/);
 });
 test('conversion and directory links retain language and selected public filters',()=>{
@@ -68,7 +71,7 @@ test('existing sample-data disclosure and Bengali route context remain visible',
 });
 function shell(path){
   const {default:Shell}=load('src/components/market/MarketShell.tsx',{
-    'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
+    './navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
     '@/components/branding/BrandLogo':()=>React.createElement('span',null,'PROBASH LINK'),
     './navigation':navigation(),'./PublicCatalog':{usePublicOfferings:()=>[]},
     './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
@@ -91,4 +94,65 @@ test('homepage tokens and Team login entry do not activate on other public route
   assert.match(directory,/data-market-home="false"/);
   assert.doesNotMatch(directory,/Team login/);
   assert.match(directory,/Public content/);
+});
+
+test('static hero copy is outside the rotating slides and precedes the existing search',()=>{
+ const html=home();
+ assert.match(html,/<h1 id="home-title">Your skills\./);
+ assert.doesNotMatch(html,/href="#home-search"/);assert.equal((html.match(/type="submit"/g)||[]).length,1);assert.match(html,/<form/);assert.match(html,/<select/);
+ assert.equal((html.match(/data-cinematic-slide=/g)||[]).length,4);
+ assert.ok(html.indexOf('aria-roledescription="carousel"')<html.indexOf('id="home-title"'));
+ assert.ok(html.indexOf('data-cinematic-slide="3"')<html.indexOf('id="home-title"'));
+ assert.ok(html.indexOf('aria-roledescription="carousel"')<html.indexOf('id="home-search"'));
+ assert.doesNotMatch(html,/hero-alternate/);
+});
+
+
+test('featured content comes only from the supplied catalogue and preserves opportunity scope',()=>{
+ const offers=[
+  {id:'verified-service',bn:'কাজ',en:'Published work',country:'malaysia',work:'driving',agency:'srp',image:'/market/driving.webp',opportunityType:'verified_service'},
+  {id:'information-topic',bn:'তথ্য',en:'Information topic',country:'malaysia',work:'driving',agency:'missing',image:'/market/driving.webp',opportunityType:'information'},
+  {id:'broken-mapping',bn:'ভুল',en:'Broken mapping',country:'malaysia',work:'driving',agency:'missing',image:'/market/driving.webp',opportunityType:'verified_service'}
+ ];
+ const html=home({offers});
+ assert.match(html,/Published work/);assert.match(html,/Information topic/);
+ assert.doesNotMatch(html,/Broken mapping/);
+ assert.match(html,/href="\/jobs\/verified-service\?lang=en&amp;country=malaysia&amp;work=driving&amp;agency=srp&amp;service=verified-service"/);
+ assert.match(html,/href="\/jobs\/information-topic\?lang=en&amp;country=malaysia&amp;work=driving&amp;service=information-topic"/);
+ assert.match(html,/not a guarantee of an active vacancy/);
+ assert.doesNotMatch(html,/Apply now|Guaranteed|Customer testimonial/);
+});
+test('expanded homepage keeps illustrative service cards distinct from booking actions',()=>{
+ const html=home();
+ for(const slide of cinematic.cinematicHeroSlides)assert.match(html,new RegExp(slide.src.replaceAll('.','\\.')));
+ assert.match(html,/No work or service listings are currently published/);
+ assert.match(html,/Why PROBASH LINK/);assert.match(html,/Clarity before commitment/);
+ assert.doesNotMatch(html,/href="\/(?:hajj|flights|travel-booking)/);
+ assert.equal((html.match(/aria-roledescription="carousel"/g)||[]).length,1);
+});
+
+test('one cinematic hero leads to a single search panel then illustrative service cards',()=>{
+ const html=home();
+ assert.equal((html.match(/<h1\b/g)||[]).length,1);
+ assert.equal((html.match(/aria-roledescription="carousel"/g)||[]).length,1);
+ assert.doesNotMatch(html,/data-hero-orbit|preservedGallery|heroMap/);
+ assert.ok(html.indexOf('id="home-title"')<html.indexOf('id="home-services-title"'));
+ assert.ok(html.indexOf('id="home-title"')<html.indexOf('id="home-search"'));
+ assert.ok(html.indexOf('id="home-search"')<html.indexOf('id="home-services-title"'));
+ assert.equal((html.match(/id="home-search"/g)||[]).length,1);
+});
+
+test('Hero contact action retains the central inquiry route and truthful fallback',()=>{
+ const fallback=home({query:'lang=en&country=malaysia'});
+ assert.match(fallback,/href="\/contact\?lang=en&amp;country=malaysia"[^>]*>.*?Contact us/);
+ const configured=home({contact:{display:'Configured test contact'}});
+ assert.match(configured,/Discuss on WhatsApp/);
+ assert.match(configured,/href="\/contact\?lang=en"/);
+ assert.doesNotMatch(configured,/https:\/\/wa.me|href="#home-search"/);
+});
+test('utility strip and Navbar share one coordinated wrapper only on homepage',()=>{
+ const html=shell('/');
+ assert.equal((html.match(/class="mk-coordinated-header"/g)||[]).length,1);
+ assert.ok(html.indexOf('class="mk-utility"')<html.indexOf('<header'));
+ assert.doesNotMatch(shell('/countries'),/class="mk-coordinated-header"/);
 });

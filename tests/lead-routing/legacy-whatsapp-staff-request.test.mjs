@@ -8,7 +8,7 @@ import {INQUIRY_MODEL, openAiProviderDiagnostic, responsesRequest} from '../../s
 const path = process.env.PROBASHLINK_TEST_LEGACY_WORKER ?? new URL('../../supabase/functions/ai-channel/index.ts', import.meta.url);
 const source = await readFile(path, 'utf8');
 const parsed = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
-const symbols = new Set(['Failure', 'officialLegacyWhatsApp', 'englishStaffRole', 'englishStaffRequest',
+const symbols = new Set(['Failure', 'isMetaMessageChannel', 'officialLegacyWhatsApp', 'englishStaffRole', 'englishStaffRequest',
   'bengaliStaffRequest', 'explicitStaffRequest', 'processJob', 'deliver']);
 const statements = parsed.statements.filter(statement => {
   const name = statement.name?.getText(parsed) ?? statement.declarationList?.declarations[0]?.name.getText(parsed);
@@ -48,10 +48,10 @@ test('legacy inquiry uses Luna with the shared Sol setting and excludes only the
   assert.equal(captures.length,1);
 });
 
-async function runJob(text, handover, account = '1316430438228100', modelFailure = null) {
+async function runJob(text, handover, account = '1316430438228100', modelFailure = null, channel = 'whatsapp') {
   const calls = [];
   const job = { id: 'job', lease: 'lease', conversation_id: 'thread', peer: '12025550123',
-    channel: 'whatsapp', account_id: account, message_type: 'text', text };
+    channel, account_id: account, message_type: 'text', text };
   const context = vm.createContext({
     openAiProviderDiagnostic,
     async config() { return {}; },
@@ -122,4 +122,9 @@ test('legacy worker records the specific provider error on the original job with
   const calls = await runJob('What are your hours?', {}, '1316430438228100', providerError);
   assert.deepEqual(calls, [['claim', null], ['handover', false, 'job', 'lease'], ['model'], ['review', 'AI_CREDIT_BALANCE_EXHAUSTED']]);
   assert.deepEqual((await runJob('What are your hours?', {}, 'other', providerError)).at(-1), ['review', 'PROCESSING_FAILED']);
+});
+
+test('historic UltraMsg jobs go to review before any model or sender selection', async () => {
+  const result = await runJob('synthetic', {}, 'fixture', null, 'ultramsg');
+  assert.deepEqual(result, [['claim', null], ['review', 'CHANNEL_NOT_SUPPORTED']]);
 });

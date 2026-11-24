@@ -8,16 +8,39 @@ import {masterModules,masterModuleHref,masterDestination} from '@/lib/master-das
 import s from './master-dashboard.module.css';
 const Scope=createContext<CompanyId|null>(null);
 export function useMasterHref(){const company=useContext(Scope);return (href:string)=>company?masterDestination(href,company):href;}
+type LinkEvent={defaultPrevented:boolean;target:EventTarget|null};
+function scopedModuleLink(event:LinkEvent,company:CompanyId){
+ if(event.defaultPrevented)return null;
+ const element=event.target as Element|null;
+ const anchor=element?.closest?.('a');
+ if(!anchor||anchor.hasAttribute('download'))return null;
+ const href=anchor.getAttribute('href');if(!href)return null;
+ let next:string;
+ try{next=masterDestination(href,company);}catch{return null;}
+ // A native action may have already scoped the DOM href. Keep intercepting
+ // ordinary clicks too: Next Link can still hold the original href in props.
+ if(next===href&&!href.startsWith(`/admin/companies/${company}/`))return null;
+ return {anchor,next};
+}
 export function MasterModuleContent({company,children}:{company:CompanyId;children:ReactNode}){
  const router=useRouter();
- return <Scope.Provider value={company}><div onClickCapture={event=>{
-  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  const target=(event.target as Element).closest('a');
-  if(!target||target.target||target.hasAttribute('download'))return;
-  const href=target.getAttribute('href');if(!href)return;
-  const next=masterDestination(href,company);if(next===href)return;
-  event.preventDefault();event.stopPropagation();router.push(next);
- }}>{children}</div></Scope.Provider>;
+ const prepareNativeLink=(event:LinkEvent)=>{
+  const link=scopedModuleLink(event,company);
+  if(link)link.anchor.setAttribute('href',link.next);
+ };
+ return <Scope.Provider value={company}><div
+  onContextMenuCapture={prepareNativeLink}
+  onAuxClickCapture={event=>{if(event.button===1)prepareNativeLink(event);}}
+  onClickCapture={event=>{
+   if(event.button!==0)return;
+   const link=scopedModuleLink(event,company);if(!link)return;
+   const target=link.anchor.getAttribute('target');
+   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||(target&&target!=='_self')){
+    link.anchor.setAttribute('href',link.next);return;
+   }
+   event.preventDefault();event.stopPropagation();router.push(link.next);
+  }}
+ >{children}</div></Scope.Provider>;
 }
 const moduleGroups=[...new Set(masterModules.map(item=>item.group))];
 const groupIcons={

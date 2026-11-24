@@ -146,7 +146,10 @@ test('the actual modal keeps Reader as default, offers native manual registratio
 });
 
 test('same-origin Operations scan viewer can display the canonical company-qualified uploaded image and PDF',()=>{
- const {passportScanPreview}=load('lib/documents/scan-preview.ts',{'./legacy-client':{parseLegacyDocument:()=>null},'../security/policy':policy,'../companies/catalog':{isCompanyId:c=>companies.includes(c)}});
+ const legacy=load('lib/documents/legacy-reference.ts',{});
+ const {passportScanPreview}=load('lib/documents/scan-preview.ts',{'./legacy-reference':legacy,'../security/policy':policy,'../companies/catalog':{isCompanyId:c=>companies.includes(c)}});
+ const oldSigned='https://api.probashlink.com/storage/v1/object/sign/tickets/fixture/test.pdf?token=fixture';
+ assert.equal(passportScanPreview(oldSigned).url,'/api/legacy-documents?bucket=tickets&name=fixture%2Ftest.pdf');
  for(const [ext,kind] of [['pdf','pdf'],['png','image']]){
   const url='/api/passport-reader/document/'+id+'.'+ext+'?company=srp';
   assert.equal(passportScanPreview(url).kind,kind);assert.equal(passportScanPreview(url).url,url);

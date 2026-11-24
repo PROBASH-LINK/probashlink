@@ -7,7 +7,7 @@ import {isUuid} from '@/lib/security/policy';
 import {workspaceSameOrigin} from '@/lib/security/workspace-origin';
 import {previewRuntime} from '@/lib/security/preview-write-policy';
 import {detectFile} from './format';
-import {legacyStorageOrigins,parseLegacyDocument,type LegacyReference} from './legacy-reference';
+import {legacyStorageOrigins,legacyReadReference,type LegacyReference} from './legacy-reference';
 import {LegacyDocumentError,readLegacyFile,readLegacyMultipart,type LegacyDependencies,type LegacyUpload} from './legacy-handler';
 
 export async function legacyDocumentActor(request:Request){
@@ -153,7 +153,9 @@ export async function saveAgentPassportDraft(request:Request){
 /** Existing owner-only notification endpoint remains owner-only. No public file link is enqueued. */
 export async function legacyNotificationSource(request:Request,source:string):Promise<string>{
  try{
- const ref=parseLegacyDocument(source);if(!ref)return source;
+ const ref=legacyReadReference(source);
+ if(ref==='invalid')throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
+ if(!ref)return source;
  const actor=await legacyDocumentActor(request);await authorizeLegacyDocument(actor,ref);
  const bytes=await downloadLegacyDocument(ref),kind=detectFile(bytes);
  if(!kind||bytes.length>5_000_000)throw new LegacyDocumentError(413,'NOTIFICATION_DOCUMENT_TOO_LARGE');

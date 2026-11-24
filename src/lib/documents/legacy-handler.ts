@@ -58,6 +58,8 @@ export async function legacyGet<A>(request:Request,deps:LegacyDependencies<A>):P
   const actor=await deps.authenticate(request);await deps.authorize(actor,ref);
   const url=await deps.signedUrl(ref);
   if(!validLegacySignedUrl(url,ref))throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
+  // Signing reads Storage metadata and can outlast the caller's record access.
+  await deps.authorize(actor,ref);
   return new Response(null,{status:302,headers:{...legacyPrivateHeaders,Location:url}});
  }catch(e){return legacyFailure(e);}
 }
