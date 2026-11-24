@@ -7,7 +7,9 @@ import {join} from 'node:path';
 export const financeOrganization='synthetic-medical-portal';
 export const operatorRoles=['maker','checker','poster','manager','master'];
 export const marketingOperatorRoles=['marketing_writer','marketing_manager','marketing_master'];
-const operatorsFor=purpose=>purpose==='marketing'?marketingOperatorRoles:purpose==='finance'?operatorRoles:[];
+const operationsOperatorRoles=['operations_manager','operations_master','operations_backup'];
+const operatorPurposes={finance:operatorRoles,marketing:marketingOperatorRoles,operations:operationsOperatorRoles};
+const operatorsFor=purpose=>Object.hasOwn(operatorPurposes,purpose)?operatorPurposes[purpose]:[];
 const minute=60_000;
 const oneHour=60*minute;
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -86,14 +88,22 @@ export function redeemFinanceCode(directory,host,existingToken,code,now=Date.now
       const existing=db.prepare('SELECT 1 FROM finance_sessions WHERE hash=? AND host=? AND expires>?').get(hash(existingToken),host,now);
       check(!existing,409,'separate_session_required');
     }
-    rate(db,purpose==='finance'?'operator-login':'marketing/operator-login',16,now);
+    rate(db,purpose==='finance'?'operator-login':purpose+'/operator-login',16,now);
     const grant=validToken(code)?db.prepare(`DELETE FROM finance_invites WHERE hash=? AND expires>?
       AND role IN (SELECT value FROM json_each(?)) RETURNING role`).get(hash(code),now,JSON.stringify(operatorsFor(purpose))):null;
     if(!grant){db.exec('COMMIT');throw new FinanceSessionError(403,'operator_code_invalid');}
-    const role=grant.role,subject='fixture-medical-finance-'+role+'-'+randomUUID(),expires=now+oneHour,token=opaque();
-    db.prepare('INSERT INTO finance_grants(subject,role,org,expires) VALUES(?,?,?,?)').run(subject,role,financeOrganization,expires);
+    const role=grant.role, primaryManager=role==='operations_manager';
+    if(primaryManager){
+      const active=db.prepare("SELECT 1 FROM finance_sessions WHERE org=? AND role='operations_manager' AND expires>?").get(financeOrganization,now);
+      check(!active,409,'primary_manager_active');
+    }
+    const subject=primaryManager?'fixture-medical-operations-primary':'fixture-medical-finance-'+role+'-'+randomUUID();
+    const expires=now+oneHour,token=opaque();
+    db.prepare(`INSERT INTO finance_grants(subject,role,org,expires) VALUES(?,?,?,?)
+      ON CONFLICT(subject) DO UPDATE SET expires=excluded.expires WHERE role='operations_manager' AND revoked=0`)
+      .run(subject,role,financeOrganization,expires);
     db.prepare('INSERT INTO finance_sessions VALUES(?,?,?,?,?,?)').run(hash(token),subject,role,financeOrganization,host,expires);
-    db.exec('COMMIT');return {role,token,expires};
+    db.exec('COMMIT');return {role,subject,token,expires};
   }finally{db.close();}
 }
 export function endFinanceOperator(directory,host,token){
@@ -134,8 +144,11 @@ export function resolveFinanceSession(directory,host,token,expected,mutation,now
     const row=db.prepare('SELECT subject,role,org FROM finance_sessions WHERE hash=? AND host=? AND expires>?').get(hash(token),host,now);
     check(row,401,'session_required');
     const isOperator=operatorRoles.includes(row.role), isMarketing=marketingOperatorRoles.includes(row.role);
-    check(expected==='operator'?isOperator:expected==='marketing_operator'?isMarketing:row.role===expected,403,'forbidden');
-    const active=isOperator||isMarketing?activeGrant(db,row.subject,row.role,row.org,now):liveParent(directory,host,row.subject,row.role,now)?.org===row.org;
+    const isOperations=operationsOperatorRoles.includes(row.role);
+    const matches=expected==='operator'?isOperator:expected==='marketing_operator'?isMarketing:
+      expected==='operations_operator'?isOperations:row.role===expected;
+    check(matches,403,'forbidden');
+    const active=isOperator||isMarketing||isOperations?activeGrant(db,row.subject,row.role,row.org,now):liveParent(directory,host,row.subject,row.role,now)?.org===row.org;
     check(active,401,'session_required');
     if(mutation)rate(db,row.subject+'/changes',60,now);
     return {subject:row.subject,role:row.role,organization:row.org,sector:'medical'};

@@ -58,7 +58,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   const showMedical = process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
     medicalPreviewEnabled((await headers()).get('host') ?? '');
   const agencyRegistry = showMedical
-    ? <div className="grid gap-2">{reviewNavigation}<Link href="/medical" className="underline">Medical sector · স্থানীয় প্রিভিউ</Link></div>
+    ? <div className="grid gap-2">{reviewNavigation}<Link href="/medical" className="underline">Medical sector · স্থানীয় প্রিভিউ</Link><Link href="/admin/medical" className="underline">মেডিকেল নির্বাহী সারসংক্ষেপ</Link></div>
     : reviewNavigation;
   const section=query.section??(!query.view&&!query.company&&!query.scope?'overview':null);
   if(section) return <MasterDashboard grandMasterEligible={grandMasterEligible} initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>

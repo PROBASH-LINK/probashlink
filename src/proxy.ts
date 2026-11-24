@@ -5,6 +5,7 @@ import { isPrivatePath } from '@/lib/security/policy';
 import { authConfiguration } from '@/lib/security/auth-config';
 import { ownerAuthFetch } from '@/lib/security/owner-pilot';
 import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/workspace-routing';
+import {masterOperationsPath,managerOperationsPath,medicalOperationsEnabled,operationsApi} from '@/lib/medical/operations-preview';
 import {medicalMarketingApi,medicalMarketingEnabled,medicalMarketingPage} from '@/lib/medical/marketing-preview';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
@@ -19,7 +20,7 @@ export async function proxy(request: NextRequest) {
     const medicalPath = request.nextUrl.pathname;
     const contentType = request.headers.get('content-type')?.split(';')[0].trim();
     const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
-      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance', medicalMarketingApi].includes(medicalPath) &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance', medicalMarketingApi, operationsApi].includes(medicalPath) &&
       request.headers.get('origin') === 'http://' + host &&
       (contentType === 'application/json' || medicalPath === '/api/medical/documents' && contentType === 'multipart/form-data') &&
       !request.headers.has('next-action');
@@ -35,8 +36,13 @@ export async function proxy(request: NextRequest) {
   }
   const path = request.nextUrl.pathname;
   // The local marketing preview uses its own purpose-bound fixture session.
-  if (medicalMarketingEnabled(request.headers.get('host')??'') &&
-    (path===medicalMarketingApi || path===medicalMarketingPage || path.startsWith(medicalMarketingPage+'/'))) {
+  const wireHost=request.headers.get('host')??'';
+  const marketingFixture=medicalMarketingEnabled(wireHost) &&
+    (path===medicalMarketingApi || path===medicalMarketingPage || path.startsWith(medicalMarketingPage+'/'));
+  const operationsFixture=medicalOperationsEnabled(wireHost) &&
+    [operationsApi,managerOperationsPath,masterOperationsPath].some(entry=>path===entry||
+      (entry!==operationsApi&&path.startsWith(entry+'/')));
+  if (marketingFixture || operationsFixture) {
     return NextResponse.next({request,headers:{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});
   }
   if ((path === '/demo' || path.startsWith('/demo/')) && !['GET', 'HEAD'].includes(request.method)) {

@@ -198,3 +198,24 @@ flowchart LR
 The Medical workspace uses the existing Marketing Dashboard route, styles and navigation with a purpose-bound local fixture session. Finance and hosted access retain their own authorities. Current Medical order, assignment and finance evidence supplies narrowly scoped projections. Lead rows hold opaque contact and campaign references. A verified link to the existing order supplies conversion evidence. Campaign approval is an audited draft transition. Ad reports need their own attributed evidence before cost and performance metrics appear.
 
 The current Official Meta webhook and staff channel remain the provider boundary. The loopback simulator uses the existing raw-body HMAC helper and delivery-state rules, separate fixture provenance, a durable event key, per-recipient consent, bounded retries, frequency checks and human escalation. Only exact same-organization source events enter the local queue. Entries without bound recipients or current consent stay held. Clinical processing and result notices remain interface-only. [Sprint 28 handoff](sprint-28.md)
+
+## Sprint 29 Medical operations and executive oversight
+
+```mermaid
+flowchart LR
+  O["Order · Assignment · Document · Finance · Marketing · Complaint"] --> R["Scope-checked source projections"]
+  R --> M["Medical Manager in the existing application"]
+  R --> X["Medical view of Master Dashboard"]
+  R --> E["Deduplicated operations exceptions"]
+  E --> L1["Routine evidence or simulated retry"]
+  E --> L2["Assigned Manager review"]
+  E --> L3["Master-only critical details and Owner alert contract"]
+  L2 --> V["Current source resolution or customer confirmation"]
+  L3 --> V
+  V --> A["Append-only audit evidence"]
+  D["Time-bounded backup · narrow work or exception scope"] --> L2
+```
+
+The primary Manager uses one active, stable fixture principal per local checkout. A distinct Master fixture can nominate a registered backup for an expiring work or exceptions grant. Backups do not receive executive financial projections or a general Manager grant. The API rechecks scope for reads and mutations. A former backup's inactive claim can be claimed by the primary Manager with audit evidence. Hosted identity, sector grants and effective delegation approval are separate rollout dependencies.
+
+Evidence reads use existing customer, assignment, document, Finance and communication references. Report fields disclose source and denominator, and missing inputs remain unavailable. The action centre takes users to existing authorization boundaries for partner review, corrections, reassignment, payment and complaint lifecycle. The exception queue does not independently update those canonical records. A restricted local worker simulator demonstrates pause, failure, retry and notification contracts. The original workers and official provider paths remain under their own authorization. [Sprint 29 handoff](sprint-29.md)

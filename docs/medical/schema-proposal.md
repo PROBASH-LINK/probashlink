@@ -96,3 +96,11 @@ The proposal depends on authenticated Central order, receipt, payable and postin
 The proposal references canonical order, inquiry, verified contact, approval, and template evidence through a server-owned source contract. It models distinct campaign streams, draft and review references, bounded budget proposals, scoped attribution, consent and opt-out, protected notification intents, attempts and monotone delivery status, and authorized complaint references. Unique event and source keys and transaction-scoped locks prevent replay and double processing. Customer and partner ownership checks are scoped separately from manager and reviewer authority. RLS defaults to deny and direct client writes do not bypass the transaction contract.
 
 The loopback application uses isolated fixture persistence and scoped reads of Sprint 22–26 records. Any hosted adapter needs explicit source bindings, current production Auth grants, supported Official Meta and Ads configuration, a separate DBA review, and independent release approval. Retain audit and source references during rollback.
+
+## Sprint 29 operations proposal
+
+[Disposable PostgreSQL proposal](operations-proposal.sql) and [native tests](../../tests/security/medical-operations-postgres.test.mjs).
+
+The proposal references a canonical verified Medical occurrence for each case. Deduplication, resolution evidence, versioned configuration proposals and alert intent are transactional. An expired or withdrawn backup scope is rejected and a bounded takeover preserves original claim history. Manager-level oversight sees ordinary cases and a critical count. Master-authorized reads carry critical detail. Complaint closure checks scope and canonical confirmation. Audit history remains protected from replacement.
+
+The local preview uses synthetic scope and read-only financial and operational projections. Hosted wiring requires reviewed Auth bindings, a current accountable operator and legitimate canonical evidence. Workflow, audit, privacy, Finance authorization and clinical permissions require separate acceptance. No clinical migration is proposed for Sprint 27 deferral.

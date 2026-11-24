@@ -415,6 +415,78 @@ function execute(db: Db, a: MarketingActor, x: Input, at: string, signals: () =>
   }
   throw new MarketingError('invalid_input');
 }
+export function readMedicalMarketingView(db: Db, actor: MarketingActor, section: MarketingSection, now: number): MarketingView {
+  actorValid(actor);
+  member(marketingSections, section);
+  const signals = readMarketingSignals(
+    db,
+    actor.organization,
+    now,
+    section === 'geography' || section === 'overview',
+  );
+  const rows = db
+    .prepare(
+      `SELECT d.*,(SELECT max(a.rowid) FROM mm_audit a WHERE a.org=d.org AND a.record=d.id AND (a.action='budget.review' OR a.action LIKE 'budget.review.%')) decision_sequence
+    FROM mm_drafts d WHERE d.org=? ORDER BY d.rowid DESC`,
+    )
+    .all(actor.organization);
+  const campaigns: MarketingCampaign[] = rows
+    .filter((row) => row.kind === 'campaign')
+    .map((row) => ({ ...baseDraft(row, actor), ...JSON.parse(String(row.payload)) }));
+  const content: MarketingContent[] = rows
+    .filter((row) => row.kind === 'content')
+    .map((row) => ({ ...baseDraft(row, actor), ...JSON.parse(String(row.payload)) }));
+  const leads = db
+    .prepare('SELECT * FROM mm_leads WHERE org=? ORDER BY rowid DESC')
+    .all(actor.organization)
+    .map((row) => projectLead(db, row, signals));
+  const historyPrefix =
+    section === 'leads'
+      ? 'lead'
+      : section === 'content'
+        ? 'content'
+        : section === 'budget'
+          ? 'budget'
+          : ['campaigns', 'customer_campaigns', 'partner_campaigns'].includes(section)
+            ? 'campaign'
+            : null;
+  const history = historyPrefix
+    ? db
+        .prepare(
+          `SELECT action,record,at FROM mm_audit WHERE org=? AND substr(action,1,instr(action,'.')-1)=?
+    ORDER BY rowid DESC LIMIT 50`,
+        )
+        .all(actor.organization, historyPrefix)
+        .filter(
+          (r) =>
+            !['customer_campaigns', 'partner_campaigns'].includes(section) ||
+            campaigns.some((c) => c.id === r.record && section === c.stream + '_campaigns'),
+        )
+        .map((r) => ({ action: String(r.action), record: String(r.record), at: String(r.at) }))
+    : [];
+  return {
+    section,
+    synthetic: true,
+    history,
+    campaigns: campaigns.filter((c) =>
+      section === 'customer_campaigns'
+        ? c.stream === 'customer'
+        : section === 'partner_campaigns'
+          ? c.stream === 'partner'
+          : true,
+    ),
+    content,
+    leads: section === 'leads' ? leads : [],
+    budget: budgetView(rows, actor),
+    geography: signals.geography,
+    analytics: analytics(db, actor.organization, signals, campaigns, leads),
+    contactChoices:
+      section === 'leads' ? [...new Set([...signals.contacts, ...signals.partnerContacts.keys()])] : [],
+    linkChoices:
+      section === 'leads' ? signals.orders.map((o) => ({ orderId: o.id, contactRef: o.contactRef })) : [],
+  };
+}
+
 export function createMedicalMarketingStore(directory: string, clock: () => number = Date.now) {
   function access<T>(actor: MarketingActor, write: boolean, work: (db: Db, now: number) => T): T {
     actorValid(actor);
@@ -443,75 +515,7 @@ export function createMedicalMarketingStore(directory: string, clock: () => numb
   return {
     view(actor: MarketingActor, section: MarketingSection): MarketingView {
       member(marketingSections, section);
-      return access(actor, false, (db, now) => {
-        const signals = readMarketingSignals(
-          db,
-          actor.organization,
-          now,
-          section === 'geography' || section === 'overview',
-        );
-        const rows = db
-          .prepare(
-            `SELECT d.*,(SELECT max(a.rowid) FROM mm_audit a WHERE a.org=d.org AND a.record=d.id AND (a.action='budget.review' OR a.action LIKE 'budget.review.%')) decision_sequence
-          FROM mm_drafts d WHERE d.org=? ORDER BY d.rowid DESC`,
-          )
-          .all(actor.organization);
-        const campaigns: MarketingCampaign[] = rows
-          .filter((row) => row.kind === 'campaign')
-          .map((row) => ({ ...baseDraft(row, actor), ...JSON.parse(String(row.payload)) }));
-        const content: MarketingContent[] = rows
-          .filter((row) => row.kind === 'content')
-          .map((row) => ({ ...baseDraft(row, actor), ...JSON.parse(String(row.payload)) }));
-        const leads = db
-          .prepare('SELECT * FROM mm_leads WHERE org=? ORDER BY rowid DESC')
-          .all(actor.organization)
-          .map((row) => projectLead(db, row, signals));
-        const historyPrefix =
-          section === 'leads'
-            ? 'lead'
-            : section === 'content'
-              ? 'content'
-              : section === 'budget'
-                ? 'budget'
-                : ['campaigns', 'customer_campaigns', 'partner_campaigns'].includes(section)
-                  ? 'campaign'
-                  : null;
-        const history = historyPrefix
-          ? db
-              .prepare(
-                `SELECT action,record,at FROM mm_audit WHERE org=? AND substr(action,1,instr(action,'.')-1)=?
-          ORDER BY rowid DESC LIMIT 50`,
-              )
-              .all(actor.organization, historyPrefix)
-              .filter(
-                (r) =>
-                  !['customer_campaigns', 'partner_campaigns'].includes(section) ||
-                  campaigns.some((c) => c.id === r.record && section === c.stream + '_campaigns'),
-              )
-              .map((r) => ({ action: String(r.action), record: String(r.record), at: String(r.at) }))
-          : [];
-        return {
-          section,
-          synthetic: true,
-          history,
-          campaigns: campaigns.filter((c) =>
-            section === 'customer_campaigns'
-              ? c.stream === 'customer'
-              : section === 'partner_campaigns'
-                ? c.stream === 'partner'
-                : true,
-          ),
-          content,
-          leads: section === 'leads' ? leads : [],
-          budget: budgetView(rows, actor),
-          geography: signals.geography,
-          analytics: analytics(db, actor.organization, signals, campaigns, leads),
-          contactChoices:
-            section === 'leads' ? [...new Set([...signals.contacts, ...signals.partnerContacts.keys()])] : [],
-          linkChoices:
-            section === 'leads' ? signals.orders.map((o) => ({ orderId: o.id, contactRef: o.contactRef })) : [],
-        };
-      });
+      return access(actor, false, (db, now) => readMedicalMarketingView(db, actor, section, now));
     },
     command(actor: MarketingActor, raw: unknown): { id: string } {
       actorValid(actor);

@@ -1,0 +1,14 @@
+.workspace{overflow-wrap:anywhere}
+.navLink{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .7rem;border-radius:.45rem}
+.navLink[aria-current="page"]{background:#164a66;color:#fff;font-weight:700}
+.group{display:grid;min-width:0;gap:.7rem;margin-block:.25rem 1rem}
+.group h3{margin:0;font-size:1.15rem;font-weight:730}
+.form{display:grid;gap:.7rem;min-width:0}
+.form label{display:grid;gap:.3rem;min-width:0}
+.form :is(input,select){min-width:0;max-width:100%;width:100%}
+.form label:has(input[type="checkbox"]){display:flex;align-items:center;gap:.45rem}
+.form input[type="checkbox"]{width:auto;min-height:auto}
+.buttons{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.buttons button{max-width:100%;text-align:start}
+.audit{overflow-wrap:anywhere}
+.roleCard{padding:.85rem;border:1px solid var(--line,#ccd8e3);border-radius:.65rem;background:var(--surface-card,#fff)}
