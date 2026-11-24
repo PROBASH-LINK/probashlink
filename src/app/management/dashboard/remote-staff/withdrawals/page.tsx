@@ -1,5 +1,5 @@
 "use client";
-import { legacyDocumentUrl, uploadLegacyDocument } from "@/lib/documents/legacy-client";
+import { attachWithdrawalProof, uploadLegacyDocument, withdrawalProofLink } from "@/lib/documents/legacy-client";
 import { completeRemoteStaffAction } from "@/lib/remote-staff/client";
 
 import { useEffect, useState } from "react";
@@ -13,32 +13,39 @@ export default function RemoteWithdrawalsPage() {
   const {rows: withdrawals, loading, canAct, unavailable, refresh} = useRemoteInterviews('withdrawals');
   const emptyMessage = unavailable ? 'Withdrawal records are unavailable.' : 'No matching withdrawals are visible to your account.';
   const [paymentModalData, setPaymentModalData] = useState<InterviewCandidate | null>(null);
-  const [proofFile, setProofFile] = useState<{file: File; preview: string} | null>(null);
+  const [mode, setMode] = useState<'attach' | 'clear'>('attach');
+  const [proofFile, setProofFile] = useState<{file: File; preview: string; requestId: string} | null>(null);
   useEffect(() => () => { if (proofFile) URL.revokeObjectURL(proofFile.preview); }, [proofFile]);
 
   function selectProof(file?: File) {
-    setProofFile(file ? {file, preview: URL.createObjectURL(file)} : null);
+    setProofFile(file ? {file, preview: URL.createObjectURL(file), requestId: crypto.randomUUID()} : null);
   }
   const [uploading, setUploading] = useState(false);
-  const openPaymentModal = (item: InterviewCandidate) => {
+  const openPaymentModal = (item: InterviewCandidate, action: 'attach' | 'clear') => {
     if (!canAct) return;
+    setMode(action);
     setPaymentModalData(item);
     setProofFile(null);
   };
 
-  const confirmAndUploadPayment = async () => {
-    if (!canAct || !paymentModalData) return;
-    if (!proofFile) return toast.error("Please upload a payment screenshot first!");
+  const save = async () => {
+    if (!canAct || !paymentModalData || uploading) return;
+    if (!proofFile) return toast.error("Choose a proof document first.");
 
     setUploading(true);
 
     try {
-        const proof = await uploadLegacyDocument(proofFile.file, {
+        if (mode === 'attach') {
+          await attachWithdrawalProof(proofFile.file, paymentModalData.id, paymentModalData.payment_proof_url, proofFile.requestId);
+          toast.success('Proof saved.');
+        } else {
+          const proof = await uploadLegacyDocument(proofFile.file, {
             bucket: 'payment_proofs', recordType: 'interview', recordId: paymentModalData.id, purpose: 'commission-proof',
-        });
-        const notification = await completeRemoteStaffAction('clear-commission', paymentModalData.id, { proof });
-        toast.success('Payment cleared.');
-        if (notification !== 'accepted') toast('WhatsApp: ' + notification);
+          });
+          const notification = await completeRemoteStaffAction('clear-commission', paymentModalData.id, { proof });
+          toast.success('Payment cleared.');
+          if (notification !== 'accepted') toast('WhatsApp: ' + notification);
+        }
         setPaymentModalData(null);
         setProofFile(null);
         refresh();
@@ -49,6 +56,16 @@ export default function RemoteWithdrawalsPage() {
         setUploading(false);
     }
   };
+
+  function proofActions(item: InterviewCandidate) {
+    const url = item.payment_proof_url ? withdrawalProofLink(item.payment_proof_url) : '';
+    return <div className="flex flex-col items-center gap-2">
+      {url && <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-blue-700 underline">View proof</a>}
+      {canAct && <button onClick={() => openPaymentModal(item, 'attach')} className="rounded-md border px-3 py-2 text-xs font-bold">
+        {item.payment_proof_url ? 'Replace proof' : 'Attach proof'}
+      </button>}
+    </div>;
+  }
 
   return (
     <div className="w-full animate-in fade-in duration-500 pb-20 font-sans relative">
@@ -102,13 +119,13 @@ export default function RemoteWithdrawalsPage() {
                               <td className="px-6 py-5 text-center"><span className="text-lg font-black text-slate-800">৳ 3,000</span></td>
                               <td className="px-6 py-5 text-center flex justify-center gap-2">
                                   {item.result === 'PASSED' ? (canAct ? (
-                                      <button onClick={() => openPaymentModal(item)} className="bg-[#25D366] hover:bg-[#1DA851] text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md active:scale-95 flex items-center gap-2"><span>💸</span> Pay Commission</button>
+                                      <button onClick={() => openPaymentModal(item, 'clear')} className="bg-[#25D366] hover:bg-[#1DA851] text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md active:scale-95 flex items-center gap-2"><span>💸</span> Pay Commission</button>
                                   ) : <span>Admin action required</span>) : (
                                       <div className="flex flex-col items-center gap-1.5">
                                           <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-slate-100 text-green-600 border border-green-200">✅ Cleared</span>
-                                          {item.payment_proof_url && <a href={legacyDocumentUrl(item.payment_proof_url)} target="_blank" rel="noopener noreferrer" className="text-[9px] font-black text-blue-600 hover:text-blue-800 uppercase tracking-widest underline decoration-blue-200 underline-offset-2">👁️ View Proof</a>}
                                       </div>
                                   )}
+                                  {proofActions(item)}
                               </td>
                           </tr>
                       ))}
@@ -136,10 +153,9 @@ export default function RemoteWithdrawalsPage() {
                       <p className="text-blue-600 font-mono font-black text-sm">🛂 {item.passport}</p>
                   </div>
                   {item.result === 'PASSED' ? (canAct ? (
-                      <button onClick={() => openPaymentModal(item)} className="w-full bg-[#25D366] text-white py-4 rounded-xl text-xs font-black shadow-lg shadow-green-200 flex justify-center items-center gap-2 uppercase">💸 Pay ৳3000</button>
-                  ) : <span>Admin action required</span>) : (
-                      item.payment_proof_url && <a href={legacyDocumentUrl(item.payment_proof_url)} target="_blank" className="w-full bg-slate-50 text-blue-600 border border-blue-100 py-3.5 rounded-xl text-xs font-black flex justify-center items-center uppercase">👁️ View Proof</a>
-                  )}
+                      <button onClick={() => openPaymentModal(item, 'clear')} className="w-full bg-[#25D366] text-white py-4 rounded-xl text-xs font-black shadow-lg shadow-green-200 flex justify-center items-center gap-2 uppercase">💸 Pay ৳3000</button>
+                  ) : <span>Admin action required</span>) : null}
+                  {proofActions(item)}
               </div>
           ))}
       </div>
@@ -149,12 +165,12 @@ export default function RemoteWithdrawalsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
             <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden my-auto animate-in zoom-in duration-300">
                 <div className="bg-slate-900 p-6 flex justify-between items-center text-white relative">
-                    <span className="font-black uppercase tracking-widest text-xs">Clear Commission</span>
+                    <span className="font-black uppercase tracking-widest text-xs">{mode === 'clear' ? 'Clear Commission' : 'Withdrawal proof'}</span>
                     <button onClick={() => {setPaymentModalData(null); setProofFile(null);}} disabled={uploading} className="text-white hover:text-red-400 text-2xl absolute right-6 top-4">✕</button>
                 </div>
                 <div className="p-6 md:p-8">
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-6 text-center">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Paying To</p>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{mode === 'clear' ? 'Paying To' : 'Withdrawal record'}</p>
                         
                         {/* 🚀 Show Team Leader inside the modal as well */}
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">👑 TL: {paymentModalData.team_leader}</p>
@@ -164,15 +180,15 @@ export default function RemoteWithdrawalsPage() {
                     </div>
 
                     <div className="mb-8">
-                        <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">Upload Screenshot <span className="text-red-500">*</span></label>
+                        <label htmlFor="withdrawal-proof-file" className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-2 block">Proof document · PDF, JPG or PNG, up to 4 MB</label>
                         <label className={`border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition ${proofFile ? 'border-blue-500 bg-blue-50/50' : 'border-slate-300'}`}>
-                            {proofFile ? <Image src={proofFile.preview} alt="Payment proof preview" width={192} height={128} unoptimized className="h-32 w-auto rounded-lg" /> : <div className="text-4xl text-center py-4">📸</div>}
-                            <input type="file" className="hidden" accept="image/*" onChange={(e) => selectProof(e.target.files?.[0])} disabled={uploading} />
+                            {proofFile?.file.type.startsWith('image/') ? <Image src={proofFile.preview} alt="Payment proof preview" width={192} height={128} unoptimized className="h-32 w-auto rounded-lg" /> : <span>{proofFile?.file.name ?? 'Choose file'}</span>}
+                            <input id="withdrawal-proof-file" type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png" onChange={(e) => selectProof(e.target.files?.[0])} disabled={uploading} />
                         </label>
                     </div>
 
-                    <button onClick={confirmAndUploadPayment} disabled={uploading} className="w-full bg-[#25D366] disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black shadow-lg flex justify-center items-center uppercase">
-                        {uploading ? <Loader2 className="animate-spin" /> : "💸 Confirm Paid & Notify"}
+                    <button onClick={save} disabled={uploading || !proofFile} className="w-full bg-[#25D366] disabled:bg-slate-300 text-white py-4 rounded-xl text-sm font-black shadow-lg flex justify-center items-center uppercase">
+                        {uploading ? <Loader2 className="animate-spin" /> : mode === 'attach' ? 'Save proof' : '💸 Confirm Paid & Notify'}
                     </button>
                 </div>
             </div>

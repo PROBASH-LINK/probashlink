@@ -9,6 +9,7 @@ import {previewRuntime} from '@/lib/security/preview-write-policy';
 import {detectFile} from './format';
 import {legacyStorageOrigins,legacyReadReference,type LegacyReference} from './legacy-reference';
 import {LegacyDocumentError,readLegacyFile,readLegacyMultipart,type LegacyDependencies,type LegacyUpload} from './legacy-handler';
+import type { WithdrawalProofDependencies } from './withdrawal-proof';
 
 export async function legacyDocumentActor(request:Request){
  if(!['GET','HEAD'].includes(request.method)&&(previewRuntime(process.env)||process.env.VERCEL_ENV==='preview'))throw new LegacyDocumentError(403,'PREVIEW_READ_ONLY');
@@ -24,13 +25,18 @@ function rpcError(error:{code?:string;message?:string}|null):never {
  if(error?.code==='22023')throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
  if(error?.code==='42P01'||error?.code==='42883'||error?.code==='PGRST202')throw new LegacyDocumentError(503,'LEGACY_DOCUMENT_SETUP_PENDING');
  if(error?.code==='23505'||error?.code==='P0002')throw new LegacyDocumentError(409,'DOCUMENT_RECORD_CONFLICT');
+ if(error?.code==='40001')throw new LegacyDocumentError(409,'DOCUMENT_RECORD_CONFLICT');
+ if(error?.code==='55000')throw new LegacyDocumentError(503,'DOCUMENT_UPLOAD_NOT_CONFIRMED');
  if(error?.code==='54000'||error?.code==='P0001'&&error.message==='DOCUMENT_UPLOAD_LIMIT')throw new LegacyDocumentError(429,'DOCUMENT_UPLOAD_RATE_LIMITED');
  throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
 }
 export async function authorizeLegacyDocument(actor:Actor,ref:LegacyReference){
  // Database validates auth.sessions, current verified membership, record scope
  // and original file binding; knowing an object URL does not grant access.
- let {data,error}=await actor.supabase.rpc('app_legacy_document_access',{p_bucket:ref.bucket,p_name:ref.name});
+ const ownedProof=ref.bucket==='payment_proofs' && ref.name.startsWith('sec03/');
+ let {data,error}=ownedProof
+   ? await actor.supabase.rpc('phase03_withdrawal_proof_access',{p_name:ref.name})
+   : await actor.supabase.rpc('app_legacy_document_access',{p_bucket:ref.bucket,p_name:ref.name});
  if(error?.code==='42501'&&ref.bucket==='tickets'&&ref.name.startsWith('sec01/alislah/passport-draft/')){
   const agent=await legacyPortalActor(actor.request,'portal.agent');
   ({data,error}=await agent.supabase.rpc('app_agent_passport_document_access',{
@@ -120,6 +126,43 @@ async function signedUrl(ref:LegacyReference){
  return data.signedUrl;
 }
 export const legacyDocumentDependencies:LegacyDependencies<Actor>={authenticate:legacyDocumentActor,authorize:authorizeLegacyDocument,reserve,signedUrl,inspect,upload};
+
+type WithdrawalManager = Awaited<ReturnType<typeof legacyPortalActor>>;
+export const withdrawalProofDependencies: WithdrawalProofDependencies<WithdrawalManager> = {
+ async authenticate(request) {
+   await legacyDocumentActor(request);
+   return legacyPortalActor(request,'portal.management');
+ },
+ async reserve(actor,input) {
+   const {data,error}=await actor.supabase.rpc('phase03_withdrawal_proof_reserve',{
+     p_organization_id:actor.organizationId,p_record_id:input.recordId,p_request_id:input.requestId,
+     p_expected_sha256:input.expected,p_extension:input.extension,p_bytes:input.bytes,p_sha256:input.digest,
+   });
+   if(error)rpcError(error);
+   return data;
+ },
+ inspect,
+ async upload(name,content,mime,input) {
+   const admin=storageAdmin(30000);
+   await requirePrivateUploadBucket(admin,'payment_proofs');
+   const {error}=await admin.storage.from('payment_proofs').upload(name,content,{
+     contentType:mime,cacheControl:'0',upsert:false,
+     metadata:{phase03_sha256:input.digest,phase03_request_id:input.requestId},
+   });
+   // A retry can encounter the immutable object written before the previous response was lost.
+   // Commit checks its record, actor, length, type and server-attached digest before linking it.
+   if(error && error.status!==409 && !('code' in error && ['Duplicate','ResourceAlreadyExists','KeyAlreadyExists'].includes(String(error.code)))) {
+     throw new LegacyDocumentError(503,'DOCUMENT_UPLOAD_NOT_CONFIRMED');
+   }
+ },
+ async commit(actor,input) {
+   const {data,error}=await actor.supabase.rpc('phase03_withdrawal_proof_commit',{
+     p_organization_id:actor.organizationId,p_record_id:input.recordId,p_request_id:input.requestId,
+   });
+   if(error)rpcError(error);
+   return data;
+ },
+};
 
 export async function saveAgentPassportDraft(request:Request){
  await legacyDocumentActor(request);

@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 import sharp from 'sharp';
+import {createHash} from 'node:crypto';
 
 const origin='https://qxuxaymcsrjpzjserwzd.supabase.co';
 const env={NEXT_PUBLIC_SUPABASE_URL:origin,SUPABASE_SERVICE_ROLE_KEY:'fixture-only'};
@@ -20,6 +21,70 @@ const ref=await load('src/lib/documents/legacy-reference.ts',{});
 const format=await load('src/lib/documents/format.ts',{});
 const handler=await load('src/lib/documents/legacy-handler.ts',{'./format':format,'./legacy-reference':ref});
 const png=await sharp({create:{width:1,height:1,channels:3,background:'#112233'}}).png().toBuffer();
+
+test('the dedicated withdrawal route attaches and retries a private immutable proof with no payment action', async () => {
+ const proofHandler=await load('src/lib/documents/withdrawal-proof.ts',{'node:crypto':{createHash},'./legacy-handler':handler,'./legacy-reference':ref});
+ const requestId='aa511111-2222-4333-8444-000000000001';
+ const name='sec03/alislah/interview/21/22211111-2222-4333-8444-000000000002.png';
+ const expected=createHash('sha256').update('previous fixture reference').digest('hex');
+ const digest=createHash('sha256').update(png).digest('hex');
+ let authenticated=true, allowed=true, stored=false, committed=false, lostResponse=true, revoked=false;
+ let physicalWrites=0;
+ const entry=()=>({company:'alislah',bucket:'payment_proofs',name,requestId,state:committed?'committed':'reserved'});
+ const rpc=async (routine,args)=>{
+  if (routine==='phase03_withdrawal_proof_access') {
+   assert.equal(args.p_name,name);
+   return revoked?{error:{code:'42501'}}:{data:entry()};
+  }
+  assert.equal(args.p_organization_id,'fixture-org');assert.equal(args.p_record_id,21);assert.equal(args.p_request_id,requestId);
+  if (routine==='phase03_withdrawal_proof_reserve') {
+   assert.equal(args.p_expected_sha256,expected);assert.equal(args.p_sha256,digest);assert.equal(args.p_bytes,png.length);assert.equal(args.p_extension,'png');
+   return allowed?{data:entry()}:{error:{code:'42501'}};
+  }
+  assert.equal(routine,'phase03_withdrawal_proof_commit');
+  if (revoked) return {error:{code:'42501'}};
+  assert.ok(stored);committed=true;return {data:entry()};
+ };
+ const storage={
+  async getBucket(bucket){return {data:{id:bucket,public:false}};},
+  from(bucket){assert.equal(bucket,'payment_proofs');return {
+   async upload(path,bytes,options){
+    assert.equal(path,name);assert.equal(options.upsert,false);assert.equal(options.metadata.phase03_sha256,digest);
+    assert.equal(options.metadata.phase03_request_id,requestId);assert.deepEqual(Buffer.from(bytes),png);
+    if(stored)return {error:{code:'ResourceAlreadyExists',status:400}};
+    physicalWrites++;stored=true;
+    if(lostResponse){lostResponse=false;throw Error('synthetic lost acknowledgement');}
+    return {error:null};
+   }
+  };}
+ };
+ const server=await load('src/lib/documents/legacy-server.ts',{
+  'server-only':{},'@supabase/supabase-js':{createClient:()=>({storage})},
+  '@/utils/supabase/server':{createServerSupabase:async()=>({auth:{getUser:async()=>({data:{user:authenticated?{id:'fixture'}:null}})},rpc})},
+  '@/lib/security/auth-config':{configuredIdentityAllowed:async()=>true},'@/lib/security/access':{
+    requirePermission:async()=>({supabase:{rpc},organizationId:'fixture-org'}),authenticationFailureStatus:()=>401},
+  '@/lib/security/policy':{isUuid:()=>true},'@/lib/security/workspace-origin':{workspaceSameOrigin:()=>true},
+  '@/lib/security/preview-write-policy':{previewRuntime:()=>false},'./format':format,'./legacy-reference':ref,'./legacy-handler':handler,sharp:{default:sharp}
+ });
+ const route=await load('src/app/api/remote-staff/withdrawal-proof/route.ts',{
+  '@/lib/documents/legacy-server':server,'@/lib/documents/withdrawal-proof':proofHandler
+ });
+ async function post(extra){
+  const body=new FormData();body.set('file',new File([png],'fixture.png'));body.set('recordId','21');
+  body.set('requestId',requestId.toUpperCase());body.set('expected',expected);
+  if(extra)body.set('path',extra);
+  return route.POST(new Request('https://fixture.invalid/api/remote-staff/withdrawal-proof',{method:'POST',body}));
+ }
+ authenticated=false;assert.equal((await post()).status,401);
+ authenticated=true;assert.equal((await post('custom')).status,400);
+ allowed=false;assert.equal((await post()).status,403);assert.equal(physicalWrites,0);
+ allowed=true;assert.equal((await post()).status,503);assert.equal(physicalWrites,1);assert.equal(committed,false);
+ revoked=true;assert.equal((await post()).status,403);assert.equal(committed,false);
+ revoked=false;const response=await post();assert.equal(response.status,201);assert.equal((await response.json()).url,ref.legacyGatewayUrl(entry(),true));
+ assert.equal((await post()).status,200);assert.equal(physicalWrites,1);
+ await server.authorizeLegacyDocument({supabase:{rpc}},entry());
+ revoked=true;await assert.rejects(server.authorizeLegacyDocument({supabase:{rpc}},entry()),{code:'DOCUMENT_ACCESS_DENIED'});
+});
 async function exercise(states,bucket='passport_docs',options={}){
  const recordType=options.recordType??'passport',recordId=options.recordId??19;
  const name=object.replace('/passport/19/',`/${recordType}/${recordId}/`);
