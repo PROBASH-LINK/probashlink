@@ -320,11 +320,15 @@ async function run() {
       window.testCameraDenied = false;
     });
     await b(p, 'আবার ক্যামেরা চালু করুন').click();
-    await b(p, 'ছবি তুলুন').click();
+    await p.waitForFunction(() => [...document.querySelectorAll('button')].some(button =>
+      button.textContent?.trim()==='ছবি তুলুন'&&!button.disabled));
+    await b(p, 'ছবি তুলুন').press('Enter');
     await b(p, 'আবার ছবি তুলুন').waitFor();
     await screenshot(p, '06-guided-camera-preview');
     await b(p, 'আবার ছবি তুলুন').click();
-    await b(p, 'ছবি তুলুন').click();
+    await p.waitForFunction(() => [...document.querySelectorAll('button')].some(button =>
+      button.textContent?.trim()==='ছবি তুলুন'&&!button.disabled));
+    await b(p, 'ছবি তুলুন').press('Enter');
     await b(p, 'এই ছবি জমা দিন').click();
     await receipt(p).waitFor();
     await layout(p, 'guided-camera');
