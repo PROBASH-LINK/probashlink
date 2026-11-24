@@ -5,7 +5,7 @@ import {validRequestKey,type CustomerOwner} from './customer-order';
 import {AssignmentError} from './assignment-types';
 import {assignmentTransaction,assignmentDocumentContext,assertDocumentCustomer,updateDocumentAssignment,type AssignmentDb} from './assignment-store';
 import type {RegistryActor} from './partner-registry';
-import {requiredDocumentKinds,type CollectionDocument,type DocumentKind} from './task';
+import {requiredDocumentKinds,type CollectionDocument, type DocumentSource,type DocumentKind} from './task';
 import type {ValidatedMedicalDocument} from './document-validation';
 import {documentCheck as check,DocumentError,documentReviewReasons,type DocumentTaskView,type DocumentSlot,type DocumentState,
   type DocumentDecision,type DocumentReadPurpose,type CustomerDocumentProgress} from './document-types';
@@ -73,6 +73,11 @@ function replay(db:Db,actor:string,key:string,body:unknown):boolean{
   if(row){check(row.fingerprint===fingerprint,'conflict');return true;}
   db.prepare('INSERT INTO md_commands VALUES(?,?,?)').run(actor,key,fingerprint);return false;
 }
+function documentSource(reference:unknown):DocumentSource {
+  if (typeof reference !== 'string') return 'upload';
+  return reference.startsWith('gallery:') ? 'gallery' : 'guided_camera';
+}
+
 function slots(db:Db,c:Context,reviewDetails:boolean):DocumentSlot[]{
   return requiredDocumentKinds.map(kind=>{
     const row=current(db,c,kind);
@@ -81,6 +86,7 @@ function slots(db:Db,c:Context,reviewDetails:boolean):DocumentSlot[]{
     return {kind,revision:rev,status:row?String(row.state) as DocumentState:failed?'replacement_required':'missing',
       reason:row?.reason?String(row.reason):failed?String(failed.reason):null,uploadedAt:row?String(row.at):null,
       evidenceRef:reviewDetails&&row?.decision_ref?String(row.decision_ref):null,
+      ...(row?{source:documentSource(row.capture_ref)}:{}),
       ...(reviewDetails&&row?{checks:JSON.parse(String(row.technical))}:{})};
   });
 }
@@ -101,7 +107,7 @@ function reconcile(db:Db,c:Context,actor:string,revisionId:string,now:number){
   const docs:CollectionDocument[]=rows.map(r=>({
     kind:String(r.kind) as DocumentKind,taskId:c.taskId,orderId:c.orderId,organizationId:c.organization,partnerId:c.partner,
     objectRef:String(r.id),revision:Number(r.revision),reviewedRevision:r.state==='verified'?Number(r.revision):null,
-    review:r.state==='verified'?'verified':r.state==='rejected'?'rejected':'pending',source:r.capture_ref?'guided_camera':'upload',
+    review:r.state==='verified'?'verified':r.state==='rejected'?'rejected':'pending',source:documentSource(r.capture_ref),
   }));
   const complete=requiredDocumentKinds.every(k=>docs.some(d=>d.kind===k&&d.review==='verified'));
   if(!complete && c.payableRef && c.closed){
@@ -164,7 +170,7 @@ export function createDocumentStore(directory:string,clock:()=>number=Date.now){
       validKind(kind);check(Number.isSafeInteger(expectedRevision)&&expectedRevision>=0);
       check(file.bytes instanceof Uint8Array && file.bytes.length>0 && /^[a-f0-9]{64}$/.test(file.sha256) && sha(file.bytes)===file.sha256 &&
         ['verification_pending','quarantined'].includes(file.disposition) && file.evidence?.scan==='local_rules_only');
-      check(kind==='guided_camera_photo'?typeof captureToken==='string':captureToken===null);
+      check(captureToken===null || (kind==='guided_camera_photo' && typeof captureToken==='string' && captureToken.length>0));
       return tx(true,(db,now)=>{
         const c=scope(db,offerId,now);partner(actor);check(c.partnerSubject===actor.subject && c.latest,'not_found');
         const repeated=replay(db,actor.subject,key,['upload',offerId,kind,expectedRevision,captureToken?sha(captureToken):null,file.sha256]);
@@ -173,8 +179,10 @@ export function createDocumentStore(directory:string,clock:()=>number=Date.now){
         const prior=current(db,c,kind),base=Number(prior?.revision??0);
         check(base===expectedRevision,'revision_conflict');
         check(!db.prepare('SELECT 1 FROM md_revisions WHERE ord=? AND kind<>? AND digest=?').get(c.orderId,kind,file.sha256),'conflict');
-        let capture:string|null=null;
-        if(captureToken){
+        // Existing rows keep their ticket digest. The legacy NOT NULL check on
+        // the guided slot still holds, using an explicit non-ticket gallery tag.
+        let capture=kind==='guided_camera_photo' && captureToken===null ? 'gallery:'+randomUUID() : null;
+        if(captureToken!==null){
           const ticket=redeem(db,actor.subject,captureToken,now,'capture_expired');
           check(ticket.purpose==='capture'&&ticket.offer===offerId&&ticket.kind===kind&&Number(ticket.revision)===base,'capture_expired');
           capture=String(ticket.digest);

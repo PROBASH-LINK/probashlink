@@ -8,9 +8,10 @@ import {documentAction,documentError} from './document-ui';
 import styles from '../partners.module.css';
 
 export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;busy:boolean;onSelect:(selection:UploadSelection|null)=>void}) {
-  const [phase,setPhase] = useState<'guide'|'starting'|'live'|'ready'|'preview'>('guide');
+  const [phase,setPhase] = useState<'guide'|'starting'|'live'|'ready'|'preview'|'gallery'>('guide');
   const [problem,setProblem] = useState('');
   const [photo,setPhoto] = useState('');
+  const [source,setSource] = useState<'camera'|'gallery'>('camera');
   const video = useRef<HTMLVideoElement>(null);
   const media = useRef<MediaStream|null>(null);
   const still = useRef('');
@@ -34,7 +35,7 @@ export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;bu
   },[release,onSelect]);
 
   async function start() {
-    release();onSelect(null);setPhoto('');setProblem('');setPhase('starting');
+    release();onSelect(null);setPhoto('');setProblem('');setSource('camera');setPhase('starting');
     const attempt = generation.current;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('','NotSupportedError');
@@ -81,6 +82,15 @@ export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;bu
     setPhoto(still.current);setPhase('preview');setProblem('');
     onSelect({file:new File([blob],'guided-capture.jpg',{type:'image/jpeg'}),key:crypto.randomUUID(),captureToken:ticket.token});
   }
+  function chooseGallery(file?:File) {
+    release();onSelect(null);setPhoto('');setProblem('');setSource('gallery');setPhase('gallery');
+    if (!file) return;
+    if (!file.size || file.size>6*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      setProblem('৬ MiB-এর মধ্যে একটি JPG, PNG অথবা WebP নমুনা ছবি বাছুন।');return;
+    }
+    still.current=URL.createObjectURL(file);setPhoto(still.current);
+    onSelect({file,key:crypto.randomUUID()});
+  }
   const filming = phase === 'live' || phase === 'ready';
   return <div>
     <div className={styles.cameraHelp}><Image src="/medical/partners/guide-image" width={800} height={600} unoptimized
@@ -88,19 +98,22 @@ export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;bu
       <div><h3>কীভাবে ছবি তুলবেন</h3><ol><li>সোজা ক্যামেরার দিকে তাকান। মুখের সামনে মাস্ক, টুপি বা সানগ্লাস সরান।</li>
         <li>কাঁধের পাশে দুই হাত তুলে তালু সামনে রাখুন। দশটি আঙুল, পুরো মুখ ও শরীরের ওপরের অংশ একই ফ্রেমে রাখুন।</li>
         <li>সামনে আলো রাখুন। ছবি ঝাপসা হলে বা হাত কেটে গেলে আবার তুলুন।</li></ol></div></div>
-    <p>স্থানীয় পরীক্ষায় নমুনা চিত্র বা সিমুলেটেড ক্যামেরা ব্যবহার করুন।</p>
+    <p>ক্যামেরায় তুলুন অথবা একই ভঙ্গির নমুনা ছবি গ্যালারি থেকে দিন। স্থানীয় পরীক্ষায় কৃত্রিম ছবি ব্যবহার করুন।</p>
     <div className={styles.cameraFrame} hidden={!filming}>
       <video ref={video} muted playsInline autoPlay onLoadedData={() => setPhase(value => value === 'live' ? 'ready' : value)} aria-label="ক্যামেরার সরাসরি দৃশ্য"/>
       <span aria-hidden="true" className={styles.frameCorners}/><span aria-hidden="true" className={styles.faceGuide}/>
     </div>
-    {photo && <Image unoptimized src={photo} width={640} height={480} className={styles.capturePreview} alt="এইমাত্র তোলা ছবি। জমা দেওয়ার আগে মুখ, তালু ও ফ্রেম দেখুন।"/>}
+    {photo && <Image unoptimized src={photo} width={640} height={480} className={styles.capturePreview} alt={source==='gallery'?'গ্যালারি থেকে বাছাই করা নমুনা। জমা দেওয়ার আগে মুখ, তালু ও ফ্রেম দেখুন।':'এইমাত্র তোলা ছবি। জমা দেওয়ার আগে মুখ, তালু ও ফ্রেম দেখুন।'}/>}
     {problem && <p className={styles.error} role="alert">{problem} <Link href="/medical/partners/dashboard#partner-support" prefetch={false}>পার্টনার সহায়তায় জানান</Link></p>}
     <div className={styles.actions}>
-      {(phase === 'guide' || phase === 'starting' || phase === 'preview') &&
+      {(phase === 'guide' || phase === 'starting' || phase === 'preview' || phase === 'gallery') &&
         <button className={styles.secondary} type="button" disabled={busy || phase === 'starting'} onClick={start}>
-          {phase === 'starting' ? 'ক্যামেরার অনুমতির অপেক্ষায়…' : photo ? 'আবার ছবি তুলুন' : problem ? 'আবার ক্যামেরা চালু করুন' : 'ক্যামেরা চালু করুন'}</button>}
+          {phase === 'starting' ? 'ক্যামেরার অনুমতির অপেক্ষায়…' : photo && source==='camera' ? 'আবার ছবি তুলুন' : problem && source==='camera' ? 'আবার ক্যামেরা চালু করুন' : 'ক্যামেরা চালু করুন'}</button>}
+      {!filming && phase !== 'starting' && phase !== 'gallery' && <button className={styles.secondary} type="button" disabled={busy} onClick={()=>chooseGallery()}>গ্যালারি থেকে ছবি বাছুন</button>}
       {filming && <><button className={styles.primary} type="button" disabled={busy || phase !== 'ready'} onClick={take}>ছবি তুলুন</button>
         <button className={styles.link} type="button" onClick={() => {release();setPhase('guide');onSelect(null);}}>ক্যামেরা বন্ধ করুন</button></>}
     </div>
+    {phase==='gallery'&&<label>একই ভঙ্গির গ্যালারির নমুনা ছবি <small>JPG, PNG অথবা WebP · সর্বোচ্চ ৬ MiB</small>
+      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>chooseGallery(e.target.files?.[0])}/></label>}
   </div>;
 }

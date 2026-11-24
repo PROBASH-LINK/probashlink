@@ -15,6 +15,8 @@ export interface CollectionTask {
   readonly agreedFeeMinor: number;
 }
 
+export type DocumentSource = 'upload' | 'guided_camera' | 'gallery';
+
 export interface CollectionDocument {
   readonly kind: DocumentKind;
   readonly taskId: string;
@@ -25,7 +27,7 @@ export interface CollectionDocument {
   readonly revision: number;
   readonly reviewedRevision: number | null;
   readonly review: 'pending' | 'rejected' | 'verified';
-  readonly source: 'upload' | 'guided_camera';
+  readonly source: DocumentSource;
 }
 
 type CollectionStatus = 'awaiting_confirmation' | 'pending_documents' | 'complete';
@@ -53,8 +55,9 @@ export function documentCollectionStatus(task: CollectionTask, docs: readonly Co
         doc.organizationId !== task.organizationId || doc.partnerId !== task.partnerId ||
         doc.review !== 'verified' || !Number.isSafeInteger(doc.revision) || doc.revision < 1 ||
         doc.reviewedRevision !== doc.revision || !hasId(doc.objectRef) || usedObjects.has(doc.objectRef) ||
-        !['upload', 'guided_camera'].includes(doc.source) ||
-        (kind === 'guided_camera_photo' && doc.source !== 'guided_camera')) return 'pending_documents';
+        (kind === 'guided_camera_photo'
+          ? doc.source !== 'guided_camera' && doc.source !== 'gallery'
+          : doc.source !== 'upload')) return 'pending_documents';
     usedObjects.add(doc.objectRef);
   }
   return 'complete';

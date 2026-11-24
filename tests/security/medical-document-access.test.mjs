@@ -37,7 +37,9 @@ function setup(t) {
     partnerTasks(actor){events.push(['partner',actor]);return [];},
     reviewQueue(actor){events.push(['manager',actor]);return [];},
     authorizeUpload(actor,offer){events.push(['authorize',actor.subject]);if(offer!==offerId)throw new types.DocumentError('not_found');},
-    upload(actor,offer,kind,revision,token,result){events.push(['upload',actor.subject,offer,kind,revision,token,result.bytes.length]);return {offerId:offer};},
+    upload(actor,offer,kind,revision,token,result){
+      if (token!==null && token!=='t'.repeat(43)) throw new types.DocumentError('capture_expired');
+      events.push(['upload',actor.subject,offer,kind,revision,token,result.bytes.length]);return {offerId:offer};},
     review(actor){events.push(['review',actor]);return {offerId};},
     recordUploadFailure(actor,offer,kind,version,reason){events.push(['validation_error',reason]);},
     captureTicket(actor){events.push(['capture',actor]);return {token:'synthetic-capture',expiresAt:'fixture-expiry'};},
@@ -45,8 +47,8 @@ function setup(t) {
     readPrivate(actor,token){events.push(['read',actor]);if(token!=='synthetic')throw new types.DocumentError('access_expired');
       return {bytes:Uint8Array.of(1,2,3),mime:'image/png'};},
   };
-  const validator={maxMedicalDocumentBytes:6*1024*1024,async validateMedicalDocument(kind,bytes){
-    events.push(['validate',kind]);return {bytes};
+  const validator={maxMedicalDocumentBytes:6*1024*1024,async validateMedicalDocument(kind,bytes,descriptor){
+    events.push(['validate',kind,descriptor.guidedSource]);return {bytes};
   }};
   const deps={'@/lib/security/access':{AccessError},'@/lib/security/http':http,'@/lib/security/policy':policy,
     '@/lib/medical/customer-order':orders,'@/lib/medical/partner-session':sessions};
@@ -120,7 +122,6 @@ test('bounded multipart authorizes the assigned actor before validating and rech
   assert.equal(events.filter(([op])=>op==='validate').length,0);
   const dup=form();dup.append('kind','passport_scan');assert.equal((await send(dup)).status,400);
   const spoof=form();spoof.set('verified','true');assert.equal((await send(spoof)).status,400);
-  assert.equal((await send(form('guided_camera_photo'))).status,400);
   const ordinary=form();ordinary.set('captureToken','unused');assert.equal((await send(ordinary)).status,400);
   const response=await send(form());assert.equal(response.status,200);assert.deepEqual(await response.json(),{task:{offerId}});
   assert.deepEqual(events.map(([op])=>op),['authorize','authorize','validate','upload']);
@@ -129,6 +130,30 @@ test('bounded multipart authorizes the assigned actor before validating and rech
   validator.validateMedicalDocument=async(kind,bytes)=>{await call('partner',{cookie:parent,body:{action:'end'}});return {bytes};};
   assert.equal((await send(form())).status,401);
   assert.equal(events.filter(([op])=>op==='upload').length,1);
+});
+
+test('guided slot preserves whether an authorized upload came from gallery or camera; invalid capture never becomes gallery',async t=>{
+  const {call,login,bridge,cookie,events}=setup(t);
+  const partner=cookie(await bridge(await login('partner')));
+  const send=body=>call('documents',{cookie:partner,body});
+  const guided=()=>form('guided_camera_photo');
+  assert.equal((await send(guided())).status,200);
+  assert.equal(events.findLast(([action])=>action==='validate')[2],'gallery');
+  assert.equal(events.at(-1)[5],null);
+  const valid=guided();valid.set('captureToken','t'.repeat(43));assert.equal((await send(valid)).status,200);
+  assert.equal(events.findLast(([action])=>action==='validate')[2],'camera');
+  assert.equal(events.at(-1)[5],'t'.repeat(43));
+  for(const token of ['', 'invalid', 'u'.repeat(43)]){
+    const denied=guided();denied.set('captureToken',token);
+    const response=await send(denied);assert.equal(response.status,409);
+    assert.deepEqual(await response.json(),{error:'capture_expired'});
+  }
+  const duplicate=guided();duplicate.append('captureToken','t'.repeat(43));duplicate.append('captureToken','t'.repeat(43));
+  assert.equal((await send(duplicate)).status,400);
+  const extra=guided();extra.set('guidedSource','camera');assert.equal((await send(extra)).status,400);
+  const foreign=form('guided_camera_photo','OFFER-'+randomUUID());
+  assert.equal((await send(foreign)).status,404);
+  assert.equal(events.filter(([action])=>action==='upload').length,2);
 });
 
 test('read tickets stay out of URLs, private contents are uncached and each operation requires its scoped role',async t=>{

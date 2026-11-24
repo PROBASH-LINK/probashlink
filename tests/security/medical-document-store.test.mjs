@@ -37,7 +37,7 @@ test('exact confirmed order, own partner and independent reviewer scopes; no pro
 
 test('guided challenge binds exact actor, order and base revision; retry cannot duplicate the upload or reuse a consumed capture',()=>{
   const f=setup('capture');const d=f.documents,kind='guided_camera_photo';
-  assert.throws(()=>d.upload(f.actor,f.offerId,kind,0,null,files[kind],key()),rejects('invalid_input'));
+  assert.throws(()=>d.upload(f.actor,f.offerId,kind,0,'',files[kind],key()),rejects('invalid_input'));
   const ticket=d.captureTicket(f.actor,f.offerId,key());
   f.advance(5);assert.throws(()=>d.upload(f.actor,f.offerId,kind,0,ticket.token,files[kind],key()),rejects('capture_expired'));
   const second=d.captureTicket(f.actor,f.offerId,key()).token;
@@ -122,4 +122,29 @@ test('bounded retry failures store safe reason codes and one escalation without 
   assert.equal(f.sql("SELECT count(*) n FROM ma_outbox WHERE kind='manager_escalation'")[0].n,1);
   uploadSlot(f,f.actor,f.offerId,'passport_scan');
   const row=d.partnerTasks(f.actor)[0].slots[0];assert.equal(row.status,'verification_pending');assert.equal(row.reason,null);
+});
+
+test('guided gallery photo and direct capture share one slot and require an independent current review',()=>{
+  const f=setup('guide-gallery'), d=f.documents, kind='guided_camera_photo';
+  const foreign=f.unassigned.actor;
+  assert.throws(()=>d.upload(foreign,f.offerId,kind,0,null,files[kind],key()),rejects('not_found'));
+  const retry=key(), pending=d.upload(f.actor,f.offerId,kind,0,null,files[kind],retry);
+  assert.deepEqual(d.upload(f.actor,f.offerId,kind,0,null,files[kind],retry),pending);
+  assert.equal(pending.slots[2].source,'gallery');
+  assert.equal(pending.slots[2].status,'verification_pending');
+  assert.equal(f.sql("SELECT count(*) n FROM md_tickets WHERE purpose='capture'")[0].n,0);
+  assert.equal(f.sql('SELECT count(*) n FROM ma_payables')[0].n,0);
+  const live=d.captureTicket(f.actor,f.offerId,key());
+  const direct=d.upload(f.actor,f.offerId,kind,1,live.token,files.replacement,key());
+  assert.equal(direct.slots[2].source,'guided_camera');
+  assert.equal(direct.slots[2].revision,2);
+  assert.equal(f.sql('SELECT count(*) n FROM md_revisions')[0].n,2);
+  assert.throws(()=>d.review(reviewer,f.offerId,kind,1,'verify','fixture_checks_completed',key()),rejects('revision_conflict'));
+  const current=d.upload(f.actor,f.offerId,kind,2,null,files[kind],key());
+  assert.equal(current.slots[2].source,'gallery');
+  for(const other of kinds.slice(0,2)){uploadSlot(f,f.actor,f.offerId,other);approveSlot(f,f.offerId,other);}
+  assert.equal(f.sql('SELECT count(*) n FROM ma_payables')[0].n,0);
+  approveSlot(f,f.offerId,kind,3);
+  assert.equal(d.customerProgress(owner,f.order.id),'complete');
+  assert.equal(f.sql('SELECT count(*) n FROM ma_payables')[0].n,1);
 });

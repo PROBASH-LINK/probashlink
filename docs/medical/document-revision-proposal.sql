@@ -29,10 +29,30 @@ CREATE TABLE medical_documents_review.revision (
   is_current boolean NOT NULL,
   state text NOT NULL CHECK (state IN ('uploaded','checking','verification_pending','quarantined','verified','rejected','replacement_required','superseded')),
   capture_session uuid,
+  -- Existing direct-camera rows retain their original capture_session. Gallery
+  -- intake must be explicitly selected by the trusted writer and cannot carry
+  -- a camera attestation. Both paths enter the same independent review.
+  gallery_selected boolean NOT NULL DEFAULT false,
+  acquisition_source text GENERATED ALWAYS AS (CASE
+    WHEN gallery_selected THEN 'gallery' WHEN capture_session IS NOT NULL THEN 'guided_camera'
+    ELSE 'upload' END) STORED,
+  CHECK ((kind='guided_camera_photo')=(gallery_selected OR capture_session IS NOT NULL)),
+  CHECK (NOT gallery_selected OR capture_session IS NULL),
   -- Opaque object references live in a separate private gateway mapping.
-  CHECK (kind <> 'guided_camera_photo' OR capture_session IS NOT NULL),
   PRIMARY KEY(task_id,kind,revision)
 );
+-- Replacement appends a revision. Updates may change review or current-revision
+-- status, while identity and original camera/gallery provenance stay fixed.
+CREATE FUNCTION medical_documents_review.preserve_provenance() RETURNS trigger
+LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN
+  IF (NEW.task_id,NEW.kind,NEW.revision,NEW.uploader,NEW.capture_session,NEW.gallery_selected)
+    IS DISTINCT FROM (OLD.task_id,OLD.kind,OLD.revision,OLD.uploader,OLD.capture_session,OLD.gallery_selected)
+    THEN RAISE EXCEPTION 'DOCUMENT_PROVENANCE_IMMUTABLE' USING ERRCODE='23514'; END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER preserve_document_provenance BEFORE UPDATE OF task_id,kind,revision,uploader,capture_session,gallery_selected
+ON medical_documents_review.revision FOR EACH ROW EXECUTE FUNCTION medical_documents_review.preserve_provenance();
 CREATE UNIQUE INDEX one_current_medical_document
 ON medical_documents_review.revision(task_id,kind) WHERE is_current;
 CREATE TABLE medical_documents_review.payable (

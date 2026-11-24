@@ -35,6 +35,8 @@ test('confirmation plus the exact three current verified uploads automatically c
   assert.equal(documentCollectionStatus({...task, confirmedAt: '2026-02-30T10:00:00.000Z'}, documents), 'awaiting_confirmation');
   assert.equal(documentCollectionStatus(task, documents), 'complete');
   assert.equal(documentCollectionStatus(task, [...documents].reverse()), 'complete');
+  assert.equal(documentCollectionStatus(task, replaceDocument(2, {source:'gallery'})), 'complete');
+  assert.equal(documentCollectionStatus(task, replaceDocument(2, {source:'gallery', review:'pending'})), 'pending_documents');
   const decision = planCollectionPayable(task, documents, null, observedAt);
   for (const unwarranted of ['fitness', 'clinicalResult', 'medicalCompletion', 'paymentExecuted']) {
     assert.equal(unwarranted in decision, false);

@@ -47,11 +47,12 @@ export default function DocumentSlotPanel({task,slot,role,camera,onChange}:{
   return <section className={styles.uploadBlock} aria-label={documentLabels[slot.kind].bn}>
     <h3>{documentLabels[slot.kind].bn}</h3>
     <p><strong>{slotLabels[slot.status]}</strong>{slot.revision > 0 && <> · সংস্করণ {bnNumber(slot.revision)}</>}{slot.uploadedAt && <> · {readableDate(slot.uploadedAt)}</>}</p>
+    {guided && slot.source && <p>ছবির উৎস · {slot.source==='gallery'?'গ্যালারি থেকে জমা':slot.source==='guided_camera'?'নির্দেশিত ক্যামেরায় তোলা':'আগের জমা'}</p>}
     {slot.reason && <p className={styles.notice}>{reasonText(slot.reason)}</p>}
     {slot.status === 'quarantined' && <p>ফাইলটি আলাদা রাখা হয়েছে। ম্যানেজার পরবর্তী পদক্ষেপ পর্যালোচনা করবেন।</p>}
     {role === 'partner' && mayReplace && !showReplace && <button type="button" className={styles.link} onClick={() => setShowReplace(true)}>এই নথি বদলাতে চাই</button>}
     {writable && <>{mayReplace && <p>নতুন সংস্করণ দিলে শুধু এই নথিটি আবার যাচাই করা হবে।</p>}
-      {guided && !camera ? <Link className={styles.secondary} href={'/medical/partners/documents/camera?offer='+encodeURIComponent(task.offerId)} prefetch={false}>নির্দেশিত ক্যামেরায় ছবি তুলুন</Link> :
+      {guided && !camera ? <Link className={styles.secondary} href={'/medical/partners/documents/camera?offer='+encodeURIComponent(task.offerId)} prefetch={false}>নির্দেশিত ছবি তুলুন বা গ্যালারি থেকে দিন</Link> :
         <>
           {guided ? <GuidedCapture offerId={task.offerId} busy={sending} onSelect={setSelected}/> :
             <label>নমুনা ফাইল বাছুন <small>{slot.kind === 'passport_scan' ? 'JPG, PNG, WebP অথবা PDF' : 'JPG, PNG অথবা WebP'} · সর্বোচ্চ ৬ MiB</small>

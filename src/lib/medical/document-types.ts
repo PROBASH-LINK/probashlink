@@ -1,4 +1,4 @@
-import type {DocumentKind} from './task';
+import type {DocumentKind, DocumentSource} from './task';
 
 export type DocumentState='missing'|'uploading'|'uploaded'|'quarantined'|'validation_pending'|'verification_pending'|'verified'|'rejected'|'replacement_required'|'superseded';
 export type CustomerDocumentProgress='not_started'|'collecting'|'review_pending'|'correction_required'|'complete'|'adjustment_review';
@@ -14,6 +14,7 @@ export class DocumentError extends Error {constructor(readonly code:DocumentErro
 export function documentCheck(condition:unknown,code:DocumentErrorCode='invalid_input'):asserts condition{if(!condition)throw new DocumentError(code);}
 export interface DocumentSlot {
   kind:DocumentKind;revision:number;status:DocumentState;reason:string|null;uploadedAt:string|null;evidenceRef:string|null;
+  source?:DocumentSource;
   checks?:{width?:number;height?:number;pages?:number;qualityFlags:string[];scan:'local_rules_only'};
 }
 export interface DocumentTaskView {

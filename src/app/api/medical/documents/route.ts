@@ -83,7 +83,7 @@ async function upload(request: Request, contentType: string) {
   documentCheck(form.get('action') === 'upload');
   const kind = kindOf(form.get('kind'));
   const fields = ['action', 'kind', 'offerId', 'expectedRevision', 'file', 'idempotencyKey'];
-  if (kind === 'guided_camera_photo') fields.push('captureToken');
+  if (kind === 'guided_camera_photo' && form.has('captureToken')) fields.push('captureToken');
   exact(form.keys(), fields);
   const offerId = offer(form.get('offerId'));
   const key = requestKey(form.get('idempotencyKey'));
@@ -91,14 +91,17 @@ async function upload(request: Request, contentType: string) {
   documentCheck(typeof suppliedRevision === 'string' && /^(0|[1-9]\d{0,8})$/.test(suppliedRevision));
   const revision = version(Number(suppliedRevision), 0);
   const token = form.get('captureToken');
-  documentCheck(token === null || (typeof token === 'string' && token.length > 0 && token.length <= 512));
+  documentCheck(token === null || (typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token)), 'capture_expired');
   const file = form.get('file');
   documentCheck(file && typeof file !== 'string' && file.name.length <= 255 && file.type.length <= 100);
   const store = documentStore();
   store.authorizeUpload(actor, offerId, kind);
   let validated;
   try {
-    validated = await validateMedicalDocument(kind, new Uint8Array(await file.arrayBuffer()), {name:file.name, mimeType:file.type});
+    validated = await validateMedicalDocument(kind, new Uint8Array(await file.arrayBuffer()), {
+      name:file.name, mimeType:file.type,
+      guidedSource: kind === 'guided_camera_photo' ? (token === null ? 'gallery' : 'camera') : undefined,
+    });
   } catch (error) {
     if (error instanceof AccessError) {
       const current = requireDocumentActor(request, 'partner', false);

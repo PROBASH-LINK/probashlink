@@ -70,7 +70,7 @@ test('decodes images, verifies file extension and signature, and flags dimension
   );
 });
 
-test('rejects malformed, oversized and unsupported bytes, including gallery format for capture', async () => {
+test('rejects malformed, oversized and unsupported bytes, including PNG on the camera path', async () => {
   await assert.rejects(
     validateMedicalDocument('passport_scan', new Uint8Array(maxMedicalDocumentBytes + 1), jpeg),
     (e) => e.status === 413,
@@ -115,4 +115,27 @@ test('a valid synthetic PDF requires passport-page review and suspicious syntax 
     validateMedicalDocument('passport_size_photo', bytes, documentPdf),
     (e) => e.status === 415,
   );
+});
+
+test('guided gallery decodes JPEG, PNG and WebP while direct capture accepts JPEG only', async () => {
+  const image = await syntheticImage();
+  for (const [extension,mimeType] of [['jpeg','image/jpeg'],['png','image/png'],['webp','image/webp']]) {
+    const bytes=await sharp(image).toFormat(extension).toBuffer();
+    const file={name:'synthetic.'+extension,mimeType};
+    const selected=await validateMedicalDocument('guided_camera_photo',bytes,{...file,guidedSource:'gallery'});
+    assert.equal(selected.mimeType,mimeType);
+    assert.equal(selected.evidence.width,640);
+    if(extension==='jpeg'){
+      const captured=await validateMedicalDocument('guided_camera_photo',bytes,{...file,guidedSource:'camera'});
+      assert.equal(captured.sha256,selected.sha256);
+    }else{
+      await assert.rejects(validateMedicalDocument('guided_camera_photo',bytes,{...file,guidedSource:'camera'}),e=>e.status===415);
+    }
+  }
+  const pdf=await PDFDocument.create();
+  pdf.addPage();
+  for(const guidedSource of ['gallery','camera']){
+    await assert.rejects(validateMedicalDocument('guided_camera_photo',await pdf.save(),{...documentPdf,guidedSource}),e=>e.status===415);
+  }
+  await assert.rejects(validateMedicalDocument('guided_camera_photo',image,{name:'mismatch.png',mimeType:'image/png',guidedSource:'gallery'}),e=>e.status===415);
 });

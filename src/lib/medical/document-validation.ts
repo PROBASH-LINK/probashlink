@@ -62,7 +62,7 @@ export const localMedicalImageThresholds: MedicalImageReviewThresholds = {
 export async function validateMedicalDocument(
   kind: DocumentKind,
   bytes: Uint8Array,
-  file: { name: string; mimeType: string },
+  file: { name: string; mimeType: string; guidedSource?: 'gallery' | 'camera' },
   thresholds = localMedicalImageThresholds,
 ): Promise<ValidatedMedicalDocument> {
   if (!requiredDocumentKinds.includes(kind) || !bytes.byteLength)
@@ -78,7 +78,7 @@ export async function validateMedicalDocument(
     mimeType !== file.mimeType.toLowerCase() ||
     !(formats[mimeType].extensions as readonly string[]).includes(extension) ||
     (kind !== 'passport_scan' && mimeType === 'application/pdf') ||
-    (kind === 'guided_camera_photo' && mimeType !== 'image/jpeg')
+    (kind === 'guided_camera_photo' && file.guidedSource !== 'gallery' && mimeType !== 'image/jpeg')
   ) {
     throw new AccessError(415, 'DOCUMENT_TYPE_INVALID');
   }
