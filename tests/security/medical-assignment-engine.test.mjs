@@ -61,7 +61,7 @@ test('offer/decline/reassignment preserves original order and revokes old partne
   for(const kind of ['passport_scan','passport_size_photo','guided_camera_photo']){
     uploadSlot(f,far.actor,next.offerId,kind);approveSlot(f,next.offerId,kind);
   }
-  assert.throws(()=>f.store.collect(far.actor,next.offerId,'guided_camera_photo',key()),deny('invalid_transition'));
+  assert.equal(f.store.collect,undefined);
   assert.equal(f.store.customerStatus(owner,o.id),'assignment_closed');assert.equal(f.store.partnerView(far.actor)[0].contact,null);
   assert.equal(f.sql('SELECT count(*) n FROM ma_payables')[0].n,1);
   assert.equal(f.sql('SELECT count(*) n FROM ma_offers WHERE active=1')[0].n,0);

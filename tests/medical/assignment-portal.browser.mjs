@@ -294,13 +294,18 @@ async function run() {
     await main(customers).getByText('পার্টনার নির্ধারিত হয়েছে', { exact: true }).waitFor();
     await layout(customers, 'customer');
     await screenshot(customers, '05-customer-progress');
-    for (const text of [
-      /পাসপোর্টের স্ক্যান কপি/,
-      /পাসপোর্ট সাইজের ছবি/,
-      /নির্দেশনা অনুসরণ করে ক্যামেরায় তোলা ছবি/,
-    ])
-      await card.getByRole('button', { name: text }).click();
-    await waitForRow(m, nationwide.id, (r) => r.state === 'assignment_closed');
+    await card.getByRole('link', { name: 'নথি জমা দিন' }).waitFor();
+    const legacy = await mutate(
+      lastPartner,
+      'assignment',
+      'collect',
+      {
+        offerId: confirmed.offerId,
+        kind: 'passport_scan',
+      },
+      400,
+    );
+    assert.equal(legacy.error, 'invalid_input');
     await supplied[5].set(false);
     const unserved = await makeOrder();
     const exception = await waitForRow(m, unserved.id, (r) => r.state === 'manager_review_required');

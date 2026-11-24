@@ -12,7 +12,6 @@ import {documentCheck as check,DocumentError,documentReviewReasons,type Document
 
 type Db=AssignmentDb;
 type Context=ReturnType<typeof assignmentDocumentContext>;
-type Row=Record<string,string|number|null|Uint8Array>;
 const iso=(n:number)=>new Date(n).toISOString();
 const sha=(v:string|Uint8Array)=>createHash('sha256').update(v).digest('hex');
 const docStates="'uploaded','quarantined','validation_pending','verification_pending','verified','rejected','replacement_required','superseded'";
@@ -206,6 +205,7 @@ export function createDocumentStore(directory:string,clock:()=>number=Date.now){
         if(replay(db,actor.subject,key,['review',offerId,kind,revision,decision,reason]))return view(db,c,now,true);
         const old=String(r.state);
         if(decision==='verify'){
+          if(old==='verified')return view(db,c,now,true);
           check(r.quarantined===0 && old==='verification_pending' && c.active,'invalid_transition');
           // This receipt proves that the exact reviewed bytes were served to this reviewer.
           // The explicit decision is a separate synthetic content and association check.

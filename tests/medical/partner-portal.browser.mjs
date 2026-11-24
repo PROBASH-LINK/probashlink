@@ -160,19 +160,12 @@ async function run() {
     );
     await p.reload();
     await button(p, 'অর্ডার নিশ্চিত করুন').click();
-    for (let i = 0; i < 3; i++) await button(p, 'নমুনা নথি জমা দিন').click();
-    await main(p)
-      .getByText(/সম্পন্ন কাজ ও প্রাপ্য টাকার হিসাব/)
-      .click();
-    await main(p).getByText('কাজের অবস্থা দেখুন', { exact: true }).click();
-    await main(p)
-      .getByText(/PAYABLE-/)
-      .first()
-      .waitFor();
+    await main(p).getByRole('link', { name: 'নিজের নথি সংগ্রহ দেখুন' }).waitFor();
+    assert.equal(await button(p, 'নমুনা নথি জমা দিন').count(), 0);
     await layout(p, 'partner-dashboard');
     await screenshot(p, '03-partner-dashboard');
     console.log(
-      'PASS: keyboard, three-step application, authorized manager workflow, one payable after three verified sample documents.',
+      'PASS: keyboard, three-step application, authorized manager workflow, confirmed legacy sample task and current document entry link.',
     );
   } finally {
     await browser.close();

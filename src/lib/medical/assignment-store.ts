@@ -6,9 +6,9 @@ import {customerDemoContact,validRequestKey,type CustomerOwner} from './customer
 import {partnerDistricts} from './partner-geography';
 import {partnerAssignable,type PartnerProfile,type RegistryActor} from './partner-registry';
 import {rankPartners,routingEligible,validateRoutingPolicy} from './assignment-engine';
-import {AssignmentError,assignmentCheck as check,localAssignmentPolicy,type AssignmentPolicy,type AssignmentState,type CustomerAssignmentStatus,
+import {assignmentCheck as check,localAssignmentPolicy,type AssignmentPolicy,type AssignmentState,type CustomerAssignmentStatus,
   type ManagerAssignment,type PartnerAssignment,type RoutingOrder,type RankedCandidate} from './assignment-types';
-import {documentCollectionStatus,planCollectionPayable,type DocumentKind,type CollectionTask,
+import {documentCollectionStatus,planCollectionPayable,type CollectionTask,
   type CollectionDocument} from './task';
 
 type Param=string|number|null|Uint8Array;
@@ -70,7 +70,7 @@ function notice(db:Db,j:Job,kind:string,occurrence:string){
   const assignmentId=j.offerId??('ROUTING-'+j.orderId);
   const key=JSON.stringify([j.orderId,assignmentId,kind,occurrence]);
   const portalPath=kind==='manager_exception'?'/medical/partners/manager':kind==='customer_assignment_update'?'/medical/customer':'/medical/partners/dashboard';
-  const message={orderId:j.orderId,assignmentId,kind,channel:'official_meta_whatsapp',status:'local_only',portalPath};
+  const message={orderId:j.orderId,assignmentId,...(['document_task_started','task_overdue','missing_document_reminder'].includes(kind)?{taskId:'DOC-'+j.orderId}:{}),kind,channel:'official_meta_whatsapp',status:'local_only',portalPath};
   db.prepare('INSERT OR IGNORE INTO ma_outbox VALUES(?,?,?,?,?)').run(key,j.orderId,assignmentId,kind,JSON.stringify(message));
 }
 function once(db:Db,actor:string,key:string,body:unknown,work:()=>void){
@@ -181,6 +181,8 @@ function step(db:Db,o:RoutingOrder,j:Job,now:number,actor:string){
     else if(!f.confirmedAt && now>=Date.parse(f.offeredAt)+minutes(j.policy.reminderMinutes))notice(db,j,'confirmation_reminder','once');
     else if(f.taskDueAt && now>=Date.parse(f.taskDueAt)){
       notice(db,j,'task_overdue','once');
+      const received=sourceExists(db,'main','md_revisions')?Number(db.prepare('SELECT COUNT(DISTINCT kind) n FROM md_revisions WHERE offer=? AND current=1').get(f.offerId)?.n):0;
+      if(received<3)notice(db,j,'missing_document_reminder','once');
       if(now>=Date.parse(f.taskDueAt)+minutes(j.policy.escalationMinutes)){
         j.progressProtected=true;f.active=true;f.state='manager_review_required';saveOffer(db,f);
         exception(db,j,'safe_handoff_required','handoff_review',actor,now);
@@ -300,10 +302,6 @@ export function createAssignmentStore(directory:string,policy:AssignmentPolicy=l
         });
         return {ok:true,rows:partnerRows(db,a,now)};
       });check(outcome.ok,'invalid_transition');return outcome.rows;
-    },
-    // The former Sprint 24 fixture action cannot attest a Sprint 25 document.
-    collect(_a:RegistryActor,_id:string,_kind:DocumentKind,_key:string):never{
-      throw new AssignmentError('invalid_transition');
     },
   };
 }

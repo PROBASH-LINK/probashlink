@@ -4,9 +4,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { medicalPostgresConfigured, withMedicalPostgres } from './medical-postgres-fixture.mjs';
 
-test('native PostgreSQL serializes same-order retries and concurrent capacity reservations', {
-  skip: !medicalPostgresConfigured && 'Requires local PostgreSQL binaries and pg client',
-}, async () => withMedicalPostgres(5, async (clients) => {
+test(
+  'native PostgreSQL serializes same-order retries and concurrent capacity reservations',
+  {
+    skip: !medicalPostgresConfigured && 'Requires local PostgreSQL binaries and pg client',
+  },
+  async () =>
+    withMedicalPostgres(5, async (clients) => {
       const [admin, ...workers] = clients;
       await admin.query(
         await readFile(
@@ -57,4 +61,5 @@ test('native PostgreSQL serializes same-order retries and concurrent capacity re
         admin.query('select * from medical_assignment_review.offer'),
         (error) => error.code === '42501',
       );
-}));
+    }),
+);
