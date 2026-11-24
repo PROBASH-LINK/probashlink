@@ -8,7 +8,7 @@ import PartnerOffers from './PartnerOffers';
 import { request, errorText, PartnerApiError, type Session } from './partner-api';
 import styles from './partners.module.css';
 
-type Result = {role:'manager'; rows:ManagerAssignment[]} | {role:'partner'; rows:PartnerAssignment[]};
+type Result = {role:'manager'; rows:ManagerAssignment[]; checkedAt:number} | {role:'partner'; rows:PartnerAssignment[]; checkedAt:number};
 interface Props {
   role:'manager'|'partner';
   expiresAt:string;
@@ -22,10 +22,17 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
   const [busy,setBusy] = useState(false);
   const sequence = useRef(0);
   const writing = useRef(false);
+  const reloadAfterWrite = useRef(false);
+  const accessReady = useRef(false);
+  const invalidate = useCallback(() => {sequence.current++;},[]);
   const requestKeys = useRef(new Map<string,string>());
 
-  const load = useCallback(async (payload?:Record<string,unknown>,success?:string) => {
-    if (writing.current || document.hidden) return;
+  const load = useCallback(async function read(payload?:Record<string,unknown>,success?:string) {
+    if (document.hidden) return;
+    if (writing.current) {
+      if (!payload) reloadAfterWrite.current = true;
+      return;
+    }
     const epoch = ++sequence.current;
     const signature = payload ? JSON.stringify(payload) : '';
     let body: string | object = role;
@@ -37,15 +44,18 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
     }
     setBusy(true);setError('');setNotice('');
     try {
-      await request({action:'assignment_access'});
+      if (!accessReady.current) {
+        await request({action:'assignment_access'});
+        if (epoch === sequence.current) accessReady.current = true;
+      }
       if (epoch !== sequence.current || Date.parse(expiresAt) <= Date.now()) return;
       let next:Result;
       if (role === 'manager') {
         const response = await request<{assignments:ManagerAssignment[]}>(body,'assignment');
-        next = {role,rows:response.assignments};
+        next = {role,rows:response.assignments,checkedAt:Date.now()};
       } else {
         const response = await request<{assignments:PartnerAssignment[]}>(body,'assignment');
-        next = {role,rows:response.assignments};
+        next = {role,rows:response.assignments,checkedAt:Date.now()};
       }
       const {session} = await request<{session:Session}>('session');
       if (epoch !== sequence.current) return;
@@ -57,17 +67,24 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
       if (success) setNotice(success);
     } catch (cause) {
       if (epoch !== sequence.current) return;
+      if (cause instanceof PartnerApiError && cause.status === 401) accessReady.current = false;
       setResult(null);
       setError(cause instanceof PartnerApiError && cause.status === 404 ? 'স্থানীয় বরাদ্দ সুবিধা এই সেশনে পাওয়া যাচ্ছে না।' : errorText(cause));
     } finally {
-      if (payload) writing.current = false;
+      if (payload) {
+        writing.current = false;
+        if (reloadAfterWrite.current) {
+          reloadAfterWrite.current = false;
+          void read();
+        }
+      }
       if (epoch === sequence.current) setBusy(false);
     }
   },[expiresAt,role]);
 
   useEffect(() => {
     const keys = requestKeys.current;
-    const clear = () => {sequence.current++;setResult(null);setNotice('');};
+    const clear = () => {invalidate();setResult(null);setNotice('');};
     void load();
     const visible = () => {
       clear();
@@ -75,8 +92,8 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
     };
     document.addEventListener('visibilitychange',visible);
     const timer = window.setTimeout(clear,Math.max(0,Date.parse(expiresAt)-Date.now()));
-    return () => {sequence.current++;keys.clear();window.clearTimeout(timer);document.removeEventListener('visibilitychange',visible);};
-  },[expiresAt,load]);
+    return () => {invalidate();reloadAfterWrite.current=false;accessReady.current=false;keys.clear();window.clearTimeout(timer);document.removeEventListener('visibilitychange',visible);};
+  },[expiresAt,invalidate,load]);
 
   // Revalidate at the nearest offer deadline so an expired confirmation control disappears.
   useEffect(() => {
@@ -95,7 +112,7 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
     {error && <p className={styles.error} role="alert">{error}</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {!result && !error && <p role="status">বরাদ্দের তথ্য আনা হচ্ছে…</p>}
-    {result?.role === 'manager' && role === 'manager' && <AssignmentCenter rows={result.rows} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>}
-    {result?.role === 'partner' && role === 'partner' && <PartnerOffers rows={result.rows} busy={busy} update={load}/>}
+    {result?.role === 'manager' && role === 'manager' && <AssignmentCenter rows={result.rows} checkedAt={result.checkedAt} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>}
+    {result?.role === 'partner' && role === 'partner' && <PartnerOffers rows={result.rows} checkedAt={result.checkedAt} busy={busy} update={load}/>}
   </section>;
 }

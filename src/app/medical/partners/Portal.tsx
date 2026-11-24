@@ -27,7 +27,7 @@ export default function Portal({view,title,panel}:{view:View;title:string;panel?
 
   const accept=useCallback((session:Session)=>{
     const valid=session.active&&(!session.expiresAt||Date.parse(session.expiresAt)<=Date.now())?{active:false,role:null,expiresAt:null}:session;
-    if(!sessionsEqual(active.current,valid)){generation.current++;setOwn(null);setProfiles([]);keys.current.clear();setNotice('');}
+    if(!sessionsEqual(active.current,valid)){generation.current++;setOwn(null);setProfiles([]);setUpdated(0);keys.current.clear();setNotice('');}
     active.current=valid;setIdentity(valid);
     return valid;
   },[]);
@@ -102,7 +102,7 @@ export default function Portal({view,title,panel}:{view:View;title:string;panel?
       </form>:<div className={styles.card}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
         <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>:
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
-      view==='manager'&&panel&&identity.expiresAt ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} exceptions={panel==='exceptions'}/>:
+      view==='manager'&&panel&&identity.expiresAt ? (updated ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} exceptions={panel==='exceptions'}/> : <p>প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>):
       view==='manager' ? <><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>
         {updated>0?<Manager {...{profiles,busy,update}}/>:<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
       !own?<p>নিজের প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>:

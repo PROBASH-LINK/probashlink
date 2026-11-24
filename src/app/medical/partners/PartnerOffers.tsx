@@ -6,11 +6,11 @@ import { readableDate, type Update } from './Dashboard';
 import { assignmentNames, districtName, reasonName, serviceName } from './assignment-labels';
 import styles from './partners.module.css';
 
-function Offer({offer, busy, update}: {offer: PartnerAssignment; busy: boolean; update: Update}) {
+function Offer({offer, checkedAt, busy, update}: {offer: PartnerAssignment; checkedAt:number; busy: boolean; update: Update}) {
   const [decline, setDecline] = useState('');
   const waiting = ['partner_offered', 'awaiting_confirmation'].includes(offer.state);
   const onTask = ['confirmed', 'in_progress'].includes(offer.state);
-  const inTime = Date.parse(offer.confirmBy) > Date.now();
+  const inTime = Date.parse(offer.confirmBy) > checkedAt;
   const remaining = requiredDocumentKinds.filter(kind => !offer.documents.includes(kind));
   return <article className={styles.task}>
     <h3>অর্ডার <bdi>{offer.orderId}</bdi></h3>
@@ -41,6 +41,6 @@ function Offer({offer, busy, update}: {offer: PartnerAssignment; busy: boolean; 
       </dl></details>
   </article>;
 }
-export default function PartnerOffers({rows, busy, update}: {rows: PartnerAssignment[]; busy: boolean; update: Update}) {
-  return rows.length ? rows.map(offer => <Offer key={offer.offerId} {...{offer,busy,update}}/>) : <p>আপনার প্রতিষ্ঠানের জন্য এখন কোনো বরাদ্দ দেখা যাচ্ছে না।</p>;
+export default function PartnerOffers({rows, checkedAt, busy, update}: {rows: PartnerAssignment[]; checkedAt:number; busy: boolean; update: Update}) {
+  return rows.length ? rows.map(offer => <Offer key={offer.offerId} {...{offer,checkedAt,busy,update}}/>) : <p>আপনার প্রতিষ্ঠানের জন্য এখন কোনো বরাদ্দ দেখা যাচ্ছে না।</p>;
 }

@@ -2,7 +2,7 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {customerPreviewDirectory} from './customer-order-directory';
-import {validRequestKey,type CustomerOwner} from './customer-order';
+import {customerDemoContact,validRequestKey,type CustomerOwner} from './customer-order';
 import {partnerDistricts} from './partner-geography';
 import {partnerAssignable,type PartnerProfile,type RegistryActor} from './partner-registry';
 import {rankPartners,routingEligible,validateRoutingPolicy} from './assignment-engine';
@@ -50,8 +50,8 @@ function sourceOrder(db:Db,id:string):RoutingOrder{
     (g.division===o.division||g.divisionBn===o.division));
   return {id:String(row.id),owner:String(row.owner),organization:String(row.org),division:region?.division??'',
     district:region?.district??'',upazila:o.locality,capability:o.service==='center_visit'?'center_visit':o.service==='home_request'?'home_service':null,
-    service:o.service,contact:typeof o.name==='string'&&typeof o.mobile==='string'?{name:o.name,mobile:o.mobile}:null,
-    consented:!!o.terms?.version&&Number.isFinite(Date.parse(o.terms?.acceptedAt)),paid:o.paymentStatus==='verified',
+    service:o.service,contact:o.name===customerDemoContact.name && o.mobile===customerDemoContact.mobile?{name:o.name,mobile:o.mobile}:null,
+    consented:o.id===row.id && !!o.terms?.version&&Number.isFinite(Date.parse(o.terms?.acceptedAt)),paid:o.paymentStatus==='verified',
     cancelled:o.cancelled===true||o.status==='cancelled',protectedWorkflow:
       (typeof o.clinicalStatus==='string' && !['not_started','pending'].includes(o.clinicalStatus)) ||
       (typeof o.documentStatus==='string' && ['in_progress','complete','verified'].includes(o.documentStatus))};
@@ -107,6 +107,16 @@ function candidates(db:Db,o:RoutingOrder,j:Job,now:number,ownOffer?:Offer,includ
     h.resolved++;if(f.response!=='expired')h.responded++;history.set(f.partnerId,h);
   }
   return rankPartners(o,directory,helds,failed,j.policy,now,history,firstTierOnly);
+}
+// An active offer needs only its own partner's current authoritative row and
+// slot usage. Reading it never requires ranking every institution again.
+function currentEligible(db:Db,o:RoutingOrder,j:Job,f:Offer,now:number):boolean{
+  if(!routingEligible(o,j.policy)||!o.capability||!sourceExists(db,'main','applications'))return false;
+  const r=db.prepare('SELECT data FROM applications WHERE partner_id=?').get(f.partnerId);
+  if(!r)return false;
+  const profile:PartnerProfile=JSON.parse(String(r.data));
+  const slots=Number(db.prepare('SELECT count(*) n FROM ma_offers WHERE partner=? AND active=1').get(f.partnerId)?.n??0);
+  return profile.capabilities.includes('document_collection') && partnerAssignable(profile,o.capability,o.district,Math.max(1,slots),now);
 }
 function exception(db:Db,j:Job,reason:string,gap:string,actor:string,now:number){
   if(j.state==='manager_review_required'&&j.reason===reason)return;
@@ -166,7 +176,7 @@ function step(db:Db,o:RoutingOrder,j:Job,now:number,actor:string){
   if(!f && j.progressProtected){exception(db,j,'safe_handoff_required','handoff_review',actor,now);save(db,j);return;}
   if(f){
     if(!f.confirmedAt && now>=Date.parse(f.confirmBy))release(db,j,f,'confirmation_expired','confirmation_timeout',now,actor);
-    else if(!candidates(db,o,j,now,f,true).some(x=>x.partnerId===f.partnerId))release(db,j,f,'declined','partner_ineligible',now,actor);
+    else if(!currentEligible(db,o,j,f,now))release(db,j,f,'declined','partner_ineligible',now,actor);
     else if(!f.confirmedAt && now>=Date.parse(f.offeredAt)+minutes(j.policy.reminderMinutes))notice(db,j,'confirmation_reminder','once');
     else if(f.taskDueAt && now>=Date.parse(f.taskDueAt)){
       notice(db,j,'task_overdue','once');
@@ -201,7 +211,7 @@ function partnerRows(db:Db,a:RegistryActor,now:number):PartnerAssignment[]{
   const p=myProfile(db,a);if(!p?.partnerId)return [];
   return db.prepare('SELECT data FROM ma_offers WHERE partner=? ORDER BY rowid DESC').all(p.partnerId).map(r=>{
     const f:Offer=JSON.parse(String(r.data)),o=sourceOrder(db,f.orderId),j=getJob(db,f.orderId);
-    const valid=f.active && !o.cancelled && j.state!=='manager_review_required' && candidates(db,o,j,now,f,true).some(c=>c.partnerId===f.partnerId);
+    const valid=f.active && !o.cancelled && j.state!=='manager_review_required' && (!f.taskDueAt || now<Date.parse(f.taskDueAt)+minutes(j.policy.escalationMinutes)) && currentEligible(db,o,j,f,now);
     // Reauthorize against the currently active offer and license even between worker ticks.
     const contact=valid && f.confirmedAt && (j.state==='confirmed'||j.state==='in_progress') ? o.contact:null;
     return {orderId:f.orderId,offerId:f.offerId,state:f.state,service:f.service,district:f.district,offeredAt:f.offeredAt,
@@ -296,7 +306,7 @@ export function createAssignmentStore(directory:string,policy:AssignmentPolicy=l
         if(!f.active && f.state==='assignment_closed' && f.documents.includes(kind))return partnerRows(db,a,now);
         check(f.active&&j.offerId===id&&f.confirmedAt&&!o.cancelled&&['confirmed','in_progress'].includes(j.state)&&
           (!f.taskDueAt||now<Date.parse(f.taskDueAt)+minutes(j.policy.escalationMinutes)) &&
-          candidates(db,o,j,now,f,true).some(c=>c.partnerId===f.partnerId),'ineligible');
+          currentEligible(db,o,j,f,now),'ineligible');
         once(db,a.subject,key,[id,'document',kind],()=>{
           if(f.documents.includes(kind))return;
           f.documents.push(kind);j.progressProtected=true;

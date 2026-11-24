@@ -28,7 +28,7 @@ const gaps: Record<string, string> = {
 };
 export const metricNames: Record<string, string> = {
   geography: 'ভৌগোলিক অবস্থান', capacity: 'কাজ নেওয়ার সক্ষমতা', performance: 'সময়ে কাজ শেষ',
-  reliability: 'প্রস্তাব গ্রহণের হার', quality: 'সেবার মান',
+  reliability: 'প্রস্তাবে উত্তর দেওয়ার হার', quality: 'সেবার মান',
 };
 const stages = ['উপজেলা', 'একই জেলা', 'প্রতিবেশী জেলা', 'একই বিভাগ', 'প্রতিবেশী বিভাগ', 'দেশব্যাপী'];
 export const stageName = (n: number) => stages[n - 1] ? `ধাপ ${bnNumber(n)} · ${stages[n - 1]}` : 'ধাপ অনির্ধারিত';

@@ -65,8 +65,8 @@ function OrderRow({row,names,busy,update}: {row:ManagerAssignment; names:NameMap
   </details>;
 }
 
-export default function AssignmentCenter({rows,profiles,exceptions,busy,update}: {
-  rows:ManagerAssignment[]; profiles:PartnerProfile[]; exceptions:boolean; busy:boolean; update:Update;
+export default function AssignmentCenter({rows,profiles,checkedAt,exceptions,busy,update}: {
+  rows:ManagerAssignment[]; profiles:PartnerProfile[]; checkedAt:number; exceptions:boolean; busy:boolean; update:Update;
 }) {
   const [division,setDivision] = useState('');
   const [district,setDistrict] = useState('');
@@ -89,11 +89,11 @@ export default function AssignmentCenter({rows,profiles,exceptions,busy,update}:
     ['নিশ্চিত ও চলমান কাজ', filtered.filter(r => working.has(r.state)).length],
     ['মেয়াদোত্তীর্ণ প্রস্তাব', expired],
     ['পুনরায় বরাদ্দের অপেক্ষায়', filtered.filter(r => r.state === 'reassignment_pending').length],
-    ['নথি সংগ্রহের সময় পেরিয়েছে', filtered.filter(r => (working.has(r.state) || r.gap === 'handoff_review') && r.taskDueAt && Date.parse(r.taskDueAt) <= Date.now()).length],
+    ['নথি সংগ্রহের সময় পেরিয়েছে', filtered.filter(r => (working.has(r.state) || r.gap === 'handoff_review') && r.taskDueAt && Date.parse(r.taskDueAt) <= checkedAt).length],
     ['পার্টনারবিহীন খোলা অর্ডার', filtered.filter(r => !r.partnerId && !['cancelled','assignment_closed'].includes(r.state)).length],
     ['ম্যানেজারের পর্যালোচনায়', filtered.filter(r => r.state === 'manager_review_required').length],
   ];
-  const coverage = summarizePartnerCoverage(profiles).filter(c => (!division || c.division === division) && (!district || c.district === district));
+  const coverage = summarizePartnerCoverage(profiles,checkedAt).filter(c => (!division || c.division === division) && (!district || c.district === district));
   return <>
     <button type="button" className={styles.primary} disabled={busy} onClick={() => update({action:'run'},'নমুনা অর্ডার, প্রস্তাব ও সময়সীমা পরীক্ষা করা হয়েছে।')}>বরাদ্দ ও সময়সীমা পরীক্ষা করুন</button>
     <fieldset className={styles.group}><legend>বরাদ্দের তালিকা বাছাই</legend>
