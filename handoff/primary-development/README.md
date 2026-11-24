@@ -2,6 +2,14 @@
 
 Open `/Users/miraj/probashlink` in VS Code. The integrated development branch is `codex/consolidated-development`. It includes both Batch 01 Sprint 01–10 (`6270e1c3`) and Batch 02 Sprint 11–16 (`e72b3012`) through the two-parent merge `6cdb116a`. The published five-agency demo release and the GitHub main revision `c61c4246` are ancestors.
 
+## Central Storage checkpoint on 24 November 2026
+
+At 12:26 Asia/Dhaka the owner-approved Phase 03 Options B and H-remote took effect for `remote_docs`. The gateway requires a verified organization for the native Remote Staff record before issuing a new signed URL. At verification, none of the 350 documents met that condition. The Storage API and database both reported the bucket private. A restrictive policy covers all direct object operations for `anon` and `authenticated`. Legacy Remote Staff document reads and uploads are suspended.
+
+The 350 object metadata rows, 350 record associations and 117 linked Remote Staff records matched their pre-change fingerprints. Across the six reviewed buckets, 1,793 object metadata entries and 2,666 associations matched. Four other buckets were public and held 1,441 objects. Previously cached or downloaded copies have separate lifetimes.
+
+The private shared workspace holds the operator receipt at `output/final-production-phase-03-security-completion-20261124/storage/b-h-remote/receipt.json` and the five-phase acceptance record at `output/final-production-phase-03-security-completion-20261124/CHECKLIST.md`. Phase 03 remains partial. Resume Remote Staff document service only with verified ownership and a reviewed private reader and writer. Restoring public visibility requires a separate owner decision. Phase 04 awaits owner instruction.
+
 ## Start the project
 
 With the locked dependencies installed, run `npm run dev` in the primary project terminal. Open `http://localhost:3000`. To restore dependencies from this checkout's lockfile use `npm ci`. The verified setup uses macOS, Node 24.12.0, npm 11.6.2 and Next 16.4.6.
