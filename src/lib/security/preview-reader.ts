@@ -6,6 +6,8 @@ import { AccessError, requirePermission } from './access';
 import { previewReadHeaders, previewReadQuery } from './preview-data-policy';
 import { requireConversationRead } from '@/lib/live-chat/conversation-access';
 import {requireMasterOwner} from './master-owner';
+import {isCompanyId} from '@/lib/companies/catalog';
+import {managementOperations} from '@/lib/master-dashboard/management-operations';
 
 /** Internal actor from this exact request's completed Master guard. Never persisted. */
 export type VerifiedOwnerRequest={request:Request;actor:Awaited<ReturnType<typeof requireMasterOwner>>};
@@ -56,11 +58,15 @@ async function authenticatedOwnerReader(request: Request, config: Awaited<Return
   // getSession is used only after getUser, signed claims/MFA and live membership.
   const { data: { session }, error } = await actor.supabase.auth.getSession();
   if (error || !session || session.user.id !== actor.user.id) throw new AccessError(401, 'SIGN_IN_REQUIRED');
+  return ownerTableReader(config, session.access_token);
+}
+
+function ownerTableReader(config: Awaited<ReturnType<typeof authConfiguration>>, accessToken: string) {
   return async (table: string, parameters: URLSearchParams, sourceHeaders = new Headers(), method: 'GET' | 'HEAD' = 'GET') => {
     const query = previewReadQuery(table, parameters);
     const headers = previewReadHeaders(sourceHeaders);
     headers.set('apikey', config.key);
-    headers.set('Authorization', `Bearer ${session.access_token}`);
+    headers.set('Authorization', `Bearer ${accessToken}`);
     const response = await fetch(`${config.url}/rest/v1/${table}?${query}`, {
       method, headers, signal: AbortSignal.timeout(20_000), cache: 'no-store', redirect: 'error', credentials: 'omit',
     });
@@ -69,10 +75,10 @@ async function authenticatedOwnerReader(request: Request, config: Awaited<Return
   };
 }
 
-function isStagedMasterOverview(request: Request): boolean {
-  // Set this marker on the individual staged artifact after verifying the project's deployment protection.
+/** Transport binding shared by the two explicitly opted-in aggregate routes. */
+function isPinnedStagingGet(request: Request): boolean {
   const env = process.env;
-  if (env.PROBASHLINK_MASTER_SUMMARY_STAGING !== 'enabled' || env.NODE_ENV !== 'production' ||
+  if (env.NODE_ENV !== 'production' ||
       env.VERCEL !== '1' || env.VERCEL_ENV !== 'production' ||
       env.VERCEL_PROJECT_ID !== 'prj_VsGIedhOsnfMZeHAgCzOiF9WC6bq' ||
       !/^dpl_[A-Za-z0-9]+$/.test(env.VERCEL_DEPLOYMENT_ID ?? '')) return false;
@@ -81,9 +87,46 @@ function isStagedMasterOverview(request: Request): boolean {
   const origin = 'https://' + host;
   const url = new URL(request.url);
   return request.method === 'GET' && url.origin === origin && !url.username && !url.password && !url.hash &&
-    url.pathname === '/api/admin/overview' && (url.search === '' || url.search === '?details=executive') &&
     request.headers.get('host') === host && request.headers.get('sec-fetch-site') === 'same-origin' &&
     (!request.headers.has('origin') || request.headers.get('origin') === origin);
+}
+
+function isStagedMasterOverview(request: Request): boolean {
+  const url = new URL(request.url);
+  return process.env.PROBASHLINK_MASTER_SUMMARY_STAGING === 'enabled' && isPinnedStagingGet(request) &&
+    url.pathname === '/api/admin/overview' && (url.search === '' || url.search === '?details=executive');
+}
+
+export function isStagedMasterOperationsRequest(request: Request): boolean {
+  if (process.env.PROBASHLINK_MASTER_OPERATIONS_STAGING !== 'enabled' || !isPinnedStagingGet(request) ||
+      request.headers.has('x-organization-id')) return false;
+  const url = new URL(request.url), query = url.searchParams;
+  if (url.pathname !== '/api/master/operations-overview') return false;
+  return (query.size === 1 && query.get('source') === 'registry') ||
+    (query.size === 2 && query.get('source') === 'agency' && isCompanyId(query.get('agency')));
+}
+
+function boundStagingMaster(config: Awaited<ReturnType<typeof authConfiguration>>, actor: VerifiedOwnerRequest['actor']) {
+  return !config.preview && config.url === centralProjectOrigin && !!actor.masterStaffId && !!actor.organizationId &&
+    actor.membership.active && actor.membership.user_id === actor.user.id && actor.membership.organization_id === actor.organizationId;
+}
+
+/** Bind the verified owner to this executive read. No table reader or authenticated client leaves this function. */
+export async function stagedManagementSummary(request: Request, verifiedOwner: VerifiedOwnerRequest) {
+  if (!isStagedMasterOperationsRequest(request)) throw new AccessError(403, 'ORIGIN_DENIED');
+  if (verifiedOwner.request !== request) throw new AccessError(403, 'INVALID_AUTH_CONTEXT');
+  const {actor} = verifiedOwner;
+  const config = await authConfiguration();
+  if (actor.membership.portal !== 'management' || !boundStagingMaster(config, actor)) {
+    throw new AccessError(403, 'MASTER_ACCESS_DENIED');
+  }
+  const {data: {session}, error} = await actor.supabase.auth.getSession();
+  if (error || !session?.access_token || session.user.id !== actor.user.id) throw new AccessError(401, 'SIGN_IN_REQUIRED');
+  const alIslah = new URL(request.url).searchParams.get('agency') === 'alislah';
+  return () => {
+    if (!alIslah) throw new AccessError(403, 'RESOURCE_ACCESS_DENIED');
+    return managementOperations(ownerTableReader(config, session.access_token));
+  };
 }
 
 const masterOverviewCountTables = new Set(['leads', 'passport_list', 'staff_list', 'whatsapp_conversations', 'money_receipts', 'interview_list']);
@@ -107,9 +150,7 @@ export async function createMasterOverviewCountReader(request: Request, verified
   if (!workspaceReadOrigin(request, process.env.APP_ORIGIN)) {
     const {actor} = verifiedOwner;
     if (!isStagedMasterOverview(request)) throw new AccessError(403, 'INVALID_ORIGIN');
-    if (config.preview || config.url !== centralProjectOrigin ||
-        !actor.masterStaffId || !actor.organizationId || !actor.membership.active ||
-        actor.membership.user_id !== actor.user.id || actor.membership.organization_id !== actor.organizationId) {
+    if (!boundStagingMaster(config, actor)) {
       throw new AccessError(403, 'ACCESS_DENIED');
     }
   }

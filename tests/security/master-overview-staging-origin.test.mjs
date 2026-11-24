@@ -33,12 +33,13 @@ function dashboardRequest(host, {headers = {}, path = routePath, scheme = 'https
 }
 
 function fixture(env = deployment(), identity = {}) {
-  const restCalls = [], agencyCalls = [];
+  const restCalls = [], agencyCalls = [], registryCalls = [], dashboardPermissions = [];
   const user = {id:'synthetic-master'};
   const org = 'synthetic-agency';
   const mapping = {legacy_id:'7', legacy_table:'staff_list', verified_at:'2026-01-01'};
-  const membership = {user_id:user.id, organization_id:org, portal:identity.portal ?? 'management', active:true};
-  const session = {user:{id:identity.sessionId ?? user.id}, access_token:'synthetic-session'};
+  const membership = {user_id:identity.memberUser ?? user.id, organization_id:identity.memberOrg ?? org,
+    portal:identity.portal ?? 'management', active:identity.active ?? true};
+  const session = {user:{id:identity.sessionId ?? user.id}, access_token:identity.token ?? 'synthetic-session'};
   const supabase = {
     auth:{getSession:async()=>({data:{session}})},
     from(table) {
@@ -54,6 +55,12 @@ function fixture(env = deployment(), identity = {}) {
       const url = new URL(input);
       assert.equal(url.origin, reportOrigin);
       restCalls.push({table:url.pathname.split('/').at(-1), query:url.searchParams, init});
+      if (init.method === 'GET') {
+        assert.equal(url.pathname,'/rest/v1/money_receipts');
+        assert.equal(url.searchParams.get('select'),'id,amount');
+        assert.equal(url.searchParams.get('status'),'eq.Approved');
+        return Response.json([{id:1,amount:'3.07'},{id:2,amount:'9.94'}],{headers:{'Content-Range':'0-1/2'}});
+      }
       return new Response(null, {headers:{'Content-Range':'0-0/8'}});
     },
   };
@@ -70,11 +77,19 @@ function fixture(env = deployment(), identity = {}) {
     },
     '@/lib/security/master-access':{verifiedMasterAccess:async()=>!identity.notMaster},
     '@/lib/access-control/server':{readAccessChoices:async()=>[], selectAuthority:()=>{}},
+    '@/lib/access-control/master-dashboard':{async requireDashboardMaster(permission) {
+      dashboardPermissions.push(permission);
+      if(identity.noPlatformGrant)throw new AccessError(403,'MASTER_ACCESS_DENIED');
+      return {authority:{userId:identity.platformUser ?? user.id},client:{async rpc(name) {
+        registryCalls.push(name);
+        return {data:{agencies:5,activeAgencies:2,suspendedAgencies:1,inheritedAgencies:2,assignedUsers:4,
+          privateFixture:'DO_NOT_RETURN'}};
+      }}};
+    }},
     '@/lib/security/public-auth-config':{centralProjectOrigin:reportOrigin},
     '@/lib/security/auth-config':{authConfiguration:async()=>({url:identity.dataOrigin ?? reportOrigin, key:'fixture-public', preview:identity.preview ?? false})},
     '@/lib/live-chat/conversation-access':{}, '@/lib/companies/server-config':{requireCompanyWorkspaces(){}},
-    '@/lib/dashboard/overview':{dhakaDay:()=>'2026-01-01'},
-    '@/lib/companies/catalog':{companies:Object.fromEntries(agencyIds.map(id=>[id,{id}]))},
+    '@/lib/companies/catalog':{companies:Object.fromEntries(agencyIds.map(id=>[id,{id}])),isCompanyId:id=>agencyIds.includes(id)},
     '@/lib/master-dashboard/export':{portfolioCsv:()=>null},
     '@/lib/master-dashboard/company-report':{masterOverviewSource:()=>'destination'},
     '@/lib/companies/report-gateway':{
@@ -86,7 +101,8 @@ function fixture(env = deployment(), identity = {}) {
   function report(id) {
     agencyCalls.push(id);
     return {company:id, leads:1, passports:1, staff:1, conversations:1, leadsByStatus:[],
-      followupsToday:0, followupsOverdue:0, receiptsByStatus:[]};
+      followupsToday:0, followupsOverdue:0, receiptsByStatus:[],currency:'BDT',generatedAt:'2026-01-01T00:00:00Z',
+      processing:{medical:1,visa:0,flight:0},privateFixture:'DO_NOT_RETURN'};
   }
   function load(key) {
     if (Object.hasOwn(deps, key)) return deps[key];
@@ -109,7 +125,7 @@ function fixture(env = deployment(), identity = {}) {
     cache.set(key, loaded.exports);
     return loaded.exports;
   }
-  return {load, restCalls, agencyCalls, actor};
+  return {load, restCalls, agencyCalls, registryCalls, dashboardPermissions, actor};
 }
 
 test('each reviewed staging host serves five scoped summaries through the Master route using its own deployment identity', async()=>{
@@ -244,4 +260,104 @@ test('the scoped exception depends on an active matching organization, user, and
       error=>error.status===403);
     assert.deepEqual(restCalls,[]);
   }
+});
+
+const operationsPath = '/api/master/operations-overview';
+const operationsRequest = (host, query, options={}) =>
+  dashboardRequest(host,{path:operationsPath+'?'+query,...options});
+const operationsEnv = host => ({...deployment(host),PROBASHLINK_MASTER_OPERATIONS_STAGING:'enabled'});
+
+test('each staging deployment serves the registry and five agency summaries for its bound Master', async()=>{
+  for(const host of [forward,fallback]){
+    const {load,restCalls,agencyCalls,registryCalls,dashboardPermissions}=fixture(operationsEnv(host));
+    const route=load('@/app/api/master/operations-overview/route');
+    const registry=await route.GET(operationsRequest(host,'source=registry'));
+    assert.equal(registry.status,200);
+    assert.deepEqual(await registry.json(),{agencies:5,activeAgencies:2,suspendedAgencies:1,inheritedAgencies:2,assignedUsers:4});
+    assert.deepEqual(registryCalls,['s12_master_overview']);
+    assert.deepEqual(restCalls,[]);
+    assert.deepEqual(agencyCalls,[]);
+    for(const agency of agencyIds){
+      const response=await route.GET(operationsRequest(host,'source=agency&agency='+agency));
+      assert.equal(response.status,200,agency);
+      assert.match(response.headers.get('cache-control'),/private, no-store/);
+      const summary=await response.json();
+      assert.deepEqual(Object.keys(summary).sort(),['agency','asOf','source','staff','passports','medical','visas','flights','overdue','pendingReceipts','approvedBDT'].sort());
+      assert.equal(summary.agency,agency);
+      if(agency==='alislah'){
+        assert.equal(summary.approvedBDT,'13.01');
+        for(const metric of ['staff','passports','medical','visas','flights','overdue','pendingReceipts'])assert.equal(summary[metric],8);
+      }
+    }
+    assert.deepEqual(dashboardPermissions,['agency.view',...agencyIds.map(()=>'report.view')]);
+    assert.deepEqual(agencyCalls,agencyIds.slice(1));
+    assert.equal(restCalls.filter(c=>c.init.method==='HEAD').length,7);
+    assert.equal(restCalls.filter(c=>c.init.method==='GET').length,1);
+    for(const {query,init} of restCalls){
+      assert.equal(init.headers.get('Authorization'),'Bearer synthetic-session');
+      assert.equal(init.headers.get('Prefer'),'count=exact');
+      assert.equal(init.redirect,'error');
+      if(init.method==='HEAD')assert.equal(query.get('select'),'id');
+    }
+  }
+});
+
+test('the executive stage scope is exact, separately opted in, and cannot yield a general owner data reader',async()=>{
+  const env=operationsEnv(forward);
+  for(const [override,req] of [
+    [{PROBASHLINK_MASTER_OPERATIONS_STAGING:undefined},operationsRequest(forward,'source=registry')],
+    [{VERCEL_PROJECT_ID:'another-project'},operationsRequest(forward,'source=registry')],
+    [{VERCEL_DEPLOYMENT_ID:undefined},operationsRequest(forward,'source=registry')],
+    [{VERCEL_URL:fallback},operationsRequest(forward,'source=registry')],
+    [{},operationsRequest(forward,'source=registry',{headers:{host:fallback}})],
+    [{},operationsRequest(forward,'source=registry',{headers:{origin:primaryOrigin}})],
+    [{},operationsRequest(forward,'source=registry',{headers:{'sec-fetch-site':'cross-site'}})],
+    [{},operationsRequest(forward,'source=registry',{method:'POST'})],
+    [{},operationsRequest(forward,'source=agency&agency=alislah',{scheme:'http'})],
+    [{},dashboardRequest(forward,{path:routePath})],
+    ...['source=messaging','source=medical-browser','source=agency&agency=unknown','source=agency&agency=alislah&detail=1',
+      'source=registry&agency=alislah','source=registry&source=registry','source=agency&agency=alislah&agency=srp'].map(q=>[{},operationsRequest(forward,q)]),
+  ]){
+    const {load,registryCalls,restCalls,agencyCalls}=fixture({...env,...override});
+    const res=await load('@/app/api/master/operations-overview/route').GET(req);
+    assert.equal(res.status,403);
+    assert.deepEqual([...registryCalls,...restCalls,...agencyCalls],[]);
+  }
+  const {load,actor,restCalls}=fixture(env);
+  const reader=load('@/lib/security/preview-reader');
+  for(const scope of ['source=registry','source=agency&agency=srp']){
+    const req=operationsRequest(forward,scope);
+    const summary=await reader.stagedManagementSummary(req,{request:req,actor});
+    assert.throws(()=>summary(),{code:'RESOURCE_ACCESS_DENIED'});
+    await assert.rejects(reader.stagedManagementSummary(req,{request:operationsRequest(forward,scope),actor}),{code:'INVALID_AUTH_CONTEXT'});
+    await assert.rejects(reader.createOwnerReader(req,{request:req,actor}),{code:'INVALID_ORIGIN'});
+  }
+  assert.deepEqual(restCalls,[]);
+});
+
+test('both executive sources verify the platform role and the same active management identity before any data read',async()=>{
+  for(const query of ['source=registry','source=agency&agency=alislah','source=agency&agency=srp']){
+    for(const [identity,status] of [
+      [{noPlatformGrant:true},403],[{notMaster:true},403],[{signedOut:true},401],[{portal:'remote'},403],
+      [{platformUser:'other-subject'},403],[{sessionId:'other-subject'},401],[{token:''},401],
+      [{memberUser:'other-subject'},403],[{memberOrg:'other-agency'},403],[{active:false},403],
+      [{dataOrigin:'https://another.invalid'},403],[{preview:true},403],
+    ]){
+      const {load,registryCalls,restCalls,agencyCalls}=fixture(operationsEnv(forward),identity);
+      const res=await load('@/app/api/master/operations-overview/route').GET(operationsRequest(forward,query));
+      assert.equal(res.status,status,JSON.stringify(identity));
+      assert.deepEqual([...registryCalls,...restCalls,...agencyCalls],[]);
+    }
+  }
+});
+
+test('canonical registry keeps its native platform authority while canonical agency reports still require the legacy Master',async()=>{
+  const {load,registryCalls,agencyCalls}=fixture(deployment(),{notMaster:true});
+  const route=load('@/app/api/master/operations-overview/route');
+  const registry=await route.GET(operationsRequest('probashlink.com','source=registry'));
+  assert.equal(registry.status,200);
+  assert.deepEqual(registryCalls,['s12_master_overview']);
+  const agency=await route.GET(operationsRequest('probashlink.com','source=agency&agency=srp'));
+  assert.equal(agency.status,403);
+  assert.deepEqual(agencyCalls,[]);
 });
