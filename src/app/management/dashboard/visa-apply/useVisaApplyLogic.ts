@@ -71,35 +71,24 @@ export function useVisaApplyLogic(selectedCountry: string) {
             if (sessionUser.role !== "Admin" && sessionUser.role !== "HR") return router.replace("/management/dashboard");
             setCurrentUser(sessionUser);
             setLoading(true);
-            let query = supabase
-                .from('passport_list')
-                .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note, visa_pdf')
-                .eq('is_in_visa_excel', true);
-
-            if (selectedCountry && selectedCountry !== "All") {
-                query = query.eq('country', selectedCountry);
-            }
-
-            if (signal) query = query.abortSignal(signal);
-            const { data, error } = await query;
-            if (signal?.aborted) return;
-
-            if (error) {
-                console.error("fetchPassports error:", error.message || error);
-                let fallbackQuery = supabase
-                    .from('passport_list')
-                    .select('id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note')
+            const list = (suffix: '' | ', visa_pdf' | ', visa_pdf, visa_copy') => {
+                let query = supabase.from('passport_list')
+                    .select(`id, name, passport_no, staff, amount, due, takamol_status, processing_office, visa_submission_status, is_pp_received, visa_issued_date, medical_date, is_important, is_delivered, status, flight_date, iqama_no, ksa_status_note${suffix}`)
                     .eq('is_in_visa_excel', true);
-                if (selectedCountry && selectedCountry !== 'All') fallbackQuery = fallbackQuery.eq('country', selectedCountry);
-                if (signal) fallbackQuery = fallbackQuery.abortSignal(signal);
-                const fallback = await fallbackQuery;
-                if (fallback.data && !signal?.aborted) setPassports(fallback.data);
-            } else if (data) {
-                setPassports(data);
-            }
-        }).catch((err: unknown) => {
+                if (selectedCountry && selectedCountry !== 'All') query = query.eq('country', selectedCountry);
+                if (signal) query = query.abortSignal(signal);
+                return query.overrideTypes<VisaPassport[], {merge: false}>();
+            };
+            let result = await list(', visa_pdf, visa_copy');
             if (signal?.aborted) return;
-            console.error("fetchPassports catch error:", err);
+            if (result.error && ['42703', 'PGRST204'].includes(result.error.code)) {
+                result = await list(', visa_pdf');
+                if (signal?.aborted) return;
+            }
+            if (result.error) result = await list('');
+            if (result.data && !signal?.aborted) setPassports(result.data);
+        }).catch(() => {
+            if (signal?.aborted) return;
             setPassports([]);
         }).finally(() => {
             if (!signal?.aborted) setLoading(false);

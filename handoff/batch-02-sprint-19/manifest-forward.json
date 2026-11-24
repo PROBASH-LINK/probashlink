@@ -1,0 +1,1072 @@
+{
+  "sourceBase": "117764d1ca15ca15cdccd6a606db927e66e05502",
+  "orderedSprint11To18": [
+    {
+      "order": 1,
+      "path": "supabase/migrations/20261123190837_sprint11_access_control.sql",
+      "sha256": "adc718849de9a7b36aaeee65b1f87b80beeb000b6c7adc658989fa3b9d67fa32",
+      "dependsOn": [],
+      "runtimePrerequisites": "Verified original Master helper, auth sessions/onboarding, protected grant schemas, routing agency registry.",
+      "rollback": {
+        "path": "scripts/sprint19/deactivate-sprint11.sql",
+        "sha256": "a3ac802ab84319ba12148594ac436c776336228dea9e8967d8646c7ef3af7e13"
+      },
+      "ddlTargets": [
+        "app_private.s11_actor",
+        "app_private.s11_agency_grants",
+        "app_private.s11_agency_role",
+        "app_private.s11_audit",
+        "app_private.s11_delegable_permissions",
+        "app_private.s11_grant_state",
+        "app_private.s11_journal_grant",
+        "app_private.s11_legacy_master",
+        "app_private.s11_master",
+        "app_private.s11_platform_masters",
+        "app_private.s11_protect_audit",
+        "app_private.s11_record_decision",
+        "app_private.s11_role_grants",
+        "app_private.s11_role_permissions",
+        "public.s11_access_context",
+        "public.s11_set_agency_grant",
+        "public.s11_set_platform_master",
+        "s11_agency_audit_time",
+        "s11_agency_history",
+        "s11_grants_by_agency",
+        "s11_protect_audit",
+        "s11_role_history"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 11,
+          "sha256": "d48b032c77f8102a4737b1c88c631ba41b59e50dae0f7e302ec3f52c38525f51"
+        },
+        {
+          "kind": "relations",
+          "objects": 4,
+          "sha256": "d6c8fd1a7a51c698d7bb607a8dd5e9022f4263822b284722e8e6c1ab7dc606db"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 3,
+          "sha256": "72981039d05327f42e0a9b471a5659ea19612b7bdc1d2b6ebed46903844d1e3f"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 11,
+          "sha256": "542601fa77f14248b6c909c0384ae7a0ed22cfe5ac95b16a45f35dbacb0d6392"
+        },
+        {
+          "kind": "relations",
+          "objects": 4,
+          "sha256": "d6c8fd1a7a51c698d7bb607a8dd5e9022f4263822b284722e8e6c1ab7dc606db"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 3,
+          "sha256": "72981039d05327f42e0a9b471a5659ea19612b7bdc1d2b6ebed46903844d1e3f"
+        }
+      ],
+      "publicRpcCount": 3,
+      "lockStatements": [
+        "set local lock_timeout = '5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 2,
+      "path": "supabase/migrations/20261123193546_sprint12_master_dashboard.sql",
+      "sha256": "c4c4b7513c85f91b79dc04b41c275da18dc68c60997e16d502cc261eebbdb335",
+      "dependsOn": [
+        "20261123190837"
+      ],
+      "runtimePrerequisites": "Validated Sprint 11 baseline, Master directory and routing-authority schema.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123193546_sprint12_master_dashboard.sql",
+        "sha256": "b0a49965ad27809cc4c1cccbd55cacb9534aeea0e97abb3032d0f092c7f5cf9f"
+      },
+      "ddlTargets": [
+        "app_private.s12_agency_access",
+        "app_private.s12_agency_history",
+        "app_private.s12_check_grant_agency",
+        "app_private.s12_denied",
+        "app_private.s12_eligible_user",
+        "app_private.s12_grant_detail",
+        "app_private.s12_last_grant_write",
+        "app_private.s12_lock_agency",
+        "app_private.s12_master_actor",
+        "app_private.s12_page",
+        "app_private.s12_touch_subject_revision",
+        "app_private.s12_user_label",
+        "public.s11_access_context",
+        "public.s12_master_activity",
+        "public.s12_master_agencies",
+        "public.s12_master_overview",
+        "public.s12_master_user",
+        "public.s12_master_users",
+        "public.s12_set_agency_access",
+        "public.s12_set_user_grant",
+        "s12_agency_history_time",
+        "s12_append_only",
+        "s12_check_grant_agency",
+        "s12_grant_history_time",
+        "s12_touch_subject",
+        "s12_user_grant_watermark"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 28,
+          "sha256": "22a8ff3d27008dbd9fcd43a025e855b7e1b4b9d0f1e1126632c1f2d0645613e6"
+        },
+        {
+          "kind": "relations",
+          "objects": 7,
+          "sha256": "52e7fb9461f3602796aeaf299b1c3f21c3b2015fced0cd07ff7c4ef6a7626e08"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 6,
+          "sha256": "b79a504b63de3ce7b5489a148817a423d93e7a9554ce9a256ffd4ed5ba1c5a86"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 28,
+          "sha256": "f25023f604adc98bc59c7db9b05b1f006862ab4bc1cac9ab544154474026e448"
+        },
+        {
+          "kind": "relations",
+          "objects": 7,
+          "sha256": "52e7fb9461f3602796aeaf299b1c3f21c3b2015fced0cd07ff7c4ef6a7626e08"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 6,
+          "sha256": "b79a504b63de3ce7b5489a148817a423d93e7a9554ce9a256ffd4ed5ba1c5a86"
+        }
+      ],
+      "publicRpcCount": 10,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 3,
+      "path": "supabase/migrations/20261123202357_sprint13_central_dashboard.sql",
+      "sha256": "d6e45dda93a086143d26f7e5fce91e12673fd8f35705d5dcb3d92e54f96de568",
+      "dependsOn": [
+        "20261123193546"
+      ],
+      "runtimePrerequisites": "Canonical work visibilities and follow-up writer, active Central assignments.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123202357_sprint13_central_dashboard.sql",
+        "sha256": "6913636773f4f4fd82bd5e9934e88d90a8f9fc9044ff2459bbbc6155531f3a8d"
+      },
+      "ddlTargets": [
+        "app_private.s13_business_schema",
+        "app_private.s13_central_context",
+        "app_private.s13_central_sources",
+        "app_private.s13_metric",
+        "app_private.s13_page",
+        "app_private.s13_permissions",
+        "app_private.s13_status",
+        "public.s13_central_agencies",
+        "public.s13_central_section",
+        "public.s13_central_task_status"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 37,
+          "sha256": "7cf4f9a2e9dd8f1e900840d3109525512b14208cb454e33d5d5db6979d521a13"
+        },
+        {
+          "kind": "relations",
+          "objects": 8,
+          "sha256": "a99715e9717bb0b4790be4bb318aed723bc01a621118e2e46690289a017d96d9"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 6,
+          "sha256": "b79a504b63de3ce7b5489a148817a423d93e7a9554ce9a256ffd4ed5ba1c5a86"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 37,
+          "sha256": "eb420a7914b7bbd50582254e6612237683684c72520255b966da4115640ffe69"
+        },
+        {
+          "kind": "relations",
+          "objects": 8,
+          "sha256": "a99715e9717bb0b4790be4bb318aed723bc01a621118e2e46690289a017d96d9"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 6,
+          "sha256": "b79a504b63de3ce7b5489a148817a423d93e7a9554ce9a256ffd4ed5ba1c5a86"
+        }
+      ],
+      "publicRpcCount": 13,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 4,
+      "path": "supabase/migrations/20261123205412_sprint14_agency_dashboard.sql",
+      "sha256": "c83e87d39e9296570e1211309d3d4be00914fd9ff5ab2847b651c2934fda40ad",
+      "dependsOn": [
+        "20261123202357"
+      ],
+      "runtimePrerequisites": "Existing invitation, mapping and routing authority; review delegated staff columns.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123205412_sprint14_agency_dashboard.sql",
+        "sha256": "a34b0813c343954534930a743125122d45fb9a46e475f154c0e9570709ff819e"
+      },
+      "ddlTargets": [
+        "app_private.s11_agency_grants",
+        "app_private.s11_journal_grant",
+        "app_private.s11_role_permissions",
+        "app_private.s12_grant_detail",
+        "app_private.s14_admin_grant",
+        "app_private.s14_appointment_date",
+        "app_private.s14_interviews",
+        "app_private.s14_invitation_transition",
+        "app_private.s14_invitations",
+        "app_private.s14_invite_state",
+        "app_private.s14_journal_allowed",
+        "app_private.s14_lock",
+        "app_private.s14_locked_staff",
+        "app_private.s14_manageable",
+        "app_private.s14_member",
+        "app_private.s14_own",
+        "app_private.s14_source_page",
+        "app_private.s14_source_version",
+        "app_private.s14_staff_roles",
+        "app_private.s14_task_status",
+        "app_private.s14_transition",
+        "app_private.s14_verified_staff",
+        "public.s11_access_context",
+        "public.s11_set_agency_grant",
+        "public.s13_central_task_status",
+        "public.s14_agency_context",
+        "public.s14_agency_invite",
+        "public.s14_agency_staff_access",
+        "public.s14_agency_staff_member",
+        "public.s14_agency_task_status",
+        "public.s14_agency_workspace",
+        "public.s14_answer_invitation",
+        "public.s14_my_invitations",
+        "s14_invitation_transition",
+        "s14_invite_inbox",
+        "s14_invite_target",
+        "s14_preserve_invitations"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 62,
+          "sha256": "0c0cfbb9f0803ad840802c4b9103352cfdb9ca78a51629838c5ed73392d3a424"
+        },
+        {
+          "kind": "relations",
+          "objects": 9,
+          "sha256": "fbc979276d9573aa506624506d987287ce0ea5497d1a8968089cbd6dd30a2734"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 8,
+          "sha256": "c8f32488ab2a2c0afbdac695f1c0565c41f303db874d72b74a01daf2d4169c0c"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 62,
+          "sha256": "39faa51bdb39eafd2fad8fd1c8de1de4a87fd4c90f875474bdf85344f6ab23df"
+        },
+        {
+          "kind": "relations",
+          "objects": 9,
+          "sha256": "fbc979276d9573aa506624506d987287ce0ea5497d1a8968089cbd6dd30a2734"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 8,
+          "sha256": "c8f32488ab2a2c0afbdac695f1c0565c41f303db874d72b74a01daf2d4169c0c"
+        }
+      ],
+      "publicRpcCount": 21,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 5,
+      "path": "supabase/migrations/20261123211408_sprint15_staff_dashboard.sql",
+      "sha256": "916aa95790041b0e3a4500b789302d5e5bc3990aec8f37c60428d69b08e0157a",
+      "dependsOn": [
+        "20261123205412"
+      ],
+      "runtimePrerequisites": "Verified native AL owners, ordinary staff/roster and private signed documents; finance adapter has independent writer guard.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123211408_sprint15_staff_dashboard.sql",
+        "sha256": "ddbaa38e7fa9cd98a6b4fd175e53e0df09ecde1fc0d506bb63a1863d7ff2c484"
+      },
+      "ddlTargets": [
+        "app_private.s11_role_permissions",
+        "app_private.s15_bound",
+        "app_private.s15_collector",
+        "app_private.s15_doc_binding",
+        "app_private.s15_doc_name",
+        "app_private.s15_keys",
+        "app_private.s15_lock",
+        "app_private.s15_operations_history",
+        "app_private.s15_org",
+        "app_private.s15_page",
+        "app_private.s15_post_keys",
+        "app_private.s15_posted_requests",
+        "app_private.s15_receipt_version",
+        "app_private.s15_sections",
+        "app_private.s15_staff_aliases",
+        "app_private.s15_staff_roles",
+        "app_private.s15_table",
+        "app_private.s15_task_change",
+        "app_private.s15_team",
+        "app_private.s15_team_workload",
+        "public.s15_staff_context",
+        "public.s15_staff_document",
+        "public.s15_staff_receipt_create",
+        "public.s15_staff_receipt_options",
+        "public.s15_staff_task_followup",
+        "public.s15_staff_task_status",
+        "public.s15_staff_workspace",
+        "s15_posting_history",
+        "s15_receipt_actor"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 87,
+          "sha256": "486c97ea027b03cd8c26ec6da914c60f77dda49da6d5f639cc3ba86bb1f60412"
+        },
+        {
+          "kind": "relations",
+          "objects": 10,
+          "sha256": "c6c5b2d546f31e12512d4c4c009165291246d9928dbb0dede2dccd53fc201117"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 9,
+          "sha256": "63fcc881b26bd79d5535c6a60f1f4a20874326e3b8851d4fef308b135d89cdaf"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 87,
+          "sha256": "73c8fadbffcfbd66fac5b49bacef21a1a9f11c015455b0efb015e62c06ad9376"
+        },
+        {
+          "kind": "relations",
+          "objects": 10,
+          "sha256": "c6c5b2d546f31e12512d4c4c009165291246d9928dbb0dede2dccd53fc201117"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 9,
+          "sha256": "63fcc881b26bd79d5535c6a60f1f4a20874326e3b8851d4fef308b135d89cdaf"
+        }
+      ],
+      "publicRpcCount": 28,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 6,
+      "path": "supabase/migrations/20261123212403_sprint15_operations_transitions.sql",
+      "sha256": "914282c122da869ab57c59ad25233b9717307d856a51e240fa9dece491b327b7",
+      "dependsOn": [
+        "20261123211408"
+      ],
+      "runtimePrerequisites": "Optional AL operations adapter. Original Medical/Flight writer, trigger fingerprints and outcomes required for execution.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123212403_sprint15_operations_transitions.sql",
+        "sha256": "db9524788d5f6289ed545ee5da4d101b861d063a2630eb741c20a3d1b10645b6"
+      },
+      "ddlTargets": [
+        "app_private.s15_operations_offer",
+        "app_private.s15_operations_ready",
+        "public.s15_staff_workflow_options",
+        "public.s15_staff_workflow_update"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 91,
+          "sha256": "02f87197109b73cbaf5853eefe192aaa0c0dd45642a26b2f6c546db38ec7286b"
+        },
+        {
+          "kind": "relations",
+          "objects": 10,
+          "sha256": "c6c5b2d546f31e12512d4c4c009165291246d9928dbb0dede2dccd53fc201117"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 9,
+          "sha256": "63fcc881b26bd79d5535c6a60f1f4a20874326e3b8851d4fef308b135d89cdaf"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 91,
+          "sha256": "9f6107dc837ba512302c03906b53f871ec7c43aacbdf9921f8b12e2c25d5a5a9"
+        },
+        {
+          "kind": "relations",
+          "objects": 10,
+          "sha256": "c6c5b2d546f31e12512d4c4c009165291246d9928dbb0dede2dccd53fc201117"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 9,
+          "sha256": "63fcc881b26bd79d5535c6a60f1f4a20874326e3b8851d4fef308b135d89cdaf"
+        }
+      ],
+      "publicRpcCount": 30,
+      "lockStatements": [],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 7,
+      "path": "supabase/migrations/20261123213500_sprint16_marketing_dashboard.sql",
+      "sha256": "6c67516a7a4850e9c8864a6f58c22fb21933dd8bcbdf9d6e5479735985ad82e4",
+      "dependsOn": [
+        "20261123211408"
+      ],
+      "runtimePrerequisites": "Native lead authority and ownership, immutable marketing journal and current routing owners.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123213500_sprint16_marketing_dashboard.sql",
+        "sha256": "ceb077aebe23fcc935765d570283a99d59a1aff8b00ccdee9a05371a91bfa6df"
+      },
+      "ddlTargets": [
+        "app_private.s11_role_permissions",
+        "app_private.s16_ad_rows",
+        "app_private.s16_crm_read_ready",
+        "app_private.s16_hash",
+        "app_private.s16_history",
+        "app_private.s16_keys",
+        "app_private.s16_lead_editable",
+        "app_private.s16_lead_intents",
+        "app_private.s16_lead_rows",
+        "app_private.s16_lead_status",
+        "app_private.s16_lead_version",
+        "app_private.s16_lock",
+        "app_private.s16_marketing_events",
+        "app_private.s16_metric",
+        "app_private.s16_perm",
+        "app_private.s16_record_lead_event",
+        "app_private.s16_roster",
+        "app_private.s16_rows",
+        "app_private.s16_source",
+        "app_private.s16_statuses",
+        "app_private.s16_summary",
+        "app_private.s16_work_owned",
+        "app_private.s16_work_rows",
+        "public.s16_marketing_context",
+        "public.s16_marketing_detail",
+        "public.s16_marketing_update",
+        "public.s16_marketing_workspace",
+        "s16_marketing_events_actor",
+        "s16_marketing_events_append_only",
+        "s16_marketing_gateway",
+        "s16_marketing_gateway.prepare",
+        "sprint16_downgrade_archive.s16_marketing_events"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 115,
+          "sha256": "0ebbd29fd49716b1785b4a40ad8f42ddbed87141fccda78c0957eef1d37f2e48"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "44635244858ae78a48ba604996f172bbc98b2a64156ac4ac7f0ad847a11734da"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 115,
+          "sha256": "7ad8be3f9d977c84ebd160cb94e5c94ed1131cffc569e2efed16e2b58567f45d"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "44635244858ae78a48ba604996f172bbc98b2a64156ac4ac7f0ad847a11734da"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "publicRpcCount": 34,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 8,
+      "path": "supabase/migrations/20261123215502_sprint16_marketing_channels.sql",
+      "sha256": "7b51f24c98176bd1521e94dcd830c45f864c4aaf1329ece5a20b24390fdfc022",
+      "dependsOn": [
+        "20261123213500"
+      ],
+      "runtimePrerequisites": "Optional read-only channel metadata; unavailable provider sources remain unavailable.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261123215502_sprint16_marketing_channels.sql",
+        "sha256": "55f879b46bc5b304f1b47647d0493718588e699585f9e69abb232a31d7b0bf6c"
+      },
+      "ddlTargets": [
+        "app_private.s16_channel_flags",
+        "app_private.s16_channel_history",
+        "app_private.s16_channel_metric",
+        "app_private.s16_channel_metrics",
+        "app_private.s16_channel_part",
+        "public.s16_marketing_channel"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 121,
+          "sha256": "51dd2fe7e96b61ed7321d0e27fe3cb1e41a898c56c295a6d1f621b6a18bb9b8e"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "44635244858ae78a48ba604996f172bbc98b2a64156ac4ac7f0ad847a11734da"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 121,
+          "sha256": "f53b35698312eadc25aadfe454d6e8afe2b934261b69742727502acf8f8d595e"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "44635244858ae78a48ba604996f172bbc98b2a64156ac4ac7f0ad847a11734da"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "publicRpcCount": 35,
+      "lockStatements": [],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 9,
+      "path": "supabase/migrations/20261124010000_sprint17_audit_contract.sql",
+      "sha256": "56c7ecbb2561ea5eb8302fed84229f0d9f4e78567a102839d262b232676cfaac",
+      "dependsOn": [
+        "20261123213500"
+      ],
+      "runtimePrerequisites": "Requires exact Sprint 16 grant-ceiling contract and retained audit keys.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124010000_sprint17_audit_contract.sql",
+        "sha256": "74563e7d95af3a08ad7c8037e69b822e5787d0b413db799b5743514f18967d96"
+      },
+      "ddlTargets": [
+        "app_private.s11_audit",
+        "app_private.s11_role_permissions",
+        "app_private.s17_event",
+        "s17_agency_lifecycle_at",
+        "s17_invite_agency_answered",
+        "s17_invite_agency_created",
+        "s17_invite_agency_fulfilled",
+        "s17_invite_answered",
+        "s17_invite_created",
+        "s17_invite_fulfilled"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 121,
+          "sha256": "479ab266de22f83cdf82be2e8efcb5e791a1367a7d89eeee52a99db6dc625c47"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 121,
+          "sha256": "aca1810cc748e109cbac711dc6d044106bc8c3a890d3d9ab1fcd2a6ba676b390"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "publicRpcCount": 35,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 10,
+      "path": "supabase/migrations/20261124010100_sprint17_audit_sources.sql",
+      "sha256": "e9505d729846ff380e19cc159e73c50ca669bc903f1bcd426c9ca505ef9781f0",
+      "dependsOn": [
+        "20261124010000",
+        "20261123215502"
+      ],
+      "runtimePrerequisites": "Journal, finance, routing and provider adapters verify data source readiness independently.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124010100_sprint17_audit_sources.sql",
+        "sha256": "16075671029a7c0db531bb8946b44a533df133bec16e2a646a0d49af82b9ffc8"
+      },
+      "ddlTargets": [
+        "app_private.s17_native_visible",
+        "app_private.s17_protected_source",
+        "app_private.s17_request_agency",
+        "app_private.s17_single_agency",
+        "app_private.s17_source_coverage",
+        "app_private.s17_source_events",
+        "s17_marketing_agency_time",
+        "s17_meta_accepted_time",
+        "s17_meta_provider_message",
+        "s17_meta_receipt_time",
+        "s17_meta_request_time",
+        "s17_notice_agency_time",
+        "s17_operations_agency_time",
+        "s17_operations_time",
+        "s17_receipt_agency_time",
+        "s17_routing_agency_time",
+        "s17_routing_time",
+        "s17_routing_version"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 127,
+          "sha256": "b5535e165f8a13355181aa4a6cd5ea5f45a0ac9ec576b5fc5f5de4ef6ceed162"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 127,
+          "sha256": "21042dbcaeeb521dcdc8171b78a32bfc2bf090852304e72ae6eb7e0b69735b1b"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "publicRpcCount": 35,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 11,
+      "path": "supabase/migrations/20261124010200_sprint17_audit_center.sql",
+      "sha256": "5e1849604da4ff04e4a58b62347f5237183ad228f2793cccf34aee4dcde86a37",
+      "dependsOn": [
+        "20261124010100"
+      ],
+      "runtimePrerequisites": "Audit read/export use reviewed prior adapters, protected append-only audit journal and own grant.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124010200_sprint17_audit_center.sql",
+        "sha256": "f1dbb6a50087803d61fe749eb89e18e283615f06a2eb8418870d0560cfc6543a"
+      },
+      "ddlTargets": [
+        "app_private.s17_core_events",
+        "app_private.s17_coverage",
+        "app_private.s17_keys",
+        "app_private.s17_module_allowed",
+        "app_private.s17_page",
+        "app_private.s17_team_subjects",
+        "public.s17_audit_export",
+        "public.s17_audit_read"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 135,
+          "sha256": "2e16d60fcd9a6fae33cdef580637ac310e19e986ce02ef41aa7c77016ae1f73b"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 135,
+          "sha256": "4a9b18991c3e2c40c7ffc591d4d5cad3056c533e81eab0ba4fac635a41752500"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "publicRpcCount": 37,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 12,
+      "path": "supabase/migrations/20261124020000_sprint18_source_bindings.sql",
+      "sha256": "fe223113be8a214b0a4293627a97929054226eaeb03ce6868269454c6c413bd5",
+      "dependsOn": [
+        "20261124010200"
+      ],
+      "runtimePrerequisites": "Reads existing Sprint 15–17 private authority and proof helpers. No applicant data backfill.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124020000_sprint18_source_bindings.sql",
+        "sha256": "5f1f3966cdac99465a1f22c813cee25b97d6387112188848f3370df8820a9ee0"
+      },
+      "ddlTargets": [
+        "app_private.s18_native_checker",
+        "app_private.s18_owner_aliases",
+        "app_private.s18_source",
+        "app_private.s18_source_options",
+        "app_private.s18_source_permission"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 140,
+          "sha256": "6fd4efd7d07b716acb3178c57070a1843e3e6c6ba3a6a1be4adf66ebf57ab892"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 140,
+          "sha256": "e1f9fdbbaf7405d3e2018b3fcf8de29a7981bb8f88b3a406016508c91c019055"
+        },
+        {
+          "kind": "relations",
+          "objects": 12,
+          "sha256": "73df95a485380bd2d8d0dcc280a687de49602c4212541358fd538f31b3cd445a"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 10,
+          "sha256": "a440585c9d732d2bfdaf78704182af882158b3b492925ba56dac30a9c7b35638"
+        }
+      ],
+      "publicRpcCount": 37,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 13,
+      "path": "supabase/migrations/20261124020100_sprint18_workflows.sql",
+      "sha256": "744755ebe0a622b597fb1934f236cc336e2def1545948be55c99ccd86ff163c0",
+      "dependsOn": [
+        "20261124020000"
+      ],
+      "runtimePrerequisites": "Creates tasks, history and internal grant keys; defer public access until receipt/reminder adapters exist.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124020100_sprint18_workflows.sql",
+        "sha256": "1d6855743883f53f84af473af5a96002c4005e7f7a0a2e1ae66c6d4f60b3c28e"
+      },
+      "ddlTargets": [
+        "app_private.s11_role_permissions",
+        "app_private.s18_actions",
+        "app_private.s18_domain",
+        "app_private.s18_dto",
+        "app_private.s18_effective",
+        "app_private.s18_history",
+        "app_private.s18_in_team",
+        "app_private.s18_keys",
+        "app_private.s18_lock_person",
+        "app_private.s18_member",
+        "app_private.s18_proof",
+        "app_private.s18_review_grants",
+        "app_private.s18_tasks",
+        "app_private.s18_visible",
+        "public.s18_workflow_action",
+        "public.s18_workflow_read",
+        "s18_append_only",
+        "s18_history_agency_time",
+        "s18_history_time",
+        "s18_task_agency_order",
+        "s18_task_agency_state",
+        "s18_task_assignee",
+        "s18_task_due",
+        "s18_task_retention",
+        "s18_task_time"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 153,
+          "sha256": "54a758be32651b5eca695c1331c0e8abd324f7baeeefe4e110b9e96a376ad13b"
+        },
+        {
+          "kind": "relations",
+          "objects": 14,
+          "sha256": "ac2141df37368390c3d29c283cea7c8cad9e620049003051104a016c0df11522"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 12,
+          "sha256": "5d4c2ec73df30b6358b4b330ee7289b7348152e00a50cec223a27a2431e8f47e"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 153,
+          "sha256": "210bf5c8039ab033f65a315535cb69a70fade3f046c7fd0d13da9549d8b023a7"
+        },
+        {
+          "kind": "relations",
+          "objects": 14,
+          "sha256": "ac2141df37368390c3d29c283cea7c8cad9e620049003051104a016c0df11522"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 12,
+          "sha256": "5d4c2ec73df30b6358b4b330ee7289b7348152e00a50cec223a27a2431e8f47e"
+        }
+      ],
+      "publicRpcCount": 39,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 14,
+      "path": "supabase/migrations/20261124020150_sprint18_receipt_execution.sql",
+      "sha256": "34246eff58f02a98fb50b2aafd8a10871289a42820f98e2cc491663914879d4f",
+      "dependsOn": [
+        "20261124020100"
+      ],
+      "runtimePrerequisites": "Installs private adapter for the original protected AL partial-cash writer. No automatic transactions.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124020150_sprint18_receipt_execution.sql",
+        "sha256": "b5b168969ae6f88c5e8d61a6f2b49c82f1ea0021d99b12c0470a9832cbfdc3eb"
+      },
+      "ddlTargets": [
+        "app_private.s18_post_receipt",
+        "app_private.s18_prepare_receipt",
+        "app_private.s18_receipt_terms",
+        "s18_immutable_receipt_terms"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 156,
+          "sha256": "0fb51f26c6ffba0f564691caccfb6a04069019d6a304057682436d8a05d81b69"
+        },
+        {
+          "kind": "relations",
+          "objects": 15,
+          "sha256": "a43a35cc62ea0837e0ef19714554839d5f03b70ced5afc988979164e595314b2"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 13,
+          "sha256": "bc765ebcaa89de8e51e3586a66f676a7c863d005b9efbee56a0c8da756920284"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 156,
+          "sha256": "6d43d2f8717c7ed92bde36a581756a29602b7d12558b79bf18d0c1373980bb58"
+        },
+        {
+          "kind": "relations",
+          "objects": 15,
+          "sha256": "a43a35cc62ea0837e0ef19714554839d5f03b70ced5afc988979164e595314b2"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 13,
+          "sha256": "bc765ebcaa89de8e51e3586a66f676a7c863d005b9efbee56a0c8da756920284"
+        }
+      ],
+      "publicRpcCount": 39,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    },
+    {
+      "order": 15,
+      "path": "supabase/migrations/20261124020200_sprint18_reminders_audit.sql",
+      "sha256": "b95bb3c3ce7d156fe83fcef99f835f69f4504d7ed39adb8751cc8bebe1bec100",
+      "dependsOn": [
+        "20261124020100",
+        "20261124020150"
+      ],
+      "runtimePrerequisites": "Completes reminder/audit adapters, upgrades Sprint 17 private functions. Expose completed 18 contract only after this commit.",
+      "rollback": {
+        "path": "supabase/rollbacks/20261124020200_sprint18_reminders_audit.sql",
+        "sha256": "ac91b22d0eef1e342590ced5af8840803bccc6d52e805dfc7a45331be9f0d9af"
+      },
+      "ddlTargets": [
+        "app_private.s17_page",
+        "app_private.s17_source_coverage",
+        "app_private.s17_source_events",
+        "app_private.s18_audit_module",
+        "app_private.s18_meta_blocker",
+        "app_private.s18_reminders",
+        "app_private.s18_repeated_failure"
+      ],
+      "postMigrationCatalog": [
+        {
+          "kind": "functions",
+          "objects": 162,
+          "sha256": "667b76691775077facdc545cdd370ae500c47fcf74d0c8ff1f422ab69686ea0d"
+        },
+        {
+          "kind": "relations",
+          "objects": 15,
+          "sha256": "a43a35cc62ea0837e0ef19714554839d5f03b70ced5afc988979164e595314b2"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 13,
+          "sha256": "bc765ebcaa89de8e51e3586a66f676a7c863d005b9efbee56a0c8da756920284"
+        }
+      ],
+      "quiescedCatalog": [
+        {
+          "kind": "functions",
+          "objects": 162,
+          "sha256": "38fde5d08a48c2ec8697bd6f097d6306205133760831835d0c615d268742b2a7"
+        },
+        {
+          "kind": "relations",
+          "objects": 15,
+          "sha256": "a43a35cc62ea0837e0ef19714554839d5f03b70ced5afc988979164e595314b2"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 13,
+          "sha256": "bc765ebcaa89de8e51e3586a66f676a7c863d005b9efbee56a0c8da756920284"
+        }
+      ],
+      "publicRpcCount": 39,
+      "lockStatements": [
+        "set local lock_timeout='5s'"
+      ],
+      "operationalPause": "Use the verified release-level access package only when its complete 39-definition preflight passes."
+    }
+  ],
+  "separatelyReviewedBatch01Packages": [
+    {
+      "path": "supabase/reviewed-auth/security-sprint-01/remote-staff.sql",
+      "sha256": "fa7cd7ffc6a54cb27d6e9b1669dc38c1a9e9b88e537aff3ea654ecc43aa6471b"
+    },
+    {
+      "path": "supabase/reviewed-auth/security-sprint-01/storage-compatibility.sql",
+      "sha256": "9491d83e81e7faae28b0f5f19edc601af096e2785d570e9c43fcc9adfc73db12"
+    },
+    {
+      "path": "supabase/reviewed-auth/master-finance-sprint-02/central-finance-read.sql",
+      "sha256": "0745e066c422f1de41c4ef13531bfb05e35040e71e17bcaed7ada1f028da92a5"
+    },
+    {
+      "path": "supabase/reviewed-auth/master-finance-sprint-02/central-finance-read.rollback.sql",
+      "sha256": "0a880ab1e46aec05a7c169a470d314b2cda614eabb0c115a766e5103e0204a0a"
+    }
+  ]
+}

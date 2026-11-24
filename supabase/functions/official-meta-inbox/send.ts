@@ -2,6 +2,7 @@ import { officialMetaChannelEnabled } from '../_shared/official-meta/channel-pol
 import { equalToken } from '../ai-channel/protocol.ts';
 import { messengerAttachmentPayload, messengerAttachmentForm, type MessengerMediaType } from '../ai-channel/messenger-media.ts';
 import { officialMetaAssets } from '../_shared/official-meta/ingress.ts';
+import { whatsappSubmission } from '../_shared/official-meta/whatsapp-ack.ts';
 
 type JobMedia = {bucket:string; path:string; mime:string; size:number; name?:string|null; duration?:number|null};
 type Job = {key:string; channel:string; account:string; peer:string; body:string|null; attempt:number;
@@ -116,11 +117,12 @@ export function createOfficialMetaSender(env:(name:string)=>string|undefined, tr
           const url=new URL('https://graph.facebook.com/'+version+'/'+officialMetaAssets.waba+'/message_templates');
           url.search=new URLSearchParams({name:item.key,language:item.locale,fields:'name,language,status,category,components'}).toString();
           const result=await transport(url,{headers:{Authorization:'Bearer '+managementToken},redirect:'error',signal:AbortSignal.timeout(8000)});
-          const available=result.ok && (await result.json()).data?.some((template: {
-            name:string;language:string;status:string;category:string;components?:{type:string;text?:string}[];
-          })=>template.name===item.key&&template.language===item.locale&&template.status==='APPROVED'&&
-            template.category==='UTILITY'&&template.components?.length===1&&
-            template.components[0].type==='BODY'&&!template.components[0].text?.includes('{{'));
+          const inventory=result.ok?(await result.json().catch(()=>null))?.data:null;
+          const matches=Array.isArray(inventory)?inventory.filter(template=>template?.name===item.key&&template.language===item.locale):[];
+          const template=matches.length===1?matches[0]:null;
+          const components=template?.components;
+          const available=template?.status==='APPROVED'&&template.category==='UTILITY'&&Array.isArray(components)&&components.length===1&&
+            components[0]?.type==='BODY'&&typeof components[0].text==='string'&&Boolean(components[0].text.trim())&&!components[0].text.includes('{{');
           if(!available){
             await rpc('official_meta_finish_reply',{p_key:job.key,p_attempt:job.attempt,
               p_status:result.status===429||result.status>=500?'queued':'failed',p_provider_id:null});
@@ -136,17 +138,30 @@ export function createOfficialMetaSender(env:(name:string)=>string|undefined, tr
           await rpc('official_meta_finish_reply',{p_key:job.key,p_attempt:job.attempt,p_status:'failed',p_provider_id:null});
           return new Response(null,{status:204});
         }
+        if(wa){
+          // Template verification and media preparation may be slow. Recheck the
+          // existing claim gate before the irreversible message submission.
+          const current=await rpc('official_meta_catalog_for_claim',{p_key:job.key,p_attempt:job.attempt});
+          if(current?.allowed!==true||current.kind!==item.kind||current.key!==item.key||current.locale!==item.locale){
+            await rpc('official_meta_finish_reply',{p_key:job.key,p_attempt:job.attempt,p_status:'failed',p_provider_id:null});
+            return new Response(null,{status:204});
+          }
+        }
         status='uncertain';
         try{
           const response=await transport('https://graph.facebook.com/'+version+'/'+job.account+'/messages',{
             method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
             body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(8000),
           });
-          if(response.status===429)status='queued';
+          if(wa){
+            const outcome=await whatsappSubmission(response,job.peer,true);
+            if(outcome.state==='accepted'){providerId=outcome.providerId;status='accepted';}
+            else if(outcome.state==='rate_limited')status='queued';
+            else if(outcome.state==='rejected')status='failed';
+          }else if(response.status===429)status='queued';
           else if(response.ok){
             const result=await response.json();
-            const id=wa&&result.contacts?.[0]?.wa_id===job.peer?result.messages?.[0]?.id
-              : messenger&&result.recipient_id===job.peer?result.message_id:null;
+            const id=messenger&&result.recipient_id===job.peer?result.message_id:null;
             if(typeof id==='string'&&id.length>0&&id.length<=500){providerId=id;status='accepted';}
           }else if(response.status>=400&&response.status<500&&response.status!==408)status='failed';
         }catch{/* The provider may have accepted the request. */}

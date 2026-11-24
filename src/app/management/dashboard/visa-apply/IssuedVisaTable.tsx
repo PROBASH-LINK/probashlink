@@ -1,6 +1,8 @@
 "use client";
 import type { VisaPassport, VisaTableHandlers } from './useVisaApplyLogic';
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
+import {visaCopyStatus} from '@/lib/passports/tracking';
+import {useState} from 'react';
 
 
 import { visaAge, visaAgeLabel, visaAgeNeedsReview } from '@/lib/passports/visa-age';
@@ -10,6 +12,8 @@ import Swal from "sweetalert2";
 
 export default function IssuedVisaTable({ data, handlers }: {data: VisaPassport[]; handlers: VisaTableHandlers}) {
     const { handleReceivePP, handleInlineUpdate } = handlers;
+    const [copyFilter, setCopyFilter] = useState('all');
+    const visible = data.filter(row => copyFilter === 'all' || visaCopyStatus(row) === copyFilter);
 
     const handleMarkDelivered = async (item: VisaPassport) => {
         const { value: selectedDate, isConfirmed } = await Swal.fire({
@@ -37,6 +41,17 @@ export default function IssuedVisaTable({ data, handlers }: {data: VisaPassport[
 
     return (
         <div className="w-full">
+            <label className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
+                Visa copy on this list
+                <select className="rounded-md border border-line-gray-300 bg-surface-white p-2"
+                    value={copyFilter} onChange={event => setCopyFilter(event.target.value)}>
+                    <option value="all">All records</option>
+                    <option value="pending">Copy pending</option>
+                    <option value="recorded">Copy recorded</option>
+                    <option value="unavailable">Copy status unavailable</option>
+                </select>
+            </label>
+            {visible.length === 0 && <p role="status" className="my-3 text-sm">No records match this visa copy filter.</p>}
             {/* 💻 DESKTOP VIEW */}
             <div className="hidden md:block overflow-x-auto shadow-md rounded-lg border border-line-blue-200 animate-in fade-in mt-4">
                 <table className="w-full border-collapse text-left text-sm whitespace-nowrap">
@@ -52,7 +67,7 @@ export default function IssuedVisaTable({ data, handlers }: {data: VisaPassport[
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-line-gray-100 bg-surface-white">
-                        {data.map((item, index) => {
+                        {visible.map((item, index) => {
                             const { paid: paidAmount } = derivePassportBalance(item);
                             const age = visaAge(item.visa_issued_date);
 
@@ -113,7 +128,7 @@ export default function IssuedVisaTable({ data, handlers }: {data: VisaPassport[
 
             {/* 📱 MOBILE VIEW */}
             <div className="md:hidden flex flex-col gap-4 mt-4 animate-in fade-in duration-300">
-                {data.map((item, index) => {
+                {visible.map((item, index) => {
                     const { paid: paidAmount } = derivePassportBalance(item);
                     const age = visaAge(item.visa_issued_date);
 

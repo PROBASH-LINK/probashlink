@@ -1,0 +1,9 @@
+(version 1)
+(allow default)
+; The Next process and its descendants may use local dev services. The outer relay
+; is the single process that contacts the verified Supabase origin.
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))
+; Next reloads dotenv files when they change, including on forced HMR reloads.
+; Return ENOENT to the actual filesystem calls from JS and native descendants.
+(deny file-read* (regex #"/[.]env([.][^/]*)?$") (with errno ENOENT))

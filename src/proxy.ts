@@ -8,6 +8,17 @@ import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/worksp
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
 export async function proxy(request: NextRequest) {
+  if (process.env.NODE_ENV === 'development' && process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true') {
+    const host = request.headers.get('host');
+    if (!host || !['localhost:3000', '127.0.0.1:3000', '[::1]:3000'].includes(host)) {
+      return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
+    // The browser signs in directly through the loopback Auth relay. Application
+    // mutations, scheduled jobs and server actions stay closed in this workspace.
+    if (!['GET','HEAD','OPTIONS'].includes(request.method) || request.nextUrl.pathname.startsWith('/api/cron/')) {
+      return previewBlockedResponse();
+    }
+  }
   // Fail closed before auth/config loading; client headers cannot enable preview writes.
   if (!await previewRequestAllowed(request, previewRuntime(process.env))) return previewBlockedResponse();
   // Site-wide retention rule, including forged requests from stale browser code.

@@ -1,0 +1,23 @@
+.stack,.panel,.details,.editor,.review {display:grid;gap:.75rem;min-width:0}
+.panel {padding:clamp(.8rem,2vw,1.25rem);background:var(--agency-surface,#fff);color:var(--agency-ink,#16293c);border:1px solid var(--agency-border,#d6e0e8);border-radius:.8rem}
+.panel h3,.panel h4,.panel h5,.panel p,.panel ul,.panel ol,.panel dl,.review p {margin:0}
+.panel h3 {font-size:1.12rem}.panel h4,.panel h5 {font-weight:700}
+.panel label {display:grid;gap:.25rem;font-weight:600;min-width:0}
+.panel input:not([type=checkbox]),.panel select {min-width:0;width:100%;border:1px solid var(--agency-border,#c3cfda);border-radius:.4rem;padding:.5rem .6rem;background:var(--agency-surface,#fff);color:inherit}
+.search,.actions,.pagination {display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}
+.search label {flex:1 1 13rem}
+.panel button,.actions a {color:var(--agency-ink,#1b3449);border:1px solid var(--agency-border,#c8d6df);background:var(--agency-surface,#fff);border-radius:.45rem;padding:.45rem .7rem;text-align:start;cursor:pointer;min-height:2.5rem}
+.panel button:disabled {opacity:.5;cursor:default}
+.panel button:focus-visible,.panel a:focus-visible,.panel input:focus-visible,.panel select:focus-visible {outline:2px solid #1c698f;outline-offset:2px}
+.panel button[aria-pressed=true],.review {background:var(--agency-soft,#edf5fa);border-color:var(--agency-blue,#4894b6)}
+.list,.checks,.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.45rem}
+.panel .item {display:grid;gap:.15rem;overflow-wrap:anywhere}.item span,.pagination span {font-size:.84rem}
+.pagination {align-items:center;justify-content:space-between}
+.details,.review {border:1px solid var(--agency-border,#ccd9e0);border-radius:.55rem;padding:.8rem;overflow-wrap:anywhere}
+.panel dl {display:grid;grid-template-columns:auto 1fr;gap:.15rem .65rem}.panel dd {margin:0;overflow-wrap:anywhere}.panel dt {font-weight:600}
+.panel details {padding:.45rem;border-bottom:1px solid var(--agency-border,#d6e0e8)}.panel summary {cursor:pointer}
+.panel fieldset {min-width:0;padding:.6rem;border:1px solid var(--agency-border,#ccd9e0);border-radius:.4rem}
+.checks label {display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere;font:inherit}.checks input {flex:none}
+.keys {display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;padding:0}.keys code {white-space:normal;overflow-wrap:anywhere;font-size:.85rem}
+.events {display:grid;gap:.65rem;list-style:none;padding:0}.events li {border-bottom:1px solid var(--agency-border,#d6e0e8);padding-bottom:.4rem;overflow-wrap:anywhere}
+@media(max-width:520px){.panel button,.actions a,.panel select,.panel input:not([type=checkbox]) {min-height:44px}.panel dl{grid-template-columns:1fr}.panel dd{margin-bottom:.3rem}}

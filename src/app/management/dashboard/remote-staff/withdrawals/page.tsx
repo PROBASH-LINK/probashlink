@@ -1,5 +1,7 @@
 // ফাইল পাথ: src/app/management/dashboard/remote-staff/withdrawals/page.tsx
 "use client";
+import { legacyDocumentUrl, uploadLegacyDocument } from "@/lib/documents/legacy-client";
+import { completeRemoteStaffAction } from "@/lib/remote-staff/client";
 
 import { useState, useEffect, useCallback } from "react";
 import type {InterviewCandidate} from '../remote-types';
@@ -81,47 +83,12 @@ export default function RemoteWithdrawalsPage() {
     setUploading(true);
 
     try {
-        const fileExt = proofFile.name.split('.').pop();
-        const fileName = `proof_${paymentModalData.id}_${Date.now()}.${fileExt}`;
-
-        const { data: uploadData, error: uploadError } = await supabase.storage.from('payment_proofs').upload(fileName, proofFile);
-        if (uploadError) throw new Error("Image upload failed: " + uploadError.message);
-
-        const { data: publicUrlData } = supabase.storage.from('payment_proofs').getPublicUrl(fileName);
-        const proofUrl = publicUrlData.publicUrl;
-
-        const { error: dbError } = await supabase
-            .from('interview_list')
-            .update({ result: 'Commission Cleared', payment_proof_url: proofUrl })
-            .eq('id', paymentModalData.id);
-
-        if (dbError) throw new Error("Database update failed");
-
-        // 📲 🚀 Send WhatsApp Message to Remote Staff using Ultramsg
-        try {
-            const { data: staffData } = await supabase.from('remote_staff_list').select('whatsapp_number').eq('full_name', paymentModalData.staff_ref).maybeSingle();
-            
-            if (staffData && staffData.whatsapp_number) {
-                let sPhone = staffData.whatsapp_number.replace(/\D/g, '');
-                if (sPhone.length === 11 && sPhone.startsWith("01")) sPhone = "88" + sPhone;
-                const formattedPhone = sPhone.startsWith('+') ? sPhone : `+${sPhone}`;
-
-                const msg = `💸 *Payment Received!*\n\nHello ${paymentModalData.staff_ref},\nআপনার ক্যান্ডিডেট *${paymentModalData.name}* (PP: ${paymentModalData.passport})-এর কমিশন *৩,০০০ ৳* আপনার একাউন্টে ক্লিয়ার করা হয়েছে। ✅\n\nদয়া করে ড্যাশবোর্ড থেকে পেমেন্ট প্রুফ চেক করে নিন।\n\n- *AL ISLAH INT. HQ*`;
-
-                const instanceId = 'instance165608';
-                const token = 'u5vg1nipbiuzwz34';
-                const apiUrl = `https://api.ultramsg.com/${instanceId}/messages/chat`;
-                
-                const params = new URLSearchParams();
-                params.append('token', token);
-                params.append('to', formattedPhone);
-                params.append('body', msg);
-
-                await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
-            }
-        } catch (err) { console.error("WA Notification Failed", err); }
-
-        toast.success("✅ Payment Cleared & Notified!");
+        const proof = await uploadLegacyDocument(proofFile, {
+            bucket: 'payment_proofs', recordType: 'interview', recordId: paymentModalData.id, purpose: 'commission-proof',
+        });
+        const notification = await completeRemoteStaffAction('clear-commission', paymentModalData.id, { proof });
+        toast.success('Payment cleared.');
+        if (notification !== 'accepted') toast('WhatsApp: ' + notification);
         setPaymentModalData(null);
         setProofFile(null);
         fetchWithdrawals();
@@ -189,7 +156,7 @@ export default function RemoteWithdrawalsPage() {
                                   ) : (
                                       <div className="flex flex-col items-center gap-1.5">
                                           <span className="inline-flex px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-slate-100 text-green-600 border border-green-200">✅ Cleared</span>
-                                          {item.payment_proof_url && <a href={item.payment_proof_url} target="_blank" rel="noopener noreferrer" className="text-[9px] font-black text-blue-600 hover:text-blue-800 uppercase tracking-widest underline decoration-blue-200 underline-offset-2">👁️ View Proof</a>}
+                                          {item.payment_proof_url && <a href={legacyDocumentUrl(item.payment_proof_url)} target="_blank" rel="noopener noreferrer" className="text-[9px] font-black text-blue-600 hover:text-blue-800 uppercase tracking-widest underline decoration-blue-200 underline-offset-2">👁️ View Proof</a>}
                                       </div>
                                   )}
                               </td>
@@ -221,7 +188,7 @@ export default function RemoteWithdrawalsPage() {
                   {item.result === 'PASSED' ? (
                       <button onClick={() => openPaymentModal(item)} className="w-full bg-[#25D366] text-white py-4 rounded-xl text-xs font-black shadow-lg shadow-green-200 flex justify-center items-center gap-2 uppercase">💸 Pay ৳3000</button>
                   ) : (
-                      item.payment_proof_url && <a href={item.payment_proof_url} target="_blank" className="w-full bg-slate-50 text-blue-600 border border-blue-100 py-3.5 rounded-xl text-xs font-black flex justify-center items-center uppercase">👁️ View Proof</a>
+                      item.payment_proof_url && <a href={legacyDocumentUrl(item.payment_proof_url)} target="_blank" className="w-full bg-slate-50 text-blue-600 border border-blue-100 py-3.5 rounded-xl text-xs font-black flex justify-center items-center uppercase">👁️ View Proof</a>
                   )}
               </div>
           ))}

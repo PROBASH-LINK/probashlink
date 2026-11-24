@@ -23,7 +23,7 @@ function masterCompanyProfile(value:unknown,company:IsolatedCompanyId,userId:str
  return {id:userId,name:grant.name,username:grant.username,role:'Admin' as const,
   identityScope:'management' as const,masterStaffId:String(grant.staffId),organizationId:grant.organizationId};
 }
-export async function requireCompanyAccess(company:IsolatedCompanyId,request?:Request){
+export async function requireCompanyAccess(company:IsolatedCompanyId,request?:Request,scope:'company-or-master'|'company-only'='company-or-master'){
  if(!isIsolatedCompanyId(company))throw new AccessError(404,'COMPANY_NOT_FOUND');
  if(request){if(process.env.NODE_ENV==='production'&&!['GET','HEAD','OPTIONS'].includes(request.method)&&!process.env.APP_ORIGIN)throw new AccessError(503,'APP_ORIGIN_NOT_CONFIGURED');const requestOrigin=new URL(request.url).origin;const companyDomain=company==='thawabet'&&['https://thawabetra.com','https://www.thawabetra.com'].includes(requestOrigin);if(!workspaceSameOrigin(request,process.env.APP_ORIGIN)&&!(companyDomain&&workspaceHostMatches(request)&&companySameOrigin(request,company,process.env.APP_ORIGIN)))throw new AccessError(403,'INVALID_ORIGIN');}
  const supabase=await createServerSupabase();const {data:{user},error}=await supabase.auth.getUser();if(error||!user){const status=authenticationFailureStatus(error);throw new AccessError(status,status===503?'AUTH_UNAVAILABLE':'SIGN_IN_REQUIRED');}if(!await configuredIdentityAllowed(user))throw new AccessError(403,'PREVIEW_OWNER_REQUIRED');
@@ -32,6 +32,7 @@ export async function requireCompanyAccess(company:IsolatedCompanyId,request?:Re
  // A missing company membership is not a fake company identity. Only this
  // separate, caller-session-bound grant can authorize a delegated Master.
  if(membershipError?.code==='42501'||!membershipError&&data===null){
+  if(scope==='company-only')throw new AccessError(403,'COMPANY_ACCESS_DENIED');
   const {data:grant,error:grantError}=await supabase.rpc('app_master_company_access',{p_company:company});
   if(grantError)throw new AccessError(grantError.code==='42501'?403:503,'COMPANY_ACCESS_DENIED');
   return {supabase,user,company,profile:masterCompanyProfile(grant,company,user.id),companyRole:'owner' as const};

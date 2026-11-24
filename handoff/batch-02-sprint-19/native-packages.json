@@ -1,0 +1,47 @@
+{
+  "historicalManifest": "manifest-forward.json",
+  "packages": [
+    {
+      "name": "assigned-work",
+      "documentation": "../batch-02-sprint-20/README.md",
+      "order": "after stage 2, before stage 3",
+      "impact": "2 private support objects; no direct API grant",
+      "forward": {
+        "path": "scripts/sprint19-native/forward.sql",
+        "sha256": "c632dacf3deda7a1bef832ff8c28d10133f99c7133b1ff81a7771b872b15a0fb"
+      },
+      "rollback": {
+        "path": "scripts/sprint19-native/rollback.sql",
+        "sha256": "88fc0b2383d9dcbc205356594fb2bc114e725064eac6021159db62b1c6e7cc97"
+      }
+    },
+    {
+      "name": "staff-roster",
+      "documentation": "../batch-02-sprint-20/README.md",
+      "order": "before stage 3; independent of assigned-work",
+      "impact": "1 private view; labels remain scoped by agency and native staff ID",
+      "forward": {
+        "path": "scripts/sprint19-native-roster/forward.sql",
+        "sha256": "98e1273df86326fd3dfb7116e6a9806fb97d45cdde7bd773b39d81cbd7006d50"
+      },
+      "rollback": {
+        "path": "scripts/sprint19-native-roster/rollback.sql",
+        "sha256": "485c38cd97aa3ab007b1c67183c0850e1d01dc48061425f6338ecab6f2af1b23"
+      }
+    },
+    {
+      "name": "marketing-response",
+      "documentation": "../batch-02-sprint-20/README.md",
+      "order": "after verified stage 15 and the assigned-work package; reverse before stage recovery",
+      "impact": "replace only the historical facts source in the private Sprint 16 summary; no extra API grant",
+      "forward": {
+        "path": "scripts/sprint19-native-metric/forward.sql",
+        "sha256": "f5185e6f036cad376307f38c5adc21d5d80fbab5d20cb0d6cc3dac4ee19a4220"
+      },
+      "rollback": {
+        "path": "scripts/sprint19-native-metric/rollback.sql",
+        "sha256": "700329827b5459e2709827b896034b3550c2e96738ae1908f8204d2bf35239d4"
+      }
+    }
+  ]
+}

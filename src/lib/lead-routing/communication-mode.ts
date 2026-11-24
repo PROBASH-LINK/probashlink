@@ -18,3 +18,10 @@ export function communicationWritesEnabled(env: NodeJS.ProcessEnv = process.env)
   return enabled === 'true' || (enabled === undefined && env.PROBASHLINK_DATABASE_MODE === 'central' &&
     env.PROBASHLINK_CENTRAL_WRITES_ENABLED === 'true');
 }
+
+/** Only the primary local launcher's pinned Supabase relay can stand in for the hosted origin on reviewed reads. */
+export function isLocalReadRelay(url: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return url === 'http://127.0.0.1:54328' && env.NODE_ENV === 'development' && env.APP_ENV === 'localqa' &&
+    env.PROBASHLINK_LOCAL_READ_ONLY === 'true' && env.APP_ORIGIN === 'http://localhost:3000' &&
+    !env.VERCEL && !env.VERCEL_ENV;
+}

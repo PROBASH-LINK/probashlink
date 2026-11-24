@@ -1,7 +1,7 @@
 // Execute the exported v88 Deno.serve callback with an isolated Postgres connection and no network.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {createHash,createHmac} from 'node:crypto';
+import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import path from 'node:path';
@@ -10,7 +10,9 @@ import ts from 'typescript';
 
 const archiveDigest='9ab452163298a05b17f54eb8a38fd9c8b44dc58903e5883fa94acbabb8bf5eed';
 const account='1316430438228100',business='1388377416316756';
-const base='https://fixture.invalid',secret='isolated-webhook-signature';
+const base='https://fixture.invalid';
+const secret=randomBytes(32).toString('hex');
+const incorrectSecret=randomBytes(32).toString('hex');
 const service='isolated-service',binding={channel:'whatsapp',account_id:account,enabled:true,verified_at:'verified',webhook_verified_at:'verified'};
 const procedures={
   app_marketplace_wa_dispatch:['p_account','p_event','p_recipient','p_at','p_content','p_proof'],
@@ -84,7 +86,7 @@ export function hostedMahmudaWebhook(db, archive=process.env.PROBASH_TEST_AI_CHA
     const raw=JSON.stringify({object:'whatsapp_business_account',entry:[{id:waba,changes:[{field:'messages',value:{
       messaging_product:'whatsapp',metadata:{phone_number_id:phoneId},...value,
     }}]}]});
-    const digest=createHmac('sha256',signature===true?secret:'incorrect-offline-secret').update(raw).digest('hex');
+    const digest=createHmac('sha256',signature===true?secret:incorrectSecret).update(raw).digest('hex');
     const result=await handler(new Request(base+'/functions/v1/ai-channel/meta',{method:'POST',
       headers:{'x-hub-signature-256':'sha256='+digest},body:raw}));
     await Promise.all(background.splice(0));

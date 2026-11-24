@@ -25,8 +25,9 @@ Thumbs.db
 .vscode/
 .idea/
 
-# PWA generated files
+# PWA build output. The root worker is maintained in source.
 **/public/sw.js
+!/public/sw.js
 **/public/workbox-*.js
 **/public/worker-*.js
 # Private Android signing material
