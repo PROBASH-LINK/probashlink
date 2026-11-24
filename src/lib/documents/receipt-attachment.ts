@@ -1,6 +1,6 @@
 import {companyDocumentUrl} from '../companies/document-ticket';
 import type {CompanyId} from '../companies/catalog';
-import {legacyGatewayUrl,parseLegacyDocument} from './legacy-reference';
+import {legacyGatewayUrl,legacyReadReference} from './legacy-reference';
 
 const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const accountProof = new RegExp('^/api/receipt-accounts/proofs/' + uuid + '$', 'i');
@@ -12,8 +12,8 @@ export function receiptAttachmentUrl(company: CompanyId, value: unknown): string
       /[\\\\\u0000-\u001f\u007f]/u.test(value)) return null;
   if (company === 'alislah') {
     if (accountProof.test(value)) return value;
-    const ref = parseLegacyDocument(value);
-    return ref?.bucket === 'receipts' ? legacyGatewayUrl(ref) : null;
+    const ref = legacyReadReference(value);
+    return ref && ref !== 'invalid' && ref.bucket === 'receipts' ? legacyGatewayUrl(ref) : null;
   }
   if (company === 'thawabet' && thawabetProof.test(value)) return value;
 

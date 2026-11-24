@@ -9,6 +9,31 @@ const id=/^[1-9]\d{0,17}$/;
 const revision=/^(?:0|[1-9]\d{0,17})$/;
 const fields=['money_back','iqama_no','work_by','work_update','doc_url'];
 const unsafe=/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/;
+
+export function moneyReturnDocumentLinks(value: string) {
+  if (!value || value === 'PENDING') return {urls: [] as string[], invalid: false};
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch { parsed = value; }
+  const entries = Array.isArray(parsed) ? parsed : [parsed];
+  const urls = entries.filter((entry): entry is string => typeof entry === 'string' && /^https:\/\//i.test(entry));
+  return {urls, invalid: urls.length !== entries.length};
+}
+
+export function documentsBeforeMoneyReturnUpload(
+  row: {doc_url: string; money_return_revision?: string | number} | undefined,
+  expectedRevision: string,
+  additionalFiles: number,
+) {
+  if (!row || !revision.test(expectedRevision) || String(row.money_return_revision) !== expectedRevision) {
+    throw Error('MONEY_RETURN_RECORD_CHANGED');
+  }
+  const {urls, invalid} = moneyReturnDocumentLinks(row.doc_url);
+  if (invalid || urls.some(url => url.length > 2000 || unsafe.test(url)) || urls.length + additionalFiles > 100) {
+    throw Error('INVALID_EXISTING_DOCUMENTS');
+  }
+  return urls;
+}
+
 export function moneyReturnRequest(value:unknown):MoneyReturnRequest {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_MONEY_RETURN_REQUEST');
   const v=value as Record<string,unknown>;
