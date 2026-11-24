@@ -1,66 +1,14 @@
-import {after,test} from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
-import {createRequire} from 'node:module';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import ts from 'typescript';
-
-const root=mkdtempSync(join(tmpdir(),'pl-routing-tests-'));
-after(()=>rmSync(root,{recursive:true,force:true}));
-mkdirSync(join(root,'node_modules/server-only'),{recursive:true});writeFileSync(join(root,'node_modules/server-only/index.js'),'');mkdirSync(join(root,'medical'));
-for(const name of ['bangladesh-districts',...['partner-upazilas','partner-geography','partner-registry','partner-registry-store','task','integrations',
-  'customer-order','customer-order-store','customer-events','customer-order-directory','assignment-geography','assignment-types','assignment-engine','assignment-store'].map(s=>'medical/'+s)]){
-  const source=readFileSync(new URL('../../src/lib/'+name+'.ts',import.meta.url),'utf8');
-  writeFileSync(join(root,name+'.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
-}
-const require=createRequire(import.meta.url),lib=name=>require(join(root,'medical/'+name+'.js'));
-const {createAssignmentStore}=lib('assignment-store');
-const {localAssignmentPolicy,AssignmentError}=lib('assignment-types');
-const {rankPartners,routingEligible,geographicStage,validateRoutingPolicy}=lib('assignment-engine');
-const {partnerDistricts,partnerUpazilas}=lib('partner-geography');
-const {partnerRegistryStore}=lib('partner-registry-store');
-const {partnerFixtureArea,partnerReviewReasons,partnerTermsVersion}=lib('partner-registry');
-const {customerOrderStore}=lib('customer-order-store'),customer=lib('customer-order');
-const {DatabaseSync}=process.getBuiltinModule('node:sqlite');
-const owner={subject:'customer-A',organization:'demo-medical-sector'};
-const manager={subject:'reviewer-A',sector:'medical',role:'manager',permissions:['review','approve','registry_read']};
-const fakeNow=Date.parse('2026-11-25T06:00:00Z');
-let serial=0;const key=()=> 'fixture-command-'+(++serial);
-const deny=code=>e=>e instanceof AssignmentError && e.code===code;
+import {root,owner,manager,fakeNow,key,deny,fixture,rankPartners,routingEligible,geographicStage,validateRoutingPolicy,
+  partnerDistricts,partnerUpazilas,uploadSlot,approveSlot} from './medical-document-store-fixtures.mjs';
 function fact(overrides={}){
   return {id:'demo-order',owner:'customer',organization:'agency',district:'Dhaka',division:'Dhaka',upazila:'সাভার',service:'center_visit',
     capability:'center_visit',paid:false,consented:true,cancelled:false,contact:{name:'synthetic',mobile:'01000000000'},...overrides};
 }
-function fixture(name,options={}){
-  const path=join(root,name);mkdirSync(path);
-  let now=fakeNow;const policy={...localAssignmentPolicy,...options};
-  const store=createAssignmentStore(path,policy,()=>now);const registry=partnerRegistryStore(join(path,'partners.sqlite'),()=>now);
-  const orders=customerOrderStore(join(path,'orders.sqlite'));
-  function create(who=owner){
-    return orders.createCustomerOrder(who,{...customer.customerDemoContact,...customer.customerDemoLocations[0],service:'center_visit',paymentChoice:'pay_later',
-      priceVersion:customer.getCustomerOffer().version,termsAccepted:true},key());
-  }
-  function enroll(subject,district='Dhaka',locality,capacity=1){
-    const actor={subject,sector:'medical',role:'partner',permissions:['application','availability']};
-    const region=partnerDistricts.find(x=>x.district===district);
-    const caps=['center_visit','document_collection'];
-    const input={...registry.fixture(actor),...partnerFixtureArea(district),division:region.division,district,
-      upazila:locality??partnerFixtureArea(district).upazila,coverageDistricts:[...new Set([district,'Dhaka'])],documents:{license:true,photo:true},
-      termsVersion:partnerTermsVersion,consent:true,requestedCapabilities:caps};
-    const {id}=registry.submit(actor,input,key());
-    const review=(action,more={})=>registry.review(manager,id,{action,reason:partnerReviewReasons[action],...more},key());
-    review('begin_review');review('verify_identity');review('verify_license',{expiresOn:'2027-11-01'});
-    review('verify_capabilities',{capabilities:caps,evidenceKinds:caps});review('verify');review('approve');
-    const profile=registry.setAvailability(actor,id,{available:true,capacity,opens:'00:00',closes:'24:00'},key());
-    return {actor,profile,review};
-  }
-  function sql(q,params=[]){const db=new DatabaseSync(join(path,'partners.sqlite'));try{return db.prepare(q).all(...params);}finally{db.close();}}
-  return {path,store,registry,orders,policy,create,enroll,sql,advance:minutes=>{now+=minutes*60000;}};
-}
-
 test('six disjoint administrative tiers select the earliest feasible partner, including the only nationwide provider',()=>{
   const f=fixture('six');const make=(id,district,upazila)=>f.enroll(id,district,upazila).profile;
   const o=fact();
@@ -110,8 +58,10 @@ test('offer/decline/reassignment preserves original order and revokes old partne
   const confirmed=f.store.respond(far.actor,next.offerId,'confirm','partner_confirmed',key())[0];assert.equal(confirmed.contact.mobile,o.mobile);
   assert.equal(Date.parse(confirmed.taskDueAt)-Date.parse(confirmed.confirmedAt),1440*60000);
   assert.equal(f.store.customerStatus(owner,o.id),'partner_confirmed');
-  for(const kind of ['passport_scan','passport_size_photo','guided_camera_photo'])f.store.collect(far.actor,next.offerId,kind,key());
-  f.store.collect(far.actor,next.offerId,'guided_camera_photo',key());
+  for(const kind of ['passport_scan','passport_size_photo','guided_camera_photo']){
+    uploadSlot(f,far.actor,next.offerId,kind);approveSlot(f,next.offerId,kind);
+  }
+  assert.throws(()=>f.store.collect(far.actor,next.offerId,'guided_camera_photo',key()),deny('invalid_transition'));
   assert.equal(f.store.customerStatus(owner,o.id),'assignment_closed');assert.equal(f.store.partnerView(far.actor)[0].contact,null);
   assert.equal(f.sql('SELECT count(*) n FROM ma_payables')[0].n,1);
   assert.equal(f.sql('SELECT count(*) n FROM ma_offers WHERE active=1')[0].n,0);
@@ -130,7 +80,7 @@ test('autonomous tick deduplicates reminders, recovers an expired reservation th
 test('ineligibility after a verified document freezes the old task for safe handoff, hides contact, and prevents a second payable or manual offer',()=>{
   const f=fixture('handoff');const a=f.enroll('first'),b=f.enroll('alternative','Gazipur');const o=f.create();f.store.syncOrder(owner,o.id);
   const offer=f.store.partnerView(a.actor)[0];f.store.respond(a.actor,offer.offerId,'confirm','partner_confirmed',key());
-  f.store.collect(a.actor,offer.offerId,'passport_scan',key());a.review('suspend');
+  uploadSlot(f,a.actor,offer.offerId,'passport_scan');approveSlot(f,offer.offerId,'passport_scan');a.review('suspend');
   assert.equal(f.store.partnerView(a.actor)[0].contact,null);
   f.store.tickLocalWorker();const job=f.store.managerView(manager)[0];assert.equal(job.gap,'handoff_review');
   assert.throws(()=>f.store.manualOffer(manager,o.id,b.profile.partnerId,'reviewed_eligible_partner',key()),deny('invalid_transition'));

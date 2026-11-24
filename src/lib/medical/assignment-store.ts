@@ -6,14 +6,15 @@ import {customerDemoContact,validRequestKey,type CustomerOwner} from './customer
 import {partnerDistricts} from './partner-geography';
 import {partnerAssignable,type PartnerProfile,type RegistryActor} from './partner-registry';
 import {rankPartners,routingEligible,validateRoutingPolicy} from './assignment-engine';
-import {assignmentCheck as check,localAssignmentPolicy,type AssignmentPolicy,type AssignmentState,type CustomerAssignmentStatus,
+import {AssignmentError,assignmentCheck as check,localAssignmentPolicy,type AssignmentPolicy,type AssignmentState,type CustomerAssignmentStatus,
   type ManagerAssignment,type PartnerAssignment,type RoutingOrder,type RankedCandidate} from './assignment-types';
-import {requiredDocumentKinds,documentCollectionStatus,planCollectionPayable,type DocumentKind,type CollectionTask,
+import {documentCollectionStatus,planCollectionPayable,type DocumentKind,type CollectionTask,
   type CollectionDocument} from './task';
 
-type Param=string|number|null;
-type Row=Record<string,string|number|null>;
-interface Db {exec(sql:string):void;close():void;prepare(sql:string):{get(...a:Param[]):Row|undefined;all(...a:Param[]):Row[];run(...a:Param[]):unknown}}
+type Param=string|number|null|Uint8Array;
+type Row=Record<string,string|number|null|Uint8Array>;
+export interface AssignmentDb {exec(sql:string):void;close():void;prepare(sql:string):{get(...a:Param[]):Row|undefined;all(...a:Param[]):Row[];run(...a:Param[]):unknown}}
+type Db=AssignmentDb;
 type Job=ManagerAssignment & {customer:string;policy:AssignmentPolicy;nextAt:number;attempts:number;progressProtected:boolean};
 type Offer=PartnerAssignment & {partnerId:string;active:boolean;response?:'confirmed'|'declined'|'expired';registryRevision?:number};
 const minutes=(value:number)=>value*60_000;
@@ -218,9 +219,7 @@ function partnerRows(db:Db,a:RegistryActor,now:number):PartnerAssignment[]{
       confirmBy:f.confirmBy,confirmedAt:f.confirmedAt,taskDueAt:f.taskDueAt,contact,documents:f.documents,payableRef:f.payableRef};
   });
 }
-export function createAssignmentStore(directory:string,policy:AssignmentPolicy=localAssignmentPolicy,clock:()=>number=Date.now){
-  validateRoutingPolicy(policy);
-  function tx<T>(write:boolean,fn:(db:Db,now:number)=>T):T{
+export function assignmentTransaction<T>(directory:string,clock:()=>number,write:boolean,fn:(db:Db,now:number)=>T):T{
     const sqlite=process.getBuiltinModule('node:sqlite') as {DatabaseSync:new(path:string)=>Db}|undefined;
     if(!sqlite)throw new Error('Local assignment database unavailable');
     const db=new sqlite.DatabaseSync(join(directory,'partners.sqlite'));
@@ -231,6 +230,10 @@ export function createAssignmentStore(directory:string,policy:AssignmentPolicy=l
       try {const r=fn(db,clock());db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}
     }finally{db.close();}
   }
+
+export function createAssignmentStore(directory:string,policy:AssignmentPolicy=localAssignmentPolicy,clock:()=>number=Date.now){
+  validateRoutingPolicy(policy);
+  const tx=<T>(write:boolean,fn:(db:Db,now:number)=>T)=>assignmentTransaction(directory,clock,write,fn);
   function tick(db:Db,now:number,actor:string){
     if(!sourceExists(db,'source','orders'))return;
     for(const r of db.prepare('SELECT id FROM source.orders ORDER BY rowid').all()){
@@ -298,34 +301,9 @@ export function createAssignmentStore(directory:string,policy:AssignmentPolicy=l
         return {ok:true,rows:partnerRows(db,a,now)};
       });check(outcome.ok,'invalid_transition');return outcome.rows;
     },
-    collect(a:RegistryActor,id:string,kind:DocumentKind,key:string){
-      partner(a);check(requiredDocumentKinds.includes(kind));
-      return tx(true,(db,now)=>{
-        const p=myProfile(db,a),f=getOffer(db,id);check(p?.partnerId&&p.partnerId===f.partnerId,'not_found');
-        const o=sourceOrder(db,f.orderId),j=getJob(db,f.orderId);
-        if(!f.active && f.state==='assignment_closed' && f.documents.includes(kind))return partnerRows(db,a,now);
-        check(f.active&&j.offerId===id&&f.confirmedAt&&!o.cancelled&&['confirmed','in_progress'].includes(j.state)&&
-          (!f.taskDueAt||now<Date.parse(f.taskDueAt)+minutes(j.policy.escalationMinutes)) &&
-          currentEligible(db,o,j,f,now),'ineligible');
-        once(db,a.subject,key,[id,'document',kind],()=>{
-          if(f.documents.includes(kind))return;
-          f.documents.push(kind);j.progressProtected=true;
-          const task:CollectionTask={id:'DOC-'+o.id,kind:'document_collection',orderId:o.id,organizationId:o.organization,partnerId:f.partnerId,
-            confirmedAt:f.confirmedAt,agreedFeeMinor:j.policy.feeMinor};
-          const documents:CollectionDocument[]=f.documents.map(k=>({kind:k,taskId:task.id,orderId:o.id,organizationId:o.organization,
-            partnerId:f.partnerId,objectRef:'local-fixture:'+id+':'+k,revision:1,reviewedRevision:1,review:'verified',source:k==='guided_camera_photo'?'guided_camera':'upload'}));
-          if(documentCollectionStatus(task,documents)==='complete'){
-            const planned=planCollectionPayable(task,documents,null,date(now));check(planned.effect==='create','conflict');
-            f.payableRef='PAYABLE-'+randomUUID();
-            db.prepare('INSERT INTO ma_payables VALUES(?,?,?,?)').run(o.id,task.id,f.payableRef,JSON.stringify(planned.payable));
-            f.state='assignment_closed';f.active=false;mark(db,j,'assignment_closed','documents_verified',a.subject,now);
-            notice(db,j,'customer_assignment_update','documents_verified');
-          }else{
-            f.state='in_progress';mark(db,j,'in_progress','documents_started',a.subject,now);notice(db,j,'customer_assignment_update','documents_started');
-          }
-          saveOffer(db,f);save(db,j);
-        });return partnerRows(db,a,now);
-      });
+    // The former Sprint 24 fixture action cannot attest a Sprint 25 document.
+    collect(_a:RegistryActor,_id:string,_kind:DocumentKind,_key:string):never{
+      throw new AssignmentError('invalid_transition');
     },
   };
 }
@@ -333,4 +311,48 @@ export function assignmentStore(){
   check(process.env.NODE_ENV==='development'&&process.env.APP_ENV==='localqa'&&process.env.PROBASHLINK_LOCAL_READ_ONLY==='true'&&
     process.env.PL_MEDICAL_LOCAL_PREVIEW==='1','forbidden');
   return createAssignmentStore(customerPreviewDirectory());
+}
+
+export function assignmentDocumentContext(db:Db,offerId:string,now:number){
+  const f=getOffer(db,offerId),j=getJob(db,f.orderId),o=sourceOrder(db,f.orderId);
+  const profile=sourceExists(db,'main','applications') && db.prepare('SELECT owner FROM applications WHERE partner_id=?').get(f.partnerId);
+  const latest=!!profile && j.offerId===offerId && !!f.confirmedAt && !o.cancelled && o.consented && o.owner===j.customer && o.organization===j.organization;
+  const withinWindow=!f.taskDueAt || now<Date.parse(f.taskDueAt)+minutes(j.policy.escalationMinutes);
+  const effective=latest && currentEligible(db,o,j,f,now);
+  const active=effective && withinWindow && f.active && ['confirmed','in_progress'].includes(j.state);
+  return {orderId:o.id,organization:o.organization,customer:o.owner,offerId,partner:f.partnerId,partnerSubject:profile?String(profile.owner):null,
+    taskId:'DOC-'+o.id,confirmedAt:f.confirmedAt,dueAt:f.taskDueAt,payableRef:f.payableRef,latest:!!latest,active:!!active,
+    closed:!!latest && !f.active && j.state==='assignment_closed',canReopen:!!effective && !currentOffer(db,j),state:j.state};
+}
+export function assertDocumentCustomer(db:Db,owner:CustomerOwner,orderId:string){ownOrder(sourceOrder(db,orderId),owner);}
+
+// All revision and payable updates share this caller-owned transaction. This is
+// the sole writer of assignment completion and the existing order-level payable.
+export function updateDocumentAssignment(db:Db,offerId:string,docs:readonly CollectionDocument[],actor:string,now:number){
+  const f=getOffer(db,offerId),j=getJob(db,f.orderId),o=sourceOrder(db,f.orderId);
+  const context=assignmentDocumentContext(db,offerId,now);
+  check(context.active || context.closed,'ineligible');
+  const task:CollectionTask={id:context.taskId,kind:'document_collection',orderId:o.id,organizationId:o.organization,
+    partnerId:f.partnerId,confirmedAt:f.confirmedAt,agreedFeeMinor:j.policy.feeMinor};
+  f.documents=docs.filter(d=>d.review==='verified'&&d.reviewedRevision===d.revision).map(d=>d.kind);
+  j.progressProtected=true;
+  const prior=db.prepare('SELECT ref,data FROM ma_payables WHERE order_id=?').get(o.id);
+  if(documentCollectionStatus(task,docs)==='complete'){
+    const proposal=planCollectionPayable(task,docs,prior?JSON.parse(String(prior.data)):null,date(now));
+    if(proposal.effect==='create'){
+      f.payableRef='PAYABLE-'+randomUUID();
+      db.prepare('INSERT INTO ma_payables VALUES(?,?,?,?)').run(o.id,task.id,f.payableRef,JSON.stringify(proposal.payable));
+    } else {check(proposal.effect==='existing'&&prior,'conflict');f.payableRef=String(prior.ref);}
+    if(j.state!=='assignment_closed')mark(db,j,'assignment_closed','documents_verified',actor,now);
+    f.state='assignment_closed';f.active=false;
+  }else{
+    if(context.closed && !context.canReopen){
+      exception(db,j,'safe_handoff_required','handoff_review',actor,now);f.state='manager_review_required';f.active=false;
+    }else{
+      if(context.closed){f.active=true;f.taskDueAt=date(now+minutes(j.policy.taskMinutes));j.taskDueAt=f.taskDueAt;}
+      if(j.state!=='in_progress')mark(db,j,'in_progress',prior?'document_correction':'documents_started',actor,now);
+      f.state='in_progress';
+    }
+  }
+  saveOffer(db,f);save(db,j);return f.payableRef;
 }

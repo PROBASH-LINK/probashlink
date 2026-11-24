@@ -1,64 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { medicalPostgresConfigured, withMedicalPostgres } from './medical-postgres-fixture.mjs';
 
-const pgBin = process.env.PROBASH_TEST_PG_BIN;
-const pgClient = process.env.PROBASH_TEST_PG_CLIENT;
-test(
-  'native PostgreSQL serializes same-order retries and concurrent capacity reservations',
-  {
-    skip: !(pgBin && pgClient) && 'Requires local PostgreSQL binaries and pg client',
-  },
-  async () => {
-    const { Client } = (await import(pathToFileURL(pgClient))).default;
-    const dir = await mkdtemp('/tmp/pl-assignment-pg-');
-    const data = join(dir, 'db'),
-      sock = join(dir, 'sock'),
-      passfile = join(dir, 'pass');
-    const password = randomBytes(24).toString('hex');
-    const run = (command, args) =>
-      execFileSync(join(pgBin, command), args, {
-        env: { PATH: '/usr/bin:/bin', LC_ALL: 'C', TZ: 'UTC' },
-        timeout: 30_000,
-      });
-    const clients = [];
-    let started = false;
-    try {
-      await mkdir(sock, { mode: 0o700 });
-      await writeFile(passfile, password + '\n', { mode: 0o600 });
-      run('initdb', [
-        '-D',
-        data,
-        '-U',
-        'fixture',
-        '--no-locale',
-        '--encoding=UTF8',
-        '--auth-host=reject',
-        '--auth-local=scram-sha-256',
-        '--pwfile=' + passfile,
-      ]);
-      await rm(passfile);
-      await writeFile(
-        join(data, 'postgresql.auto.conf'),
-        `listen_addresses=''\nunix_socket_directories='${sock}'\nunix_socket_permissions=0700\n`,
-      );
-      run('pg_ctl', ['-D', data, '-l', join(dir, 'pg.log'), '-w', 'start']);
-      started = true;
-      for (let index = 0; index < 5; index++) {
-        const client = new Client({
-          host: sock,
-          user: 'fixture',
-          database: 'postgres',
-          password,
-          statement_timeout: 5000,
-        });
-        clients.push(client);
-        await client.connect();
-      }
+test('native PostgreSQL serializes same-order retries and concurrent capacity reservations', {
+  skip: !medicalPostgresConfigured && 'Requires local PostgreSQL binaries and pg client',
+}, async () => withMedicalPostgres(5, async (clients) => {
       const [admin, ...workers] = clients;
       await admin.query(
         await readFile(
@@ -109,13 +57,4 @@ test(
         admin.query('select * from medical_assignment_review.offer'),
         (error) => error.code === '42501',
       );
-    } finally {
-      await Promise.allSettled(clients.map((client) => client.end()));
-      try {
-        if (started) run('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
-    }
-  },
-);
+}));

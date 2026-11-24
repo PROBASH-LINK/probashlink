@@ -28,6 +28,10 @@ function openStore(directory) {
       CREATE TABLE IF NOT EXISTS assignment_sessions (
         ticket_hash TEXT PRIMARY KEY, parent_hash TEXT NOT NULL UNIQUE
         REFERENCES partner_sessions(token_hash) ON DELETE CASCADE);
+      CREATE TABLE IF NOT EXISTS document_sessions (
+        ticket_hash TEXT PRIMARY KEY, parent_hash TEXT NOT NULL UNIQUE
+        REFERENCES partner_sessions(token_hash) ON DELETE CASCADE);
+      CREATE TABLE IF NOT EXISTS document_review_invites (hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS manager_invites (hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS request_limits (bucket TEXT PRIMARY KEY, started INTEGER NOT NULL, uses INTEGER NOT NULL);`);
     return db;
@@ -56,11 +60,19 @@ function active(db,host,token,now) {
 }
 
 export function issueLocalManagerInvite(directory) {
+  return issueOperatorCode(directory, 'manager_invites');
+}
+
+export function issueLocalDocumentReviewerInvite(directory) {
+  return issueOperatorCode(directory, 'document_review_invites');
+}
+
+function issueOperatorCode(directory, table) {
   const db = openStore(directory);
   try {
     const now=Date.now(), code=randomBytes(24).toString('base64url');
-    db.prepare('DELETE FROM manager_invites WHERE expires_at<=?').run(now);
-    db.prepare('INSERT INTO manager_invites(hash,expires_at) VALUES(?,?)').run(digest(code),now+5*minute);
+    db.prepare(`DELETE FROM ${table} WHERE expires_at<=?`).run(now);
+    db.prepare(`INSERT INTO ${table}(hash,expires_at) VALUES(?,?)`).run(digest(code),now+5*minute);
     return code;
   } finally {db.close();}
 }
@@ -140,14 +152,50 @@ export function issueAssignmentFixture(directory,host,parentToken,now=Date.now()
 }
 
 export function assignmentFixtureActor(directory,host,ticket,requiredRole,mutation,now=Date.now()) {
+  return scopedActor('assignment_sessions',directory,host,ticket,requiredRole,mutation,now);
+}
+
+export function documentFixtureActor(directory,host,ticket,requiredRole,mutation,now=Date.now()) {
+  return scopedActor('document_sessions',directory,host,ticket,requiredRole,mutation,now);
+}
+
+// Table names are private module constants. Only role, host and ticket are inputs.
+function scopedActor(table,directory,host,ticket,requiredRole,mutation,now) {
   if(typeof ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw new PartnerFixtureError(401,'session_required');
   const db=openStore(directory);
   try {
-    const row=db.prepare(`SELECT p.subject,p.role FROM assignment_sessions a JOIN partner_sessions p ON p.token_hash=a.parent_hash
+    const row=db.prepare(`SELECT p.subject,p.role FROM ${table} a JOIN partner_sessions p ON p.token_hash=a.parent_hash
       WHERE a.ticket_hash=? AND p.host=? AND p.expires_at>?`).get(digest(ticket),host,now);
     if(!row) throw new PartnerFixtureError(401,'session_required');
     if(row.role!==requiredRole) throw new PartnerFixtureError(403,'forbidden');
     if(mutation) limit(db,row.subject+'/changes',60,now);
     return row.subject;
+  } finally {db.close();}
+}
+
+export function issueDocumentFixture(directory,host,parentToken,reviewCode,now=Date.now()) {
+  const db=openStore(directory);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    const parent=active(db,host,parentToken,now);
+    if (!parent) throw new PartnerFixtureError(401,'session_required');
+    limit(db,parent.subject+'/changes',60,now);
+    const parentHash=digest(parentToken);
+    if (parent.role==='partner' && reviewCode!==undefined) throw new PartnerFixtureError(403,'forbidden');
+    const granted=db.prepare('SELECT 1 FROM document_sessions WHERE parent_hash=?').get(parentHash);
+    if (parent.role==='manager' && !granted) {
+      if (reviewCode===undefined) throw new PartnerFixtureError(403,'document_review_required');
+      limit(db,parent.subject+'/document-review-grants',12,now);
+      const hash=typeof reviewCode==='string' && /^[A-Za-z0-9_-]{32}$/.test(reviewCode) ? digest(reviewCode) : '';
+      const redeemed=db.prepare('DELETE FROM document_review_invites WHERE hash=? AND expires_at>? RETURNING hash').get(hash,now);
+      if (!redeemed) {
+        db.exec('COMMIT');
+        throw new PartnerFixtureError(403,'document_reviewer_code_invalid');
+      }
+    }
+    const ticket=createHmac('sha256',parentToken).update('probashlink.medical.documents.v1').digest('base64url');
+    db.prepare('INSERT OR IGNORE INTO document_sessions(ticket_hash,parent_hash) VALUES(?,?)').run(digest(ticket),parentHash);
+    db.exec('COMMIT');
+    return {ticket,expiresAt:parent.expiresAt};
   } finally {db.close();}
 }

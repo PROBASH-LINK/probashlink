@@ -62,7 +62,7 @@ export default function Dashboard({profile,busy,update}:{profile:PartnerProfile;
         <div><dt>আবেদন জমার সময়</dt><dd>{profile.appliedAt?readableDate(profile.appliedAt):'খসড়া'}</dd></div>
         <div><dt>কাজের সময়</dt><dd>{profile.availability.opens} – {profile.availability.closes}</dd></div></dl></details>
     {['active','unavailable'].includes(profile.state)&&<Availability key={profile.revision} {...{profile,busy,update}}/>}
-    <details className={styles.details}><summary>সহায়তা ও অভিযোগ</summary>
+    <details id="partner-support" className={styles.details}><summary>সহায়তা ও অভিযোগ</summary>
       <label>বিষয়<select value={category} onChange={e=>setCategory(e.target.value as PartnerSupportCategory)}>{Object.entries(supportLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
       <button type="button" className={styles.secondary} disabled={busy} onClick={()=>update({action:'support',id:profile.id,category},'সহায়তার অনুরোধ নথিভুক্ত হয়েছে।')}>সহায়তার অনুরোধ জানান</button>
       {profile.support.length>0&&<ul>{profile.support.map(s=><li key={s.id}>{supportLabels[s.category]} · সমাধানের অপেক্ষায় · <bdi>{s.id}</bdi></li>)}</ul>}

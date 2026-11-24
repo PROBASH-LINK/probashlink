@@ -120,6 +120,8 @@ test('a partner sees only their authorized projection and necessary contact only
   assert.equal((await write(a,{action:'manual',partnerId,orderId,reason:'reviewed_eligible_partner'})).status,403);
   let changed=await write(a,confirm);assert.equal(changed.status,200);
   assert.deepEqual((await changed.json()).assignments[0].contact,{name:'demo',mobile:'01000000000'});
+  assert.equal((await write(a,{action:'collect',offerId,kind:'passport_scan'})).status,400);
+  assert.equal(calls.filter(([op])=>op==='collect').length,0);
   assert.equal((await write(a,{action:'collect',offerId,kind:'clinical_report'})).status,400);
   assert.equal((await write(a,{action:'collect',offerId,kind:'passport_scan',verified:true})).status,400);
   for(const state of ['declined','confirmation_expired','cancelled','assignment_closed']){

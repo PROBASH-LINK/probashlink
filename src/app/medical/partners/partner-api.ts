@@ -14,7 +14,7 @@ export const stateNames: Record<PartnerProfile['state'], string> = {
 export class PartnerApiError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
 }
-export async function request<T>(query: string | object, resource: 'partner' | 'assignment' = 'partner'): Promise<T> {
+export async function request<T>(query: string | object, resource: 'partner' | 'assignment' | 'documents' = 'partner'): Promise<T> {
   const get = typeof query === 'string';
   const response = await fetch('/api/medical/' + resource + (get ? '?view=' + query : ''), {
     method: get ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',

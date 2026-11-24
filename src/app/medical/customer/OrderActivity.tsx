@@ -2,6 +2,7 @@ import type { CustomerOrderView, PaymentChoice, SupportCategory } from '@/lib/me
 import type { SupportView } from './portal-api';
 import { money, serviceNames, supportNames } from './portal-api';
 import type { CustomerAssignmentStatus } from '@/lib/medical/assignment-types';
+import type { CustomerDocumentProgress } from '@/lib/medical/document-types';
 import styles from './customer.module.css';
 
 const assignmentLabel: Record<CustomerAssignmentStatus, string> = {
@@ -12,6 +13,15 @@ const assignmentLabel: Record<CustomerAssignmentStatus, string> = {
   assistance_required: 'ম্যানেজারের পর্যালোচনার অপেক্ষায়',
   assignment_closed: 'পার্টনারের কাজ শেষ হয়েছে',
   cancelled: 'বরাদ্দ বাতিল হয়েছে',
+};
+
+const collectionLabel: Record<CustomerDocumentProgress, string> = {
+  not_started: 'শুরু হয়নি',
+  collecting: 'প্রয়োজনীয় নথি সংগ্রহ চলছে',
+  review_pending: 'নথি যাচাই করা হচ্ছে',
+  correction_required: 'একটি নথি সংশোধন প্রয়োজন',
+  complete: 'প্রয়োজনীয় সব নথি যাচাই হয়েছে। পরবর্তী মেডিকেল ধাপের অপেক্ষায়।',
+  adjustment_review: 'নথি পুনরায় পর্যালোচনার অপেক্ষায়',
 };
 
 export function Orders({ orders, chosen, choose, pay, help, apply, busy }: {
@@ -36,8 +46,8 @@ export function Orders({ orders, chosen, choose, pay, help, apply, busy }: {
             <div><dt>এলাকা</dt><dd>{order.locality}, {order.district}</dd></div>
             <div><dt>পেমেন্ট</dt><dd>{order.paymentStatus === 'verified' ? 'পেমেন্ট যাচাই হয়েছে' : 'পেমেন্ট অপেক্ষমাণ'}</dd></div>
             <div><dt>পার্টনার</dt><dd>{order.assignmentProgress ? assignmentLabel[order.assignmentProgress] : 'এখনও নির্ধারিত হয়নি'}</dd></div>
-            <div><dt>নথি সংগ্রহ</dt><dd>{order.assignmentProgress === 'collecting_documents' ? 'সংগ্রহ চলছে' :
-              order.assignmentProgress === 'assignment_closed' ? 'নমুনা নথি সংগ্রহ সম্পন্ন' : order.documentStatus === 'not_started' && 'শুরু হয়নি'}</dd></div>
+            <div><dt>নথি সংগ্রহ</dt><dd>{order.collectionProgress && order.collectionProgress !== 'not_started' ? collectionLabel[order.collectionProgress] :
+              order.assignmentProgress === 'assignment_closed' ? 'নমুনা নথি সংগ্রহ সম্পন্ন' : collectionLabel.not_started}</dd></div>
             <div><dt>অ্যাপয়েন্টমেন্ট</dt><dd>{order.appointmentStatus === 'not_booked' && 'সময় নিশ্চিত হয়নি'}</dd></div>
             <div><dt>মেডিকেল ও ফলাফল</dt><dd>{order.clinicalStatus === 'not_started' && 'মেডিকেল শুরু হয়নি'}</dd></div>
           </dl>

@@ -3,8 +3,11 @@
 import {realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {customerPreviewDirectory} from './customer-order-directory.ts';
-import {issueLocalManagerInvite} from './partner-session-store.mjs';
+import {issueLocalManagerInvite, issueLocalDocumentReviewerInvite} from './partner-session-store.mjs';
 
 if (realpathSync(process.cwd()) !== realpathSync(fileURLToPath(new URL('../../../',import.meta.url))))
   throw new Error('Run this local preview command from its project root.');
-process.stdout.write(issueLocalManagerInvite(customerPreviewDirectory())+'\n');
+const args=process.argv.slice(2);
+if (args.length>1 || (args.length===1 && args[0]!=='--document-review')) throw new Error('Unsupported local invitation.');
+const issue=args.length===1 ? issueLocalDocumentReviewerInvite : issueLocalManagerInvite;
+process.stdout.write(issue(customerPreviewDirectory())+'\n');

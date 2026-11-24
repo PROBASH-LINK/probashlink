@@ -1,0 +1,99 @@
+'use client';
+
+import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import Link from 'next/link';
+import type {DocumentTaskView} from '@/lib/medical/document-types';
+import {readableDate} from '../Dashboard';
+import {bnNumber,request,PartnerApiError,type Session} from '../partner-api';
+import {documentError,taskLabels} from './document-ui';
+import DocumentSlotPanel from './DocumentSlotPanel';
+import styles from '../partners.module.css';
+
+function isException(task:DocumentTaskView) {
+  return task.overdue || ['correction_required','adjustment_review'].includes(task.state) ||
+    task.slots.some(s => ['rejected','replacement_required','quarantined','verification_pending'].includes(s.status));
+}
+export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=false,exceptions=false}:{
+  role:'partner'|'manager';expiresAt:string;requestedOffer?:string;camera?:boolean;exceptions?:boolean;
+}) {
+  const [rows,setRows] = useState<DocumentTaskView[]|null>(null);
+  const [selected,setSelected] = useState(requestedOffer ?? '');
+  const [error,setError] = useState('');
+  const [needCode,setNeedCode] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [notice,setNotice] = useState('');
+  const epoch = useRef(0);
+  const authorized = useRef(false);
+  const clear = useCallback(() => {epoch.current++;setRows(null);setNotice('');},[]);
+  const check = useCallback(async (reviewCode?:string,updated=false) => {
+    const round = ++epoch.current;
+    if (document.hidden) return;
+    setBusy(true);setError('');setNotice('');
+    try {
+      if (!authorized.current || reviewCode) await request({action:'document_access',...(reviewCode?{reviewCode}:{})});
+      if (epoch.current !== round) return;
+      authorized.current = true;
+      const {tasks} = await request<{tasks:DocumentTaskView[]}>(role,'documents');
+      const {session} = await request<{session:Session}>('session');
+      if (epoch.current !== round) return;
+      if (!session.active || session.role !== role || session.expiresAt !== expiresAt || Date.parse(expiresAt) <= Date.now()) throw new PartnerApiError(401,'session_required');
+      setRows(tasks);setNeedCode(false);
+      if (updated) setNotice('সার্ভারে বর্তমান নথির অবস্থা হালনাগাদ হয়েছে।');
+    } catch(e) {
+      if (epoch.current !== round) return;
+      authorized.current = false;setRows(null);
+      const scoped = role === 'manager' && e instanceof PartnerApiError && ['document_review_required','document_reviewer_code_invalid'].includes(e.code);
+      setNeedCode(scoped);
+      setError(scoped ? (reviewCode?'পর্যালোচকের কোড মেলেনি বা মেয়াদ শেষ হয়েছে।':'') : documentError(e));
+    } finally {if (epoch.current === round) setBusy(false);}
+  },[expiresAt,role]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void check(),0);
+    const visibility = () => {clear();if (!document.hidden) void check();};
+    document.addEventListener('visibilitychange',visibility);
+    const timer = window.setTimeout(clear,Math.max(0,Date.parse(expiresAt)-Date.now()));
+    function invalidate(){epoch.current++;}
+    return () => {invalidate();window.clearTimeout(initial);authorized.current=false;window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility);};
+  },[check,clear,expiresAt]);
+  function enroll(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const field=event.currentTarget.elements.namedItem('reviewCode');
+    if (field instanceof HTMLInputElement && field.value) {const code=field.value;field.value='';void check(code);}
+  }
+  function apply() {
+    if (!document.hidden && Date.parse(expiresAt) > Date.now()) void check(undefined,true);
+  }
+  const queue = rows?.filter(r => !exceptions || isException(r)) ?? [];
+  const task = queue.find(r => r.offerId === selected) ?? (!selected ? queue[0] : undefined);
+  const totals = (rows ?? []).flatMap(r => r.slots);
+  return <section className={styles.card}>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {needCode ? <form onSubmit={enroll}><h2>নমুনা নথি পর্যালোচনার অনুমতি</h2>
+      <label>নথি পর্যালোচকের একবারের কোড<input type="password" name="reviewCode" required autoComplete="off" spellCheck={false}/></label>
+      <button type="submit" className={styles.primary} disabled={busy}>নথি পর্যালোচনায় প্রবেশ করুন</button></form> :
+      <button type="button" className={styles.link} disabled={busy} onClick={() => void check()}>নথির সর্বশেষ অবস্থা দেখুন</button>}
+    {!rows && busy && <p role="status">অনুমোদিত কাজের তথ্য আনা হচ্ছে…</p>}
+    {notice && <p className={styles.notice} role="status">{notice}</p>}
+    {rows && <>
+      {role === 'manager' && <><h2>নথির বর্তমান হিসাব</h2><dl className={styles.facts}>{([
+        ['নথি আসার অপেক্ষায় থাকা কাজ',rows.filter(r=>r.slots.some(s=>s.status==='missing')).length],['যাচাইয়ের অপেক্ষায় নথি',totals.filter(s=>s.status==='verification_pending').length],
+        ['প্রত্যাখ্যাত নথি',totals.filter(s=>s.status==='rejected').length],['অনুপস্থিত নথি',totals.filter(s=>s.status==='missing').length],
+        ['সময়সীমা পেরিয়েছে',rows.filter(r=>r.overdue).length],['নথি সংগ্রহ সম্পন্ন',rows.filter(r=>r.state==='complete').length],
+        ['পর্যালোচনা প্রয়োজন এমন কাজ',rows.filter(isException).length],
+      ] as [string,number][]).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{bnNumber(value)}</dd></div>)}</dl></>}
+      {queue.length ? <><label>{exceptions?'পর্যালোচনার অর্ডার':'কাজের অর্ডার'}<select value={task?.offerId??''} onChange={e=>{setSelected(e.target.value);setNotice('');}}>
+        {!task && <option value="">নিজের অনুমোদিত কাজ বাছুন</option>}
+        {queue.map(r=><option key={r.offerId} value={r.offerId}>{r.orderId} · {taskLabels[r.state]}</option>)}</select></label>
+        {task ? <div key={task.offerId}><h2>{taskLabels[task.state]}</h2>
+          <p>অর্ডার <bdi>{task.orderId}</bdi> · বর্তমান যাচাইকৃত নথি {bnNumber(task.slots.filter(s=>s.status==='verified').length)} / ৩</p>
+          {task.dueAt && <p>নথি সংগ্রহের শেষ সময় {readableDate(task.dueAt)} (ঢাকা)।</p>}
+          {task.overdue && <p className={styles.notice}>নথি সংগ্রহের সময়সীমা পেরিয়েছে।</p>}
+          {task.payableRef && <p>নমুনা প্রাপ্যের রেফারেন্স <bdi>{task.payableRef}</bdi></p>}
+          {camera && <Link className={styles.link} href={'/medical/partners/documents?offer='+encodeURIComponent(task.offerId)} prefetch={false}>তিন নথির তালিকায় ফিরুন</Link>}
+          {task.state!=='unavailable' && task.slots.filter(s=>!camera||s.kind==='guided_camera_photo').map(slot =>
+            <DocumentSlotPanel key={slot.kind+slot.revision+slot.status} {...{task,slot,role,camera}} onChange={apply}/>)}
+        </div> : <p>নির্বাচিত কাজটি এই সেশনে পাওয়া যায়নি। তালিকা থেকে অনুমোদিত কাজ বাছুন।</p>}</> :
+        <p>{role === 'partner' ? 'এখন নথি সংগ্রহের জন্য কোনো নিশ্চিত বরাদ্দ নেই। নিজের বরাদ্দের তালিকায় প্রস্তাব দেখুন।' : exceptions ? 'এই মুহূর্তে কোনো নথির ব্যতিক্রম নেই।' : 'এখন পর্যালোচনার জন্য কোনো নিশ্চিত নথি সংগ্রহের কাজ নেই।'}</p>}
+    </>}
+  </section>;
+}

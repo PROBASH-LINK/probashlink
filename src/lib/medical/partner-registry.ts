@@ -7,7 +7,7 @@ export type Capability = typeof partnerCapabilities[number];
 export const restrictedPartnerCapabilities: readonly Capability[] = ['home_service','sample_collection','other_verified'];
 // The single named additional service in this fixture has no clinical authority.
 export const otherFixtureService = 'center_accessibility_assistance' as const;
-export type RegistryPermission = 'application' | 'review' | 'approve' | 'registry_read' | 'availability';
+export type RegistryPermission = 'application' | 'review' | 'approve' | 'registry_read' | 'availability' | 'document_review';
 export interface RegistryActor { subject: string; sector: 'medical'; role: 'partner'|'manager'|'master'; permissions: readonly RegistryPermission[] }
 export type PartnerState = 'draft'|'submitted'|'under_review'|'information_required'|'verified'|'active'|'unavailable'|'suspended'|'rejected'|'expired';
 export const partnerReviewReasons = {

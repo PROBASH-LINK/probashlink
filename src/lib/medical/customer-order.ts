@@ -1,3 +1,4 @@
+import type { CustomerDocumentProgress } from './document-types';
 import type { CustomerAssignmentStatus } from './assignment-types';
 import {geographicAssignmentSequence} from './integrations';
 
@@ -51,6 +52,7 @@ export interface CustomerOrderView extends Omit<CustomerOrderInput, 'termsAccept
   terms: {version: string; acceptedAt: string}; assignmentEligibility: 'eligible_for_search';
   paymentStatus: 'pending' | 'verified'; assignmentStatus: 'awaiting_partner';
   assignmentProgress?: CustomerAssignmentStatus;
+  collectionProgress?: CustomerDocumentProgress;
   documentStatus: 'not_started'; appointmentStatus: 'not_booked'; clinicalStatus: 'not_started';
   support: CustomerSupport[];
 }

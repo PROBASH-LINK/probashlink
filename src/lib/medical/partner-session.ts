@@ -2,13 +2,19 @@ import 'server-only';
 import {customerPreviewDirectory} from './customer-order-directory';
 import {medicalPreviewEnabled} from './foundation';
 import type {RegistryActor} from './partner-registry';
-import {assignmentFixtureActor, createPartnerFixture, issueAssignmentFixture, partnerSessionSeconds, PartnerFixtureError, readPartnerFixture, revokePartnerFixture} from './partner-session-store.mjs';
+import {assignmentFixtureActor, createPartnerFixture, documentFixtureActor, issueAssignmentFixture, issueDocumentFixture, partnerSessionSeconds, PartnerFixtureError, readPartnerFixture, revokePartnerFixture} from './partner-session-store.mjs';
 
 export {PartnerFixtureError};
 const path='/api/medical/partner';
 const cookieName='pl_medical_partner_fixture';
 const assignmentPath='/api/medical/assignment';
 const assignmentCookie='pl_medical_assignment_fixture';
+const documentsPath='/api/medical/documents';
+const documentsCookie='pl_medical_documents_fixture';
+
+export function documentRequestHost(request: Request): string {
+  return fixtureRequestHost(request, documentsPath);
+}
 
 export function partnerRequestHost(request: Request): string {
   return fixtureRequestHost(request, path);
@@ -85,4 +91,18 @@ export function requireAssignmentActor(request:Request, role:'partner'|'manager'
   if(!ticket || process.env.APP_ENV!=='localqa') throw new PartnerFixtureError(401,'session_required');
   const subject=assignmentFixtureActor(customerPreviewDirectory(),host,ticket,role,request.method==='POST');
   return {subject,sector:'medical',role,permissions:role==='manager'?['approve','registry_read']:['availability']};
+}
+
+export function issueDocumentCookie(request:Request, reviewCode?:unknown):string {
+  const host=mutationHost(request);
+  const issued=issueDocumentFixture(customerPreviewDirectory(),host,token(request),reviewCode);
+  const seconds=Math.max(0,Math.floor((Date.parse(issued.expiresAt)-Date.now())/1000));
+  return `${documentsCookie}=${issued.ticket}; Path=${documentsPath}; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
+}
+
+export function requireDocumentActor(request:Request,role:'partner'|'manager',consumeRate=request.method==='POST'):RegistryActor {
+  const host=documentRequestHost(request),ticket=token(request,documentsCookie);
+  if (!ticket || process.env.APP_ENV!=='localqa') throw new PartnerFixtureError(401,'session_required');
+  const subject=documentFixtureActor(customerPreviewDirectory(),host,ticket,role,consumeRate);
+  return {subject,role,sector:'medical',permissions:role==='manager'?['registry_read','document_review']:['application','availability']};
 }

@@ -1,6 +1,7 @@
 import { AccessError } from '@/lib/security/access';
 import { privateHeaders, readJson } from '@/lib/security/http';
 import { isUuid } from '@/lib/security/policy';
+import { documentStore } from '@/lib/medical/document-store';
 import { assignmentStore } from '@/lib/medical/assignment-store';
 import { type CustomerOrderView, type CustomerOwner, getCustomerOffer, OrderError, supportCategories, validRequestKey, type SupportCategory } from '@/lib/medical/customer-order';
 import {
@@ -47,7 +48,10 @@ function requestKey(value: unknown): string {
 }
 
 function trackedOrder(owner: CustomerOwner, order: CustomerOrderView): CustomerOrderView {
-  return {...order, assignmentProgress: assignmentStore().customerStatus(owner, order.id)};
+  return {...order,
+    assignmentProgress: assignmentStore().customerStatus(owner, order.id),
+    collectionProgress: documentStore().customerProgress(owner, order.id),
+  };
 }
 
 export async function GET(request: Request) {

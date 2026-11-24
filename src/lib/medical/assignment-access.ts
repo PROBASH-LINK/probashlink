@@ -4,7 +4,6 @@ import {validRequestKey} from './customer-order';
 import {assignmentStore} from './assignment-store';
 import {AssignmentError,type PartnerAssignment} from './assignment-types';
 import {requireAssignmentActor} from './partner-session';
-import {requiredDocumentKinds,type DocumentKind} from './task';
 
 function fields(body:Record<string,unknown>,expected:string[]) {
   if(Object.keys(body).length!==expected.length || expected.some(k=>!Object.hasOwn(body,k))) throw new AssignmentError('invalid_input');
@@ -57,17 +56,12 @@ export function changeAssignment(request:Request,body:Record<string,unknown>) {
     }
     return store.managerView(actor);
   }
-  if(body.action!=='respond' && body.action!=='collect') throw new AssignmentError('invalid_input');
+  if(body.action!=='respond') throw new AssignmentError('invalid_input');
   const actor=requireAssignmentActor(request,'partner'),store=assignmentStore(),offerId=reference(body.offerId,'OFFER-');
-  if(body.action==='respond'){
-    fields(body,['action','idempotencyKey','offerId','decision','reason']);
-    const {decision,reason}=body;
-    if((decision==='confirm' && reason==='partner_confirmed') ||
-       (decision==='decline' && (reason==='unavailable'||reason==='cannot_deliver'||reason==='capacity_changed')))
-      return store.respond(actor,offerId,decision,reason,key).map(partnerProjection);
-    throw new AssignmentError('invalid_input');
-  }
-  fields(body,['action','idempotencyKey','offerId','kind']);
-  if(!requiredDocumentKinds.includes(body.kind as DocumentKind)) throw new AssignmentError('invalid_input');
-  return store.collect(actor,offerId,body.kind as DocumentKind,key).map(partnerProjection);
+  fields(body,['action','idempotencyKey','offerId','decision','reason']);
+  const {decision,reason}=body;
+  if((decision==='confirm' && reason==='partner_confirmed') ||
+     (decision==='decline' && (reason==='unavailable'||reason==='cannot_deliver'||reason==='capacity_changed')))
+    return store.respond(actor,offerId,decision,reason,key).map(partnerProjection);
+  throw new AssignmentError('invalid_input');
 }

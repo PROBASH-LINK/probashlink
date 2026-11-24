@@ -2,10 +2,9 @@ import {AccessError} from '@/lib/security/access';
 import {privateHeaders,readJson} from '@/lib/security/http';
 import {isUuid} from '@/lib/security/policy';
 import {validRequestKey} from '@/lib/medical/customer-order';
-import {requiredDocumentKinds,type DocumentKind} from '@/lib/medical/task';
 import {PartnerRegistryError} from '@/lib/medical/partner-registry';
 import {partnerStore} from '@/lib/medical/partner-registry-store';
-import {currentPartnerSession,endPartnerSession,issueAssignmentCookie,partnerRequestHost,PartnerFixtureError,
+import {currentPartnerSession,endPartnerSession,issueAssignmentCookie,issueDocumentCookie,partnerRequestHost,PartnerFixtureError,
   projectPartnerSession,requirePartnerActor,startPartnerSession} from '@/lib/medical/partner-session';
 
 export const runtime='nodejs';
@@ -71,6 +70,10 @@ export async function POST(request:Request) {
       const result=startPartnerSession(request,manager?'manager':'partner',body.code);
       return json({session:result.session},200,result.setCookie);
     }
+    if(body.action==='document_access') {
+      fields(body,...(Object.hasOwn(body,'reviewCode')?['action','reviewCode']:['action']));
+      return json({ready:true},200,issueDocumentCookie(request,body.reviewCode));
+    }
     if(body.action==='assignment_access') {
       fields(body,'action');
       return json({ready:true},200,issueAssignmentCookie(request));
@@ -100,9 +103,7 @@ export async function POST(request:Request) {
         fields(body,'action','id','taskId','idempotencyKey');
         return json({profile:store.confirmTask(actor,id(body.id),id(body.taskId,'TASK-'),key(body))});
       case 'upload':
-        fields(body,'action','id','taskId','kind','idempotencyKey');
-        if(!requiredDocumentKinds.includes(body.kind as DocumentKind)) throw new PartnerFixtureError(400,'invalid_input');
-        return json({profile:store.uploadDemoDocument(actor,id(body.id),id(body.taskId,'TASK-'),body.kind as DocumentKind,key(body))});
+        throw new PartnerFixtureError(410,'document_verification_required');
       case 'support': {
         fields(body,'action','id','category','idempotencyKey');
         const category=body.category;

@@ -166,11 +166,13 @@ test('actual registry authorizes and audits a separate reviewer before a partner
   const task=(await seeded.json()).profile.tasks[0];
   assert.equal((await send(other,{action:'confirm',id,taskId:task.id})).status,404);
   assert.equal((await send(owner,{action:'confirm',id,taskId:task.id})).status,200);
-  assert.equal((await send(other,{action:'upload',id,taskId:task.id,kind:'passport_scan'})).status,404);
-  for(const kind of ['passport_scan','passport_size_photo','guided_camera_photo']){
-    const upload=await send(owner,{action:'upload',id,taskId:task.id,kind});assert.equal(upload.status,200);
+  for(const cookie of [owner,other]) {
+    const response=await send(cookie,{action:'upload',id,taskId:task.id,kind:'passport_scan'});
+    assert.equal(response.status,410);
+    assert.deepEqual(await response.json(),{error:'document_verification_required'});
   }
-  const own=await (await call('GET',{cookie:owner,view:'profile'})).json();assert.equal(own.tasks[0].status,'complete');
-  assert.ok(own.tasks[0].payableRef);assert.equal(own.tasks[0].feeMinor,45_000);
+  const own=await (await call('GET',{cookie:owner,view:'profile'})).json();
+  assert.equal(own.tasks[0].status,'pending_documents');
+  assert.equal(own.tasks[0].payableRef,null);
   const unrelated=await (await call('GET',{cookie:other,view:'profile'})).json();assert.equal(unrelated.profile,null);assert.deepEqual(unrelated.tasks,[]);
 });

@@ -132,3 +132,26 @@ flowchart LR
 The opt-in local Next server runs the assignment worker. Browser requests create or read owner-scoped records and authorized Manager operations reconcile immediate changes. An assignment link is a locator. The server verifies the current session, present assignment and its deadline before showing the available action. An offer exposes only necessary routing metadata. The customer view receives a milestone without Partner contact, internal ranking or retry history.
 
 The routing graph is generated from BBS and OCHA ROAP district polygons published in geoBoundaries release `9469f09`, boundary `BGD-ADM2-16705992` under CC BY 3.0 IGO. Full boundary input SHA-256 `54379ccc77f6f59dab3569ecc5f9b3850dbed2d65a5f43a034bdf92179f5621b`. Canonical district-name aliases are matched against the national catalogue. A shared line longer than 0.00001 coordinate degrees establishes district adjacency. A shared district border establishes the parent division relation. This yields 150 district pairs and 14 division pairs and carries no road or travel guarantee. [geoBoundaries data and attribution](https://www.geoboundaries.org/api/current/gbOpen/BGD/ADM2/)
+
+## Sprint 25 document collection
+
+```mermaid
+flowchart LR
+  Assigned[Confirmed partner and current assignment] --> Slots[Three document slots]
+  Slots --> Upload[Bounded upload and content decoding]
+  Slots --> Camera[Order-bound guided camera session]
+  Camera --> Upload
+  Upload --> Revision[Private immutable object revision]
+  Revision --> Queue[Purpose-limited reviewer queue]
+  Queue --> Correction[Reject or request only the affected slot]
+  Correction --> Upload
+  Queue --> Verify[Explicit exact-revision decision]
+  Verify --> Complete[Three current verified revisions]
+  Complete --> Payable[Single local payable eligibility and audit]
+  Complete --> Progress[Customer milestone only]
+  Verify --> Outbox[Official Meta event references]
+```
+
+The local document gateway uses allowlisted endpoints, assignment-bound scope and a separately issued reviewer grant. Its short-lived object handle is single-use. The gateway rechecks the session, current revision and authorization at redemption. Uploaded originals are private within the disposable workspace store. Quarantine and deterministic checks support reviewer triage. Raw file names, signed access handles, file bodies and client secrets stay outside routine audit events.
+
+The Guided Photo screen uses an original fictional ImageGen illustration based on the pose and grouping in the supplied visual reference. The written Sprint 25 guided-only capture rule decides actual submissions. A camera-session token records the authorized workflow, order and expiry. Neither the token nor browser capture metadata establishes liveness, identity or document authenticity. Local camera testing uses a simulated Chromium video device and artificial frames.

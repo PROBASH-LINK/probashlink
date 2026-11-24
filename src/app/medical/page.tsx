@@ -73,8 +73,10 @@ function AreaContent({ area, role, orders }: { area: string; role: Role; orders:
         {[...counts].map(([status, count]) => <div key={status}><dt>{statusLabel(status)}</dt><dd>{count}</dd></div>)}
       </dl><OrderTable orders={orders} /></>;
     }
-    case 'requirements':
     case 'verification':
+      return <div className={styles.actions}><Link className={styles.action} href="/medical/partners/manager/documents" prefetch={false} lang="bn">নথি যাচাই কেন্দ্র</Link>
+        <Link className={styles.action} href="/medical/partners/manager/documents/exceptions" prefetch={false} lang="bn">নথির ব্যতিক্রম</Link></div>;
+    case 'requirements':
       return <ol className={styles.documentList}>{requiredDocumentKinds.map(kind => <li key={kind}>
         <strong>{documentLabels[kind].en}</strong><span lang="bn">{documentLabels[kind].bn}</span>
       </li>)}</ol>;

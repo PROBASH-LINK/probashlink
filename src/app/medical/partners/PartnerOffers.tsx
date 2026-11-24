@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Link from 'next/link';
 import type { PartnerAssignment } from '@/lib/medical/assignment-types';
 import { requiredDocumentKinds } from '@/lib/medical/task';
 import { documentLabels } from '../document-labels';
@@ -11,7 +12,6 @@ function Offer({offer, checkedAt, busy, update}: {offer: PartnerAssignment; chec
   const waiting = ['partner_offered', 'awaiting_confirmation'].includes(offer.state);
   const onTask = ['confirmed', 'in_progress'].includes(offer.state);
   const inTime = Date.parse(offer.confirmBy) > checkedAt;
-  const remaining = requiredDocumentKinds.filter(kind => !offer.documents.includes(kind));
   return <article className={styles.task}>
     <h3>অর্ডার <bdi>{offer.orderId}</bdi></h3>
     <p>{districtName(offer.district)} · {serviceName(offer.service)} · <strong>{assignmentNames[offer.state]}</strong></p>
@@ -27,11 +27,7 @@ function Offer({offer, checkedAt, busy, update}: {offer: PartnerAssignment; chec
         </details></fieldset> : <p>প্রস্তাবের সময় শেষ হয়েছে। সর্বশেষ বরাদ্দ দেখুন।</p>}</>}
     {onTask && offer.contact && <dl className={styles.facts}><div><dt>এই কাজের নমুনা গ্রাহক</dt><dd>{offer.contact.name}</dd></div>
       <div><dt>যোগাযোগের নমুনা নম্বর</dt><dd><bdi>{offer.contact.mobile}</bdi></dd></div></dl>}
-    {onTask && remaining.length > 0 && <fieldset className={styles.group} disabled={busy}><legend>নমুনা নথি জমা দিন</legend>
-      <p>একটি নমুনা বাছলে স্থানীয় যাচাই নথিভুক্ত হবে।</p>
-      <div className={styles.actions}>{remaining.map(kind => <button className={styles.secondary} type="button" key={kind}
-        onClick={() => update({action:'collect', offerId:offer.offerId, kind}, 'নমুনা নথির যাচাই নথিভুক্ত হয়েছে।')}>{documentLabels[kind].bn}</button>)}</div>
-    </fieldset>}
+    {onTask && offer.contact && <Link className={styles.primary} href={'/medical/partners/documents?offer='+encodeURIComponent(offer.offerId)} prefetch={false}>নথি জমা দিন</Link>}
     <details className={styles.details}><summary>বরাদ্দের অবস্থা দেখুন</summary>
       <dl className={styles.facts}><div><dt>প্রস্তাবের সময়</dt><dd>{readableDate(offer.offeredAt)}</dd></div>
         {offer.confirmedAt && <div><dt>দায়িত্ব গ্রহণ</dt><dd>{readableDate(offer.confirmedAt)}</dd></div>}

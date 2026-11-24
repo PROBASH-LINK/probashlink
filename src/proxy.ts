@@ -15,10 +15,12 @@ export async function proxy(request: NextRequest) {
     }
     // These exact opt-in fixture endpoints write only the disposable local
     // Medical stores. The read-only relay and business routes keep their gates.
+    const medicalPath = request.nextUrl.pathname;
+    const contentType = request.headers.get('content-type')?.split(';')[0].trim();
     const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
-      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment'].includes(request.nextUrl.pathname) &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents'].includes(medicalPath) &&
       request.headers.get('origin') === 'http://' + host &&
-      request.headers.get('content-type')?.split(';')[0].trim() === 'application/json' &&
+      (contentType === 'application/json' || medicalPath === '/api/medical/documents' && contentType === 'multipart/form-data') &&
       !request.headers.has('next-action');
     if ((!['GET','HEAD','OPTIONS'].includes(request.method) && !medicalFixturePost) || request.nextUrl.pathname.startsWith('/api/cron/')) {
       return previewBlockedResponse();

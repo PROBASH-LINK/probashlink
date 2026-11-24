@@ -7,11 +7,12 @@ import Application from './Application';
 import Dashboard from './Dashboard';
 import Manager from './Manager';
 import AssignmentWorkspace from './AssignmentWorkspace';
+import DocumentWorkspace from './documents/DocumentWorkspace';
 import {errorText,PartnerApiError,request,stateNames,type ProfileResponse,type Session,type View} from './partner-api';
 import styles from './partners.module.css';
 
 const sessionsEqual=(a:Session|null,b:Session)=>a?.active===b.active&&a.role===b.role&&a.expiresAt===b.expiresAt;
-export default function Portal({view,title,panel}:{view:View;title:string;panel?:'assignments'|'exceptions'}){
+export default function Portal({view,title,panel,requestedOffer}:{view:View;title:string;panel?:'assignments'|'exceptions'|'documents'|'camera'|'verification'|'document_exceptions';requestedOffer?:string}){
   const [identity,setIdentity]=useState<Session|null>(null);
   const [own,setOwn]=useState<ProfileResponse|null>(null);
   const [profiles,setProfiles]=useState<PartnerProfile[]>([]);
@@ -24,6 +25,7 @@ export default function Portal({view,title,panel}:{view:View;title:string;panel?
   const generation=useRef(0);
   const keys=useRef(new Map<string,string>());
   const expected=view==='manager'?'manager':'partner';
+  const documentPanel=panel==='documents'||panel==='camera'||panel==='verification'||panel==='document_exceptions';
 
   const accept=useCallback((session:Session)=>{
     const valid=session.active&&(!session.expiresAt||Date.parse(session.expiresAt)<=Date.now())?{active:false,role:null,expiresAt:null}:session;
@@ -35,13 +37,14 @@ export default function Portal({view,title,panel}:{view:View;title:string;panel?
     const {session}=await request<{session:Session}>('session');
     const valid=accept(session);
     if(!valid.active||valid.role!==expected)return;
+    if(documentPanel)return;
     const epoch=generation.current;
     const data=expected==='manager'?await request<{profiles:PartnerProfile[]}>('registry'):await request<ProfileResponse>('profile');
     const after=accept((await request<{session:Session}>('session')).session);
     if(epoch!==generation.current||!sessionsEqual(valid,after))return;
     if('profiles' in data)setProfiles(data.profiles);else setOwn(data);
     setUpdated(Date.now());
-  },[accept,expected]);
+  },[accept,expected,documentPanel]);
   const fail=useCallback((cause:unknown)=>{
     if(cause instanceof PartnerApiError&&cause.status===401)accept({active:false,role:null,expiresAt:null});
     setError(errorText(cause));
@@ -88,6 +91,10 @@ export default function Portal({view,title,panel}:{view:View;title:string;panel?
       {view==='manager'&&panel&&<Link href="/medical/partners/manager" prefetch={false}>পার্টনার রেজিস্ট্রি</Link>}
       {view==='manager'&&panel!=='assignments'&&<Link href="/medical/partners/manager/assignments" prefetch={false}>বরাদ্দ কেন্দ্র</Link>}
       {view==='manager'&&panel!=='exceptions'&&<Link href="/medical/partners/manager/exceptions" prefetch={false}>ব্যতিক্রম পর্যালোচনা</Link>}
+      {view==='manager'&&panel!=='verification'&&<Link href="/medical/partners/manager/documents" prefetch={false}>নথি যাচাই কেন্দ্র</Link>}
+      {view==='manager'&&panel!=='document_exceptions'&&<Link href="/medical/partners/manager/documents/exceptions" prefetch={false}>নথির ব্যতিক্রম</Link>}
+      {view==='dashboard'&&panel!=='documents'&&<Link href="/medical/partners/documents" prefetch={false}>নিজের নথি সংগ্রহ</Link>}
+      {view==='dashboard'&&documentPanel&&<Link href="/medical/partners/dashboard" prefetch={false}>নিজের বরাদ্দ দেখুন</Link>}
       {view==='manager'&&<Link href="/medical?role=manager&area=partners" prefetch={false}>মেডিকেল ম্যানেজার</Link>}
     </nav>
     <h1>{title}</h1>
@@ -102,6 +109,7 @@ export default function Portal({view,title,panel}:{view:View;title:string;panel?
       </form>:<div className={styles.card}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
         <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>:
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
+      documentPanel&&identity.expiresAt ? <DocumentWorkspace role={expected} expiresAt={identity.expiresAt} requestedOffer={requestedOffer} camera={panel==='camera'} exceptions={panel==='document_exceptions'}/>:
       view==='manager'&&panel&&identity.expiresAt ? (updated ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} exceptions={panel==='exceptions'}/> : <p>প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>):
       view==='manager' ? <><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>
         {updated>0?<Manager {...{profiles,busy,update}}/>:<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
