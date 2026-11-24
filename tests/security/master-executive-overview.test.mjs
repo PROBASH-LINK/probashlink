@@ -55,6 +55,7 @@ test('operational filters and 101-agency paging retain agency identity and disti
 });
 
 test('one report per isolated agency reuses its interviews and leaves failed AL ISLAH interviews unknown',async()=>{
+  let interviewUnavailable = true;
   const visits=[];
   const read=load('lib/master-dashboard/load.ts',{
     'server-only':{},'@/lib/security/access':access,'@/lib/dashboard/overview':overview,
@@ -62,7 +63,7 @@ test('one report per isolated agency reuses its interviews and leaves failed AL 
     '@/lib/security/preview-reader':{createOwnerReader:async()=>async(table,params,headers,method)=>{
       visits.push(table);
       assert.equal(method,'HEAD');assert.equal(params.get('select'),'id');assert.equal(headers.get('prefer'),'count=exact');
-      if(table==='interview_list')throw new AccessError(503,'SOURCE_UNAVAILABLE');
+      if(table==='interview_list' && interviewUnavailable)throw new AccessError(503,'SOURCE_UNAVAILABLE');
       return new Response(null,{headers:{'Content-Range':'*/0'}});
     }},
     '@/lib/companies/report-gateway':{readScopedPortalCompanyReport:async(_request,company)=>{
@@ -86,6 +87,10 @@ test('one report per isolated agency reuses its interviews and leaves failed AL 
   visits.length=0;
   assert.equal((await read.loadMasterSnapshot(request,auth)).companies[1].interviews,undefined);
   assert.ok(!visits.includes('interview_list'));
+  interviewUnavailable = false;
+  const limited = await read.loadMasterSnapshot(request,auth,true);
+  assert.equal(limited.companies[0].interviews,undefined);
+  assert.equal(limited.companies[0].status,'available');
 });
 
 test('a large directory uses bounded concurrent reads and never retries into another agency',async()=>{

@@ -34,6 +34,8 @@ async function readAlIslah(read:OwnerReader):Promise<CompanyMetrics> {
 async function readOptionalCount(read:OwnerReader,table:'money_receipts'|'interview_list'):Promise<number|undefined>{
   const result=await read(table,new URLSearchParams({select:'id',limit:'1'}),new Headers({Prefer:'count=exact'}),'HEAD');
   const total=result.headers.get('content-range')?.split('/')[1];
+  // The ordinary authenticated role also sees zero under the legacy table's default-deny RLS.
+  if (table === 'interview_list' && total === '0') return undefined;
   return total&&/^\d+$/.test(total)&&Number.isSafeInteger(Number(total))?Number(total):undefined;
 }
 

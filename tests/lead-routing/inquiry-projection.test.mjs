@@ -16,7 +16,7 @@ const one=async(db,sql,args=[])=>Object.values((await db.query(sql,args)).rows[0
 
 test('same customer with five separate selected inquiries projects each conversation, body and notice only to its own agency',async()=>{
   const central=new PGlite(), stores=new Map(), subjects=new Map(), leads=new Map(), cases=Object.keys(projectRefs);
-  const env={LEAD_ROUTING_WORKER_ENABLED:'true'};
+  const env={LEAD_ROUTING_WORKER_ENABLED:'true',PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'};
   const destination=agency=>({database:stores.get(agency),ref:projectRefs[agency]});
   const authorization="create schema auth;create schema app_private;create function auth.uid() returns uuid language sql as $$ select null::uuid $$;create function app_private.session_is_active() returns boolean language sql as $$ select false $$;";
   try{
@@ -75,4 +75,14 @@ test('same customer with five separate selected inquiries projects each conversa
       assert.equal(await one(target,'select count(*)::int from lead_inbox.reply_intent'),1);
     }
   }finally{for(const db of stores.values())await db.close();await central.close();}
+});
+
+test('explicit Central communication mode prevents legacy claims before credential lookup or network activity', async () => {
+  for (const settings of [
+    {PROBASHLINK_COMMUNICATION_MODE:'central'},
+    {PROBASHLINK_DATABASE_MODE:'central'},
+    {PROBASHLINK_COMMUNICATION_MODE:'central', PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'},
+  ]) {
+    await assert.rejects(runQueue({...settings, LEAD_ROUTING_WORKER_ENABLED:'true'}, () => assert.fail('unexpected transport')), /WORKER_DISABLED/);
+  }
 });

@@ -12,7 +12,7 @@ export const unavailableProcessingStages: UnavailableProcessingStage[] = [
   { key: 'immigration', label: 'Immigration', reason: 'আলাদা সম্পন্ন হওয়ার তথ্য নেই; Manpower card-এর সংখ্যা এখানে পুনরায় গণনা করা হয় না।' },
 ];
 export type Overview = {
-  checkedAt: string; today: string; passports: number; activePassports: number; interviews: number;
+  checkedAt: string; today: string; passports: number; activePassports: number; interviews: number | null;
   staff: number; leads: number; conversations: number; followupsToday: number; followupsOverdue: number;
   pendingReceipts: number; stages: LeadStage[];
   processing: Array<{ key: string; label: string; count: number; href?: string; definition?: string }>;
