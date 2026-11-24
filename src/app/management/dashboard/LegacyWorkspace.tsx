@@ -29,6 +29,6 @@ export default function LegacyWorkspace({ children, embedded=false }: { children
   if(loadError)return <div role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-white text-ink-slate-700"><p>Could not verify your connection. Please try again.</p><button onClick={()=>{setLoadError(false);setRevision(value=>value+1);}}>Try again</button></div>;
   if (!profile || !canOpenManagementPath(profile.role, pathname)) return <div role="status" className="flex min-h-dvh items-center justify-center bg-surface-white text-sm font-semibold text-ink-slate-700">Verifying access…</div>;
   if (embedded) return <>{children}</>;
-  if (pathname === '/management/dashboard/whatsapp-chat') return <main id="command-main" className="flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white">{children}</main>;
+  // Inbox now uses the existing role workspace shell rather than a second standalone CRM frame.
   return <CommandShell profile={profile} onSignOut={() => { void signOut(); }}>{children}</CommandShell>;
 }

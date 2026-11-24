@@ -19,7 +19,7 @@ export function permits(membership: Membership | null, userId: string, organizat
 
 export function isPrivatePath(pathname: string): boolean {
   if (/^\/management\/[^/]+\/[^/]+\/customer-chat\/?$/.test(pathname)) return true;
-  return /^\/medical-reports(?:\/|$)/.test(pathname) || /^\/(?:admin|central|agency-admin|staff-dashboard|marketing-dashboard|agency-invitations)(?:\/|$)/.test(pathname) || /^\/management\/(?:agencies|companies|customer-chat|staff-chat|staff-group)(?:\/|$)/.test(pathname) || pathname === '/smart-tracking' || /^\/(management|ksa|agent|remote)\/dashboard(?:\/|$)/.test(pathname) || /^\/api(?:\/|$)/.test(pathname) || /(?:^|\/)login(?:\/|$)/.test(pathname);
+  return /^\/medical-reports(?:\/|$)/.test(pathname) || /^\/(?:admin|grand-master|central|agency-admin|staff-dashboard|marketing-dashboard|agency-invitations)(?:\/|$)/.test(pathname) || /^\/management\/(?:agencies|companies|customer-chat|staff-chat|staff-group)(?:\/|$)/.test(pathname) || pathname === '/smart-tracking' || /^\/(management|ksa|agent|remote)\/dashboard(?:\/|$)/.test(pathname) || /^\/api(?:\/|$)/.test(pathname) || /(?:^|\/)login(?:\/|$)/.test(pathname);
 }
 
 export function sameOrigin(request: Request, applicationOrigin?: string): boolean {
