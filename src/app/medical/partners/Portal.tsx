@@ -86,6 +86,7 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
   const apply=(input:PartnerApplicationInput,draft=false)=>update({action:draft?'draft':'submit',input},draft?'নমুনা খসড়া সংরক্ষিত হয়েছে।':'আবেদন জমা হয়েছে। আপনার প্রতিষ্ঠান যাচাইয়ের অপেক্ষায়।');
   return <>
     <nav className={styles.nav} aria-label="পার্টনার কার্যক্রম">
+      <Link href={view==='manager'?'/medical/finance/manager':'/medical/finance/partner'} prefetch={false}>{view==='manager'?'মেডিকেল অর্থ পর্যালোচনা':'পার্টনারের প্রাপ্য'}</Link>
       {view!=='apply'&&<Link href="/medical/partners/apply" prefetch={false}>পার্টনার আবেদন</Link>}
       {view!=='dashboard'&&<Link href="/medical/partners/dashboard" prefetch={false}>নিজের ড্যাশবোর্ড</Link>}
       {view==='manager'&&panel&&<Link href="/medical/partners/manager" prefetch={false}>পার্টনার রেজিস্ট্রি</Link>}

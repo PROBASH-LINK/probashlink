@@ -155,3 +155,24 @@ flowchart LR
 The local document gateway uses allowlisted endpoints, assignment-bound scope and a separately issued reviewer grant. Its short-lived object handle is single-use. The gateway rechecks the session, current revision and authorization at redemption. Uploaded originals are private within the disposable workspace store. Quarantine and deterministic checks support reviewer triage. Raw file names, signed access handles, file bodies and client secrets stay outside routine audit events.
 
 The Guided Photo screen uses an original fictional ImageGen illustration based on the pose and grouping in the supplied visual reference. The written Sprint 25 guided-only capture rule decides actual submissions. A camera-session token records the authorized workflow, order and expiry. Neither the token nor browser capture metadata establishes liveness, identity or document authenticity. Local camera testing uses a simulated Chromium video device and artificial frames.
+
+## Sprint 26 payment and settlement
+
+```mermaid
+flowchart LR
+  C[Customer portal] --> O[Existing Medical order and price snapshot]
+  O --> I[Server-bound BDT payment intent]
+  I --> V[Loopback sandbox signature and evidence verification]
+  V --> F[Central Finance receipt boundary]
+  D[Existing verified document task] --> P[Existing collection payable]
+  P --> W[Maker proposal, Checker approval, independent posting]
+  W --> F
+  F --> A[Scoped statements and append-only audit]
+  F --> N[Official Meta outbox contract]
+```
+
+The opt-in local launcher and the finance endpoint both enforce the loopback fixture boundary. Existing customer and partner parent sessions authorize scoped finance sessions. A separate local finance grant is needed for reporting or any signing role. Posting uses a distinct actor and checks current signed scopes for the maker and checker. The customer projection uses its own subject and organization. The partner projection contains the payable for its current eligible assignment. Medical Manager and Master reporting are separately granted. The disposable PostgreSQL proposal adds explicit organization and purpose bindings.
+
+Central Finance retains the receipt and posting boundary. The existing `verified_receipts` local registry issues the reference once, the funds projection joins the captured evidence, and an attached SQLite rollback-journal transaction commits both databases. The existing task store owns collection payables and correction holds. The local audit and outbox carry opaque event and source references. The Postgres proposal links to the native receipt and journal rather than copying them.
+
+The legacy Central writer `s18_post_receipt → s15_staff_receipt_create → app_receipt_accounts_create` requires a recruiting passport and a native cash account. A reviewed Medical-order source binding and transaction adapter are required for hosted integration. The local issuer, sandbox callback and notification outbox carry no real payment, posting or message. [Sprint 26 handoff](sprint-26.md)

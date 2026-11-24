@@ -1,0 +1,9 @@
+.printBrand {display:none;}
+@media print {
+  :global(body):has(.receipt) * {visibility:hidden;}
+  .receipt,.receipt * {visibility:visible!important;}
+  .receipt {position:absolute;top:0;left:0;width:100%;padding:1.5cm;color:#15261c;font:13pt/1.5 sans-serif;background:#fff;}
+  .receipt .printBrand {display:block;font-weight:700;}
+  .receipt dl div {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #999;padding:.25cm 0;}
+  .receipt bdi {overflow-wrap:anywhere;}
+}

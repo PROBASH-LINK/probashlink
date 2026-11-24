@@ -45,7 +45,7 @@ function setup(t) {
     './partner-session':session,'./assignment-store':{assignmentStore:()=>store},'./assignment-types':types,'./customer-order':orders},env);
   const route=load('app/api/medical/assignment/route',{'@/lib/security/access':{AccessError},'@/lib/security/http':http,
     '@/lib/medical/assignment-types':types,'@/lib/medical/assignment-access':access,'@/lib/medical/partner-session':session},env);
-  const parentRoute=load('app/api/medical/partner/route',{'@/lib/security/access':{AccessError},'@/lib/security/http':http,
+  const parentRoute=load('app/api/medical/partner/route',{'@/lib/medical/finance-session':{FinanceSessionError:class extends Error{}},'@/lib/security/access':{AccessError},'@/lib/security/http':http,
     '@/lib/security/policy':policy,'@/lib/medical/customer-order':orders,'@/lib/medical/task':task,
     '@/lib/medical/partner-registry':{PartnerRegistryError:class extends Error{}},'@/lib/medical/partner-registry-store':{},'@/lib/medical/partner-session':session},env);
   function call(which='assignment',method='GET',{body,cookie,view,wire='localhost:3000',urlHost=wire,origin='http://localhost:3000',site='same-origin',query='',headers={}}={}) {

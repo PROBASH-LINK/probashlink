@@ -72,3 +72,19 @@ Reference [Supabase RLS guidance](https://supabase.com/docs/guides/database/post
 - Retention is configurable. Proposed policy requires approved maximum retention, documented disposal checks, temporary-upload cleanup, exception and legal hold. Preserve prior revisions and compensation audit during correction or reassignment. Activate deletion only after owner-approved retention and hold verification.
 
 [Disposable PostgreSQL review SQL](document-revision-proposal.sql) exercises scoped metadata, current revision decisions and unique completion/payable constraints. An object gateway and verified Central identities still need hosted acceptance. [Supabase private Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
+
+## Sprint 26 finance proposal
+
+[SQL proposal](payment-settlement-proposal.sql) and [disposable native PostgreSQL tests](../../tests/security/medical-finance-postgres.test.mjs).
+
+| Protected relation | Responsibility |
+|---|---|
+| `price_version` and `order_terms` | Immutable accepted version bound to canonical Medical order, sector and organization |
+| `purpose_grant` | Expiring subject, organization and purpose grant for own access, reporting, or a distinct financial signing role |
+| `receipt_link` and `provider_event` | Validate actual Central receipt ID, status and exact amount. Uniquely bind verified event and transaction to one capture |
+| `payable_link` | Point to the existing verified collection task and partner. At most 50,000 poisha per task |
+| `request`, `journal_link`, `audit` | Immutable posting evidence and Maker, Checker and Poster transitions with a unique operation source |
+
+Manual proposals retain the original evidence and do not change the amount posted. A current grant and order lock are checked before posting. Current amount, payable hold, and duplicate source are checked again inside that transaction. Refund and its corresponding bill reduction preserve the original receipt. Standalone credits reduce the remaining balance, and neither type makes estimated income an actual revenue or profit figure.
+
+The proposal depends on authenticated Central order, receipt, payable and posting attestations. The test harness supplies those interfaces in a disposable database. RLS uses subject, organization, scope and current assignment, with column-limited read grants and controlled write entry points. Live rollout requires a Medical-compatible native writer, verified provider and financial operator bindings, DBA review and separate approval. Preserve records by disabling new entry points during rollback and retaining audit, receipt and posting references.

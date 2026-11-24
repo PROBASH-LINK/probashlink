@@ -3,7 +3,8 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { medicalPreviewEnabled } from '@/lib/medical/foundation';
-import { customerDemoContact, customerDemoLocations, getCustomerOffer } from '@/lib/medical/customer-order';
+import { customerDemoContact, customerDemoLocations } from '@/lib/medical/customer-order';
+import {getLocalCustomerOffer} from '@/lib/medical/customer-pricing';
 import CustomerPortal from './CustomerPortal';
 import styles from './customer.module.css';
 
@@ -15,7 +16,8 @@ export default async function MedicalCustomerPage() {
     <header className={styles.header}>
       <Link href="/medical" prefetch={false} className={styles.brand} lang="en">PROBASH LINK</Link>
       <span>মেডিকেল সেবা</span>
+      <Link href="/medical/finance/customer" prefetch={false}>আমার পেমেন্ট ও রসিদ</Link>
     </header>
-    <CustomerPortal offer={getCustomerOffer()} contact={customerDemoContact} locations={customerDemoLocations} />
+    <CustomerPortal offer={getLocalCustomerOffer()} contact={customerDemoContact} locations={customerDemoLocations} />
   </main>;
 }

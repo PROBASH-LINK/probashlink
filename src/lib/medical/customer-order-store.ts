@@ -3,6 +3,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {createCustomerNotice, type CustomerNoticeKind} from './customer-events';
 import {customerPreviewDirectory} from './customer-order-directory';
+import {localCustomerPriceConfiguration} from './customer-pricing';
 import {
   assignmentSearchPlan, getCustomerOffer, OrderError, supportCategories, validRequestKey, validateCustomerDraft, validateOrderInput,
   type CustomerDraft, type CustomerOrderView, type CustomerOwner, type CustomerPriceConfiguration,
@@ -21,6 +22,12 @@ type Database = {
 const ddl = `
  CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, org TEXT NOT NULL, owner TEXT NOT NULL, data TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS owned_orders ON orders(org, owner);
+ CREATE TABLE IF NOT EXISTS medical_price_versions(version TEXT PRIMARY KEY, package_minor INTEGER NOT NULL,
+   medical_minor INTEGER NOT NULL, appointment_minor INTEGER NOT NULL);
+ CREATE TRIGGER IF NOT EXISTS medical_price_no_update BEFORE UPDATE ON medical_price_versions BEGIN
+   SELECT RAISE(ABORT,'immutable price version'); END;
+ CREATE TRIGGER IF NOT EXISTS medical_price_no_delete BEFORE DELETE ON medical_price_versions BEGIN
+   SELECT RAISE(ABORT,'immutable price version'); END;
  CREATE TABLE IF NOT EXISTS drafts(org TEXT NOT NULL, owner TEXT NOT NULL, request_key TEXT NOT NULL, data TEXT NOT NULL,
    PRIMARY KEY(org,owner));
  CREATE TABLE IF NOT EXISTS requests(org TEXT NOT NULL, owner TEXT NOT NULL, action TEXT NOT NULL, request_key TEXT NOT NULL,
@@ -104,6 +111,17 @@ export function customerOrderStore(file: string, pricing?: CustomerPriceConfigur
         const id = retry(db,owner,'order.create',key,data,() => {
           const offer = getCustomerOffer(pricing);
           if (data.priceVersion !== offer.version) throw new OrderError('price_changed');
+          const terms = [offer.version, offer.packageMinor, offer.estimatedMedicalMinor, offer.estimatedAppointmentMinor] as const;
+          // Orders created before the versions table still pin their accepted terms.
+          const historicalConflict = db.prepare(`SELECT 1 FROM orders
+            WHERE json_extract(data,'$.price.version')=? AND (
+              json_extract(data,'$.price.packageMinor') IS NOT ? OR
+              json_extract(data,'$.price.estimatedMedicalMinor') IS NOT ? OR
+              json_extract(data,'$.price.estimatedAppointmentMinor') IS NOT ?) LIMIT 1`).get(...terms);
+          if (historicalConflict) throw new OrderError('price_changed');
+          db.prepare('INSERT OR IGNORE INTO medical_price_versions VALUES(?,?,?,?)').run(...terms);
+          if (!db.prepare(`SELECT 1 FROM medical_price_versions WHERE version=? AND package_minor=?
+            AND medical_minor=? AND appointment_minor=?`).get(...terms)) throw new OrderError('price_changed');
           if (data.service !== 'center_visit') throw new OrderError('unavailable');
           const at = new Date().toISOString();
           const order: CustomerOrderView = {
@@ -203,7 +221,7 @@ function localStore() {
     !(process.env.APP_ENV === 'isolated' || (process.env.APP_ENV === 'localqa' && process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true'))) {
     throw new OrderError('not_found');
   }
-  return customerOrderStore(join(customerPreviewDirectory(), 'orders.sqlite'));
+  return customerOrderStore(join(customerPreviewDirectory(), 'orders.sqlite'), localCustomerPriceConfiguration());
 }
 export function createCustomerOrder(owner: CustomerOwner, input: unknown, key: string) { return localStore().createCustomerOrder(owner,input,key); }
 export function listCustomerOrders(owner: CustomerOwner) { return localStore().listCustomerOrders(owner); }

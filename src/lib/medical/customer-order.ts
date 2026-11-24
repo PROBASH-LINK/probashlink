@@ -28,7 +28,7 @@ const proposedPackage: CustomerPriceConfiguration = {
 export function getCustomerOffer(config: CustomerPriceConfiguration = proposedPackage) {
   if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(config.version) ||
       ![config.packageMinor, config.estimatedMedicalMinor, config.estimatedAppointmentMinor]
-        .every(value => Number.isSafeInteger(value) && value >= 0) ||
+        .every(value => Number.isSafeInteger(value) && value >= 0) || config.packageMinor < 1 ||
       config.packageMinor < config.estimatedMedicalMinor + config.estimatedAppointmentMinor) {
     throw new Error('Invalid medical price configuration');
   }

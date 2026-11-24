@@ -34,13 +34,14 @@ function fixture(t){
   const foundation=load('lib/medical/foundation',{'server-only':{},'./task':load('lib/medical/task',{},globals)},globals);
   const shared={'server-only':{},'./customer-order-directory':{customerPreviewDirectory:()=>dir}};
   const session=load('lib/medical/customer-session',{...shared,'./foundation':foundation},globals);
-  const store=load('lib/medical/customer-order-store',{...shared,'./customer-order':types,'./customer-events':load('lib/medical/customer-events',{},globals)},globals);
+  const pricing=load('lib/medical/customer-pricing',{...shared,'./customer-order':types},globals);
+  const store=load('lib/medical/customer-order-store',{...shared,'./customer-pricing':pricing,'./customer-order':types,'./customer-pricing':{localCustomerPriceConfiguration:()=>undefined},'./customer-events':load('lib/medical/customer-events',{},globals)},globals);
   class AccessError extends Error {constructor(status,code){super(code);this.code=code;this.status=status;}}
   const policy=load('lib/security/policy',{},globals);
   const http=load('lib/security/http',{'./access':{AccessError},'./policy':policy},globals);
-  const routes=load('app/api/medical/customer/route',{
+  const routes=load('app/api/medical/customer/route',{'@/lib/medical/finance-session':{FinanceSessionError:class extends Error{}},
     '@/lib/security/access':{AccessError},'@/lib/security/policy':policy,'@/lib/security/http':http,
-    '@/lib/medical/customer-order':types,'@/lib/medical/customer-order-store':store,'@/lib/medical/customer-session':session,
+    '@/lib/medical/customer-pricing':pricing,'@/lib/medical/customer-order':types,'@/lib/medical/customer-order-store':store,'@/lib/medical/customer-session':session,
     '@/lib/medical/document-store':{documentStore:()=>({customerProgress:(owner,id)=>{
       store.getCustomerOrder(owner,id);return 'not_started';
     }})},

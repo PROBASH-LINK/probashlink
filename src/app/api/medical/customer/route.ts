@@ -1,9 +1,11 @@
+import {getLocalCustomerOffer} from '@/lib/medical/customer-pricing';
+import {FinanceSessionError, issueFinanceCookie} from '@/lib/medical/finance-session';
 import { AccessError } from '@/lib/security/access';
 import { privateHeaders, readJson } from '@/lib/security/http';
 import { isUuid } from '@/lib/security/policy';
 import { documentStore } from '@/lib/medical/document-store';
 import { assignmentStore } from '@/lib/medical/assignment-store';
-import { type CustomerOrderView, type CustomerOwner, getCustomerOffer, OrderError, supportCategories, validRequestKey, type SupportCategory } from '@/lib/medical/customer-order';
+import { type CustomerOrderView, type CustomerOwner, OrderError, supportCategories, validRequestKey, type SupportCategory } from '@/lib/medical/customer-order';
 import {
   chooseOrderPayment, createCustomerOrder, getCustomerOrder, listCustomerOrders, openCustomerSupport, readOrderDraft, saveOrderDraft,
 } from '@/lib/medical/customer-order-store';
@@ -23,7 +25,7 @@ function json(value: unknown, status = 200, cookie?: string | null) {
 }
 
 function failure(error: unknown) {
-  if (error instanceof CustomerSessionError) return json({error:error.code}, error.status);
+  if (error instanceof CustomerSessionError || error instanceof FinanceSessionError) return json({error:error.code}, error.status);
   if (error instanceof OrderError) {
     const statuses = {invalid_input:400, unavailable:409, price_changed:409, retry_conflict:409, not_found:404};
     return json({error:error.code}, statuses[error.code]);
@@ -63,7 +65,7 @@ export async function GET(request: Request) {
       throw new OrderError('invalid_input');
     switch (view) {
       case 'session': return json({session:publicSession(readCustomerSession(request))});
-      case 'catalog': return json({catalog:getCustomerOffer()});
+      case 'catalog': return json({catalog:getLocalCustomerOffer()});
       case 'orders': {
         const owner = activeCustomerOwner(request);
         return json({orders:listCustomerOrders(owner).map(order => trackedOrder(owner, order))});
@@ -85,6 +87,9 @@ export async function POST(request: Request) {
     const body = await readJson(request, 4096);
     // Recheck the session after the bounded body read. All subsequent local operations are synchronous.
     switch (body.action) {
+      case 'finance_access':
+        only(body,'action');
+        return json({ready:true},200,issueFinanceCookie(request,'customer'));
       case 'start': {
         only(body,'action');
         const {session,setCookie} = startCustomerSession(request);

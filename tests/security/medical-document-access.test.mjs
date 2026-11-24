@@ -50,7 +50,7 @@ function setup(t) {
   }};
   const deps={'@/lib/security/access':{AccessError},'@/lib/security/http':http,'@/lib/security/policy':policy,
     '@/lib/medical/customer-order':orders,'@/lib/medical/partner-session':sessions};
-  const parent=load('app/api/medical/partner/route',{...deps,'@/lib/medical/partner-registry':{},'@/lib/medical/partner-registry-store':{}});
+  const parent=load('app/api/medical/partner/route',{'@/lib/medical/finance-session':{FinanceSessionError:class extends Error{}},...deps,'@/lib/medical/partner-registry':{},'@/lib/medical/partner-registry-store':{}});
   const route=load('app/api/medical/documents/route',{...deps,'@/lib/medical/document-types':types,
     '@/lib/medical/document-store':{documentStore:()=>store},'@/lib/medical/document-validation':validator,'@/lib/medical/task':task});
   function call(path,{body,cookie,view,query='',extra={},target=host}={}) {

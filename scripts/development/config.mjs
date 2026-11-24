@@ -76,6 +76,8 @@ export function childEnvironment(key, home, values = process.env, config = {}) {
     // The primary loopback preview opts in explicitly. Never forward arbitrary Node options.
     ...(values.PL_MEDICAL_LOCAL_PREVIEW === '1' ? {
       PL_MEDICAL_LOCAL_PREVIEW: '1',
+      ...(values.PL_MEDICAL_LOCAL_PRICE ? {PL_MEDICAL_LOCAL_PRICE: values.PL_MEDICAL_LOCAL_PRICE} : {}),
+      ...(values.PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR ? {PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR: values.PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR} : {}),
       NODE_OPTIONS: '--max-http-header-size=65536',
     } : {}),
     APP_ORIGIN: appOrigin,

@@ -12,7 +12,7 @@ const temp = mkdtempSync(join(tmpdir(), 'pl-medical-order-test-'));
 after(() => rmSync(temp, {recursive:true,force:true}));
 mkdirSync(join(temp,'node_modules/server-only'), {recursive:true});
 writeFileSync(join(temp,'node_modules/server-only/index.js'), '');
-for (const name of ['customer-order','customer-order-store','customer-order-directory','customer-events','integrations']) {
+for (const name of ['customer-order','customer-order-store','customer-pricing','customer-order-directory','customer-events','integrations']) {
   const src = readFileSync(new URL('../../src/lib/medical/' + name + '.ts',import.meta.url), 'utf8');
   writeFileSync(join(temp,name+'.js'), ts.transpileModule(src,{compilerOptions:{
     target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,

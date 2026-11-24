@@ -221,13 +221,14 @@ function partnerRows(db:Db,a:RegistryActor,now:number):PartnerAssignment[]{
       confirmBy:f.confirmBy,confirmedAt:f.confirmedAt,taskDueAt:f.taskDueAt,contact,documents:f.documents,payableRef:f.payableRef};
   });
 }
-export function assignmentTransaction<T>(directory:string,clock:()=>number,write:boolean,fn:(db:Db,now:number)=>T):T{
+export function assignmentTransaction<T>(directory:string,clock:()=>number,write:boolean,fn:(db:Db,now:number)=>T, schema?:string):T{
     const sqlite=process.getBuiltinModule('node:sqlite') as {DatabaseSync:new(path:string)=>Db}|undefined;
     if(!sqlite)throw new Error('Local assignment database unavailable');
     const db=new sqlite.DatabaseSync(join(directory,'partners.sqlite'));
     try{
       db.exec('PRAGMA busy_timeout=5000;PRAGMA foreign_keys=ON;');
       db.prepare('ATTACH DATABASE ? AS source').run(join(directory,'orders.sqlite'));db.exec(ddl);
+      if(schema)db.exec(schema);
       db.exec(write?'BEGIN IMMEDIATE':'BEGIN');
       try {const r=fn(db,clock());db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}
     }finally{db.close();}
@@ -308,7 +309,11 @@ export function createAssignmentStore(directory:string,policy:AssignmentPolicy=l
 export function assignmentStore(){
   check(process.env.NODE_ENV==='development'&&process.env.APP_ENV==='localqa'&&process.env.PROBASHLINK_LOCAL_READ_ONLY==='true'&&
     process.env.PL_MEDICAL_LOCAL_PREVIEW==='1','forbidden');
-  return createAssignmentStore(customerPreviewDirectory());
+  const configuredFee = process.env.PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR;
+  check(configuredFee === undefined || /^(?:0|[1-9][0-9]{0,4})$/.test(configuredFee), 'invalid_input');
+  return createAssignmentStore(customerPreviewDirectory(), {
+    ...localAssignmentPolicy, feeMinor: configuredFee === undefined ? localAssignmentPolicy.feeMinor : Number(configuredFee),
+  });
 }
 
 export function assignmentDocumentContext(db:Db,offerId:string,now:number){
@@ -320,7 +325,7 @@ export function assignmentDocumentContext(db:Db,offerId:string,now:number){
   const active=effective && withinWindow && f.active && ['confirmed','in_progress'].includes(j.state);
   return {orderId:o.id,organization:o.organization,customer:o.owner,offerId,partner:f.partnerId,partnerSubject:profile?String(profile.owner):null,
     taskId:'DOC-'+o.id,confirmedAt:f.confirmedAt,dueAt:f.taskDueAt,payableRef:f.payableRef,latest:!!latest,active:!!active,
-    closed:!!latest && !f.active && j.state==='assignment_closed',canReopen:!!effective && !currentOffer(db,j),state:j.state};
+    eligible:!!effective,closed:!!latest && !f.active && j.state==='assignment_closed',canReopen:!!effective && !currentOffer(db,j),state:j.state};
 }
 export function assertDocumentCustomer(db:Db,owner:CustomerOwner,orderId:string){ownOrder(sourceOrder(db,orderId),owner);}
 

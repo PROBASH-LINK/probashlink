@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
     const medicalPath = request.nextUrl.pathname;
     const contentType = request.headers.get('content-type')?.split(';')[0].trim();
     const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
-      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents'].includes(medicalPath) &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance'].includes(medicalPath) &&
       request.headers.get('origin') === 'http://' + host &&
       (contentType === 'application/json' || medicalPath === '/api/medical/documents' && contentType === 'multipart/form-data') &&
       !request.headers.has('next-action');

@@ -4,6 +4,8 @@ export const customerNoticeKinds = [
   'order_confirmed',
   'payment_reminder',
   'payment_verified',
+  'payment_refunded',
+  'balance_adjusted',
   'partner_assigned',
   'document_progress',
   'appointment_reminder',

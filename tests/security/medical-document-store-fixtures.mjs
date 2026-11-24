@@ -11,7 +11,7 @@ const root=mkdtempSync(join(tmpdir(),'pl-routing-tests-'));
 after(()=>rmSync(root,{recursive:true,force:true}));
 mkdirSync(join(root,'node_modules/server-only'),{recursive:true});writeFileSync(join(root,'node_modules/server-only/index.js'),'');mkdirSync(join(root,'medical'));
 for(const name of ['bangladesh-districts',...['partner-upazilas','partner-geography','partner-registry','partner-registry-store','task','integrations',
-  'customer-order','customer-order-store','customer-events','customer-order-directory','assignment-geography','assignment-types','assignment-engine','assignment-store','document-types','document-store'].map(s=>'medical/'+s)]){
+  'customer-order','customer-order-store','customer-pricing','customer-events','customer-order-directory','assignment-geography','assignment-types','assignment-engine','assignment-store','document-types','document-store','finance-types','finance-central','finance-store'].map(s=>'medical/'+s)]){
   const source=readFileSync(new URL('../../src/lib/'+name+'.ts',import.meta.url),'utf8');
   writeFileSync(join(root,name+'.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
 }

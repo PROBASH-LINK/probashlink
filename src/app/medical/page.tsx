@@ -124,6 +124,7 @@ export default async function MedicalDashboard({ searchParams }: { searchParams:
       <div className={styles.topline}><div className={styles.brand}>PROBASH LINK</div>
         <Link href="/medical/partners/apply" lang="bn" prefetch={false}>পার্টনার আবেদন</Link>
         <Link href="/medical/customer" lang="bn" prefetch={false}>মেডিকেল গ্রাহক পোর্টাল</Link>
+        <Link href={'/medical/finance/'+role} prefetch={false} lang="bn">মেডিকেল অর্থ বিভাগ</Link>
         <Link href="/admin" prefetch={false}>Central dashboard</Link></div>
       <div className={styles.heading}><h1>Medical sector</h1><span>Local preview · Synthetic orders</span></div>
     </header>

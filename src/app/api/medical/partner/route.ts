@@ -1,3 +1,4 @@
+import {FinanceSessionError, issueFinanceCookie} from '@/lib/medical/finance-session';
 import {AccessError} from '@/lib/security/access';
 import {privateHeaders,readJson} from '@/lib/security/http';
 import {isUuid} from '@/lib/security/policy';
@@ -17,7 +18,7 @@ function json(value:unknown,status=200,cookie?:string|null) {
   return Response.json(value,{status,headers});
 }
 function failure(error:unknown) {
-  if(error instanceof PartnerFixtureError) return json({error:error.code},error.status);
+  if(error instanceof PartnerFixtureError || error instanceof FinanceSessionError) return json({error:error.code},error.status);
   if(error instanceof PartnerRegistryError) {
     const status={invalid_input:400,forbidden:403,not_found:404,conflict:409,invalid_transition:409,ineligible:409};
     return json({error:error.code},status[error.code]);
@@ -69,6 +70,10 @@ export async function POST(request:Request) {
       fields(body,...(manager?['action','code']:['action']));
       const result=startPartnerSession(request,manager?'manager':'partner',body.code);
       return json({session:result.session},200,result.setCookie);
+    }
+    if(body.action==='finance_access') {
+      fields(body,'action');
+      return json({ready:true},200,issueFinanceCookie(request,'partner'));
     }
     if(body.action==='document_access') {
       fields(body,...(Object.hasOwn(body,'reviewCode')?['action','reviewCode']:['action']));

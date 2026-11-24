@@ -54,7 +54,7 @@ function setup(t,integrated=false) {
     // 12:00 in Bangladesh, within the fixture's configured operating hours.
     registryStore={partnerStore:()=>live.partnerRegistryStore(join(dir,'registry.sqlite'),()=>Date.UTC(2026,10,25,6))};
   }
-  const route=load('app/api/medical/partner/route',{
+  const route=load('app/api/medical/partner/route',{'@/lib/medical/finance-session':{FinanceSessionError:class extends Error{}},
     '@/lib/security/access':{AccessError},'@/lib/security/http':http,'@/lib/security/policy':policy,
     '@/lib/medical/customer-order':orders,'@/lib/medical/task':task,'@/lib/medical/partner-registry':registryModule,
     '@/lib/medical/partner-registry-store':registryStore,'@/lib/medical/partner-session':sessions},env);
