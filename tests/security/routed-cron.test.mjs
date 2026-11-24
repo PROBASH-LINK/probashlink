@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {runQueue,projectRefs} from '../../src/lib/lead-routing/projection-worker.mjs';
+import * as projectionWorker from '../../src/lib/lead-routing/projection-worker.mjs';
 import {validCron} from '../../src/lib/security/secrets.ts';
 import {previewRuntime} from '../../src/lib/security/preview-write-policy.ts';
 
+const {projectRefs}=projectionWorker;
 const url='http://127.0.0.1/api/cron/lead-routing';
 const env={NODE_ENV:'production',VERCEL_ENV:'production',LEAD_ROUTING_WORKER_ENABLED:'true',CRON_SECRET:randomUUID()};
 for(const agency of Object.keys(projectRefs))env['LEAD_ROUTING_'+agency.toUpperCase()+'_WORKER_KEY']=randomUUID();
@@ -15,7 +16,7 @@ const source=readFileSync(new URL('../../src/app/api/cron/lead-routing/route.ts'
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function route(testEnv,transport=()=>assert.fail('Unexpected transport')){
  const exports={};
- const modules={'@/lib/lead-routing/projection-worker.mjs':{runQueue},'@/lib/security/secrets':{validCron},
+ const modules={'@/lib/lead-routing/projection-worker.mjs':projectionWorker,'@/lib/security/secrets':{validCron},
    '@/lib/security/preview-write-policy':{previewRuntime},'@/lib/security/http':{privateHeaders:{'Cache-Control':'private, no-store'}}};
  runInNewContext(compiled,{exports,require:key=>{assert.ok(Object.hasOwn(modules,key));return modules[key];},
    process:{env:testEnv},Response,fetch:transport});
@@ -30,6 +31,7 @@ test('cron rejects unauthenticated, weak or missing secrets, HEAD and all disabl
  for(const secret of ['',undefined,'short'])assert.equal((await route({...env,CRON_SECRET:secret}).GET(request('Bearer '+secret))).status,401);
  assert.equal((await route(env).GET(request(undefined,'HEAD'))).status,405);
  for(const change of [{NODE_ENV:'development'},{VERCEL_ENV:undefined},{VERCEL_ENV:'preview'},{APP_ENV:'isolated'},
+  {PROBASHLINK_DATABASE_MODE:'central'},{PROBASHLINK_COMMUNICATION_MODE:'central'},
   {UPGRADE_PREVIEW:'true'},{ROUTING_FIXTURE_DATABASE:'/tmp/synthetic'},{LEAD_ROUTING_WORKER_ENABLED:undefined}]){
    const r=await route({...env,...change}).GET(request());assert.deepEqual(await r.json(),{state:'disabled'});
  }
