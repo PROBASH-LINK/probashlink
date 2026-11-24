@@ -73,6 +73,11 @@ export function childEnvironment(key, home, values = process.env, config = {}) {
     HOME: home,
     NODE_ENV: 'development',
     APP_ENV: 'localqa',
+    // The primary loopback preview opts in explicitly. Never forward arbitrary Node options.
+    ...(values.PL_MEDICAL_LOCAL_PREVIEW === '1' ? {
+      PL_MEDICAL_LOCAL_PREVIEW: '1',
+      NODE_OPTIONS: '--max-http-header-size=65536',
+    } : {}),
     APP_ORIGIN: appOrigin,
     NEXT_TELEMETRY_DISABLED: '1',
     __NEXT_PROCESSED_ENV: 'true',

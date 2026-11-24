@@ -1,30 +1,31 @@
 # PROBASH LINK · PL Medical Master Plan V1.0
 
-**নতুন খসড়া, মালিকের পর্যালোচনার জন্য।** এই পরিকল্পনা Sprint 21-এ নতুন করে তৈরি করা হয়েছে। নিচের নথি, দায়িত্ব ও অবস্থাগুলো প্রস্তাবিত ব্যবসায়িক নিয়ম। এগুলোর ভিত্তিতে এখন বাস্তব নথি সংগ্রহ বা চিকিৎসার ফল প্রকাশ করা যাবে না।
+## অনুমোদিত ব্যবসায়িক মডেল
 
-## সেবার পথ
+probashlink.com একটি ওয়েবসাইট, একটি Central Management Dashboard ও একটি Official WhatsApp Business API ব্যবহার করে। Medical একটি স্বাধীন nationwide service sector। Hybrid on-demand মডেলে গ্রাহক অনুরোধ করেন, উপযুক্ত স্থানীয় partner মাঠপর্যায়ের কাজ করেন এবং অনুমোদিত প্রতিষ্ঠান clinical সেবা দেয়। সহজ, মোবাইল-প্রথম frontend-এর পেছনে কেন্দ্রীয় assignment, verification, reminder, হিসাব ও audit থাকবে। একজন দায়বদ্ধ Medical Sector Manager নিয়মিত ব্যতিক্রম সামলাবেন। গুরুতর ব্যতিক্রমে Owner alert যাবে। ওয়েবসাইট ও Dashboard কর্তৃত্বপূর্ণ রেকর্ড।
 
-1. **গ্রাহক ও অর্ডার।** বিদ্যমান পরিচয় দিয়ে গ্রাহক নিজের প্রতিষ্ঠানের অধীনে সেবা চাইবেন। প্রতিটি অর্ডারে একটি agency, medical sector ও যাচাইকৃত customer থাকবে। ফোন বা নাম মিলে গেলেই কোনো পুরোনো রেকর্ড যুক্ত হবে না।
-2. **পার্টনার ও অ্যাসাইনমেন্ট।** ম্যানেজার তার কার্যপরিধির অনুমোদিত diagnostic partner-এর সেবার ধরন ও প্রাপ্যতা দেখবেন। প্রস্তাবিত smart assignment শুধু যোগ্য partner-এর সংক্ষিপ্ত তালিকা দেখাবে। কাউকে পাওয়া না গেলে অর্ডার অপেক্ষমাণ থাকবে। কেস হস্তান্তর হলে আগের partner-এর প্রবেশাধিকার শেষ হবে। Ranking, মূল্য, এলাকা ও সময়সীমার নিয়ম মালিক ও partner-দের সঙ্গে নির্ধারণ করতে হবে।
-3. **অ্যাপয়েন্টমেন্ট।** গ্রাহকের পছন্দ, partner-এর গ্রহণ ও চূড়ান্ত বুকিং আলাদা ধাপ। একটি slot-এ প্রতিদ্বন্দ্বী অনুরোধে একটিই confirmation হবে। পরিবর্তন বা বাতিল হলে ইতিহাস থাকবে। তারিখ নির্বাচন নিজে থেকে payment বা WhatsApp পাঠাবে না।
-4. **নথি।** নিচের তিনটি যাচাইকৃত নথি পূর্ণ হলে processing-এর জন্য কেস প্রস্তুত হিসেবে প্রস্তাব করা যাবে। সংশোধন চাওয়ার কারণ দেখাবেন যাচাইকারী। সংস্করণ বদলালে নতুন সংস্করণ যাচাই করতে হবে।
-5. **Processing ও result।** কেস গ্রহণ, processing, ফল খসড়া, পর্যালোচনা এবং অনুমোদিত প্রকাশ আলাদা ঘটনা। অর্ডারের অবস্থা দেখার অধিকার clinical result পড়া বা প্রকাশের অধিকার দেয় না। দায়িত্বপ্রাপ্ত clinical reviewer, release actor ও retention policy স্থির না হওয়া পর্যন্ত result publication বন্ধ থাকবে।
-6. **অভিযোগ।** গ্রাহক নিজের অর্ডারে অভিযোগ তুলবেন। ম্যানেজার দায়িত্ব দেবেন ও ব্যবস্থা নথিভুক্ত করবেন। সাধারণ support বা escalation-এ clinical attachment নিজে থেকে যাবে না। কার কাছে কত সময়ে escalate হবে তা চালুর আগে নির্ধারণ করতে হবে।
+## অর্ডার ও পার্টনার
 
-## তিনটি আবশ্যিক নথির প্রস্তাব
+যাচাইকৃত customer identity-র সঙ্গে order যুক্ত হবে। Partner-এর verified identity, approval, availability, বর্তমান assignment ও feasibility মিলতে হবে। অর্ডার নিশ্চিত করার পর configured deadline শুরু হবে। সময়মতো reminder, প্রয়োজন হলে পুনর্বণ্টন এবং Manager escalation হবে। মেয়াদোত্তীর্ণ assignment-এ customer contact ও upload access বন্ধ হবে। Partner-এর কাজ তিনটি: অর্ডার নিশ্চিত করা, নির্ধারিত তিন নথি আপলোড করা, task status দেখা।
 
-| নথি | কী যাচাই হবে | গ্রহণ বা সংশোধন |
-|---|---|---|
-| মেডিকেল সেবার আবেদনপত্র | সেবার ধরন, অর্ডারের রেফারেন্স ও আবেদনকারীর সম্পর্ক | একই order/agency-র সঙ্গে মেলে এবং অনুরোধ স্পষ্ট হলে গ্রহণ। নির্দিষ্ট পরীক্ষার জন্য clinical referral প্রয়োজন কি না সেবাভেদে পরবর্তী সিদ্ধান্ত। |
-| পরিচয় যাচাইয়ের প্রত্যয়ন | দায়িত্বপ্রাপ্ত যাচাইকারীর রেকর্ডে সেবাগ্রহীতা ও অর্ডারের সম্পর্ক | যাচাইকারী, সময় ও ফল নথিভুক্ত হলে গ্রহণ। সরকারি পরিচয়পত্রের পূর্ণ কপি ডিফল্টভাবে চাওয়া হবে না। অমিল হলে সংশোধন। |
-| সম্মতিপত্র বা প্রতিনিধির অনুমতিপত্র | সংশ্লিষ্ট সেবার পরিধি, গ্রাহক বা বৈধ প্রতিনিধির অনুমতি ও সংস্করণ | একই কেস, বর্তমান সংস্করণ এবং যাচাইযোগ্য অনুমতি থাকলে গ্রহণ। প্রত্যাহার বা পরিধি বদলালে আগের অনুমতির ভিত্তিতে পরবর্তী কাজ বন্ধ। |
+ভৌগোলিক ক্রম: স্থানীয় এলাকা/উপজেলা → একই জেলা → প্রতিবেশী জেলা → একই বিভাগের অন্যান্য জেলা → প্রতিবেশী বিভাগ → দেশব্যাপী উপযুক্ত Partner। দেশজুড়ে একমাত্র eligible ও available Partner থাকলে feasible হলেই assignment হবে। না হলে Manager ব্যতিক্রমটি দেখবেন। পূর্ণ automation Sprint 24-এ; এখন কেবল চুক্তি ও simulation।
 
-প্রস্তাবিত নথি যাচাইকারী হবেন একই agency ও sector-এর জন্য আলাদাভাবে অনুমোদিত কর্মী। ম্যানেজার পদ, Master dashboard বা partner assignment একাই সেই ক্ষমতা দেয় না। কেবল যাচাইয়ের ফল ও সংশোধনের কারণ প্রয়োজনমতো প্রদর্শিত হবে। স্থানীয় ডেমোতে কোনো নথি জমা নেওয়া হয় না।
+## বাধ্যতামূলক তিন নথি ও কাজের সমাপ্তি
 
-## অর্থ, বার্তা ও অডিট
+1. **Passport Scan Copy** — বরাদ্দ অর্ডারের পাসপোর্ট স্ক্যান।
+2. **Passport-size Photo** — পাসপোর্ট সাইজের ছবি।
+3. **Guided Camera-captured Photo** — নির্দেশিত camera flow-এ ধারণ করা ছবি।
 
-স্বীকৃত অর্ডারের জন্য বিদ্যমান Finance ও Receipt কর্তৃপক্ষই হিসাব রাখবে। অর্ডার, booking এবং diagnosis আর্থিক লেনদেন নয়। মূল্য, commission, refund বা currency অনুমান করা যাবে না। একই payment event পুনরায় এলে একটির বেশি রসিদ তৈরি হতে পারবে না। Official WhatsApp কেবল অনুমোদিত প্রাপক, উদ্দেশ্য ও template-এ ব্যবহার হবে। বার্তায় clinical result বা private document URL দেওয়া হবে না। সংবেদনশীল বিষয়বস্তু বাদ দিয়ে actor, agency, order, সময় ও সিদ্ধান্তের audit record থাকবে।
+প্রতিটি নথি সঠিক order/task-এর private object ও বর্তমান সংস্করণের সঙ্গে যুক্ত হতে হবে। তিনটিই সফলভাবে জমা ও যাচাই হলে Document Collection Task স্বয়ংক্রিয়ভাবে সম্পন্ন হবে। অনুপস্থিত, অকার্যকর, অযাচাইকৃত বা বাতিল নথিতে কাজ অসম্পূর্ণ থাকবে। আলাদা manual Complete নেই। পরিচয় যাচাই ও প্রযোজ্য সম্মতি সহায়ক সুরক্ষা। Document Collection Completion, Medical Completion এবং Clinical Fitness স্বতন্ত্র সিদ্ধান্ত।
 
-## চালুর পূর্বশর্ত
+## কেন্দ্রীয় অর্থ ও যোগাযোগ
 
-তিন নথির গ্রহণযোগ্যতা ও প্রয়োজনীয়তা সেবা-মালিকের পর্যালোচনা, verified patient/partner binding, কার্যকর assignment revocation, private bucket ও parent-bound access, scoped workflow grants, result review authority, retention ও incident ownership স্থির করতে হবে। তারপর disposable data দিয়ে RLS এবং Storage-এর positive ও cross-agency negative tests চালাতে হবে। নতুন migration বা production activation পৃথক অনুমোদনসাপেক্ষ।
+প্রতি eligible verified collection task-এর জন্য সর্বমোট **সর্বোচ্চ BDT 500**, নির্ধারিত হার অনুযায়ী। অসম্পূর্ণ বা rejected হলে payable তৈরির যোগ্যতা pending। verification-এর পরে central Finance-এ একটিই payable তৈরি করার contract থাকবে; retry ও concurrent delivery-তে unique task key/transaction দিয়ে duplicate আটকাতে হবে। Payable ও paid অবস্থার পার্থক্য থাকবে। ফি specimen collection বা transportation-এর জন্য স্বয়ংক্রিয়ভাবে প্রযোজ্য নয়। Pay Now ও Pay Later একই Order ID ব্যবহার করবে। বিদ্যমান Money Receipt-এ Medical sector চিহ্নিত থাকবে। Audit-এ পরিবর্তন, অনুমোদন ও payment status থাকবে। Official WhatsApp-এর বিদ্যমান যাচাইকৃত পথে payment status ও routine notification যাবে। পূর্ণ payment workflow Sprint 26-এ।
+
+## কর্তৃত্ব, clinical result ও private storage
+
+বিদ্যমান seven-role architecture ও five dashboard types বহাল। Verified sector grant-এ Manager দেশব্যাপী Medical order, partner, complaint ও escalation পরিচালনা করবেন। এর মাধ্যমে Recruiting Agency, unrelated sector, স্বাধীন clinical publication বা unrestricted finance authority আসে না। Customer নিজের authorized order/document দেখবেন। Partner শুধু assigned task-এ প্রয়োজনীয় contact পাবেন এবং নির্দিষ্ট নথি জমা দিতে পারবেন। Master-এর platform oversight auditable; clinical access purpose-limited। Clinical result ও fitness-এর উৎস হতে হবে অনুমোদিত medical institution অথবা যথাযথ clinical provider। Operational update, document verification, clinical verification, publication ও customer release পৃথক permission। ব্যক্তিগত নথির signed access স্বল্পমেয়াদি ও scope-পরীক্ষিত হবে।
+
+## Marketing, support ও ভবিষ্যৎ বাস্তবায়ন
+
+Customer acquisition marketing চলমান এবং প্রধান অগ্রাধিকার। চাহিদামাফিক diagnostic partner acquisition, সহজ তিন ধাপের partner application এবং automated WhatsApp notification থাকবে। AI সহায়তা সাধারণ customer support-এ সীমিত থাকবে। অভিযোগের tracking, configured resolution deadline, Manager escalation ও critical Owner alert থাকবে। প্রযোজ্য ক্ষেত্রে customer confirmation নিয়ে অভিযোগ বন্ধ করা হবে। ভবিষ্যৎ rollout-এর আগে দায়িত্বপ্রাপ্ত প্রতিষ্ঠান, private retention policy, configured rates, service feasibility ও যাচাইয়ের প্রমাণ স্থির করতে হবে। Sprint 21-এ বাস্তব document intake, clinical decision, payment, messaging বা production automation চালু হয়নি।
