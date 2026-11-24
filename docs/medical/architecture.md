@@ -139,7 +139,7 @@ The routing graph is generated from BBS and OCHA ROAP district polygons publishe
 flowchart LR
   Assigned[Confirmed partner and current assignment] --> Slots[Three document slots]
   Slots --> Upload[Bounded upload and content decoding]
-  Slots --> Camera[Order-bound guided camera session]
+  Slots --> Camera[Guided photo: camera or gallery]
   Camera --> Upload
   Upload --> Revision[Private immutable object revision]
   Revision --> Queue[Purpose-limited reviewer queue]
@@ -154,7 +154,7 @@ flowchart LR
 
 The local document gateway uses allowlisted endpoints, assignment-bound scope and a separately issued reviewer grant. Its short-lived object handle is single-use. The gateway rechecks the session, current revision and authorization at redemption. Uploaded originals are private within the disposable workspace store. Quarantine and deterministic checks support reviewer triage. Raw file names, signed access handles, file bodies and client secrets stay outside routine audit events.
 
-The Guided Photo screen uses an original fictional ImageGen illustration based on the pose and grouping in the supplied visual reference. The written Sprint 25 guided-only capture rule decides actual submissions. A camera-session token records the authorized workflow, order and expiry. Neither the token nor browser capture metadata establishes liveness, identity or document authenticity. Local camera testing uses a simulated Chromium video device and artificial frames.
+The Guided Photo screen uses an original fictional ImageGen illustration based on the pose and grouping in the supplied visual reference. Sprint 26 accepts direct camera capture and gallery images in the same guided slot. Both use the approved illustrated pose. The direct camera ticket binds the authorized order, revision and expiry. Gallery files have separate server-recorded provenance. Both require independent review of the current revision. No camera metadata establishes liveness, identity or document authenticity. Local camera testing uses a simulated Chromium video device and artificial frames.
 
 ## Sprint 26 payment and settlement
 
