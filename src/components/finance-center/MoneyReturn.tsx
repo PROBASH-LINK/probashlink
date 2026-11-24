@@ -1,7 +1,7 @@
 // ফাইল পাথ: src/app/management/dashboard/settlement/money-return/page.tsx
 "use client";
 import {legacyDocumentUrl,uploadLegacyDocument} from '@/lib/documents/legacy-client';
-import {legacyDocumentMaxBytes} from '@/lib/documents/legacy-reference';
+import {legacyDocumentMaxBytes,legacyDownloadUrl} from '@/lib/documents/legacy-reference';
 import {isPdfDocument} from '@/lib/documents/scan-preview';
 
 import { useState, useEffect, useRef, useId } from "react";
@@ -200,6 +200,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
   };
 
   if (!currentUser) return null;
+  const downloadUrl=legacyDownloadUrl(previewUrl);
 
 
   return (
@@ -545,12 +546,16 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
                         <X size={24}/> Close Preview
                     </button>
                     {isPdfDocument(previewUrl) ? (
-                        <iframe src={legacyDocumentUrl(previewUrl)} className="w-full h-full rounded-2xl bg-surface-white shadow-2xl" />
+                        <iframe title="Money Return document" src={legacyDocumentUrl(previewUrl)} referrerPolicy="no-referrer" className="w-full min-h-0 flex-1 rounded-2xl bg-surface-white shadow-2xl" />
                     ) : (
                         // The signed-in browser supplies the document gateway's session cookie.
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={legacyDocumentUrl(previewUrl)} alt="Document Preview" className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl" />
+                        <img src={legacyDocumentUrl(previewUrl)} alt="Document Preview" referrerPolicy="no-referrer" className="max-w-full min-h-0 object-contain rounded-2xl shadow-2xl" />
                     )}
+                    {downloadUrl&&<div className="mt-3 flex shrink-0 gap-3 text-sm font-bold text-white underline">
+                      <a href={legacyDocumentUrl(previewUrl)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">প্রিন্টের জন্য খুলুন / Open to print</a>
+                      <a href={downloadUrl} download referrerPolicy="no-referrer">ডাউনলোড / Download</a>
+                    </div>}
                 </div>
             </div>
           )}

@@ -14,7 +14,7 @@ export type LegacyDependencies<Actor>={
  authenticate(request:Request):Promise<Actor>;
  authorize(actor:Actor,ref:LegacyReference):Promise<void>;
  reserve(actor:Actor,input:LegacyUpload):Promise<LegacyReference>;
- signedUrl(ref:LegacyReference):Promise<string>;
+ signedUrl(ref:LegacyReference,download?:boolean):Promise<string>;
  inspect(bytes:Uint8Array):Promise<{mime:string;extension:string}>;
  upload(ref:LegacyReference,bytes:Uint8Array,mime:string):Promise<void>;
 };
@@ -54,9 +54,13 @@ export async function readLegacyFile(file: FormDataEntryValue | null) {
 }
 export async function legacyGet<A>(request:Request,deps:LegacyDependencies<A>):Promise<Response>{
  try{
-  const ref=legacyReferenceQuery(new URL(request.url).searchParams);if(!ref)throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
+  const params=new URL(request.url).searchParams;
+  const download=params.getAll('download');
+  if(download.length>1||(download.length===1&&download[0]!=='1'))throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
+  params.delete('download');
+  const ref=legacyReferenceQuery(params);if(!ref)throw new LegacyDocumentError(400,'INVALID_DOCUMENT');
   const actor=await deps.authenticate(request);await deps.authorize(actor,ref);
-  const url=await deps.signedUrl(ref);
+  const url=await deps.signedUrl(ref,download.length===1);
   if(!validLegacySignedUrl(url,ref))throw new LegacyDocumentError(503,'DOCUMENT_UNAVAILABLE');
   // Signing reads Storage metadata and can outlast the caller's record access.
   await deps.authorize(actor,ref);

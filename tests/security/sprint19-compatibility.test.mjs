@@ -8,6 +8,9 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import {PGlite} from '@electric-sql/pglite';
 import * as directory from '../../src/lib/operations/legacy-agent-directory.ts';
+import * as catalog from '../../src/lib/companies/catalog.ts';
+import * as policy from '../../src/lib/security/policy.ts';
+import * as legacyReference from '../../src/lib/documents/legacy-reference.ts';
 
 const source = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const components = {
@@ -15,6 +18,23 @@ const components = {
   team: 'src/app/management/dashboard/my-team/page.tsx',
   registration: 'src/app/agent/register/page.tsx',
 };
+
+function loadModule(path, dependencies, globals = {}) {
+  const compiled = ts.transpileModule(source(path), {compilerOptions: {
+    module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022,
+  }});
+  const exports = {};
+  vm.runInNewContext(compiled.outputText, {exports, URL, URLSearchParams, ...globals, require(id) {
+    assert.ok(Object.hasOwn(dependencies,id), id);
+    return dependencies[id];
+  }});
+  return exports;
+}
+
+const legacyClient = loadModule('src/lib/documents/legacy-client.ts', {'./legacy-reference': legacyReference});
+const scanPreview = loadModule('src/lib/documents/scan-preview.ts', {
+  '../companies/catalog': catalog, '../security/policy': policy, './legacy-reference': legacyReference,
+});
 
 function pageHarness(path, result) {
   const values = [], effects = [], timers = [], calls = [];
@@ -30,7 +50,8 @@ function pageHarness(path, result) {
     },
     'react/jsx-runtime': jsx,
     'lucide-react': {Loader2: () => null},
-    '@/lib/documents/legacy-client': {legacyDocumentUrl: () => ''},
+    '@/lib/documents/legacy-client': legacyClient,
+    '@/lib/documents/scan-preview': scanPreview,
     '@/lib/security/browser-session': {loadVerifiedProfile: async () => ({role: 'Admin'})},
     '@/lib/operations/legacy-agent-directory': directory,
     '@/lib/supabase': {supabase: {from(table) {
@@ -47,16 +68,10 @@ function pageHarness(path, result) {
     '@/components/Navbar': {default: () => null},
     '@/components/Footer': {default: () => null},
   };
-  const compiled = ts.transpileModule(source(path), {compilerOptions: {
-    module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022,
-  }});
-  const exports = {};
-  vm.runInNewContext(compiled.outputText, {exports, AbortController, require(id) {
-    assert.ok(Object.hasOwn(mocks,id), id); return mocks[id];
-  }, setTimeout(callback) {timers.push(callback);}, clearTimeout() {}});
+  const page = loadModule(path, mocks, {AbortController, setTimeout(callback) {timers.push(callback);}, clearTimeout() {}});
   function render() {
     cursor = 0;
-    return renderToStaticMarkup(React.createElement(exports.default));
+    return renderToStaticMarkup(React.createElement(page.default));
   }
   async function load() {
     render(); effects.shift()(); await timers.shift()();
@@ -74,12 +89,15 @@ test('partial Agent schema is unavailable and zero visible rows on a compatible 
 });
 
 test('authorized synthetic directory results render; a Pending entry cannot trigger an unbound assignment or grant',async()=>{
-  const row = {id:4,full_name:'Synthetic Agent',status:'Pending',created_at:'2026-11-01T00:00:00Z'};
+  const row = {id:4,full_name:'Synthetic Agent',status:'Pending',created_at:'2026-11-01T00:00:00Z',
+    trade_license_url:'/api/legacy-documents?bucket=agent_docs&name=synthetic-license.pdf'};
   const app = pageHarness(components.applications,{error:null,data:[row]});
   assert.match(await app.load(), /Synthetic Agent/);
   app.values[3] = row;
   const detail = app.render();
   assert.match(detail,/Agent approval is pending verification/);
+  assert.match(detail,/href="\/api\/legacy-documents\?bucket=agent_docs&amp;name=synthetic-license\.pdf"/);
+  assert.match(detail,/>View PDF</);
   assert.doesNotMatch(detail,/Approve Agent|Select Manager/);
   assert.ok(!app.calls.some(([op]) => ['update','insert','delete','rpc'].includes(op)));
 });
