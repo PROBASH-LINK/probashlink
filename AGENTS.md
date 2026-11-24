@@ -72,3 +72,7 @@ Fetch the latest shared branches before starting implementation. Before every re
 Preserve each developer's verified work. Resolve overlaps by checking functionality, authorization, agency isolation and compatibility, and exercise both implementations with regression tests. Document the evidence for a superseded change. Never force-push a shared branch, silently discard a developer's implementation or publish stale local code over newer functionality.
 
 Integrate verified source into the authoritative primary project and use a reviewed GitHub pull request for shared production changes. Recheck main and live immediately before release. If either has moved, reconcile the new work and retest the affected candidate. After promotion, verify the actual deployed source and domain against the accepted commit and tree, and record source parity in the shared handoff.
+
+## Platform branding
+
+Use **PROBASH LINK** for the platform’s English brand and **Probash Link - প্রবাস লিঙ্ক** when displaying both languages. Keep the issuing agency’s legal name on its own business records and receipts.
