@@ -1,6 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { ownerAuthFetch, ownerPilotOrigin, validPilotConfig } from '@/lib/security/owner-pilot';
-import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
+import { browserSupabaseEndpoint, publicAuthConfiguration } from '@/lib/security/public-auth-config';
 
 async function readConfiguration() {
   const response = await fetch('/api/auth/config', { cache: 'no-store',signal:AbortSignal.timeout(10000) });
@@ -19,10 +19,14 @@ export function authClientConfiguration() {
 }
 async function configuredClient() {
   const config = await authClientConfiguration();
+  const bundledEndpoint = browserSupabaseEndpoint(
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') ?? '',
+    window.location.host,
+  );
   return createBrowserClient(config.url, config.key, {
     // Share one refresh/lock owner with the production data client. The preview
     // uses a different project/transport and must never share that singleton.
-    isSingleton: !config.preview && config.url === process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') &&
+    isSingleton: !config.preview && config.url === bundledEndpoint.url && config.cookieName === bundledEndpoint.cookieName &&
       config.key === (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()),
     cookieOptions: config.cookieName ? { name: config.cookieName, sameSite: 'lax' } : undefined,
     auth: { detectSessionInUrl: false, persistSession: true, autoRefreshToken: true },

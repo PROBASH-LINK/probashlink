@@ -1,7 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { previewDataFetch } from './security/preview-data-transport';
-import { publicAuthConfiguration } from './security/public-auth-config';
+import { browserSupabaseEndpoint, publicAuthConfiguration } from './security/public-auth-config';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || '';
@@ -16,5 +16,8 @@ export const supabase = isReadOnlyPreview
     })
   : (() => {
       const config = publicAuthConfiguration({url: supabaseUrl, anonKey: supabaseAnonKey});
-      return createBrowserClient(config.url, config.key);
+      const endpoint = browserSupabaseEndpoint(config.url, typeof window === 'undefined' ? '' : window.location.host);
+      return createBrowserClient(endpoint.url, config.key, {
+        cookieOptions: endpoint.cookieName ? {name: endpoint.cookieName} : undefined,
+      });
     })();

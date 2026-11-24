@@ -2,9 +2,11 @@
 export const legacyBuckets = ['passport_docs','receipts','remote_docs','tickets','payment_proofs','agent_docs'] as const;
 export type LegacyBucket = typeof legacyBuckets[number];
 export type LegacyReference = {bucket:LegacyBucket;name:string};
-export const legacyStorageOrigins = ['https://qxuxaymcsrjpzjserwzd.supabase.co','https://api.alislahint.com'] as const;
+export const legacyStorageOrigins = ['https://qxuxaymcsrjpzjserwzd.supabase.co'] as const;
 // Incoming links are parsed into a bucket and name; privileged requests use legacyStorageOrigins.
-export const legacyReferenceOrigins: readonly string[] = [...legacyStorageOrigins, 'https://api.probashlink.com'];
+export const legacyReferenceOrigins: readonly string[] = [
+ ...legacyStorageOrigins, 'https://api.alislahint.com', 'https://api.probashlink.com',
+];
 export const legacyGatewayOrigins = ['https://probashlink.com','https://alislahint.com','https://www.alislahint.com'] as const;
 // Keep multipart overhead below the hosting platform request body limit.
 export const legacyDocumentMaxBytes = 4 * 1024 * 1024;
