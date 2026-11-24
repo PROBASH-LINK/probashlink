@@ -124,3 +124,54 @@ test('historical links for all six buckets resolve only after record authorizati
    assert.equal(signed,1);
  }
 });
+
+test('a document grant revoked while Storage is signing withholds the redirect',async()=>{
+ const document={bucket:'tickets',name:'fixture/old.pdf'};
+ let allowed=true;
+ const response=await handler.legacyGet(new Request('https://probashlink.com'+ref.legacyGatewayUrl(document)),{
+   authenticate:async()=>({}),
+   authorize:async()=>{if(!allowed)throw new handler.LegacyDocumentError(403,'DOCUMENT_ACCESS_DENIED');},
+   signedUrl:async()=>{
+     allowed=false;
+     return origin+'/storage/v1/object/sign/tickets/fixture/old.pdf?token=fixture';
+   },
+ });
+ assert.equal(response.status,403);
+ assert.equal(response.headers.get('location'),null);
+ assert.equal((await response.json()).error,'DOCUMENT_ACCESS_DENIED');
+});
+
+test('displaying stored provider links discards delivery credentials and preserves strict write references',async()=>{
+ const client=await load('src/lib/documents/legacy-client.ts',{'./legacy-reference':ref});
+ for(const bucket of ref.legacyBuckets){
+   const path='/'+bucket+'/fixture/document.pdf';
+   const expected=ref.legacyGatewayUrl({bucket,name:'fixture/document.pdf'});
+   for(const url of [
+     origin+'/storage/v1/object/public'+path+'?download=document.pdf',
+     'https://api.probashlink.com/storage/v1/object/sign'+path+'?token=fixture',
+     'https://api.alislahint.com/storage/v1/render/image/public'+path+'?width=200',
+   ]){
+     assert.equal(client.legacyDocumentUrl(url),expected);
+     assert.equal(ref.parseLegacyDocument(url),null);
+   }
+   assert.equal(client.legacyDocumentUrl(origin+'/storage/v1/object/public/'+bucket+'/fixture%'), '');
+ }
+ assert.equal(client.legacyDocumentUrl('https://example.test/archive.pdf'),'https://example.test/archive.pdf');
+});
+
+test('notification attachments from protected buckets require a live reader even with an existing delivery link',async()=>{
+ class AccessError extends Error {
+   constructor(status,code){super(code);this.status=status;}
+ }
+ const server=await load('src/lib/documents/legacy-server.ts',{
+   'server-only':{},'@supabase/supabase-js':{},
+   '@/utils/supabase/server':{createServerSupabase:async()=>({auth:{getUser:async()=>({data:{user:null}})}})},
+   '@/lib/security/auth-config':{},'@/lib/security/access':{AccessError,authenticationFailureStatus:()=>401},
+   '@/lib/security/policy':{},'@/lib/security/workspace-origin':{workspaceSameOrigin:()=>true},
+   '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
+   './format':format,'./legacy-reference':ref,'./legacy-handler':handler,
+ });
+ const request=new Request('https://probashlink.com/api/legacy-documents');
+ await assert.rejects(server.legacyNotificationSource(request,origin+'/storage/v1/object/sign/receipts/fixture.pdf?token=fixture'),{message:'SIGN_IN_REQUIRED'});
+ await assert.rejects(server.legacyNotificationSource(request,origin+'/storage/v1/object/public/receipts/fixture%'),{message:'INVALID_DOCUMENT'});
+});

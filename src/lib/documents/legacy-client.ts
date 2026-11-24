@@ -1,11 +1,13 @@
-import {parseLegacyDocument,legacyGatewayUrl,legacyDocumentMaxBytes,type LegacyBucket} from './legacy-reference';
+import {parseLegacyDocument,legacyReadReference,legacyGatewayUrl,legacyDocumentMaxBytes,type LegacyBucket} from './legacy-reference';
 export {isLegacyDocumentGateway,parseLegacyDocument} from './legacy-reference';
 export type {LegacyBucket} from './legacy-reference';
 
 /** This is reference adaptation, not an arbitrary external-URL sanitizer. */
 export function legacyDocumentUrl(value:string|null|undefined):string {
- const parsed=parseLegacyDocument(value);
- return parsed?legacyGatewayUrl(parsed):value||'';
+ if(!value)return '';
+ const ref=legacyReadReference(value);
+ if(ref==='invalid')return '';
+ return ref?legacyGatewayUrl(ref):value;
 }
 export type LegacyUploadOptions={bucket:LegacyBucket;recordType:string;recordId?:string|number;purpose?:string};
 export async function uploadLegacyDocument(file:File,options:LegacyUploadOptions):Promise<string> {

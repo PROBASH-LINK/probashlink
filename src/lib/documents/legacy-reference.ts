@@ -42,6 +42,30 @@ export function parseLegacyDocument(value:unknown):LegacyReference|null {
   return validLegacyName(name)?{bucket:match[1],name}:null;
  }catch{return null;}
 }
+
+/** For display and delivery, strip old Storage tokens and options before authorizing a fresh read. */
+export function legacyReadReference(value:string):LegacyReference|'invalid'|null {
+ const parsed=parseLegacyDocument(value);
+ if(parsed)return parsed;
+ let url:URL;
+ try{url=new URL(value,'https://probashlink.com');}catch{return null;}
+ const host='https://'+url.host;
+ if((legacyGatewayOrigins as readonly string[]).includes(host)&&url.pathname===legacyGatewayPath)return 'invalid';
+ if(!legacyReferenceOrigins.includes(host))return null;
+ const storagePath=/^\/storage\/v1\/(?:object|render\/image)\/(?:public|authenticated|sign)\/([^/]+)(?:\/(.*))?$/;
+ let path=url.pathname;
+ try{path=decodeURIComponent(path);}catch{
+  return isLegacyBucket(storagePath.exec(path)?.[1])?'invalid':null;
+ }
+ const match=storagePath.exec(path);
+ if(!match||!isLegacyBucket(match[1]))return null;
+ if(value.length>8192||url.origin!==host||url.username||url.password||/[\\\u0000-\u001f\u007f]/.test(value))return 'invalid';
+ try{
+  const raw=decodeURIComponent(value.split(/[?#]/,1)[0]);
+  if(raw.split('/').some(part=>part==='.'||part==='..')||!validLegacyName(match[2]))return 'invalid';
+  return {bucket:match[1],name:match[2]};
+ }catch{return 'invalid';}
+}
 export function legacyGatewayUrl(ref:LegacyReference,absolute=false):string {
  if(!isLegacyBucket(ref.bucket)||!validLegacyName(ref.name))throw Error('INVALID_DOCUMENT');
  const query=new URLSearchParams({bucket:ref.bucket,name:ref.name});

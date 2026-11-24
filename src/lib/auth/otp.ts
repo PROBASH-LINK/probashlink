@@ -28,6 +28,7 @@ export async function sendStaffOtpViaWhatsApp(phone: string, code: string): Prom
     }),
     signal: AbortSignal.timeout(10000),
     cache: "no-store",
+    redirect: "error",
   });
 
   let result: { error?: unknown; sent?: unknown };
