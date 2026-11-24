@@ -2,6 +2,12 @@
 
 Open `/Users/miraj/probashlink` in VS Code. The integrated development branch is `codex/consolidated-development`. It includes both Batch 01 Sprint 01–10 (`6270e1c3`) and Batch 02 Sprint 11–16 (`e72b3012`) through the two-parent merge `6cdb116a`. The published five-agency demo release and the GitHub main revision `c61c4246` are ancestors.
 
+## Phase 04 release candidate · 24 November 2026
+
+Draft PR #20 contains the reviewed Batch release at `26d5bbbe0c04000213bf25a6f14caa61dbfef7b4`, tree `45a149efc8ad7b78fa65d566239ec9c0a3913f2c`. The primary workspace contains the same application changes and keeps its local development configuration. Authenticated private-document downloads and historical PDF detection are implemented. The source-only draft remains separate from the current Finance website.
+
+Staging depends on verified release-operator control. Web credential containment, scoped role and document acceptance, and release of the confirmed Finance currency attestation remain open. The private Phase 04 handoff and Phase 05 acceptance package are in the shared project workspace under `output/final-production-phase-04-20261124/`.
+
 ## Production security checkpoint · 24 November 2026
 
 The four remaining Central document buckets now have private visibility and restrictive object policies. All six bucket flags agree between the Storage API and the database. The existing 1,793 object metadata rows and 2,666 associations matched their before-change fingerprints. The owner accepted a temporary interruption to legacy upload, attachment preview and print workflows. Keep the buckets private as compatible workflows return.
