@@ -336,7 +336,7 @@ async function run() {
     );
     await b(p, 'ছবি তুলুন').press('Enter');
     await b(p, 'এই ছবি জমা দিন').press('Enter');
-    await receipt(p).waitFor();
+    await slot(p, 2).getByText('ম্যানেজারের যাচাইয়ের অপেক্ষায়', {exact:true}).waitFor();
     await layout(p, 'guided-camera');
     await b(m, 'নথির সর্বশেষ অবস্থা দেখুন').click();
     await slot(m, 2).getByRole('button', { name: 'বর্তমান নথি দেখুন' }).click();
