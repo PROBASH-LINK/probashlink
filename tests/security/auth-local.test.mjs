@@ -26,6 +26,91 @@ function serverModule(relativePath, dependencies, globals = {}) {
   return sandboxModule.exports;
 }
 
+function whatsappFixture(env, config = {url, key: publishableKey, preview: false}) {
+  const outbound = [];
+  const globals = {process: {env}, Response, URL, AbortSignal, fetch: async (target, options) => {
+    outbound.push({target, options});
+    return Response.json({success: true});
+  }};
+  const gate = serverModule('../../src/lib/security/whatsapp-login.ts', {'server-only': {}}, globals);
+  const dependencies = {
+    '@/lib/security/whatsapp-login': gate,
+    '@/lib/security/auth-config': {authConfiguration: async () => config},
+    '@/lib/security/http': {privateHeaders: {}, readJson: request => request.json()},
+    '@/lib/security/public-auth-config': {browserSupabaseEndpoint: () => ({})},
+    '@/lib/security/google-provider': {googleSignInAvailable: async () => true},
+    '@/lib/security/workspace-origin': {workspaceSameOrigin: request => request.headers.get('origin') === new URL(request.url).origin},
+    '@/lib/phone': {normalizePhone: phone => phone.replace(/\D/g, '')},
+    '@/lib/operations/meta-login': {},
+    '@/lib/security/auth-hook-signature': {},
+    '@/lib/security/otp-diagnostics': {},
+    '@/lib/security/preview-reader': {},
+    '@/lib/security/access': {
+      requirePermission: async permission => { assert.equal(permission, 'portal.management'); return {}; },
+      AccessError: class extends Error {constructor(status, code) {super(code); this.status = status;}},
+      accessFailure: error => Response.json({error: error.message}, {status: error.status || 500}),
+    },
+  };
+  const route = name => serverModule(`../../src/app/api/auth/${name}/route.ts`, dependencies, globals);
+  const provider = serverModule('../../src/lib/operations/meta-login.ts', {'server-only': {}, '../security/whatsapp-login': gate,
+    '@supabase/supabase-js': {}, '@/lib/phone': dependencies['@/lib/phone'], './joining-templates': {}}, globals);
+  return {route, provider, gate, outbound};
+}
+
+const metaOtpEnv = {
+  WHATSAPP_AUTH_ENABLED: 'true', WHATSAPP_AUTH_PROVIDER: 'meta', WHATSAPP_BUSINESS_ACCOUNT_ID: '123456',
+  WHATSAPP_PHONE_NUMBER_ID: '654321', WHATSAPP_ACCESS_TOKEN: 'fixture', SUPABASE_SEND_SMS_HOOK_SECRET: 'fixture',
+  SUPABASE_SERVICE_ROLE_KEY: 'fixture',
+};
+
+function otpRequest(path, origin = 'https://fixture.invalid') {
+  return new Request('https://fixture.invalid/api/auth/' + path, {method: 'POST', headers: {origin, 'Content-Type': 'application/json'},
+    body: JSON.stringify({phone: '+8801700000000'})});
+}
+
+test('disabled, incomplete and legacy configurations stop every web OTP dispatch before external work', async () => {
+  for (const override of [
+    {WHATSAPP_AUTH_ENABLED: 'false'}, {WHATSAPP_AUTH_ENABLED: undefined}, {WHATSAPP_AUTH_PROVIDER: 'ultramsg'},
+    {WHATSAPP_AUTH_PROVIDER: 'ultramsg-postgres'}, {WHATSAPP_AUTH_PROVIDER: 'unexpected'},
+    {SUPABASE_SEND_SMS_HOOK_SECRET: ''}, {WHATSAPP_BUSINESS_ACCOUNT_ID: ''},
+  ]) {
+    const {route, provider, outbound} = whatsappFixture({...metaOtpEnv, ...override});
+    const configuration = await (await route('config').GET(new Request('https://fixture.invalid/api/auth/config'))).json();
+    assert.equal(configuration.whatsappLogin, false);
+    assert.equal(configuration.googleLogin, true);
+    assert.equal((await route('staff-otp').POST(otpRequest('staff-otp'))).status, 503);
+    assert.equal((await route('whatsapp-hook').POST(otpRequest('whatsapp-hook'))).status, 503);
+    const enrollment = await route('whatsapp-enrollment').POST(otpRequest('whatsapp-enrollment'));
+    assert.equal(enrollment.status, 503);
+    assert.equal((await enrollment.json()).error, 'WHATSAPP_AUTH_NOT_READY');
+    await assert.rejects(provider.deliverLoginCode('8801700000000','123456'), /META_AUTH_NOT_CONFIGURED/);
+    assert.deepEqual(outbound, []);
+  }
+});
+
+test('eligible web OTP requests keep their existing origin and request-only transport', async () => {
+  const {route, outbound} = whatsappFixture(metaOtpEnv);
+  const {POST} = route('staff-otp');
+  assert.equal((await POST(otpRequest('staff-otp', 'https://different.invalid'))).status, 403);
+  assert.deepEqual(outbound, []);
+  assert.equal((await POST(otpRequest('staff-otp'))).status, 200);
+  assert.equal(outbound.length, 1);
+  assert.equal(outbound[0].target, url + '/functions/v1/ai-channel/staff-otp');
+  assert.deepEqual(JSON.parse(outbound[0].options.body), {phone: '8801700000000'});
+  for (const retired of ['request-code', 'verify-code']) assert.equal((await route(retired).POST(otpRequest(retired))).status, 410);
+});
+
+test('isolated development requires the validated owner preview opt-in and honors a disabled channel', () => {
+  const config = {preview: true, whatsappLoginReady: true};
+  const env = {NODE_ENV: 'development', APP_ENV: 'isolated'};
+  const {gate} = whatsappFixture(env, config);
+  assert.equal(gate.whatsappLoginAvailable(config), true);
+  assert.equal(gate.whatsappLoginAvailable({...config, whatsappLoginReady: false}), false);
+  assert.equal(gate.whatsappLoginAvailable({preview: false}), false);
+  assert.equal(whatsappFixture({...env, WHATSAPP_AUTH_ENABLED: 'false'}).gate.whatsappLoginAvailable(config), false);
+  assert.equal(whatsappFixture({...env, WHATSAPP_AUTH_PROVIDER: 'ultramsg'}).gate.whatsappLoginAvailable(config), false);
+});
+
 test('public configuration accepts a publishable key and prefers it to a legacy key', () => {
   assert.deepEqual(publicAuthConfiguration({url: `${url}/`, publishableKey, anonKey: 'obsolete'}), {url, key: publishableKey});
 });
