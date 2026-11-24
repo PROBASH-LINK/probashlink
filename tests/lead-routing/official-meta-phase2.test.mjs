@@ -39,12 +39,58 @@ test('Edge retries storage failures and only acknowledges persisted batches',asy
  });
  assert.equal((await handler(request())).status,503);
  stored=true;
- assert.equal((await handler(request())).status,200);
+ const complete=await handler(request());
+ assert.equal(complete.status,200);
+ assert.equal(complete.headers.get('X-Official-Meta-Durable'),'accepted');
  const disabled=createOfficialMetaInbox(
   name=>name==='OFFICIAL_META_ENABLED_CHANNELS'?'messenger':env(name),
   async()=>assert.fail('Disabled WhatsApp ingress must not reach storage'),
  );
- assert.equal((await disabled(request())).status,200);
+ const ignored=await disabled(request());
+ assert.equal(ignored.status,200);
+ assert.equal(ignored.headers.get('X-Official-Meta-Durable'),null);
+});
+
+test('a signed WhatsApp callback marks only a completed storage response as durable',async()=>{
+ const packet=whatsapp('wamid.ack-test');
+ const request=()=>post({object:'whatsapp_business_account',entry:[{id:'1124770890155238',
+  changes:[{field:'messages',value:{messaging_product:'whatsapp',metadata:{phone_number_id:account},messages:[packet.payload]}}]}]});
+ const interrupted=new ReadableStream({start(controller){controller.error(new Error('fixture interrupted response'));}});
+ for(const storage of [new Response(null,{status:202}),new Response(null,{status:206}),new Response(interrupted,{status:200})]){
+  const handler=createOfficialMetaInbox(env,async()=>storage);
+  const response=await handler(request());
+  assert.equal(response.status,503);
+  assert.equal(response.headers.get('X-Official-Meta-Durable'),null);
+ }
+ const committed=createOfficialMetaInbox(env,async()=>new Response('[]',{status:200}));
+ const response=await committed(request());
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('X-Official-Meta-Durable'),'accepted');
+});
+
+test('ignored signed WhatsApp records log only counts and valid records in a mixed batch persist',async t=>{
+ const warn=t.mock.method(console,'warn',()=>{});
+ const packet=whatsapp('wamid.valid-mixed');
+ const accepted=[];
+ const handler=createOfficialMetaInbox(env,async(_url,init)=>{
+  accepted.push(JSON.parse(init.body).events);
+  return new Response(null,{status:204});
+ });
+ const request=entries=>post({object:'whatsapp_business_account',entry:[{id:'1124770890155238',
+  changes:entries.map(value=>({field:'messages',value:{messaging_product:'whatsapp',metadata:{phone_number_id:account},...value}}))}]});
+ const invalidMessage={id:'wamid.fixture-ignored',type:'text',text:{body:'fixture must not appear in logs'}};
+ const invalidStatus={id:'wamid.fixture-status',recipient_id:peer,status:'unknown'};
+ const ignored=await handler(request([{messages:[invalidMessage],statuses:[invalidStatus]},{messages:{unexpected:true}}]));
+ assert.equal(ignored.status,200);
+ assert.equal(ignored.headers.get('X-Official-Meta-Durable'),null);
+ assert.deepEqual(accepted,[]);
+ assert.deepEqual(warn.mock.calls[0].arguments,['OFFICIAL_META_PERMANENTLY_IGNORED',{invalidMessages:1,invalidReceipts:1,invalidCollections:1}]);
+ const mixed=await handler(request([{messages:[invalidMessage,packet.payload]}]));
+ assert.equal(mixed.status,200);
+ assert.equal(mixed.headers.get('X-Official-Meta-Durable'),'accepted');
+ assert.deepEqual(accepted,[[packet]]);
+ assert.deepEqual(warn.mock.calls[1].arguments,['OFFICIAL_META_PERMANENTLY_IGNORED',{invalidMessages:1,invalidReceipts:0,invalidCollections:0}]);
+ assert.equal(warn.mock.callCount(),2);
 });
 
 test('Messenger delivery batches sharing a watermark retain each message and deduplicate retries',async()=>{

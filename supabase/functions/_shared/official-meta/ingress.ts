@@ -62,7 +62,7 @@ export function officialMetaWebhook(config: {
   appSecret: string;
   verifyToken: string;
   // Resolve only after the whole selected batch has been durably accepted.
-  accept: (entries: OfficialMetaEntry[]) => Promise<void>;
+  accept: (entries: OfficialMetaEntry[]) => Promise<void | {durable: boolean}>;
 }) {
   return async (request: Request): Promise<Response> => {
     const respond = (status: number, body: string | null = null) =>
@@ -112,7 +112,10 @@ export function officialMetaWebhook(config: {
     const entries = selectOfficialMetaEntries(payload);
     if (entries.length > 0) {
       try {
-        await config.accept(entries);
+        const accepted = await config.accept(entries);
+        if (accepted && accepted.durable) return new Response(null, {status: 200, headers: {
+          'Cache-Control': 'no-store', 'X-Official-Meta-Durable': 'accepted',
+        }});
       } catch {
         return respond(503);
       }
