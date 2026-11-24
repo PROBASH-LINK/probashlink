@@ -10,6 +10,32 @@ export function legacyDocumentUrl(value:string|null|undefined):string {
  return ref?legacyGatewayUrl(ref):value;
 }
 export type LegacyUploadOptions={bucket:LegacyBucket;recordType:string;recordId?:string|number;purpose?:string};
+export function withdrawalProofLink(value: string): string {
+ const ref = legacyReadReference(value);
+ return ref && ref !== 'invalid' && ref.bucket === 'payment_proofs' ? legacyGatewayUrl(ref) : '';
+}
+
+export async function attachWithdrawalProof(file: File, recordId: number, current: string | null, requestId: string) {
+ if (file.size < 8 || file.size > legacyDocumentMaxBytes) throw Error('Choose a PDF, JPG or PNG file up to 4 MB.');
+ const version = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(current ?? ''));
+ const body = new FormData();
+ body.set('expected', Array.from(new Uint8Array(version), byte => byte.toString(16).padStart(2, '0')).join(''));
+ body.set('file', file);
+ body.set('recordId', String(recordId));
+ body.set('requestId', requestId);
+ const response = await fetch('/api/remote-staff/withdrawal-proof', {method:'POST', credentials:'same-origin', cache:'no-store', body});
+ const result = await response.json().catch(() => null);
+ if (response.ok && result?.success === true && typeof result.url === 'string' && withdrawalProofLink(result.url)) return;
+ const messages: Record<string, string> = {
+   DOCUMENT_RECORD_CONFLICT:'This record changed. Close this form and reload the withdrawal before replacing its proof.',
+   DOCUMENT_ACCESS_DENIED:'You do not have permission to change the proof for this withdrawal.',
+   DOCUMENT_FORMAT_INVALID:'Choose a valid PDF, JPG or PNG file.',
+   LEGACY_DOCUMENT_SETUP_PENDING:'Private withdrawal proof storage is awaiting activation.',
+   DOCUMENT_UPLOAD_RATE_LIMITED:'Too many upload attempts. Please try again later.',
+ };
+ throw Error(messages[result?.error] || 'The proof could not be confirmed. Retry with the same file.');
+}
+
 export async function uploadLegacyDocument(file:File,options:LegacyUploadOptions):Promise<string> {
  if(file.size<8||file.size>legacyDocumentMaxBytes)throw Error('PDF/JPG/PNG ফাইলের আকার সর্বোচ্চ ৪ MB হতে হবে।');
  const body=new FormData();body.set('file',file);body.set('bucket',options.bucket);body.set('recordType',options.recordType);
