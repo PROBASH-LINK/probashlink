@@ -4,7 +4,7 @@ Design only. No hosted migration, grant, bucket or record is created. Use the ex
 
 | Proposed private relation | Binding and integrity |
 |---|---|
-| medical_orders | Stable order ID, sector, verified customer subject, optional agency reference, payment choice, revision. Pay Now and Pay Later share this ID. |
+| medical_orders | Stable order ID, sector, required accountable organization, verified customer subject, optional recruiting agency reference, payment choice, revision. Pay Now and Pay Later share this ID. |
 | sector_grants | Verified employee, sector, capability, active term. One accountable active Medical Sector Manager nationwide. No implicit agency-wide grants. |
 | diagnostic_partners, partner_memberships | Approved institution/partner and authenticated active member; service, coverage and availability kept separate. |
 | assignments, appointments | Bind partner to order and active interval. Record assignment tier, feasibility, confirmation time and configured due time. Invalidate former assignment on reassignment. Reserve slots transactionally. |
