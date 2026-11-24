@@ -22,8 +22,7 @@ test('existing recruiting categories have relevant consistent artwork without ch
  assert.equal(jobArtwork('food-delivery-bike','original'),'/market/enterprise-v2/driving-v2.webp');
  assert.equal(jobArtwork('new-service','/editorial/custom.webp'),'/editorial/custom.webp');
 });
-test('responsive hero and every generated derivative have verifiable provenance and bounded transfer size',async()=>{
- assert.match(heroArtwork.mobile,/hero-mobile-v2.webp$/);assert.match(heroArtwork.desktop,/hero-desktop-v2.webp$/);
+test('existing generated artwork retains verifiable provenance and bounded transfer size',async()=>{
  assert.equal(manifest.assets.length,14);
  let total=0;
  for(const asset of manifest.assets){
@@ -35,4 +34,23 @@ test('responsive hero and every generated derivative have verifiable provenance 
    assert.ok(asset.width>=800);assert.ok(bytes.length<180000,asset.file);
  }
  assert.ok(total<1100000);assert.match(manifest.source,/Original imagery generated/);
+});
+
+// Decode the actual installed ZIP files and pin their hashes: no accidental recompression or swap.
+test('approved desktop/mobile hero and stored alternatives are intact, lightweight WebP assets',async()=>{
+ assert.equal(heroArtwork.desktop,'/market/hero/hero-main-desktop.webp');
+ assert.equal(heroArtwork.mobile,'/market/hero/hero-main-mobile.webp');
+ const approved={
+  'hero-main-desktop.webp':['6ae4e7bd5579efb64da3dbe600becbb3b9a5cc256447214af5e1c3cd25ebb751',1672,941],
+  'hero-main-mobile.webp':['57f9f1a3a3ac15410c88f8f207851145561ebf6e4094ceef14895dcb35d326e1',800,1000],
+  'hero-alternate-career.webp':['51f242435518d30a0c311c5b1bb07593c2187ea114c1661caa0577e5deda2c36'],
+  'hero-alternate-platform.webp':['00e0ab60e216a594bba4889c8085fe87993f0b2c93405eaae516f5f3cdf220cf'],
+ };
+ for(const [file,[hash,width,height]]of Object.entries(approved)){
+  const bytes=readFileSync(new URL('public/market/hero/'+file,root));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),hash,file);
+  const meta=await sharp(bytes).metadata();assert.equal(meta.format,'webp');
+  if(width){assert.equal(meta.width,width);assert.equal(meta.height,height);}
+  assert.ok(bytes.length<125000,file);
+ }
 });
