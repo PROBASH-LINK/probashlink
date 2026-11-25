@@ -7,6 +7,7 @@ import * as jsx from 'react/jsx-runtime';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import {PGlite} from '@electric-sql/pglite';
+import * as districts from '../../src/lib/bangladesh-districts.ts';
 import * as directory from '../../src/lib/operations/legacy-agent-directory.ts';
 import * as catalog from '../../src/lib/companies/catalog.ts';
 import * as policy from '../../src/lib/security/policy.ts';
@@ -50,6 +51,7 @@ function pageHarness(path, result) {
     },
     'react/jsx-runtime': jsx,
     'lucide-react': {Loader2: () => null},
+    '@/lib/bangladesh-districts': districts,
     '@/lib/documents/legacy-client': legacyClient,
     '@/lib/documents/scan-preview': scanPreview,
     '@/lib/security/browser-session': {loadVerifiedProfile: async () => ({role: 'Admin'})},
