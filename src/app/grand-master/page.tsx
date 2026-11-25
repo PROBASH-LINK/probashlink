@@ -2,6 +2,7 @@ import {notFound,redirect} from 'next/navigation';
 import {AccessError} from '@/lib/security/access';
 import {requireGrandMasterOwner} from '@/lib/security/grand-master';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
+import EnterpriseDisplay from '@/components/enterprise-ui/EnterpriseDisplay';
 
 export const dynamic='force-dynamic';
 export const metadata={title:{absolute:'Grand Master · PROBASH LINK'},robots:{index:false,follow:false}};
@@ -15,5 +16,5 @@ export default async function GrandMasterPage(){
     if(error instanceof AccessError&&error.status===403)notFound();
     throw error;
   }
-  return <MasterDashboard grandMaster grandMasterEligible initialView="overview" initialScope="all"/>;
+  return <EnterpriseDisplay><MasterDashboard grandMaster grandMasterEligible initialView="overview" initialScope="all"/></EnterpriseDisplay>;
 }

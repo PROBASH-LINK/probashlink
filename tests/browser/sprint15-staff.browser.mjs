@@ -206,7 +206,7 @@ await withDashboardBrowser({seed,methods,readTable,chrome:process.env.SPRINT15_C
     await page.reload();await page.getByRole('heading',{name:'Passports',exact:true}).waitFor();
     pass('Switching between two role/agency grants clears the earlier finance records and survives reload');
 
-    await teamPage.getByRole('button',{name:'Change language'}).click();
+    await teamPage.getByRole('button',{name:'বাংলা',exact:true}).click();
     await teamPage.getByRole('heading',{name:'কর্মী ড্যাশবোর্ড',exact:true}).waitFor();
     await teamPage.getByRole('heading',{name:'আমার দল',exact:true}).waitFor();
     if(out)await teamPage.screenshot({path:resolve(out,'desktop-team-bengali.png'),animations:'disabled'});

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import StaffDashboard from '@/components/staff-dashboard/UnifiedStaffDashboard';
+import EnterpriseDisplay from '@/components/enterprise-ui/EnterpriseDisplay';
 import { isStaffRole } from '@/lib/access-control/registry';
 import { AccessError } from '@/lib/security/access';
 import { isStaffSection } from '@/lib/staff-dashboard/contract';
@@ -30,5 +31,5 @@ export default async function StaffPage({ searchParams }: {
       <p role="status">এখন স্টাফের অনুমতি যাচাই করা যাচ্ছে না।</p>
       <a href="/staff-dashboard" className="underline">আবার চেষ্টা করুন</a></main>;
   }
-  return <StaffDashboard selectedRole={role} selectedAgency={agency} initialSection={section} />;
+  return <EnterpriseDisplay><StaffDashboard selectedRole={role} selectedAgency={agency} initialSection={section} /></EnterpriseDisplay>;
 }

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import CentralDashboard from '@/components/central-dashboard/CentralDashboard';
+import EnterpriseDisplay from '@/components/enterprise-ui/EnterpriseDisplay';
 import { requireCentralContext } from '@/lib/central-dashboard/server';
 import { AccessError } from '@/lib/security/access';
 
@@ -23,5 +24,5 @@ export default async function CentralPage({ searchParams }: {
       <a href="/central" className="underline">আবার চেষ্টা করুন</a></main>;
   }
   if (agency !== undefined && (typeof agency !== 'string' || !context.assignments.some(row => row.agencyId === agency))) notFound();
-  return <CentralDashboard selectedAgency={agency} />;
+  return <EnterpriseDisplay><CentralDashboard selectedAgency={agency} /></EnterpriseDisplay>;
 }

@@ -2,26 +2,26 @@
    reaches overlays mounted outside the page shell; print retains its own palette. */
 @media screen {
   body:has([data-workspace-palette]) {
-    --ui-canvas: #f6f3ff;
+    --ui-canvas: #f3f6fa;
     --ui-surface: #fff;
-    --ui-raised: #f0ecfa;
-    --ui-ink: #172044;
-    --ui-muted: #59617d;
-    --ui-line: #d9d3eb;
-    --ui-control-line: #807897;
-    --ui-primary: #6d28d9;
-    --ui-cyan: #0e7490;
-    --ui-blue: #294eb0;
-    --ui-success: #076749;
-    --ui-warning: #875000;
-    --ui-danger: #a11e56;
-    --ui-focus: #6132bb;
-    --ui-accent-gradient: linear-gradient(110deg, #6d28d9, #4836ad);
+    --ui-raised: #e9eff6;
+    --ui-ink: #0b1533;
+    --ui-muted: #4b5b75;
+    --ui-line: #dce4ee;
+    --ui-control-line: #a6bed1;
+    --ui-primary: #103f88;
+    --ui-cyan: #0082a3;
+    --ui-blue: #0b6dd1;
+    --ui-success: #047857;
+    --ui-warning: #9a4f00;
+    --ui-danger: #b91c32;
+    --ui-focus: #0b6dd1;
+    --ui-accent-gradient: linear-gradient(108deg, #103f88, #0b5cb8 52%, #0b6dd1);
     --ui-on-accent: #fff;
-    --ui-active-gradient: linear-gradient(108deg, #8927d5, #5333c0);
-    --ui-pastel-gradient: linear-gradient(108deg, #a2effa, #d6cafa 64%, #e4bcfb);
-    --ui-on-pastel: #172044;
-    --ui-shadow: 0 7px 20px -10px #42307140, inset 0 1px 0 #ffffff90;
+    --ui-active-gradient: linear-gradient(108deg, #0b5cb8, #103f88);
+    --ui-pastel-gradient: linear-gradient(108deg, #cffafe, #e6f4fc 64%, #dbeafe);
+    --ui-on-pastel: #0b1533;
+    --ui-shadow: 0 1px 2px #0b153312;
     --ui-halo: color-mix(in srgb, var(--ui-primary) 13%, transparent);
 
     --background: var(--ui-canvas);
@@ -30,25 +30,25 @@
     --line-slate-200: var(--ui-line);
   }
   html[data-theme="dark"] body:has([data-workspace-palette]) {
-    --ui-canvas: #080f24;
-    --ui-surface: #121d38;
-    --ui-raised: #1a2949;
-    --ui-ink: #f7f8ff;
-    --ui-muted: #b8c4dd;
-    --ui-line: #354a73;
-    --ui-control-line: #7489b0;
-    --ui-primary: #c4a1ff;
+    --ui-canvas: #0a1128;
+    --ui-surface: #111b3a;
+    --ui-raised: #182452;
+    --ui-ink: #f5f8fc;
+    --ui-muted: #b9c7da;
+    --ui-line: #233061;
+    --ui-control-line: #34457a;
+    --ui-primary: #00c8e8;
     --ui-cyan: #67e8f9;
-    --ui-blue: #96bcff;
-    --ui-success: #71e5b7;
-    --ui-warning: #ffcb76;
-    --ui-danger: #ff9dcc;
-    --ui-focus: #97edff;
-    --ui-accent-gradient: var(--ui-pastel-gradient);
-    --ui-on-accent: #172044;
-    --ui-active-gradient: linear-gradient(106deg, #8d29cf, #633dc1);
-    --ui-pastel-gradient: linear-gradient(106deg, #81e7fa, #b3c6ff 51%, #d9a9ff);
-    --ui-shadow: 0 9px 24px -12px #030817c4, inset 0 1px 0 #d3dfff20;
+    --ui-blue: #6aa8ff;
+    --ui-success: #34d399;
+    --ui-warning: #fbbf24;
+    --ui-danger: #f87171;
+    --ui-focus: #00c8e8;
+    --ui-accent-gradient: linear-gradient(108deg, #0c2a5c, #0f3f86 52%, #12508f);
+    --ui-on-accent: #ffffff;
+    --ui-active-gradient: linear-gradient(106deg, #1e63c7, #0f3f86);
+    --ui-pastel-gradient: linear-gradient(106deg, #67e8f9, #a5f3fc 51%, #bfdbfe);
+    --ui-shadow: 0 9px 24px -12px #020617c4, inset 0 1px 0 #ffffff10;
   }
   body:has([data-workspace-palette]) .site-theme-control {
     color: var(--ui-ink);

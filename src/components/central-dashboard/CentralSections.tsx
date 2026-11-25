@@ -5,6 +5,7 @@ import {CircleAlert, Clock3, MinusCircle} from 'lucide-react';
 import {taskStatuses, type CentralAssignment, type CentralMetric, type CentralRow, type CentralState, type CentralView, type CentralWorkspace} from '@/lib/central-dashboard/data-contract';
 import {availableResources, resourceNames, text, workspaceFrom, workspaceUrl, type Copy, type Language, type Resource} from './central-ui';
 import {useCentralData, type DenialHandler} from './use-central-data';
+import {statusTone} from '@/lib/enterprise-ui/status';
 import s from './central-dashboard.module.css';
 
 const messages = {
@@ -130,7 +131,7 @@ function TaskStatus({row,agencyId,language,done}: {row:CentralRow;agencyId:strin
 }
 function Records({workspace,language,canEdit,done}: {workspace:CentralWorkspace;language:Language;canEdit:boolean;done:(s:TaskResult)=>void}) {
   return <ul className={s.records}>{workspace.rows.map(row=><li key={row.id}>
-    <div className={s.rowHeading}><strong>{sourceText(row.label,language)}</strong><span>{sourceText(row.status,language)}</span></div>
+    <div className={s.rowHeading}><strong>{sourceText(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{sourceText(row.status,language)}</span></div>
     {row.detail&&<p>{sourceText(row.detail,language)}</p>}{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {row.assignee}</small>}
     {row.updatedAt&&<small>{text(language,['Updated','হালনাগাদ'])} · {checkedAt(row.updatedAt,language)}</small>}
     {workspace.view==='tasks' && canEdit && row.action && <TaskStatus key={[row.id,row.action.revision,row.action.version].join(':')} row={row} agencyId={workspace.agencyId} language={language} done={done}/>}

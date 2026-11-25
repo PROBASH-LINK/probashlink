@@ -10,6 +10,7 @@ import {firstPage,metricLabel,readWorkspace,rowText,statusLabel,workspaceUrl,typ
 import {TaskChange,FollowUp,type Outcome} from './StaffActions';
 import ReceiptCreation from './ReceiptCreation';
 import ProcessingUpdate from './ProcessingUpdate';
+import {statusTone} from '@/lib/enterprise-ui/status';
 import base from '@/components/central-dashboard/central-dashboard.module.css';
 import s from './staff-dashboard.module.css';
 
@@ -67,7 +68,7 @@ export default function StaffWorkspace(props:Props){
         {data.state==='unavailable'?<RequestState state={list?'recordsUnavailable':'unavailable'} language={language} retry={refresh}/>:
           list&&data.rows.length>0?<ul className={base.records}>{data.rows.map(row=>{
             const documentUrl=authorizedDocument(row,section,assignment);
-            return <li key={row.id}><div className={base.rowHeading}><strong>{section==='team'?row.label:rowText(row.label,language)}</strong><span>{statusLabel(row.status,language)}</span></div>
+            return <li key={row.id}><div className={base.rowHeading}><strong>{section==='team'?row.label:rowText(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{statusLabel(row.status,language)}</span></div>
               {row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {section==='teamTasks'?row.assignee:rowText(row.assignee,language)}</small>}
               {row.detail&&<p>{rowText(row.detail,language)}</p>}{row.updatedAt&&<small><Timestamp value={row.updatedAt} language={language}/></small>}
               {documentUrl&&<a className={s.document} href={documentUrl} target="_blank" rel="noopener noreferrer">{text(language,['Open verified document','যাচাইকৃত নথি খুলুন'])}</a>}

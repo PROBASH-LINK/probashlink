@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import * as React from 'react';
+import {enterpriseModules} from '../fixtures/enterprise-shell.mjs';
 import * as jsx from 'react/jsx-runtime';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
@@ -22,6 +23,7 @@ function harness(){
     '@/lib/access-control/registry':registry,'../access-control/registry':registry,'@/lib/central-dashboard/data-contract':central,'../central-dashboard/data-contract':central,
     '@/utils/supabase/client':{createClient(){throw Error('Unexpected auth call');}},'@/components/master-dashboard/MasterDashboardPreferences':{
       useMasterLanguage:()=>({language:h.language,setLanguage(){}})}}));
+  for(const [name,value] of enterpriseModules(React,()=>h.language))modules.set(name,value);
   function load(path,...aliases){
     const js=ts.transpileModule(readFileSync(new URL('../../src/'+path,import.meta.url),'utf8'),{compilerOptions:{
       module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;

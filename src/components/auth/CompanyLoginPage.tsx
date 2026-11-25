@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import {aymanMetadata} from '@/lib/companies/ayman-branding';
 import {mahmudaMetadata} from '@/lib/companies/mahmuda-branding';
 import {CompanyVerifiedLogin} from './VerifiedLogin';
+import EnterpriseDisplay from '@/components/enterprise-ui/EnterpriseDisplay';
 
 export type LoginPageProps={searchParams:Promise<{company?:string|string[]}>};
 async function loginBrand({searchParams}:LoginPageProps):Promise<'probashlink'|'mahmuda'|'ayman'|undefined>{
@@ -20,5 +21,5 @@ export async function loginMetadata(props:LoginPageProps,fallback:Metadata):Prom
  return brand==='mahmuda'?{...mahmudaMetadata('Sign in · Mahmuda Global'),description:'Sign in to your Mahmuda Global agency workspace.',robots:{index:false,follow:false}}:fallback;
 }
 export default async function CompanyLoginPage(props:LoginPageProps){
- return <CompanyVerifiedLogin companyBrand={await loginBrand(props)}/>;
+ return <EnterpriseDisplay><CompanyVerifiedLogin companyBrand={await loginBrand(props)}/></EnterpriseDisplay>;
 }

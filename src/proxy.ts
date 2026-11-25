@@ -9,10 +9,20 @@ import {masterOperationsPath,managerOperationsPath,medicalOperationsEnabled,oper
 import {medicalMarketingApi,medicalMarketingEnabled,medicalMarketingPage} from '@/lib/medical/marketing-preview';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
+function localPreviewPort(origin: string | undefined): string {
+  try {
+    const url = new URL(origin ?? '');
+    return url.protocol === 'http:' && url.hostname === 'localhost' && /^\d{2,5}$/.test(url.port) ? url.port : '3000';
+  } catch { return '3000'; }
+}
+
 export async function proxy(request: NextRequest) {
   if (process.env.NODE_ENV === 'development' && process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true') {
     const host = request.headers.get('host');
-    if (!host || !['localhost:3000', '127.0.0.1:3000', '[::1]:3000'].includes(host)) {
+    // The loopback launcher binds the configured APP_ORIGIN port (3000 by default); an isolated
+    // worktree preview runs the same read-only launcher on another local port. No other Host passes.
+    const port = localPreviewPort(process.env.APP_ORIGIN);
+    if (!host || !['localhost:'+port, '127.0.0.1:'+port, '[::1]:'+port].includes(host)) {
       return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
     }
     // These exact opt-in fixture endpoints write only the disposable local

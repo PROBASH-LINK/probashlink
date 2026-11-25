@@ -1,7 +1,8 @@
 'use client';
 
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Activity, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, Globe2, LayoutDashboard, MessagesSquare, RefreshCw, ShieldCheck, UsersRound} from 'lucide-react';
+import {Activity, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, MessagesSquare, ScrollText, ShieldCheck, UsersRound, Workflow} from 'lucide-react';
+import EnterpriseShell from '@/components/enterprise-ui/EnterpriseShell';
 import {useMasterLanguage} from '@/components/master-dashboard/MasterDashboardPreferences';
 import {RequestState} from '@/components/central-dashboard/CentralSections';
 import {text} from '@/components/central-dashboard/central-ui';
@@ -16,7 +17,7 @@ import s from './agency-dashboard.module.css';
 const icons={overview:LayoutDashboard,staff:UsersRound,recruitment:BriefcaseBusiness,finance:CircleDollarSign,tasks:ClipboardList,
   communications:MessagesSquare,reports:Activity,settings:Building2};
 export default function AgencyDashboard({selectedAgency,initialSection}:{selectedAgency?:string;initialSection?:string}) {
-  const {language,setLanguage}=useMasterLanguage();
+  const {language}=useMasterLanguage();
   const [requested,setRequested]=useState(selectedAgency);
   const [section,setSection]=useState(initialSection??'overview');
   const [selection,setSelection]=useState(firstSelection);
@@ -56,30 +57,30 @@ export default function AgencyDashboard({selectedAgency,initialSection}:{selecte
     try{const client=await createClient();const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;
       window.location.replace('/login');}catch{setLeaving(false);setLogoutFailed(true);refresh();}
   }
-  return <main className={base.main} data-natural-case lang={language}>
-    <header className={base.top}><div className={base.title}><span className={base.brand}>Probash Link</span>
-      <h1>{text(language,['Agency Admin','এজেন্সি অ্যাডমিন'])}</h1></div>
-      <div className={base.tools}><button type="button" aria-label={text(language,['Change language','ভাষা পরিবর্তন'])}
-        onClick={()=>setLanguage(language==='bn'?'en':'bn')}><Globe2 size={17} aria-hidden="true"/>{language==='bn'?'English':'বাংলা'}</button>
-      <button type="button" onClick={refresh}><RefreshCw size={17} aria-hidden="true"/>{text(language,['Refresh','রিফ্রেশ'])}</button>
-      <button type="button" onClick={logout} disabled={leaving}>{text(language,['Sign out','সাইন আউট'])}</button></div></header>
-    {logoutFailed&&<p className={base.notice} role="alert">{text(language,['Sign-out could not be confirmed. Try again.','সাইন আউট নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।'])}</p>}
+  const navigation=selected?<nav aria-label={text(language,['Agency navigation','এজেন্সি নেভিগেশন'])}>
+    {visible.map(k=>{const Icon=icons[k];return <button type="button" key={k} aria-current={k===area?'page':undefined}
+      onClick={()=>navigate(k)}><Icon size={17} aria-hidden="true"/>{text(language,areas[k])}</button>;})}</nav>:undefined;
+  const links=selected?[
+    ...(selected.permissions.includes('staff.task.view')?[{href:'/workflow-center?'+new URLSearchParams({role:'agency_admin',agency:selected.agencyId}),label:language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals',icon:<Workflow aria-hidden="true"/>}]:[]),
+    ...(selected.permissions.includes('audit.view')?[{href:'/audit-center?'+new URLSearchParams({role:'agency_admin',agency:selected.agencyId}),label:language==='bn'?'অডিট কেন্দ্র':'Audit Center',icon:<ScrollText aria-hidden="true"/>}]:[]),
+  ]:[];
+  const contextBar=selected&&!leaving?<div className={base.switcher}><div className={s.identity}>
+      <span className={base.brand}>{text(language,['Assigned agency','অর্পিত এজেন্সি'])}</span><strong>{selected.name}</strong></div>
+      <details className={base.permissions}><summary><ShieldCheck size={17} aria-hidden="true"/>{text(language,['Effective permissions','কার্যকর অনুমতি'])} ({selected.permissions.length})</summary>
+        <Keys values={selected.permissions} language={language}/></details></div>:undefined;
+  return <EnterpriseShell product="agency" title={text(language,['Agency Admin','এজেন্সি অ্যাডমিন'])}
+    caption={selected?selected.name:text(language,['Agency workspace','এজেন্সি কর্মক্ষেত্র'])} navigation={navigation} links={links} context={contextBar}
+    onRefresh={refresh} onSignOut={logout} signingOut={leaving}
+    notice={logoutFailed&&<p className={base.notice} role="alert">{text(language,['Sign-out could not be confirmed. Try again.','সাইন আউট নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।'])}</p>}>
     {!context||leaving?<RequestState state="loading" language={language}/>:!rows?<RequestState language={language}
       state={context.status===401?'signedOut':[403,409].includes(context.status)?'denied':'unavailable'} retry={refresh}/>:
-      !selected?<RequestState state={assigned?'denied':'unassigned'} language={language}/>:<>
-        <div className={base.switcher}><div className={s.identity}>
-          <span className={base.brand}>{text(language,['Assigned agency','অর্পিত এজেন্সি'])}</span><strong>{selected.name}</strong></div>
-          <details className={base.permissions}><summary><ShieldCheck size={17} aria-hidden="true"/>{text(language,['Effective permissions','কার্যকর অনুমতি'])} ({selected.permissions.length})</summary>
-            <Keys values={selected.permissions} language={language}/></details></div>
-        <div className={base.workspace}><nav className={base.navigation} aria-label={text(language,['Agency navigation','এজেন্সি নেভিগেশন'])}>
-          {visible.map(k=>{const Icon=icons[k];return <button type="button" key={k} aria-current={k===area?'page':undefined}
-            onClick={()=>navigate(k)}><Icon size={17} aria-hidden="true"/>{text(language,areas[k])}</button>;})}{selected.permissions.includes('staff.task.view')&&<a className={base.auditLink} href={'/workflow-center?'+new URLSearchParams({role:'agency_admin',agency:selected.agencyId})}>{language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals'}</a>}{selected.permissions.includes('audit.view')&&<a className={base.auditLink} href={'/audit-center?'+new URLSearchParams({role:'agency_admin',agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
+      !selected?<RequestState state={assigned?'denied':'unassigned'} language={language}/>:
+        <div className={base.workspace}>
           <div className={base.content}>{area?<><header className={base.sectionHead}><h2>{text(language,areas[area])}</h2></header>
             {outcome?.agencyId===selected.agencyId&&outcome.section===area&&<p className={base.notice} role="status">{text(language,results[outcome.result])}</p>}
             <AgencyWorkspace key={selected.agencyId+':'+area} area={area} assignment={selected} language={language} revision={revision}
               denied={denied} refresh={refresh} selection={selection} change={setSelection}
               done={result=>{setOutcome({agencyId:selected.agencyId,section:area,result});refresh();}}/></>:
-            <RequestState state="denied" language={language}/>}</div></div>
-      </>}
-  </main>;
+            <RequestState state="denied" language={language}/>}</div></div>}
+  </EnterpriseShell>;
 }

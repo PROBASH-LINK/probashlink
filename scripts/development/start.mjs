@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {appOrigin, relayOrigin, connection, childEnvironment} from './config.mjs';
+import {appOrigin, appPort, relayOrigin, connection, childEnvironment} from './config.mjs';
 import {createRelay} from './relay.mjs';
 
 async function main() {
@@ -12,7 +12,8 @@ async function main() {
     throw Error(
       'The local production-read launcher requires the macOS network sandbox used by the primary project'
     );
-  if (process.argv.length > 2) throw Error('The local development app uses the fixed localhost port 3000');
+  if (process.argv.length > 2)
+    throw Error('The local development app uses the fixed localhost port 3000 (PROBASHLINK_LOCAL_APP_PORT for an isolated worktree preview)');
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const next = createRequire(join(root, 'package.json')).resolve('next/dist/bin/next');
   const config = connection(root);
@@ -38,7 +39,7 @@ async function main() {
         '--hostname',
         'localhost',
         '--port',
-        '3000',
+        String(appPort),
       ],
       {cwd: root, env, stdio: 'inherit'}
     );

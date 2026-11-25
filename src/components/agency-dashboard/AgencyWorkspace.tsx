@@ -8,6 +8,7 @@ import type {AgencyMetric, AgencyWorkspace} from '@/lib/agency-dashboard/contrac
 import {TaskChange, StaffMember, type MutationResult} from './AgencyControls';
 import {areas, firstPage, localDate, metricName, named, readPage, recordLabel, resourceUrl, sources, statusName,
   type Area, type Assignment, type Filter, type Source} from './presentation';
+import {statusTone} from '@/lib/enterprise-ui/status';
 import base from '@/components/central-dashboard/central-dashboard.module.css';
 import s from './agency-dashboard.module.css';
 
@@ -38,7 +39,7 @@ type PanelProps = {assignment:Assignment;language:Language;revision:number;denie
 function List({data,assignment,language,revision,denied,done}:PanelProps & {data:AgencyWorkspace}) {
   const [member,setMember]=useState<string|null>(null);
   return <ul className={base.records}>{data.rows.map(row=><li key={row.id}>
-    <div className={base.rowHeading}><strong>{recordLabel(row.label,language)}</strong><span>{statusName(row.status,language)}</span></div>
+    <div className={base.rowHeading}><strong>{recordLabel(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{statusName(row.status,language)}</span></div>
     {row.detail&&<p>{recordLabel(row.detail,language)}</p>}{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {recordLabel(row.assignee,language)}</small>}
     {row.updatedAt&&Number.isFinite(Date.parse(row.updatedAt))&&<small><time dateTime={row.updatedAt}>{localDate(row.updatedAt,language)} · {text(language,['Dhaka','ঢাকা'])}</time></small>}
     {data.resource==='tasks'&&assignment.permissions.includes('staff.task.edit')&&row.action&&

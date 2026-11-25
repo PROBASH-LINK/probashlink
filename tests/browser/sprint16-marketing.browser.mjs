@@ -131,7 +131,7 @@ await withDashboardBrowser({seed,methods,chrome:process.env.SPRINT16_CHROME,play
     assert.equal(updated.status(),200,await updated.text());
     assert.equal(Date.parse((await read(detail('tasks',task.id))).record.followUpAt),Date.parse(when+':00+06:00'));
     pass('Mobile follow-up changes persist at the selected Dhaka time after confirmation');
-    await btn('Change language',view).click();
+    await btn('বাংলা',view).click();
     await view.getByRole('heading',{name:'ফলো-আপের কাজ',exact:true}).waitFor();
     assert.equal(await view.getByRole('combobox',{name:'অর্পিত এজেন্সি'}).inputValue(),agency);
     await screenshot(view,'mobile-bengali');

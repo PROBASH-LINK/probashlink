@@ -47,6 +47,13 @@ function fixture() {
   provide({ default: 'link' }, 'next/link');
   const jsx = (type, props) => ({ type, props });
   provide({ jsx, jsxs: jsx, Fragment: 'fragment' }, 'react/jsx-runtime');
+  // The enterprise page chrome is presentation only; the page's data and authorization path stay real.
+  provide(new Proxy({}, { get: () => 'icon' }), 'lucide-react');
+  provide({ readEnterpriseDisplay: async () => ({ theme: 'light', language: undefined }) }, '@/lib/enterprise-ui/server');
+  provide(load('lib/enterprise-ui/preferences.ts'), '@/lib/enterprise-ui/preferences');
+  provide({ EnterpriseDisplayProvider: 'display-provider' }, '@/components/enterprise-ui/EnterprisePreferences');
+  provide({ default: 'enterprise-page' }, '@/components/enterprise-ui/EnterprisePage');
+  provide({ pageStyles: new Proxy({}, { get: (_, key) => String(key) }) }, '@/components/enterprise-ui/page-styles');
   const context = load('app/api/access-control/context/route.ts').GET;
   const inquiry = load('app/api/access-control/assigned-inquiries/[id]/route.ts').GET;
   const grants = load('app/api/access-control/grants/route.ts').POST;

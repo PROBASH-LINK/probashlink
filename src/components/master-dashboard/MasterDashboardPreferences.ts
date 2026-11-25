@@ -1,30 +1,16 @@
 'use client';
 
-import {useSyncExternalStore} from 'react';
+import {useContext,useSyncExternalStore} from 'react';
 import type {Language} from '@/lib/master-dashboard/control-center';
+import {InitialLanguageContext} from '@/components/enterprise-ui/EnterprisePreferences';
+import {readSharedLanguage,subscribeSharedLanguage,writeSharedLanguage} from '@/lib/enterprise-ui/language-store';
 
-const languageKey='probashlink-master-language';
-let memoryLanguage:Language|undefined;
-
-function readLanguage():Language{
- if(memoryLanguage)return memoryLanguage;
- try{return localStorage.getItem(languageKey)==='bn'?'bn':'en';}catch{return 'en';}
-}
-function subscribeLanguage(callback:()=>void){
- const storage=(event:StorageEvent)=>{if(event.key===languageKey||event.key===null){memoryLanguage=undefined;callback();}};
- window.addEventListener(languageKey,callback);
- window.addEventListener('storage',storage);
- return()=>{window.removeEventListener(languageKey,callback);window.removeEventListener('storage',storage);};
-}
-function setLanguage(next:Language){
- memoryLanguage=next;
- try{localStorage.setItem(languageKey,next);memoryLanguage=undefined;}catch{/* Keep this tab's preference when storage is unavailable. */}
- window.dispatchEvent(new Event(languageKey));
-}
-const serverLanguage=():Language=>'en';
-
-/** The Master shell and its embedded workflows share one existing preference. */
+/** The Master shell, its embedded workflows and every enterprise dashboard share one existing
+ * preference (`probashlink-master-language`). Inside an enterprise surface the server-rendered
+ * language seeds hydration so the first paint already matches the viewer's choice. */
 export function useMasterLanguage(){
- const language=useSyncExternalStore(subscribeLanguage,readLanguage,serverLanguage);
- return {language,setLanguage};
+ const initial=useContext(InitialLanguageContext);
+ const fallback:Language=initial??'en';
+ const language=useSyncExternalStore(subscribeSharedLanguage,()=>readSharedLanguage(fallback),()=>fallback);
+ return {language,setLanguage:writeSharedLanguage};
 }

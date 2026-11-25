@@ -5,6 +5,7 @@ import {effectivePermissions} from '@/lib/access-control/policy';
 import {isTargetRole} from '@/lib/access-control/registry';
 import {AccessError} from '@/lib/security/access';
 import WorkflowCenter from '@/components/workflow-center/WorkflowCenter';
+import EnterpriseDisplay from '@/components/enterprise-ui/EnterpriseDisplay';
 
 export const dynamic='force-dynamic';
 export const metadata={title:'Workflow & Approval Center · Probash Link',robots:{index:false,follow:false}};
@@ -25,6 +26,6 @@ export default async function WorkflowPage({searchParams}:{searchParams:Promise<
     <p role="status">Workflow access is unavailable. কাজের অনুমতি এখন যাচাই করা যাচ্ছে না।</p></main>;
   const choices=access.choices.filter(workflowEntry).map(a=>({role:a.role,agencyId:a.agencyId,userId:a.userId,permissions:effectivePermissions(a)}));
   if(!choices.length||role&&!choices.some(c=>c.role===role&&(!agency||c.role==='master_admin'||c.agencyId===agency)))notFound();
-  return <WorkflowCenter key={choices[0].userId} userId={choices[0].userId} choices={choices.map(({role,agencyId,permissions})=>({role,agencyId,permissions}))}
-    initialRole={role} initialAgency={agency}/>;
+  return <EnterpriseDisplay><WorkflowCenter key={choices[0].userId} userId={choices[0].userId} choices={choices.map(({role,agencyId,permissions})=>({role,agencyId,permissions}))}
+    initialRole={role} initialAgency={agency}/></EnterpriseDisplay>;
 }

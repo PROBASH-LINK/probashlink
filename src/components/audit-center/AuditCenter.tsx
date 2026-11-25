@@ -1,10 +1,11 @@
 'use client';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {TargetRole} from '@/lib/access-control/registry';
 import type {AuditPage,AuditEvent} from '@/lib/audit-center/contract';
 import {useMasterLanguage} from '@/components/master-dashboard/MasterDashboardPreferences';
+import EnterpriseShell from '@/components/enterprise-ui/EnterpriseShell';
+import {LayoutGrid} from 'lucide-react';
 import {useCentralData} from '@/components/central-dashboard/use-central-data';
 import {RequestState} from '@/components/central-dashboard/CentralSections';
 import type {Language} from '@/components/central-dashboard/central-ui';
@@ -89,7 +90,7 @@ const filterTitles={staff:['Staff account','কর্মীর অ্যাক�
   action:['Event type','ঘটনার ধরন'],outcome:['Outcome','ফলাফল'],q:['Search','অনুসন্ধান']} as const;
 
 export default function AuditCenter({userId,choices,initialRole,initialAgency}:Props){
-  const {language,setLanguage}=useMasterLanguage(),router=useRouter();
+  const {language}=useMasterLanguage(),router=useRouter();
   const roles=[...new Set(choices.map(v=>v.role))];
   const [chosenRole,setRole]=useState<TargetRole|''>(initialRole??(roles.length===1?roles[0]:''));
   const [chosenAgency,setAgency]=useState(initialAgency??''),[masterAgency,setMasterAgency]=useState(initialAgency??'');
@@ -110,12 +111,7 @@ export default function AuditCenter({userId,choices,initialRole,initialAgency}:P
     if(role)url.searchParams.set('role',role);if(role&&id)url.searchParams.set('agency',id);
     window.history.replaceState(window.history.state,'',url);
   }
-  return <main className={s.main} lang={language} data-natural-case><header className={s.header}><div><span className={s.brand}>Probash Link</span>
-    <h1>{text(language,['Audit Center','অডিট কেন্দ্র'])}</h1></div><div className={s.actions}>
-      <Link prefetch={false} href="/management/agencies/access-control">{text(language,['My workspaces','আমার কর্মক্ষেত্র'])}</Link>
-      <button type="button" onClick={()=>setLanguage(language==='bn'?'en':'bn')}>{language==='bn'?'English':'বাংলা'}</button>
-      <button type="button" onClick={refresh}>{text(language,['Refresh','রিফ্রেশ'])}</button></div></header>
-    <section className={s.scope} aria-label={text(language,['Audit scope','অডিটের পরিসর'])}>
+  const scope=<section className={s.scope} aria-label={text(language,['Audit scope','অডিটের পরিসর'])}>
       <label>{text(language,['Workspace role','কর্মক্ষেত্রের ভূমিকা'])}<select value={chosenRole} onChange={e=>choose(e.target.value as TargetRole,'')}>
         {!chosenRole&&<option value="" disabled>{text(language,['Choose a role','ভূমিকা নির্বাচন করুন'])}</option>}
         {roles.map(r=><option key={r} value={r}>{label(r,language)}</option>)}</select></label>
@@ -125,8 +121,13 @@ export default function AuditCenter({userId,choices,initialRole,initialAgency}:P
         chosenRole&&<label>{text(language,['Assigned agency','অর্পিত এজেন্সি'])}<select value={agency??''} onChange={e=>choose(chosenRole,e.target.value)}>
           {!agency&&<option value="" disabled>{text(language,['Choose an agency','এজেন্সি বেছে নিন'])}</option>}
           {chosen.map(c=>c.agencyId&&<option key={c.agencyId} value={c.agencyId}>{c.agencyId}</option>)}</select></label>}
-    </section>
+    </section>;
+  return <EnterpriseShell product="audit" title={text(language,['Audit Center','অডিট কেন্দ্র'])}
+    caption={text(language,['Activity, security and financial audit','কার্যক্রম, নিরাপত্তা ও আর্থিক অডিট'])} context={scope} onRefresh={refresh}
+    links={[{href:'/management/agencies/access-control',label:text(language,['My workspaces','আমার কর্মক্ষেত্র']),icon:<LayoutGrid aria-hidden="true"/>}]}>
+    <div className={s.main} lang={language}>
     {valid&&chosenRole?<Workspace key={JSON.stringify([userId,chosenRole,agency])} userId={userId} role={chosenRole} agency={agency} language={language} revision={revision} refresh={refresh}/>:
       <p className={s.notice} role="status">{text(language,['Select an authorized role and agency to view activity.','কার্যক্রম দেখতে অনুমোদিত ভূমিকা ও এজেন্সি নির্বাচন করুন।'])}</p>}
-  </main>;
+    </div>
+  </EnterpriseShell>;
 }

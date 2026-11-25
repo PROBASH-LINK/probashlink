@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import AgencyDashboard from '@/components/agency-dashboard/AgencyDashboard';
+import EnterpriseDisplay from '@/components/enterprise-ui/EnterpriseDisplay';
 import { requireAgencyAdminPage } from '@/lib/agency-dashboard/server';
 import { AccessError } from '@/lib/security/access';
 
@@ -27,5 +28,5 @@ export default async function AgencyPage({ searchParams }: {
       <p role="status">এই মুহূর্তে এজেন্সির অনুমতি যাচাই করা যায়নি।</p>
       <a href="/agency-admin" className="underline">আবার চেষ্টা করুন</a></main>;
   }
-  return <AgencyDashboard selectedAgency={agency} initialSection={section} />;
+  return <EnterpriseDisplay><AgencyDashboard selectedAgency={agency} initialSection={section} /></EnterpriseDisplay>;
 }

@@ -9,6 +9,7 @@ import type {Outcome} from '@/components/staff-dashboard/StaffActions';
 import type {MarketingAssignment,MarketingSection,MarketingWorkspace as Payload} from '@/lib/marketing-dashboard/contract';
 import {copy,detailLabels,eventLabel,filterCode,firstPage,hasDetail,labelRecord,labelStatus,metricLabel,queryUrl,readWorkspace,type Filter} from './presentation';
 import MarketingRecord from './MarketingRecord';
+import {statusTone} from '@/lib/enterprise-ui/status';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
 import s from './marketing-dashboard.module.css';
 
@@ -60,7 +61,7 @@ function Records({data,...props}:Props&{data:Payload}){
       </td></tr>}</Fragment>)}</tbody></table></div>;
   }
   return <ul className={b.records}>{data.rows.map(row=><li key={row.id}>
-    <div className={b.rowHeading}><strong>{section==='activity'?eventLabel(row.label,language):section==='campaigns'?row.label:labelRecord(row.label,language)}</strong><span>{labelStatus(row.status,language)}</span></div>
+    <div className={b.rowHeading}><strong>{section==='activity'?eventLabel(row.label,language):section==='campaigns'?row.label:labelRecord(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{labelStatus(row.status,language)}</span></div>
     {row.detail&&<p>{labelRecord(row.detail,language)}</p>}{row.assignee&&<small>{copy(language,['Assigned to','দায়িত্বে'])} · {row.assignee==='self'?labelStatus('self',language):row.assignee}</small>}
     {row.source&&<small>{copy(language,['Source','উৎস'])} · {labelStatus(row.source,language)}</small>}
     {row.followUpAt&&<small>{copy(language,['Follow-up','ফলো-আপ'])} · {/^\d{4}-\d{2}-\d{2}$/.test(row.followUpAt)?row.followUpAt:<AsOf time={row.followUpAt} language={language}/>}</small>}

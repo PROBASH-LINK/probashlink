@@ -19,9 +19,16 @@ export function communicationWritesEnabled(env: NodeJS.ProcessEnv = process.env)
     env.PROBASHLINK_CENTRAL_WRITES_ENABLED === 'true');
 }
 
-/** Only the primary local launcher's pinned Supabase relay can stand in for the hosted origin on reviewed reads. */
+/**
+ * Only the local launcher's loopback Supabase relay can stand in for the hosted origin on reviewed reads.
+ * The primary checkout pins 127.0.0.1:54328 with the app on localhost:3000; an isolated worktree preview
+ * declares its own loopback pair through PROBASHLINK_LOCAL_RELAY_PORT / PROBASHLINK_LOCAL_APP_PORT.
+ */
 export function isLocalReadRelay(url: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return url === 'http://127.0.0.1:54328' && env.NODE_ENV === 'development' && env.APP_ENV === 'localqa' &&
-    env.PROBASHLINK_LOCAL_READ_ONLY === 'true' && env.APP_ORIGIN === 'http://localhost:3000' &&
-    !env.VERCEL && !env.VERCEL_ENV;
+  if (env.NODE_ENV !== 'development' || env.APP_ENV !== 'localqa' || env.PROBASHLINK_LOCAL_READ_ONLY !== 'true' ||
+    env.VERCEL || env.VERCEL_ENV) return false;
+  const relayPort = /^http:\/\/127\.0\.0\.1:(\d{4,5})$/.exec(url)?.[1];
+  const appPort = /^http:\/\/localhost:(\d{4,5})$/.exec(env.APP_ORIGIN ?? '')?.[1];
+  return relayPort !== undefined && appPort !== undefined &&
+    relayPort === (env.PROBASHLINK_LOCAL_RELAY_PORT || '54328') && appPort === (env.PROBASHLINK_LOCAL_APP_PORT || '3000');
 }

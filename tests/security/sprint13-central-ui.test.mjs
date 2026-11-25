@@ -8,6 +8,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import * as registry from '../../src/lib/access-control/registry.ts';
 import * as contract from '../../src/lib/central-dashboard/data-contract.ts';
+import {enterpriseModules} from '../fixtures/enterprise-shell.mjs';
 
 const a = {agencyId:'one',name:'First fixture',state:'active',permissions:['staff.task.view','staff.task.edit','report.view']};
 const b = {agencyId:'two',name:'Second fixture',state:'inherited',permissions:['finance.receipt.view']};
@@ -26,7 +27,7 @@ function harness() {
       if (!url) return null;
       state.calls.push(url);
       return url==='/api/central/assignments' ? state.assignments : state.page===null ? null : {status:200,data:state.page};
-    }}]]);
+    }}],...enterpriseModules(React,()=>state.language)]);
   function load(file) {
     const code = ts.transpileModule(readFileSync(new URL('../../src/components/central-dashboard/'+file,import.meta.url),'utf8'),
       {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;

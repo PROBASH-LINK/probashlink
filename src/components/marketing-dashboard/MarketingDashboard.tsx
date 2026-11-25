@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Activity,ChartColumn,ClipboardList,Globe2,Inbox,LayoutDashboard,MailOpen,Megaphone,RefreshCw,ShieldCheck,UsersRound} from 'lucide-react';
+import {Activity,ChartColumn,ClipboardList,HeartPulse,Inbox,LayoutDashboard,LayoutGrid,MailOpen,Megaphone,ScrollText,ShieldCheck,UsersRound,Workflow} from 'lucide-react';
+import EnterpriseShell from '@/components/enterprise-ui/EnterpriseShell';
 import {createClient} from '@/utils/supabase/client';
 import {useMasterLanguage} from '@/components/master-dashboard/MasterDashboardPreferences';
 import {useCentralData} from '@/components/central-dashboard/use-central-data';
@@ -12,11 +12,10 @@ import {messages,type Outcome} from '@/components/staff-dashboard/StaffActions';
 import {copy,firstPage,headings,readContext} from './presentation';
 import MarketingWorkspace from './MarketingWorkspace';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
-import s from './marketing-dashboard.module.css';
 
 const icons={overview:LayoutDashboard,leads:UsersRound,adLeads:Megaphone,inquiries:MailOpen,campaigns:Megaphone,inbox:Inbox,tasks:ClipboardList,reports:ChartColumn,activity:Activity};
 export default function MarketingDashboard({selectedAgency,initialSection,medicalPreview}:{selectedAgency?:string;initialSection?:string;medicalPreview?:boolean}) {
-  const {language,setLanguage}=useMasterLanguage();
+  const {language}=useMasterLanguage();
   const [agency,setAgency]=useState(selectedAgency),[section,setSection]=useState(initialSection??'overview');
   const [filter,setFilter]=useState(firstPage),[revision,setRevision]=useState(0);
   const [notice,setNotice]=useState<{scope:string;outcome:Outcome}|null>(null);
@@ -54,31 +53,33 @@ export default function MarketingDashboard({selectedAgency,initialSection,medica
     try{const {auth}=await createClient();const {error}=await auth.signOut({scope:'local'});if(error)throw error;
       window.location.replace('/login');}catch{setLeaving(false);setLogoutFailed(true);refresh();}
   }
-  return <main className={b.main} lang={language} data-natural-case>
-    <header className={b.top}><div className={b.title}><span className={b.brand}>Probash Link</span><h1>{copy(language,['Marketing Dashboard','মার্কেটিং ড্যাশবোর্ড'])}</h1></div>
-      <div className={b.tools}>{medicalPreview&&<Link href="/marketing-dashboard/medical" prefetch={false}>{copy(language,['Medical marketing','মেডিকেল মার্কেটিং'])}</Link>}<button type="button" aria-label={copy(language,['Change language','ভাষা পরিবর্তন'])}
-        onClick={()=>setLanguage(language==='bn'?'en':'bn')}><Globe2 size={17} aria-hidden="true"/>{language==='bn'?'English':'বাংলা'}</button>
-        <button type="button" onClick={refresh}><RefreshCw size={16} aria-hidden="true"/>{copy(language,['Refresh','রিফ্রেশ'])}</button>
-        <button type="button" onClick={logout} disabled={leaving}>{copy(language,['Sign out','সাইন আউট'])}</button></div></header>
-    {logoutFailed&&<p className={b.notice} role="alert">{copy(language,['Sign-out could not be confirmed. Try again.','সাইন আউট নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।'])}</p>}
+  const navigation=selected?<nav aria-label={copy(language,['Marketing navigation','মার্কেটিং নেভিগেশন'])}>
+    {sections.map(v=>{const Icon=icons[v];return <button type="button" key={v} aria-current={v===active?'page':undefined} onClick={()=>navigate(selected.agencyId,v)}>
+      <Icon size={17} aria-hidden="true"/>{copy(language,headings[v])}</button>;})}</nav>:undefined;
+  const links=[
+    ...(medicalPreview?[{href:'/marketing-dashboard/medical',label:copy(language,['Medical marketing','মেডিকেল মার্কেটিং']),icon:<HeartPulse aria-hidden="true"/>}]:[]),
+    ...(selected&&selected.permissions.includes('staff.task.view')?[{href:'/workflow-center?'+new URLSearchParams({role:'marketing_staff',agency:selected.agencyId}),label:language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals',icon:<Workflow aria-hidden="true"/>}]:[]),
+    ...(selected&&selected.permissions.includes('audit.view')?[{href:'/audit-center?'+new URLSearchParams({role:'marketing_staff',agency:selected.agencyId}),label:language==='bn'?'অডিট কেন্দ্র':'Audit Center',icon:<ScrollText aria-hidden="true"/>}]:[]),
+    {href:'/management/agencies/access-control',label:copy(language,['My workspaces','আমার কর্মক্ষেত্র']),icon:<LayoutGrid aria-hidden="true"/>},
+  ];
+  const contextBar=context&&assignments.length>0&&!leaving?<section className={b.switcher}><div><label htmlFor="marketing-agency">{copy(language,['Assigned agency','অর্পিত এজেন্সি'])}</label>
+      <select id="marketing-agency" value={selected?.agencyId??''} onChange={e=>navigate(e.target.value,'overview')}>
+        {!selected&&<option value="" disabled>{copy(language,['Choose an agency','এজেন্সি বেছে নিন'])}</option>}
+        {assignments.map(a=><option value={a.agencyId} key={a.agencyId}>{a.name}</option>)}</select></div>
+      {selected&&<details className={b.permissions}><summary><ShieldCheck size={16} aria-hidden="true"/>{copy(language,['Effective permissions','কার্যকর অনুমতি'])} ({selected.permissions.length})</summary>
+        <ul>{selected.permissions.map(k=><li key={k}><code>{k}</code></li>)}</ul></details>}</section>:undefined;
+  return <EnterpriseShell product="marketing" title={copy(language,['Marketing Dashboard','মার্কেটিং ড্যাশবোর্ড'])}
+    caption={selected?selected.name+' · '+copy(language,['Marketing Staff','মার্কেটিং কর্মী']):copy(language,['Marketing workspace','মার্কেটিং কর্মক্ষেত্র'])}
+    navigation={navigation} links={links} context={contextBar} onRefresh={refresh} onSignOut={logout} signingOut={leaving}
+    notice={logoutFailed&&<p className={b.notice} role="alert">{copy(language,['Sign-out could not be confirmed. Try again.','সাইন আউট নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।'])}</p>}>
     {!response||leaving?<RequestState language={language} state="loading"/>:!context?<RequestState state={response.status===401?'signedOut':[403,409].includes(response.status)?'denied':'unavailable'} language={language} retry={refresh}/>:
-      !assignments.length?<RequestState state="unassigned" language={language}/>:<>
-        <section className={b.switcher}><div><label htmlFor="marketing-agency">{copy(language,['Assigned agency','অর্পিত এজেন্সি'])}</label>
-          <select id="marketing-agency" value={selected?.agencyId??''} onChange={e=>navigate(e.target.value,'overview')}>
-            {!selected&&<option value="" disabled>{copy(language,['Choose an agency','এজেন্সি বেছে নিন'])}</option>}
-            {assignments.map(a=><option value={a.agencyId} key={a.agencyId}>{a.name}</option>)}</select></div>
-          <Link prefetch={false} className={s.workspaces} href="/management/agencies/access-control">{copy(language,['My workspaces','আমার কর্মক্ষেত্র'])}</Link>
-          {selected&&<details className={b.permissions}><summary><ShieldCheck size={16} aria-hidden="true"/>{copy(language,['Effective permissions','কার্যকর অনুমতি'])} ({selected.permissions.length})</summary>
-            <ul>{selected.permissions.map(k=><li key={k}><code>{k}</code></li>)}</ul></details>}</section>
-        {!selected?(agency!==undefined?<RequestState state="denied" language={language}/>:<p className={b.notice} role="status">{copy(language,['Select an assigned agency to open your workspace.','কর্মক্ষেত্র খুলতে অর্পিত এজেন্সি নির্বাচন করুন।'])}</p>):
-          <div className={b.workspace}><nav className={b.navigation} aria-label={copy(language,['Marketing navigation','মার্কেটিং নেভিগেশন'])}>
-            {sections.map(v=>{const Icon=icons[v];return <button type="button" key={v} aria-current={v===active?'page':undefined} onClick={()=>navigate(selected.agencyId,v)}>
-              <Icon size={17} aria-hidden="true"/>{copy(language,headings[v])}</button>;})}{selected.permissions.includes('staff.task.view')&&<a className={b.auditLink} href={'/workflow-center?'+new URLSearchParams({role:'marketing_staff',agency:selected.agencyId})}>{language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals'}</a>}{selected.permissions.includes('audit.view')&&<a className={b.auditLink} href={'/audit-center?'+new URLSearchParams({role:'marketing_staff',agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
+      !assignments.length?<RequestState state="unassigned" language={language}/>:
+        !selected?(agency!==undefined?<RequestState state="denied" language={language}/>:<p className={b.notice} role="status">{copy(language,['Select an assigned agency to open your workspace.','কর্মক্ষেত্র খুলতে অর্পিত এজেন্সি নির্বাচন করুন।'])}</p>):
+          <div className={b.workspace}>
             <div className={b.content}>{active?<><header className={b.sectionHead}><div><p>{selected.name} · {copy(language,['Marketing Staff','মার্কেটিং কর্মী'])}</p><h2>{copy(language,headings[active])}</h2></div></header>
               {notice?.scope===scope&&<p className={b.notice} role="status">{copy(language,messages[notice.outcome])}</p>}
               <MarketingWorkspace key={scope} assignment={selected} userId={context.userId} section={active} language={language} revision={revision}
                 filter={filter} apply={setFilter} denied={denied} refresh={refresh} done={outcome=>{setNotice({scope,outcome});refresh();}}/>
             </>:<RequestState state="denied" language={language}/>}</div></div>}
-      </>}
-  </main>;
+  </EnterpriseShell>;
 }

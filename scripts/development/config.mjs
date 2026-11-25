@@ -2,8 +2,20 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseEnv} from 'node:util';
 
-export const appOrigin = 'http://localhost:3000';
-export const relayOrigin = 'http://127.0.0.1:54328';
+// The primary checkout keeps the fixed 3000 / 54328 pair. An isolated worktree preview may run beside it
+// on other loopback ports; the relay, the Google callback and the app's host allow-list follow these two values.
+function loopbackPort(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  if (!/^[1-9][0-9]{3,4}$/.test(raw) || Number(raw) > 65535)
+    throw Error(name + ' must be a loopback port between 1024 and 65535');
+  return Number(raw);
+}
+export const appPort = loopbackPort('PROBASHLINK_LOCAL_APP_PORT', 3000);
+export const relayPort = loopbackPort('PROBASHLINK_LOCAL_RELAY_PORT', 54328);
+if (appPort === relayPort) throw Error('The local app and relay ports must differ');
+export const appOrigin = 'http://localhost:' + appPort;
+export const relayOrigin = 'http://127.0.0.1:' + relayPort;
 export const hostedOrigin = 'https://qxuxaymcsrjpzjserwzd.supabase.co';
 export const localOrigin = 'http://127.0.0.1:54321';
 export function publicKey(key, upstream) {
@@ -81,6 +93,8 @@ export function childEnvironment(key, home, values = process.env, config = {}) {
       NODE_OPTIONS: '--max-http-header-size=65536',
     } : {}),
     APP_ORIGIN: appOrigin,
+    PROBASHLINK_LOCAL_APP_PORT: String(appPort),
+    PROBASHLINK_LOCAL_RELAY_PORT: String(relayPort),
     NEXT_TELEMETRY_DISABLED: '1',
     __NEXT_PROCESSED_ENV: 'true',
     GOOGLE_AUTH_ENABLED: String(config.googleEnabled === true),

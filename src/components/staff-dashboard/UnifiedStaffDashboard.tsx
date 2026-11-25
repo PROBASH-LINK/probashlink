@@ -1,7 +1,8 @@
 'use client';
 
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Globe2, RefreshCw, ShieldCheck} from 'lucide-react';
+import {Activity, BarChart3, BookUser, ClipboardList, CircleDollarSign, FileCheck2, FileText, HeartPulse, IdCard, LayoutDashboard, Plane, Receipt, ScrollText, ShieldCheck, Stamp, Users, Wallet, Workflow} from 'lucide-react';
+import EnterpriseShell from '@/components/enterprise-ui/EnterpriseShell';
 import {createClient} from '@/utils/supabase/client';
 import {useMasterLanguage} from '@/components/master-dashboard/MasterDashboardPreferences';
 import {RequestState} from '@/components/central-dashboard/CentralSections';
@@ -14,9 +15,12 @@ import {messages,type Outcome} from './StaffActions';
 import base from '@/components/central-dashboard/central-dashboard.module.css';
 import s from './staff-dashboard.module.css';
 
+const sectionIcons:Record<StaffSection,typeof LayoutDashboard>={overview:LayoutDashboard,tasks:ClipboardList,activity:Activity,finance:CircleDollarSign,receipts:Receipt,
+  payments:Wallet,financeReport:BarChart3,passport:IdCard,visa:Stamp,medical:HeartPulse,bmet:FileCheck2,flight:Plane,iqama:BookUser,documents:FileText,
+  team:Users,teamTasks:ClipboardList,teamActivity:Activity,teamReport:BarChart3,applicants:Users};
 type Props={selectedRole?:string;selectedAgency?:string;initialSection?:string};
 export default function UnifiedStaffDashboard({selectedRole,selectedAgency,initialSection}:Props) {
-  const {language,setLanguage}=useMasterLanguage();
+  const {language}=useMasterLanguage();
   const [choice,setChoice]=useState<Choice>({role:selectedRole,agency:selectedAgency});
   const [section,setSection]=useState(initialSection??'overview');
   const [filter,setFilter]=useState(firstPage);
@@ -75,35 +79,36 @@ export default function UnifiedStaffDashboard({selectedRole,selectedAgency,initi
     try{const {auth}=await createClient();const {error}=await auth.signOut({scope:'local'});if(error)throw error;
       window.location.replace('/login');}catch{setLogoutError(true);setSigningOut(false);refresh();}
   }
-  return <main className={base.main} lang={language} data-natural-case>
-    <header className={base.top}><div className={base.title}><span className={base.brand}>Probash Link</span>
-      <h1>{text(language,['Staff Dashboard','কর্মী ড্যাশবোর্ড'])}</h1></div>
-      <div className={base.tools}><button type="button" aria-label={text(language,['Change language','ভাষা পরিবর্তন'])}
-        onClick={()=>setLanguage(language==='bn'?'en':'bn')}><Globe2 size={17} aria-hidden="true"/>{language==='bn'?'English':'বাংলা'}</button>
-        <button type="button" onClick={refresh}><RefreshCw size={16} aria-hidden="true"/>{text(language,['Refresh','রিফ্রেশ'])}</button>
-        <button type="button" onClick={signOut} disabled={signingOut}>{text(language,['Sign out','সাইন আউট'])}</button></div></header>
-    {logoutError&&<p role="alert" className={base.notice}>{text(language,['Sign-out could not be confirmed. Try again.','সাইন আউট নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।'])}</p>}
+  const navigation=selected?<nav aria-label={text(language,['Staff navigation','কর্মীর নেভিগেশন'])}>
+    {visible.map(v=>{const Icon=sectionIcons[v]??LayoutDashboard;return <button type="button" key={v} aria-current={active===v?'page':undefined}
+      onClick={()=>navigate({role:selected.role,agency:selected.agencyId},v)}><Icon size={17} aria-hidden="true"/>{text(language,sectionLabels[v])}</button>;})}</nav>:undefined;
+  const links=selected?[
+    ...(selected.permissions.includes('staff.task.view')?[{href:'/workflow-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId}),label:language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals',icon:<Workflow aria-hidden="true"/>}]:[]),
+    ...(selected.permissions.includes('audit.view')?[{href:'/audit-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId}),label:language==='bn'?'অডিট কেন্দ্র':'Audit Center',icon:<ScrollText aria-hidden="true"/>}]:[]),
+  ]:[];
+  const picker=assignments&&assignments.length>0&&!signingOut?<section className={s.picker} aria-label={text(language,['Workspace selection','কর্মক্ষেত্র নির্বাচন'])}>
+    <label>{text(language,['Staff role','কর্মীর ভূমিকা'])}<select value={roles.some(r=>r===selectedRoleValue)?selectedRoleValue:''}
+      onChange={e=>navigate({role:e.target.value,agency:assignments.some(a=>a.role===e.target.value&&a.agencyId===selectedAgencyValue)?selectedAgencyValue:undefined})}>
+      <option value="" disabled>{text(language,['Choose a role','ভূমিকা বেছে নিন'])}</option>
+      {roles.map(r=><option value={r} key={r}>{text(language,roleLabels[r])}</option>)}</select></label>
+    <label>{text(language,['Assigned agency','অর্পিত এজেন্সি'])}<select value={agencies.has(selectedAgencyValue)?selectedAgencyValue:''}
+      onChange={e=>navigate({agency:e.target.value,role:roles.some(r=>r===selectedRoleValue)?selectedRoleValue:undefined})}>
+      <option value="" disabled>{text(language,['Choose an agency','এজেন্সি বেছে নিন'])}</option>
+      {[...agencies].map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label>
+    {selected&&<details className={base.permissions}><summary><ShieldCheck size={16} aria-hidden="true"/>
+      {text(language,['Effective permissions','কার্যকর অনুমতি'])} ({selected.permissions.length})</summary>
+      <ul>{selected.permissions.map(k=><li key={k}><code>{k}</code></li>)}</ul></details>}
+  </section>:undefined;
+  return <EnterpriseShell product="staff" title={text(language,['Staff Dashboard','কর্মী ড্যাশবোর্ড'])}
+    caption={selected?selected.name+' · '+text(language,roleLabels[selected.role]):text(language,['Staff workspace','কর্মী কর্মক্ষেত্র'])}
+    navigation={navigation} links={links} context={picker} onRefresh={refresh} onSignOut={signOut} signingOut={signingOut}
+    notice={logoutError&&<p role="alert" className={base.notice}>{text(language,['Sign-out could not be confirmed. Try again.','সাইন আউট নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।'])}</p>}>
     {signingOut||!response?<RequestState language={language} state="loading"/>:!assignments?<RequestState language={language}
       state={response.status===401?'signedOut':[403,409].includes(response.status)?'denied':'unavailable'} retry={refresh}/>:
-      !assignments.length?<RequestState language={language} state="unassigned"/>:<>
-        <section className={s.picker} aria-label={text(language,['Workspace selection','কর্মক্ষেত্র নির্বাচন'])}>
-          <label>{text(language,['Staff role','কর্মীর ভূমিকা'])}<select value={roles.some(r=>r===selectedRoleValue)?selectedRoleValue:''}
-            onChange={e=>navigate({role:e.target.value,agency:assignments.some(a=>a.role===e.target.value&&a.agencyId===selectedAgencyValue)?selectedAgencyValue:undefined})}>
-            <option value="" disabled>{text(language,['Choose a role','ভূমিকা বেছে নিন'])}</option>
-            {roles.map(r=><option value={r} key={r}>{text(language,roleLabels[r])}</option>)}</select></label>
-          <label>{text(language,['Assigned agency','অর্পিত এজেন্সি'])}<select value={agencies.has(selectedAgencyValue)?selectedAgencyValue:''}
-            onChange={e=>navigate({agency:e.target.value,role:roles.some(r=>r===selectedRoleValue)?selectedRoleValue:undefined})}>
-            <option value="" disabled>{text(language,['Choose an agency','এজেন্সি বেছে নিন'])}</option>
-            {[...agencies].map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label>
-          {selected&&<details className={base.permissions}><summary><ShieldCheck size={16} aria-hidden="true"/>
-            {text(language,['Effective permissions','কার্যকর অনুমতি'])} ({selected.permissions.length})</summary>
-            <ul>{selected.permissions.map(k=><li key={k}><code>{k}</code></li>)}</ul></details>}
-        </section>
-        {!selected?(matches.length?<p className={base.notice} role="status">{text(language,['Select a role and agency to open your workspace.','কর্মক্ষেত্র খুলতে ভূমিকা ও এজেন্সি নির্বাচন করুন।'])}</p>:
+      !assignments.length?<RequestState language={language} state="unassigned"/>:
+        !selected?(matches.length?<p className={base.notice} role="status">{text(language,['Select a role and agency to open your workspace.','কর্মক্ষেত্র খুলতে ভূমিকা ও এজেন্সি নির্বাচন করুন।'])}</p>:
           <RequestState language={language} state="denied"/>):
-          <div className={base.workspace}><nav className={base.navigation} aria-label={text(language,['Staff navigation','কর্মীর নেভিগেশন'])}>
-            {visible.map(v=><button type="button" key={v} aria-current={active===v?'page':undefined}
-              onClick={()=>navigate({role:selected.role,agency:selected.agencyId},v)}>{text(language,sectionLabels[v])}</button>)}{selected.permissions.includes('staff.task.view')&&<a className={base.auditLink} href={'/workflow-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId})}>{language==='bn'?'কাজ ও অনুমোদন':'Workflows & approvals'}</a>}{selected.permissions.includes('audit.view')&&<a className={base.auditLink} href={'/audit-center?'+new URLSearchParams({role:selected.role,agency:selected.agencyId})}>{language==='bn'?'অডিট কেন্দ্র':'Audit Center'}</a>}</nav>
+          <div className={base.workspace}>
           <div className={base.content}>{active?<><header className={base.sectionHead}><div><p>{selected.name} · {text(language,roleLabels[selected.role])}</p>
             <h2>{text(language,sectionLabels[active])}</h2></div></header>
             {notice?.key===scopeKey+active&&<p className={base.notice} role="status">{text(language,messages[notice.result])}</p>}
@@ -111,6 +116,5 @@ export default function UnifiedStaffDashboard({selectedRole,selectedAgency,initi
               language={language} revision={revision} denied={denied} refresh={refresh} done={result=>{
                 setNotice({key:scopeKey+active,result});refresh();
               }}/></>:<RequestState language={language} state="denied"/>}</div></div>}
-      </>}
-  </main>;
+  </EnterpriseShell>;
 }

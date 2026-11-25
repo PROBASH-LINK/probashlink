@@ -47,6 +47,17 @@ test('outside the local launcher the pinned hosted central project remains manda
   const production=setup({PROBASHLINK_COMMUNICATION_MODE:'central',NODE_ENV:'production',NEXT_PUBLIC_SUPABASE_URL:hosted});
   assert.equal((await production.load()).agencies.length,1);assert.equal(production.calls[0].url,hosted+'/rest/v1/rpc/app_marketplace_catalog');
 });
+test('an isolated worktree preview is accepted only for the exact loopback pair it declares',async()=>{
+  const preview={...local,APP_ORIGIN:'http://localhost:3100',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:54329',
+    PROBASHLINK_LOCAL_APP_PORT:'3100',PROBASHLINK_LOCAL_RELAY_PORT:'54329'};
+  const {load,calls}=setup(preview);assert.equal((await load()).mode,'published');
+  assert.equal(calls[0].url,'http://127.0.0.1:54329/rest/v1/rpc/app_marketplace_catalog');
+  for(const overrides of [{PROBASHLINK_LOCAL_RELAY_PORT:undefined},{PROBASHLINK_LOCAL_APP_PORT:'3000'},{APP_ORIGIN:'http://localhost:3000'},
+    {NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:54328'},{NEXT_PUBLIC_SUPABASE_URL:'http://localhost:54329'},{APP_ORIGIN:'http://127.0.0.1:3100'}]){
+    const {load,calls}=setup({...preview,...overrides});
+    await assert.rejects(load,/MARKETPLACE_CENTRAL_PROJECT_REQUIRED/);assert.equal(calls.length,0);
+  }
+});
 test('an absent or malformed relay catalog is explicitly unavailable; a verified empty catalog stays published',async()=>{
   for(const reply of [()=>new Response(null,{status:503}),()=>Response.json({agencies:[{}],offerings:[]}),()=>{throw Error('Connection unavailable');}]){
     const {load}=setup(local,reply);const unavailable=await load();

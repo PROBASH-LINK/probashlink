@@ -40,7 +40,11 @@ export function dashboardEntryFixture(kind) {
     modules.set('next/headers',{headers:async()=>new Headers({host:'localhost:3000'})});
     modules.set('@/lib/medical/marketing-preview',load('lib/medical/marketing-preview.ts'));
   }
-  modules.set('react/jsx-runtime',{jsx:(_type,props)=>props,jsxs:(_type,props)=>props});
+  // The enterprise display wrapper only seeds language/theme; the page under test still returns the dashboard's props.
+  const EnterpriseDisplay=Symbol('EnterpriseDisplay');
+  modules.set('@/components/enterprise-ui/EnterpriseDisplay',{default:EnterpriseDisplay});
+  const unwrap=(type,props)=>type===EnterpriseDisplay?props.children:props;
+  modules.set('react/jsx-runtime',{jsx:unwrap,jsxs:unwrap});
   const route={central:'central',agency:'agency-admin',staff:'staff-dashboard',marketing:'marketing-dashboard'}[kind];
   if(kind==='staff'||kind==='marketing'){
     modules.set('../access-control/registry',modules.get('./registry'));
