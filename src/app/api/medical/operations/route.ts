@@ -31,7 +31,8 @@ function access(actor:OperationsActor,view:OperationsPageView,store:ReturnType<t
   if(!scope||!store.allows(actor,scope))throw new OperationsError('delegation_required',403);
 }
 function overview(request:Request,view:OperationsPageView){
-  const directory=customerPreviewDirectory(),store=createOperationsStore(directory),actor=medicalOperationsActor(request);
+  const actor=medicalOperationsActor(request);
+  const directory=customerPreviewDirectory(),store=createOperationsStore(directory);
   access(actor,view,store);
   const workspace=store.view(actor);
   if(actor.role==='backup') return {workspace,report:null};
@@ -46,8 +47,8 @@ export async function GET(request:Request){
     if(query.size!==1)throw new OperationsError('invalid_input',400);
     if(view==='session'){
       const actor=medicalOperationsActor(request);
-      const store=createOperationsStore(customerPreviewDirectory());
       if(actor.role==='backup'){
+        const store=createOperationsStore(customerPreviewDirectory());
         const nomination=store.backupNomination(actor)?.nomination??null;
         const scope=store.allows(actor,'work')?'work':store.allows(actor,'exceptions')?'exceptions':null;
         return json({role:'backup',nomination,scope});

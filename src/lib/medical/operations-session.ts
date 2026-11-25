@@ -34,7 +34,9 @@ function sessionCookie(token:string,age:number){
 }
 export function medicalOperationsActor(request:Request):OperationsActor{
   const host=medicalOperationsHost(request);
-  const actor=resolveFinanceSession(customerPreviewDirectory(),host,readToken(request),'operations_operator',request.method==='POST');
+  const token=readToken(request);
+  if(!token)throw new FinanceSessionError(401,'session_required');
+  const actor=resolveFinanceSession(customerPreviewDirectory(),host,token,'operations_operator',request.method==='POST');
   const role=roles.get(actor.role);
   if(!role||actor.organization!==financeOrganization)throw new FinanceSessionError(403,'forbidden');
   return {subject:actor.subject,role,organization:actor.organization,sector:'medical'};

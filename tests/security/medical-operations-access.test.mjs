@@ -21,7 +21,8 @@ function fixture(t){
   }
   const preview=compile('lib/medical/operations-preview',{'./marketing-preview':compile('lib/medical/marketing-preview')});
   const types=compile('lib/medical/operations-types'), reportTypes=compile('lib/medical/operations-report-types');
-  const path={customerPreviewDirectory:()=>directory};
+  const accesses={directory:0,store:0};
+  const path={customerPreviewDirectory:()=>{accesses.directory++;return directory;}};
   const session=compile('lib/medical/operations-session',{
     'server-only':{},'./finance-session-store.mjs':sessions,'./customer-order-directory':path,'./operations-preview':preview,
   });
@@ -39,7 +40,7 @@ function fixture(t){
   const handler=compile('app/api/medical/operations/route',{
     '@/lib/security/access':{AccessError},'@/lib/security/http':http,'@/lib/medical/customer-order-directory':path,
     '@/lib/medical/operations-preview':preview,'@/lib/medical/operations-session':session,'@/lib/medical/operations-types':types,
-    '@/lib/medical/operations-report-types':reportTypes,'@/lib/medical/operations-store':{createOperationsStore:()=>store},
+    '@/lib/medical/operations-report-types':reportTypes,'@/lib/medical/operations-store':{createOperationsStore:()=>{accesses.store++;return store;}},
     '@/lib/medical/operations-reports':{readMedicalOperationsReport:()=>report},
   });
   const call=(method,{query='',body,cookie,host='localhost:3000',origin='http://localhost:3000',site='same-origin'}={})=>{
@@ -62,15 +63,18 @@ function fixture(t){
   };
   const get=(view,cookie)=>call('GET',{query:'?view='+view,cookie});
   const post=(view,command,cookie)=>call('POST',{body:{view,command},cookie});
-  return {directory,env,call,enter,code,start,get,post,nominations,grants,commands};
+  return {directory,env,call,enter,code,start,get,post,nominations,grants,commands,accesses};
 }
 test('operations sessions are purpose bound and permit one accountable active local primary',async t=>{
   const f=fixture(t);
   assert.equal((await f.get('executive')).status,401);
+  assert.equal((await f.get('session')).status,401);
+  assert.deepEqual(f.accesses,{directory:0,store:0});
   const finance=sessions.issueFinanceCode(f.directory,'master');
   assert.equal((await f.enter(finance)).status,403);
   const paid=sessions.redeemFinanceCode(f.directory,'localhost:3000',null,finance);
   assert.equal((await f.get('executive','pl_medical_operations='+paid.token)).status,403);
+  assert.equal(f.accesses.store,0);
   const manager=await f.start('manager'), second=f.code('manager');
   assert.equal((await f.enter(second)).status,409);
   assert.equal((await f.get('today',manager)).status,200);
