@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Activity, ArrowUpRight } from 'lucide-react';
+import { compactBrandArtwork } from '@/lib/branding/brand-assets';
 import { medicalPreviewEnabled, medicalPreviewOrders, medicalPreviewPartnerTasks } from '@/lib/medical/foundation';
 import { requiredDocumentKinds } from '@/lib/medical/task';
 import { documentLabels } from './document-labels';
@@ -119,16 +122,23 @@ export default async function MedicalDashboard({ searchParams }: { searchParams:
   const area = available.find(item => item.id === (query.area ?? persona.home));
   if (!area) notFound();
 
-  return <main className={styles.shell} data-natural-case lang="en">
+  return <main className={styles.shell} data-natural-case data-medical-ui lang="en">
     <header className={styles.header}>
-      <div className={styles.topline}><div className={styles.brand}>PROBASH LINK</div>
-        <Link href="/medical/partners/apply" lang="bn" prefetch={false}>পার্টনার আবেদন</Link>
-        <Link href="/medical/customer" lang="bn" prefetch={false}>মেডিকেল গ্রাহক পোর্টাল</Link>
-        <Link href={'/medical/finance/'+role} prefetch={false} lang="bn">মেডিকেল অর্থ বিভাগ</Link>
-        <Link href={role==='master'?'/admin/medical':'/medical/operations'} prefetch={false} lang="bn">মেডিকেল ব্যবস্থাপনা</Link>
-        <Link href="/marketing-dashboard/medical" prefetch={false} lang="bn">মেডিকেল মার্কেটিং</Link>
-        <Link href="/admin" prefetch={false}>Central dashboard</Link></div>
-      <div className={styles.heading}><h1>Medical sector</h1><span>Local preview · Synthetic orders</span></div>
+      <div className={styles.topline}>
+        <div className={styles.brand}><Image src={compactBrandArtwork} alt="" width={32} height={32}/> PROBASH LINK</div>
+        <Link href="/admin" className={styles.centralLink} prefetch={false}>Central dashboard <ArrowUpRight aria-hidden="true" size={17}/></Link>
+      </div>
+      <div className={styles.heading}>
+        <Activity aria-hidden="true" size={24}/>
+        <div><h1>Medical sector</h1><p>Local preview · Synthetic orders</p></div>
+      </div>
+      <nav className={styles.sectorLinks} aria-label="মেডিকেল কাজের বিভাগ" lang="bn">
+        <Link href="/medical/customer" prefetch={false}>মেডিকেল গ্রাহক পোর্টাল</Link>
+        <Link href="/medical/partners/apply" prefetch={false}>পার্টনার আবেদন</Link>
+        <Link href={'/medical/finance/'+role} prefetch={false}>মেডিকেল অর্থ বিভাগ</Link>
+        <Link href={role==='master'?'/admin/medical':'/medical/operations'} prefetch={false}>মেডিকেল ব্যবস্থাপনা</Link>
+        <Link href="/marketing-dashboard/medical" prefetch={false}>মেডিকেল মার্কেটিং</Link>
+      </nav>
     </header>
     <nav className={styles.personas} aria-label="Demo personas">
       {all.map(person => <Link key={person} href={path(person, personas[person].home)} prefetch={false}

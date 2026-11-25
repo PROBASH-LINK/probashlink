@@ -7,6 +7,7 @@ import {api,errorLabel,FinanceHttpError,roles,titles,type FinanceScope} from './
 import Statements from './Statements';
 import Operations from './Operations';
 import styles from '../partners/partners.module.css';
+import finance from './finance.module.css';
 
 const operators = ['maker','checker','poster'];
 export default function FinancePortal({scope}:{scope:FinanceScope}) {
@@ -88,7 +89,7 @@ export default function FinancePortal({scope}:{scope:FinanceScope}) {
       <Link prefetch={false} href={scope==='customer'?'/medical/customer':scope==='partner'?'/medical/partners/dashboard':'/medical'}>নিজের পোর্টালে ফিরুন</Link>
       {!own&&scope!=='operations'&&<Link prefetch={false} href="/medical/finance/operations">অর্থ কার্যক্রম</Link>}
     </nav>
-    <h1>{titles[scope]}</h1>
+    <h1 className={finance.title}>{titles[scope]}</h1>
     {error&&<p role="alert" className={styles.error}>{error}</p>}
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
     <div className={styles.actions}><button type="button" className={styles.link} disabled={busy} onClick={reload}>সর্বশেষ হিসাব দেখুন</button>
@@ -100,7 +101,7 @@ export default function FinancePortal({scope}:{scope:FinanceScope}) {
       activeRole?<p className={styles.notice}>এই সেশনের দায়িত্ব {roles[activeRole]}। এখানে প্রয়োজনীয় দায়িত্বের জন্য আলাদা ব্রাউজার প্রোফাইলে প্রবেশ করুন।</p>:
       <form onSubmit={enter} className={styles.card}><h2>স্থানীয় অর্থ বিভাগে প্রবেশ</h2><label>অর্থ দায়িত্বের একবারের কোড<input required autoComplete="off" type="password" name="grant" spellCheck={false}/></label>
         <button className={styles.primary} disabled={busy}>অর্থ বিভাগে প্রবেশ করুন</button></form>)}
-    {data&&<><p>বর্তমান দায়িত্ব · {roles[data.role]}</p>
+    {data&&<><p className={finance.assignment}>বর্তমান দায়িত্ব · {roles[data.role]}</p>
       {scope==='operations'&&<Operations {...{data,busy,command}}/>}
       <Statements {...{data,busy,command}}/>
       {(scope==='master'||scope==='manager')&&<Operations {...{data,busy,command}}/>}</>}

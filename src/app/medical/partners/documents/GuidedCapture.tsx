@@ -2,10 +2,17 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { Camera, CircleCheck, ImageIcon, X } from 'lucide-react';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {UploadSelection} from './document-ui';
 import {documentAction,documentError} from './document-ui';
 import styles from '../partners.module.css';
+
+const rejectedExamples = [
+  { key: 'cropped', label: 'হাত ফ্রেমের বাইরে' },
+  { key: 'blurred', label: 'ঝাপসা ছবি' },
+  { key: 'obstructed', label: 'মুখ ঢাকা' },
+];
 
 export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;busy:boolean;onSelect:(selection:UploadSelection|null)=>void}) {
   const [phase,setPhase] = useState<'guide'|'starting'|'live'|'ready'|'preview'|'gallery'>('guide');
@@ -93,9 +100,13 @@ export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;bu
   }
   const filming = phase === 'live' || phase === 'ready';
   return <div>
-    <div className={styles.cameraHelp}><Image src="/medical/partners/guide-image" width={800} height={600} unoptimized
-      alt="নমুনা ভঙ্গি। সম্পূর্ণ মুখ, কাঁধের পাশে দুই হাতের তালু ও দশ আঙুল ফ্রেমের মধ্যে।"/>
-      <div><h3>কীভাবে ছবি তুলবেন</h3><ol><li>সোজা ক্যামেরার দিকে তাকান। মুখের সামনে মাস্ক, টুপি বা সানগ্লাস সরান।</li>
+    <div className={styles.cameraHelp}>
+      <figure>
+        <Image src="/medical/partners/guide-image" width={800} height={600} unoptimized
+          alt="নমুনা ভঙ্গি। সম্পূর্ণ মুখ, কাঁধের পাশে দুই হাতের তালু ও দশ আঙুল ফ্রেমের মধ্যে।"/>
+        <figcaption><CircleCheck size={17} aria-hidden="true"/>গ্রহণযোগ্য নমুনা</figcaption>
+      </figure>
+      <div><h4>কীভাবে ছবি তুলবেন</h4><ol><li>সোজা ক্যামেরার দিকে তাকান। মুখের সামনে মাস্ক, টুপি বা সানগ্লাস সরান।</li>
         <li>কাঁধের পাশে দুই হাত তুলে তালু সামনে রাখুন। দশটি আঙুল, পুরো মুখ ও শরীরের ওপরের অংশ একই ফ্রেমে রাখুন।</li>
         <li>সামনে আলো রাখুন। ছবি ঝাপসা হলে বা হাত কেটে গেলে আবার তুলুন।</li></ol></div></div>
     <p>ক্যামেরায় তুলুন অথবা একই ভঙ্গির নমুনা ছবি গ্যালারি থেকে দিন। স্থানীয় পরীক্ষায় কৃত্রিম ছবি ব্যবহার করুন।</p>
@@ -105,15 +116,30 @@ export default function GuidedCapture({offerId,busy,onSelect}:{offerId:string;bu
     </div>
     {photo && <Image unoptimized src={photo} width={640} height={480} className={styles.capturePreview} alt={source==='gallery'?'গ্যালারি থেকে বাছাই করা নমুনা। জমা দেওয়ার আগে মুখ, তালু ও ফ্রেম দেখুন।':'এইমাত্র তোলা ছবি। জমা দেওয়ার আগে মুখ, তালু ও ফ্রেম দেখুন।'}/>}
     {problem && <p className={styles.error} role="alert">{problem} <Link href="/medical/partners/dashboard#partner-support" prefetch={false}>পার্টনার সহায়তায় জানান</Link></p>}
-    <div className={styles.actions}>
-      {(phase === 'guide' || phase === 'starting' || phase === 'preview' || phase === 'gallery') &&
+    {filming ? <div className={styles.actions}>
+      <button className={styles.primary} type="button" disabled={busy || phase !== 'ready'} onClick={take}>ছবি তুলুন</button>
+      <button className={styles.link} type="button" onClick={() => {release();setPhase('guide');onSelect(null);}}>ক্যামেরা বন্ধ করুন</button>
+    </div> : <div className={styles.choiceGrid}>
+      <div className={styles.choice}>
+        <strong>ক্যামেরায় ছবি তুলুন</strong>
         <button className={styles.secondary} type="button" disabled={busy || phase === 'starting'} onClick={start}>
-          {phase === 'starting' ? 'ক্যামেরার অনুমতির অপেক্ষায়…' : photo && source==='camera' ? 'আবার ছবি তুলুন' : problem && source==='camera' ? 'আবার ক্যামেরা চালু করুন' : 'ক্যামেরা চালু করুন'}</button>}
-      {!filming && phase !== 'starting' && phase !== 'gallery' && <button className={styles.secondary} type="button" disabled={busy} onClick={()=>chooseGallery()}>গ্যালারি থেকে ছবি বাছুন</button>}
-      {filming && <><button className={styles.primary} type="button" disabled={busy || phase !== 'ready'} onClick={take}>ছবি তুলুন</button>
-        <button className={styles.link} type="button" onClick={() => {release();setPhase('guide');onSelect(null);}}>ক্যামেরা বন্ধ করুন</button></>}
-    </div>
-    {phase==='gallery'&&<label>একই ভঙ্গির গ্যালারির নমুনা ছবি <small>JPG, PNG অথবা WebP · সর্বোচ্চ ৬ MiB</small>
-      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>chooseGallery(e.target.files?.[0])}/></label>}
+          <Camera size={18} aria-hidden="true"/>
+          {phase === 'starting' ? 'ক্যামেরার অনুমতির অপেক্ষায়…' : photo && source==='camera' ? 'আবার ছবি তুলুন' : problem && source==='camera' ? 'আবার ক্যামেরা চালু করুন' : 'ক্যামেরা চালু করুন'}
+        </button>
+      </div>
+      {phase !== 'starting' && <div className={styles.choice}>
+        <strong>গ্যালারি থেকে ছবি আপলোড করুন</strong>
+        {phase==='gallery' ? <label>একই ভঙ্গির গ্যালারির নমুনা ছবি <small>JPG, PNG অথবা WebP · সর্বোচ্চ ৬ MiB</small>
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>chooseGallery(e.target.files?.[0])}/></label> :
+          <button className={styles.secondary} type="button" disabled={busy} onClick={()=>chooseGallery()}><ImageIcon size={18} aria-hidden="true"/>গ্যালারি থেকে ছবি বাছুন</button>}
+      </div>}
+    </div>}
+    <details className={styles.details}>
+      <summary>গ্রহণযোগ্য নয় এমন ছবির উদাহরণ</summary>
+      <ul className={styles.examples}>{rejectedExamples.map(example => <li key={example.key}>
+        <figure><div className={styles.exampleImage} data-example={example.key} aria-hidden="true"/>
+          <figcaption><X size={16} aria-hidden="true"/>{example.label}</figcaption></figure>
+      </li>)}</ul>
+    </details>
   </div>;
 }

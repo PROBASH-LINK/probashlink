@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import type {FinanceOrder,FinanceView,PaymentIntent} from '@/lib/medical/finance-types';
 import {readableDate} from '../partners/Dashboard';
+import StatusTag from '@/components/medical-ui/StatusTag';
 import {api,taka} from './finance-ui';
 import styles from '../partners/partners.module.css';
 import printStyles from './finance.module.css';
@@ -23,7 +24,7 @@ function Payment({order,busy,command}:{order:FinanceOrder;busy:boolean;command:C
     const data=await api<{intent:PaymentIntent}>('finance',{action:'open_payment',orderId:order.orderId,idempotencyKey:key});
     if (data.intent.orderId===order.orderId) setIntent(data.intent);
   },order.orderId+'/choice/'+choice,choice==='pay_later'?'এই অর্ডারে পরে পরিশোধের পছন্দ রাখা হয়েছে।':'নমুনা পেমেন্ট অনুরোধ প্রস্তুত হয়েছে।');
-  return <div className={styles.group}><fieldset disabled={busy}><legend>এই অর্ডারের পেমেন্ট</legend>
+  return <div className={styles.group+' '+printStyles.payment}><fieldset disabled={busy}><legend>এই অর্ডারের পেমেন্ট</legend>
     <p>বর্তমান পছন্দ · {order.paymentChoice==='pay_now'?'এখন পরিশোধ':'পরে পরিশোধ'}</p>
     <div className={styles.actions}><button className={styles.primary} onClick={()=>select('pay_now')}>এখন পরিশোধের নমুনা খুলুন</button>
       <button className={styles.secondary} onClick={()=>select('pay_later')}>পরে পরিশোধ করুন</button></div>
@@ -42,10 +43,13 @@ export default function Statements({data,busy,command}:{data:FinanceView;busy:bo
       {data.orders.length===0?<p>এই পরিসরে কোনো নমুনা অর্ডার নেই।</p>:<>
         <label>অর্ডার নির্বাচন<select value={order.orderId} onChange={e=>setSelection(e.target.value)}>{data.orders.map(o=><option value={o.orderId} key={o.orderId}>{o.orderId}</option>)}</select></label>
         <p>মূল্য সংস্করণ <bdi>{order.priceVersion}</bdi> · বাংলাদেশি টাকা (BDT)</p>
-        <dl className={styles.facts}>{([
-          ['প্যাকেজের মূল্য',order.packageMinor],['বর্তমান বিল',order.billedMinor],['হিসাবে আদায়',order.receivedMinor],
-          ['নমুনা ফেরত',order.refundedMinor],['ক্রেডিট সমন্বয়',order.creditedMinor],['বর্তমান বকেয়া',order.outstandingMinor],
-        ] as [string,number][]).map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{taka(amount)}</dd></div>)}</dl>
+        <dl className={styles.facts+' '+printStyles.balance}>
+          {([
+            ['প্যাকেজের মূল্য',order.packageMinor,'neutral'],['বর্তমান বিল',order.billedMinor,'info'],
+            ['হিসাবে আদায়',order.receivedMinor,'success'],['নমুনা ফেরত',order.refundedMinor,'neutral'],
+            ['ক্রেডিট সমন্বয়',order.creditedMinor,'neutral'],['বর্তমান বকেয়া',order.outstandingMinor,order.outstandingMinor?'warn':'success'],
+          ] as const).map(([label,amount,tone])=><div key={label} data-medical-tone={tone}><dt>{label}</dt><dd>{taka(amount)}</dd></div>)}
+        </dl>
         <details className={styles.details}><summary>প্যাকেজের আনুমানিক বণ্টন</summary>
           <dl className={styles.facts}><div><dt>আনুমানিক মেডিকেল ব্যয়</dt><dd>{taka(order.estimatedMedicalMinor)}</dd></div>
             <div><dt>আনুমানিক অ্যাপয়েন্টমেন্ট ব্যয়</dt><dd>{taka(order.estimatedAppointmentMinor)}</dd></div>
@@ -66,8 +70,10 @@ export default function Statements({data,busy,command}:{data:FinanceView;busy:bo
       </>}
     </section>}
     {(data.role==='partner'||internal)&&<section className={styles.card}><h2>পার্টনারের প্রাপ্য ও নিষ্পত্তি</h2>
-      {data.payables.length?data.payables.map(p=><article key={p.reference} className={styles.group}><h3>{payableLabel[p.state]}</h3>
-        <p>{taka(p.amountMinor)} · অর্ডার <bdi>{p.orderId}</bdi></p><p>প্রাপ্যের রেফারেন্স <bdi>{p.reference}</bdi></p></article>):
+      {data.payables.length?data.payables.map(p=><article key={p.reference} className={styles.group+' '+printStyles.statement}>
+        <h3>{taka(p.amountMinor)}</h3>
+        <StatusTag tone={p.state==='settled'?'success':p.state==='on_hold'?'warn':'info'}>{payableLabel[p.state]}</StatusTag>
+        <p>অর্ডার <bdi>{p.orderId}</bdi></p><p>প্রাপ্যের রেফারেন্স <bdi>{p.reference}</bdi></p></article>):
         <p>এই পরিসরে নথিভুক্ত প্রাপ্য নেই।</p>}</section>}
     {internal&&<section className={styles.card}><h2>অর্থ কার্যক্রমের ইতিহাস</h2>{data.audit.length?<ol className={styles.history}>{data.audit.map(a=><li key={a.id}>
       <strong>{auditLabel(a.action)}</strong><span>{readableDate(a.at)}</span><span>অর্ডার <bdi>{a.orderId}</bdi> · <bdi>{a.reference}</bdi></span></li>)}</ol>:

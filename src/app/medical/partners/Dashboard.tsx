@@ -3,7 +3,8 @@ import Link from 'next/link';
 import type {PartnerAvailability, PartnerProfile, PartnerSupportCategory, PartnerTaskView} from '@/lib/medical/partner-registry';
 import {requiredDocumentKinds} from '@/lib/medical/task';
 import {documentLabels} from '../document-labels';
-import {bnNumber, capabilityNames, stateNames} from './partner-api';
+import {bnNumber, capabilityNames} from './partner-api';
+import {ProfileStatus, Status} from './PartnerStatus';
 import styles from './partners.module.css';
 
 export type Update = (payload: Record<string,unknown>, message: string) => void;
@@ -13,8 +14,11 @@ export const readableDate = (iso:string) => new Intl.DateTimeFormat('bn-BD',{dat
 
 function Task({task,profile,busy,update}:{task:PartnerTaskView;profile:PartnerProfile;busy:boolean;update:Update}) {
   const mutable=profile.state==='active'||profile.state==='unavailable';
-  return <section className={styles.task}><h3>অর্ডার <bdi>{task.orderId}</bdi></h3>
-    <p>{taskStates[task.status]} · {bnNumber(task.documents.length)} / ৩ নথি</p>
+  return <section className={styles.task}>
+    <div className={styles.sectionHeading}><h3>অর্ডার <bdi>{task.orderId}</bdi></h3>
+      <Status tone={task.status==='complete'?'good':task.status==='awaiting_confirmation'?'warning':'info'}>{taskStates[task.status]}</Status></div>
+    <p>{bnNumber(task.documents.length)} / ৩ নথি</p>
+    <progress max={3} value={task.documents.length} aria-label="যাচাইকৃত নথির অগ্রগতি"/>
     {mutable && !task.confirmedAt && <button className={styles.primary} disabled={busy} onClick={()=>update({action:'confirm',id:profile.id,taskId:task.id},'অর্ডার নিশ্চিত হয়েছে।')}>অর্ডার নিশ্চিত করুন</button>}
     {task.confirmedAt && <p>অর্ডার নিশ্চিত হয়েছে।</p>}
     {task.status!=='complete' && <p>নথি জমা দিতে নিজের সক্রিয় বরাদ্দের অর্ডার খুলুন। <Link href="/medical/partners/documents" prefetch={false}>নিজের নথি সংগ্রহ দেখুন</Link></p>}
@@ -45,9 +49,11 @@ export default function Dashboard({profile,busy,update}:{profile:PartnerProfile;
   const [category,setCategory]=useState<PartnerSupportCategory>('general');
   const current=profile.tasks.filter(t=>t.status!=='complete');
   const history=profile.tasks.filter(t=>t.status==='complete');
-  return <div className={styles.card}><h2>{profile.institutionName}</h2><p>{stateNames[profile.state]} · আবেদন <bdi>{profile.id}</bdi></p>
+  return <div className={styles.card}>
+    <div className={styles.sectionHeading}><h2>{profile.institutionName}</h2><ProfileStatus state={profile.state}/></div>
+    <p>আবেদন <bdi>{profile.id}</bdi></p>
     {profile.state==='draft'||profile.state==='information_required'?<Link className={styles.secondary} href="/medical/partners/apply" prefetch={false}>আবেদন সম্পাদনা করুন</Link>:null}
-    <h2>আমার নির্ধারিত কাজ</h2>{current.length?current.map(task=><Task {...{task,profile,busy,update}} key={task.id}/>):<p>বর্তমানে আপনার জন্য কোনো চলমান কাজ নেই।</p>}
+    <h2>আমার নির্ধারিত কাজ</h2>{current.length?current.map(task=><Task {...{task,profile,busy,update}} key={task.id}/>):<p className={styles.empty}>বর্তমানে আপনার জন্য কোনো চলমান কাজ নেই।</p>}
     {history.length>0&&<details className={styles.details}><summary>সম্পন্ন কাজ ও প্রাপ্য টাকার হিসাব ({bnNumber(history.length)})</summary>{history.map(task=><Task {...{task,profile,busy,update}} key={task.id}/>)}</details>}
     <details className={styles.details}><summary>প্রতিষ্ঠানের তথ্য ও অনুমোদিত সেবা</summary>
       <dl className={styles.facts}><div><dt>প্রতিষ্ঠানের পরিচয়</dt><dd>{profile.partnerId??'অনুমোদনের অপেক্ষায়'}</dd></div>

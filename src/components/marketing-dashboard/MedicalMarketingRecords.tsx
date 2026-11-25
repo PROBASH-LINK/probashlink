@@ -9,6 +9,8 @@ import {
 } from '@/lib/medical/marketing-types';
 import type {MedicalMarketingSection} from '@/lib/medical/marketing-preview';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
+import d from '@/components/medical-ui/dashboard.module.css';
+import StatusTag from '@/components/medical-ui/StatusTag';
 import s from './marketing-dashboard.module.css';
 
 export type MedicalCommand=(input:Record<string,unknown>)=>void;
@@ -31,7 +33,8 @@ function label(key:string){return labels[key]??key;}
 export function metricsValue(value:number|null){return value===null?'প্রমাণ নেই':bn.format(value);}
 function money(value:number|null){return value===null?'প্রমাণ নেই':bn.format(Number(fromMinorUnits(BigInt(value))))+' টাকা';}
 export function MedicalMetrics({items}:{items:readonly (readonly [string,string|number|null])[]}){
-  return <dl className={b.metrics}>{items.map(([name,value])=><div key={name}><dt>{name}</dt>
+  return <dl className={b.metrics+' '+d.grid}>{items.map(([name,value])=><div key={name}
+    data-medical-tone={value===null||value==='প্রমাণ নেই'?'neutral':'info'}><dt>{name}</dt>
     <dd><strong>{typeof value==='string'?value:metricsValue(value)}</strong></dd></div>)}</dl>;
 }
 function options(values:readonly string[]){
@@ -81,7 +84,9 @@ function Campaigns({view,send,busy,stream}:{stream?:MarketingStream}&SectionProp
   </>;
 }
 function Campaign({item,send,busy,reviewHere}:{item:MarketingCampaign;send:MedicalCommand;busy:boolean;reviewHere:boolean}){
-  return <li><div className={b.rowHeading}><strong>{label(item.stream)} · {label(item.channel)}</strong><span>{label(item.status)}</span></div>
+  const tone=item.status==='approved'?'success':item.status==='rejected'?'danger':'warn';
+  return <li className={d.record} data-medical-tone={tone}>
+    <div className={b.rowHeading}><strong>{label(item.stream)} · {label(item.channel)}</strong><StatusTag tone={tone}>{label(item.status)}</StatusTag></div>
     <p>{item.copy}</p><small>{label(item.asset)} · {item.id} · {item.district??'সাধারণ পরিকল্পনা'} · {money(item.plannedMinor)}</small>
     <Link className={s.workspaces} href={item.landingPath} prefetch={false}>ল্যান্ডিং পেজ</Link>
     {reviewHere&&review(item,'campaign',send,busy)}</li>;
@@ -105,7 +110,7 @@ function Leads({view,send,busy}:SectionProps){
         {campaignChoices.map(item=><option key={item.id} value={item.id}>{label(item.stream)} · {label(item.channel)} · {item.id}</option>)}</select></label>
       <button type="submit" disabled={busy}>লিড সংরক্ষণ করুন</button>
     </form>
-    {view.leads.length?<ul className={b.records}>{view.leads.map(lead=><li key={lead.id}>
+    {view.leads.length?<ul className={b.records}>{view.leads.map(lead=><li className={d.record} key={lead.id}>
       <strong>{lead.id}</strong><p>{label(lead.source)} · {label(lead.category)} · {label(lead.conversion)} · {label(lead.consent)}</p>
       {lead.campaignId&&<small>ক্যাম্পেইন {lead.campaignId}</small>}
       {lead.orderId&&<small>অর্ডার {lead.orderId}</small>}
@@ -128,6 +133,11 @@ function Budget({view,send,busy}:SectionProps){
   return <>
     <MedicalMetrics items={[[ 'গ্রাহক বরাদ্দ',bn.format(budget.customerPercent)+'%'],['পার্টনার বরাদ্দ',bn.format(budget.partnerPercent)+'%'],
       ['প্রস্তাবিত মোট বাজেট',money(budget.totalMinor)],['গ্রাহক পরিকল্পনা',money(budget.customerMinor)],['পার্টনার পরিকল্পনা',money(budget.partnerMinor)]]}/>
+    <figure className={d.figure}>
+      <h3>পরিকল্পনার বাজেট ভাগ</h3>
+      <meter min={0} max={100} value={budget.customerPercent} aria-label="গ্রাহক পরিকল্পনার শতাংশ">{bn.format(budget.customerPercent)}%</meter>
+      <figcaption>গ্রাহক {bn.format(budget.customerPercent)}% · পার্টনার {bn.format(budget.partnerPercent)}%</figcaption>
+    </figure>
     <form className={b.filters} onSubmit={event=>formAction(event,input=>send({
       action:'budget.propose',totalMinor:amount(input.get('amount')),customerPercent:Number(input.get('percent')),
     }))}>
@@ -135,7 +145,7 @@ function Budget({view,send,busy}:SectionProps){
       <label>গ্রাহক বরাদ্দ (%)<input name="percent" type="number" min={0} max={100} required defaultValue={budget.customerPercent}/></label>
       <button type="submit" disabled={busy}>বাজেট প্রস্তাব করুন</button>
     </form>
-    {budget.proposals.length>0&&<ul className={b.records}>{budget.proposals.map(plan=><li key={plan.id}>
+    {budget.proposals.length>0&&<ul className={b.records}>{budget.proposals.map(plan=><li className={d.record} key={plan.id}>
       <strong>{money(plan.totalMinor)} · {label(plan.status)}</strong>
       <p>গ্রাহক {money(plan.customerMinor)} · পার্টনার {money(plan.partnerMinor)}</p>{review(plan,'budget',send,busy)}
     </li>)}</ul>}
@@ -148,8 +158,9 @@ function Geography({view}:{view:MarketingView}){
     <label className={b.resource}>কোন জেলা?<select value={district} onChange={event=>setDistrict(event.target.value)}>
       <option value="">চাহিদা বা ঘাটতি আছে এমন জেলা</option>
       {view.geography.map(row=><option key={row.district} value={row.district}>{row.districtBn}</option>)}</select></label>
-    {rows.length?<ul className={b.records}>{rows.map(row=><li key={row.district}>
-      <strong>{row.districtBn} · {label(row.recommendation)}</strong>
+    {rows.length?<ul className={b.records}>{rows.map(row=><li className={d.record} key={row.district}>
+      <div className={b.rowHeading}><strong>{row.districtBn}</strong><StatusTag tone={row.recommendation==='recruit'?'warn':
+        row.recommendation==='insufficient_evidence'?'neutral':'info'}>{label(row.recommendation)}</StatusTag></div>
       <p>অর্ডার {metricsValue(row.orders)} · উপলভ্য স্লট {metricsValue(row.availableSlots)} · বরাদ্দ ব্যর্থতা {metricsValue(row.repeatedFailures)}</p>
       {row.reasons.length>0&&<small>{row.reasons.map(label).join(' · ')}</small>}
     </li>)}</ul>:empty('নিয়োগের সুপারিশ করার মতো পর্যাপ্ত নমুনা প্রমাণ নেই।')}
@@ -169,20 +180,32 @@ export default function MedicalMarketingRecords({section,...props}:{section:Medi
         <label>কনটেন্টের ধরন<select name="asset">{options(marketingAssets)}</select></label>
         <button type="submit" disabled={busy}>কনটেন্ট খসড়া তৈরি করুন</button>
       </form>
-      {view.content.length?<ul className={b.records}>{view.content.map(item=><li key={item.id}>
+      {view.content.length?<ul className={b.records}>{view.content.map(item=><li className={d.record} key={item.id}>
         <strong>{label(item.asset)} · {label(item.status)}</strong><p>{item.copy}</p>{review(item,'content',send,busy)}
       </li>)}</ul>:empty('কনটেন্ট লাইব্রেরি এখনও খালি।')}
     </>;
     case 'analytics':{
       const a=view.analytics;
-      return <MedicalMetrics items={[
+      return <>
+        <figure className={d.figure}>
+          <h3>ক্যাম্পেইনের সঙ্গে যুক্ত ফলাফল</h3>
+          <dl>
+            <div><dt>নিশ্চিত অর্ডার</dt><dd>{metricsValue(a.attributedOrders)}</dd>
+              {a.attributedOrders>0&&<meter min={0} max={a.attributedOrders} value={a.attributedOrders} aria-hidden="true"/>}</div>
+            <div><dt>যাচাইকৃত পেমেন্ট</dt><dd>{metricsValue(a.attributedPaid)}</dd>
+              {a.attributedOrders>0&&<meter min={0} max={a.attributedOrders} value={a.attributedPaid} aria-hidden="true"/>}</div>
+          </dl>
+          <figcaption>স্কেলের ভিত্তি: ক্যাম্পেইনের সঙ্গে যুক্ত নিশ্চিত অর্ডার।</figcaption>
+        </figure>
+        <MedicalMetrics items={[
         ['ইম্প্রেশন',a.impressions],['গ্রাহক জিজ্ঞাসা',a.inquiries],['ওয়েবসাইট ভিজিট',a.visits],
         ['মেডিকেল আবেদন',a.applications],['নিশ্চিত অর্ডার',a.confirmedOrders],['যাচাইকৃত পেমেন্ট',a.verifiedPayments],
         ['লিড',a.leads],['ক্যাম্পেইনে যুক্ত অর্ডার',a.attributedOrders],['ক্যাম্পেইনে যুক্ত পেমেন্ট',a.attributedPaid],
         ['লিড প্রতি খরচ',money(a.costPerLeadMinor)],['গ্রাহক অর্জন খরচ',money(a.customerAcquisitionCostMinor)],
         ['কনভার্সন',a.conversionRate===null?null:bn.format(a.conversionRate*100)+'%'],['বিজ্ঞাপন ব্যয়',money(a.spendMinor)],
         ['ROAS',a.returnOnAdSpend],['পার্টনার ক্যাম্পেইন',a.partnerCampaigns],['পার্টনার লিড',a.partnerLeads],['পার্টনার আবেদন',a.partnerApplications],
-      ]}/>;
+        ]}/>
+      </>;
     }
     default:return <MedicalMetrics items={[
       ['নিশ্চিত নমুনা অর্ডার',view.analytics.confirmedOrders],['যাচাইকৃত নমুনা পেমেন্ট',view.analytics.verifiedPayments],

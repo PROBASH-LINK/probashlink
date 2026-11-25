@@ -7,3 +7,98 @@
   .receipt dl div {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #999;padding:.25cm 0;}
   .receipt bdi {overflow-wrap:anywhere;}
 }
+
+.shell[data-medical-ui] {
+  min-width: 0;
+  color: var(--medical-ink);
+  background: var(--medical-canvas);
+}
+
+.shell .brandbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  padding: .9rem clamp(.85rem, 3vw, 1.45rem);
+  border-radius: var(--medical-radius);
+  color: #fff;
+  background: linear-gradient(110deg, #05372d, var(--medical-primary));
+}
+
+.shell .brandbar a { color: inherit; min-block-size: 44px; display: inline-flex; align-items: center; }
+.shell .brandbar a:focus-visible { outline-color: #a8d7ff; }
+
+.shell .preview {
+  color: var(--medical-info);
+  background: var(--medical-info-soft);
+  border-color: transparent;
+}
+
+.title {
+  margin: .35rem 0 .75rem;
+  color: var(--medical-primary);
+  font-size: clamp(1.85rem, 4vw, 3.3rem);
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+
+.assignment,
+.statement {
+  padding: .65rem .9rem;
+  border: 1px solid var(--medical-line);
+  border-radius: var(--medical-radius);
+  background: var(--medical-mint);
+}
+
+.statement {
+  margin-block: .8rem;
+  background: var(--medical-canvas);
+}
+
+.statement h3 {
+  margin: .2rem 0 .45rem;
+  color: var(--medical-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.balance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .6rem;
+  margin-block: 1rem;
+}
+
+.balance > div {
+  min-width: 0;
+  padding: .7rem .85rem;
+  border-radius: .75rem;
+  border: 1px solid var(--medical-line);
+  border-inline-start: 3px solid var(--tone-ink);
+  color: var(--tone-ink);
+  background: var(--tone-fill);
+}
+
+.balance dd {
+  margin: .2rem 0 0;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.25rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+@media screen {
+  .payment,
+  .receipt {
+    margin-block: .9rem;
+    padding: .85rem;
+    border-radius: var(--medical-radius);
+    background: var(--medical-mint);
+  }
+
+  .receipt {
+    padding: clamp(.85rem, 3vw, 1.4rem);
+    background: var(--medical-canvas);
+    border: 1px dashed var(--medical-control);
+  }
+
+  .receipt h3 { margin: 0 0 .5rem; color: var(--medical-primary); }
+}

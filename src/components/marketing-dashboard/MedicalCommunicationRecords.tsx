@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {deferredNotices,type CommunicationView,type RoutingReply} from '@/lib/medical/communication-policy';
 import {MedicalMetrics,type MedicalCommand} from './MedicalMarketingRecords';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
+import d from '@/components/medical-ui/dashboard.module.css';
+import StatusTag from '@/components/medical-ui/StatusTag';
 import s from './marketing-dashboard.module.css';
 
 const labels:Record<string,string>={
@@ -20,14 +22,14 @@ type SectionProps={view:CommunicationView;busy:boolean;send:MedicalCommand;reply
 function Routing({busy,send,reply}:SectionProps){
   const [text,setText]=useState('');
   return <>
-    <form className={s.form} onSubmit={event=>{event.preventDefault();send({action:'route',text});}}>
+    <form className={s.form+' '+d.inquiry} onSubmit={event=>{event.preventDefault();send({action:'route',text});}}>
       <label>লোকাল নমুনা প্রশ্ন<textarea required maxLength={500} value={text} onChange={event=>setText(event.target.value)}
         placeholder="আমার অর্ডারের অবস্থা কীভাবে দেখব?"/></label>
       <div><button disabled={busy} type="submit">প্রশ্নের রাউটিং পরীক্ষা করুন</button></div>
     </form>
     <Link className={s.workspaces} href="/management/dashboard/ai-center" prefetch={false}>কেন্দ্রীয় AI Center</Link>
-    {reply&&<section className={s.detail} aria-label="রাউটিং ফলাফল">
-      <h3>{name(reply.intent)}</h3><p>{reply.reply}</p>
+    {reply&&<section className={s.detail+' '+d.reply} aria-label="রাউটিং ফলাফল" aria-live="polite">
+      <div className={b.rowHeading}><h3>{name(reply.intent)}</h3><StatusTag tone={reply.humanRequired?'warn':'info'}>নমুনা AI সহায়তা</StatusTag></div><p>{reply.reply}</p>
       {reply.requiresIdentity&&<p>নিজের তথ্য দেখতে পোর্টালে পরিচয় যাচাই প্রয়োজন।</p>}
       {reply.humanRequired&&<p>অনুমোদিত মানব সহায়তার জন্য পাঠানোর প্রস্তাব।</p>}
       {reply.portalPath&&<Link className={s.workspaces} prefetch={false} href={reply.portalPath}>নিরাপদ পোর্টাল</Link>}
@@ -81,8 +83,9 @@ function Automation({view,send,busy}:SectionProps){
         <button disabled={busy} onClick={()=>send({action:'process',outcome:'transient_failure'})}>সাময়িক ব্যর্থতা পরীক্ষা</button>
         <button disabled={busy} onClick={()=>send({action:'process',outcome:'permanent_failure'})}>স্থায়ী ব্যর্থতা পরীক্ষা</button>
       </div></section>}
-    {view.events.length>0&&<ul className={b.records}>{view.events.map(row=><li key={row.id}>
-      <strong>{row.event} · {name(row.status)}</strong><small>{row.id} · চেষ্টা {row.attempts}{row.reason?' · '+row.reason:''}</small>
+    {view.events.length>0&&<ul className={b.records}>{view.events.map(row=><li className={d.record} key={row.id}>
+      <div className={b.rowHeading}><strong>{row.event}</strong><StatusTag tone={row.status==='failed'?'danger':
+        ['retry','held'].includes(row.status)?'warn':['accepted','delivered','read'].includes(row.status)?'success':'info'}>{name(row.status)}</StatusTag></div><small>{row.id} · চেষ্টা {row.attempts}{row.reason?' · '+row.reason:''}</small>
       <Link prefetch={false} className={s.workspaces} href={row.portalPath}>সংশ্লিষ্ট পোর্টাল</Link>
       {manage&&(row.status==='accepted'||row.status==='delivered')&&<div className={s.buttons}>
         {row.status==='accepted'&&<button disabled={busy} onClick={()=>send({action:'simulate_delivery',id:row.id,stage:'delivered'})}>নমুনা ডেলিভারি</button>}
@@ -109,8 +112,9 @@ function Complaints({view,send,busy}:SectionProps){
       <button disabled={busy} onClick={()=>send({action:'simulate_inbound',scenario:'complaint'})}>নমুনা অভিযোগ গ্রহণ করুন</button>
       <button disabled={busy} onClick={()=>send({action:'simulate_inbound',scenario:'critical_complaint'})}>জরুরি অভিযোগের নমুনা</button>
     </div>
-    {view.complaints.length>0&&<ul className={b.records}>{view.complaints.map(row=><li key={row.id}>
-      <strong>{row.id} · {name(row.priority)} · {name(row.state)}</strong>
+    {view.complaints.length>0&&<ul className={b.records}>{view.complaints.map(row=><li className={d.record} key={row.id} data-medical-tone={row.state==='closed'?'success':row.priority==='critical'?'danger':'warn'}>
+      <div className={b.rowHeading}><strong>{row.id} · {name(row.priority)}</strong><StatusTag tone={row.state==='closed'?
+        'success':row.priority==='critical'?'danger':row.state==='awaiting_customer'?'info':'warn'}>{name(row.state)}</StatusTag></div>
       <p>{name(row.category)} · {row.assignee?'দায়িত্ব বরাদ্দ হয়েছে':'দায়িত্বের অপেক্ষা'} · {row.dueAt?new Date(row.dueAt).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka'}):'কনফিগার করা সময় নেই'}</p>
       {row.history.length>0&&<details><summary>অভিযোগের ইতিহাস</summary><ul className={s.history}>
         {row.history.map((event,index)=><li key={event.at+'-'+index}>{name(event.action)} · {new Date(event.at).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka'})}</li>)}

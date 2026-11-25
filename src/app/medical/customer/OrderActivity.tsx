@@ -1,4 +1,5 @@
 import type { CustomerOrderView, PaymentChoice, SupportCategory } from '@/lib/medical/customer-order';
+import { ClipboardList } from 'lucide-react';
 import type { SupportView } from './portal-api';
 import { money, serviceNames, supportNames } from './portal-api';
 import type { CustomerAssignmentStatus } from '@/lib/medical/assignment-types';
@@ -35,7 +36,7 @@ export function Orders({ orders, chosen, choose, pay, help, apply, busy, readRes
   const order = orders.find(item => item.id === chosen) ?? orders[0];
   return <section className={styles.section} aria-labelledby="tracking-heading">
     <h1 id="tracking-heading" tabIndex={-1}>আমার অর্ডার</h1>
-    {!order ? <><p>এই নমুনা সেশনে এখনও কোনো আবেদন নেই।</p><button className={styles.primary} onClick={apply}>মেডিকেলের আবেদন করুন</button></> :
+    {!order ? <div className={styles.emptyState}><ClipboardList aria-hidden="true" size={28}/><p>এই নমুনা সেশনে এখনও কোনো আবেদন নেই।</p><button className={styles.primary} onClick={apply}>মেডিকেলের আবেদন করুন</button></div> :
       <>
         {orders.length > 1 && <label className={styles.field}>অর্ডার নির্বাচন করুন
           <select value={order.id} onChange={event => choose(event.target.value)}>
@@ -43,12 +44,14 @@ export function Orders({ orders, chosen, choose, pay, help, apply, busy, readRes
           </select>
         </label>}
         <div className={styles.tracking}>
-          <h2>{serviceNames[order.service]}</h2>
-          <p>অর্ডার নম্বর <bdi className={styles.reference}>{order.id}</bdi></p>
+          <div className={styles.trackingHeader}>
+            <h2>{serviceNames[order.service]}</h2>
+            <p>অর্ডার নম্বর <bdi className={styles.reference}>{order.id}</bdi></p>
+          </div>
           <dl className={styles.facts}><div><dt>আবেদনের তারিখ</dt><dd>{new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' }).format(new Date(order.createdAt))}</dd></div>
             <div><dt>মোট প্যাকেজ মূল্য</dt><dd>{money(order.price.totalMinor)}</dd></div>
             <div><dt>এলাকা</dt><dd>{order.locality}, {order.district}</dd></div>
-            <div><dt>পেমেন্ট</dt><dd>{order.paymentStatus === 'verified' ? 'পেমেন্ট যাচাই হয়েছে' : 'পেমেন্ট অপেক্ষমাণ'}</dd></div>
+            <div><dt>পেমেন্ট</dt><dd><span className={styles.status} data-verified={order.paymentStatus === 'verified'}>{order.paymentStatus === 'verified' ? 'পেমেন্ট যাচাই হয়েছে' : 'পেমেন্ট অপেক্ষমাণ'}</span></dd></div>
             <div><dt>পার্টনার</dt><dd>{order.assignmentProgress ? assignmentLabel[order.assignmentProgress] : 'এখনও নির্ধারিত হয়নি'}</dd></div>
             <div><dt>নথি সংগ্রহ</dt><dd>{order.collectionProgress && order.collectionProgress !== 'not_started' ? collectionLabel[order.collectionProgress] :
               order.assignmentProgress === 'assignment_closed' ? 'নমুনা নথি সংগ্রহ সম্পন্ন' : collectionLabel.not_started}</dd></div>

@@ -5,6 +5,7 @@ import { requiredDocumentKinds } from '@/lib/medical/task';
 import { documentLabels } from '../document-labels';
 import { readableDate, type Update } from './Dashboard';
 import { assignmentNames, districtName, reasonName, serviceName } from './assignment-labels';
+import { Status } from './PartnerStatus';
 import styles from './partners.module.css';
 
 function Offer({offer, checkedAt, busy, update}: {offer: PartnerAssignment; checkedAt:number; busy: boolean; update: Update}) {
@@ -13,9 +14,10 @@ function Offer({offer, checkedAt, busy, update}: {offer: PartnerAssignment; chec
   const onTask = ['confirmed', 'in_progress'].includes(offer.state);
   const inTime = Date.parse(offer.confirmBy) > checkedAt;
   return <article className={styles.task}>
-    <h3>অর্ডার <bdi>{offer.orderId}</bdi></h3>
-    <p>{districtName(offer.district)} · {serviceName(offer.service)} · <strong>{assignmentNames[offer.state]}</strong></p>
-    {waiting && <><p>প্রস্তাব গ্রহণের শেষ সময় <time dateTime={offer.confirmBy}>{readableDate(offer.confirmBy)}</time> (ঢাকা)।</p>
+    <div className={styles.sectionHeading}><h3>অর্ডার <bdi>{offer.orderId}</bdi></h3>
+      <Status tone={waiting?'warning':onTask?'info':'neutral'}>{assignmentNames[offer.state]}</Status></div>
+    <p>{districtName(offer.district)} · {serviceName(offer.service)}</p>
+    {waiting && <><p className={styles.deadline}>প্রস্তাব গ্রহণের শেষ সময় <time dateTime={offer.confirmBy}>{readableDate(offer.confirmBy)}</time> (ঢাকা)।</p>
       {inTime ? <fieldset disabled={busy}>
         <button type="button" className={styles.primary} onClick={() => update({action:'respond', offerId:offer.offerId, decision:'confirm', reason:'partner_confirmed'}, 'অর্ডার নিশ্চিত হয়েছে। নথি সংগ্রহ শুরু করতে পারবেন।')}>অর্ডার নিশ্চিত করুন</button>
         <details className={styles.details}><summary>প্রস্তাবটি নিতে পারছি না</summary>
@@ -38,5 +40,5 @@ function Offer({offer, checkedAt, busy, update}: {offer: PartnerAssignment; chec
   </article>;
 }
 export default function PartnerOffers({rows, checkedAt, busy, update}: {rows: PartnerAssignment[]; checkedAt:number; busy: boolean; update: Update}) {
-  return rows.length ? rows.map(offer => <Offer key={offer.offerId} {...{offer,checkedAt,busy,update}}/>) : <p>আপনার প্রতিষ্ঠানের জন্য এখন কোনো বরাদ্দ দেখা যাচ্ছে না।</p>;
+  return rows.length ? rows.map(offer => <Offer key={offer.offerId} {...{offer,checkedAt,busy,update}}/>) : <p className={styles.empty}>আপনার প্রতিষ্ঠানের জন্য এখন কোনো বরাদ্দ দেখা যাচ্ছে না।</p>;
 }

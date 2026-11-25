@@ -3,6 +3,8 @@ import {financeKinds,type FinanceKind,type FinanceView} from '@/lib/medical/fina
 import {api,asMinor,taka} from './finance-ui';
 import {kindLabel,workLabel,type Command} from './Statements';
 import {readableDate} from '../partners/Dashboard';
+import StatusTag from '@/components/medical-ui/StatusTag';
+import finance from './finance.module.css';
 import styles from '../partners/partners.module.css';
 
 function Proposal({data,busy,command}:{data:FinanceView;busy:boolean;command:Command}) {
@@ -42,7 +44,9 @@ function Proposal({data,busy,command}:{data:FinanceView;busy:boolean;command:Com
 export default function Operations({data,busy,command}:{data:FinanceView;busy:boolean;command:Command}) {
   return <>{data.role==='maker'&&<Proposal {...{data,busy,command}}/>}
     <section className={styles.card}><h2>প্রস্তাব ও পোস্টিং</h2>{data.requests.length===0?<p>এই পরিসরে কোনো প্রস্তাব নেই।</p>:
-      data.requests.map(r=><article className={styles.group} key={r.id}><h3>{kindLabel[r.kind]} · {workLabel[r.state]}</h3>
+      data.requests.map(r=><article className={styles.group+' '+finance.statement} key={r.id}>
+        <h3>{kindLabel[r.kind]}</h3>
+        <StatusTag tone={r.state==='posted'?'success':r.state==='rejected'?'danger':r.state==='approved'?'info':'warn'}>{workLabel[r.state]}</StatusTag>
         <p><strong>{taka(r.amountMinor)}</strong> · অর্ডার <bdi>{r.orderId}</bdi></p>
         <p>প্রস্তাব <bdi>{r.id}</bdi> · উৎস <bdi>{r.reference}</bdi></p>
         <p>কারণ · {r.reason==='verified_sandbox_evidence'?'নমুনা প্রমাণ মিলিয়ে দেখা হয়েছে':r.reason} · জমা {readableDate(r.createdAt)}</p>

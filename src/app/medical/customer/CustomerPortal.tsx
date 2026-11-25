@@ -220,8 +220,8 @@ export default function CustomerPortal({ offer, contact, locations }: { offer: O
     </div>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {view === 'home' ? <Landing offer={offer} open={next => next === 'apply' ? begin() : open(next)} busy={busy}/> :
-      !ready ? <p role="status">{busy ? 'তথ্য আনা হচ্ছে…' : 'সংযোগ ফিরে এলে আবার চেষ্টা করুন।'}</p> :
-      !session?.active ? <section className={styles.section}><h1 tabIndex={-1}>নমুনা গ্রাহক হিসেবে শুরু করুন</h1>
+      !ready ? <p className={styles.loading} role="status">{busy ? 'তথ্য আনা হচ্ছে…' : 'সংযোগ ফিরে এলে আবার চেষ্টা করুন।'}</p> :
+      !session?.active ? <section className={`${styles.section} ${styles.emptyState}`}><h1 tabIndex={-1}>নমুনা গ্রাহক হিসেবে শুরু করুন</h1>
         <p>নিজের নমুনা আবেদন, অর্ডার বা সাহায্যের অনুরোধ দেখতে এই ব্রাউজারে একটি সেশন প্রয়োজন। সাধারণ ফোন নম্বর বা অর্ডার নম্বর দিয়ে ব্যক্তিগত তথ্য খোলা যাবে না।</p>
         <button className={styles.primary} onClick={begin} disabled={busy}>নতুন নমুনা সেশন শুরু করুন</button></section> :
       view === 'apply' && draft ? <OrderForm {...{ draft, offer, contact, locations, busy, saved }} change={changeDraft} submit={createOrder}/> :

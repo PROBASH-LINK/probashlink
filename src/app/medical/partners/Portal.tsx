@@ -2,13 +2,15 @@
 
 import {useCallback,useEffect,useRef,useState, type FormEvent} from 'react';
 import Link from 'next/link';
+import { Building2, ClipboardList, ShieldCheck } from 'lucide-react';
 import type {PartnerApplicationInput,PartnerProfile} from '@/lib/medical/partner-registry';
 import Application from './Application';
 import Dashboard from './Dashboard';
 import Manager from './Manager';
 import AssignmentWorkspace from './AssignmentWorkspace';
 import DocumentWorkspace from './documents/DocumentWorkspace';
-import {errorText,PartnerApiError,request,stateNames,type ProfileResponse,type Session,type View} from './partner-api';
+import { ProfileStatus } from './PartnerStatus';
+import {errorText,PartnerApiError,request,type ProfileResponse,type Session,type View} from './partner-api';
 import styles from './partners.module.css';
 
 const sessionsEqual=(a:Session|null,b:Session)=>a?.active===b.active&&a.role===b.role&&a.expiresAt===b.expiresAt;
@@ -84,6 +86,7 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
   });}
   const ownProfile=own?.profile;
   const apply=(input:PartnerApplicationInput,draft=false)=>update({action:draft?'draft':'submit',input},draft?'নমুনা খসড়া সংরক্ষিত হয়েছে।':'আবেদন জমা হয়েছে। আপনার প্রতিষ্ঠান যাচাইয়ের অপেক্ষায়।');
+  const IntroIcon = view === 'apply' ? Building2 : view === 'manager' ? ShieldCheck : ClipboardList;
   return <>
     <nav className={styles.nav} aria-label="পার্টনার কার্যক্রম">
       {view==='manager'&&<Link href="/medical/operations" prefetch={false}>মেডিকেল সেক্টর ব্যবস্থাপনা</Link>}
@@ -99,16 +102,21 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
       {view==='dashboard'&&documentPanel&&<Link href="/medical/partners/dashboard" prefetch={false}>নিজের বরাদ্দ দেখুন</Link>}
       {view==='manager'&&<Link href="/medical?role=manager&area=partners" prefetch={false}>মেডিকেল ম্যানেজার</Link>}
     </nav>
-    <h1>{title}</h1>
-    {view==='apply'&&<p>আপনার ডায়াগনস্টিক প্রতিষ্ঠানকে মেডিকেল সেবার জন্য তিন ধাপে নিবন্ধনের আবেদন করুন। যাচাই শেষে অনুমোদিত সেবাগুলো চালু করা যাবে।</p>}
+    <div className={styles.intro}>
+      <div>
+        <h1>{title}</h1>
+        {view==='apply'&&<p>আপনার ডায়াগনস্টিক প্রতিষ্ঠানকে মেডিকেল সেবার জন্য তিন ধাপে নিবন্ধনের আবেদন করুন। যাচাই শেষে অনুমোদিত সেবাগুলো চালু করা যাবে।</p>}
+      </div>
+      <span className={styles.introIcon}><IntroIcon aria-hidden="true" strokeWidth={1.55}/></span>
+    </div>
     {error&&<div role="alert" className={styles.error}>{error} <button className={styles.link} onClick={()=>run(reload)} disabled={busy}>সর্বশেষ তথ্য দেখুন</button></div>}
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
-    {!identity?<p role="status">সেশনের তথ্য আনা হচ্ছে…</p>:!identity.active?
-      view==='manager'?<form className={styles.card} onSubmit={managerAccess}><h2>স্থানীয় পর্যালোচকের প্রবেশ</h2>
+    {!identity?<p className={styles.empty} role="status">সেশনের তথ্য আনা হচ্ছে…</p>:!identity.active?
+      view==='manager'?<form className={styles.card+' '+styles.formCard} onSubmit={managerAccess}><h2>স্থানীয় পর্যালোচকের প্রবেশ</h2>
         <p>অনুমোদিত পর্যালোচকের জন্য প্রস্তুত একবারের কোড ব্যবহার করুন।</p>
         <label>পর্যালোচকের একবারের কোড<input name="code" type="password" autoComplete="off" required spellCheck={false}/></label>
         <button className={styles.primary} disabled={busy} type="submit">পর্যালোচক হিসেবে প্রবেশ করুন</button>
-      </form>:<div className={styles.card}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
+      </form>:<div className={styles.card+' '+styles.formCard}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
         <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>:
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
       documentPanel&&identity.expiresAt ? <DocumentWorkspace role={expected} expiresAt={identity.expiresAt} requestedOffer={requestedOffer} camera={panel==='camera'} exceptions={panel==='document_exceptions'}/>:
@@ -118,7 +126,8 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
       !own?<p>নিজের প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>:
       view==='apply'&&(!ownProfile||ownProfile.state==='draft'||ownProfile.state==='information_required')?
         <Application key={own.fixture.licenseNumber} fixture={own.fixture} profile={ownProfile??null} busy={busy} submit={apply}/>:
-      view==='apply'&&ownProfile?<section className={styles.card}><h2>{stateNames[ownProfile.state]}</h2><p>আবেদন নম্বর <bdi>{ownProfile.id}</bdi></p>
+      view==='apply'&&ownProfile?<section className={styles.card}><div className={styles.sectionHeading}><h2>{ownProfile.institutionName}</h2>
+        <ProfileStatus state={ownProfile.state}/></div><p>আবেদন নম্বর <bdi>{ownProfile.id}</bdi></p>
         <Link className={styles.primary} href="/medical/partners/dashboard" prefetch={false}>নিজের ড্যাশবোর্ড দেখুন</Link></section>:
       ownProfile?<><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>নিজের তথ্য হালনাগাদ করুন</button>{identity.expiresAt&&<AssignmentWorkspace role="partner" expiresAt={identity.expiresAt}/>}<Dashboard profile={ownProfile} {...{busy,update}}/></>:
       <section className={styles.card}><p>এই সেশনে এখনও পার্টনার আবেদন জমা হয়নি।</p><Link className={styles.primary} href="/medical/partners/apply" prefetch={false}>আবেদন শুরু করুন</Link></section>}

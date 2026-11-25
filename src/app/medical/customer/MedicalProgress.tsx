@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useId, useRef, useState} from 'react';
+import { Circle, CircleCheck, CircleDot } from 'lucide-react';
 import type {CustomerResultPreview} from '@/lib/medical/result-preview';
 import {PortalError} from './portal-api';
 import styles from './customer.module.css';
@@ -18,7 +19,9 @@ function StageList({ stage, label }: {stage: Stage; label: string}) {
   return <ol className={styles.medicalProgress} aria-label={label} role="list">
     {stages.map((item, index) =>
       <li key={item.id} aria-current={item.id === stage ? 'step' : undefined} data-done={index < active || undefined}>
-        {item.label}
+        <span className={styles.stageMark}>{index < active ? <CircleCheck aria-hidden="true" size={19}/> :
+          index === active ? <CircleDot aria-hidden="true" size={19}/> : <Circle aria-hidden="true" size={19}/>}</span>
+        <span>{item.label}</span>
       </li>)}
   </ol>;
 }
@@ -70,7 +73,7 @@ function SampleResult({orderId, readResult}: {orderId: string; readResult: (id: 
     <button className={styles.secondary} type="button" onClick={open} disabled={busy}>
       {busy ? 'নমুনা ফলাফল আনা হচ্ছে…' : 'নমুনা ফলাফল দেখুন'}
     </button>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className={styles.error}>{error}</p>}
   </>;
   return <section className={styles.notice} aria-label="নমুনা ফলাফল">
     <h3 ref={heading} tabIndex={-1}>নমুনা ফলাফল</h3>

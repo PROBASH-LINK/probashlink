@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {policyKinds,type ExceptionView,type OperationsView,type PolicyKind} from '@/lib/medical/operations-types';
 import type {OperationsPageView} from '@/lib/medical/operations-preview';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
+import d from '@/components/medical-ui/dashboard.module.css';
+import StatusTag from '@/components/medical-ui/StatusTag';
 import s from './operations.module.css';
 import {dateLabel} from './OperationsReports';
 
@@ -26,8 +28,9 @@ const pattern='[a-z][a-z0-9_]{2,63}';
 
 function CaseCard({row,workspace,send,busy}:{row:ExceptionView}&Props){
   const live=row.state==='open'||row.state==='claimed'||row.state==='escalated';
-  return <li>
-    <div className={b.rowHeading}><strong>{label(row.category)} · {levels[row.level]}</strong><span>{label(row.state)}</span></div>
+  const tone=!live?'success':row.level===3?'danger':row.level===2?'warn':'info';
+  return <li className={d.record} data-medical-tone={tone}>
+    <div className={b.rowHeading}><strong>{label(row.category)} · {levels[row.level]}</strong><StatusTag tone={tone}>{label(row.state)}</StatusTag></div>
     <small>{row.id} · {row.recordRef}</small>
     <p>{label(row.kind)} · খোলা হয়েছে {dateLabel(row.createdAt)}</p>
     <p>সময়সীমা {dateLabel(row.dueAt)} · {row.assignee==='self'?'নিজের দায়িত্বে':row.assignee?'দায়িত্ব বরাদ্দ হয়েছে':'দায়িত্বের অপেক্ষায়'}</p>
@@ -61,7 +64,7 @@ export function Cases({view,...props}:{view:OperationsPageView}&Props){
       </>}
     </div>}
     {workspace.role==='manager'&&workspace.criticalCount!==null&&
-      <p className={b.notice}>Owner-এর পর্যালোচনায় {workspace.criticalCount.toLocaleString('bn-BD')}টি জরুরি ব্যতিক্রম</p>}
+      <p className={b.notice+' '+s.priority} data-medical-tone={workspace.criticalCount>0?'danger':'neutral'}>Owner-এর পর্যালোচনায় {workspace.criticalCount.toLocaleString('bn-BD')}টি জরুরি ব্যতিক্রম</p>}
     {!items.length&&<p className={b.notice}>পর্যালোচনার জন্য কোনো ব্যতিক্রম নথিভুক্ত নেই।</p>}
     {items.length>0&&<ul className={b.records}>{items.map(row=><CaseCard key={row.id} row={row} {...props}/>)}</ul>}
   </section>;
@@ -81,7 +84,7 @@ function Preferences({workspace,send,busy}:Props){
 }
 export function Automation({workspace,send,busy}:Props){
   return <section className={s.group}><h3>লোকাল worker নিয়ন্ত্রণ</h3>
-    <ul className={b.records}>{workspace.automation.map(row=><li key={row.name}>
+    <ul className={b.records}>{workspace.automation.map(row=><li className={d.record} data-medical-tone={row.failures>0?'warn':'info'} key={row.name}>
       <strong>{label(row.name)} · {row.enabled?'চালু সিমুলেশন':'স্থগিত সিমুলেশন'}</strong>
       <p>অপেক্ষমাণ {row.pending} · ব্যর্থ {row.failures} · পুনঃচেষ্টা {row.retryStatus}</p>
       <small>শেষ সফল {dateLabel(row.lastSuccess)} · শেষ ব্যর্থ {dateLabel(row.lastFailure)}</small>
@@ -104,7 +107,7 @@ export function Automation({workspace,send,busy}:Props){
 export function Alerts({workspace}:{workspace:OperationsView}){
   if(!workspace.notifications.length)return null;
   return <section className={s.group}><h3>ম্যানেজার ও Owner alert</h3>
-    <ul className={b.records}>{workspace.notifications.map(row=><li key={row.id}>
+    <ul className={b.records}>{workspace.notifications.map(row=><li className={d.record} data-medical-tone={row.level===3?'danger':'info'} key={row.id}>
       <strong>{levels[row.level]} · {label(row.kind)}</strong><p>{label(row.status)}</p>
       <Link href={row.path} prefetch={false}>অনুমোদিত পর্যালোচনা</Link></li>)}</ul>
   </section>;
@@ -151,7 +154,7 @@ export function Configuration(props:Props){
         <label>কারণ কোড<input name="reason" required pattern={pattern} maxLength={64} placeholder="manager_absence"/></label>
         <button type="submit" disabled={busy}>লোকাল ব্যাকআপের অনুমতি দিন</button>
       </form>}
-      <ul className={b.records}>{workspace.grants.map(row=><li key={row.id}><strong>{row.nomination} · {row.scope} · {row.state}</strong>
+      <ul className={b.records}>{workspace.grants.map(row=><li className={d.record} data-medical-tone={row.level===3?'danger':'info'} key={row.id}><strong>{row.nomination} · {row.scope} · {row.state}</strong>
         <p>{dateLabel(row.startsAt)} থেকে {dateLabel(row.endsAt)}</p>
         {row.state==='active'&&<form className={b.filters} onSubmit={event=>{
           event.preventDefault();const data=new FormData(event.currentTarget);

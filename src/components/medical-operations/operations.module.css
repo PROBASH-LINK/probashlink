@@ -12,3 +12,28 @@
 .buttons button{max-width:100%;text-align:start}
 .audit{overflow-wrap:anywhere}
 .roleCard{padding:.85rem;border:1px solid var(--line,#ccd8e3);border-radius:.65rem;background:var(--surface-card,#fff)}
+
+.group {
+  gap: 1rem;
+  margin-block: .2rem 1.1rem;
+}
+
+.group h3 { font-size: clamp(1.15rem, 2vw, 1.45rem); }
+
+.group summary {
+  cursor: pointer;
+  padding-block: .2rem;
+}
+
+.workspace .navLink:where(:hover, :focus-visible) { text-decoration: underline; }
+
+.target,
+.priority {
+  padding: .65rem .9rem;
+  border: 1px solid var(--medical-line);
+  border-radius: .75rem;
+  color: var(--tone-ink, var(--medical-info));
+  background: var(--tone-fill, var(--medical-info-soft));
+}
+
+.roleCard { border-color: var(--medical-line); border-radius: var(--medical-radius); }

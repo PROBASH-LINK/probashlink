@@ -6,6 +6,7 @@ import type {CommunicationView,RoutingReply} from '@/lib/medical/communication-p
 import type {MarketingView} from '@/lib/medical/marketing-types';
 import {medicalMarketingApi,medicalMarketingPage,medicalMarketingSections,type MedicalMarketingSection} from '@/lib/medical/marketing-preview';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
+import d from '@/components/medical-ui/dashboard.module.css';
 import s from './marketing-dashboard.module.css';
 import MedicalMarketingRecords from './MedicalMarketingRecords';
 import MedicalCommunicationRecords from './MedicalCommunicationRecords';
@@ -107,24 +108,25 @@ export default function MedicalMarketingWorkspace({section}:{section:MedicalMark
     void run({action:'start',code});
   }
 
-  return <main className={b.main} lang="bn" data-natural-case>
-    <header className={b.top}>
-      <div className={b.title}><span className={b.brand}>PROBASH LINK</span><h1>মেডিকেল মার্কেটিং</h1></div>
-      <div className={b.tools}>
+  return <main className={b.main+' '+d.dashboard} lang="bn" data-natural-case data-medical-ui>
+    <a className={d.skip} href="#medical-workspace-content">সরাসরি কাজের অংশে যান</a>
+    <header className={b.top+' '+d.masthead}>
+      <div className={b.title}><span className={d.wordmark}>PROBASH LINK</span><h1>মেডিকেল মার্কেটিং</h1></div>
+      <div className={b.tools+' '+d.headerActions}>
         <Link className={s.workspaces} href="/marketing-dashboard" prefetch={false}>মূল Marketing Dashboard</Link>
         <Link className={s.workspaces} href="/medical" prefetch={false}>মেডিকেল সেবা</Link>
         {role&&<button disabled={busy} onClick={()=>void run({action:'end'})}>সেশন শেষ করুন</button>}
       </div>
     </header>
-    <div className={b.switcher}><p>লোকাল প্রিভিউ · কৃত্রিম তথ্য ও খসড়া</p>{role&&<strong>{roleNames[role]}</strong>}</div>
-    <div className={b.workspace}>
-      <nav className={b.navigation} aria-label="মেডিকেল মার্কেটিং নেভিগেশন">
+    <div className={b.switcher+' '+d.scopeBar}><p>লোকাল প্রিভিউ · কৃত্রিম তথ্য ও খসড়া</p>{role&&<strong>{roleNames[role]}</strong>}</div>
+    <div className={b.workspace+' '+d.layout}>
+      <nav className={b.navigation+' '+d.nav} aria-label="মেডিকেল মার্কেটিং নেভিগেশন">
         {Object.entries(medicalMarketingSections).map(([id,label])=><Link key={id} prefetch={false}
           aria-current={section===id?'page':undefined} className={s.medicalNavigation}
           href={medicalMarketingPage+(id==='overview'?'':'/'+id)}>{label}</Link>)}
       </nav>
-      <section className={b.content} aria-labelledby="medical-marketing-section">
-        <header className={b.sectionHead}><h2 id="medical-marketing-section">{medicalMarketingSections[section]}</h2>
+      <section id="medical-workspace-content" className={b.content+' '+d.content} tabIndex={-1} aria-labelledby="medical-marketing-section">
+        <header className={b.sectionHead+' '+d.sectionTitle}><h2 id="medical-marketing-section">{medicalMarketingSections[section]}</h2>
           <button disabled={busy} onClick={()=>void refresh()}>হালনাগাদ দেখুন</button></header>
         <div className={b.sectionBody}>
           {notice&&<p role="status" className={b.notice}>{notice}</p>}

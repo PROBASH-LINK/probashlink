@@ -105,10 +105,10 @@ export default function AssignmentCenter({rows,profiles,checkedAt,exceptions,bus
         <label>বরাদ্দের অবস্থা<select value={state} onChange={e => setState(e.target.value)}><option value="">সব অবস্থা</option>{assignmentStates.map(s => <option key={s} value={s}>{assignmentNames[s]}</option>)}</select></label>
       </div>
     </fieldset>
-    {!exceptions && <><h3>নমুনা অর্ডারের হিসাব</h3><dl className={styles.facts}>{stats.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{bnNumber(value)}</dd></div>)}</dl>
+    {!exceptions && <><h3>নমুনা অর্ডারের হিসাব</h3><dl className={styles.metrics}>{stats.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{bnNumber(value)}</dd></div>)}</dl>
       <p>{received ? `মোট ${bnNumber(received)}টি প্রস্তাবের মধ্যে গ্রহণ করা হয়েছে ${bnNumber(accepted)}টি।` : 'গ্রহণের হার গণনার জন্য এখনও কোনো প্রস্তাব নেই।'}</p></>}
     <h3>{exceptions ? 'পর্যালোচনার অপেক্ষায়' : 'বরাদ্দের তালিকা'} ({bnNumber(queue.length)})</h3>
-    {queue.length ? queue.map(r => <OrderRow key={r.orderId} row={r} {...{names,busy,update}}/>) : <p>{exceptions ? 'নির্বাচিত পরিসরে কোনো ব্যতিক্রম নেই।' : 'নির্বাচিত পরিসরে কোনো অর্ডার নেই।'}</p>}
+    {queue.length ? queue.map(r => <OrderRow key={r.orderId} row={r} {...{names,busy,update}}/>) : <p className={styles.empty}>{exceptions ? 'নির্বাচিত পরিসরে কোনো ব্যতিক্রম নেই।' : 'নির্বাচিত পরিসরে কোনো অর্ডার নেই।'}</p>}
     {!exceptions && <details className={styles.details}><summary>জেলাভিত্তিক পার্টনার সক্ষমতা ও ঘাটতি</summary>
       <p>রেজিস্ট্রিতে ঘোষিত সক্ষমতা একাধিক জেলার জন্য একই হতে পারে। প্রতিটি অর্ডারে স্থান সংরক্ষণের পর খালি স্থান যোগ্য প্রার্থীর পাশে দেখানো হয়।</p>
       <ul className={styles.coverage}>{coverage.map(c => <li key={c.district}><strong>{c.districtBn}</strong>

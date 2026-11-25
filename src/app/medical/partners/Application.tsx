@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Building2, Camera, Check, FileBadge } from 'lucide-react';
 import { partnerDistricts, partnerUpazilas } from '@/lib/medical/partner-geography';
 import { partnerCapabilities, partnerFixtureArea, partnerTermsVersion, type Capability, type PartnerApplicationInput,
   type PartnerInstitutionFixture, type PartnerProfile } from '@/lib/medical/partner-registry';
@@ -48,13 +49,17 @@ export default function Application({ fixture, busy, profile, submit }: Props) {
     ['প্রতিষ্ঠানের নাম',fixture.institutionName],['লাইসেন্স বা নিবন্ধন নম্বর',fixture.licenseNumber],
     ['প্রতিষ্ঠানের ঠিকানা',fixture.address],['দায়িত্বপ্রাপ্ত ব্যক্তির নাম',fixture.contactName],['মোবাইল / হোয়াটসঅ্যাপ',fixture.mobile],
   ];
-  return <form className={styles.card} onSubmit={advance}>
+  return <form className={styles.card+' '+styles.formCard} onSubmit={advance}>
     <ol className={styles.steps} aria-label="আবেদনের ধাপ">{['প্রতিষ্ঠানের তথ্য','যাচাইয়ের নথি','শর্ত ও আবেদন'].map((name,i)=>
-      <li key={name} aria-current={step===i+1?'step':undefined}>{['১','২','৩'][i]} · {name}</li>)}</ol>
+      <li key={name} aria-current={step===i+1?'step':undefined} data-completed={step>i+1 ? '' : undefined}>
+        <span className={styles.stepMark}>{['১','২','৩'][i]}</span>
+        <span>{name}</span>
+        {step>i+1&&<Check size={16} aria-label="ধাপ সম্পন্ন" role="img"/>}
+      </li>)}</ol>
     <fieldset disabled={busy} className={styles.fields}>
       {step===1 && <><legend>প্রতিষ্ঠানের তথ্য</legend>
-        <button type="button" className={styles.secondary} onClick={()=>{setFilled(true);setWarning('');}}>নমুনা তথ্য বসান</button>
-        {filled && <dl className={styles.facts}>{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        <button type="button" className={styles.secondary} onClick={()=>{setFilled(true);setWarning('');}}><Building2 size={18} aria-hidden="true"/>নমুনা তথ্য বসান</button>
+        {filled && <dl className={styles.facts+' '+styles.institutionFacts}>{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         <div className={styles.grid}><label>বিভাগ<select value={division} onChange={e=>{setDivision(e.target.value);setDistrict('');setUpazila('');setExtra([]);}}>
           <option value="">বিভাগ বাছুন</option>{divisions.map(d=><option value={d.division} key={d.division}>{d.divisionBn}</option>)}</select></label>
           <label>জেলা<select value={district} onChange={e=>{setDistrict(e.target.value);setUpazila('');setExtra([]);}}>
@@ -73,8 +78,10 @@ export default function Application({ fixture, busy, profile, submit }: Props) {
         </fieldset>
       </>}
       {step===2 && <><legend>যাচাইয়ের নথি</legend><p>এই প্রিভিউতে কাল্পনিক নমুনা নির্বাচন করুন। বাস্তব ছবি বা লাইসেন্স জমা হয় না।</p>
-        <label className={styles.check}><input type="checkbox" checked={license} onChange={e=>setLicense(e.target.checked)}/>প্রতিষ্ঠানের লাইসেন্স বা নিবন্ধনের নমুনা নথি</label>
-        <label className={styles.check}><input type="checkbox" checked={photo} onChange={e=>setPhoto(e.target.checked)}/>প্রতিষ্ঠানের নমুনা ছবি</label>
+        <div className={styles.grid}>
+          <label className={styles.check}><input type="checkbox" checked={license} onChange={e=>setLicense(e.target.checked)}/><FileBadge size={18} aria-hidden="true"/>প্রতিষ্ঠানের লাইসেন্স বা নিবন্ধনের নমুনা নথি</label>
+          <label className={styles.check}><input type="checkbox" checked={photo} onChange={e=>setPhoto(e.target.checked)}/><Camera size={18} aria-hidden="true"/>প্রতিষ্ঠানের নমুনা ছবি</label>
+        </div>
         {restricted.length>0&&<fieldset className={styles.group}><legend>সেবাভিত্তিক অতিরিক্ত প্রমাণ</legend>
           <p>নিচের প্রমাণ ছাড়া ওই বিশেষ সেবাটির অনুমোদন হবে না। অন্য সেবার আবেদন জমা দিতে পারবেন।</p>
           {restricted.map(c=><label className={styles.check} key={c}><input type="checkbox" checked={supporting.includes(c)}
@@ -87,7 +94,7 @@ export default function Application({ fixture, busy, profile, submit }: Props) {
         <p>আবেদন জমা দেওয়ার পরে লাইসেন্স, পরিচয় ও সেবার অনুমতি আলাদাভাবে যাচাই হবে।</p></>}
       {filled && district && upazila && step<3 && <button type="button" className={styles.link} onClick={()=>submit(values(),true)}>খসড়া সংরক্ষণ করুন</button>}
       {warning && <p role="alert" className={styles.error}>{warning}</p>}
-      <div className={styles.actions}>{step>1 && <button type="button" className={styles.secondary} onClick={()=>{setWarning('');setStep(step-1);}}>আগের ধাপ</button>}
+      <div className={styles.actions+' '+styles.formActions}>{step>1 && <button type="button" className={styles.secondary} onClick={()=>{setWarning('');setStep(step-1);}}>আগের ধাপ</button>}
         <button className={styles.primary} type="submit">{step===3?'আবেদন জমা দিন':'পরের ধাপ'}</button></div>
     </fieldset>
   </form>;

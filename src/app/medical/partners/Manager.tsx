@@ -3,6 +3,7 @@ import {partnerEffectiveState, partnerQualityEvidence, partnerReviewReasons, typ
 import {summarizePartnerCoverage} from '@/lib/medical/partner-coverage';
 import {bnNumber, capabilityNames, stateNames} from './partner-api';
 import {readableDate, type Update} from './Dashboard';
+import {ProfileStatus} from './PartnerStatus';
 import styles from './partners.module.css';
 
 const actionNames:Record<ReviewAction,string>={begin_review:'পর্যালোচনা শুরু করুন',request_info:'অতিরিক্ত তথ্য চান',verify_identity:'পরিচয় যাচাই নথিভুক্ত করুন',verify_license:'লাইসেন্স যাচাই নথিভুক্ত করুন',verify_capabilities:'সেবার প্রমাণ যাচাই করুন',verify:'যাচাই সম্পন্ন করুন',approve:'কার্যক্রমের অনুমোদন দিন',suspend:'সাময়িক স্থগিত করুন',reject:'আবেদন প্রত্যাখ্যান করুন',resume:'কার্যক্রম পুনরায় চালু করুন',seed_demo_task:'একটি নমুনা কাজ দিন'};
@@ -22,7 +23,8 @@ function Review({profile,now,busy,update}:{profile:PartnerProfile;now:number;bus
   const actions=reviews[state].filter(a=>a!=='verify_identity'||!profile.verification.identity)
     .filter(a=>a!=='verify_license'||!profile.verification.license)
     .filter(a=>a!=='seed_demo_task'||(!profile.tasks.length&&profile.capabilities.includes('document_collection')&&profile.availability.available&&profile.availability.capacity>0));
-  return <article className={styles.review}><h3>{profile.institutionName}</h3><p><bdi>{profile.id}</bdi> · {stateNames[state]}</p>
+  return <article className={styles.review}><div className={styles.sectionHeading}><h3>{profile.institutionName}</h3><ProfileStatus state={state}/></div>
+    <p>আবেদন <bdi>{profile.id}</bdi></p>
     <dl className={styles.facts}>
       <div><dt>পরিচয় / লাইসেন্স</dt><dd>{profile.verification.identity?'পরিচয় যাচাইকৃত':'পরিচয় যাচাই বাকি'} · {profile.verification.license?'লাইসেন্স যাচাইকৃত':'লাইসেন্স যাচাই বাকি'}</dd></div>
       <div><dt>সংযুক্ত নমুনা প্রমাণ</dt><dd>{[profile.documents.license?'লাইসেন্স':'',profile.documents.photo?'প্রতিষ্ঠানের ছবি':''].filter(Boolean).join(', ')||'নেই'}</dd></div>
@@ -70,7 +72,11 @@ export default function Manager({profiles,busy,update}:{profiles:PartnerProfile[
   const selected=filtered.find(p=>p.id===pick)??filtered[0];
   const covered=coverage.filter(r=>r.availablePartners>0).length;
   return <div className={styles.card}><h2>সারা দেশের মেডিকেল খাত</h2>
-    <p>নমুনা রেজিস্ট্রিতে {bnNumber(profiles.length)}টি প্রতিষ্ঠান। এখন কাজ নেওয়ার যোগ্য পার্টনার আছে {bnNumber(covered)} জেলায়, নেই {bnNumber(coverage.length-covered)} জেলায়।</p>
+    <dl className={styles.metrics}>
+      <div><dt>নমুনা রেজিস্ট্রিতে প্রতিষ্ঠান</dt><dd>{bnNumber(profiles.length)}</dd></div>
+      <div><dt>কাজের যোগ্য পার্টনার আছে এমন জেলা</dt><dd>{bnNumber(covered)}</dd></div>
+      <div><dt>কাজের যোগ্য পার্টনার নেই এমন জেলা</dt><dd>{bnNumber(coverage.length-covered)}</dd></div>
+    </dl>
     <details className={styles.details}><summary>জেলাভিত্তিক সেবা, চাহিদা ও সক্ষমতা ({bnNumber(coverage.length)} জেলা)</summary>
       <label>বিভাগ<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">সব বিভাগ</option>
         {coverage.filter((r,i,a)=>i===a.findIndex(x=>x.division===r.division)).map(r=><option key={r.division} value={r.division}>{r.divisionBn}</option>)}</select></label>
@@ -80,7 +86,7 @@ export default function Manager({profiles,busy,update}:{profiles:PartnerProfile[
     </details>
     <h2>আবেদন ও যাচাইয়ের সারি</h2><label>অবস্থা<select value={phase} onChange={e=>{setPhase(e.target.value as typeof phase);setPick('');}}>
       <option value="">সব অবস্থা</option>{Object.entries(stateNames).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select></label>
-    {!selected?<p>এই তালিকায় কোনো আবেদন নেই।</p>:<><label>প্রতিষ্ঠান নির্বাচন করুন<select value={selected.id} onChange={e=>setPick(e.target.value)}>
+    {!selected?<p className={styles.empty}>এই তালিকায় কোনো আবেদন নেই।</p>:<><label>প্রতিষ্ঠান নির্বাচন করুন<select value={selected.id} onChange={e=>setPick(e.target.value)}>
       {filtered.map(p=><option key={p.id} value={p.id}>{p.institutionName} · {stateNames[partnerEffectiveState(p,now)]}</option>)}</select></label>
       <Review key={selected.id+'/'+selected.revision} profile={selected} {...{now,busy,update}}/></>}
   </div>;

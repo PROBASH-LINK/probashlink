@@ -2,14 +2,22 @@
 
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
+import { Camera, IdCard, ImageIcon } from 'lucide-react';
 import type { DocumentSlot,DocumentTaskView } from '@/lib/medical/document-types';
 import {documentLabels} from '../../document-labels';
 import {bnNumber} from '../partner-api';
 import {readableDate} from '../Dashboard';
+import {Status} from '../PartnerStatus';
 import GuidedCapture from './GuidedCapture';
 import PrivateReview from './PrivateReview';
 import {documentError,reasonText,sendFile,slotLabels,type UploadSelection} from './document-ui';
 import styles from '../partners.module.css';
+
+const instructions = {
+  passport_scan: 'পাসপোর্টের পরিচিতি পাতাটি সম্পূর্ণ ফ্রেমে রাখুন। লেখা ও ছবি যেন স্পষ্ট দেখা যায়।',
+  passport_size_photo: 'পুরো মুখ সামনে রেখে পর্যাপ্ত আলোতে পরিষ্কার পাসপোর্ট সাইজের ছবি দিন।',
+  guided_camera_photo: 'নমুনার ভঙ্গি মিলিয়ে ক্যামেরায় ছবি তুলুন অথবা গ্যালারি থেকে একই ভঙ্গির ছবি দিন।',
+};
 
 export default function DocumentSlotPanel({task,slot,role,camera,onChange}:{
   task:DocumentTaskView;slot:DocumentSlot;role:'manager'|'partner';camera:boolean;onChange:(task:DocumentTaskView)=>void;
@@ -26,6 +34,9 @@ export default function DocumentSlotPanel({task,slot,role,camera,onChange}:{
   const activeTask = ['collecting','review_pending','correction_required'].includes(task.state);
   const mayReplace = activeTask && ['verified','verification_pending'].includes(slot.status);
   const writable = role === 'partner' && activeTask && (awaiting || mayReplace && showReplace);
+  const Icon = guided ? Camera : slot.kind === 'passport_scan' ? IdCard : ImageIcon;
+  const tone = slot.status === 'verified' ? 'good' : slot.status === 'missing' ? 'neutral' :
+    slot.status === 'quarantined' || slot.status === 'rejected' ? 'danger' : slot.status === 'replacement_required' ? 'warning' : 'info';
   useEffect(() => {
     const discard = () => {if (document.hidden) {
       active.current?.abort();setSelected(null);setError('');setSending(false);setPercent(null);
@@ -44,9 +55,16 @@ export default function DocumentSlotPanel({task,slot,role,camera,onChange}:{
     } catch(e) {if (!controller.signal.aborted) setError(documentError(e));}
     finally {active.current = null;if (!controller.signal.aborted) {setSending(false);setPercent(null);}}
   }
-  return <section className={styles.uploadBlock} aria-label={documentLabels[slot.kind].bn}>
-    <h3>{documentLabels[slot.kind].bn}</h3>
-    <p><strong>{slotLabels[slot.status]}</strong>{slot.revision > 0 && <> · সংস্করণ {bnNumber(slot.revision)}</>}{slot.uploadedAt && <> · {readableDate(slot.uploadedAt)}</>}</p>
+  return <section className={styles.uploadBlock} data-kind={slot.kind} aria-label={documentLabels[slot.kind].bn}>
+    <div className={styles.docTitle}>
+      <span className={styles.docIcon}><Icon size={21} aria-hidden="true"/></span>
+      <h3>{documentLabels[slot.kind].bn}</h3>
+    </div>
+    <p className={styles.documentMeta}><Status tone={tone}>{slotLabels[slot.status]}</Status>
+      {slot.revision > 0 && <span>সংস্করণ {bnNumber(slot.revision)}</span>}
+      {slot.uploadedAt && <time dateTime={slot.uploadedAt}>{readableDate(slot.uploadedAt)}</time>}
+    </p>
+    {writable && !(guided && camera) && <p>{instructions[slot.kind]}</p>}
     {guided && slot.source && <p>ছবির উৎস · {slot.source==='gallery'?'গ্যালারি থেকে জমা':slot.source==='guided_camera'?'নির্দেশিত ক্যামেরায় তোলা':'আগের জমা'}</p>}
     {slot.reason && <p className={styles.notice}>{reasonText(slot.reason)}</p>}
     {slot.status === 'quarantined' && <p>ফাইলটি আলাদা রাখা হয়েছে। ম্যানেজার পরবর্তী পদক্ষেপ পর্যালোচনা করবেন।</p>}

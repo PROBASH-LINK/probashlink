@@ -1,0 +1,86 @@
+[data-medical-ui] {
+  color-scheme: light;
+  --medical-primary: #064e3b;
+  --medical-primary-hover: #08614a;
+  --medical-ink: #152f29;
+  --medical-muted: #48625b;
+  --medical-line: #d5e3dd;
+  --medical-control: #6b857c;
+  --medical-canvas: #eff5f2;
+  --medical-surface: #ffffff;
+  --medical-mint: #e3f5ec;
+  --medical-success: #076147;
+  --medical-success-soft: #dff5e9;
+  --medical-info: #174cb5;
+  --medical-info-soft: #eaf1ff;
+  --medical-warn: #804400;
+  --medical-warn-soft: #fff0cb;
+  --medical-danger: #a71d29;
+  --medical-danger-soft: #fdecee;
+  --medical-focus: #2563eb;
+  --medical-radius: 1rem;
+  --medical-shadow: 0 12px 32px -22px #07382855;
+  --medical-font: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ink: var(--medical-ink);
+  --ink-muted: var(--medical-muted);
+  --surface: var(--medical-canvas);
+  --surface-card: var(--medical-surface);
+  --line: var(--medical-line);
+  color: var(--medical-ink);
+  font: 400 1rem/1.6 var(--medical-font);
+  overflow-wrap: anywhere;
+}
+
+[data-medical-ui] :where(h1, h2, h3, h4, legend) {
+  text-wrap: balance;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+[data-medical-ui] :where(button, input, textarea, select) {
+  font-family: inherit;
+  max-inline-size: 100%;
+}
+
+[data-medical-ui] :where(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--medical-primary);
+}
+
+[data-medical-ui] :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--medical-focus);
+  outline-offset: 3px;
+}
+
+[data-medical-ui] [data-medical-tone] {
+  --tone-ink: var(--medical-muted);
+  --tone-fill: var(--medical-canvas);
+}
+
+[data-medical-ui] [data-medical-tone='success'] {
+  --tone-ink: var(--medical-success);
+  --tone-fill: var(--medical-success-soft);
+}
+
+[data-medical-ui] [data-medical-tone='info'] {
+  --tone-ink: var(--medical-info);
+  --tone-fill: var(--medical-info-soft);
+}
+
+[data-medical-ui] [data-medical-tone='warn'] {
+  --tone-ink: var(--medical-warn);
+  --tone-fill: var(--medical-warn-soft);
+}
+
+[data-medical-ui] [data-medical-tone='danger'] {
+  --tone-ink: var(--medical-danger);
+  --tone-fill: var(--medical-danger-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-medical-ui],
+  [data-medical-ui] * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

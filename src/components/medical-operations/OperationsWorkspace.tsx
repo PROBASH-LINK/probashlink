@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {managerOperationsPath,masterOperationsPath,operationsApi,operationsViews,type OperationsPageView} from '@/lib/medical/operations-preview';
 import type {OperationsView,OperationsRole,BackupScope} from '@/lib/medical/operations-types';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
+import d from '@/components/medical-ui/dashboard.module.css';
 import s from './operations.module.css';
 import {Alerts,Audit,Automation,Cases,Configuration} from './OperationsCases';
 import {Partners,Reports,SourceAutomation,type OperationsReportProjection} from './OperationsReports';
@@ -139,19 +140,20 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
   }
   const mainNav=mode==='master'?master:primary;
   const {workspace,report}=data??{};
-  return <main className={b.main+' '+s.workspace} lang="bn" data-natural-case>
-    <header className={b.top}>
-      <div className={b.title}><span className={b.brand}>PROBASH LINK</span><h1>{mode==='master'?'মেডিকেল নির্বাহী সারসংক্ষেপ':'মেডিকেল সেক্টর ব্যবস্থাপনা'}</h1></div>
-      <div className={b.tools}><Link href={mode==='master'?'/admin':'/medical'} prefetch={false} className={s.navLink}>মূল ড্যাশবোর্ড</Link>
+  return <main className={[b.main,d.dashboard,s.workspace].join(' ')} lang="bn" data-natural-case data-medical-ui>
+    <a className={d.skip} href="#medical-workspace-content">সরাসরি কাজের অংশে যান</a>
+    <header className={[b.top,d.masthead,mode==='master'?d.executive:''].join(' ')}>
+      <div className={b.title}><span className={d.wordmark}>PROBASH LINK</span><h1>{mode==='master'?'মেডিকেল নির্বাহী সারসংক্ষেপ':'মেডিকেল সেক্টর ব্যবস্থাপনা'}</h1></div>
+      <div className={b.tools+' '+d.headerActions}><Link href={mode==='master'?'/admin':'/medical'} prefetch={false} className={s.navLink}>মূল ড্যাশবোর্ড</Link>
         {session&&<button disabled={busy} onClick={()=>void run({action:'end'})}>লোকাল সেশন শেষ করুন</button>}</div>
     </header>
-    <div className={b.switcher}><p>লোকাল প্রিভিউ · কৃত্রিম কার্যক্রমের প্রমাণ</p>{session&&<strong>{roleLabel[session.role]}</strong>}</div>
-    <div className={b.workspace}>
-      <nav className={b.navigation} aria-label="মেডিকেল ব্যবস্থাপনা নেভিগেশন">
+    <div className={b.switcher+' '+d.scopeBar}><p>লোকাল প্রিভিউ · কৃত্রিম কার্যক্রমের প্রমাণ</p>{session&&<strong>{roleLabel[session.role]}</strong>}</div>
+    <div className={b.workspace+' '+d.layout}>
+      <nav className={b.navigation+' '+d.nav} aria-label="মেডিকেল ব্যবস্থাপনা নেভিগেশন">
         {mainNav.map(target=><ViewLink key={target} target={target} current={view}/>)}
       </nav>
-      <section className={b.content} aria-labelledby="ops-section">
-        <div className={b.sectionHead}><h2 id="ops-section">{operationsViews[view]}</h2>
+      <section id="medical-workspace-content" className={b.content+' '+d.content} tabIndex={-1} aria-labelledby="ops-section">
+        <div className={b.sectionHead+' '+d.sectionTitle}><h2 id="ops-section">{operationsViews[view]}</h2>
           <button disabled={busy} onClick={()=>void refresh()}>হালনাগাদ দেখুন</button></div>
         <div className={b.sectionBody}>
           {problem&&<p role="alert" className={b.notice}>{problem}</p>}

@@ -5,7 +5,7 @@ import {useEffect,useRef,useState} from 'react';
 import {documentReviewReasons,type DocumentDecision,type DocumentSlot,type DocumentTaskView} from '@/lib/medical/document-types';
 import {documentLabels} from '../../document-labels';
 import {bnNumber,PartnerApiError} from '../partner-api';
-import {documentAction,documentError,reasonText,slotLabels} from './document-ui';
+import {documentAction,documentError,reasonText} from './document-ui';
 import styles from '../partners.module.css';
 
 const decisions: Record<DocumentDecision,string> = {verify:'যাচাই গ্রহণ',reject:'প্রত্যাখ্যান',replace:'সংশোধন চাওয়া',escalate:'বিশেষ পর্যালোচনায় পাঠানো'};
@@ -94,7 +94,7 @@ export default function PrivateReview({role,offerId,slot,onChange}:Props) {
       {preview.mime === 'application/pdf' ? <p><a className={styles.secondary} href={preview.url} download="medical-sample-review.pdf" onClick={() => setRead(true)}>নমুনা PDF নামিয়ে দেখুন</a></p> :
         <Image onLoad={() => setRead(true)} src={preview.url} alt={documentLabels[slot.kind].bn + ' — বর্তমান নমুনা সংস্করণ'} unoptimized width={640} height={480} className={styles.capturePreview}/>}</> :
       <button type="button" className={styles.link} disabled={busy} onClick={open}>বর্তমান নথি দেখুন</button>)}
-    {role === 'manager' && <><p>সংস্করণ {bnNumber(slot.revision)} · {slotLabels[slot.status]}</p>
+    {role === 'manager' && <>
       {slot.checks && <details className={styles.details}><summary>কারিগরি পরীক্ষার ফল</summary>
         <dl className={styles.facts}>
           {slot.checks.width && slot.checks.height && <div><dt>ছবির মাপ</dt><dd>{bnNumber(slot.checks.width)} × {bnNumber(slot.checks.height)} পিক্সেল</dd></div>}

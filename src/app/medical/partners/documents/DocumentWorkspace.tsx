@@ -65,6 +65,7 @@ export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=
   }
   const queue = rows?.filter(r => !exceptions || isException(r)) ?? [];
   const task = queue.find(r => r.offerId === selected) ?? (!selected ? queue[0] : undefined);
+  const verified = task?.slots.filter(slot => slot.status === 'verified').length ?? 0;
   const totals = (rows ?? []).flatMap(r => r.slots);
   return <section className={styles.card}>
     {error && <p className={styles.error} role="alert">{error}</p>}
@@ -72,10 +73,10 @@ export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=
       <label>নথি পর্যালোচকের একবারের কোড<input type="password" name="reviewCode" required autoComplete="off" spellCheck={false}/></label>
       <button type="submit" className={styles.primary} disabled={busy}>নথি পর্যালোচনায় প্রবেশ করুন</button></form> :
       <button type="button" className={styles.link} disabled={busy} onClick={() => void check()}>নথির সর্বশেষ অবস্থা দেখুন</button>}
-    {!rows && busy && <p role="status">অনুমোদিত কাজের তথ্য আনা হচ্ছে…</p>}
+    {!rows && busy && <p className={styles.empty} role="status">অনুমোদিত কাজের তথ্য আনা হচ্ছে…</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {rows && <>
-      {role === 'manager' && <><h2>নথির বর্তমান হিসাব</h2><dl className={styles.facts}>{([
+      {role === 'manager' && <><h2>নথির বর্তমান হিসাব</h2><dl className={styles.metrics}>{([
         ['নথি আসার অপেক্ষায় থাকা কাজ',rows.filter(r=>r.slots.some(s=>s.status==='missing')).length],['যাচাইয়ের অপেক্ষায় নথি',totals.filter(s=>s.status==='verification_pending').length],
         ['প্রত্যাখ্যাত নথি',totals.filter(s=>s.status==='rejected').length],['অনুপস্থিত নথি',totals.filter(s=>s.status==='missing').length],
         ['সময়সীমা পেরিয়েছে',rows.filter(r=>r.overdue).length],['নথি সংগ্রহ সম্পন্ন',rows.filter(r=>r.state==='complete').length],
@@ -84,16 +85,20 @@ export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=
       {queue.length ? <><label>{exceptions?'পর্যালোচনার অর্ডার':'কাজের অর্ডার'}<select value={task?.offerId??''} onChange={e=>{setSelected(e.target.value);setNotice('');}}>
         {!task && <option value="">নিজের অনুমোদিত কাজ বাছুন</option>}
         {queue.map(r=><option key={r.offerId} value={r.offerId}>{r.orderId} · {taskLabels[r.state]}</option>)}</select></label>
-        {task ? <div key={task.offerId}><h2>{taskLabels[task.state]}</h2>
-          <p>অর্ডার <bdi>{task.orderId}</bdi> · বর্তমান যাচাইকৃত নথি {bnNumber(task.slots.filter(s=>s.status==='verified').length)} / ৩</p>
-          {task.dueAt && <p>নথি সংগ্রহের শেষ সময় {readableDate(task.dueAt)} (ঢাকা)।</p>}
-          {task.overdue && <p className={styles.notice}>নথি সংগ্রহের সময়সীমা পেরিয়েছে।</p>}
-          {task.payableRef && <p>নমুনা প্রাপ্যের রেফারেন্স <bdi>{task.payableRef}</bdi></p>}
+        {task ? <div key={task.offerId}>
+          <div className={styles.documentIntro}>
+            <h2>{taskLabels[task.state]}</h2>
+            <p>অর্ডার <bdi>{task.orderId}</bdi> · বর্তমান যাচাইকৃত নথি {bnNumber(verified)} / ৩</p>
+            <progress max={3} value={verified} aria-label="যাচাইকৃত নথির অগ্রগতি"/>
+            {task.dueAt && <p>নথি সংগ্রহের শেষ সময় <time dateTime={task.dueAt}>{readableDate(task.dueAt)}</time> (ঢাকা)।</p>}
+            {task.overdue && <p className={styles.deadline}>নথি সংগ্রহের সময়সীমা পেরিয়েছে।</p>}
+            {task.payableRef && <p>নমুনা প্রাপ্যের রেফারেন্স <bdi>{task.payableRef}</bdi></p>}
+          </div>
           {camera && <Link className={styles.link} href={'/medical/partners/documents?offer='+encodeURIComponent(task.offerId)} prefetch={false}>তিন নথির তালিকায় ফিরুন</Link>}
           {task.state!=='unavailable' && task.slots.filter(s=>!camera||s.kind==='guided_camera_photo').map(slot =>
             <DocumentSlotPanel key={slot.kind+slot.revision+slot.status} {...{task,slot,role,camera}} onChange={apply}/>)}
-        </div> : <p>নির্বাচিত কাজটি এই সেশনে পাওয়া যায়নি। তালিকা থেকে অনুমোদিত কাজ বাছুন।</p>}</> :
-        <p>{role === 'partner' ? 'এখন নথি সংগ্রহের জন্য কোনো নিশ্চিত বরাদ্দ নেই। নিজের বরাদ্দের তালিকায় প্রস্তাব দেখুন।' : exceptions ? 'এই মুহূর্তে কোনো নথির ব্যতিক্রম নেই।' : 'এখন পর্যালোচনার জন্য কোনো নিশ্চিত নথি সংগ্রহের কাজ নেই।'}</p>}
+        </div> : <p className={styles.empty}>নির্বাচিত কাজটি এই সেশনে পাওয়া যায়নি। তালিকা থেকে অনুমোদিত কাজ বাছুন।</p>}</> :
+        <p className={styles.empty}>{role === 'partner' ? 'এখন নথি সংগ্রহের জন্য কোনো নিশ্চিত বরাদ্দ নেই। নিজের বরাদ্দের তালিকায় প্রস্তাব দেখুন।' : exceptions ? 'এই মুহূর্তে কোনো নথির ব্যতিক্রম নেই।' : 'এখন পর্যালোচনার জন্য কোনো নিশ্চিত নথি সংগ্রহের কাজ নেই।'}</p>}
     </>}
   </section>;
 }

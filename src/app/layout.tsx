@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import {brandArtwork,brandDimensions} from "@/lib/branding/brand-assets";
 import { mahmudaDashboardFontClass } from "@/components/companies/mahmuda-dashboard-fonts";
 import "./globals.css";
+import "@/components/medical-ui/theme.css";
 import LegacyWidgets from "@/components/market/LegacyWidgets";
 import FloatingUI from "@/components/FloatingUI";
 import Providers from "./providers";
