@@ -24,6 +24,7 @@
   background: linear-gradient(110deg, #05372d, var(--medical-primary));
 }
 
+.shell .brandbar [lang="en"] { color: inherit; }
 .shell .brandbar a { color: inherit; min-block-size: 44px; display: inline-flex; align-items: center; }
 .shell .brandbar a:focus-visible { outline-color: #a8d7ff; }
 
@@ -33,6 +34,23 @@
   border-color: transparent;
 }
 
+.ledgerHead {
+  display: flex;
+  align-items: center;
+  gap: .8rem 1.25rem;
+  flex-wrap: wrap;
+  padding: clamp(1.1rem, 3vw, 2.35rem);
+  margin: .75rem 0 1.25rem;
+  border-radius: var(--medical-radius);
+  background: linear-gradient(115deg, #071827, #123d4c 60%, var(--medical-primary));
+  color: white;
+}
+.ledgerMark { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: .85rem; color: #a7f3d0; background: #ffffff12; border: 1px solid #ffffff38; }
+.shell .ledgerHead h1 { color: inherit; flex: 1 1 15rem; margin: 0; font-size: clamp(1.75rem, 3vw, 2.25rem); }
+.refresh { min-height: 44px; display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .8rem; font-weight: 650; border-radius: .65rem; border: 1px solid #b9ece5; background: #e5fff3; color: #064e3b; cursor: pointer; }
+.refresh:disabled { opacity: .7; }
+.shell .access { max-width: 36rem; border-block-start: .25rem solid var(--medical-info); }
+.access input { margin-bottom: .7rem; }
 .title {
   margin: .35rem 0 .75rem;
   color: var(--medical-primary);

@@ -255,7 +255,7 @@
 
 .dashboard .nav { display: grid; }
 .dashboard .content :is(a, summary) {
-  min-block-size: 28px;
+  min-block-size: 44px;
   padding-block: .18rem;
 }
 

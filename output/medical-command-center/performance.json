@@ -1,0 +1,51 @@
+[
+  {
+    "route": "/medical",
+    "domReadyMs": 662,
+    "imageResources": 1,
+    "imagesKB": 2,
+    "externalRequests": 0
+  },
+  {
+    "route": "/medical/customer",
+    "domReadyMs": 476,
+    "imageResources": 2,
+    "imagesKB": 74,
+    "externalRequests": 0
+  },
+  {
+    "route": "/medical/partners/apply",
+    "domReadyMs": 1073,
+    "imageResources": 1,
+    "imagesKB": 1,
+    "externalRequests": 0
+  },
+  {
+    "route": "/medical/finance/manager",
+    "domReadyMs": 1409,
+    "imageResources": 1,
+    "imagesKB": 1,
+    "externalRequests": 0
+  },
+  {
+    "route": "/medical/operations",
+    "domReadyMs": 97,
+    "imageResources": 1,
+    "imagesKB": 1,
+    "externalRequests": 0
+  },
+  {
+    "route": "/marketing-dashboard/medical",
+    "domReadyMs": 43,
+    "imageResources": 1,
+    "imagesKB": 1,
+    "externalRequests": 0
+  },
+  {
+    "route": "/admin/medical",
+    "domReadyMs": 92,
+    "imageResources": 1,
+    "imagesKB": 1,
+    "externalRequests": 0
+  }
+]

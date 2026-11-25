@@ -2,6 +2,8 @@
 
 import {useState,type FormEvent,type ReactNode} from 'react';
 import Link from 'next/link';
+import {ChartPie} from 'lucide-react';
+import panels from '@/components/medical-operations/workspace-panels.module.css';
 import {fromMinorUnits,toMinorUnits} from '@/lib/finance/money';
 import {
   marketingAssets,marketingCategories,marketingChannels,marketingConsents,marketingSources,
@@ -128,16 +130,24 @@ function Leads({view,send,busy}:SectionProps){
     </li>)}</ul>:empty('এই পরিসরে কোনো নমুনা লিড নেই।')}
   </>;
 }
+function BudgetAllocation({budget}: {budget: MarketingView['budget']}) {
+  return <figure className={d.figure+' '+panels.allocation}>
+    <h3><ChartPie size={20} aria-hidden="true"/>পরিকল্পনার বাজেট ভাগ</h3>
+    <meter min={0} max={100} value={budget.customerPercent} aria-label="গ্রাহক পরিকল্পনার শতাংশ">
+      {bn.format(budget.customerPercent)}%
+    </meter>
+    <figcaption>
+      <span>গ্রাহক {bn.format(budget.customerPercent)}%</span>
+      <span>পার্টনার {bn.format(budget.partnerPercent)}%</span>
+    </figcaption>
+  </figure>;
+}
 function Budget({view,send,busy}:SectionProps){
   const {budget}=view;
   return <>
     <MedicalMetrics items={[[ 'গ্রাহক বরাদ্দ',bn.format(budget.customerPercent)+'%'],['পার্টনার বরাদ্দ',bn.format(budget.partnerPercent)+'%'],
       ['প্রস্তাবিত মোট বাজেট',money(budget.totalMinor)],['গ্রাহক পরিকল্পনা',money(budget.customerMinor)],['পার্টনার পরিকল্পনা',money(budget.partnerMinor)]]}/>
-    <figure className={d.figure}>
-      <h3>পরিকল্পনার বাজেট ভাগ</h3>
-      <meter min={0} max={100} value={budget.customerPercent} aria-label="গ্রাহক পরিকল্পনার শতাংশ">{bn.format(budget.customerPercent)}%</meter>
-      <figcaption>গ্রাহক {bn.format(budget.customerPercent)}% · পার্টনার {bn.format(budget.partnerPercent)}%</figcaption>
-    </figure>
+    <BudgetAllocation budget={budget}/>
     <form className={b.filters} onSubmit={event=>formAction(event,input=>send({
       action:'budget.propose',totalMinor:amount(input.get('amount')),customerPercent:Number(input.get('percent')),
     }))}>
@@ -207,9 +217,11 @@ export default function MedicalMarketingRecords({section,...props}:{section:Medi
         ]}/>
       </>;
     }
-    default:return <MedicalMetrics items={[
-      ['নিশ্চিত নমুনা অর্ডার',view.analytics.confirmedOrders],['যাচাইকৃত নমুনা পেমেন্ট',view.analytics.verifiedPayments],
-      ['গ্রাহক বাজেট বরাদ্দ',bn.format(view.budget.customerPercent)+'%'],['পার্টনার বাজেট বরাদ্দ',bn.format(view.budget.partnerPercent)+'%'],
-    ]}/>;
+    default:return <div className={panels.overview}>
+      <MedicalMetrics items={[
+        ['নিশ্চিত নমুনা অর্ডার',view.analytics.confirmedOrders],['যাচাইকৃত নমুনা পেমেন্ট',view.analytics.verifiedPayments],
+      ]}/>
+      <BudgetAllocation budget={view.budget}/>
+    </div>;
   }
 }

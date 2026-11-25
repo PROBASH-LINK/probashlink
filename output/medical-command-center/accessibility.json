@@ -1,0 +1,97 @@
+[
+  {
+    "id": "application",
+    "violations": [],
+    "perf": 167.5
+  },
+  {
+    "id": "customer",
+    "violations": [],
+    "perf": 665.3000000007451
+  },
+  {
+    "id": "operations",
+    "violations": [],
+    "perf": 958.3000000007451
+  },
+  {
+    "id": "finance",
+    "violations": [],
+    "perf": 275.2000000011176
+  },
+  {
+    "id": "customer-role",
+    "violations": [],
+    "perf": 363.30000000074506
+  },
+  {
+    "id": "partner",
+    "violations": [],
+    "perf": 511.5
+  },
+  {
+    "id": "master",
+    "violations": [],
+    "perf": 693.0999999996275
+  },
+  {
+    "id": "marketing",
+    "violations": [],
+    "perf": 940.6999999992549
+  },
+  {
+    "id": "area-customer",
+    "violations": [],
+    "perf": 1521.5
+  },
+  {
+    "id": "area-overview",
+    "violations": [],
+    "perf": 1110.5999999996275
+  },
+  {
+    "id": "master-role",
+    "violations": [],
+    "perf": 1244.2999999988824
+  },
+  {
+    "id": "area-orders",
+    "violations": [],
+    "perf": 198.30000000074506
+  },
+  {
+    "id": "area-assignment",
+    "violations": [],
+    "perf": 820.7000000011176
+  },
+  {
+    "id": "area-appointments",
+    "violations": [],
+    "perf": 223.40000000037253
+  },
+  {
+    "id": "area-requirements",
+    "violations": [],
+    "perf": 290.1000000014901
+  },
+  {
+    "id": "area-partners",
+    "violations": [],
+    "perf": 228.19999999925494
+  },
+  {
+    "id": "area-verification",
+    "violations": [],
+    "perf": 216.09999999962747
+  },
+  {
+    "id": "area-complaints",
+    "violations": [],
+    "perf": 183.5
+  },
+  {
+    "id": "area-results",
+    "violations": [],
+    "perf": 151.59999999962747
+  }
+]

@@ -10,7 +10,7 @@
 }
 .shell *, .shell *::before, .shell *::after { box-sizing: border-box; }
 
-.header, .identity, .brand, .headerAction, .navigation, .links, .formActions {
+.header, .identity, .brand, .headerAction, .navigation, .formActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -68,7 +68,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: clamp(1.15rem, 3vw, 2rem);
-  background: var(--medical-primary);
+  background: radial-gradient(ellipse at 40% 95%, #10594f, transparent 55%), linear-gradient(118deg, #071827, var(--medical-primary));
   color: #fff;
   box-shadow: var(--medical-shadow);
 }
@@ -81,7 +81,7 @@
   line-height: 1.16;
   font-weight: 700;
 }
-.heroText h1 span { display: block; color: #baf2d5; }
+.heroText h1 span { display: block; color: #99f6d6; }
 .heroDescription { max-width: 27rem; margin: .87rem 0 1.45rem; color: #e4f5ec; font-size: clamp(1rem, 1.65vw, 1.17rem); }
 .heroVisual {
   position: relative;
@@ -92,14 +92,21 @@
 .heroVisual img { object-fit: cover; object-position: 48% center; }
 .heroText .primary { background: #e9ffe9; color: #154938; border-color: #e9ffe9; }
 .heroText .primary:not(:disabled):hover { background: #cff3d4; }
-.links { margin-top: .75rem; gap: .35rem 1rem; }
-.links button { color: #f2fff7; }
-.links button:hover { color: #bbf4d6; }
+/* Account actions sit outside the promotional image so they stay distinct from applying. */
+.portalActions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(.6rem,2vw,1.25rem); margin: 0 0 clamp(1rem,2vw,1.6rem); }
+.portalActions button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; text-align: start; gap: .8rem; min-height: 3.8rem; padding: .65rem 1rem; color: var(--medical-ink); background: var(--medical-surface); border: 1px solid var(--medical-line); border-radius: var(--medical-radius); cursor: pointer; }
+.portalActions button:not(:disabled):hover { border-color: var(--medical-primary); }
+.portalActions button > svg { color: var(--medical-muted); }
+.actionIcon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .8rem; color: var(--medical-info); background: var(--medical-info-soft); }
+.portalActions button:nth-child(2) .actionIcon { color: #5b21b6; background: #f3e8ff; }
+@media (max-width: 35rem) {
+  .portalActions { grid-template-columns: minmax(0,1fr); }
+}
 
 .shell button, .shell select { font: inherit; }
 .shell :is(button, select, input, summary, a):focus-visible { outline: 3px solid var(--medical-focus); outline-offset: 3px; }
 .heroText :is(button, a):focus-visible { outline-color: #e9ffe9; }
-.primary, .secondary, .navigation button, .textButton, .links button { min-height: 2.8rem; cursor: pointer; }
+.primary, .secondary, .navigation button, .textButton { min-height: 2.8rem; cursor: pointer; }
 .primary, .secondary {
   display: inline-flex;
   justify-content: center;
@@ -112,11 +119,11 @@
 }
 .primary { background: var(--medical-primary); color: #fff; border: 1px solid var(--medical-primary); }
 .primary:not(:disabled):hover { background: var(--medical-primary-hover); }
-.primary svg, .links svg, .headerAction svg { flex: none; }
+.primary svg, .headerAction svg { flex: none; }
 .secondary { border: 1px solid var(--medical-control); color: var(--medical-ink); background: var(--medical-surface); }
 .secondary:not(:disabled):hover { background: var(--medical-mint); }
 .shell button:disabled { opacity: .62; cursor: default; }
-.textButton, .links button, .navigation button {
+.textButton, .navigation button {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -137,7 +144,7 @@
   background: var(--medical-surface);
   box-shadow: var(--medical-shadow);
 }
-.package { background: var(--medical-mint); }
+.package { background: linear-gradient(120deg, var(--medical-mint), var(--medical-surface)); border-block-start: .28rem solid var(--medical-primary); }
 .packageLabel, .how h2 { margin: 0; }
 .packageLabel { display: flex; align-items: center; gap: .5rem; color: var(--medical-primary); font-weight: 700; }
 .package > strong { display: block; margin: .3rem 0 0; font-size: clamp(2.2rem, 3.8vw, 3.5rem); line-height: 1.22; font-variant-numeric: tabular-nums; }
@@ -160,6 +167,11 @@
 .how ol { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .how li { display: grid; grid-template-columns: 2.55rem minmax(0, 1fr); gap: .75rem; align-items: start; }
 .guideIcon { display: grid; place-items: center; min-height: 2.55rem; border-radius: .8rem; background: var(--medical-mint); color: var(--medical-primary); }
+.how li { position: relative; }
+.how li + li::before { content: ''; position: absolute; left: 1.25rem; bottom: 100%; height: .75rem; width: 2px; background: var(--medical-line); }
+.how li:nth-child(2) .guideIcon { color: var(--medical-info); background: var(--medical-info-soft); }
+.how li:nth-child(3) .guideIcon { color: #5b21b6; background: #f3e8ff; }
+.headerTools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .how strong { display: block; }
 .how li p { margin: 0; color: var(--medical-muted); }
 

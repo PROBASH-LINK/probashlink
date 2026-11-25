@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { ArrowRight, CalendarDays, ClipboardList, CircleHelp, MapPin, Stethoscope } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, CircleHelp, MapPin, Stethoscope } from 'lucide-react';
 import type { Offer, View } from './portal-api';
 import { money } from './portal-api';
 import styles from './customer.module.css';
@@ -23,10 +23,6 @@ export default function Landing({ offer, open, busy }: { offer: Offer; open: (vi
         <h1 id="customer-title">সৌদি আরবের <span>মেডিকেল সেবা</span></h1>
         <p className={styles.heroDescription}>সেবার এলাকা বেছে অনলাইনে আবেদন করুন। একই জায়গায় পেমেন্ট ও অর্ডারের খবর দেখুন।</p>
         <button type="button" className={styles.primary} onClick={() => open('apply')} disabled={busy}>মেডিকেলের আবেদন করুন <ArrowRight aria-hidden="true" size={20}/></button>
-        <div className={styles.links}>
-          <button type="button" onClick={() => open('orders')} disabled={busy}><ClipboardList aria-hidden="true" size={18}/> আমার অর্ডার দেখুন</button>
-          <button type="button" onClick={() => open('support')} disabled={busy}><CircleHelp aria-hidden="true" size={18}/> সাহায্য নিন</button>
-        </div>
       </div>
       <div className={styles.heroVisual}>
         <picture>
@@ -35,6 +31,16 @@ export default function Landing({ offer, open, busy }: { offer: Offer; open: (vi
         </picture>
       </div>
     </section>
+    <nav className={styles.portalActions} aria-label="গ্রাহকের কাজ">
+      <button type="button" onClick={() => open('orders')} disabled={busy}>
+        <span className={styles.actionIcon}><ClipboardList aria-hidden="true" size={21}/></span>
+        আমার অর্ডার দেখুন <ArrowUpRight aria-hidden="true" size={18}/>
+      </button>
+      <button type="button" onClick={() => open('support')} disabled={busy}>
+        <span className={styles.actionIcon}><CircleHelp aria-hidden="true" size={21}/></span>
+        সাহায্য নিন <ArrowUpRight aria-hidden="true" size={18}/>
+      </button>
+    </nav>
     <div className={styles.landingDetails}>
       <aside className={styles.package} aria-label="মেডিকেল প্যাকেজ">
         <p className={styles.packageLabel}><CalendarDays aria-hidden="true" size={18}/> প্রস্তাবিত প্যাকেজ মূল্য</p>

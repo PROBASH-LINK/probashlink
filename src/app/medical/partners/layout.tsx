@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import MedicalWorkspaceMenu from '@/components/medical-ui/MedicalWorkspaceMenu';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { HeartPulse, Info } from 'lucide-react';
+import Image from 'next/image';
+import { compactBrandArtwork } from '@/lib/branding/brand-assets';
+import { Info } from 'lucide-react';
 import { medicalPreviewEnabled } from '@/lib/medical/foundation';
 import styles from './partners.module.css';
 
@@ -12,11 +15,12 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   if (!medicalPreviewEnabled((await headers()).get('host') ?? '') || process.env.APP_ENV !== 'localqa') notFound();
   return <main lang="bn" className={styles.shell} data-natural-case data-medical-ui>
     <header className={styles.header}>
-      <Link href="/medical" prefetch={false} className={styles.brand} lang="en">
-        <span className={styles.brandMark}><HeartPulse size={19} aria-hidden="true"/></span>
+      <span className={styles.brand} lang="en">
+        <Image src={compactBrandArtwork} alt="" width={32} height={32}/>
         PROBASH LINK
-      </Link>
-      <Link href="/medical" className={styles.homeLink} prefetch={false}>মেডিকেল সেবা</Link>
+      </span>
+      <div className={styles.headerTools}><MedicalWorkspaceMenu context="partner"/>
+      <Link href="/medical" className={styles.homeLink} prefetch={false}>মেডিকেল সেবা</Link></div>
     </header>
     <p className={styles.preview}><Info size={17} aria-hidden="true"/>স্থানীয় নমুনা কার্যক্রম · বাস্তব প্রতিষ্ঠানের তথ্য বা নথি দেবেন না।</p>
     {children}

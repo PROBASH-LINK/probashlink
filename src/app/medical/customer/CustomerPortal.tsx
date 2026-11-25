@@ -140,16 +140,38 @@ export default function CustomerPortal({ offer, contact, locations }: { offer: O
 
   function changeDraft(patch: Partial<CustomerDraft>) {
     if (!draftRef.current || pending.current) return;
-    const next = { ...draftRef.current, ...patch };
-    draftRef.current = next; setDraft(next); setSaved('নমুনা খসড়া সংরক্ষণ হচ্ছে…'); setError(''); setRetry(null);
+    const previous = draftRef.current;
+    const next = { ...previous, ...patch };
+    const changingStep = next.step !== previous.step;
+    draftRef.current = next;
+    if (changingStep) {
+      // Refresh must restore the same step that the customer sees.
+      pending.current = true;
+      setBusy(true);
+    } else {
+      setDraft(next);
+    }
+    setSaved('নমুনা খসড়া সংরক্ষণ হচ্ছে…'); setError(''); setRetry(null);
     const epoch = generation.current;
     queue.current = queue.current.catch(() => {}).then(async () => {
-      if (epoch !== generation.current || !currentSession.current?.active) return;
       try {
+        if (epoch !== generation.current || !currentSession.current?.active) return;
         await customerRequest('draft', { action: 'draft', draft: next });
-        if (draftRef.current === next) setSaved('খসড়া সংরক্ষিত। এই সেশনে ফিরে এলে আবার পাবেন।');
+        if (draftRef.current === next) {
+          if (changingStep) setDraft(next);
+          setSaved('খসড়া সংরক্ষিত। এই সেশনে ফিরে এলে আবার পাবেন।');
+        }
       } catch (cause) {
-        if (draftRef.current === next) { setSaved('এই পাতায় খসড়া আছে। সংরক্ষণ করতে আবার চেষ্টা করুন।'); failed(cause); }
+        if (draftRef.current === next) {
+          if (changingStep) draftRef.current = previous;
+          setSaved('এই পাতায় খসড়া আছে। সংরক্ষণ করতে আবার চেষ্টা করুন।');
+          failed(cause);
+        }
+      } finally {
+        if (changingStep) {
+          pending.current = false;
+          setBusy(false);
+        }
       }
     });
   }

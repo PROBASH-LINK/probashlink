@@ -53,7 +53,7 @@ export default function Dashboard({profile,busy,update}:{profile:PartnerProfile;
     <div className={styles.sectionHeading}><h2>{profile.institutionName}</h2><ProfileStatus state={profile.state}/></div>
     <p>আবেদন <bdi>{profile.id}</bdi></p>
     {profile.state==='draft'||profile.state==='information_required'?<Link className={styles.secondary} href="/medical/partners/apply" prefetch={false}>আবেদন সম্পাদনা করুন</Link>:null}
-    <h2>আমার নির্ধারিত কাজ</h2>{current.length?current.map(task=><Task {...{task,profile,busy,update}} key={task.id}/>):<p className={styles.empty}>বর্তমানে আপনার জন্য কোনো চলমান কাজ নেই।</p>}
+    <h2 className={styles.workHeading}>আমার নির্ধারিত কাজ <span>{bnNumber(current.length)}</span></h2>{current.length?current.map(task=><Task {...{task,profile,busy,update}} key={task.id}/>):<p className={styles.empty}>বর্তমানে আপনার জন্য কোনো চলমান কাজ নেই।</p>}
     {history.length>0&&<details className={styles.details}><summary>সম্পন্ন কাজ ও প্রাপ্য টাকার হিসাব ({bnNumber(history.length)})</summary>{history.map(task=><Task {...{task,profile,busy,update}} key={task.id}/>)}</details>}
     <details className={styles.details}><summary>প্রতিষ্ঠানের তথ্য ও অনুমোদিত সেবা</summary>
       <dl className={styles.facts}><div><dt>প্রতিষ্ঠানের পরিচয়</dt><dd>{profile.partnerId??'অনুমোদনের অপেক্ষায়'}</dd></div>

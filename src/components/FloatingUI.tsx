@@ -8,7 +8,7 @@ const FloatingUI = () => {
   const pathname = usePathname();
   const widgetsAllowed = usePublicWidgetsAllowed();
   const hidden = /^\/takamol-(?:pay|account)(?:\/|$)/.test(pathname) || /^\/admin(?:\/|$)/.test(pathname) || pathname.startsWith('/management/agencies') || pathname.startsWith("/upgrade-preview") || /(?:^|\/)login$/.test(pathname) || /\/(management|ksa|agent|remote)\/dashboard/.test(pathname);
-  if (pathname.startsWith('/medical-reports') || !widgetsAllowed || pathname === '/app-download' || pathname === '/mobile/notifications' || hidden || pathname === '/srp' || pathname.startsWith('/srp/') || pathname === '/workspace' || pathname === '/privacy-policy' || pathname === '/reset-password' || pathname.startsWith('/auth/')) return null;
+  if (/^\/(?:medical|marketing-dashboard\/medical)(?:\/|$)/.test(pathname) || pathname.startsWith('/medical-reports') || !widgetsAllowed || pathname === '/app-download' || pathname === '/mobile/notifications' || hidden || pathname === '/srp' || pathname.startsWith('/srp/') || pathname === '/workspace' || pathname === '/privacy-policy' || pathname === '/reset-password' || pathname.startsWith('/auth/')) return null;
   return (
     <>
       {/* বাম পাশের Arrow (সবসময় থাকবে) */}

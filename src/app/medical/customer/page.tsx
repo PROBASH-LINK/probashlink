@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import MedicalWorkspaceMenu from '@/components/medical-ui/MedicalWorkspaceMenu';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ReceiptText } from 'lucide-react';
@@ -21,7 +22,8 @@ export default async function MedicalCustomerPage() {
         <Link href="/medical" prefetch={false} className={styles.brand} lang="en"><Image src={compactBrandArtwork} alt="" width={32} height={32} /> PROBASH LINK</Link>
         <span>মেডিকেল সেবা</span>
       </div>
-      <Link className={styles.headerAction} href="/medical/finance/customer" prefetch={false}><ReceiptText aria-hidden="true" size={19}/> আমার পেমেন্ট ও রসিদ</Link>
+      <div className={styles.headerTools}><MedicalWorkspaceMenu context="customer"/>
+      <Link className={styles.headerAction} href="/medical/finance/customer" prefetch={false}><ReceiptText aria-hidden="true" size={19}/> আমার পেমেন্ট ও রসিদ</Link></div>
     </header>
     <CustomerPortal offer={getLocalCustomerOffer()} contact={customerDemoContact} locations={customerDemoLocations} />
   </main>;

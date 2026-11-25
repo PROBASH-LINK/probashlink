@@ -2,6 +2,10 @@
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import {Activity, ArrowUpRight, BarChart3, BriefcaseMedical, ChartNoAxesCombined, ClipboardCheck, Clock3, LayoutDashboard, LifeBuoy, ReceiptText, RefreshCw, Settings2, ShieldAlert, UsersRound, Workflow} from 'lucide-react';
+import {WorkspaceMasthead} from './WorkspaceMasthead';
+import WorkspaceRail from './WorkspaceRail';
+import panels from './workspace-panels.module.css';
 import {managerOperationsPath,masterOperationsPath,operationsApi,operationsViews,type OperationsPageView} from '@/lib/medical/operations-preview';
 import type {OperationsView,OperationsRole,BackupScope} from '@/lib/medical/operations-types';
 import b from '@/components/central-dashboard/central-dashboard.module.css';
@@ -14,6 +18,12 @@ type Session={role:OperationsRole;nomination:string|null;scope:BackupScope|null}
 type Data={workspace:OperationsView;report:OperationsReportProjection|null};
 const primary=['today','orders','review','exceptions','finance'] as const;
 const master=['executive','configuration'] as const;
+const viewIcons = {
+  today: Activity, orders: BriefcaseMedical, review: ClipboardCheck, exceptions: ShieldAlert,
+  finance: ReceiptText, complaints: LifeBuoy, partners: UsersRound, marketing: BarChart3,
+  automation: Workflow, audit: Clock3, executive: ChartNoAxesCombined, configuration: Settings2,
+} as const;
+
 const roleLabel={manager:'মেডিকেল ম্যানেজার',master:'Master পর্যবেক্ষণ',backup:'সীমিত ব্যাকআপ'};
 const messages:Record<string,string>={
   source_evidence_required:'উৎসে সমাধানের প্রমাণ এখনও পাওয়া যায়নি। আগে সংশ্লিষ্ট কাজটি যাচাই করুন।',
@@ -41,8 +51,9 @@ function href(view:OperationsPageView){
   return managerOperationsPath+(view==='today'?'':'/'+view);
 }
 function ViewLink({target,current}:{target:OperationsPageView;current?:OperationsPageView}){
-  return <Link href={href(target)} prefetch={false} className={s.navLink} aria-current={current===target?'page':undefined}>
-    {operationsViews[target]}
+  const Icon=viewIcons[target];
+  return <Link href={href(target)} title={operationsViews[target]} prefetch={false} className={s.navLink} aria-current={current===target?'page':undefined}>
+    <Icon size={18} aria-hidden="true"/>{operationsViews[target]}
   </Link>;
 }
 function Details({view}:{view:OperationsPageView}){
@@ -138,23 +149,31 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
     const value=code.value;code.value='';
     void run({action:'start',code:value});
   }
-  const mainNav=mode==='master'?master:primary;
+  const SectionIcon=viewIcons[view];
+  let mainNav: readonly OperationsPageView[]=mode==='master'?master:primary;
+  if(session?.role==='backup'){
+    const delegated: Record<BackupScope, readonly OperationsPageView[]>={work:['today','automation'],exceptions:['exceptions']};
+    mainNav=session.scope?delegated[session.scope]:[];
+  }
   const {workspace,report}=data??{};
-  return <main className={[b.main,d.dashboard,s.workspace].join(' ')} lang="bn" data-natural-case data-medical-ui>
+  return <main className={[b.main,d.dashboard,s.workspace,panels.workspace].join(' ')} lang="bn" data-natural-case data-medical-ui>
     <a className={d.skip} href="#medical-workspace-content">সরাসরি কাজের অংশে যান</a>
-    <header className={[b.top,d.masthead,mode==='master'?d.executive:''].join(' ')}>
-      <div className={b.title}><span className={d.wordmark}>PROBASH LINK</span><h1>{mode==='master'?'মেডিকেল নির্বাহী সারসংক্ষেপ':'মেডিকেল সেক্টর ব্যবস্থাপনা'}</h1></div>
-      <div className={b.tools+' '+d.headerActions}><Link href={mode==='master'?'/admin':'/medical'} prefetch={false} className={s.navLink}>মূল ড্যাশবোর্ড</Link>
-        {session&&<button disabled={busy} onClick={()=>void run({action:'end'})}>লোকাল সেশন শেষ করুন</button>}</div>
-    </header>
-    <div className={b.switcher+' '+d.scopeBar}><p>লোকাল প্রিভিউ · কৃত্রিম কার্যক্রমের প্রমাণ</p>{session&&<strong>{roleLabel[session.role]}</strong>}</div>
-    <div className={b.workspace+' '+d.layout}>
-      <nav className={b.navigation+' '+d.nav} aria-label="মেডিকেল ব্যবস্থাপনা নেভিগেশন">
+    <WorkspaceMasthead context={mode==='master'?'master':'operations'}
+      scope="লোকাল প্রিভিউ · কৃত্রিম কার্যক্রমের প্রমাণ" role={session && roleLabel[session.role]}
+      actions={<>
+        <Link href={mode==='master'?'/admin':'/medical'} prefetch={false}>
+          <LayoutDashboard size={17} aria-hidden="true"/>মূল ড্যাশবোর্ড<ArrowUpRight size={15} aria-hidden="true"/>
+        </Link>
+        {session&&<button disabled={busy} onClick={()=>void run({action:'end'})}>লোকাল সেশন শেষ করুন</button>}
+      </>}
+    />
+    <div className={[b.workspace,d.layout,!mainNav.length?panels.noRail:''].join(' ')}>
+      {mainNav.length>0&&<WorkspaceRail label="মেডিকেল ব্যবস্থাপনা নেভিগেশন">
         {mainNav.map(target=><ViewLink key={target} target={target} current={view}/>)}
-      </nav>
-      <section id="medical-workspace-content" className={b.content+' '+d.content} tabIndex={-1} aria-labelledby="ops-section">
-        <div className={b.sectionHead+' '+d.sectionTitle}><h2 id="ops-section">{operationsViews[view]}</h2>
-          <button disabled={busy} onClick={()=>void refresh()}>হালনাগাদ দেখুন</button></div>
+      </WorkspaceRail>}
+      <section id="medical-workspace-content" className={[b.content,d.content,panels.panel].join(' ')} tabIndex={-1} aria-labelledby="ops-section">
+        <div className={b.sectionHead+' '+d.sectionTitle}><h2 id="ops-section" className={panels.sectionName}><SectionIcon size={23} className={panels.sectionIcon} aria-hidden="true"/>{operationsViews[view]}</h2>
+          <button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>হালনাগাদ দেখুন</button></div>
         <div className={b.sectionBody}>
           {problem&&<p role="alert" className={b.notice}>{problem}</p>}
           {notice&&<p role="status" className={b.notice}>{notice}</p>}
@@ -175,7 +194,7 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
             {view==='audit'&&<Audit workspace={workspace}/>}
             {(view==='today'||view==='exceptions')&&<Cases {...{view,workspace,send,busy}}/>}
             {(view==='today'||view==='executive'||view==='exceptions'||view==='automation')&&<Alerts workspace={workspace}/>}
-            <Details view={view}/>
+            {session?.role!=='backup'&&<Details view={view}/>}
           </>}
           {!data&&!login&&busy&&<p role="status">অনুমতি ও তথ্য যাচাই হচ্ছে…</p>}
         </div>

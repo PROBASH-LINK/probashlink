@@ -2,6 +2,10 @@
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import {BarChart3, BookOpen, BriefcaseMedical, Building2, ChartPie, FilePenLine, LayoutDashboard, MapPin, MessagesSquare, Radio, RefreshCw, Send, UsersRound, Wallet, Workflow} from 'lucide-react';
+import {WorkspaceMasthead} from '@/components/medical-operations/WorkspaceMasthead';
+import WorkspaceRail from '@/components/medical-operations/WorkspaceRail';
+import panels from '@/components/medical-operations/workspace-panels.module.css';
 import type {CommunicationView,RoutingReply} from '@/lib/medical/communication-policy';
 import type {MarketingView} from '@/lib/medical/marketing-types';
 import {medicalMarketingApi,medicalMarketingPage,medicalMarketingSections,type MedicalMarketingSection} from '@/lib/medical/marketing-preview';
@@ -10,6 +14,12 @@ import d from '@/components/medical-ui/dashboard.module.css';
 import s from './marketing-dashboard.module.css';
 import MedicalMarketingRecords from './MedicalMarketingRecords';
 import MedicalCommunicationRecords from './MedicalCommunicationRecords';
+
+const sectionIcons = {
+  overview: ChartPie, 'customer-campaigns': Send, 'partner-campaigns': Building2,
+  campaigns: FilePenLine, content: BookOpen, leads: UsersRound, geography: MapPin,
+  budget: Wallet, analytics: BarChart3, routing: Workflow, automation: Radio, complaints: MessagesSquare,
+} as const;
 
 type Workspace=MarketingView|CommunicationView;
 type Role='marketing'|'manager'|'master';
@@ -108,26 +118,29 @@ export default function MedicalMarketingWorkspace({section}:{section:MedicalMark
     void run({action:'start',code});
   }
 
-  return <main className={b.main+' '+d.dashboard} lang="bn" data-natural-case data-medical-ui>
+  const SectionIcon=sectionIcons[section];
+  return <main className={[b.main,d.dashboard,panels.workspace].join(' ')} lang="bn" data-natural-case data-medical-ui>
     <a className={d.skip} href="#medical-workspace-content">সরাসরি কাজের অংশে যান</a>
-    <header className={b.top+' '+d.masthead}>
-      <div className={b.title}><span className={d.wordmark}>PROBASH LINK</span><h1>মেডিকেল মার্কেটিং</h1></div>
-      <div className={b.tools+' '+d.headerActions}>
-        <Link className={s.workspaces} href="/marketing-dashboard" prefetch={false}>মূল Marketing Dashboard</Link>
-        <Link className={s.workspaces} href="/medical" prefetch={false}>মেডিকেল সেবা</Link>
+    <WorkspaceMasthead context="marketing" scope="লোকাল প্রিভিউ · কৃত্রিম তথ্য ও খসড়া"
+      role={role && roleNames[role]} actions={<>
+        <Link href="/marketing-dashboard" prefetch={false}><LayoutDashboard size={17} aria-hidden="true"/>মূল Marketing Dashboard</Link>
+        <Link href="/medical" prefetch={false}><BriefcaseMedical size={17} aria-hidden="true"/>মেডিকেল সেবা</Link>
         {role&&<button disabled={busy} onClick={()=>void run({action:'end'})}>সেশন শেষ করুন</button>}
-      </div>
-    </header>
-    <div className={b.switcher+' '+d.scopeBar}><p>লোকাল প্রিভিউ · কৃত্রিম তথ্য ও খসড়া</p>{role&&<strong>{roleNames[role]}</strong>}</div>
+      </>}
+    />
     <div className={b.workspace+' '+d.layout}>
-      <nav className={b.navigation+' '+d.nav} aria-label="মেডিকেল মার্কেটিং নেভিগেশন">
-        {Object.entries(medicalMarketingSections).map(([id,label])=><Link key={id} prefetch={false}
-          aria-current={section===id?'page':undefined} className={s.medicalNavigation}
-          href={medicalMarketingPage+(id==='overview'?'':'/'+id)}>{label}</Link>)}
-      </nav>
-      <section id="medical-workspace-content" className={b.content+' '+d.content} tabIndex={-1} aria-labelledby="medical-marketing-section">
-        <header className={b.sectionHead+' '+d.sectionTitle}><h2 id="medical-marketing-section">{medicalMarketingSections[section]}</h2>
-          <button disabled={busy} onClick={()=>void refresh()}>হালনাগাদ দেখুন</button></header>
+      <WorkspaceRail label="মেডিকেল মার্কেটিং নেভিগেশন">
+        {(Object.keys(medicalMarketingSections) as MedicalMarketingSection[]).map(id=>{
+          const Icon=sectionIcons[id];
+          return <Link key={id} title={medicalMarketingSections[id]} prefetch={false} aria-current={section===id?'page':undefined}
+            href={medicalMarketingPage+(id==='overview'?'':'/'+id)}>
+            <Icon size={18} aria-hidden="true"/>{medicalMarketingSections[id]}
+          </Link>;
+        })}
+      </WorkspaceRail>
+      <section id="medical-workspace-content" className={[b.content,d.content,panels.panel].join(' ')} tabIndex={-1} aria-labelledby="medical-marketing-section">
+        <header className={b.sectionHead+' '+d.sectionTitle}><h2 id="medical-marketing-section" className={panels.sectionName}><SectionIcon size={23} className={panels.sectionIcon} aria-hidden="true"/>{medicalMarketingSections[section]}</h2>
+          <button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>হালনাগাদ দেখুন</button></header>
         <div className={b.sectionBody}>
           {notice&&<p role="status" className={b.notice}>{notice}</p>}
           {error&&<p role="alert" className={b.notice}>{error}</p>}

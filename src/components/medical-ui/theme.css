@@ -1,12 +1,20 @@
 [data-medical-ui] {
   color-scheme: light;
+  --medical-midnight: #071827;
+  --medical-emerald: #059669;
+  --medical-cyan: #06b6d4;
+  --medical-blue: #2563eb;
+  --medical-violet: #7c3aed;
+  --medical-amber: #f59e0b;
+  --medical-rose: #e11d48;
+  --medical-banner: linear-gradient(108deg, #064e3b, #064553 65%, #102b50);
   --medical-primary: #064e3b;
   --medical-primary-hover: #08614a;
-  --medical-ink: #152f29;
-  --medical-muted: #48625b;
+  --medical-ink: #0f172a;
+  --medical-muted: #475569;
   --medical-line: #d5e3dd;
   --medical-control: #6b857c;
-  --medical-canvas: #eff5f2;
+  --medical-canvas: #f4f7fb;
   --medical-surface: #ffffff;
   --medical-mint: #e3f5ec;
   --medical-success: #076147;
@@ -19,7 +27,7 @@
   --medical-danger-soft: #fdecee;
   --medical-focus: #2563eb;
   --medical-radius: 1rem;
-  --medical-shadow: 0 12px 32px -22px #07382855;
+  --medical-shadow: 0 12px 32px -22px #0718274a;
   --medical-font: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
   --ink: var(--medical-ink);
   --ink-muted: var(--medical-muted);
@@ -84,3 +92,9 @@
     animation: none !important;
   }
 }
+
+
+[data-medical-ui]:lang(en), [data-medical-ui] [lang='en'] {
+  font-family: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif;
+}
+[data-medical-ui] [lang='bn'] { font-family: var(--medical-font); }

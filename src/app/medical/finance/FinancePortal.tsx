@@ -2,6 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import { Landmark, RefreshCw } from 'lucide-react';
 import type {FinanceRole,FinanceView} from '@/lib/medical/finance-types';
 import {api,errorLabel,FinanceHttpError,roles,titles,type FinanceScope} from './finance-ui';
 import Statements from './Statements';
@@ -89,17 +90,21 @@ export default function FinancePortal({scope}:{scope:FinanceScope}) {
       <Link prefetch={false} href={scope==='customer'?'/medical/customer':scope==='partner'?'/medical/partners/dashboard':'/medical'}>নিজের পোর্টালে ফিরুন</Link>
       {!own&&scope!=='operations'&&<Link prefetch={false} href="/medical/finance/operations">অর্থ কার্যক্রম</Link>}
     </nav>
-    <h1 className={finance.title}>{titles[scope]}</h1>
+    <header className={finance.ledgerHead}>
+      <span className={finance.ledgerMark} aria-hidden="true"><Landmark/></span>
+      <h1 className={finance.title}>{titles[scope]}</h1>
+      <button type="button" className={finance.refresh} disabled={busy} onClick={reload}><RefreshCw aria-hidden="true" size={17}/>সর্বশেষ হিসাব দেখুন</button>
+    </header>
     {error&&<p role="alert" className={styles.error}>{error}</p>}
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
-    <div className={styles.actions}><button type="button" className={styles.link} disabled={busy} onClick={reload}>সর্বশেষ হিসাব দেখুন</button>
+    <div className={styles.actions}>
       {!own&&activeRole&&<button type="button" className={styles.link} disabled={busy} onClick={()=>command(async()=>{
         await api('finance',{action:'end'});setData(null);setActiveRole(null);keys.current.clear();
       },'end','অর্থ বিভাগের নমুনা সেশন শেষ হয়েছে।')}>অর্থ সেশন শেষ করুন</button>}</div>
     {!data&&busy&&<p role="status">অনুমোদিত হিসাব আনা হচ্ছে…</p>}
     {needLogin&&(own?<p className={styles.notice}>{scope==='customer'?'গ্রাহক পোর্টাল':'পার্টনার পোর্টাল'} থেকে নিজের নমুনা সেশন চালু করে ফিরে আসুন।</p>:
       activeRole?<p className={styles.notice}>এই সেশনের দায়িত্ব {roles[activeRole]}। এখানে প্রয়োজনীয় দায়িত্বের জন্য আলাদা ব্রাউজার প্রোফাইলে প্রবেশ করুন।</p>:
-      <form onSubmit={enter} className={styles.card}><h2>স্থানীয় অর্থ বিভাগে প্রবেশ</h2><label>অর্থ দায়িত্বের একবারের কোড<input required autoComplete="off" type="password" name="grant" spellCheck={false}/></label>
+      <form onSubmit={enter} className={styles.card+' '+finance.access}><h2>স্থানীয় অর্থ বিভাগে প্রবেশ</h2><label>অর্থ দায়িত্বের একবারের কোড<input required autoComplete="off" type="password" name="grant" spellCheck={false}/></label>
         <button className={styles.primary} disabled={busy}>অর্থ বিভাগে প্রবেশ করুন</button></form>)}
     {data&&<><p className={finance.assignment}>বর্তমান দায়িত্ব · {roles[data.role]}</p>
       {scope==='operations'&&<Operations {...{data,busy,command}}/>}

@@ -102,7 +102,7 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
       {view==='dashboard'&&documentPanel&&<Link href="/medical/partners/dashboard" prefetch={false}>নিজের বরাদ্দ দেখুন</Link>}
       {view==='manager'&&<Link href="/medical?role=manager&area=partners" prefetch={false}>মেডিকেল ম্যানেজার</Link>}
     </nav>
-    <div className={styles.intro}>
+    <div className={styles.intro} data-view={view}>
       <div>
         <h1>{title}</h1>
         {view==='apply'&&<p>আপনার ডায়াগনস্টিক প্রতিষ্ঠানকে মেডিকেল সেবার জন্য তিন ধাপে নিবন্ধনের আবেদন করুন। যাচাই শেষে অনুমোদিত সেবাগুলো চালু করা যাবে।</p>}
@@ -116,8 +116,13 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
         <p>অনুমোদিত পর্যালোচকের জন্য প্রস্তুত একবারের কোড ব্যবহার করুন।</p>
         <label>পর্যালোচকের একবারের কোড<input name="code" type="password" autoComplete="off" required spellCheck={false}/></label>
         <button className={styles.primary} disabled={busy} type="submit">পর্যালোচক হিসেবে প্রবেশ করুন</button>
-      </form>:<div className={styles.card+' '+styles.formCard}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
-        <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>:
+      </form>:<section className={styles.entryGrid}><div className={styles.card+' '+styles.formCard}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
+        <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>
+        {view==='apply'&&<aside className={styles.preparation} aria-labelledby="application-guide">
+          <h2 id="application-guide">আবেদনের ধাপ</h2>
+          <ol><li>প্রতিষ্ঠানের তথ্য</li><li>যাচাইয়ের নথি</li><li>শর্ত ও আবেদন</li></ol>
+        </aside>}
+      </section>:
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
       documentPanel&&identity.expiresAt ? <DocumentWorkspace role={expected} expiresAt={identity.expiresAt} requestedOffer={requestedOffer} camera={panel==='camera'} exceptions={panel==='document_exceptions'}/>:
       view==='manager'&&panel&&identity.expiresAt ? (updated ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} exceptions={panel==='exceptions'}/> : <p>প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>):
