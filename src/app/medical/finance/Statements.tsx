@@ -71,9 +71,8 @@ export default function Statements({data,busy,command}:{data:FinanceView;busy:bo
     </section>}
     {(data.role==='partner'||internal)&&<section className={styles.card}><h2>পার্টনারের প্রাপ্য ও নিষ্পত্তি</h2>
       {data.payables.length?data.payables.map(p=><article key={p.reference} className={styles.group+' '+printStyles.statement}>
-        <h3>{taka(p.amountMinor)}</h3>
-        <StatusTag tone={p.state==='settled'?'success':p.state==='on_hold'?'warn':'info'}>{payableLabel[p.state]}</StatusTag>
-        <p>অর্ডার <bdi>{p.orderId}</bdi></p><p>প্রাপ্যের রেফারেন্স <bdi>{p.reference}</bdi></p></article>):
+        <h3><StatusTag tone={p.state==='settled'?'success':p.state==='on_hold'?'warn':'info'}>{payableLabel[p.state]}</StatusTag></h3>
+        <p><strong>{taka(p.amountMinor)}</strong> · অর্ডার <bdi>{p.orderId}</bdi></p><p>প্রাপ্যের রেফারেন্স <bdi>{p.reference}</bdi></p></article>):
         <p>এই পরিসরে নথিভুক্ত প্রাপ্য নেই।</p>}</section>}
     {internal&&<section className={styles.card}><h2>অর্থ কার্যক্রমের ইতিহাস</h2>{data.audit.length?<ol className={styles.history}>{data.audit.map(a=><li key={a.id}>
       <strong>{auditLabel(a.action)}</strong><span>{readableDate(a.at)}</span><span>অর্ডার <bdi>{a.orderId}</bdi> · <bdi>{a.reference}</bdi></span></li>)}</ol>:
