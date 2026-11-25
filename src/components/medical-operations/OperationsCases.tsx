@@ -154,7 +154,7 @@ export function Configuration(props:Props){
         <label>কারণ কোড<input name="reason" required pattern={pattern} maxLength={64} placeholder="manager_absence"/></label>
         <button type="submit" disabled={busy}>লোকাল ব্যাকআপের অনুমতি দিন</button>
       </form>}
-      <ul className={b.records}>{workspace.grants.map(row=><li className={d.record} data-medical-tone={row.level===3?'danger':'info'} key={row.id}><strong>{row.nomination} · {row.scope} · {row.state}</strong>
+      <ul className={b.records}>{workspace.grants.map(row=><li className={d.record} data-medical-tone={row.state==='active'?'info':'neutral'} key={row.id}><strong>{row.nomination} · {row.scope} · {row.state}</strong>
         <p>{dateLabel(row.startsAt)} থেকে {dateLabel(row.endsAt)}</p>
         {row.state==='active'&&<form className={b.filters} onSubmit={event=>{
           event.preventDefault();const data=new FormData(event.currentTarget);
