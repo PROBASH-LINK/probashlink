@@ -1,5 +1,7 @@
 import Portal from '../Portal';
+import { readMedicalPreferences } from '@/lib/medical/ui-preferences-server';
 
-export default function Page() {
-  return <Portal view="dashboard" title="পার্টনারের কাজ" />;
+export default async function Page() {
+  const { t } = await readMedicalPreferences();
+  return <Portal view="dashboard" title={t('Partner work', 'পার্টনারের কাজ')} />;
 }

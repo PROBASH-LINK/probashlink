@@ -1,8 +1,8 @@
 .shell {
   min-height: 100svh;
   padding: 0 max(clamp(.8rem, 2.5vw, 1.6rem), calc((100% - 76rem) / 2)) clamp(2.2rem, 6vw, 5rem);
-  color: var(--medical-ink, #172e27);
-  background: var(--medical-canvas, #f3f7f4);
+  color: var(--medical-ink, light-dark(#172e27, #b4cfc6));
+  background: var(--medical-canvas, light-dark(#f3f7f4, #161c28));
   font-family: var(--medical-font, inherit);
   font-size: 1rem;
   line-height: 1.65;
@@ -26,7 +26,7 @@
 .brand {
   min-height: 2.75rem;
   gap: .5rem;
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   font-size: 1.06rem;
   font-weight: 700;
   text-decoration: none;
@@ -38,7 +38,7 @@
   gap: .4rem;
   border-radius: .6rem;
   padding-inline: .75rem;
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   background: var(--medical-surface);
   border: 1px solid var(--medical-line);
   font-weight: 600;
@@ -90,22 +90,22 @@
 }
 .heroVisual picture, .heroVisual img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .heroVisual img { object-fit: cover; object-position: 48% center; }
-.heroText .primary { background: #e9ffe9; color: #154938; border-color: #e9ffe9; }
-.heroText .primary:not(:disabled):hover { background: #cff3d4; }
+.heroText .primary { background: light-dark(#e9ffe9, #141f14); color: light-dark(#154938, #96cab5); border-color: light-dark(#e9ffe9, #2f3a2f); }
+.heroText .primary:not(:disabled):hover { background: light-dark(#cff3d4, #132616); }
 /* Account actions sit outside the promotional image so they stay distinct from applying. */
 .portalActions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(.6rem,2vw,1.25rem); margin: 0 0 clamp(1rem,2vw,1.6rem); }
 .portalActions button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; text-align: start; gap: .8rem; min-height: 3.8rem; padding: .65rem 1rem; color: var(--medical-ink); background: var(--medical-surface); border: 1px solid var(--medical-line); border-radius: var(--medical-radius); cursor: pointer; }
 .portalActions button:not(:disabled):hover { border-color: var(--medical-primary); }
 .portalActions button > svg { color: var(--medical-muted); }
 .actionIcon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .8rem; color: var(--medical-info); background: var(--medical-info-soft); }
-.portalActions button:nth-child(2) .actionIcon { color: #5b21b6; background: #f3e8ff; }
+.portalActions button:nth-child(2) .actionIcon { color: light-dark(#5b21b6, #b7a3ff); background: light-dark(#f3e8ff, #221c28); }
 @media (max-width: 35rem) {
   .portalActions { grid-template-columns: minmax(0,1fr); }
 }
 
 .shell button, .shell select { font: inherit; }
 .shell :is(button, select, input, summary, a):focus-visible { outline: 3px solid var(--medical-focus); outline-offset: 3px; }
-.heroText :is(button, a):focus-visible { outline-color: #e9ffe9; }
+.heroText :is(button, a):focus-visible { outline-color: light-dark(#e9ffe9, #2f3a2f); }
 .primary, .secondary, .navigation button, .textButton { min-height: 2.8rem; cursor: pointer; }
 .primary, .secondary {
   display: inline-flex;
@@ -134,7 +134,7 @@
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.textButton, .navigation button { color: var(--medical-primary); }
+.textButton, .navigation button { color: var(--medical-primary-text); }
 
 .landingDetails { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(.9rem, 2.4vw, 1.7rem); align-items: start; }
 .package, .how, .form, .tracking, .emptyState, .loading {
@@ -146,11 +146,11 @@
 }
 .package { background: linear-gradient(120deg, var(--medical-mint), var(--medical-surface)); border-block-start: .28rem solid var(--medical-primary); }
 .packageLabel, .how h2 { margin: 0; }
-.packageLabel { display: flex; align-items: center; gap: .5rem; color: var(--medical-primary); font-weight: 700; }
+.packageLabel { display: flex; align-items: center; gap: .5rem; color: var(--medical-primary-text); font-weight: 700; }
 .package > strong { display: block; margin: .3rem 0 0; font-size: clamp(2.2rem, 3.8vw, 3.5rem); line-height: 1.22; font-variant-numeric: tabular-nums; }
 .package > p:not(.packageLabel) { margin: .45rem 0; color: var(--medical-muted); }
 .details { margin-top: .65rem; border-top: 1px solid var(--medical-line); }
-.details summary { min-height: 2.8rem; padding: .65rem 0; color: var(--medical-primary); font-weight: 700; cursor: pointer; }
+.details summary { min-height: 2.8rem; padding: .65rem 0; color: var(--medical-primary-text); font-weight: 700; cursor: pointer; }
 .details p { margin: .25rem 0 .6rem; }
 .facts { margin: .4rem 0 .8rem; }
 .facts div {
@@ -166,11 +166,11 @@
 .how h2, .section h2 { margin: 0 0 .7rem; font-size: 1.42rem; line-height: 1.35; font-weight: 700; }
 .how ol { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .how li { display: grid; grid-template-columns: 2.55rem minmax(0, 1fr); gap: .75rem; align-items: start; }
-.guideIcon { display: grid; place-items: center; min-height: 2.55rem; border-radius: .8rem; background: var(--medical-mint); color: var(--medical-primary); }
+.guideIcon { display: grid; place-items: center; min-height: 2.55rem; border-radius: .8rem; background: var(--medical-mint); color: var(--medical-primary-text); }
 .how li { position: relative; }
 .how li + li::before { content: ''; position: absolute; left: 1.25rem; bottom: 100%; height: .75rem; width: 2px; background: var(--medical-line); }
 .how li:nth-child(2) .guideIcon { color: var(--medical-info); background: var(--medical-info-soft); }
-.how li:nth-child(3) .guideIcon { color: #5b21b6; background: #f3e8ff; }
+.how li:nth-child(3) .guideIcon { color: light-dark(#5b21b6, #b7a3ff); background: light-dark(#f3e8ff, #221c28); }
 .headerTools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .how strong { display: block; }
 .how li p { margin: 0; color: var(--medical-muted); }
@@ -178,7 +178,7 @@
 .navigation { margin: 0 0 1.05rem; border-bottom: 1px solid var(--medical-line); }
 .section { width: min(100%, 47rem); margin: clamp(1rem, 3vw, 2rem) auto 0; }
 .section h1 { margin: .15rem 0 1rem; font-size: clamp(1.75rem, 4vw, 2.7rem); line-height: 1.35; font-weight: 700; }
-.kicker { color: var(--medical-primary); font-weight: 700; margin: 0; }
+.kicker { color: var(--medical-primary-text); font-weight: 700; margin: 0; }
 .progress {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -201,8 +201,8 @@
   line-height: 1.4;
 }
 .progress li > span { display: grid; flex: 0 0 1.8rem; width: 1.8rem; min-height: 1.8rem; place-items: center; border-radius: 50%; background: var(--medical-canvas); font-weight: 700; }
-.progress li[data-done='true'] > span { color: var(--medical-primary); background: var(--medical-mint); }
-.progress li[aria-current] { border-color: var(--medical-primary); color: var(--medical-primary); font-weight: 700; background: var(--medical-mint); }
+.progress li[data-done='true'] > span { color: var(--medical-primary-text); background: var(--medical-mint); }
+.progress li[aria-current] { border-color: var(--medical-primary); color: var(--medical-primary-text); font-weight: 700; background: var(--medical-mint); }
 .progress li[aria-current] > span { color: #fff; background: var(--medical-primary); }
 .form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .form legend { padding: 0; margin: 0 0 .5rem; font-size: 1.22rem; font-weight: 700; }
@@ -262,13 +262,13 @@
 }
 .medicalProgress li { display: grid; align-content: start; justify-items: start; gap: .24rem; padding: .55rem; border: 1px solid var(--medical-line); border-radius: .7rem; color: var(--medical-muted); }
 .stageMark { display: grid; place-items: center; min-width: 1.8rem; min-height: 1.8rem; border-radius: 50%; background: var(--medical-canvas); }
-.medicalProgress li[data-done] .stageMark { color: var(--medical-primary); background: var(--medical-mint); }
-.medicalProgress li[aria-current] { border-color: var(--medical-primary); color: var(--medical-primary); background: var(--medical-mint); font-weight: 700; }
+.medicalProgress li[data-done] .stageMark { color: var(--medical-primary-text); background: var(--medical-mint); }
+.medicalProgress li[aria-current] { border-color: var(--medical-primary); color: var(--medical-primary-text); background: var(--medical-mint); font-weight: 700; }
 .medicalProgress li[aria-current] .stageMark { color: #fff; background: var(--medical-primary); }
-.contactLink { display: inline-flex; align-items: center; min-height: 2.8rem; color: var(--medical-primary); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.contactLink { display: inline-flex; align-items: center; min-height: 2.8rem; color: var(--medical-primary-text); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 .emptyState, .loading { text-align: center; color: var(--medical-muted); }
 .emptyState h1 { color: var(--medical-ink); }
-.emptyState svg { color: var(--medical-primary); margin-inline: auto; }
+.emptyState svg { color: var(--medical-primary-text); margin-inline: auto; }
 .emptyState button { margin-top: .5rem; }
 .loading { max-width: 47rem; margin: 1rem auto; }
 .save { margin: .6rem 0; color: var(--medical-muted); font-size: .95rem; }

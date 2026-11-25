@@ -17,9 +17,9 @@ import {
 import type { ManagerAssignment } from "@/lib/medical/assignment-types";
 import type { PartnerProfile } from "@/lib/medical/partner-registry";
 import {
-  assignmentNames,
-  districtName,
-  serviceName,
+  assignmentLabel,
+  districtLabel,
+  serviceLabel,
 } from "./assignment-labels";
 import { CandidateEvidence, OrderRow } from "./AssignmentCenter";
 import type { Update } from "./Dashboard";
@@ -49,7 +49,7 @@ export default function AssignmentBoard({
   const [pick, setPick] = useState("");
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
   const n = (value: number) =>
-    value.toLocaleString(lang === "bn" ? "bn-BD" : "en");
+    value.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB");
   const names = new Map(
     profiles.flatMap((p) =>
       p.partnerId ? [[p.partnerId, p.institutionName] as const] : [],
@@ -122,7 +122,10 @@ export default function AssignmentBoard({
             onClick={() =>
               update(
                 { action: "run" },
-                "নমুনা অর্ডার, প্রস্তাব ও সময়সীমা পরীক্ষা করা হয়েছে।",
+                t(
+                  "Sample orders, offers and deadlines have been checked.",
+                  "নমুনা অর্ডার, প্রস্তাব ও সময়সীমা পরীক্ষা করা হয়েছে।",
+                ),
               )
             }
           >
@@ -145,8 +148,8 @@ export default function AssignmentBoard({
                       aria-hidden="true"
                     />
                     <small>
-                      {districtName(row.district)} ·{" "}
-                      {assignmentNames[row.state]}
+                      {districtLabel(row.district, lang)} ·{" "}
+                      {assignmentLabel(row.state, lang)}
                     </small>
                   </button>
                 </li>
@@ -200,7 +203,7 @@ export default function AssignmentBoard({
                     <option value="">{t("All states", "সব অবস্থা")}</option>
                     {states.map((id) => (
                       <option value={id} key={id}>
-                        {assignmentNames[id]}
+                        {assignmentLabel(id, lang)}
                       </option>
                     ))}
                   </select>
@@ -214,7 +217,7 @@ export default function AssignmentBoard({
                     <option value="">{t("All districts", "সব জেলা")}</option>
                     {districts.map((name) => (
                       <option value={name} key={name}>
-                        {lang === "bn" ? districtName(name) : name}
+                        {districtLabel(name, lang)}
                       </option>
                     ))}
                   </select>
@@ -256,8 +259,8 @@ export default function AssignmentBoard({
           {selected ? (
             <>
               <p>
-                <strong>{serviceName(selected.service)}</strong> ·{" "}
-                {districtName(selected.district)}
+                <strong>{serviceLabel(selected.service, lang)}</strong> ·{" "}
+                {districtLabel(selected.district, lang)}
               </p>
               <OrderRow
                 key={selected.orderId}

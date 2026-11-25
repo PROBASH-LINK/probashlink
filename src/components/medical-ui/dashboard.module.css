@@ -40,7 +40,7 @@
   min-height: 44px;
   padding: .55rem .9rem;
   border-radius: .75rem;
-  border: 1px solid #b7e1ce;
+  border: 1px solid light-dark(#b7e1ce, #2b4439);
   color: #fff;
   background: #043e31;
   font-weight: 650;
@@ -51,7 +51,7 @@
   text-decoration: underline;
 }
 
-.dashboard .headerActions > :focus-visible { outline-color: #a8d7ff; }
+.dashboard .headerActions > :focus-visible { outline-color: light-dark(#a8d7ff, #294155); }
 
 .dashboard .scopeBar {
   margin-block: .8rem 1.1rem;
@@ -62,7 +62,7 @@
   font-size: .94rem;
 }
 
-.dashboard .scopeBar strong { color: var(--medical-primary); }
+.dashboard .scopeBar strong { color: var(--medical-primary-text); }
 
 .dashboard .layout {
   grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
@@ -89,7 +89,7 @@
 }
 
 .dashboard .nav a:hover {
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   background: var(--medical-mint);
 }
 
@@ -112,7 +112,7 @@
 }
 
 .dashboard .sectionTitle button {
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   font-weight: 650;
   border-color: var(--medical-control);
 }
@@ -149,13 +149,13 @@
 
 .dashboard [role='alert'] {
   padding: .65rem .85rem;
-  border: 1px solid #e4b1b6;
+  border: 1px solid light-dark(#e4b1b6, #56393c);
   border-radius: .65rem;
   color: var(--medical-danger);
   background: var(--medical-danger-soft);
 }
 
-.dashboard [role='status'] { color: var(--medical-primary); }
+.dashboard [role='status'] { color: var(--medical-primary-text); }
 
 .grid > div {
   display: grid;
@@ -168,7 +168,7 @@
   background: var(--medical-surface);
 }
 
-.grid > div[data-medical-tone='neutral'] { border-block-start-color: #bacbc4; }
+.grid > div[data-medical-tone='neutral'] { border-block-start-color: light-dark(#bacbc4, #39433f); }
 
 .grid dt {
   font-size: .92rem;
@@ -217,7 +217,7 @@
 }
 
 @media print {
-  .dashboard { background: #fff; }
+  .dashboard { background: var(--medical-surface); }
 }
 
 .dashboard .tag { color: var(--tone-ink, var(--medical-muted)); }
@@ -275,7 +275,7 @@
   inset: auto auto auto 1.5rem;
   z-index: 5;
   padding: .55rem .85rem;
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   background: var(--medical-surface);
   border-radius: .6rem;
   font-weight: 700;

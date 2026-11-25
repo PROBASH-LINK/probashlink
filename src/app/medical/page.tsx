@@ -10,6 +10,8 @@ import {
 import MedicalCommand from './MedicalCommand';
 import PartnerTask from './PartnerTask';
 import { areas, personas } from './medical-navigation';
+import { readMedicalPreferences } from '@/lib/medical/ui-preferences-server';
+import { MedicalPreferencesProvider } from '@/components/medical-ui/MedicalPreferences';
 
 export const metadata: Metadata = {
   title: { absolute: 'Medical Command Center | PROBASH LINK' },
@@ -39,20 +41,22 @@ export default async function MedicalDashboard({
   const selected = orders.find((order) => order.id === query.order)?.id;
   if (query.order !== undefined && (!selected || area.id !== 'orders'))
     notFound();
+  const { lang, theme } = await readMedicalPreferences(query.lang);
   return (
+    <MedicalPreferencesProvider lang={lang} theme={theme}>
     <MedicalCommand
-      key={[role, area.id, selected, query.lang].join(':')}
+      key={[role, area.id, selected].join(':')}
       role={role}
       area={area.id}
       available={available.map((item) => item.id)}
       orders={orders}
       selected={selected}
-      lang={query.lang === 'bn' ? 'bn' : 'en'}
     >
       {role === 'partner' &&
         medicalPreviewPartnerTasks()
           .filter((task) => !selected || task.orderId === selected)
           .map((task) => <PartnerTask key={task.id} task={task} />)}
     </MedicalCommand>
+    </MedicalPreferencesProvider>
   );
 }

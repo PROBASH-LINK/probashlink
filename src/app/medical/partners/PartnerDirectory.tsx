@@ -19,8 +19,11 @@ import {
 } from "@/lib/medical/partner-registry";
 import { summarizePartnerCoverage } from "@/lib/medical/partner-coverage";
 import { ProfileStatus } from "./PartnerStatus";
-import { capabilityNames, stateNames } from "./partner-api";
-import { districtName } from "./assignment-labels";
+import {
+  capabilityLabel,
+  districtName,
+  partnerStateOptions,
+} from "./assignment-labels";
 import { Review } from "./Manager";
 import type { Update } from "./Dashboard";
 import s from "./command-board.module.css";
@@ -46,7 +49,7 @@ export default function PartnerDirectory({
   const [pick, setPick] = useState("");
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
   const n = (value: number) =>
-    value.toLocaleString(lang === "bn" ? "bn-BD" : "en");
+    value.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB");
   const location = (name: string) =>
     lang === "bn" ? districtName(name) : name;
   const visible = profiles.filter(
@@ -152,7 +155,7 @@ export default function PartnerDirectory({
                 onChange={(e) => setStatus(e.target.value)}
               >
                 <option value="">{t("All statuses", "সব অবস্থা")}</option>
-                {Object.entries(stateNames).map(([k, v]) => (
+                {partnerStateOptions(lang).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
@@ -215,7 +218,7 @@ export default function PartnerDirectory({
                     <td className={s.servicesColumn}>
                       <span className={s.chips}>
                         {p.capabilities.map((c) => (
-                          <span key={c}>{capabilityNames[c]}</span>
+                          <span key={c}>{capabilityLabel(c, lang)}</span>
                         ))}
                         {p.capabilities.length === 0 && "—"}
                       </span>
@@ -294,7 +297,7 @@ export default function PartnerDirectory({
                     <dt>{t("Authorized services", "অনুমোদিত সেবা")}</dt>
                     <dd>
                       {selected.capabilities
-                        .map((c) => capabilityNames[c])
+                        .map((c) => capabilityLabel(c, lang))
                         .join(", ") || "—"}
                     </dd>
                   </div>

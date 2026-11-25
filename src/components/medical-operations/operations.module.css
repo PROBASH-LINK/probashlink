@@ -11,7 +11,7 @@
 .buttons{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
 .buttons button{max-width:100%;text-align:start}
 .audit{overflow-wrap:anywhere}
-.roleCard{padding:.85rem;border:1px solid var(--line,#ccd8e3);border-radius:.65rem;background:var(--surface-card,#fff)}
+.roleCard{padding:.85rem;border:1px solid var(--line,light-dark(#ccd8e3, #373e44));border-radius:.65rem;background:var(--surface-card,var(--medical-surface))}
 
 .group {
   gap: 1rem;

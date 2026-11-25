@@ -2,9 +2,9 @@
 @media print {
   :global(body):has(.receipt) * {visibility:hidden;}
   .receipt,.receipt * {visibility:visible!important;}
-  .receipt {position:absolute;top:0;left:0;width:100%;padding:1.5cm;color:#15261c;font:13pt/1.5 sans-serif;background:#fff;}
+  .receipt {position:absolute;top:0;left:0;width:100%;padding:1.5cm;color:light-dark(#15261c, #bdd2c5);font:13pt/1.5 sans-serif;background:var(--medical-surface);}
   .receipt .printBrand {display:block;font-weight:700;}
-  .receipt dl div {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #999;padding:.25cm 0;}
+  .receipt dl div {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid light-dark(#999, #434d61);padding:.25cm 0;}
   .receipt bdi {overflow-wrap:anywhere;}
 }
 
@@ -24,9 +24,9 @@
   background: linear-gradient(110deg, #05372d, var(--medical-primary));
 }
 
-.shell .brandbar [lang="en"] { color: inherit; }
+.shell .brandbar [lang="en"]:not(button) { color: inherit; }
 .shell .brandbar a { color: inherit; min-block-size: 44px; display: inline-flex; align-items: center; }
-.shell .brandbar a:focus-visible { outline-color: #a8d7ff; }
+.shell .brandbar a:focus-visible { outline-color: light-dark(#a8d7ff, #294155); }
 
 .shell .preview {
   color: var(--medical-info);
@@ -47,13 +47,13 @@
 }
 .ledgerMark { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: .85rem; color: #a7f3d0; background: #ffffff12; border: 1px solid #ffffff38; }
 .shell .ledgerHead h1 { color: inherit; flex: 1 1 15rem; margin: 0; font-size: clamp(1.75rem, 3vw, 2.25rem); }
-.refresh { min-height: 44px; display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .8rem; font-weight: 650; border-radius: .65rem; border: 1px solid #b9ece5; background: #e5fff3; color: #064e3b; cursor: pointer; }
+.refresh { min-height: 44px; display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .8rem; font-weight: 650; border-radius: .65rem; border: 1px solid light-dark(#b9ece5, #23423e); background: light-dark(#e5fff3, #121f19); color: var(--medical-primary-text); cursor: pointer; }
 .refresh:disabled { opacity: .7; }
 .shell .access { max-width: 36rem; border-block-start: .25rem solid var(--medical-info); }
 .access input { margin-bottom: .7rem; }
 .title {
   margin: .35rem 0 .75rem;
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   font-size: clamp(1.85rem, 4vw, 3.3rem);
   letter-spacing: normal;
   line-height: 1.2;
@@ -74,7 +74,7 @@
 
 .statement h3 {
   margin: .2rem 0 .45rem;
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -118,5 +118,5 @@
     border: 1px dashed var(--medical-control);
   }
 
-  .receipt h3 { margin: 0 0 .5rem; color: var(--medical-primary); }
+  .receipt h3 { margin: 0 0 .5rem; color: var(--medical-primary-text); }
 }

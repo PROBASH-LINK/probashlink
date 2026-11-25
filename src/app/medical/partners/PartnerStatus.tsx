@@ -1,7 +1,10 @@
+'use client';
+
 import { AlertCircle, CircleCheck, Clock3, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PartnerProfile } from '@/lib/medical/partner-registry';
-import { stateNames } from './partner-api';
+import { stateName } from './partner-api';
+import { useMedicalPreferences } from '@/components/medical-ui/MedicalPreferences';
 import styles from './partners.module.css';
 
 const glyphs = {
@@ -31,5 +34,6 @@ export function Status({ tone, children }: { tone: Tone; children: ReactNode }) 
 }
 
 export function ProfileStatus({ state }: { state: PartnerProfile['state'] }) {
-  return <Status tone={profileTones[state]}>{stateNames[state]}</Status>;
+  const { lang } = useMedicalPreferences();
+  return <Status tone={profileTones[state]}>{stateName(state, lang)}</Status>;
 }

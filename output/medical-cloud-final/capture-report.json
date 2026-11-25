@@ -1,0 +1,3479 @@
+{
+  "captured": [
+    {
+      "name": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/overview-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/customer-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/orders-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/partners-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/assignment-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/appointments-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/requirements-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/verification-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "results",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/results-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/complaints-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-customer-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-partner-apply-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-partner-dashboard-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-partner-manager-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-finance-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-operations-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "bn",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-marketing-bn-light-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/overview-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/customer-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/orders-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/partners-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/assignment-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/appointments-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/requirements-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/verification-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "results",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/results-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/complaints-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-customer-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-partner-apply-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-partner-dashboard-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-partner-manager-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-finance-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-operations-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "bn",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-marketing-bn-light-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "light"
+    },
+    {
+      "name": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/overview-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/customer-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/orders-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/partners-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/assignment-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/appointments-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/requirements-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/verification-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/results-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/complaints-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-customer-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-partner-apply-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-partner-dashboard-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-partner-manager-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-finance-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-operations-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-marketing-bn-dark-desktop.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/overview-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/customer-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/orders-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/partners-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/assignment-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/appointments-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/requirements-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/verification-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/results-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/complaints-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-customer-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-partner-apply-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-partner-dashboard-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-partner-manager-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-finance-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-operations-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "bn",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-marketing-bn-dark-mobile.webp",
+      "mainLang": "bn",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "overview",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/overview-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "customer",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/customer-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "orders",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/orders-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "partners",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/partners-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/assignment-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/appointments-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/requirements-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "verification",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/verification-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "results",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/results-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/complaints-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-customer-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-partner-apply-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-partner-dashboard-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-partner-manager-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-finance-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-operations-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "en",
+      "theme": "light",
+      "device": "desktop",
+      "file": "screens/portal-marketing-en-light-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "overview",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/overview-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "customer",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/customer-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "orders",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/orders-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "partners",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/partners-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/assignment-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/appointments-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/requirements-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "verification",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/verification-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "results",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/results-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/complaints-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-customer-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-partner-apply-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-partner-dashboard-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-partner-manager-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-finance-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-operations-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "en",
+      "theme": "light",
+      "device": "mobile",
+      "file": "screens/portal-marketing-en-light-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "light"
+    },
+    {
+      "name": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/overview-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/customer-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/orders-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/partners-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/assignment-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/appointments-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/requirements-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/verification-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "results",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/results-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/complaints-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-customer-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-partner-apply-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-partner-dashboard-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-partner-manager-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-finance-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-operations-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "en",
+      "theme": "dark",
+      "device": "desktop",
+      "file": "screens/portal-marketing-en-dark-desktop.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/overview-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/customer-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/orders-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/partners-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/assignment-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/appointments-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/requirements-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/verification-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "results",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/results-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/complaints-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-customer",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-customer-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-apply",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-partner-apply-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-dashboard",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-partner-dashboard-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-partner-manager",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-partner-manager-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-finance",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-finance-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-operations",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-operations-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    },
+    {
+      "name": "portal-marketing",
+      "lang": "en",
+      "theme": "dark",
+      "device": "mobile",
+      "file": "screens/portal-marketing-en-dark-mobile.webp",
+      "mainLang": "en",
+      "mainTheme": "dark"
+    }
+  ],
+  "skipped": [],
+  "responsive": [
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "bn",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "light",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "overview",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "customer",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "orders",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "partners",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "assignment",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "appointments",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "requirements",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "verification",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "results",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1672,
+      "overflow": 0
+    },
+    {
+      "area": "complaints",
+      "lang": "en",
+      "theme": "dark",
+      "width": 1920,
+      "overflow": 0
+    }
+  ],
+  "preferences": [
+    "New visitor sees Bengali",
+    "Language switch keeps theme, page and filter text",
+    "Theme switch keeps language and filter text",
+    "Language and theme persist across navigation and reload",
+    "System theme follows the device setting"
+  ],
+  "contrast": []
+}

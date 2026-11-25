@@ -3,19 +3,22 @@
 import {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {ArrowDownRight, Search, X} from 'lucide-react';
 import styles from './workspace-menu.module.css';
+import {useMedicalText} from './MedicalPreferences';
 
 const locations = {
-  customer: 'গ্রাহক পোর্টাল',
-  partner: 'পার্টনার কার্যক্রম',
-  finance: 'মেডিকেল অর্থ বিভাগ',
-  operations: 'মেডিকেল ব্যবস্থাপনা',
-  master: 'নির্বাহী সারসংক্ষেপ',
-  marketing: 'মেডিকেল মার্কেটিং',
-};
+  customer: ['Customer portal', 'গ্রাহক পোর্টাল'],
+  partner: ['Partner activity', 'পার্টনার কার্যক্রম'],
+  finance: ['Medical finance', 'মেডিকেল অর্থ বিভাগ'],
+  operations: ['Medical management', 'মেডিকেল ব্যবস্থাপনা'],
+  master: ['Executive overview', 'নির্বাহী সারসংক্ষেপ'],
+  marketing: ['Medical marketing', 'মেডিকেল মার্কেটিং'],
+} as const;
 
 type Section = {title: string; element: HTMLElement};
 
 export default function MedicalWorkspaceMenu({context}: {context: keyof typeof locations}) {
+  const t = useMedicalText();
+  const [placeEn, placeBn] = locations[context];
   const dialog = useRef<HTMLDialogElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -70,17 +73,17 @@ export default function MedicalWorkspaceMenu({context}: {context: keyof typeof l
   const matches = sections.filter(section => section.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <>
     <button ref={button} className={styles.trigger} type="button" onClick={open} aria-haspopup="dialog"
-      aria-keyshortcuts="Control+k Meta+k"><Search size={18} aria-hidden="true"/>বিভাগ খুঁজুন</button>
+      aria-keyshortcuts="Control+k Meta+k"><Search size={18} aria-hidden="true"/>{t('Find a section', 'বিভাগ খুঁজুন')}</button>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={label} onClose={() => setSections([])}>
-      <div className={styles.bar}><strong id={label}>{locations[context]} · বিভাগ খুঁজুন</strong>
-        <button type="button" aria-label="বন্ধ করুন" onClick={() => dialog.current?.close()}><X size={20}/></button></div>
+      <div className={styles.bar}><strong id={label}>{t(placeEn, placeBn)} · {t('Find a section', 'বিভাগ খুঁজুন')}</strong>
+        <button type="button" aria-label={t('Close', 'বন্ধ করুন')} onClick={() => dialog.current?.close()}><X size={20}/></button></div>
       <label className={styles.field}><Search aria-hidden="true" size={19}/>
         <input ref={input} type="search" value={query} onChange={event => setQuery(event.target.value)}
-          aria-label="বিভাগের নাম" placeholder="বিভাগের নাম লিখুন"/></label>
+          aria-label={t('Section name', 'বিভাগের নাম')} placeholder={t('Type a section name', 'বিভাগের নাম লিখুন')}/></label>
       <ul className={styles.list}>{matches.map(({title, element}, index) =>
         <li key={index}><button type="button" onClick={() => jump({title, element})}>{title}<ArrowDownRight size={16} aria-hidden="true"/></button></li>
       )}</ul>
-      {!matches.length && <p role="status" className={styles.empty}>এই পৃষ্ঠায় এমন কোনো বিভাগ পাওয়া যায়নি।</p>}
+      {!matches.length && <p role="status" className={styles.empty}>{t('No matching section on this page.', 'এই পৃষ্ঠায় এমন কোনো বিভাগ পাওয়া যায়নি।')}</p>}
     </dialog>
   </>;
 }

@@ -7,7 +7,9 @@ import AssignmentCenter from './AssignmentCenter';
 import AssignmentBoard from './AssignmentBoard';
 import board from './command-board.module.css';
 import PartnerOffers from './PartnerOffers';
-import { request, errorText, PartnerApiError, type Session } from './partner-api';
+import { request, PartnerApiError, type Session } from './partner-api';
+import { errorLabel } from './assignment-labels';
+import { useMedicalPreferences } from '@/components/medical-ui/MedicalPreferences';
 import styles from './partners.module.css';
 
 type Result = {role:'manager'; rows:ManagerAssignment[]; checkedAt:number} | {role:'partner'; rows:PartnerAssignment[]; checkedAt:number};
@@ -20,7 +22,8 @@ interface Props {
 }
 export default function AssignmentWorkspace({role,expiresAt,profiles = [],exceptions = false,embeddedLanguage}:Props) {
   const [result,setResult] = useState<Result|null>(null);
-  const [error,setError] = useState('');
+  const {lang,t} = useMedicalPreferences();
+  const [error,setError] = useState<{cause:unknown}|null>(null);
   const [notice,setNotice] = useState('');
   const [busy,setBusy] = useState(false);
   const sequence = useRef(0);
@@ -45,7 +48,7 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
       requestKeys.current.set(signature,key);
       body = {...payload,idempotencyKey:key};
     }
-    setBusy(true);setError('');setNotice('');
+    setBusy(true);setError(null);setNotice('');
     try {
       if (!accessReady.current) {
         await request({action:'assignment_access'});
@@ -72,7 +75,7 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
       if (epoch !== sequence.current) return;
       if (cause instanceof PartnerApiError && cause.status === 401) accessReady.current = false;
       setResult(null);
-      setError(cause instanceof PartnerApiError && cause.status === 404 ? 'স্থানীয় বরাদ্দ সুবিধা এই সেশনে পাওয়া যাচ্ছে না।' : errorText(cause));
+      setError({cause});
     } finally {
       if (payload) {
         writing.current = false;
@@ -109,12 +112,12 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
     return () => window.clearTimeout(timer);
   },[result,load]);
 
-  return <section className={embeddedLanguage ? board.workspace : styles.card} aria-label={role === 'partner' ? 'নিজের কাজের বরাদ্দ' : 'চিকিৎসা সেক্টরের বরাদ্দ'}>
-    {!embeddedLanguage&&<div className={styles.sectionHeading}><h2>{role === 'partner' ? 'নিজের কাজের বরাদ্দ' : exceptions ? 'ব্যতিক্রমের তালিকা' : 'দেশব্যাপী নমুনা বরাদ্দ'}</h2>
-      <button type="button" className={styles.link} disabled={busy} onClick={() => void load()}>সর্বশেষ বরাদ্দ দেখুন</button></div>}
-    {error && <p className={styles.error} role="alert">{error}</p>}
+  return <section className={embeddedLanguage ? board.workspace : styles.card} aria-label={role === 'partner' ? t('My work assignments', 'নিজের কাজের বরাদ্দ') : t('Medical sector assignments', 'চিকিৎসা সেক্টরের বরাদ্দ')}>
+    {!embeddedLanguage&&<div className={styles.sectionHeading}><h2>{role === 'partner' ? t('My work assignments', 'নিজের কাজের বরাদ্দ') : exceptions ? t('Exception list', 'ব্যতিক্রমের তালিকা') : t('Nationwide sample assignments', 'দেশব্যাপী নমুনা বরাদ্দ')}</h2>
+      <button type="button" className={styles.link} disabled={busy} onClick={() => void load()}>{t('View latest assignments', 'সর্বশেষ বরাদ্দ দেখুন')}</button></div>}
+    {error && <p className={styles.error} role="alert">{error.cause instanceof PartnerApiError && error.cause.status === 404 ? t('Local assignment service is not available in this session.', 'স্থানীয় বরাদ্দ সুবিধা এই সেশনে পাওয়া যাচ্ছে না।') : errorLabel(error.cause,lang)}</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    {!result && !error && <p className={styles.empty} role="status">বরাদ্দের তথ্য আনা হচ্ছে…</p>}
+    {!result && !error && <p className={styles.empty} role="status">{t('Loading assignment data…', 'বরাদ্দের তথ্য আনা হচ্ছে…')}</p>}
     {result?.role === 'manager' && role === 'manager' && (embeddedLanguage?<AssignmentBoard onRefresh={() => void load()} lang={embeddedLanguage} rows={result.rows} profiles={profiles} busy={busy} update={load}/>:<AssignmentCenter rows={result.rows} checkedAt={result.checkedAt} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>)}
     {result?.role === 'partner' && role === 'partner' && <PartnerOffers rows={result.rows} checkedAt={result.checkedAt} busy={busy} update={load}/>}
   </section>;

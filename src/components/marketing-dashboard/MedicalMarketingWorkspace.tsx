@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {BarChart3, BookOpen, BriefcaseMedical, Building2, ChartPie, FilePenLine, LayoutDashboard, MapPin, MessagesSquare, Radio, RefreshCw, Send, UsersRound, Wallet, Workflow} from 'lucide-react';
 import {WorkspaceMasthead} from '@/components/medical-operations/WorkspaceMasthead';
 import WorkspaceRail from '@/components/medical-operations/WorkspaceRail';
+import {MedicalMain,useMedicalPreferences} from '@/components/medical-ui/MedicalPreferences';
+import type {MedicalText} from '@/lib/medical/ui-preferences';
 import panels from '@/components/medical-operations/workspace-panels.module.css';
 import type {CommunicationView,RoutingReply} from '@/lib/medical/communication-policy';
 import type {MarketingView} from '@/lib/medical/marketing-types';
@@ -20,13 +22,24 @@ const sectionIcons = {
   campaigns: FilePenLine, content: BookOpen, leads: UsersRound, geography: MapPin,
   budget: Wallet, analytics: BarChart3, routing: Workflow, automation: Radio, complaints: MessagesSquare,
 } as const;
+// English section names; the Bengali names stay in `medicalMarketingSections`.
+const sectionNamesEn:Record<MedicalMarketingSection,string>={
+  overview:'Overview','customer-campaigns':'Customer campaigns','partner-campaigns':'Partner recruitment',
+  campaigns:'Campaign drafts and approvals',content:'Content library',leads:'Lead management',
+  geography:'Area demand and coverage',budget:'Budget planning',analytics:'Marketing analytics',
+  routing:'AI conversation routing',automation:'Official WhatsApp automation',complaints:'Complaints and escalation',
+};
 
 type Workspace=MarketingView|CommunicationView;
 type Role='marketing'|'manager'|'master';
 class ApiError extends Error{
   constructor(readonly status:number){super('Medical Marketing request failed');}
 }
-const roleNames={marketing:'মার্কেটিং কর্মী',manager:'মেডিকেল ম্যানেজার',master:'মাস্টার'};
+function roleName(role:Role,t:MedicalText){
+  if(role==='marketing')return t('Marketing staff','মার্কেটিং কর্মী');
+  if(role==='manager')return t('Medical manager','মেডিকেল ম্যানেজার');
+  return t('Master','মাস্টার');
+}
 async function request<T>(section:MedicalMarketingSection,body?:Record<string,unknown>):Promise<T>{
   const res=await fetch(medicalMarketingApi+(body?'':'?view='+encodeURIComponent(section)),{
     method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
@@ -35,29 +48,30 @@ async function request<T>(section:MedicalMarketingSection,body?:Record<string,un
   if(!res.ok)throw new ApiError(res.status);
   return res.json();
 }
-function errorLabel(status:number){
-  if(status===400)return 'নির্বাচিত তথ্যগুলো যাচাই করুন।';
-  if(status===401)return 'লোকাল সেশন শেষ হয়েছে। আবার প্রবেশ করুন।';
-  if(status===403)return 'এই কাজের অনুমতি নেই অথবা প্রবেশের কোড মেলেনি।';
-  if(status===404)return 'এই সেশনে রেফারেন্সটি পাওয়া যায়নি।';
-  if(status===409)return 'অবস্থা বদলেছে বা আগে থেকেই একই প্রস্তাব আছে। হালনাগাদ করে দেখুন।';
-  if(status===429)return 'একটু পরে আবার চেষ্টা করুন।';
-  return 'এই মুহূর্তে লোকাল তথ্য পাওয়া যায়নি।';
+function errorLabel(status:number,t:MedicalText){
+  if(status===400)return t('Check the selected details.','নির্বাচিত তথ্যগুলো যাচাই করুন।');
+  if(status===401)return t('The local session has ended. Sign in again.','লোকাল সেশন শেষ হয়েছে। আবার প্রবেশ করুন।');
+  if(status===403)return t('You do not have permission for this action, or the access code did not match.','এই কাজের অনুমতি নেই অথবা প্রবেশের কোড মেলেনি।');
+  if(status===404)return t('The reference was not found in this session.','এই সেশনে রেফারেন্সটি পাওয়া যায়নি।');
+  if(status===409)return t('The state has changed, or the same proposal already exists. Refresh and check.','অবস্থা বদলেছে বা আগে থেকেই একই প্রস্তাব আছে। হালনাগাদ করে দেখুন।');
+  if(status===429)return t('Please try again shortly.','একটু পরে আবার চেষ্টা করুন।');
+  return t('Local data is not available right now.','এই মুহূর্তে লোকাল তথ্য পাওয়া যায়নি।');
 }
 export default function MedicalMarketingWorkspace({section}:{section:MedicalMarketingSection}){
+  const {lang,t}=useMedicalPreferences();
   const [view,setView]=useState<Workspace|null>(null);
   const [role,setRole]=useState<Role|null>(null);
   const [busy,setBusy]=useState(false);
   const [prompt,setPrompt]=useState(false);
   const [reply,setReply]=useState<RoutingReply|null>(null);
-  const [notice,setNotice]=useState('');
-  const [error,setError]=useState('');
+  const [notice,setNotice]=useState(false);
+  const [errorStatus,setErrorStatus]=useState<number|null>(null);
   const lifecycle=useRef({generation:0,locked:false});
   const keys=useRef(new Map<string,string>());
   const fail=useCallback((error:unknown)=>{
     const status=error instanceof ApiError?error.status:503;
     if(status===401){setView(null);setRole(null);setPrompt(true);setReply(null);}
-    else setError(errorLabel(status));
+    else setErrorStatus(status);
   },[]);
   const load=useCallback(async (attempt:number)=>{
     const state=await request<{role:Role;workspace:Workspace}>(section);
@@ -65,7 +79,7 @@ export default function MedicalMarketingWorkspace({section}:{section:MedicalMark
   },[section]);
   const refresh=useCallback(async ()=>{
     const active=++lifecycle.current.generation;
-    setError('');setNotice('');setReply(null);setBusy(true);
+    setErrorStatus(null);setNotice(false);setReply(null);setBusy(true);
     try{await load(active);}catch(error){if(lifecycle.current.generation===active)fail(error);}
     finally{if(lifecycle.current.generation===active)setBusy(false);}
   },[load,fail]);
@@ -85,7 +99,7 @@ export default function MedicalMarketingWorkspace({section}:{section:MedicalMark
     if(state.locked||document.hidden)return;
     state.locked=true;
     const active=++state.generation;
-    setBusy(true);setError('');setNotice('');setReply(null);
+    setBusy(true);setErrorStatus(null);setNotice(false);setReply(null);
     try{
       const {result}=await request<{result?:RoutingReply}>(section,body);
       if(state.generation!==active)return;
@@ -96,7 +110,7 @@ export default function MedicalMarketingWorkspace({section}:{section:MedicalMark
         await load(active);
         if(state.generation===active){
           if(result&&typeof result.intent==='string')setReply(result);
-          else setNotice('লোকাল রেকর্ড হালনাগাদ হয়েছে।');
+          else setNotice(true);
         }
       }
     }catch(error){if(state.generation===active)fail(error);}
@@ -119,47 +133,48 @@ export default function MedicalMarketingWorkspace({section}:{section:MedicalMark
   }
 
   const SectionIcon=sectionIcons[section];
-  return <main className={[b.main,d.dashboard,panels.workspace].join(' ')} lang="bn" data-natural-case data-medical-ui>
-    <a className={d.skip} href="#medical-workspace-content">সরাসরি কাজের অংশে যান</a>
-    <WorkspaceMasthead context="marketing" scope="লোকাল প্রিভিউ · কৃত্রিম তথ্য ও খসড়া"
-      role={role && roleNames[role]} actions={<>
-        <Link href="/marketing-dashboard" prefetch={false}><LayoutDashboard size={17} aria-hidden="true"/>মূল Marketing Dashboard</Link>
-        <Link href="/medical" prefetch={false}><BriefcaseMedical size={17} aria-hidden="true"/>মেডিকেল সেবা</Link>
-        {role&&<button disabled={busy} onClick={()=>void run({action:'end'})}>সেশন শেষ করুন</button>}
+  const sectionName=(id:MedicalMarketingSection)=>t(sectionNamesEn[id],medicalMarketingSections[id]);
+  return <MedicalMain className={[b.main,d.dashboard,panels.workspace].join(' ')}>
+    <a className={d.skip} href="#medical-workspace-content">{t('Skip to the work area','সরাসরি কাজের অংশে যান')}</a>
+    <WorkspaceMasthead context="marketing" scope={t('Local preview · synthetic data and drafts','লোকাল প্রিভিউ · কৃত্রিম তথ্য ও খসড়া')}
+      role={role && roleName(role,t)} actions={<>
+        <Link href="/marketing-dashboard" prefetch={false}><LayoutDashboard size={17} aria-hidden="true"/>{t('Main Marketing Dashboard','মূল Marketing Dashboard')}</Link>
+        <Link href="/medical" prefetch={false}><BriefcaseMedical size={17} aria-hidden="true"/>{t('Medical services','মেডিকেল সেবা')}</Link>
+        {role&&<button disabled={busy} onClick={()=>void run({action:'end'})}>{t('End session','সেশন শেষ করুন')}</button>}
       </>}
     />
     <div className={b.workspace+' '+d.layout}>
-      <WorkspaceRail label="মেডিকেল মার্কেটিং নেভিগেশন">
+      <WorkspaceRail label={t('Medical Marketing navigation','মেডিকেল মার্কেটিং নেভিগেশন')}>
         {(Object.keys(medicalMarketingSections) as MedicalMarketingSection[]).map(id=>{
           const Icon=sectionIcons[id];
-          return <Link key={id} title={medicalMarketingSections[id]} prefetch={false} aria-current={section===id?'page':undefined}
+          return <Link key={id} title={sectionName(id)} prefetch={false} aria-current={section===id?'page':undefined}
             href={medicalMarketingPage+(id==='overview'?'':'/'+id)}>
-            <Icon size={18} aria-hidden="true"/>{medicalMarketingSections[id]}
+            <Icon size={18} aria-hidden="true"/>{sectionName(id)}
           </Link>;
         })}
       </WorkspaceRail>
       <section id="medical-workspace-content" className={[b.content,d.content,panels.panel].join(' ')} tabIndex={-1} aria-labelledby="medical-marketing-section">
-        <header className={b.sectionHead+' '+d.sectionTitle}><h2 id="medical-marketing-section" className={panels.sectionName}><SectionIcon size={23} className={panels.sectionIcon} aria-hidden="true"/>{medicalMarketingSections[section]}</h2>
-          <button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>হালনাগাদ দেখুন</button></header>
+        <header className={b.sectionHead+' '+d.sectionTitle}><h2 id="medical-marketing-section" className={panels.sectionName}><SectionIcon size={23} className={panels.sectionIcon} aria-hidden="true"/>{sectionName(section)}</h2>
+          <button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>{t('Refresh','হালনাগাদ দেখুন')}</button></header>
         <div className={b.sectionBody}>
-          {notice&&<p role="status" className={b.notice}>{notice}</p>}
-          {error&&<p role="alert" className={b.notice}>{error}</p>}
-          {busy&&!view&&<p role="status">তথ্য যাচাই হচ্ছে…</p>}
+          {notice&&<p role="status" className={b.notice}>{t('Local records have been updated.','লোকাল রেকর্ড হালনাগাদ হয়েছে।')}</p>}
+          {errorStatus!==null&&<p role="alert" className={b.notice}>{errorLabel(errorStatus,t)}</p>}
+          {busy&&!view&&<p role="status">{t('Verifying data…','তথ্য যাচাই হচ্ছে…')}</p>}
           {prompt&&<form className={s.form} onSubmit={signIn}>
-            <label>মেডিকেল মার্কেটিংয়ের একবারের কোড<input required name="code" type="password" autoComplete="off" spellCheck={false}/></label>
-            <div><button type="submit" disabled={busy}>লোকাল সেশনে প্রবেশ করুন</button></div>
+            <label>{t('One-time Medical Marketing code','মেডিকেল মার্কেটিংয়ের একবারের কোড')}<input required name="code" type="password" autoComplete="off" spellCheck={false}/></label>
+            <div><button type="submit" disabled={busy}>{t('Sign in to the local session','লোকাল সেশনে প্রবেশ করুন')}</button></div>
           </form>}
           {view&&('simulation' in view?<MedicalCommunicationRecords {...{view,send,busy,reply}}/>:
             <>
               <MedicalMarketingRecords {...{section,view,send,busy}}/>
-              {view.history.length>0&&<details className={s.detail}><summary>সাম্প্রতিক পরিবর্তনের ইতিহাস</summary>
+              {view.history.length>0&&<details className={s.detail}><summary>{t('Recent change history','সাম্প্রতিক পরিবর্তনের ইতিহাস')}</summary>
                 <ul className={b.records}>{view.history.map((row,index)=><li key={row.at+'-'+index}>
-                  <strong>{row.action}</strong><small>{row.record} · {new Date(row.at).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka'})}</small>
+                  <strong>{row.action}</strong><small>{row.record} · {new Date(row.at).toLocaleString(lang==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka'})}</small>
                 </li>)}</ul>
               </details>}
             </>)}
         </div>
       </section>
     </div>
-  </main>;
+  </MedicalMain>;
 }

@@ -14,7 +14,7 @@ try {
     const context = await browser.newContext({viewport: {width: 390, height: 844}});
     try {
       const page = await context.newPage();
-      const route = '/medical?role=' + role + '&area=orders';
+      const route = '/medical?role=' + role + '&area=orders&lang=en';
       const response = await page.goto(origin + route);
       assert.equal(response.status(), 200);
       await page.getByRole('button', {name: 'Open navigation'}).click();
@@ -32,8 +32,10 @@ try {
       await dialog.getByRole('link', {name: allowed}).click();
       await page.waitForURL(url => url.searchParams.get('order') === allowed);
       assert.equal(await page.locator('dialog[open]').count(), 0);
-      await page.getByRole('link', {name: 'বাংলায় দেখুন'}).click();
+      await page.getByRole('button', {name: 'বাংলা', exact: true}).click();
       await page.locator('main[lang="bn"]').waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('lang'), 'bn');
+      assert.equal(new URL(page.url()).searchParams.get('order'), allowed);
       assert.equal(new URL(page.url()).searchParams.get('role'), role);
     } finally {
       await context.close();

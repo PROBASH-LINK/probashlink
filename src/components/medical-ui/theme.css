@@ -1,33 +1,61 @@
+/*
+ * Medical design system. One token set drives Light and Dark: every colour is
+ * written as light-dark(light, dark) and resolves from the surface's
+ * `color-scheme`, which `data-medical-theme` sets (light, dark, or system).
+ * Light finishing follows the owner's SVP result sheet: a Teal Green header
+ * (#0D9188), white surfaces, dark bold text and thin cool dividers. Dark Mode
+ * is a designed slate palette, not an inversion; document images are never
+ * filtered.
+ */
 [data-medical-ui] {
   color-scheme: light;
-  --medical-midnight: #071827;
-  --medical-emerald: #059669;
-  --medical-cyan: #06b6d4;
-  --medical-blue: #2563eb;
-  --medical-violet: #7c3aed;
-  --medical-amber: #f59e0b;
-  --medical-rose: #e11d48;
-  --medical-banner: linear-gradient(108deg, #064e3b, #064553 65%, #102b50);
-  --medical-primary: #064e3b;
-  --medical-primary-hover: #08614a;
-  --medical-ink: #0f172a;
-  --medical-muted: #475569;
-  --medical-line: #d5e3dd;
-  --medical-control: #6b857c;
-  --medical-canvas: #f4f7fb;
-  --medical-surface: #ffffff;
-  --medical-mint: #e3f5ec;
-  --medical-success: #076147;
-  --medical-success-soft: #dff5e9;
-  --medical-info: #174cb5;
-  --medical-info-soft: #eaf1ff;
-  --medical-warn: #804400;
-  --medical-warn-soft: #fff0cb;
-  --medical-danger: #a71d29;
-  --medical-danger-soft: #fdecee;
-  --medical-focus: #2563eb;
+  /* Brand and semantic hues */
+  --medical-teal: light-dark(#0d9188, #2dd4bf);
+  --medical-midnight: light-dark(#071827, #0b1222);
+  --medical-emerald: light-dark(#059669, #34d399);
+  --medical-cyan: light-dark(#0891b2, #22d3ee);
+  --medical-blue: light-dark(#2563eb, #60a5fa);
+  --medical-violet: light-dark(#7c3aed, #a78bfa);
+  --medical-amber: light-dark(#d97706, #fbbf24);
+  --medical-rose: light-dark(#e11d48, #fb7185);
+  /* Headers and banners (Teal Green, from the SVP sheet) */
+  --medical-banner-start: light-dark(#0a736c, #0a3d3a);
+  --medical-banner-middle: light-dark(#0d9188, #0d5e58);
+  --medical-banner-end: light-dark(#0e7490, #123d57);
+  --medical-banner: linear-gradient(108deg, var(--medical-banner-start) 0%,
+    var(--medical-banner-middle) 52%, var(--medical-banner-end) 100%);
+  --medical-header: light-dark(#0d9188, #0f5f59);
+  --medical-on-header: #ffffff;
+  /* Actions */
+  --medical-primary: light-dark(#0b7d75, #0f766e);
+  --medical-primary-hover: light-dark(#0a6a63, #11857c);
+  --medical-primary-text: light-dark(#0a6b64, #5eead4);
+  --medical-on-primary: #ffffff;
+  /* Text */
+  --medical-ink: light-dark(#182230, #f8fafc);
+  --medical-muted: light-dark(#4b5b70, #cbd5e1);
+  --medical-subtle: light-dark(#64748b, #94a3b8);
+  /* Surfaces */
+  --medical-canvas: light-dark(#f1f5f9, #0f172a);
+  --medical-surface: light-dark(#ffffff, #1e293b);
+  --medical-raised: light-dark(#f8fafc, #263449);
+  --medical-mint: light-dark(#e6f6f4, #123a3a);
+  --medical-line: light-dark(#e2e8f0, #334155);
+  --medical-control: light-dark(#6b857c, #7c8ca3);
+  /* Status */
+  --medical-success: light-dark(#047857, #34d399);
+  --medical-success-soft: light-dark(#dcf5ea, #0f3a2e);
+  --medical-info: light-dark(#1d4ed8, #60a5fa);
+  --medical-info-soft: light-dark(#e8f0ff, #172a4a);
+  --medical-warn: light-dark(#8a4b00, #fbbf24);
+  --medical-warn-soft: light-dark(#fff2cf, #3b2c0b);
+  --medical-danger: light-dark(#b91c1c, #f87171);
+  --medical-danger-soft: light-dark(#fdecec, #3d1a1f);
+  --medical-focus: light-dark(#2563eb, #93c5fd);
+  /* Shape and depth */
   --medical-radius: 1rem;
-  --medical-shadow: 0 12px 32px -22px #0718274a;
+  --medical-shadow-tint: light-dark(#0718274a, #00000099);
+  --medical-shadow: 0 12px 32px -22px var(--medical-shadow-tint);
   --medical-font: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
   --ink: var(--medical-ink);
   --ink-muted: var(--medical-muted);
@@ -35,8 +63,23 @@
   --surface-card: var(--medical-surface);
   --line: var(--medical-line);
   color: var(--medical-ink);
+  background-color: var(--medical-canvas);
   font: 400 1rem/1.6 var(--medical-font);
   overflow-wrap: anywhere;
+}
+
+[data-medical-ui][data-medical-theme='dark'] { color-scheme: dark; }
+[data-medical-ui][data-medical-theme='system'] { color-scheme: light dark; }
+
+/* Keep the page behind a short Medical surface in the same theme. */
+html:has([data-medical-ui][data-medical-theme='light']),
+html:has([data-medical-ui]:not([data-medical-theme])) { background: #f1f5f9; }
+html:has([data-medical-ui][data-medical-theme='dark']) { background: #0f172a; }
+@media (prefers-color-scheme: light) {
+  html:has([data-medical-ui][data-medical-theme='system']) { background: #f1f5f9; }
+}
+@media (prefers-color-scheme: dark) {
+  html:has([data-medical-ui][data-medical-theme='system']) { background: #0f172a; }
 }
 
 [data-medical-ui] :where(h1, h2, h3, h4, legend) {

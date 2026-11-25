@@ -1,36 +1,47 @@
 import type { DocumentSlot, DocumentTaskView } from '@/lib/medical/document-types';
 import type { DocumentKind } from '@/lib/medical/task';
-import { PartnerApiError, errorText, request } from '../partner-api';
+import { medicalText, type MedicalLanguage } from '@/lib/medical/ui-preferences';
+import { PartnerApiError, errorTextFor, request } from '../partner-api';
 
-export const slotLabels: Record<DocumentSlot['status'],string> = {
-  missing:'এখনও জমা হয়নি',uploading:'জমা হচ্ছে',uploaded:'জমা হয়েছে',quarantined:'নিরাপত্তা পর্যালোচনায় আলাদা রাখা হয়েছে',
-  validation_pending:'ফাইল পরীক্ষা চলছে',verification_pending:'ম্যানেজারের যাচাইয়ের অপেক্ষায়',verified:'বর্তমান সংস্করণ যাচাইকৃত',
-  rejected:'গ্রহণ করা হয়নি',replacement_required:'সংশোধিত নথি প্রয়োজন',superseded:'নতুন সংস্করণ জমা হয়েছে',
+type Pair = readonly [string, string];
+const bnOnly = <K extends string>(pairs: Record<K, Pair>) => Object.fromEntries(Object.entries<Pair>(pairs).map(([key, pair]) => [key, pair[1]])) as Record<K, string>;
+
+export const slotLabelPairs: Record<DocumentSlot['status'],Pair> = {
+  missing:['Not submitted yet', 'এখনও জমা হয়নি'],uploading:['Submitting', 'জমা হচ্ছে'],uploaded:['Submitted', 'জমা হয়েছে'],quarantined:['Kept aside for security review', 'নিরাপত্তা পর্যালোচনায় আলাদা রাখা হয়েছে'],
+  validation_pending:['File check in progress', 'ফাইল পরীক্ষা চলছে'],verification_pending:['Waiting for manager verification', 'ম্যানেজারের যাচাইয়ের অপেক্ষায়'],verified:['Current version verified', 'বর্তমান সংস্করণ যাচাইকৃত'],
+  rejected:['Not accepted', 'গ্রহণ করা হয়নি'],replacement_required:['Corrected document needed', 'সংশোধিত নথি প্রয়োজন'],superseded:['New version submitted', 'নতুন সংস্করণ জমা হয়েছে'],
 };
-export const taskLabels: Record<DocumentTaskView['state'],string> = {
-  collecting:'নথি সংগ্রহ চলছে',review_pending:'নথির যাচাই বাকি',correction_required:'সংশোধন প্রয়োজন',
-  complete:'নথি সংগ্রহ সম্পন্ন',adjustment_review:'সম্পন্ন কাজের সংশোধন পর্যালোচনায়',unavailable:'এই কাজে প্রবেশাধিকার নেই',
+export const slotLabels = bnOnly(slotLabelPairs);
+export const taskLabelPairs: Record<DocumentTaskView['state'],Pair> = {
+  collecting:['Document collection in progress', 'নথি সংগ্রহ চলছে'],review_pending:['Document review pending', 'নথির যাচাই বাকি'],correction_required:['Correction needed', 'সংশোধন প্রয়োজন'],
+  complete:['Document collection complete', 'নথি সংগ্রহ সম্পন্ন'],adjustment_review:['Correction to completed job under review', 'সম্পন্ন কাজের সংশোধন পর্যালোচনায়'],unavailable:['No access to this job', 'এই কাজে প্রবেশাধিকার নেই'],
 };
-const reasons:Record<string,string> = {
-  document_file_malformed:'ফাইলটি সম্পূর্ণ ও খোলা যায় এমন করে আবার জমা দিন',document_type_invalid:'জমার ঘরের অনুমোদিত ফাইলের ধরন বাছুন',
-  document_file_invalid:'খালি ফাইলের বদলে উপযুক্ত নমুনা দিন',document_file_too_large:'৬ MiB-এর মধ্যে একটি নমুনা ফাইল দিন',
-  fixture_checks_completed:'নমুনা নথি দেখে প্রযোজ্য শর্ত মিলেছে',wrong_document:'এই ঘরে নির্ধারিত নথিটি দিন',
-  unreadable:'আরও আলোতে পরিষ্কার ও ফোকাস করা ছবি দিন',wrong_page:'প্রয়োজনীয় পাতাটি সম্পূর্ণ ফ্রেমে রাখুন',
-  face_not_visible:'মুখ স্পষ্ট রেখে আবার ছবি তুলুন',invalid_capture:'নির্দেশিত ক্যামেরা দিয়ে আবার ছবি তুলুন',
-  correction_requested:'এই নথির সংশোধিত সংস্করণ দিন',security_concern:'ফাইলের নিরাপত্তা পর্যালোচনা প্রয়োজন',
-  consistency_uncertain:'নথির তথ্য কাজের সঙ্গে মিলিয়ে দেখা প্রয়োজন',repeated_failure:'একাধিকবার সমস্যা হওয়ায় ম্যানেজারের সহায়তা প্রয়োজন',
+export const taskLabels = bnOnly(taskLabelPairs);
+const reasonPairs:Record<string,Pair> = {
+  document_file_malformed:['Submit the file again, complete and able to open', 'ফাইলটি সম্পূর্ণ ও খোলা যায় এমন করে আবার জমা দিন'],document_type_invalid:['Choose an allowed file type for this upload box', 'জমার ঘরের অনুমোদিত ফাইলের ধরন বাছুন'],
+  document_file_invalid:['Provide a proper sample instead of an empty file', 'খালি ফাইলের বদলে উপযুক্ত নমুনা দিন'],document_file_too_large:['Provide a sample file under 6 MiB', '৬ MiB-এর মধ্যে একটি নমুনা ফাইল দিন'],
+  fixture_checks_completed:['Sample document checked and the applicable conditions are met', 'নমুনা নথি দেখে প্রযোজ্য শর্ত মিলেছে'],wrong_document:['Provide the document assigned to this box', 'এই ঘরে নির্ধারিত নথিটি দিন'],
+  unreadable:['Provide a clear, focused photo with more light', 'আরও আলোতে পরিষ্কার ও ফোকাস করা ছবি দিন'],wrong_page:['Keep the required page fully inside the frame', 'প্রয়োজনীয় পাতাটি সম্পূর্ণ ফ্রেমে রাখুন'],
+  face_not_visible:['Take the photo again with the face clearly visible', 'মুখ স্পষ্ট রেখে আবার ছবি তুলুন'],invalid_capture:['Take the photo again using the guided camera', 'নির্দেশিত ক্যামেরা দিয়ে আবার ছবি তুলুন'],
+  correction_requested:['Provide a corrected version of this document', 'এই নথির সংশোধিত সংস্করণ দিন'],security_concern:['The file needs a security review', 'ফাইলের নিরাপত্তা পর্যালোচনা প্রয়োজন'],
+  consistency_uncertain:['The document details need to be checked against the job', 'নথির তথ্য কাজের সঙ্গে মিলিয়ে দেখা প্রয়োজন'],repeated_failure:['Manager support is needed because of repeated problems', 'একাধিকবার সমস্যা হওয়ায় ম্যানেজারের সহায়তা প্রয়োজন'],
 };
-export function reasonText(code:string|null) {return code ? reasons[code] ?? 'ম্যানেজারের পর্যালোচনা প্রয়োজন।' : '';}
-export function documentError(error:unknown) {
+export function reasonText(code:string|null, lang:MedicalLanguage='bn') {
+  const t = medicalText(lang);
+  const known = code ? reasonPairs[code] : undefined;
+  return code ? (known ? known[lang === 'en' ? 0 : 1] : t('Manager review is needed.', 'ম্যানেজারের পর্যালোচনা প্রয়োজন।')) : '';
+}
+export function documentError(error:unknown, lang:MedicalLanguage='bn') {
+  const t = medicalText(lang);
   if (error instanceof PartnerApiError) {
-    if (error.code === 'capture_expired') return 'ক্যামেরার সেশনের মেয়াদ শেষ। আবার ক্যামেরা চালু করে নতুন ছবি তুলুন।';
-    if (error.code === 'access_expired' || error.status === 410) return 'প্রিভিউর মেয়াদ শেষ। বর্তমান নথি আবার খুলুন।';
-    if (reasons[error.code]) return reasons[error.code]+'।';
-    if (error.status === 409) return 'নথির সংস্করণ বা কাজের অনুমতি বদলেছে। সর্বশেষ অবস্থা দেখে আবার চেষ্টা করুন।';
-    if ([400,413,415,422].includes(error.status)) return 'ফাইলের ধরন, আকার ও স্পষ্টতা যাচাই করুন। নির্ধারিত ঘরের উপযুক্ত নমুনা দিয়ে আবার চেষ্টা করুন।';
-    if (error.status === 404) return 'এই কাজ বা নথিতে আপনার বর্তমান প্রবেশাধিকার পাওয়া যায়নি।';
+    if (error.code === 'capture_expired') return t('The camera session has expired. Turn the camera on again and take a new photo.', 'ক্যামেরার সেশনের মেয়াদ শেষ। আবার ক্যামেরা চালু করে নতুন ছবি তুলুন।');
+    if (error.code === 'access_expired' || error.status === 410) return t('The preview has expired. Please open the current document again.', 'প্রিভিউর মেয়াদ শেষ। বর্তমান নথি আবার খুলুন।');
+    if (reasonPairs[error.code]) return reasonPairs[error.code][lang === 'en' ? 0 : 1]+(lang === 'en' ? '.' : '।');
+    if (error.status === 409) return t('The document version or job permission has changed. Check the latest status and try again.', 'নথির সংস্করণ বা কাজের অনুমতি বদলেছে। সর্বশেষ অবস্থা দেখে আবার চেষ্টা করুন।');
+    if ([400,413,415,422].includes(error.status)) return t('Check the file type, size and clarity. Provide a suitable sample for the right box and try again.', 'ফাইলের ধরন, আকার ও স্পষ্টতা যাচাই করুন। নির্ধারিত ঘরের উপযুক্ত নমুনা দিয়ে আবার চেষ্টা করুন।');
+    if (error.status === 404) return t('Your current access to this job or document could not be found.', 'এই কাজ বা নথিতে আপনার বর্তমান প্রবেশাধিকার পাওয়া যায়নি।');
   }
-  return errorText(error);
+  return errorTextFor(error, t);
 }
 export type UploadSelection = {file:File; key:string; captureToken?:string};
 export const documentAction = <T,>(body:Record<string,unknown>) => request<T>(body,'documents');

@@ -58,7 +58,7 @@
 .taskDetails summary {
   min-height: 2.75rem;
   padding: 0.65rem 0;
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   cursor: pointer;
   font-weight: 700;
 }
@@ -76,22 +76,22 @@
   border-bottom: 1px solid var(--medical-line);
 }
 .taskNotice {
-  color: var(--medical-primary);
+  color: var(--medical-primary-text);
   font-weight: 650;
 }
 
 .shell {
-  --navy: #0b2031;
-  --teal: #007d74;
-  --line: #d9e3e9;
-  --muted: #475d6c;
-  --ink: #132a39;
+  --navy: light-dark(#0b2031, #e2e8f0);
+  --teal: light-dark(#007d74, #2dd4bf);
+  --line: light-dark(#d9e3e9, #1d232f);
+  --muted: light-dark(#475d6c, #b6c2d1);
+  --ink: light-dark(#132a39, #f1f5f9);
   min-height: 100svh;
   display: grid;
   grid-template-columns: 15.25rem minmax(0, 1fr);
   align-items: start;
   color: var(--ink);
-  background: #f2f6f8;
+  background: light-dark(#f2f6f8, #171c28);
   font-family: var(
     --medical-font,
     'Plus Jakarta Sans',
@@ -122,13 +122,13 @@
   cursor: pointer;
 }
 .shell :is(button, a, input, select, summary):focus-visible {
-  outline: 3px solid #0bacc8;
+  outline: 3px solid light-dark(#0bacc8, #1e5562);
   outline-offset: 3px;
 }
 .shell button,
 .shell input,
 .shell select {
-  background: white;
+  background: var(--medical-surface);
   border: 1px solid var(--line);
   border-radius: 9px;
 }
@@ -152,7 +152,7 @@
   top: 8px;
   left: 8px;
   padding: 12px;
-  background: white;
+  background: var(--medical-surface);
   color: var(--navy);
 }
 .rail,
@@ -183,7 +183,7 @@
 }
 .brand img {
   object-fit: contain;
-  background: white;
+  background: var(--medical-surface);
   border-radius: 10px;
   padding: 3px;
 }
@@ -235,7 +235,7 @@
 }
 .navGroup a[aria-current='page'] {
   background: linear-gradient(100deg, #0b665f, #16524f);
-  box-shadow: inset 3px 0 #59e0cb;
+  box-shadow: inset 3px 0 light-dark(#59e0cb, #13342f);
   color: #fff;
 }
 .navGroup a[aria-current='page'] svg {
@@ -265,7 +265,7 @@
   min-height: 72px;
   padding: 10px clamp(16px, 3vw, 44px);
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--medical-surface);
 }
 .desktopMenu,
 .mobileMenu,
@@ -306,7 +306,7 @@
   min-width: 170px;
   color: var(--muted);
   font-size: 14px;
-  background: #f4f7fa;
+  background: light-dark(#f4f7fa, #161c28);
 }
 .search kbd {
   margin-left: auto;
@@ -327,8 +327,8 @@
   min-width: 40px;
   min-height: 40px;
   border-radius: 50%;
-  background: #ddf2ed;
-  color: #126c5d;
+  background: light-dark(#ddf2ed, #17221f);
+  color: light-dark(#126c5d, #70bfae);
 }
 .mobileMenu {
   display: none;
@@ -432,7 +432,7 @@
 .kpi,
 .card,
 .actionRow {
-  background: #fff;
+  background: var(--medical-surface);
   border: 1px solid var(--line);
 }
 .kpi {
@@ -451,17 +451,17 @@
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  background: #e9f3ff;
-  color: #235da6;
+  background: light-dark(#e9f3ff, #181e29);
+  color: light-dark(#235da6, #75b0fe);
 }
 .kpi[data-tone='amber'] .kpiIcon {
-  background: #fcf1db;
-  color: #976117;
+  background: light-dark(#fcf1db, #221d12);
+  color: light-dark(#976117, #d29956);
 }
 .kpi[data-tone='green'] .kpiIcon,
 .glyph {
-  background: #e3f5ef;
-  color: #107462;
+  background: light-dark(#e3f5ef, #17201e);
+  color: light-dark(#107462, #67bda9);
 }
 .kpi > div > span {
   display: block;
@@ -514,7 +514,7 @@
 }
 .itemCount {
   padding: 2px 9px;
-  background: #edf3f5;
+  background: light-dark(#edf3f5, #181e29);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 650;
@@ -526,14 +526,14 @@
   font-size: 14px;
 }
 .table thead {
-  background: #f2f6f8;
+  background: light-dark(#f2f6f8, #171c28);
   color: var(--muted);
 }
 .table th,
 .table td {
   padding: 6px 10px;
   text-align: start;
-  border-bottom: 1px solid #e4ebef;
+  border-bottom: 1px solid light-dark(#e4ebef, #333a47);
 }
 .table thead th {
   font-weight: 600;
@@ -548,7 +548,7 @@
   font-weight: 660;
 }
 .table tbody th svg {
-  color: #64838d;
+  color: light-dark(#64838d, #a3c4cf);
 }
 .table td:last-child {
   padding-inline: 0;
@@ -566,8 +566,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #fcf0d8;
-  color: #805014;
+  background: light-dark(#fcf0d8, #231d11);
+  color: light-dark(#805014, #d7a26b);
   font-size: 13px;
   white-space: nowrap;
   border-radius: 20px;
@@ -579,12 +579,12 @@
   height: 7px;
   width: 7px;
   flex: none;
-  background: #b47926;
+  background: light-dark(#b47926, #583500);
   border-radius: 50%;
 }
 .status[data-assigned='true'] {
-  color: #096753;
-  background: #dbf2e9;
+  color: light-dark(#096753, #73c2ab);
+  background: light-dark(#dbf2e9, #16231e);
 }
 .status[data-assigned='true'] i {
   background: #138473;
@@ -599,12 +599,12 @@
   min-height: 56px;
   color: var(--ink);
   border: 0;
-  border-top: 1px solid #e4ebef;
+  border-top: 1px solid light-dark(#e4ebef, #333a47);
 }
 .actionRow > svg {
   margin-left: auto;
   flex: none;
-  color: #64838d;
+  color: light-dark(#64838d, #a3c4cf);
 }
 .actionRow strong,
 .checkItem strong {
@@ -644,7 +644,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: white;
+  background: var(--medical-surface);
   font-size: 25px;
 }
 .distribution > div:last-child {
@@ -660,10 +660,10 @@
   font-size: 14px;
 }
 .distribution p i {
-  background: #eab04b;
+  background: light-dark(#eab04b, #442800);
 }
 .distribution p:nth-child(2) i {
-  background: #159c8a;
+  background: light-dark(#159c8a, #004b40);
 }
 .distribution p b {
   margin-left: auto;
@@ -682,7 +682,7 @@
 }
 .filters label {
   padding-left: 10px;
-  background: white;
+  background: var(--medical-surface);
   border: 1px solid var(--line);
   border-radius: 9px;
   flex: 1;
@@ -727,7 +727,7 @@
   color: var(--muted);
 }
 .empty > svg {
-  color: #417c85;
+  color: light-dark(#417c85, #8dcad3);
   width: 32px;
   height: 32px;
 }
@@ -756,8 +756,8 @@
   place-items: center;
   width: 29px;
   height: 29px;
-  background: #e7f2f3;
-  color: #17665e;
+  background: light-dark(#e7f2f3, #181e2a);
+  color: light-dark(#17665e, #77bfb6);
   border-radius: 50%;
 }
 .month {
@@ -777,11 +777,11 @@
   padding: 0;
 }
 .month button[aria-pressed='true'] {
-  background: var(--teal);
-  color: white;
+  background: var(--medical-primary);
+  color: var(--medical-on-primary);
 }
 .month button:hover:not([aria-pressed='true']) {
-  background: #eaf5f0;
+  background: light-dark(#eaf5f0, #181e29);
 }
 .dialog,
 .drawer {
@@ -793,7 +793,7 @@
   width: min(480px, calc(100vw - 24px));
   max-height: min(80vh, 640px);
   margin: auto;
-  background: white;
+  background: var(--medical-surface);
   box-shadow: 0 28px 100px #07182738;
 }
 .dialog::backdrop,
@@ -832,7 +832,7 @@
   border-radius: 7px;
 }
 .matches a:hover {
-  background: #eef6f4;
+  background: light-dark(#eef6f4, #171d29);
 }
 .drawer {
   inset: 0 auto 0 0;
@@ -952,7 +952,7 @@
     min-width: 44px;
     justify-content: center;
     padding: 0;
-    background: white;
+    background: var(--medical-surface);
     border: 0;
   }
   .search span,
@@ -1039,8 +1039,8 @@
   width: clamp(58px, 6vw, 85px);
   height: clamp(58px, 6vw, 85px);
   border-radius: 24%;
-  border: 1px solid #ffffff65;
-  background: linear-gradient(145deg, #508e96, #125962);
+  border: 1px solid light-dark(#ffffff65, #2f354265);
+  background: linear-gradient(145deg, light-dark(#508e96, #16474d), #125962);
   box-shadow:
     0 7px 0 #073a41,
     0 12px 20px #052a3055;
@@ -1048,11 +1048,11 @@
 }
 .hero[data-area='orders'] .heroGlyph,
 .hero[data-area='appointments'] .heroGlyph {
-  background: linear-gradient(140deg, #638eae, #285b7e);
+  background: linear-gradient(140deg, light-dark(#638eae, #214157), #285b7e);
 }
 .hero[data-area='verification'] .heroGlyph,
 .hero[data-area='complaints'] .heroGlyph {
-  background: linear-gradient(140deg, #7b87a6, #4b5279);
+  background: linear-gradient(140deg, light-dark(#7b87a6, #353d52), #4b5279);
 }
 .checkItem div > span {
   display: block;
@@ -1091,8 +1091,8 @@
 /* Command Center workbenches share a compact header, a status palette and a
    persistent reading pane. Decorative art comes from the supplied mockups. */
 .hero:has(.sectorArtwork) {
-  --hero-light: #078966;
-  --hero-middle: #075356;
+  --hero-light: light-dark(#0b9b72, #0a5a46);
+  --hero-middle: light-dark(#0a7671, #06403f);
   --hero-right: #0b456a;
   --art-width: 48%;
   display: flex;
@@ -1100,10 +1100,10 @@
   gap: clamp(14px, 1.7vw, 28px);
   min-height: clamp(106px, 8.1vw, 146px);
   padding: 17px clamp(20px, 2.35vw, 38px);
-  border: 1px solid #ffffff90;
+  border: 1px solid light-dark(#ffffff90, #2f354290);
   border-radius: 16px;
   background:
-    radial-gradient(ellipse at 2% -15%, #16c883aa, transparent 45%),
+    radial-gradient(ellipse at 2% -15%, light-dark(#16c883aa, #003f24aa), transparent 45%),
     linear-gradient(
       105deg,
       var(--hero-light),
@@ -1156,13 +1156,13 @@
   width: clamp(56px, 5vw, 82px);
   aspect-ratio: 1;
   border-radius: 23%;
-  border: 1px solid #c7ffef;
+  border: 1px solid light-dark(#c7ffef, #1e3f37);
   background: linear-gradient(
     150deg,
-    #91f3be 0%,
-    #04a76e 35%,
+    light-dark(#91f3be, #062d1b) 0%,
+    light-dark(#04a76e, #00482d) 35%,
     #00725c 77%,
-    #2ebf91
+    light-dark(#2ebf91, #00412c)
   );
   box-shadow:
     inset 0 1px 5px #ffffff77,
@@ -1217,7 +1217,7 @@
   min-height: 82px;
   background: linear-gradient(
     153deg,
-    #5174ee 0%,
+    light-dark(#5174ee, #2e3d6a) 0%,
     #283fc0 29%,
     #343dad 64%,
     #7340bd 100%
@@ -1229,7 +1229,7 @@
 .metricTile[data-tone='green'] {
   background: linear-gradient(
     153deg,
-    #18965a,
+    light-dark(#18965a, #114c2e),
     #006e38 33%,
     #04744d 70%,
     #02846d
@@ -1238,7 +1238,7 @@
 .metricTile[data-tone='amber'] {
   background: linear-gradient(
     153deg,
-    #c97218,
+    light-dark(#c97218, #5a3006),
     #934009 32%,
     #a14c0e 71%,
     #ba5b10
@@ -1250,7 +1250,7 @@
 .metricTile > span {
   width: 43px;
   height: 43px;
-  border: 1px solid #ffffff63;
+  border: 1px solid light-dark(#ffffff63, #2f354263);
   border-radius: 12px;
   display: grid;
   place-items: center;
@@ -1278,8 +1278,8 @@
 }
 .boardPanel {
   min-width: 0;
-  border: 1px solid #cddfed;
-  background: var(--med-paper, white);
+  border: 1px solid light-dark(#cddfed, #343e45);
+  background: var(--med-paper, var(--medical-surface));
   border-radius: 13px;
   box-shadow: 0 4px 12px #103f8810;
   overflow: hidden;
@@ -1290,8 +1290,8 @@
   justify-content: space-between;
   gap: 8px;
   padding: 13px 16px;
-  border-bottom: 1px solid #dfe8ed;
-  background: linear-gradient(105deg, var(--med-slip-aqua, #e3f7fb), #fff 82%);
+  border-bottom: 1px solid light-dark(#dfe8ed, #343a47);
+  background: linear-gradient(105deg, var(--med-slip-aqua, light-dark(#e3f7fb, #151f21)), var(--medical-surface) 82%);
 }
 .boardHeading > span {
   display: flex;
@@ -1300,7 +1300,7 @@
 }
 .boardHeading svg {
   flex: none;
-  color: #168063;
+  color: light-dark(#168063, #5dbb9b);
 }
 .boardHeading h2 {
   font-size: clamp(17px, 1.3vw, 21px);
@@ -1312,7 +1312,7 @@
   display: block;
   font-size: 12px;
   font-weight: 650;
-  color: #4c6673;
+  color: light-dark(#4c6673, #94b0bf);
   white-space: nowrap;
 }
 .boardInner {
@@ -1337,7 +1337,7 @@
 }
 .registerFilters label svg {
   flex: none;
-  color: #537684;
+  color: light-dark(#537684, #87acbb);
 }
 .registerFilters input {
   min-width: 0;
@@ -1360,18 +1360,18 @@
 .registerTable td,
 .registerTable th {
   padding: 2px 12px;
-  border-top: 1px solid #e4ebef;
+  border-top: 1px solid light-dark(#e4ebef, #333a47);
 }
 .registerTable th {
   font-weight: 600;
 }
 .registerTable thead th {
   padding-block: 9px;
-  background: var(--med-slip-ice, #e7f4fe);
-  color: var(--med-slip-blue, #103f88);
+  background: var(--med-slip-ice, light-dark(#e7f4fe, #181e29));
+  color: var(--med-slip-blue, light-dark(#103f88, #88bbff));
 }
 .registerTable tr[data-selected='true'] {
-  background: #e9f6f2;
+  background: light-dark(#e9f6f2, #171d29);
   box-shadow: inset 3px 0 #159674;
 }
 .registerTable td:last-child {
@@ -1387,7 +1387,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  color: #21566d;
+  color: light-dark(#21566d, #87bdd7);
   font-weight: 700;
 }
 .orderIdentity,
@@ -1403,8 +1403,8 @@
   width: 47px;
   height: 47px;
   border-radius: 12px;
-  background: #e7f1fc;
-  color: #3463a3;
+  background: light-dark(#e7f1fc, #181e2a);
+  color: light-dark(#3463a3, #7badf3);
 }
 .orderIdentity small,
 .orderTimeline small,
@@ -1454,7 +1454,7 @@
   font-size: 14px;
 }
 .orderTimeline svg {
-  color: #09795c;
+  color: light-dark(#09795c, #62be9d);
   margin-top: 3px;
 }
 .finePrint {
@@ -1472,10 +1472,10 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  color: #155d70;
+  color: light-dark(#155d70, #7bbdd3);
   font-size: 14px;
   font-weight: 650;
-  background: #f1f6fa;
+  background: light-dark(#f1f6fa, #171c28);
   border-radius: 8px;
   padding: 7px 10px;
 }
@@ -1492,7 +1492,7 @@
   padding: 4px 7px;
   display: grid;
   place-items: center;
-  color: #155d70;
+  color: light-dark(#155d70, #7bbdd3);
 }
 .dateGrid {
   display: grid;
@@ -1504,7 +1504,7 @@
 .dateGrid > span {
   font-size: 12px;
   font-weight: 650;
-  color: #536784;
+  color: light-dark(#536784, #95abcb);
   padding: 5px 0;
 }
 .dateGrid button {
@@ -1514,10 +1514,10 @@
   min-width: 0;
   padding: 2px;
   border: 1px solid transparent;
-  background: #f8fafc;
+  background: light-dark(#f8fafc, #151b27);
 }
 .dateGrid button[aria-current='date'] {
-  border-color: #13876b;
+  border-color: light-dark(#13876b, #265848);
   font-weight: 740;
 }
 .dateGrid button[aria-pressed='true'] {
@@ -1529,8 +1529,8 @@
   padding: 14px 16px;
 }
 .agendaDate > span {
-  background: linear-gradient(135deg, #e1f4ed, #c6eadd);
-  color: #116c55;
+  background: linear-gradient(135deg, light-dark(#e1f4ed, #17211e), light-dark(#c6eadd, #142821));
+  color: light-dark(#116c55, #71c1a6);
   font-size: 24px;
   font-weight: 750;
 }
@@ -1540,12 +1540,12 @@
   gap: 8px;
   padding: 14px;
   margin: 0 14px 15px;
-  border: 1px dashed #b7cfd8;
-  background: #f6fafb;
+  border: 1px dashed light-dark(#b7cfd8, #344248);
+  background: light-dark(#f6fafb, #151b27);
   border-radius: 10px;
 }
 .agendaEmpty svg {
-  color: #287c77;
+  color: light-dark(#287c77, #67b6b1);
 }
 .agendaEmpty p {
   margin: 0;
@@ -1559,7 +1559,7 @@
   padding: 12px;
 }
 .referenceList a {
-  background: #fff;
+  background: var(--medical-surface);
   border: 1px solid var(--line);
   line-height: 1.4;
 }
@@ -1568,7 +1568,7 @@
   place-items: center;
   width: 29px;
   height: 35px;
-  color: #468fa1;
+  color: light-dark(#468fa1, #82cbde);
 }
 @media (max-width: 700px) {
   .orderSplit,
@@ -1676,14 +1676,14 @@ details[open] > summary.boardHeading > svg {
   }
   .registerTable tbody th,
   .registerTable tbody td {
-    border-block: 1px solid #dce8e9;
+    border-block: 1px solid light-dark(#dce8e9, #343a47);
   }
   .registerTable tbody th {
-    border-left: 1px solid #dce8e9;
+    border-left: 1px solid light-dark(#dce8e9, #343a47);
     border-radius: 8px 0 0 8px;
   }
   .registerTable tbody td:last-child {
-    border-right: 1px solid #dce8e9;
+    border-right: 1px solid light-dark(#dce8e9, #343a47);
     border-radius: 0 8px 8px 0;
   }
   .registerTable button {
@@ -1703,17 +1703,17 @@ details[open] > summary.boardHeading > svg {
   gap: 6px;
   min-height: 40px;
   padding: 6px 12px;
-  border: 1px solid #ccdeec;
+  border: 1px solid light-dark(#ccdeec, #343e46);
   border-radius: 8px;
-  background: linear-gradient(#fff, #f2f7fd);
-  color: var(--med-slip-blue, #103f88);
+  background: linear-gradient(var(--medical-surface), light-dark(#f2f7fd, #161c28));
+  color: var(--med-slip-blue, light-dark(#103f88, #88bbff));
   font-weight: 700;
   font-size: 14px;
 }
 .orderViews button[aria-pressed='true'],
 .orderActions a:first-child {
   color: #fff;
-  border-color: #087657;
+  border-color: light-dark(#087657, #295846);
   background: linear-gradient(130deg, #06704f, #087e62);
 }
 .orderViews button span {
@@ -1728,23 +1728,23 @@ details[open] > summary.boardHeading > svg {
 .orderFacts > div {
   min-width: 0;
   padding: 9px;
-  border: 1px solid #d9e5ef;
+  border: 1px solid light-dark(#d9e5ef, #343b48);
   border-radius: 10px;
-  background: linear-gradient(135deg, #fff, var(--med-slip-ice, #e7f4fe));
+  background: linear-gradient(135deg, var(--medical-surface), var(--med-slip-ice, light-dark(#e7f4fe, #181e29)));
 }
 .orderActions {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
   gap: 8px;
 }
 .orderActions a {
-  border: 1px solid #c7ddeb;
+  border: 1px solid light-dark(#c7ddeb, #323f47);
   line-height: 1.35;
 }
 .orderActions a > svg {
   flex: none;
 }
 .agendaEmpty {
-  background: linear-gradient(125deg, white, var(--med-slip-aqua, #e3f7fb));
+  background: linear-gradient(125deg, var(--medical-surface), var(--med-slip-aqua, light-dark(#e3f7fb, #151f21)));
   border-style: solid;
 }
 .dateGrid button {

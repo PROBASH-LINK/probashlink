@@ -11,6 +11,8 @@ import type {OperationsView,OperationsRole,BackupScope} from '@/lib/medical/oper
 import b from '@/components/central-dashboard/central-dashboard.module.css';
 import d from '@/components/medical-ui/dashboard.module.css';
 import s from './operations.module.css';
+import {MedicalMain,MedicalPreferencesProvider,useMedicalPreferences} from '@/components/medical-ui/MedicalPreferences';
+import type {MedicalLanguage,MedicalText,MedicalTheme} from '@/lib/medical/ui-preferences';
 import {Alerts,Audit,Automation,Cases,Configuration} from './OperationsCases';
 import {Partners,Reports,SourceAutomation,type OperationsReportProjection} from './OperationsReports';
 
@@ -24,12 +26,23 @@ const viewIcons = {
   automation: Workflow, audit: Clock3, executive: ChartNoAxesCombined, configuration: Settings2,
 } as const;
 
-const roleLabel={manager:'মেডিকেল ম্যানেজার',master:'Master পর্যবেক্ষণ',backup:'সীমিত ব্যাকআপ'};
-const messages:Record<string,string>={
-  source_evidence_required:'উৎসে সমাধানের প্রমাণ এখনও পাওয়া যায়নি। আগে সংশ্লিষ্ট কাজটি যাচাই করুন।',
-  delegation_required:'এই কাজের জন্য সক্রিয় ব্যাকআপ অনুমতি প্রয়োজন।',
-  primary_manager_active:'একজন প্রধান ম্যানেজারের লোকাল সেশন ইতিমধ্যে সক্রিয়।',
-  separate_session_required:'ভূমিকা বদলানোর আগে সক্রিয় লোকাল সেশন শেষ করুন।',
+const viewTitlesEn:Record<OperationsPageView,string>={
+  today:"Today's work",orders:'Orders and partners',review:'Review and approval',exceptions:'Issues and complaints',finance:'Accounts and reports',
+  complaints:'Complaint management',partners:'Partner performance',marketing:'Marketing review',automation:'Automation controls',
+  audit:'Change history',executive:"Master's medical summary",configuration:'Local policy and backup',
+};
+const viewTitle=(view:OperationsPageView,lang:MedicalLanguage)=>lang==='en'?viewTitlesEn[view]:operationsViews[view];
+const roleLabel:Record<OperationsRole,(t:MedicalText)=>string>={manager:(t:MedicalText)=>t('Medical Manager','মেডিকেল ম্যানেজার'),master:(t:MedicalText)=>t('Master oversight','Master পর্যবেক্ষণ'),backup:(t:MedicalText)=>t('Limited backup','সীমিত ব্যাকআপ')};
+const messages:Record<string,(t:MedicalText)=>string>={
+  source_evidence_required:(t:MedicalText)=>t('No evidence of resolution has been found at the source yet. Verify the related task first.','উৎসে সমাধানের প্রমাণ এখনও পাওয়া যায়নি। আগে সংশ্লিষ্ট কাজটি যাচাই করুন।'),
+  delegation_required:(t:MedicalText)=>t('An active backup permission is required for this task.','এই কাজের জন্য সক্রিয় ব্যাকআপ অনুমতি প্রয়োজন।'),
+  primary_manager_active:(t:MedicalText)=>t('A primary manager\'s local session is already active.','একজন প্রধান ম্যানেজারের লোকাল সেশন ইতিমধ্যে সক্রিয়।'),
+  separate_session_required:(t:MedicalText)=>t('End the active local session before changing roles.','ভূমিকা বদলানোর আগে সক্রিয় লোকাল সেশন শেষ করুন।'),
+  forbidden:(t:MedicalText)=>t('You do not have permission for this task.','এই কাজের অনুমতি নেই।'),
+  conflict:(t:MedicalText)=>t('Check the current record status and try again.','রেকর্ডের বর্তমান অবস্থা মিলিয়ে আবার চেষ্টা করুন।'),
+  invalid:(t:MedicalText)=>t('Check the selected information.','নির্বাচিত তথ্য যাচাই করুন।'),
+  unavailable:(t:MedicalText)=>t('Local data could not be found.','লোকাল তথ্য পাওয়া যায়নি।'),
+  updated:(t:MedicalText)=>t('Local record updated.','লোকাল রেকর্ড হালনাগাদ হয়েছে।'),
 };
 class OperationsRequestError extends Error{
   constructor(readonly status:number,readonly code:string){super(code);}
@@ -51,23 +64,25 @@ function href(view:OperationsPageView){
   return managerOperationsPath+(view==='today'?'':'/'+view);
 }
 function ViewLink({target,current}:{target:OperationsPageView;current?:OperationsPageView}){
+  const {lang}=useMedicalPreferences();
   const Icon=viewIcons[target];
-  return <Link href={href(target)} title={operationsViews[target]} prefetch={false} className={s.navLink} aria-current={current===target?'page':undefined}>
-    <Icon size={18} aria-hidden="true"/>{operationsViews[target]}
+  return <Link href={href(target)} title={viewTitle(target,lang)} prefetch={false} className={s.navLink} aria-current={current===target?'page':undefined}>
+    <Icon size={18} aria-hidden="true"/>{viewTitle(target,lang)}
   </Link>;
 }
 function Details({view}:{view:OperationsPageView}){
-  if(view==='review')return <section className={s.group}><h3>বিদ্যমান যাচাইয়ের কাজ</h3><div className={s.buttons}>
-    <Link className={s.navLink} href="/medical/partners/manager" prefetch={false}>পার্টনার আবেদন পর্যালোচনা</Link>
-    <Link className={s.navLink} href="/medical/partners/manager/documents" prefetch={false}>নথি যাচাই ও সংশোধন</Link>
-    <Link className={s.navLink} href="/medical/partners/manager/assignments" prefetch={false}>বরাদ্দ ও পুনর্বিন্যাস</Link>
-    <Link className={s.navLink} href="/workflow-center" prefetch={false}>বিদ্যমান Workflow ও Approval Center</Link>
+  const {t}=useMedicalPreferences();
+  if(view==='review')return <section className={s.group}><h3>{t('Existing verification work','বিদ্যমান যাচাইয়ের কাজ')}</h3><div className={s.buttons}>
+    <Link className={s.navLink} href="/medical/partners/manager" prefetch={false}>{t('Review partner applications','পার্টনার আবেদন পর্যালোচনা')}</Link>
+    <Link className={s.navLink} href="/medical/partners/manager/documents" prefetch={false}>{t('Verify and correct documents','নথি যাচাই ও সংশোধন')}</Link>
+    <Link className={s.navLink} href="/medical/partners/manager/assignments" prefetch={false}>{t('Assignments and reassignment','বরাদ্দ ও পুনর্বিন্যাস')}</Link>
+    <Link className={s.navLink} href="/workflow-center" prefetch={false}>{t('Existing Workflow and Approval Center','বিদ্যমান Workflow ও Approval Center')}</Link>
     <ViewLink target="exceptions"/><ViewLink target="audit"/>
   </div></section>;
   if(view==='complaints')return <section className={s.group}>
-    <h3>পরিচয়-যাচাইকৃত অভিযোগের কাজ</h3>
-    <p>দায়িত্ব, উত্তর ও গ্রাহক নিশ্চিতকরণ বিদ্যমান অভিযোগের প্রবাহে নথিভুক্ত হয়।</p>
-    <Link className={s.navLink} href="/marketing-dashboard/medical/complaints" prefetch={false}>বিদ্যমান অভিযোগ ও এসকেলেশন খুলুন</Link>
+    <h3>{t('Identity-verified complaint work','পরিচয়-যাচাইকৃত অভিযোগের কাজ')}</h3>
+    <p>{t('Responsibility, replies and customer confirmation are recorded in the existing complaints flow.','দায়িত্ব, উত্তর ও গ্রাহক নিশ্চিতকরণ বিদ্যমান অভিযোগের প্রবাহে নথিভুক্ত হয়।')}</p>
+    <Link className={s.navLink} href="/marketing-dashboard/medical/complaints" prefetch={false}>{t('Open existing complaints and escalation','বিদ্যমান অভিযোগ ও এসকেলেশন খুলুন')}</Link>
     <ViewLink target="exceptions"/>
   </section>;
   const links:Partial<Record<OperationsPageView,OperationsPageView[]>>={
@@ -78,7 +93,11 @@ function Details({view}:{view:OperationsPageView}){
   return targets?<div className={s.buttons}>{targets.map(target=><ViewLink key={target} target={target}/>)}</div>:null;
 }
 
-export default function OperationsWorkspace({view,mode}:{view:OperationsPageView;mode:'manager'|'master'}){
+export default function OperationsWorkspace({view,mode,lang,theme}:{view:OperationsPageView;mode:'manager'|'master';lang:MedicalLanguage;theme:MedicalTheme}){
+  return <MedicalPreferencesProvider lang={lang} theme={theme}><OperationsSurface view={view} mode={mode}/></MedicalPreferencesProvider>;
+}
+function OperationsSurface({view,mode}:{view:OperationsPageView;mode:'manager'|'master'}){
+  const {t,lang}=useMedicalPreferences();
   const [session,setSession]=useState<Session|null>(null);
   const [data,setData]=useState<Data|null>(null);
   const [login,setLogin]=useState(false);
@@ -91,10 +110,9 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
     if(error instanceof OperationsRequestError){
       if(error.status===401){setData(null);setSession(null);setLogin(true);return;}
       if(error.status===403)setData(null);
-      setProblem(messages[error.code]??(error.status===403?'এই কাজের অনুমতি নেই।':
-        error.status===409?'রেকর্ডের বর্তমান অবস্থা মিলিয়ে আবার চেষ্টা করুন।':
-        error.status===400?'নির্বাচিত তথ্য যাচাই করুন।':'লোকাল তথ্য পাওয়া যায়নি।'));
-    }else setProblem('লোকাল তথ্য পাওয়া যায়নি।');
+      setProblem(Object.hasOwn(messages,error.code)?error.code:error.status===403?'forbidden':
+        error.status===409?'conflict':error.status===400?'invalid':'unavailable');
+    }else setProblem('unavailable');
   },[]);
   const load=useCallback(async (epoch:number)=>{
     const session=await request<Session>('session');
@@ -132,7 +150,7 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
       if(body.action==='end'){setData(null);setSession(null);setLogin(true);keys.current.clear();}
       else{
         await load(epoch);
-        if(state.epoch===epoch)setNotice('লোকাল রেকর্ড হালনাগাদ হয়েছে।');
+        if(state.epoch===epoch)setNotice('updated');
       }
     }catch(error){if(state.epoch===epoch)failed(error);}
     finally{state.locked=false;if(state.epoch===epoch)setBusy(false);}
@@ -156,34 +174,34 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
     mainNav=session.scope?delegated[session.scope]:[];
   }
   const {workspace,report}=data??{};
-  return <main className={[b.main,d.dashboard,s.workspace,panels.workspace].join(' ')} lang="bn" data-natural-case data-medical-ui>
-    <a className={d.skip} href="#medical-workspace-content">সরাসরি কাজের অংশে যান</a>
+  return <MedicalMain className={[b.main,d.dashboard,s.workspace,panels.workspace].join(' ')}>
+    <a className={d.skip} href="#medical-workspace-content">{t('Skip to the main content','সরাসরি কাজের অংশে যান')}</a>
     <WorkspaceMasthead context={mode==='master'?'master':'operations'}
-      scope="লোকাল প্রিভিউ · কৃত্রিম কার্যক্রমের প্রমাণ" role={session && roleLabel[session.role]}
+      scope={t('Local preview · evidence of synthetic operations','লোকাল প্রিভিউ · কৃত্রিম কার্যক্রমের প্রমাণ')} role={session && roleLabel[session.role](t)}
       actions={<>
         <Link href={mode==='master'?'/admin':'/medical'} prefetch={false}>
-          <LayoutDashboard size={17} aria-hidden="true"/>মূল ড্যাশবোর্ড<ArrowUpRight size={15} aria-hidden="true"/>
+          <LayoutDashboard size={17} aria-hidden="true"/>{t('Main dashboard','মূল ড্যাশবোর্ড')}<ArrowUpRight size={15} aria-hidden="true"/>
         </Link>
-        {session&&<button disabled={busy} onClick={()=>void run({action:'end'})}>লোকাল সেশন শেষ করুন</button>}
+        {session&&<button disabled={busy} onClick={()=>void run({action:'end'})}>{t('End local session','লোকাল সেশন শেষ করুন')}</button>}
       </>}
     />
     <div className={[b.workspace,d.layout,!mainNav.length?panels.noRail:''].join(' ')}>
-      {mainNav.length>0&&<WorkspaceRail label="মেডিকেল ব্যবস্থাপনা নেভিগেশন">
+      {mainNav.length>0&&<WorkspaceRail label={t('Medical operations navigation','মেডিকেল ব্যবস্থাপনা নেভিগেশন')}>
         {mainNav.map(target=><ViewLink key={target} target={target} current={view}/>)}
       </WorkspaceRail>}
       <section id="medical-workspace-content" className={[b.content,d.content,panels.panel].join(' ')} tabIndex={-1} aria-labelledby="ops-section">
-        <div className={b.sectionHead+' '+d.sectionTitle}><h2 id="ops-section" className={panels.sectionName}><SectionIcon size={23} className={panels.sectionIcon} aria-hidden="true"/>{operationsViews[view]}</h2>
-          <button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>হালনাগাদ দেখুন</button></div>
+        <div className={b.sectionHead+' '+d.sectionTitle}><h2 id="ops-section" className={panels.sectionName}><SectionIcon size={23} className={panels.sectionIcon} aria-hidden="true"/>{viewTitle(view,lang)}</h2>
+          <button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>{t('Refresh','হালনাগাদ দেখুন')}</button></div>
         <div className={b.sectionBody}>
-          {problem&&<p role="alert" className={b.notice}>{problem}</p>}
-          {notice&&<p role="status" className={b.notice}>{notice}</p>}
+          {problem&&<p role="alert" className={b.notice}>{messages[problem](t)}</p>}
+          {notice&&<p role="status" className={b.notice}>{messages[notice](t)}</p>}
           {login&&<form className={s.form} onSubmit={enter}>
-            <label>ব্যবস্থাপনার একবারের কোড<input name="code" type="password" required autoComplete="off" spellCheck={false}/></label>
-            <div><button disabled={busy} type="submit">লোকাল ব্যবস্থাপনায় প্রবেশ করুন</button></div>
+            <label>{t('One-time management code','ব্যবস্থাপনার একবারের কোড')}<input name="code" type="password" required autoComplete="off" spellCheck={false}/></label>
+            <div><button disabled={busy} type="submit">{t('Enter local management','লোকাল ব্যবস্থাপনায় প্রবেশ করুন')}</button></div>
           </form>}
           {session?.role==='backup'&&session.nomination&&<div className={s.roleCard}>
-            <p>ব্যাকআপ রেফারেন্স <bdi>{session.nomination}</bdi></p>
-            <p>{session.scope?'লোকাল অনুমতি সক্রিয়।':'সীমিত দায়িত্বের অনুমোদনের অপেক্ষায়।'}</p>
+            <p>{t('Backup reference ','ব্যাকআপ রেফারেন্স ')}<bdi>{session.nomination}</bdi></p>
+            <p>{session.scope?t('Local permission is active.','লোকাল অনুমতি সক্রিয়।'):t('Awaiting approval of limited responsibility.','সীমিত দায়িত্বের অনুমোদনের অপেক্ষায়।')}</p>
             {session.scope&&<ViewLink target={session.scope==='work'?'automation':'exceptions'}/>}
           </div>}
           {workspace&&<>
@@ -196,9 +214,9 @@ export default function OperationsWorkspace({view,mode}:{view:OperationsPageView
             {(view==='today'||view==='executive'||view==='exceptions'||view==='automation')&&<Alerts workspace={workspace}/>}
             {session?.role!=='backup'&&<Details view={view}/>}
           </>}
-          {!data&&!login&&busy&&<p role="status">অনুমতি ও তথ্য যাচাই হচ্ছে…</p>}
+          {!data&&!login&&busy&&<p role="status">{t('Verifying permissions and data…','অনুমতি ও তথ্য যাচাই হচ্ছে…')}</p>}
         </div>
       </section>
     </div>
-  </main>;
+  </MedicalMain>;
 }

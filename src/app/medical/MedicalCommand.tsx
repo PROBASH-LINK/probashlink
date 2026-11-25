@@ -16,7 +16,6 @@ import {
   ClipboardList,
   FileCheck2,
   Files,
-  Globe2,
   Headphones,
   LayoutDashboard,
   Menu,
@@ -36,11 +35,14 @@ import {
   roles,
   medicalPath,
   type AreaId,
-  type Language,
   type TextPair,
   type Order,
 } from './medical-navigation';
 import MedicalWorkspace from './MedicalWorkspace';
+import {
+  MedicalDisplayControls,
+  useMedicalPreferences,
+} from '@/components/medical-ui/MedicalPreferences';
 import chrome from './command-toolbar.module.css';
 import styles from './medical.module.css';
 
@@ -68,7 +70,6 @@ type Props = {
   available: AreaId[];
   orders: Order[];
   selected?: string;
-  lang: Language;
   children: ReactNode;
 };
 export default function MedicalCommand({
@@ -77,9 +78,9 @@ export default function MedicalCommand({
   available,
   orders,
   selected: initialSelection,
-  lang,
   children,
 }: Props) {
+  const { lang, theme } = useMedicalPreferences();
   const selected = useSearchParams().get('order') ?? initialSelection;
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState('');
@@ -167,6 +168,24 @@ export default function MedicalCommand({
           );
         })}
       </nav>
+      {available.includes('complaints') && (
+        <div className={chrome.support}>
+          <span className={chrome.supportIcon} aria-hidden="true">
+            <Headphones size={24} />
+          </span>
+          <strong>{txt('Need help?', 'সহায়তা প্রয়োজন?')}</strong>
+          <small>{txt('Medical support team', 'মেডিকেল সহায়তা টিম')}</small>
+          <Link
+            prefetch={false}
+            href={href('complaints')}
+            onClick={() => {
+              if (mobile) drawer.current?.close();
+            }}
+          >
+            {txt('Contact support', 'সহায়তায় যোগাযোগ')}
+          </Link>
+        </div>
+      )}
       <Link
         className={styles.centralLink + ' ' + chrome.central}
         href="/admin"
@@ -183,6 +202,7 @@ export default function MedicalCommand({
       className={styles.shell + ' ' + chrome.command}
       data-natural-case
       data-medical-ui
+      data-medical-theme={theme}
       data-collapsed={collapsed}
       lang={lang}
     >
@@ -230,20 +250,9 @@ export default function MedicalCommand({
           >
             <Bell size={19} />
           </button>
-          <Link
-            className={styles.language}
-            href={medicalPath(
-              role,
-              area,
-              lang === 'en' ? 'bn' : 'en',
-              selected,
-            )}
-            prefetch={false}
-            aria-label={txt('বাংলায় দেখুন', 'View in English')}
-          >
-            <Globe2 size={16} />
-            {txt('বাংলা', 'EN')}
-          </Link>
+          <div className={chrome.display}>
+            <MedicalDisplayControls compact />
+          </div>
           <label className={chrome.persona}>
             <ShieldCheck size={18} aria-hidden="true" />
             <span className={chrome.roleText}>

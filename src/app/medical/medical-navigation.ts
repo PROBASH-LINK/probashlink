@@ -107,7 +107,7 @@ export function medicalPath(
   order?: string,
 ) {
   const query = new URLSearchParams({ role, area });
-  if (lang === 'bn') query.set('lang', lang);
+  query.set('lang', lang);
   if (order) query.set('order', order);
   return '/medical?' + query.toString();
 }

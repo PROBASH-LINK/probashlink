@@ -1,0 +1,51 @@
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--medical-line);
+  border-radius: .75rem;
+  background: var(--medical-surface);
+}
+
+.segment button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  min-height: 36px;
+  min-width: 36px;
+  padding: .2rem .6rem;
+  border: 0;
+  border-radius: .55rem;
+  color: var(--medical-muted);
+  background: transparent;
+  font: 650 .86rem/1.2 var(--medical-font);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.segment button[lang='en'] { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+.segment button:hover { color: var(--medical-ink); background: var(--medical-mint); }
+
+.segment button[aria-pressed='true'] {
+  color: var(--medical-on-primary);
+  background: var(--medical-primary);
+  box-shadow: 0 2px 6px -2px var(--medical-shadow-tint);
+}
+
+.theme span { display: none; }
+
+@media (min-width: 90rem) {
+  .controls:not([data-compact]) .theme span { display: inline; }
+}
+
+.controls[aria-busy] { opacity: .8; }
