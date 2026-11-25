@@ -44,7 +44,7 @@ function scanSnapshot(binary: string, data: string, certificates: string, bytes:
     // their signatures are present. ClamAV authenticates the exact archives it loads.
     const args = ['--no-summary','--official-db-only=yes','--fips-limits','--fail-if-cvd-older-than=3',
       '--cvdcertsdir='+certificates,'--database='+data,'-'];
-    const child = spawn(binary,args,{shell:false,env:{PATH:'/usr/bin:/bin',LC_ALL:'C'},
+    const child = spawn(binary,args,{shell:false,env:{PATH:'/usr/bin:/bin',LC_ALL:'C',NODE_ENV:'development'},
       stdio:['pipe','ignore','ignore'],timeout:30_000,killSignal:'SIGKILL'});
     child.once('error',()=>reject(failed()));
     child.stdin.on('error',()=>reject(failed()));
