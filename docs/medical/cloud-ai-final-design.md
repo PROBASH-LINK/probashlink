@@ -152,7 +152,7 @@ Codex-এর আগের কাজে ছয়টি মকআপের বি
 - সেই কমিটের ট্রি: `21fa01494ee5fb455a68cbd6d8bc2192a5487607`
 - ভিত্তি: `270a62e8` (তার ঠিক পরের কমিট)। এই রিপোর্টের হালনাগাদ তার পরের একটি ছোট কমিটে আছে।
 - মালিকের নিজের অসংরক্ষিত পরিবর্তন (`handoff/primary-development/README.md`, `next-env.d.ts`, `.DS_Store`) ও আনট্র্যাকড ফাইল (`src/app/access-control/`, `src/app/favico.ico`, `probashlink-apps/` ইত্যাদি) কমিটে নেওয়া হয়নি, যেমন ছিল তেমনই আছে।
-- মেডিকেল ওয়ার্কট্রি (`/Users/miraj/Projects/probashlink-batch-03-medical`, ব্রাঞ্চ `codex/batch-03-medical`): ফাস্ট-ফরওয়ার্ড সিঙ্কের ফল নিচে।
+- মেডিকেল ওয়ার্কট্রি (`/Users/miraj/Projects/probashlink-batch-03-medical`, ব্রাঞ্চ `codex/batch-03-medical`): প্রাথমিক ব্রাঞ্চে ফাস্ট-ফরওয়ার্ড করা হয়েছে, দুই চেকআউটের HEAD একই কমিটে যাচাই করা। ওয়ার্কট্রির আগের অসংরক্ষিত `next-env.d.ts` পরিবর্তন অক্ষত।
 
 ## ১৫. কাজ করা প্রিভিউ লিঙ্ক (লোকাল)
 
