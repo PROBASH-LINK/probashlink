@@ -55,3 +55,7 @@ Resolve the UUID and opaque Medical ID contracts before binding foreign keys. In
 6. If smoke tests fail, use the [targeted rollback plan](rollback-plan.md). Preserve confirmed receipts, orders, documents and audit. Separate frontend rollback from database safety.
 
 No push, PR update, deployment, payment or message is part of this handoff.
+
+## Gate B assessment · 25 November 2026
+
+Gate A remains VERIFIED LOCAL. Gate B assessment and a five-file disposable rehearsal are complete at the scope documented in the [assessment](gate-b-hosted-assessment.md) and [manifest](gate-b-migration-manifest.md). Hosted Medical activation remains BLOCKED. The review schemas require missing identity, authorization and service adapters. The [acceptance matrix](gate-b-acceptance.md) distinguishes verified hosted metadata from executable controls. The [owner decision](gate-b-owner-approval.md) covers the next bounded local integration package. Keep the Batch 01/02 release independent.
