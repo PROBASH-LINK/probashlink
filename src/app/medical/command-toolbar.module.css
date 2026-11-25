@@ -14,7 +14,7 @@ header.toolbar {
   column-gap: 0.4rem;
   border-inline-start: 1px solid light-dark(#ccdbe4, #363e43);
   padding-inline-start: 0.65rem;
-  color: light-dark(#0f5146, #8ac7b9);
+  color: var(--medical-primary-text);
 }
 .persona svg {
   grid-row: span 2;
@@ -38,9 +38,9 @@ header.toolbar {
 .preview {
   font-size: 0.79rem;
   font-weight: 650;
-  color: light-dark(#075249, #87c7bc);
-  background: light-dark(#e0f5ec, #16211d);
-  border: 1px solid light-dark(#b7dfcd, #2c443a);
+  color: var(--medical-primary-text);
+  background: var(--medical-raised);
+  border: 1px solid light-dark(#bcd7e3, #2a3f5f);
   border-radius: 100px;
   padding: 0.2rem 0.6rem;
   white-space: nowrap;
@@ -91,7 +91,7 @@ nav a.routeLink[aria-current='page'] {
   color: #fff;
   box-shadow: inset 3px 0 light-dark(#62f4b7, #1a3428), inset 0 0 0 1px light-dark(#4cb99e, #15342c), 0 3px 9px #03241f70;
 }
-nav a.routeLink[aria-current='page'] svg {color: #d8ffee}
+nav a.routeLink[aria-current='page'] svg {color: #d9efff}
 
 /* Sampled from the owner's medical slip; action colors retain their UI meaning. */
 main.command {
@@ -100,7 +100,7 @@ main.command {
   --med-slip-aqua: light-dark(#e3f7fb, #151f21);
   --med-paper: var(--medical-surface);
   --med-rule: light-dark(#c5dbe7, #1c282f);
-  --med-action: light-dark(#0b7d75, #0f766e);
+  --med-action: var(--medical-primary);
   --line: var(--med-rule);
   --ink: light-dark(#142b43, #f1f5f9);
   --teal: var(--med-action);
@@ -113,14 +113,14 @@ main.command {
 .command .brand {font-size:clamp(17px,1.27vw,22px);padding:3px 5px 13px;line-height:1.25}
 .command .brand small {color:#d3e9f0;font-size:12px;line-height:1.55;margin-top:2px}
 .sector {display:flex;align-items:center;gap:11px;font-weight:700;font-size:20px;color:white;padding:13px 6px;border-bottom:1px solid #ffffff38}
-.sector svg {flex:none;width:35px;height:35px;padding:6px;border-radius:9px;background:linear-gradient(145deg,light-dark(#22b27e, #00452c),#00634d);box-shadow:inset 0 1px 1px light-dark(#99f3cc, #193429);fill:white}
+.sector svg {flex:none;width:35px;height:35px;padding:6px;border-radius:9px;background:linear-gradient(145deg,#43d3ec,#0b6dd1);box-shadow:inset 0 1px 1px #d9efff99;fill:white}
 .command .rail details {margin-top:6px}
 .command .rail details summary {min-height:29px;font-size:12px;color:#c1d7e6}
 .command .rail nav {padding-bottom:10px}
 .command a.routeLink {font-size:16px;line-height:1.45;padding-block:7px;font-weight:600}
 .command a.routeLink svg {color:#d5ebf6}
-.command nav a.routeLink[aria-current='page'] {background:linear-gradient(105deg,#0f9a62,#0b7d75);box-shadow:inset 0 0 0 1px light-dark(#58c99e, #193429),0 2px 12px #00c28732}
-.command .central {border:1px solid light-dark(#499586, #21584e);border-radius:11px;background:linear-gradient(120deg,#0e534c,#06333f);padding:10px 12px;color:white}
+.command nav a.routeLink[aria-current='page'] {background:var(--medical-brand);box-shadow:inset 0 0 0 1px #6aa8ff88,0 2px 12px #0b6dd144}
+.command .central {border:1px solid #2f5b9a;border-radius:11px;background:linear-gradient(120deg,#123f7e,#0a2550);padding:10px 12px;color:white}
 .command[data-collapsed='true'] .rail .sector span {display:none}
 .command[data-collapsed='true'] .rail .sector {justify-content:center;padding-inline:0}
 .workspaceTitle {font-size:clamp(16px,1.38vw,23px);line-height:1.3;font-weight:700;color:light-dark(#132845, #b0cbf0);white-space:nowrap}
@@ -148,20 +148,20 @@ main.command {
 .support {
   display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center;
   margin: auto 0 10px; padding: 12px; border-radius: 14px; color: #fff;
-  border: 1px solid #4fd1a566;
-  background: radial-gradient(ellipse at 0 0, #0d918855, transparent 70%), linear-gradient(150deg, #0e3b4f, #082a3c);
+  border: 1px solid #43d3ec55;
+  background: radial-gradient(ellipse at 0 0, #0b6dd155, transparent 70%), linear-gradient(150deg, #0e3b4f, #082a3c);
   box-shadow: inset 0 1px 0 #ffffff1f, 0 6px 18px -10px #00000080;
 }
 .supportIcon {
   grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
-  color: #fff; background: linear-gradient(145deg, #22c58b, #0b7d75);
+  color: #fff; background: linear-gradient(145deg, #43d3ec, #0b6dd1);
 }
 .support strong { font-size: 16px; line-height: 1.25 }
 .support small { color: #cde7ef; font-size: 12.5px; line-height: 1.35 }
 .support a {
   grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; min-height: 40px;
   margin-top: 10px; border-radius: 10px; color: #fff; font-weight: 700; text-decoration: none;
-  background: linear-gradient(105deg, #12a564, #0b7d75); box-shadow: 0 3px 10px -4px #12a56499;
+  background: var(--medical-brand); box-shadow: 0 3px 10px -4px #0b6dd199;
 }
 .support a:hover { filter: brightness(1.08) }
 .command[data-collapsed='true'] .support { display: none }

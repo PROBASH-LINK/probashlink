@@ -1,5 +1,5 @@
 .header {
-  --band-accent: light-dark(#0e7490, #0b766a);
+  --band-accent: light-dark(#0b6dd1, #12508f);
   --emblem-light: #9ff1dd;
   margin-block-end: 1.25rem;
 }
@@ -20,7 +20,7 @@
 .band {
   position: relative; isolation: isolate; overflow: hidden; gap: clamp(.7rem, 2vw, 1.6rem);
   padding: clamp(1rem, 3vw, 2.2rem); border-radius: var(--medical-radius);
-  color: #fff; background: linear-gradient(106deg, light-dark(#0a736c, #071827) 0%, light-dark(#0d9188, #0a3943) 55%, var(--band-accent));
+  color: #fff; background: linear-gradient(106deg, light-dark(#103f88, #0a1a38) 0%, light-dark(#0b5cb8, #0c2a5c) 55%, var(--band-accent));
 }
 .band::after {
   content: ''; position: absolute; z-index: -1; pointer-events: none;

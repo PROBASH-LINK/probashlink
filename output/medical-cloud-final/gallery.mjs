@@ -39,18 +39,18 @@ const sections = order.filter((n) => report.captured.some((c) => c.name === n)).
 }).join('\n');
 const index = order.filter((n) => report.captured.some((c) => c.name === n)).map((n) => `<a href="#${n}">${names[n][1]}</a>`).join('');
 const palette = [
-  ['Teal (SVP header)', '#0D9188', '#2DD4BF'], ['Primary action', '#0B7D75', '#0F766E'], ['Canvas', '#F1F5F9', '#0F172A'],
-  ['Card', '#FFFFFF', '#1E293B'], ['Primary text', '#182230', '#F8FAFC'], ['Secondary text', '#4B5B70', '#CBD5E1'],
-  ['Border', '#E2E8F0', '#334155'], ['Information', '#1D4ED8', '#60A5FA'], ['Success', '#047857', '#34D399'],
-  ['Warning', '#8A4B00', '#FBBF24'], ['Critical', '#B91C1C', '#F87171'],
+  ['Header deep blue (slip)', '#103F88', '#0C2A5C'], ['Bright blue', '#0B6DD1', '#2563EB'], ['Cyan accent', '#43D3EC', '#43D3EC'],
+  ['Primary action', '#103F88', '#2158C4'], ['Canvas', '#F2F8FC', '#0B1526'], ['Card', '#FFFFFF', '#13213A'],
+  ['Ice blue surface', '#E6F4FC', '#1A2C4A'], ['Primary text', '#183745', '#F1F6FB'], ['Secondary text', '#546C79', '#BCCBD8'],
+  ['Divider', '#DCEAF2', '#2A3F5F'], ['Success', '#047857', '#34D399'], ['Warning', '#8A4B00', '#FBBF24'], ['Critical', '#B91C32', '#F87171'],
 ].map(([n, l, d]) => `<tr><td>${n}</td><td><i style="background:${l}"></i>${l}</td><td><i style="background:${d}"></i>${d}</td></tr>`).join('');
 writeFileSync(join(out, 'index.html'), `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Medical চার মোড তুলনা</title><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--ink:#182230;--muted:#4b5b70;--line:#e2e8f0;--teal:#0d9188}
-@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--muted:#cbd5e1;--line:#334155;--teal:#2dd4bf}}
+:root{--bg:#f1f5f9;--card:#fff;--ink:#182230;--muted:#4b5b70;--line:#e2e8f0;--teal:#103f88}
+@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--muted:#cbd5e1;--line:#334155;--teal:#8ab8ff}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Hind Siliguri',system-ui,sans-serif}
-header{background:#0d9188;color:#fff;padding:24px 16px}header h1{margin:0;font-size:clamp(22px,3vw,34px)}header p{margin:4px 0 0;opacity:.92}
+header{background:linear-gradient(108deg,#103f88,#0b6dd1);color:#fff;padding:24px 16px}header h1{margin:0;font-size:clamp(22px,3vw,34px)}header p{margin:4px 0 0;opacity:.92}
 nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 nav a{white-space:nowrap;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
 main{max-width:1500px;margin:0 auto;padding:16px}section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 20px}
@@ -60,9 +60,9 @@ h2{margin:0 0 8px}h2 small{color:var(--muted);font-weight:400;font-size:15px}h3{
 figcaption{font-size:13px;color:var(--muted);margin-top:4px}.missing div{display:grid;place-items:center;aspect-ratio:16/9;border:1px dashed var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;max-width:640px}td{padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px}td i{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-3px;border:1px solid #0003}
 </style></head><body><header><h1>মেডিকেল কমান্ড সেন্টার · চার মোডের তুলনা</h1>
-<p>বাংলা/ইংরেজি × লাইট/ডার্ক · লোকাল প্রিভিউর কৃত্রিম নমুনা · কোনো ব্যক্তিগত তথ্য নেই। ছবিতে ক্লিক করলে পূর্ণ আকারে খুলবে।</p></header>
+<p>রঙ: মালিকের medical-slip.pdf অনুযায়ী গাঢ় নীল · বাংলা/ইংরেজি × লাইট/ডার্ক · লোকাল প্রিভিউর কৃত্রিম নমুনা · কোনো ব্যক্তিগত তথ্য নেই। ছবিতে ক্লিক করলে পূর্ণ আকারে খুলবে।</p></header>
 <nav>${index}<a href="#palette">রঙের তালিকা</a></nav><main>${sections}
-<section id="palette"><h2>ডিজাইন টোকেন <small>SVP ফলাফল শিটের টিল সবুজ থেকে নেওয়া</small></h2>
+<section id="palette"><h2>ডিজাইন টোকেন <small>medical-slip.pdf থেকে মাপা (মালিকের সিদ্ধান্ত, ২৬ নভেম্বর)</small></h2>
 <table><tr><td><b>টোকেন</b></td><td><b>লাইট</b></td><td><b>ডার্ক</b></td></tr>${palette}</table>
 <p>বাংলা ফন্ট: Hind Siliguri · ইংরেজি ফন্ট: Plus Jakarta Sans</p></section></main></body></html>`);
 console.log('gallery written with', report.captured.length, 'screenshots');

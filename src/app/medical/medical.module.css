@@ -82,7 +82,7 @@
 
 .shell {
   --navy: light-dark(#0b2031, #e2e8f0);
-  --teal: light-dark(#007d74, #2dd4bf);
+  --teal: light-dark(#103f88, #8ab8ff);
   --line: light-dark(#d9e3e9, #1d232f);
   --muted: light-dark(#475d6c, #b6c2d1);
   --ink: light-dark(#132a39, #f1f5f9);
@@ -587,7 +587,7 @@
   background: light-dark(#dbf2e9, #16231e);
 }
 .status[data-assigned='true'] i {
-  background: #138473;
+  background: var(--medical-brand);
 }
 .actionRow,
 .checkItem {
@@ -1091,8 +1091,8 @@
 /* Command Center workbenches share a compact header, a status palette and a
    persistent reading pane. Decorative art comes from the supplied mockups. */
 .hero:has(.sectorArtwork) {
-  --hero-light: light-dark(#0b9b72, #0a5a46);
-  --hero-middle: light-dark(#0a7671, #06403f);
+  --hero-light: light-dark(#0b6dd1, #0f3f86);
+  --hero-middle: light-dark(#103f88, #0c2a5c);
   --hero-right: #0b456a;
   --art-width: 48%;
   display: flex;
@@ -1103,7 +1103,7 @@
   border: 1px solid light-dark(#ffffff90, #2f354290);
   border-radius: 16px;
   background:
-    radial-gradient(ellipse at 2% -15%, light-dark(#16c883aa, #003f24aa), transparent 45%),
+    radial-gradient(ellipse at 2% -15%, light-dark(#43d3ecaa, #0b3f6caa), transparent 45%),
     linear-gradient(
       105deg,
       var(--hero-light),
@@ -1130,7 +1130,7 @@
   line-height: 1.4;
 }
 .hero[data-area='appointments'] {
-  --hero-middle: #004b52;
+  --hero-middle: #0d3f7a;
   --art-width: 36%;
 }
 .hero[data-area='requirements'] {
@@ -1139,7 +1139,7 @@
   --art-width: 28%;
 }
 .hero[data-area='verification'] {
-  --hero-middle: #004862;
+  --hero-middle: #0c3d7a;
   --hero-right: #352080;
   --art-width: 44%;
 }
@@ -1156,13 +1156,13 @@
   width: clamp(56px, 5vw, 82px);
   aspect-ratio: 1;
   border-radius: 23%;
-  border: 1px solid light-dark(#c7ffef, #1e3f37);
+  border: 1px solid light-dark(#d9efff, #1e3a5f);
   background: linear-gradient(
     150deg,
-    light-dark(#91f3be, #062d1b) 0%,
-    light-dark(#04a76e, #00482d) 35%,
-    #00725c 77%,
-    light-dark(#2ebf91, #00412c)
+    light-dark(#8cc9e4, #0c2a5c) 0%,
+    light-dark(#0b6dd1, #0f3f86) 35%,
+    #103f88 77%,
+    light-dark(#43d3ec, #12508f)
   );
   box-shadow:
     inset 0 1px 5px #ffffff77,
@@ -1454,7 +1454,7 @@
   font-size: 14px;
 }
 .orderTimeline svg {
-  color: light-dark(#09795c, #62be9d);
+  color: var(--medical-primary-text);
   margin-top: 3px;
 }
 .finePrint {
@@ -1713,8 +1713,8 @@ details[open] > summary.boardHeading > svg {
 .orderViews button[aria-pressed='true'],
 .orderActions a:first-child {
   color: #fff;
-  border-color: light-dark(#087657, #295846);
-  background: linear-gradient(130deg, #06704f, #087e62);
+  border-color: transparent;
+  background: var(--medical-brand);
 }
 .orderViews button span {
   min-width: 18px;
