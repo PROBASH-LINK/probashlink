@@ -15,14 +15,27 @@ const working = new Set(['confirmed','in_progress']);
 const divisions = [...new Map(partnerDistricts.map(d => [d.division,d.divisionBn]))];
 type NameMap = Map<string,string>;
 
-function OrderRow({row,names,busy,update}: {row:ManagerAssignment; names:NameMap; busy:boolean; update:Update}) {
+export function CandidateEvidence({row,names}:{row:ManagerAssignment;names:NameMap}) {
+  return <div>
+    <p>{row.attemptedStages.length ? row.attemptedStages.map(stageName).join(' → ') : 'অনুসন্ধানের ধাপ এখনও নথিভুক্ত হয়নি।'}</p>
+    {row.candidates.length ? <ol className={styles.candidateList}>{row.candidates.map(c => <li key={c.partnerId}>
+      <strong>{names.get(c.partnerId) ?? c.partnerId}</strong>
+      <span>{stageName(c.stage)}</span>
+      <dl><div><dt>বরাদ্দের স্কোর</dt><dd>{bnNumber(c.score)}/১০০</dd></div><div><dt>খালি স্থান</dt><dd>{bnNumber(c.availableSlots)}</dd></div></dl>
+      {c.missingMetrics.length > 0 && <details><summary>স্কোরের তথ্যসূত্র</summary><p>পরিমাপ নেই, নিরপেক্ষ মান ব্যবহৃত হয়েছে — {c.missingMetrics.map(k => metricNames[k] ?? 'অন্যান্য').join(', ')}।</p></details>}
+    </li>)}</ol> : <p>এই অর্ডারের জন্য কোনো যোগ্য প্রার্থী তালিকাভুক্ত নেই।</p>}
+    <p>বরাদ্দের নিয়ম <bdi>{row.ruleVersion}</bdi></p>
+  </div>;
+}
+
+export function OrderRow({row,names,busy,update,expanded,hideCandidates}: {row:ManagerAssignment; names:NameMap; busy:boolean; update:Update; expanded?:boolean; hideCandidates?:boolean}) {
   const [candidate,setCandidate] = useState('');
   const [reason,setReason] = useState('');
   const eligible = row.candidates.some(c => c.partnerId === candidate);
   const protectedTask = row.gap === 'handoff_review' || row.reason === 'safe_handoff_required';
   const exception = row.state === 'manager_review_required';
   const canReassign = exception && !protectedTask && row.reason !== 'attempt_limit';
-  return <details className={styles.details}><summary><bdi>{row.orderId}</bdi> · {assignmentNames[row.state]}</summary>
+  return <details className={styles.details} open={expanded}><summary><bdi>{row.orderId}</bdi> · {assignmentNames[row.state]}</summary>
     <p>{districtName(row.district)} · {serviceName(row.service)}</p>
     <dl className={styles.facts}><div><dt>বর্তমান কারণ</dt><dd>{reasonName(row.reason)}</dd></div>
       {row.partnerId && <div><dt>পার্টনার</dt><dd>{names.get(row.partnerId) ?? <bdi>{row.partnerId}</bdi>}</dd></div>}
@@ -31,14 +44,7 @@ function OrderRow({row,names,busy,update}: {row:ManagerAssignment; names:NameMap
       {row.taskDueAt && <div><dt>নথি সংগ্রহের শেষ সময়</dt><dd>{readableDate(row.taskDueAt)}</dd></div>}
       {row.gap && <div><dt>সেবার ঘাটতি</dt><dd>{gapName(row.gap)}</dd></div>}
     </dl>
-    <h3>অনুসন্ধান ও যোগ্য পার্টনার</h3>
-    <p>{row.attemptedStages.length ? row.attemptedStages.map(stageName).join(' → ') : 'অনুসন্ধানের ধাপ এখনও নথিভুক্ত হয়নি।'}</p>
-    {row.candidates.length ? <><p>যোগ্য প্রার্থীদের ভৌগোলিক ধাপ অনুযায়ী সাজানো হয়েছে। একই ধাপে তুলনা করতে বরাদ্দের স্কোর ব্যবহার হয়।</p>
-      <ol>{row.candidates.map(c => <li key={c.partnerId}><strong>{names.get(c.partnerId) ?? c.partnerId}</strong> · {stageName(c.stage)}
-        <p>স্কোর {bnNumber(c.score)}/১০০ · খালি স্থান {bnNumber(c.availableSlots)}</p>
-        {c.missingMetrics.length > 0 && <p>পরিমাপ নেই, নিরপেক্ষ মান ব্যবহৃত হয়েছে — {c.missingMetrics.map(k => metricNames[k] ?? 'অন্যান্য').join(', ')}।</p>}
-      </li>)}</ol></> : <p>এই অর্ডারের জন্য কোনো যোগ্য প্রার্থী তালিকাভুক্ত নেই।</p>}
-    <p>বরাদ্দের নিয়ম <bdi>{row.ruleVersion}</bdi></p>
+    {!hideCandidates&&<><h3>অনুসন্ধান ও যোগ্য পার্টনার</h3><CandidateEvidence row={row} names={names}/></>}
     {exception && <section className={styles.group}><h3>ব্যতিক্রম সমাধান</h3>
       {protectedTask ? <p>চলমান কাজ ও নথির নিরাপদ হস্তান্তর ম্যানেজারের পর্যালোচনায় আছে।</p> :
         row.reason === 'attempt_limit' ? <p>চেষ্টার সীমা শেষ। বিকল্প সেবার ব্যবস্থা পর্যালোচনা করুন।</p> :
@@ -58,10 +64,10 @@ function OrderRow({row,names,busy,update}: {row:ManagerAssignment; names:NameMap
           <button className={styles.secondary} disabled={reason !== 'verified_conditions_changed'} onClick={() => update({action:'retry',orderId:row.orderId,reason}, 'পরিবর্তিত পরিস্থিতিতে আবার অনুসন্ধান করা হয়েছে।')}>আবার অনুসন্ধান করুন</button>}
       </fieldset>}
     </section>}
-    <h3>অর্ডারের বরাদ্দ ইতিহাস</h3>
+    <details className={styles.details}><summary>অর্ডারের বরাদ্দ ইতিহাস</summary>
     {row.history.length ? <ol className={styles.history}>{row.history.map((event,i) => <li key={i}><strong>{assignmentNames[event.state]}</strong>
       <span>{readableDate(event.at)} · {reasonName(event.reason)}</span>
-      {event.partnerId && <span>পার্টনার · {names.get(event.partnerId) ?? event.partnerId}</span>}</li>)}</ol> : <p>এখনও কোনো পরিবর্তন নথিভুক্ত হয়নি।</p>}
+      {event.partnerId && <span>পার্টনার · {names.get(event.partnerId) ?? event.partnerId}</span>}</li>)}</ol> : <p>এখনও কোনো পরিবর্তন নথিভুক্ত হয়নি।</p>}</details>
   </details>;
 }
 

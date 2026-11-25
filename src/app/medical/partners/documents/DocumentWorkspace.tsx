@@ -7,14 +7,17 @@ import {readableDate} from '../Dashboard';
 import {bnNumber,request,PartnerApiError,type Session} from '../partner-api';
 import {documentError,taskLabels} from './document-ui';
 import DocumentSlotPanel from './DocumentSlotPanel';
+import Documents from '../../DocumentCommandPanels';
+import type {Language,Order} from '../../medical-navigation';
 import styles from '../partners.module.css';
 
 function isException(task:DocumentTaskView) {
   return task.overdue || ['correction_required','adjustment_review'].includes(task.state) ||
     task.slots.some(s => ['rejected','replacement_required','quarantined','verification_pending'].includes(s.status));
 }
-export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=false,exceptions=false}:{
+export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=false,exceptions=false,command}:{
   role:'partner'|'manager';expiresAt:string;requestedOffer?:string;camera?:boolean;exceptions?:boolean;
+  command?:{area:'requirements'|'verification';role:import('@/lib/medical/foundation').MedicalRole;lang:Language;orders:readonly Order[]};
 }) {
   const [rows,setRows] = useState<DocumentTaskView[]|null>(null);
   const [selected,setSelected] = useState(requestedOffer ?? '');
@@ -75,7 +78,7 @@ export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=
       <button type="button" className={styles.link} disabled={busy} onClick={() => void check()}>নথির সর্বশেষ অবস্থা দেখুন</button>}
     {!rows && busy && <p className={styles.empty} role="status">অনুমোদিত কাজের তথ্য আনা হচ্ছে…</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    {rows && <>
+    {command ? <Documents {...command} rows={rows} onChange={apply} allowReview={!!rows}/> : rows && <>
       {role === 'manager' && <><h2>নথির বর্তমান হিসাব</h2><dl className={styles.metrics}>{([
         ['নথি আসার অপেক্ষায় থাকা কাজ',rows.filter(r=>r.slots.some(s=>s.status==='missing')).length],['যাচাইয়ের অপেক্ষায় নথি',totals.filter(s=>s.status==='verification_pending').length],
         ['প্রত্যাখ্যাত নথি',totals.filter(s=>s.status==='rejected').length],['অনুপস্থিত নথি',totals.filter(s=>s.status==='missing').length],

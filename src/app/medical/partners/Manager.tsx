@@ -11,7 +11,7 @@ const reasons:Record<ReviewAction,string>={begin_review:'আবেদন যা�
 const reviews:Record<PartnerProfile['state'],ReviewAction[]>={draft:[],submitted:['begin_review','reject'],under_review:['verify_identity','verify_license','verify_capabilities','verify','request_info','reject'],information_required:[],verified:['approve','reject'],active:['seed_demo_task','suspend'],unavailable:['suspend'],suspended:['resume'],rejected:[],expired:['begin_review']};
 const recLabels:Record<string,string>={no_eligible_partner:'যোগ্য পার্টনার নেই',review_missing_evidence:'চাহিদার তথ্য যাচাই প্রয়োজন',repeated_assignment_failures:'বারবার বরাদ্দ ব্যর্থ',capacity_gap:'সক্ষমতায় ঘাটতি',high_demand:'চাহিদা বেশি',monitor:'পর্যবেক্ষণ করুন',pause_recruitment:'বর্তমানে নিয়োগ বিরতি'};
 
-function Review({profile,now,busy,update}:{profile:PartnerProfile;now:number;busy:boolean;update:Update}){
+export function Review({profile,now,busy,update}:{profile:PartnerProfile;now:number;busy:boolean;update:Update}){
   const [choice,setChoice]=useState<ReviewAction|''>('');
   const [expiry,setExpiry]=useState('');
   const [caps,setCaps]=useState<Capability[]>([]);

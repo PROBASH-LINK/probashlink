@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -9,10 +9,10 @@ import {
   CalendarDays,
   CheckCheck,
   ChevronLeft,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock3,
-  FileCheck2,
   Files,
   Headphones,
   Inbox,
@@ -26,8 +26,8 @@ import {
   UsersRound,
 } from 'lucide-react';
 import type { MedicalRole } from '@/lib/medical/foundation';
-import { requiredDocumentKinds } from '@/lib/medical/task';
-import { documentLabels } from './document-labels';
+import MedicalPartnerWorkspace from './MedicalPartnerWorkspace';
+import MedicalDocumentWorkspace from './MedicalDocumentWorkspace';
 import {
   areas,
   medicalPath,
@@ -93,6 +93,306 @@ const heroIcons = {
   results: Stethoscope,
   complaints: Headphones,
 };
+type FocusArea =
+  | 'orders'
+  | 'partners'
+  | 'assignment'
+  | 'appointments'
+  | 'requirements'
+  | 'verification';
+const focusAreas: readonly AreaId[] = [
+  'orders',
+  'partners',
+  'assignment',
+  'appointments',
+  'requirements',
+  'verification',
+];
+
+// Original vector illustrations. They contain no patient, facility or document imagery.
+function SectorArtwork({ area }: { area: FocusArea }) {
+  const palette = {
+    orders: ['#ecfffc', '#46d7cc', '#127177'],
+    partners: ['#e3fffd', '#42bfd9', '#18577f'],
+    assignment: ['#d9fbff', '#46dede', '#07579b'],
+    appointments: ['#fefffc', '#58e6ad', '#158369'],
+    requirements: ['#fff9cf', '#ffd36a', '#d99125'],
+    verification: ['#f1fbff', '#83c6f9', '#477ecd'],
+  }[area];
+  const id = 'illustration-' + area;
+  const face = 'url(#' + id + '-face)';
+  const side = 'url(#' + id + '-side)';
+  const ink = '#15475d';
+  const paper = (
+    <>
+      <path d="M100 23l57 2 13 12-6 62-67-3z" fill="#134f6c" opacity=".75" />
+      <path
+        d="M94 17l59 3 13 14-7 58-69-3z"
+        fill={face}
+        stroke="#fff"
+        strokeWidth="2"
+      />
+      <path d="m151 21-2 15 16-2" fill="#ade6ef" />
+      <path
+        d="m108 58 34 1m-35 9 23 1"
+        stroke="#3d8caa"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </>
+  );
+  return (
+    <svg
+      className={styles.sectorArtwork}
+      viewBox="0 0 250 120"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id={id + '-face'}
+          x1="0"
+          x2="1"
+          y1="0"
+          y2="1"
+          gradientUnits="objectBoundingBox"
+        >
+          <stop stopColor={palette[0]} />
+          <stop offset=".56" stopColor={palette[1]} />
+          <stop offset="1" stopColor={palette[2]} />
+        </linearGradient>
+        <linearGradient
+          id={id + '-side'}
+          x1="0"
+          x2="1"
+          y1="0"
+          y2="1"
+          gradientUnits="objectBoundingBox"
+        >
+          <stop stopColor={palette[1]} />
+          <stop offset="1" stopColor={palette[2]} />
+        </linearGradient>
+      </defs>
+      <g stroke="#9effe4" opacity=".4">
+        <ellipse cx="139" cy="96" rx="91" ry="14" />
+        <ellipse cx="139" cy="96" rx="69" ry="10" />
+        <path d="m5 75 39-9 20 3 18-7m96 13 25-7 30 4 17-5" />
+      </g>
+      {area === 'orders' ? (
+        <>
+          <path
+            d="M68 21c-21 0-24 4-20 17l10 29c7 16 22 19 38 6l19-24c8-12 3-20-12-27"
+            stroke="#dddded"
+            strokeWidth="8"
+          />
+          <path
+            d="m52 41 9 24c6 12 19 15 31 5l15-19M77 78c2 29 32 34 53 10"
+            stroke="#10384b"
+            strokeWidth="8"
+          />
+          <path
+            d="M61 19l7 2m36 1 6 4"
+            stroke="#1bafaa"
+            strokeWidth="8"
+            strokeLinecap="round"
+          />
+          <ellipse
+            cx="131"
+            cy="84"
+            rx="12"
+            ry="10"
+            fill={face}
+            stroke="#d7f8fe"
+            strokeWidth="4"
+          />
+          <path
+            d="M165 15c10 8 23 11 34 12-2 31-15 51-37 63-16-13-24-31-22-60 11-3 18-7 25-15Z"
+            fill={face}
+            stroke="#cafffc"
+            strokeWidth="3"
+          />
+          <path d="m153 53 27-1m-13-14-1 28" stroke="#fff" strokeWidth="7" />
+        </>
+      ) : area === 'partners' ? (
+        <>
+          <path d="m65 51 53-8 3 48-56 3z" fill="#d3f7f9" />
+          <path d="m113 31 48-10v69l-48 3z" fill={face} />
+          <path d="m161 21 21 12v58l-21-1z" fill={side} />
+          <path d="m177 49 25 10v32l-25-1z" fill="#64b4c9" />
+          <g fill={ink}>
+            {[0, 1, 2].map((i) => (
+              <g key={i}>
+                <rect x={73 + i * 12} y="59" width="7" height="8" />
+                <rect x={73 + i * 12} y="74" width="7" height="8" />
+              </g>
+            ))}
+            <path d="m130 72 15-2v21l-15 1z" />
+          </g>
+          <path d="M128 49l18-3m-8-9v20" stroke="white" strokeWidth="5" />
+        </>
+      ) : area === 'assignment' ? (
+        <>
+          <g stroke="#88f8dd" strokeWidth="3">
+            <path d="m59 62 50-22 55 25 35-31m-90 6 9 43 47-18" />
+          </g>
+          {[
+            [59, 62],
+            [198, 34],
+            [118, 83],
+          ].map(([x, y]) => (
+            <g key={x}>
+              <circle
+                cx={x}
+                cy={y}
+                r="11"
+                fill={side}
+                stroke="#bafff5"
+                strokeWidth="2"
+              />
+              <circle cx={x} cy={y} r="4" fill="#fff" />
+            </g>
+          ))}
+          <path
+            d="m113 19 26-8 23 14-2 27-24 13-27-17z"
+            fill={face}
+            stroke="#bafff5"
+            strokeWidth="2"
+          />
+          <path
+            d="m122 38 8 7 16-18"
+            stroke="#12677b"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <circle cx="165" cy="65" r="9" fill="#d5fff2" />
+        </>
+      ) : area === 'appointments' ? (
+        <>
+          <g transform="rotate(6 128 60)">
+            <rect x="78" y="25" width="98" height="69" rx="10" fill={side} />
+            <rect x="73" y="19" width="98" height="67" rx="9" fill="#effffa" />
+            <path
+              d="M73 28a9 9 0 0 1 9-9h80a9 9 0 0 1 9 9v13H73z"
+              fill={side}
+            />
+            <path
+              d="M94 14v13m57-13v13"
+              stroke="#eaffff"
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <rect
+                key={i}
+                x={85 + (i % 3) * 17}
+                y={49 + Math.floor(i / 3) * 13}
+                width="10"
+                height="7"
+                rx="2"
+                fill="#58ab9f"
+              />
+            ))}
+          </g>
+          <circle
+            cx="174"
+            cy="78"
+            r="21"
+            fill={face}
+            stroke="#c9ffec"
+            strokeWidth="3"
+          />
+          <path
+            d="M174 64v15l8 3"
+            stroke="#286958"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </>
+      ) : area === 'requirements' ? (
+        <>
+          <path d="M62 45q0-7 8-7h31l9 8h51q8 0 8 9v38H62z" fill="#e7a13a" />
+          {paper}
+          <path
+            d="m65 58 94 2-12 35-88-1z"
+            fill={face}
+            stroke="#fff4b3"
+            strokeWidth="2"
+          />
+          <circle
+            cx="166"
+            cy="76"
+            r="18"
+            fill="#138765"
+            stroke="#acffcf"
+            strokeWidth="3"
+          />
+          <path
+            d="m157 76 6 5 12-13"
+            stroke="white"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <>
+          {paper}
+          <path
+            d="M107 39l28 1"
+            stroke="#4172b4"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="155"
+            cy="69"
+            r="20"
+            fill="#9bede7"
+            fillOpacity=".87"
+            stroke="#e8fffc"
+            strokeWidth="4"
+          />
+          <path
+            d="m169 85 15 14"
+            stroke="#54d6d0"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+          <path
+            d="m144 69 7 6 13-13"
+            stroke="#13625b"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+type Metric = {
+  label: string;
+  value: number;
+  tone: 'blue' | 'amber' | 'green' | 'violet';
+  icon: typeof Activity;
+};
+function MetricStrip({ items, lang }: { items: Metric[]; lang: Language }) {
+  return (
+    <div className={styles.metricStrip}>
+      {items.map(({ label, value, tone, icon: Icon }) => (
+        <div className={styles.metricTile} data-tone={tone} key={label}>
+          <span>
+            <Icon size={23} />
+          </span>
+          <div>
+            <small>{label}</small>
+            <b>{value.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB')}</b>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function waveform() {
   return (
     <svg
@@ -119,109 +419,463 @@ function waveform() {
     </svg>
   );
 }
-function MonthCalendar({ lang }: { lang: Language }) {
-  const [selected, setSelected] = useState(() => {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Dhaka',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date());
-    const n = (key: string) => Number(parts.find((p) => p.type === key)?.value);
-    return new Date(n('year'), n('month') - 1, n('day'), 12);
-  });
-  const locale = lang === 'bn' ? 'bn-BD' : 'en-GB';
-  const first = new Date(selected.getFullYear(), selected.getMonth(), 1);
-  const days = new Date(
-    selected.getFullYear(),
-    selected.getMonth() + 1,
-    0,
-  ).getDate();
-  const move = (offset: number) =>
-    setSelected(
-      new Date(selected.getFullYear(), selected.getMonth() + offset, 1, 12),
+function OrderRegister({
+  role,
+  orders,
+  selected,
+  lang,
+}: {
+  role: MedicalRole;
+  orders: Order[];
+  selected?: string;
+  lang: Language;
+}) {
+  const t = (en: string, bn: string) => (lang === 'bn' ? bn : en);
+  const status = (s: string) =>
+    s === 'Assigned'
+      ? t('Assigned', 'বরাদ্দকৃত')
+      : s === 'Pending'
+        ? t('Pending', 'অপেক্ষমাণ')
+        : s;
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const active = selected ?? orders[0]?.id;
+  const visible = orders.filter(
+    (o) =>
+      o.id.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (!filter || o.status === filter),
+  );
+  const current = visible.find((o) => o.id === active) ?? visible[0];
+  const pending = orders.filter((o) => o.status === 'Pending').length;
+  const assigned = orders.filter((o) => o.status === 'Assigned').length;
+  const manage = role === 'manager' || role === 'master';
+  const detailsPanel = useRef<HTMLDetailsElement>(null);
+  const choice = (id: string) => {
+    if (detailsPanel.current) detailsPanel.current.open = true;
+    window.history.replaceState(
+      null,
+      '',
+      medicalPath(role, 'orders', lang, id),
     );
-  return (
-    <div className={styles.calendarGrid}>
-      <section className={styles.card}>
-        <div className={styles.cardHead}>
-          <h2>
-            {selected.toLocaleDateString(locale, {
-              month: 'long',
-              year: 'numeric',
-            })}
-          </h2>
+  };
+  const details = (o: Order) => (
+    <>
+      <div className={styles.orderIdentity}>
+        <span>
+          <ClipboardList size={26} />
+        </span>
+        <div>
+          <small>{t('Selected order', 'নির্বাচিত অর্ডার')}</small>
+          <h3>{o.id}</h3>
+        </div>
+      </div>
+      <dl className={styles.orderFacts}>
+        <div>
+          <dt>{t('Processing status', 'প্রক্রিয়ার অবস্থা')}</dt>
+          <dd>
+            <span
+              className={styles.status}
+              data-assigned={o.status === 'Assigned'}
+            >
+              <i />
+              {status(o.status)}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>{t('Service', 'সেবা')}</dt>
+          <dd>{t('Medical', 'মেডিকেল')}</dd>
+        </div>
+      </dl>
+      <h3 className={styles.minorTitle}>
+        {t('Order timeline', 'অর্ডারের ঘটনাক্রম')}
+      </h3>
+      <ol className={styles.orderTimeline}>
+        <li>
+          <Clock3 size={16} />
           <div>
+            <strong>{status(o.status)}</strong>
+            <small>
+              {t('Current administrative status', 'বর্তমান প্রশাসনিক অবস্থা')}
+            </small>
+          </div>
+        </li>
+      </ol>
+      <p className={styles.finePrint}>
+        {t(
+          'No dated activity history is supplied for this sample.',
+          'এই নমুনায় সময়সহ আগের কার্যক্রম দেওয়া নেই।',
+        )}
+      </p>
+      <h3 className={styles.minorTitle}>
+        {t('Workspace actions', 'সংশ্লিষ্ট কাজ')}
+      </h3>
+      <div className={styles.orderActions}>
+        <Link href={medicalPath(role, 'requirements', lang)} prefetch={false}>
+          <Files size={16} />
+          {t('Document requirements', 'প্রয়োজনীয় নথি')}
+          <ArrowUpRight size={14} />
+        </Link>
+        {manage && (
+          <Link href={medicalPath(role, 'assignment', lang)} prefetch={false}>
+            <Shuffle size={16} />
+            {t('Assignment workspace', 'বরাদ্দ কর্মক্ষেত্র')}
+            <ArrowUpRight size={14} />
+          </Link>
+        )}
+      </div>
+    </>
+  );
+  return (
+    <div className={styles.operationView}>
+      <MetricStrip
+        lang={lang}
+        items={[
+          {
+            label: t('Orders in scope', 'আওতাধীন অর্ডার'),
+            value: orders.length,
+            tone: 'blue',
+            icon: ClipboardList,
+          },
+          {
+            label: t('Pending orders', 'অপেক্ষমাণ অর্ডার'),
+            value: pending,
+            tone: 'amber',
+            icon: Clock3,
+          },
+          {
+            label: t('Assigned orders', 'বরাদ্দকৃত অর্ডার'),
+            value: assigned,
+            tone: 'green',
+            icon: CheckCheck,
+          },
+        ]}
+      />
+      <div className={styles.orderSplit}>
+        <section className={styles.boardPanel}>
+          <div className={styles.boardHeading}>
+            <span>
+              <ClipboardList size={18} />
+              <h2>{t('Order register', 'মেডিকেল অর্ডার তালিকা')}</h2>
+            </span>
+            <small>
+              {visible.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB')}{' '}
+              /{' '}
+              {orders.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB')}
+            </small>
+          </div>
+          <div className={styles.registerFilters}>
+            <label>
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label={t('Search order ID', 'অর্ডার আইডি খুঁজুন')}
+                placeholder={t('Search order ID', 'অর্ডার আইডি খুঁজুন')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <select
+              aria-label={t('Filter by status', 'অবস্থা অনুযায়ী বাছাই')}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="">{t('All statuses', 'সব অবস্থা')}</option>
+              {[...new Set(orders.map((o) => o.status))].map((s) => (
+                <option value={s} key={s}>
+                  {status(s)}
+                </option>
+              ))}
+            </select>
+          </div>
+          {visible.length ? (
+            <table className={styles.registerTable}>
+              <thead>
+                <tr>
+                  <th>{t('Order ID', 'অর্ডার আইডি')}</th>
+                  <th>{t('Assignment status', 'বরাদ্দের অবস্থা')}</th>
+                  <th>
+                    <span className={styles.sr}>
+                      {t('Select order', 'অর্ডার বাছাই')}
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((o) => (
+                  <tr key={o.id} data-selected={o.id === current?.id}>
+                    <th scope="row">
+                      <button
+                        onClick={() => choice(o.id)}
+                        aria-pressed={o.id === current?.id}
+                      >
+                        <ClipboardList size={17} />
+                        {o.id}
+                      </button>
+                    </th>
+                    <td>
+                      <span
+                        className={styles.status}
+                        data-assigned={o.status === 'Assigned'}
+                      >
+                        <i />
+                        {status(o.status)}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        aria-label={t('Review order ', 'অর্ডার দেখুন ') + o.id}
+                        onClick={() => choice(o.id)}
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className={styles.empty}>
+              <Inbox />
+              <strong>
+                {t('No matching orders', 'কোনো মিল পাওয়া যায়নি')}
+              </strong>
+              <button
+                onClick={() => {
+                  setFilter('');
+                  setQuery('');
+                }}
+              >
+                {t('Clear filters', 'ফিল্টার সরান')}
+              </button>
+            </div>
+          )}
+        </section>
+        <details
+          open
+          ref={detailsPanel}
+          className={styles.boardPanel}
+          aria-label={t('Order details', 'অর্ডারের বিস্তারিত')}
+        >
+          <summary className={styles.boardHeading}>
+            <span>
+              <ShieldCheck size={18} />
+              <h2>{t('Order details', 'অর্ডারের বিস্তারিত')}</h2>
+            </span>
+            <ChevronDown size={17} />
+          </summary>
+          {current ? (
+            <div className={styles.boardInner} aria-live="polite">
+              {details(current)}
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <ClipboardList />
+              <p>
+                {t(
+                  'Select a visible order to inspect its details.',
+                  'বিস্তারিত দেখতে তালিকার একটি অর্ডার বাছাই করুন।',
+                )}
+              </p>
+            </div>
+          )}
+        </details>
+      </div>
+    </div>
+  );
+}
+
+function dhakaDate() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const number = (key: string) =>
+    Number(parts.find((p) => p.type === key)?.value);
+  return new Date(number('year'), number('month') - 1, number('day'), 12);
+}
+function MonthCalendar({
+  lang,
+  role,
+  orders,
+}: {
+  lang: Language;
+  role: MedicalRole;
+  orders: Order[];
+}) {
+  const [selected, setSelected] = useState(dhakaDate);
+  const t = (en: string, bn: string) => (lang === 'bn' ? bn : en);
+  const locale = lang === 'bn' ? 'bn-BD' : 'en-GB';
+  const today = dhakaDate(),
+    year = selected.getFullYear(),
+    month = selected.getMonth();
+  const move = (step: number) => {
+    const max = new Date(year, month + step + 1, 0).getDate();
+    setSelected(
+      new Date(year, month + step, Math.min(selected.getDate(), max), 12),
+    );
+  };
+  const first = new Date(year, month, 1).getDay();
+  const numberOfDays = new Date(year, month + 1, 0).getDate();
+  return (
+    <div className={styles.operationView}>
+      <MetricStrip
+        lang={lang}
+        items={[
+          {
+            label: t('Orders in scope', 'আওতাধীন অর্ডার'),
+            value: orders.length,
+            tone: 'blue',
+            icon: ClipboardList,
+          },
+          {
+            label: t('Scheduled sample visits', 'নমুনায় নির্ধারিত সাক্ষাৎ'),
+            value: 0,
+            tone: 'green',
+            icon: CalendarDays,
+          },
+          {
+            label: t('Orders without a date', 'তারিখবিহীন অর্ডার'),
+            value: orders.length,
+            tone: 'amber',
+            icon: Clock3,
+          },
+        ]}
+      />
+      <div className={styles.scheduleSplit}>
+        <section className={styles.boardPanel}>
+          <div className={styles.boardHeading}>
+            <span>
+              <CalendarDays size={18} />
+              <h2>{t('Select a date', 'তারিখ নির্বাচন')}</h2>
+            </span>
+            <small>{t('Dhaka time', 'ঢাকা সময়')}</small>
+          </div>
+          <div className={styles.monthControls}>
+            <h3>
+              {selected.toLocaleDateString(locale, {
+                month: 'long',
+                year: 'numeric',
+              })}
+            </h3>
+            <button onClick={() => setSelected(today)}>
+              {t('Today', 'আজ')}
+            </button>
             <button
-              aria-label={lang === 'bn' ? 'আগের মাস' : 'Previous month'}
+              aria-label={t('Previous month', 'আগের মাস')}
               onClick={() => move(-1)}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={17} />
             </button>
             <button
-              aria-label={lang === 'bn' ? 'পরের মাস' : 'Next month'}
+              aria-label={t('Next month', 'পরের মাস')}
               onClick={() => move(1)}
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={17} />
             </button>
           </div>
-        </div>
-        <div className={styles.month}>
-          {Array.from({ length: 7 }, (_, i) => (
-            <span key={i}>
-              {new Date(2026, 0, 4 + i).toLocaleDateString(locale, {
-                weekday: 'narrow',
-              })}
+          <div className={styles.dateGrid}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i}>
+                {new Date(2026, 0, 4 + i).toLocaleDateString(locale, {
+                  weekday: 'short',
+                })}
+              </span>
+            ))}
+            {Array.from({ length: first }, (_, i) => (
+              <i key={'blank' + i} />
+            ))}
+            {Array.from({ length: numberOfDays }, (_, i) => i + 1).map(
+              (day) => {
+                const date = new Date(year, month, day, 12);
+                return (
+                  <button
+                    key={day}
+                    aria-pressed={selected.getDate() === day}
+                    aria-current={
+                      date.toDateString() === today.toDateString()
+                        ? 'date'
+                        : undefined
+                    }
+                    aria-label={date.toLocaleDateString(locale, {
+                      dateStyle: 'full',
+                    })}
+                    onClick={() => setSelected(date)}
+                  >
+                    {day.toLocaleString(locale)}
+                  </button>
+                );
+              },
+            )}
+          </div>
+        </section>
+        <section className={styles.boardPanel} aria-live="polite">
+          <div className={styles.boardHeading}>
+            <span>
+              <Clock3 size={18} />
+              <h2>{t('Selected day', 'নির্বাচিত দিন')}</h2>
             </span>
-          ))}
-          {Array.from({ length: first.getDay() }, (_, i) => (
-            <i key={'empty' + i} />
-          ))}
-          {Array.from({ length: days }, (_, i) => i + 1).map((day) => (
-            <button
-              key={day}
-              aria-pressed={day === selected.getDate()}
-              aria-label={new Date(
-                selected.getFullYear(),
-                selected.getMonth(),
-                day,
-              ).toLocaleDateString(locale, { dateStyle: 'full' })}
-              onClick={() =>
-                setSelected(
-                  new Date(
-                    selected.getFullYear(),
-                    selected.getMonth(),
-                    day,
-                    12,
-                  ),
-                )
-              }
-            >
-              {day.toLocaleString(locale)}
-            </button>
-          ))}
+          </div>
+          <div className={styles.agendaDate}>
+            <span>{selected.getDate().toLocaleString(locale)}</span>
+            <div>
+              <strong>
+                {selected.toLocaleDateString(locale, { weekday: 'long' })}
+              </strong>
+              <small>
+                {selected.toLocaleDateString(locale, {
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </small>
+            </div>
+          </div>
+          <div className={styles.agendaEmpty}>
+            <CalendarDays size={26} />
+            <strong>
+              {t('No appointment scheduled', 'কোনো সময় নির্ধারিত নেই')}
+            </strong>
+            <p>
+              {t(
+                'No appointment times or available slots are supplied for these sample orders.',
+                'নমুনা অর্ডারে সাক্ষাতের সময় বা খালি স্লট দেওয়া নেই।',
+              )}
+            </p>
+          </div>
+        </section>
+      </div>
+      <section className={styles.boardPanel}>
+        <div className={styles.boardHeading}>
+          <span>
+            <ClipboardList size={18} />
+            <h2>
+              {t(
+                'Orders without a booking date',
+                'বুকিংয়ের তারিখবিহীন অর্ডার',
+              )}
+            </h2>
+          </span>
+          <small>{orders.length.toLocaleString(locale)}</small>
         </div>
-      </section>
-      <section className={styles.card} aria-live="polite">
-        <h2>
-          {selected.toLocaleDateString(locale, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-          })}
-        </h2>
-        <div className={styles.empty}>
-          <CalendarDays />
-          <strong>
-            {lang === 'bn'
-              ? 'কোনো সময় নির্ধারিত নেই'
-              : 'No appointment scheduled'}
-          </strong>
-          <p>
-            {lang === 'bn'
-              ? 'নমুনা অর্ডারে কোনো বুকিং বা সময় দেওয়া নেই।'
-              : 'The sample orders contain no booking dates or available time slots.'}
-          </p>
+        <div className={styles.referenceList}>
+          {orders.map((o) => (
+            <Link
+              key={o.id}
+              href={medicalPath(role, 'orders', lang, o.id)}
+              prefetch={false}
+            >
+              <span>
+                <ClipboardList size={18} />
+              </span>
+              <div>
+                <strong>{o.id}</strong>
+                <small>{t('Date unconfirmed', 'তারিখ অনির্ধারিত')}</small>
+              </div>
+              <ArrowUpRight size={15} />
+            </Link>
+          ))}
         </div>
       </section>
     </div>
@@ -248,8 +902,6 @@ export default function MedicalWorkspace({
   const label = (p: TextPair) => p[lang === 'bn' ? 1 : 0];
   const dest = (id: AreaId, order?: string) =>
     medicalPath(role, id, lang, order);
-  const [filter, setFilter] = useState('');
-  const [term, setTerm] = useState('');
   const pending = orders.filter((o) => o.status === 'Pending').length;
   const assigned = orders.filter((o) => o.status === 'Assigned').length;
   const status = (value: string) =>
@@ -269,15 +921,8 @@ export default function MedicalWorkspace({
           ? txt('Medical executive overview', 'মেডিকেল নির্বাহী সারসংক্ষেপ')
           : txt('Medical command center', 'মেডিকেল কমান্ড সেন্টার')
         : label(areas.find((a) => a.id === area)!.name);
-  const chosen = orders.find((order) => order.id === selected);
   const HeroIcon =
     role === 'master' && area === 'overview' ? ShieldCheck : heroIcons[area];
-  const link = (url: string, name: string) => (
-    <Link href={url} prefetch={false} className={styles.action}>
-      {name}
-      <ArrowUpRight size={16} />
-    </Link>
-  );
   const rowLink = (
     url: string,
     name: string,
@@ -295,37 +940,12 @@ export default function MedicalWorkspace({
       <ChevronRight size={16} />
     </Link>
   );
-  const table = (data: Order[], heading: string, controls = false) => (
+  const table = (data: Order[], heading: string) => (
     <section className={styles.card}>
       <div className={styles.cardHead}>
         <h2>{heading}</h2>
         <span className={styles.itemCount}>{count(data.length)}</span>
       </div>
-      {controls && (
-        <div className={styles.filters}>
-          <label>
-            <Search size={16} />
-            <input
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-              placeholder={txt('Search order ID', 'অর্ডার আইডি খুঁজুন')}
-              aria-label={txt('Search order ID', 'অর্ডার আইডি খুঁজুন')}
-            />
-          </label>
-          <select
-            aria-label={txt('Filter by status', 'অবস্থা অনুযায়ী বাছাই')}
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="">{txt('All statuses', 'সব অবস্থা')}</option>
-            {[...new Set(orders.map((o) => o.status))].map((s) => (
-              <option key={s} value={s}>
-                {status(s)}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
       {data.length ? (
         <table className={styles.table}>
           <thead>
@@ -557,40 +1177,12 @@ export default function MedicalWorkspace({
         );
       case 'orders':
         return (
-          <div className={styles.stack}>
-            {chosen && (
-              <section className={styles.card}>
-                <div className={styles.cardHead}>
-                  <h2>{chosen.id}</h2>
-                  {link(dest('orders'), txt('All orders', 'সব অর্ডার'))}
-                </div>
-                <dl className={styles.detail}>
-                  <div>
-                    <dt>{txt('Order status', 'অর্ডারের অবস্থা')}</dt>
-                    <dd>{status(chosen.status)}</dd>
-                  </div>
-                  <div>
-                    <dt>{txt('Document evidence', 'নথির প্রমাণ')}</dt>
-                    <dd>
-                      {txt(
-                        'No verified revision in this view',
-                        'এই ভিউতে যাচাইকৃত সংস্করণ নেই',
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-            )}
-            {table(
-              orders.filter(
-                (o) =>
-                  (!filter || o.status === filter) &&
-                  o.id.toLowerCase().includes(term.trim().toLowerCase()),
-              ),
-              txt('Order register', 'অর্ডার তালিকা'),
-              true,
-            )}
-          </div>
+          <OrderRegister
+            role={role}
+            lang={lang}
+            orders={orders}
+            selected={selected}
+          />
         );
       case 'customer':
         return (
@@ -635,142 +1227,19 @@ export default function MedicalWorkspace({
           </div>
         );
       case 'partners':
-        return (
-          <div className={styles.columns}>
-            <section className={styles.card}>
-              <h2>
-                {txt(
-                  'Diagnostic partner directory',
-                  'ডায়াগনস্টিক পার্টনার তালিকা',
-                )}
-              </h2>
-              {rowLink(
-                '/medical/partners/manager',
-                txt('Partner management', 'পার্টনার ব্যবস্থাপনা'),
-                txt(
-                  'Review enrollment, verification and coverage',
-                  'নিবন্ধন, যাচাই ও সেবার এলাকা দেখুন',
-                ),
-                UsersRound,
-              )}
-              {rowLink(
-                '/medical/partners/apply',
-                txt('Partner application', 'পার্টনার আবেদন'),
-                txt('Open the application form', 'আবেদন ফর্ম খুলুন'),
-                ClipboardList,
-              )}
-              {rowLink(
-                '/medical/partners/dashboard',
-                txt('Partner workspace', 'পার্টনারের কাজ'),
-                txt(
-                  'Open the partner task list',
-                  'পার্টনারের কাজের তালিকা খুলুন',
-                ),
-                ClipboardList,
-              )}
-            </section>
-            <section className={styles.card}>
-              <h2>{txt('Assigned workload', 'বরাদ্দকৃত কাজ')}</h2>
-              <p className={styles.bigNumber}>{count(assigned)}</p>
-              <p>
-                {txt(
-                  'Orders currently assigned in your scope.',
-                  'আপনার আওতায় বর্তমানে বরাদ্দকৃত অর্ডার।',
-                )}
-              </p>
-            </section>
-          </div>
-        );
       case 'assignment':
-        return (
-          <div className={styles.columns}>
-            {table(
-              orders.filter((o) => o.status === 'Pending'),
-              txt('Assignment queue', 'বরাদ্দের তালিকা'),
-            )}
-            <section className={styles.card}>
-              <h2>{txt('Assignment tools', 'বরাদ্দের সরঞ্জাম')}</h2>
-              {rowLink(
-                '/medical/partners/manager/assignments',
-                txt('Find eligible partners', 'যোগ্য পার্টনার খুঁজুন'),
-                txt(
-                  'Review location, capacity and available offers',
-                  'এলাকা, ধারণক্ষমতা ও অফার দেখুন',
-                ),
-                Shuffle,
-              )}
-              {rowLink(
-                '/medical/partners/manager/exceptions',
-                txt('Assignment exceptions', 'বরাদ্দের ব্যতিক্রম'),
-                txt(
-                  'Review orders requiring attention',
-                  'বিশেষ পর্যালোচনার অর্ডার দেখুন',
-                ),
-                ShieldCheck,
-              )}
-            </section>
-          </div>
-        );
+        return <MedicalPartnerWorkspace area={area} lang={lang} />;
       case 'appointments':
-        return (
-          <div className={styles.stack}>
-            <MonthCalendar lang={lang} />
-            {table(orders, txt('Orders in this scope', 'আওতাধীন অর্ডার'))}
-          </div>
-        );
+        return <MonthCalendar lang={lang} role={role} orders={orders} />;
       case 'requirements':
-        return (
-          <section className={styles.card}>
-            <h2>{txt('Document checklist', 'প্রয়োজনীয় নথির তালিকা')}</h2>
-            {requiredDocumentKinds.map((kind, i) => (
-              <div className={styles.checkItem} key={kind}>
-                <span className={styles.glyph}>
-                  {i === 2 ? <ScanLine /> : <Files />}
-                </span>
-                <div>
-                  <strong>{documentLabels[kind][lang]}</strong>
-                  <span lang={lang === 'en' ? 'bn' : 'en'}>
-                    {documentLabels[kind][lang === 'en' ? 'bn' : 'en']}
-                  </span>
-                  <small>
-                    {i === 2
-                      ? txt(
-                          'Camera capture or gallery upload',
-                          'ক্যামেরায় তুলুন বা গ্যালারি থেকে দিন',
-                        )
-                      : txt(
-                          'Required for document collection',
-                          'নথি সংগ্রহে প্রয়োজন',
-                        )}
-                  </small>
-                </div>
-              </div>
-            ))}
-          </section>
-        );
       case 'verification':
         return (
-          <section className={styles.card}>
-            <h2>{txt('Verification workspace', 'যাচাইয়ের কর্মক্ষেত্র')}</h2>
-            {rowLink(
-              '/medical/partners/manager/documents',
-              txt('Open document review', 'নথি যাচাই কেন্দ্র'),
-              txt(
-                'Inspect the current revision using reviewer access',
-                'পর্যালোচকের অনুমতি নিয়ে বর্তমান নথি দেখুন',
-              ),
-              FileCheck2,
-            )}
-            {rowLink(
-              '/medical/partners/manager/documents/exceptions',
-              txt('Correction requests', 'নথির ব্যতিক্রম'),
-              txt(
-                'Review exceptions and follow-up actions',
-                'ব্যতিক্রম ও পরবর্তী করণীয় দেখুন',
-              ),
-              ClipboardList,
-            )}
-          </section>
+          <MedicalDocumentWorkspace
+            area={area}
+            role={role}
+            lang={lang}
+            orders={orders}
+          />
         );
       case 'results':
         return (
@@ -859,10 +1328,16 @@ export default function MedicalWorkspace({
               : label(descriptions[area])}
           </div>
         </div>
-        {waveform()}
-        <span className={styles.heroGlyph} aria-hidden="true">
-          <HeroIcon size={39} strokeWidth={1.5} />
-        </span>
+        {focusAreas.includes(area) ? (
+          <SectorArtwork area={area as FocusArea} />
+        ) : (
+          waveform()
+        )}
+        {!focusAreas.includes(area) && (
+          <span className={styles.heroGlyph} aria-hidden="true">
+            <HeroIcon size={39} strokeWidth={1.5} />
+          </span>
+        )}
       </section>
       <div className={styles.scopeLine}>
         <ShieldCheck size={14} />

@@ -1,0 +1,72 @@
+[
+  {
+    "area": "assignment",
+    "width": 1920,
+    "overflow": 0
+  },
+  {
+    "area": "assignment",
+    "width": 1440,
+    "overflow": 0
+  },
+  {
+    "area": "assignment",
+    "width": 1280,
+    "overflow": 0
+  },
+  {
+    "area": "assignment",
+    "width": 1024,
+    "overflow": 0
+  },
+  {
+    "area": "assignment",
+    "width": 768,
+    "overflow": 0
+  },
+  {
+    "area": "assignment",
+    "width": 390,
+    "overflow": 0
+  },
+  {
+    "area": "assignment",
+    "width": 320,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 1920,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 1440,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 1280,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 1024,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 768,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 390,
+    "overflow": 0
+  },
+  {
+    "area": "partners",
+    "width": 320,
+    "overflow": 0
+  }
+]

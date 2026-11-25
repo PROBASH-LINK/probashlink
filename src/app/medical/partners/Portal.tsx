@@ -2,11 +2,13 @@
 
 import {useCallback,useEffect,useRef,useState, type FormEvent} from 'react';
 import Link from 'next/link';
-import { Building2, ClipboardList, ShieldCheck } from 'lucide-react';
+import { Building2, ClipboardList, ShieldCheck, LockKeyhole, ArrowUpRight } from 'lucide-react';
 import type {PartnerApplicationInput,PartnerProfile} from '@/lib/medical/partner-registry';
 import Application from './Application';
 import Dashboard from './Dashboard';
 import Manager from './Manager';
+import PartnerDirectory from './PartnerDirectory';
+import board from './command-board.module.css';
 import AssignmentWorkspace from './AssignmentWorkspace';
 import DocumentWorkspace from './documents/DocumentWorkspace';
 import { ProfileStatus } from './PartnerStatus';
@@ -14,7 +16,7 @@ import {errorText,PartnerApiError,request,type ProfileResponse,type Session,type
 import styles from './partners.module.css';
 
 const sessionsEqual=(a:Session|null,b:Session)=>a?.active===b.active&&a.role===b.role&&a.expiresAt===b.expiresAt;
-export default function Portal({view,title,panel,requestedOffer}:{view:View;title:string;panel?:'assignments'|'exceptions'|'documents'|'camera'|'verification'|'document_exceptions';requestedOffer?:string}){
+export default function Portal({view,title,panel,requestedOffer,embeddedLanguage}:{view:View;title:string;embeddedLanguage?:'en'|'bn';panel?:'assignments'|'exceptions'|'documents'|'camera'|'verification'|'document_exceptions';requestedOffer?:string}){
   const [identity,setIdentity]=useState<Session|null>(null);
   const [own,setOwn]=useState<ProfileResponse|null>(null);
   const [profiles,setProfiles]=useState<PartnerProfile[]>([]);
@@ -85,10 +87,12 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
     keys.current.delete(token);setNotice(message);
   });}
   const ownProfile=own?.profile;
+  const english=embeddedLanguage==='en';
+  const say=(en:string,bn:string)=>english?en:bn;
   const apply=(input:PartnerApplicationInput,draft=false)=>update({action:draft?'draft':'submit',input},draft?'নমুনা খসড়া সংরক্ষিত হয়েছে।':'আবেদন জমা হয়েছে। আপনার প্রতিষ্ঠান যাচাইয়ের অপেক্ষায়।');
   const IntroIcon = view === 'apply' ? Building2 : view === 'manager' ? ShieldCheck : ClipboardList;
   return <>
-    <nav className={styles.nav} aria-label="পার্টনার কার্যক্রম">
+    {!embeddedLanguage&&<><nav className={styles.nav} aria-label="পার্টনার কার্যক্রম">
       {view==='manager'&&<Link href="/medical/operations" prefetch={false}>মেডিকেল সেক্টর ব্যবস্থাপনা</Link>}
       <Link href={view==='manager'?'/medical/finance/manager':'/medical/finance/partner'} prefetch={false}>{view==='manager'?'মেডিকেল অর্থ পর্যালোচনা':'পার্টনারের প্রাপ্য'}</Link>
       {view!=='apply'&&<Link href="/medical/partners/apply" prefetch={false}>পার্টনার আবেদন</Link>}
@@ -109,14 +113,21 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
       </div>
       <span className={styles.introIcon}><IntroIcon aria-hidden="true" strokeWidth={1.55}/></span>
     </div>
+    </>}
     {error&&<div role="alert" className={styles.error}>{error} <button className={styles.link} onClick={()=>run(reload)} disabled={busy}>সর্বশেষ তথ্য দেখুন</button></div>}
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
     {!identity?<p className={styles.empty} role="status">সেশনের তথ্য আনা হচ্ছে…</p>:!identity.active?
-      view==='manager'?<form className={styles.card+' '+styles.formCard} onSubmit={managerAccess}><h2>স্থানীয় পর্যালোচকের প্রবেশ</h2>
-        <p>অনুমোদিত পর্যালোচকের জন্য প্রস্তুত একবারের কোড ব্যবহার করুন।</p>
-        <label>পর্যালোচকের একবারের কোড<input name="code" type="password" autoComplete="off" required spellCheck={false}/></label>
-        <button className={styles.primary} disabled={busy} type="submit">পর্যালোচক হিসেবে প্রবেশ করুন</button>
-      </form>:<section className={styles.entryGrid}><div className={styles.card+' '+styles.formCard}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
+      view==='manager'?<div className={embeddedLanguage?board.gateGrid:undefined}><form className={(embeddedLanguage?board.gate+' ':'')+styles.card+' '+styles.formCard} onSubmit={managerAccess}>
+        {embeddedLanguage&&<span className={board.lock}><LockKeyhole aria-hidden="true" size={21}/></span>}
+        <h2>{say('Reviewer access','স্থানীয় পর্যালোচকের প্রবেশ')}</h2>
+        <p>{say('Use a one-time code issued for an authorized local reviewer.','অনুমোদিত পর্যালোচকের জন্য প্রস্তুত একবারের কোড ব্যবহার করুন।')}</p>
+        <label>{say('Reviewer one-time code','পর্যালোচকের একবারের কোড')}<input name="code" type="password" autoComplete="off" required spellCheck={false}/></label>
+        <button className={styles.primary} disabled={busy} type="submit">{say('Open reviewer workspace','পর্যালোচক হিসেবে প্রবেশ করুন')}</button>
+      </form>{embeddedLanguage&&<nav className={board.gateLinks} aria-label={say('Partner services','পার্টনারের সেবা')}>
+        <Link href="/medical/partners/apply" prefetch={false}><Building2 aria-hidden="true"/>{say('Partner application','পার্টনার আবেদন')}<ArrowUpRight aria-hidden="true"/></Link>
+        <Link href="/medical/partners/dashboard" prefetch={false}><ClipboardList aria-hidden="true"/>{say('Partner workspace','পার্টনারের কাজ')}<ArrowUpRight aria-hidden="true"/></Link>
+        <Link href={panel?'/medical/partners/manager/exceptions':'/medical/partners/manager'} prefetch={false}><ShieldCheck aria-hidden="true"/>{panel?say('Assignment exceptions','বরাদ্দের ব্যতিক্রম'):say('Registry and district coverage','রেজিস্ট্রি ও জেলাভিত্তিক কভারেজ')}<ArrowUpRight aria-hidden="true"/></Link>
+      </nav>}</div>:<section className={styles.entryGrid}><div className={styles.card+' '+styles.formCard}><h2>নমুনা প্রতিষ্ঠান হিসেবে শুরু করুন</h2><p>নিজের আবেদন ও কাজ দেখতে এই ব্রাউজারের আলাদা পার্টনার সেশন চালু করুন।</p>
         <button className={styles.primary} disabled={busy} onClick={()=>start()}>পার্টনার সেশন শুরু করুন</button></div>
         {view==='apply'&&<aside className={styles.preparation} aria-labelledby="application-guide">
           <h2 id="application-guide">আবেদনের ধাপ</h2>
@@ -125,9 +136,9 @@ export default function Portal({view,title,panel,requestedOffer}:{view:View;titl
       </section>:
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
       documentPanel&&identity.expiresAt ? <DocumentWorkspace role={expected} expiresAt={identity.expiresAt} requestedOffer={requestedOffer} camera={panel==='camera'} exceptions={panel==='document_exceptions'}/>:
-      view==='manager'&&panel&&identity.expiresAt ? (updated ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} exceptions={panel==='exceptions'}/> : <p>প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>):
+      view==='manager'&&panel&&identity.expiresAt ? (updated ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} embeddedLanguage={embeddedLanguage} exceptions={panel==='exceptions'}/> : <p>প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>):
       view==='manager' ? <><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>
-        {updated>0?<Manager {...{profiles,busy,update}}/>:<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
+        {updated>0?(embeddedLanguage?<PartnerDirectory {...{profiles,busy,update}} now={updated} lang={embeddedLanguage}/>:<Manager {...{profiles,busy,update}}/>):<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
       !own?<p>নিজের প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>:
       view==='apply'&&(!ownProfile||ownProfile.state==='draft'||ownProfile.state==='information_required')?
         <Application key={own.fixture.licenseNumber} fixture={own.fixture} profile={ownProfile??null} busy={busy} submit={apply}/>:

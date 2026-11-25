@@ -2,10 +2,12 @@
 
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
+import {FileScan, ScanSearch, ShieldCheck, ZoomIn, ZoomOut} from 'lucide-react';
+import workspace from '../../document-workspace.module.css';
 import {documentReviewReasons,type DocumentDecision,type DocumentSlot,type DocumentTaskView} from '@/lib/medical/document-types';
 import {documentLabels} from '../../document-labels';
 import {bnNumber,PartnerApiError} from '../partner-api';
-import {documentAction,documentError,reasonText} from './document-ui';
+import {documentAction,documentError,reasonText,slotLabels} from './document-ui';
 import styles from '../partners.module.css';
 
 const decisions: Record<DocumentDecision,string> = {verify:'যাচাই গ্রহণ',reject:'প্রত্যাখ্যান',replace:'সংশোধন চাওয়া',escalate:'বিশেষ পর্যালোচনায় পাঠানো'};
@@ -18,9 +20,11 @@ const visualChecks = {
   passport_size_photo:'নমুনা ছবিতে পুরো মুখ, আলো, ফোকাস ও ফ্রেম দেখুন।',
   guided_camera_photo:'মুখ, দুই তালু, দশটি আঙুল ও শরীরের ওপরের অংশ একই ফ্রেমে স্পষ্ট কি না দেখুন।',
 };
-type Props={role:'partner'|'manager';offerId:string;slot:DocumentSlot;onChange?:(task:DocumentTaskView)=>void};
-export default function PrivateReview({role,offerId,slot,onChange}:Props) {
+type Props={role:'partner'|'manager';offerId:string;slot:DocumentSlot;split?:boolean;lang?:'bn'|'en';onChange?:(task:DocumentTaskView)=>void};
+export default function PrivateReview({role,offerId,slot,onChange,split=false,lang='bn'}:Props) {
   const [preview,setPreview] = useState<{url:string;mime:string}|null>(null);
+  const [zoom,setZoom] = useState(1);
+  const tr = (en:string,bn:string) => lang==='bn'?bn:en;
   const [read,setRead] = useState(false);
   const [decision,setDecision] = useState<DocumentDecision|null>(null);
   const [reason,setReason] = useState('');
@@ -35,7 +39,7 @@ export default function PrivateReview({role,offerId,slot,onChange}:Props) {
   function close() {
     epoch.current++;
     if (url.current) URL.revokeObjectURL(url.current);
-    url.current = '';clearTimeout(signed.current);setPreview(null);setBusy(false);
+    url.current = '';clearTimeout(signed.current);setPreview(null);setBusy(false);setZoom(1);
   }
   useEffect(() => {
     const hide = () => {if (document.hidden) {close();setRead(false);setAcknowledged(false);}};
@@ -61,7 +65,7 @@ export default function PrivateReview({role,offerId,slot,onChange}:Props) {
       if (Date.parse(ticket.expiresAt) <= Date.now()) throw new PartnerApiError(403,'expired');
       url.current = URL.createObjectURL(blob);
       setPreview({url:url.current,mime:blob.type});setRead(false);
-      signed.current = setTimeout(close,Math.max(0,Date.parse(ticket.expiresAt)-Date.now()));
+      signed.current = setTimeout(() => {close();setRead(false);setAcknowledged(false);},Math.max(0,Date.parse(ticket.expiresAt)-Date.now()));
     } catch (e) {if (version === epoch.current) setError(documentError(e));}
     finally {if (version === epoch.current) setBusy(false);}
   }
@@ -88,12 +92,22 @@ export default function PrivateReview({role,offerId,slot,onChange}:Props) {
     }
   });
   const reviewable = role === 'manager' && slot.revision > 0 && options.length > 0;
-  if (!readable && !reviewable) return null;
-  return <div>
+  if (!split && !readable && !reviewable) return null;
+  const previewPanel=<>
     {readable && (preview ? <><button type="button" className={styles.link} disabled={busy} onClick={close}>ব্যক্তিগত প্রিভিউ বন্ধ করুন</button>
       {preview.mime === 'application/pdf' ? <p><a className={styles.secondary} href={preview.url} download="medical-sample-review.pdf" onClick={() => setRead(true)}>নমুনা PDF নামিয়ে দেখুন</a></p> :
-        <Image onLoad={() => setRead(true)} src={preview.url} alt={documentLabels[slot.kind].bn + ' — বর্তমান নমুনা সংস্করণ'} unoptimized width={640} height={480} className={styles.capturePreview}/>}</> :
+        <>{split && <div className={workspace.zoom}>
+          <button type="button" aria-label={tr('Zoom out','ছোট করুন')} disabled={zoom===1} onClick={()=>setZoom(n=>n-.5)}><ZoomOut size={18}/></button>
+          <output aria-live="polite">{Math.round(zoom*100)}%</output>
+          <button type="button" aria-label={tr('Zoom in','বড় করুন')} disabled={zoom===3} onClick={()=>setZoom(n=>n+.5)}><ZoomIn size={18}/></button>
+        </div>}
+        <div className={split?workspace.viewport:undefined} tabIndex={split&&zoom>1?0:undefined}>
+          <Image onLoad={() => setRead(true)} src={preview.url} alt={documentLabels[slot.kind].bn + ' — বর্তমান নমুনা সংস্করণ'} unoptimized width={640} height={480} className={styles.capturePreview}
+            style={split?{width:zoom*100+'%',maxWidth:'none',height:'auto'}:undefined}/>
+        </div></>}</> :
       <button type="button" className={styles.link} disabled={busy} onClick={open}>বর্তমান নথি দেখুন</button>)}
+  </>;
+  const actions=<>
     {role === 'manager' && <>
       {slot.checks && <details className={styles.details}><summary>কারিগরি পরীক্ষার ফল</summary>
         <dl className={styles.facts}>
@@ -115,5 +129,22 @@ export default function PrivateReview({role,offerId,slot,onChange}:Props) {
       <button className={styles.primary} disabled={!decision || !reason || decision==='verify'&&(!read||!acknowledged)} onClick={review}>সিদ্ধান্ত সংরক্ষণ করুন</button>
     </fieldset>}
     {error && <p className={styles.error} role="alert">{error}</p>}
-  </div>;
+  </>;
+  if(!split) return <div>{previewPanel}{actions}</div>;
+  return <>
+    <section className={workspace.panel}>
+      <h3><ScanSearch size={19}/>{tr('Secure preview','সুরক্ষিত নথির প্রিভিউ')}</h3>
+      <div className={workspace.previewHead}><FileScan size={26}/><div><strong>{documentLabels[slot.kind][lang]}</strong>
+        <small>{tr('Current revision','বর্তমান সংস্করণ')} · {slot.revision||'—'}</small></div></div>
+      {previewPanel}
+      {!readable&&<p className={workspace.empty}>{tr('This revision has no viewable document.','এই সংস্করণে দেখার উপযোগী নথি পাওয়া যায়নি।')}</p>}
+    </section>
+    <section className={workspace.panel}>
+      <h3><ShieldCheck size={19}/>{tr('Review and evidence','সিদ্ধান্ত ও প্রমাণ')}</h3>
+      <p>{slotLabels[slot.status]}</p>
+      {slot.uploadedAt&&<p><time dateTime={slot.uploadedAt}>{new Date(slot.uploadedAt).toLocaleString(lang==='bn'?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka'})}</time> · {tr('Dhaka','ঢাকা')}</p>}
+      {slot.reason&&<p>{reasonText(slot.reason)}</p>}
+      {actions}
+    </section>
+  </>;
 }

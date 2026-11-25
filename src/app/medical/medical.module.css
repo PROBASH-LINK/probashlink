@@ -1087,3 +1087,532 @@
 .shell :is(a, button, input, select, summary) {
   transition-property: color, background-color, border-color, box-shadow;
 }
+
+/* Command Center workbenches share a compact header, a status palette and a
+   persistent reading pane. The illustrations are original vectors, not records. */
+.hero:has(.sectorArtwork) {
+  background:
+    radial-gradient(ellipse at 96% 115%, #4072b5 0, transparent 37%),
+    radial-gradient(ellipse at 72% -50%, #039978 0, transparent 54%),
+    linear-gradient(108deg, #075842 0%, #074a4e 44%, #103b62 100%);
+  padding-block: clamp(16px, 1.8vw, 27px);
+}
+.hero[data-area='appointments'] {
+  background:
+    radial-gradient(ellipse at 86% 10%, #107d78, transparent 50%),
+    linear-gradient(115deg, #136747, #0c5149 55%, #123958);
+}
+.hero[data-area='requirements'] {
+  background:
+    radial-gradient(ellipse at 86% 112%, #286d94, transparent 45%),
+    linear-gradient(106deg, #09634d, #09574f 52%, #173d6d);
+}
+.hero[data-area='verification'] {
+  background:
+    radial-gradient(ellipse at 91% 95%, #5e46a9, transparent 42%),
+    linear-gradient(104deg, #16604c, #124e63 55%, #33426f);
+}
+.hero[data-area='assignment'] {
+  background:
+    radial-gradient(ellipse at 85% 95%, #2d81a7, transparent 40%),
+    linear-gradient(104deg, #0b6444, #0a535e 55%, #213b7a);
+}
+.hero:has(.sectorArtwork) > div {
+  max-width: 70%;
+}
+.sectorArtwork {
+  position: absolute;
+  right: 2%;
+  top: 0;
+  width: 28%;
+  height: 100%;
+  max-width: 280px;
+  pointer-events: none;
+}
+.operationView {
+  display: grid;
+  gap: 14px;
+  color: var(--ink);
+}
+.metricStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.metricTile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  color: white;
+  min-height: 82px;
+  background: linear-gradient(115deg, #265aca, #4e51bf 80%, #765bc3);
+  box-shadow:
+    inset 0 1px 0 #ffffff3b,
+    0 2px 7px #102c381a;
+}
+.metricTile[data-tone='green'] {
+  background: linear-gradient(115deg, #057b55, #07836a 70%, #097b77);
+}
+.metricTile[data-tone='amber'] {
+  background: linear-gradient(115deg, #a4530c, #ad560d 63%, #b46b19);
+}
+.metricTile[data-tone='violet'] {
+  background: linear-gradient(115deg, #6351b7, #854cb3);
+}
+.metricTile > span {
+  width: 43px;
+  height: 43px;
+  border: 1px solid #ffffff63;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #ffffff38, #ffffff12);
+  box-shadow: 0 2px 4px #14254118;
+}
+.metricTile small {
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 650;
+  display: block;
+}
+.metricTile b {
+  font-size: clamp(26px, 2.4vw, 37px);
+  line-height: 1.1;
+  display: block;
+  letter-spacing: -0.025em;
+}
+.orderSplit,
+.scheduleSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(255px, 0.95fr);
+  gap: 14px;
+  align-items: start;
+}
+.boardPanel {
+  min-width: 0;
+  border: 1px solid #d5dfea;
+  background: white;
+  border-radius: 13px;
+  box-shadow: 0 4px 12px #18364a08;
+  overflow: hidden;
+}
+.boardHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 16px;
+  border-bottom: 1px solid #dfe8ed;
+  background: linear-gradient(100deg, #f5fbf8, #fff 80%);
+}
+.boardHeading > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.boardHeading svg {
+  flex: none;
+  color: #168063;
+}
+.boardHeading h2 {
+  font-size: clamp(17px, 1.3vw, 21px);
+  line-height: 1.35;
+  font-weight: 750;
+  margin: 0;
+}
+.boardHeading > small {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: #4c6673;
+  white-space: nowrap;
+}
+.boardInner {
+  padding: 15px;
+}
+.registerFilters,
+.monthControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.registerFilters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  flex: 1;
+  min-width: 0;
+}
+.registerFilters label svg {
+  flex: none;
+  color: #537684;
+}
+.registerFilters input {
+  min-width: 0;
+  width: 100%;
+  border: none;
+  min-height: 44px;
+  font-size: 14px;
+}
+.registerFilters select {
+  max-width: 47%;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.registerTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.registerTable td,
+.registerTable th {
+  padding: 2px 12px;
+  border-top: 1px solid #e4ebef;
+}
+.registerTable th {
+  font-weight: 600;
+}
+.registerTable thead th {
+  padding-block: 9px;
+  background: #f0f4fa;
+  color: #41546f;
+}
+.registerTable tr[data-selected='true'] {
+  background: #e9f6f2;
+  box-shadow: inset 3px 0 #159674;
+}
+.registerTable td:last-child {
+  width: 44px;
+  padding: 0;
+  text-align: center;
+}
+.registerTable button {
+  border: 0;
+  background: transparent;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #21566d;
+  font-weight: 700;
+}
+.orderIdentity,
+.agendaDate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.orderIdentity > span,
+.agendaDate > span {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  border-radius: 12px;
+  background: #e7f1fc;
+  color: #3463a3;
+}
+.orderIdentity small,
+.orderTimeline small,
+.agendaDate small,
+.referenceList small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.orderIdentity h3,
+.minorTitle,
+.monthControls h3 {
+  margin: 0;
+  font-weight: 730;
+  font-size: 18px;
+}
+.minorTitle {
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin: 14px 0 8px;
+}
+.orderFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.orderFacts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.orderFacts dd {
+  margin: 3px 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.orderTimeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.orderTimeline li {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  font-size: 14px;
+}
+.orderTimeline svg {
+  color: #09795c;
+  margin-top: 3px;
+}
+.finePrint {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 7px 0;
+}
+.orderActions {
+  display: grid;
+  gap: 5px;
+}
+.orderActions a,
+.referenceList a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #155d70;
+  font-size: 14px;
+  font-weight: 650;
+  background: #f1f6fa;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.orderActions a svg:last-child,
+.referenceList a > svg:last-child {
+  margin-left: auto;
+}
+.monthControls h3 {
+  margin-right: auto;
+  font-size: 17px;
+}
+.monthControls button {
+  min-width: 44px;
+  padding: 4px 7px;
+  display: grid;
+  place-items: center;
+  color: #155d70;
+}
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0 10px 10px;
+  gap: 2px;
+  text-align: center;
+}
+.dateGrid > span {
+  font-size: 12px;
+  font-weight: 650;
+  color: #536784;
+  padding: 5px 0;
+}
+.dateGrid button {
+  display: block;
+  min-height: 44px;
+  font-size: 15px;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid transparent;
+  background: #f8fafc;
+}
+.dateGrid button[aria-current='date'] {
+  border-color: #13876b;
+  font-weight: 740;
+}
+.dateGrid button[aria-pressed='true'] {
+  background: #0b7158;
+  color: #fff;
+  font-weight: 740;
+}
+.agendaDate {
+  padding: 14px 16px;
+}
+.agendaDate > span {
+  background: linear-gradient(135deg, #e1f4ed, #c6eadd);
+  color: #116c55;
+  font-size: 24px;
+  font-weight: 750;
+}
+.agendaEmpty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  margin: 0 14px 15px;
+  border: 1px dashed #b7cfd8;
+  background: #f6fafb;
+  border-radius: 10px;
+}
+.agendaEmpty svg {
+  color: #287c77;
+}
+.agendaEmpty p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.referenceList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  padding: 12px;
+}
+.referenceList a {
+  background: #fff;
+  border: 1px solid var(--line);
+  line-height: 1.4;
+}
+.referenceList a > span {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 35px;
+  color: #468fa1;
+}
+@media (max-width: 700px) {
+  .orderSplit,
+  .scheduleSplit {
+    grid-template-columns: 1fr;
+  }
+  .metricStrip {
+    gap: 6px;
+  }
+  .metricTile {
+    padding: 10px;
+    gap: 5px;
+    display: grid;
+    align-content: start;
+    min-height: 0;
+  }
+  .metricTile > span {
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+  }
+  .metricTile > span svg {
+    width: 17px;
+  }
+  .metricTile small {
+    font-size: 12px;
+  }
+  .metricTile b {
+    font-size: 26px;
+  }
+  .boardHeading {
+    padding: 11px 12px;
+  }
+  .hero:has(.sectorArtwork) > div {
+    max-width: 76%;
+  }
+  .sectorArtwork {
+    width: 30%;
+    right: -3%;
+  }
+  .registerTable th,
+  .registerTable td {
+    padding-inline: 7px;
+  }
+  .monthControls {
+    padding: 8px;
+  }
+  .dateGrid {
+    padding-inline: 3px;
+  }
+  .scheduleSplit {
+    gap: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .metricTile {
+    padding: 8px;
+  }
+  .scheduleSplit .boardPanel:first-child {
+    margin-inline: -9px;
+  }
+  .dateGrid {
+    padding-inline: 1px;
+    gap: 0;
+  }
+  .dateGrid button {
+    min-width: 44px;
+  }
+  .registerFilters {
+    flex-wrap: wrap;
+    padding: 8px;
+  }
+  .registerFilters label {
+    min-width: 140px;
+  }
+  .registerFilters select {
+    max-width: 100%;
+  }
+  .registerTable th,
+  .registerTable td {
+    padding-inline: 4px;
+  }
+  .registerTable tbody th svg {
+    display: none;
+  }
+  .hero:has(.sectorArtwork) > div {
+    max-width: 79%;
+  }
+  .sectorArtwork {
+    opacity: 0.78;
+  }
+}
+
+summary.boardHeading {
+  cursor: pointer;
+  list-style: none;
+}
+summary.boardHeading::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary.boardHeading > svg {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 700px) {
+  .registerTable {
+    border-collapse: separate;
+    border-spacing: 0 6px;
+    padding: 0 8px;
+  }
+  .registerTable thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .registerTable tbody th,
+  .registerTable tbody td {
+    border-block: 1px solid #dce8e9;
+  }
+  .registerTable tbody th {
+    border-left: 1px solid #dce8e9;
+    border-radius: 8px 0 0 8px;
+  }
+  .registerTable tbody td:last-child {
+    border-right: 1px solid #dce8e9;
+    border-radius: 0 8px 8px 0;
+  }
+  .registerTable button {
+    min-height: 44px;
+  }
+}

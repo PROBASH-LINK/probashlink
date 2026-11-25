@@ -1,0 +1,30 @@
+{
+  "sha256": "566dbd251baaefe5b13be09310b4ced82240f3f69c1fc2603f1c4614237a2529",
+  "bytes": 82068,
+  "manifest": [
+    {
+      "filename": "gate-b-authority.sql",
+      "sha256": "3fb4d56654675a339f492481da645a5c1393bbf244f89a07b4412f7d3094d120"
+    },
+    {
+      "filename": "document-revision-proposal.sql",
+      "sha256": "da3d5af0f0cc05b78b324218c82dbcd5babd0da2583b1181b8575e42c30d0ec1"
+    },
+    {
+      "filename": "gate-b-storage.sql",
+      "sha256": "eb8f8affd348a8b6198fcfc167949f5c489c32a59faf4af930b01f46ecda922d"
+    },
+    {
+      "filename": "gate-b-finance-source.sql",
+      "sha256": "ece3bba5a2e232ac0f81e1be4bbbb30f130800caec86ec6d79f90f335fa76891"
+    },
+    {
+      "filename": "payment-settlement-proposal.sql",
+      "sha256": "beb28ad8f6efa017bc039cfe11ae8933887f792938da4f04a834c448e620a1aa"
+    },
+    {
+      "filename": "gate-b-finance-writer.sql",
+      "sha256": "6636bd2288cbe6bbb6918270e510322d3a494c2baab918ea96df9a4c540a31e7"
+    }
+  ]
+}

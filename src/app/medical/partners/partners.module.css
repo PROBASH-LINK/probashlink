@@ -359,3 +359,10 @@
   .facts dd { text-align: start; }
   .examples { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+.candidateList {display:grid;gap:.6rem; margin:.6rem 0; padding:0; list-style:none;}
+.candidateList li {padding:.7rem;border:1px solid var(--partner-line);border-inline-start:3px solid var(--partner-primary);border-radius:.75rem;background:linear-gradient(115deg,var(--partner-soft),var(--partner-surface));}
+.candidateList li > span {display:block;color:var(--partner-muted);}
+.candidateList dl {display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0;}
+.candidateList dt {font-size:.85rem;}
+.candidateList dd {margin:0;font-size:1.2rem;font-weight:700;}
+.candidateList summary {min-height:44px;padding:.55rem 0;cursor:pointer;}

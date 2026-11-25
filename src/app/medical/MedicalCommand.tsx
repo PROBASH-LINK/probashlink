@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import {
   Activity,
@@ -39,6 +40,7 @@ import {
   type Order,
 } from './medical-navigation';
 import MedicalWorkspace from './MedicalWorkspace';
+import chrome from './command-toolbar.module.css';
 import styles from './medical.module.css';
 
 const icons = {
@@ -73,10 +75,11 @@ export default function MedicalCommand({
   area,
   available,
   orders,
-  selected,
+  selected: initialSelection,
   lang,
   children,
 }: Props) {
+  const selected = useSearchParams().get('order') ?? initialSelection;
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState('');
   const drawer = useRef<HTMLDialogElement>(null);
@@ -88,7 +91,7 @@ export default function MedicalCommand({
     medicalPath(role, id, lang, order);
   const items = areas.filter((item) => available.includes(item.id));
   const pageName = label(areas.find((item) => item.id === area)!.name);
-  const name = label(personas[role].name);
+
   const normalized = search.trim().toLocaleLowerCase();
   const matches = items.filter((item) =>
     item.name.some((value) => value.toLocaleLowerCase().includes(normalized)),
@@ -145,6 +148,7 @@ export default function MedicalCommand({
                       prefetch={false}
                       key={item.id}
                       href={href(item.id)}
+                      className={chrome.routeLink}
                       aria-label={text}
                       title={text}
                       aria-current={area === item.id ? 'page' : undefined}
@@ -186,7 +190,7 @@ export default function MedicalCommand({
       </a>
       <aside className={styles.rail}>{navigation(false)}</aside>
       <div className={styles.body}>
-        <header className={styles.bar}>
+        <header className={styles.bar + ' ' + chrome.toolbar}>
           <button
             className={styles.mobileMenu}
             aria-label={txt('Open navigation', 'মেনু খুলুন')}
@@ -241,39 +245,36 @@ export default function MedicalCommand({
             <Globe2 size={16} />
             {txt('বাংলা', 'EN')}
           </Link>
-          <div className={styles.profile} title={name}>
-            <ShieldCheck size={20} />
-          </div>
+          <label className={chrome.persona}>
+            <ShieldCheck size={18} aria-hidden="true" />
+            <span className={chrome.roleText}>
+              {txt('Demo persona', 'ডেমো ভূমিকা')}
+            </span>
+            <select
+              aria-label={txt('Demo persona', 'ডেমো ভূমিকা')}
+              value={role}
+              onChange={(event) => {
+                const next = event.target.value as MedicalRole;
+                window.location.assign(
+                  medicalPath(next, personas[next].home, lang),
+                );
+              }}
+            >
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {label(personas[r].name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className={chrome.preview}>
+            {txt(
+              'Local preview · Synthetic orders',
+              'লোকাল প্রিভিউ · নমুনা অর্ডার',
+            )}
+          </span>
         </header>
         <div id="medical-content" className={styles.content} tabIndex={-1}>
-          <div className={styles.context}>
-            <span>
-              <i />
-              {txt(
-                'Local preview · Synthetic orders',
-                'লোকাল প্রিভিউ · নমুনা অর্ডার',
-              )}
-            </span>
-            <label>
-              {txt('Demo persona', 'ডেমো ভূমিকা')}
-              <select
-                aria-label={txt('Demo persona', 'ডেমো ভূমিকা')}
-                value={role}
-                onChange={(event) => {
-                  const next = event.target.value as MedicalRole;
-                  window.location.assign(
-                    medicalPath(next, personas[next].home, lang),
-                  );
-                }}
-              >
-                {roles.map((r) => (
-                  <option key={r} value={r}>
-                    {label(personas[r].name)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
           <MedicalWorkspace {...{ role, area, lang, orders, selected }}>
             {children}
           </MedicalWorkspace>

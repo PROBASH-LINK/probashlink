@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ManagerAssignment, PartnerAssignment } from '@/lib/medical/assignment-types';
 import type { PartnerProfile } from '@/lib/medical/partner-registry';
 import AssignmentCenter from './AssignmentCenter';
+import AssignmentBoard from './AssignmentBoard';
 import PartnerOffers from './PartnerOffers';
 import { request, errorText, PartnerApiError, type Session } from './partner-api';
 import styles from './partners.module.css';
@@ -14,8 +15,9 @@ interface Props {
   expiresAt:string;
   profiles?:PartnerProfile[];
   exceptions?:boolean;
+  embeddedLanguage?:'en'|'bn';
 }
-export default function AssignmentWorkspace({role,expiresAt,profiles = [],exceptions = false}:Props) {
+export default function AssignmentWorkspace({role,expiresAt,profiles = [],exceptions = false,embeddedLanguage}:Props) {
   const [result,setResult] = useState<Result|null>(null);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
@@ -112,7 +114,7 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
     {error && <p className={styles.error} role="alert">{error}</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {!result && !error && <p className={styles.empty} role="status">বরাদ্দের তথ্য আনা হচ্ছে…</p>}
-    {result?.role === 'manager' && role === 'manager' && <AssignmentCenter rows={result.rows} checkedAt={result.checkedAt} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>}
+    {result?.role === 'manager' && role === 'manager' && (embeddedLanguage?<AssignmentBoard lang={embeddedLanguage} rows={result.rows} profiles={profiles} busy={busy} update={load}/>:<AssignmentCenter rows={result.rows} checkedAt={result.checkedAt} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>)}
     {result?.role === 'partner' && role === 'partner' && <PartnerOffers rows={result.rows} checkedAt={result.checkedAt} busy={busy} update={load}/>}
   </section>;
 }
