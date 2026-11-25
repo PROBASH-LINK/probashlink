@@ -50,13 +50,15 @@ export default function MedicalDocumentWorkspace(props:Props) {
   }
   if(managerView&&session?.role==='manager'&&session.expiresAt) return <DocumentWorkspace role="manager" key={session.expiresAt} expiresAt={session.expiresAt}
     command={props}/>;
-  return <div className={styles.root}>
-    <Documents {...props} rows={null} onChange={()=>{}} allowReview={false}/>
-    {managerView&&(!session?<form onSubmit={signIn} className={styles.entry}>
-      <label><span><KeyRound size={16}/>{tx('Local manager access code','স্থানীয় ম্যানেজারের একবারের কোড')}</span>
+  const access=managerView&&(!session?<form onSubmit={signIn} className={styles.entry}>
+      <label><span><KeyRound size={16}/>{tx('Local manager access code','স্থানীয় ম্যানেজারের একবারের কোড')}</span>
         <input type="password" name="managerCode" required autoComplete="off" spellCheck={false}/></label>
       <button disabled={busy} type="submit">{tx('Open manager session','ম্যানেজার সেশনে প্রবেশ করুন')}</button>
-    </form>:<p>{tx('This browser session belongs to another role.','এই ব্রাউজারের সেশন অন্য ভূমিকার।')}</p>)}
-    {error&&<p role="alert">{error}</p>}
+    </form>:<p>{tx('This browser session belongs to another role.','এই ব্রাউজারের সেশন অন্য ভূমিকার।')}</p>);
+  const inPanel=props.area==='verification';
+  return <div className={styles.root}>
+    <Documents {...props} rows={null} onChange={()=>{}} allowReview={false} access={inPanel?<>{access}{error&&<p role="alert">{error}</p>}</>:undefined}/>
+    {!inPanel&&access}
+    {!inPanel&&error&&<p role="alert">{error}</p>}
   </div>;
 }

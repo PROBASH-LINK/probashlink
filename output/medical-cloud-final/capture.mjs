@@ -91,7 +91,7 @@ try {
       const targets = [
         ...command.map((area) => [area, `/medical?role=manager&area=${area}&lang=${lang}`]),
         ...portals,
-      ];
+      ].filter(([name]) => !process.env.ONLY || process.env.ONLY.split(',').includes(name));
       for (const [name, url] of targets) {
         const file = join(out, 'screens', `${name}-${lang}-${theme}-${device}.png`);
         const status = await shoot(page, url, file);
@@ -107,7 +107,7 @@ try {
   }
 
   // Responsive overflow at the eight required widths, both languages, dark and light.
-  for (const [lang, theme] of modes) {
+  for (const [lang, theme] of process.env.ONLY ? [] : modes) {
     const ctx = await context(browser, lang, theme, { width: 1440, height: 900 });
     const page = await ctx.newPage();
     for (const area of command) {
@@ -123,7 +123,7 @@ try {
 
   // Preference behaviour: Bengali default, independent switching, persistence,
   // and preservation of page, selected order and filter state.
-  {
+  if (!process.env.ONLY) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await page.goto(`${origin}/medical?role=manager&area=orders`, { waitUntil: 'networkidle' });
@@ -157,7 +157,8 @@ try {
   }
 } finally {
   await browser.close();
-  writeFileSync(join(out, 'capture-report.json'), JSON.stringify(report, null, 2));
+  if (!process.env.ONLY) writeFileSync(join(out, 'capture-report.json'), JSON.stringify(report, null, 2));
+  else console.log(JSON.stringify(report.contrast));
 }
 const overflowing = report.responsive.filter((r) => r.overflow > 0);
 console.log(`captured ${report.captured.length}, skipped ${report.skipped.length}, ` +

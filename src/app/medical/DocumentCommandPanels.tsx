@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useState,type ReactNode} from 'react';
-import {Camera, CheckCheck, ClipboardList, FileCheck2, FileClock, FileLock2, Files, IdCard, ImageIcon, ListFilter, ScanSearch, ShieldCheck, FileX2, RefreshCw, AlertTriangle} from 'lucide-react';
+import {Camera, Check, CircleDot, ClipboardList, KeyRound, MessageSquareText, Minus, Plus, X, FileCheck2, FileClock, FileLock2, Files, IdCard, ImageIcon, ListFilter, ScanSearch, ShieldCheck, FileX2, RefreshCw, AlertTriangle} from 'lucide-react';
 import type {MedicalRole} from '@/lib/medical/foundation';
 import type {DocumentSlot, DocumentTaskView} from '@/lib/medical/document-types';
 import {requiredDocumentKinds} from '@/lib/medical/task';
@@ -42,8 +42,8 @@ function Counters({rows,area,lang,orders}:Pick<Props,'area'|'lang'|'orders'>&{ro
   return <dl className={styles.kpis} data-review={review}>{orderedStats.map(({name,value,Icon})=><div key={name}><dt><Icon aria-hidden="true" size={20}/>{name}</dt><dd>{value===undefined?'—':number(value,lang)}</dd></div>)}</dl>;
 }
 
-export default function Documents({rows,area,lang,orders,role,onChange,allowReview,refresh}:Props&{
-  rows:DocumentTaskView[]|null;onChange:()=>void;allowReview:boolean;refresh?:ReactNode;
+export default function Documents({rows,area,lang,orders,role,onChange,allowReview,refresh,access}:Props&{
+  rows:DocumentTaskView[]|null;onChange:()=>void;allowReview:boolean;refresh?:ReactNode;access?:ReactNode;
 }){
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState<keyof typeof reviewGroups>('all');
@@ -96,15 +96,48 @@ export default function Documents({rows,area,lang,orders,role,onChange,allowRevi
         {rows&&<div className={styles.filters}>{search}{filterField}</div>}
         {tasks.map(t=><button type="button" key={t.offerId} aria-pressed={selected?.offerId===t.offerId} className={styles.queueItem} onClick={()=>chooseTask(t.offerId)}>
           <span className={styles.queueGlyph}><Files size={18}/></span><span><bdi>{t.orderId}</bdi><small>{tx('Pending review','যাচাই বাকি')} · {number(t.slots.filter(s=>s.status==='verification_pending').length,lang)}</small></span></button>)}
-        {!tasks.length&&<p className={styles.empty}>{rows?tx('No matching tasks.','মিলযুক্ত কাজ নেই।'):wait}</p>}
+        {!rows&&<>{search}
+          <div className={styles.chips} aria-hidden="true">{Object.values(reviewGroups).map(([en,bn],i)=><span key={en} data-active={i===0||undefined}>{tx(en,bn)}</span>)}</div>
+          {recordRows.map(({id})=><div key={id} className={styles.queueItem+' '+styles.queueLocked}>
+            <span className={styles.queueGlyph}><Files size={18}/></span><span><bdi>{id}</bdi><small>{tx('Status undisclosed','অবস্থা অপ্রদর্শিত')}</small></span>
+            <KeyRound size={16} aria-hidden="true" className={styles.queueLock}/></div>)}
+          <p className={styles.note}>{wait}</p></>}
+        {rows&&!tasks.length&&<p className={styles.empty}>{tx('No matching tasks.','মিলযুক্ত কাজ নেই।')}</p>}
 
       </section>
       {selected&&slot?<PrivateReview split role="manager" lang={lang} key={[selected.offerId,slot.kind,slot.revision,slot.status].join(':')}
         selector={slotPicker} orderId={selected.orderId} offerId={selected.offerId} slot={slot} onChange={onChange}/>:<>
-        <section className={styles.panel}><h3><ScanSearch size={20}/>{tx('Secure preview','সুরক্ষিত নথির প্রিভিউ')}</h3>
-          <div className={styles.blank}><FileLock2 size={45}/><p>{tx('Select an authorized document revision to inspect it.','অনুমোদিত নথির বর্তমান সংস্করণ বেছে নিন।')}</p></div></section>
-        <section className={styles.panel}><h3><ShieldCheck size={20}/>{tx('Review and evidence','সিদ্ধান্ত ও প্রমাণ')}</h3>
-          <div className={styles.blank}><CheckCheck size={32}/><p>{tx('Decision, recorded reason and evidence appear for the selected revision.','নির্বাচিত নথির সংস্করণে সিদ্ধান্ত, নথিভুক্ত কারণ ও প্রমাণ দেখা যাবে।')}</p></div></section></>}
+        <section className={styles.panel}>
+          <div className={styles.viewerTitle}><span className={styles.viewerIcon}><ScanSearch size={22}/></span>
+            <div><h3>{tx('Secure preview','সুরক্ষিত নথির প্রিভিউ')}</h3>
+              <small>{rows?tx('Choose a revision from the queue.','তালিকা থেকে একটি সংস্করণ বেছে নিন।'):tx('Opens only inside an authorized reviewer session.','শুধু অনুমোদিত পর্যালোচকের সেশনে খোলে।')}</small></div></div>
+          <div className={styles.slotList} role="list" aria-label={tx('Required documents','প্রয়োজনীয় নথি')}>
+            {requiredDocumentKinds.map(k=>{const Icon=icons[k];return <span role="listitem" className={styles.slot+' '+styles.slotIdle} key={k}><Icon size={20} aria-hidden="true"/>
+              <span>{k==='guided_camera_photo'?tx('Guided photo','নির্দেশিত ছবি'):documentLabels[k][lang]}</span></span>;})}
+          </div>
+          <div className={styles.viewerBar} aria-hidden="true"><span>1 / 1</span><span className={styles.viewerTools}><Minus size={16}/><b>100%</b><Plus size={16}/></span></div>
+          <div className={styles.lockedStage}>
+            <div className={styles.lockedCard}><FileLock2 size={56} aria-hidden="true"/>
+              <strong>{tx('Private document','ব্যক্তিগত নথি')}</strong>
+              <p>{tx('Select an authorized document revision to inspect it.','অনুমোদিত নথির বর্তমান সংস্করণ বেছে নিন।')}</p></div>
+          </div>
+        </section>
+        <aside className={styles.sideStack}>
+          <section className={styles.panel}><h3><ShieldCheck size={20}/>{tx('Review and evidence','সিদ্ধান্ত ও প্রমাণ')}</h3>
+            <div className={styles.decisionPreview} aria-hidden="true">
+              <span data-decision="verify"><Check size={18}/>{tx('Accept','যাচাই গ্রহণ')}</span>
+              <span data-decision="reject"><X size={18}/>{tx('Reject','প্রত্যাখ্যান')}</span></div>
+            <p className={styles.note}>{tx('Decision, recorded reason and evidence appear for the selected revision.','নির্বাচিত নথির সংস্করণে সিদ্ধান্ত, নথিভুক্ত কারণ ও প্রমাণ দেখা যাবে।')}</p>
+            {access}
+          </section>
+          <section className={styles.panel}><h3><MessageSquareText size={20}/>{tx('Revision record','সংস্করণের রেকর্ড')}</h3>
+            <ol className={styles.timeline}>
+              {[['Submitted','জমা'],['Under review','পর্যালোচনায়'],['Decision','সিদ্ধান্ত'],['Completed','সম্পন্ন']].map(([en,bn])=>
+                <li key={en}><CircleDot size={18} aria-hidden="true"/><span>{tx(en,bn)}<small>—</small></span></li>)}
+            </ol>
+            <p className={styles.note}>{tx('Dates appear from the recorded revision only.','তারিখ শুধু নথিভুক্ত সংস্করণ থেকে দেখানো হয়।')}</p>
+          </section>
+        </aside></>}
     </div>}
   </div>;
 }

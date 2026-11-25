@@ -98,3 +98,30 @@
 .panel fieldset select{width:100%}
 .panel fieldset>button{border:1px solid #076357;background:#086c60;color:white;cursor:pointer}
 .panel fieldset>button:disabled{background:light-dark(#e7edef, #19202b);color:light-dark(#5a6770, #9eacb6);border-color:light-dark(#ccd7dc, #373e4b);cursor:default}
+
+/* Locked verification layout (owner mockup: queue · large preview · decision and timeline). */
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.chips span{padding:.28rem .7rem;border-radius:99px;border:1px solid var(--medical-line);background:var(--medical-surface);color:var(--medical-muted);font-size:.85rem;font-weight:650}
+.chips span[data-active]{background:linear-gradient(105deg,#0f9a62,#0b7d75);border-color:transparent;color:#fff}
+.panel .queueLocked{cursor:default;align-items:center}
+.queueLock{margin-inline-start:auto;color:var(--medical-subtle,#64748b)}
+.panel .slotIdle{display:grid;justify-items:center;gap:.25rem;padding:.5rem .25rem;border:1px solid var(--doc-rule);border-radius:.58rem;text-align:center;font-size:.88rem;font-weight:650;color:var(--medical-muted);background:linear-gradient(145deg,var(--medical-surface),light-dark(#edf1ff, #1b2436))}
+.panel .slotIdle:first-child{border-color:light-dark(#139471, #2dd4bf);box-shadow:inset 0 -2px light-dark(#12946c, #2dd4bf);color:var(--medical-ink)}
+.panel .slotIdle svg{color:light-dark(#42449d, #a0aaff)}
+.viewerBar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.4rem .7rem;border-radius:.55rem;background:#26384a;color:#e5edf5;font-size:.9rem}
+.viewerTools{display:flex;align-items:center;gap:.7rem}.viewerTools b{font-weight:700}
+.lockedStage{display:grid;place-items:center;min-height:var(--doc-fit-height,18rem);padding:1.2rem;border-radius:.6rem;background:linear-gradient(125deg,#334556,#1f2f42);box-shadow:inset 0 0 18px #172a3e44}
+.lockedCard{display:grid;justify-items:center;gap:.45rem;width:min(100%,22rem);padding:1.4rem 1rem;border-radius:.9rem;text-align:center;color:#0f3b56;
+  background:linear-gradient(160deg,#f4fbff,#dfeefa);border:2px solid #7fe3c9;box-shadow:0 0 0 6px #2dd4bf22,0 10px 26px -12px #000a}
+.lockedCard svg{color:#0b7d75}.lockedCard strong{font-size:1.05rem;color:#103f88}.lockedCard p{margin:0;color:#35526b;font-size:.92rem}
+.decisionPreview{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.decisionPreview span{display:flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;border-radius:.6rem;font-weight:700;color:#fff;opacity:.45}
+.decisionPreview [data-decision=verify]{background:linear-gradient(105deg,#12a564,#087543)}
+.decisionPreview [data-decision=reject]{background:linear-gradient(105deg,#e2394f,#b23247)}
+.panel .entry{padding:.75rem;flex-direction:column;align-items:stretch}.panel .entry label{max-width:none}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}
+.timeline li{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem .5rem;border-radius:.55rem;color:var(--medical-muted)}
+.timeline li:first-child{background:light-dark(#eef5fd, #1b2a40)}
+.timeline li svg{flex:none;margin-top:.2rem;color:var(--medical-subtle,#94a3b8)}
+.timeline li span{display:grid;font-weight:650;color:var(--medical-ink)}.timeline small{font-weight:400}
+.panel .entry label{flex:none}.panel .entry button{background:linear-gradient(105deg,#0f9a62,#0b7d75);border-color:transparent}
