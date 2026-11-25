@@ -59,3 +59,7 @@ No push, PR update, deployment, payment or message is part of this handoff.
 ## Gate B assessment · 25 November 2026
 
 Gate A remains VERIFIED LOCAL. Gate B assessment and a five-file disposable rehearsal are complete at the scope documented in the [assessment](gate-b-hosted-assessment.md) and [manifest](gate-b-migration-manifest.md). Hosted Medical activation remains BLOCKED. The review schemas require missing identity, authorization and service adapters. The [acceptance matrix](gate-b-acceptance.md) distinguishes verified hosted metadata from executable controls. The [owner decision](gate-b-owner-approval.md) covers the next bounded local integration package. Keep the Batch 01/02 release independent.
+
+## Gate B Phase 2 · local integration
+
+The [Phase 2 report](gate-b-phase-2.md) supersedes the earlier request for permission to implement locally. See the [updated SQL manifest](gate-b-migration-manifest.md), [acceptance evidence](gate-b-acceptance.md) and [bounded owner decision](gate-b-owner-approval.md) before selecting any hosted operation. Preserve the distinct Batch 01/02 release branches. Local conflict reconciliation and disposable integration do not promote the application or activate the Medical service.

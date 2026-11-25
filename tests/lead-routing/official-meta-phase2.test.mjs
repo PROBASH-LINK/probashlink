@@ -274,6 +274,11 @@ test('structured dispatch uses scoped provider IDs and rechecks template approva
  await handler(request());
  assert.deepEqual(sent.template,{name:'inquiry_update',language:{code:'en_US'}});
  assert.equal(finish.p_status,'accepted');
+ sent=undefined;
+ item={allowed:true,kind:'template',key:'pl_medical_receipt_bn_v1',locale:'bn'};
+ await handler(request());
+ assert.equal(finish.p_status,'failed');
+ assert.equal(sent,undefined);
  item={allowed:true,kind:'image',key:'123456789',locale:null};
  await handler(request());
  assert.deepEqual(sent.image,{id:'123456789'});

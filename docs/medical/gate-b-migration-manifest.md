@@ -1,5 +1,64 @@
 # Gate B migration manifest · 25 November 2026
 
+## Phase 2 · Local integration candidate
+
+**Hosted activation is on hold.** A single transaction assembles the following sources in order. The old five-file audit further below records a different candidate. A new release must verify the generated transaction digest, not apply that old sequence.
+
+| Order | Constituent | Change and privilege boundary | SHA-256 |
+|---|---|---|---|
+| 1 | [gate-b-authority.sql](gate-b-authority.sql) | Seven private RLS tables, tenant keys, verified live actor, immutable order binding, current assignment, Master/staff checks and one caller-scoped public projection. | `3fb4d56654675a339f492481da645a5c1393bbf244f89a07b4412f7d3094d120` |
+| 2 | [document-revision-proposal.sql](document-revision-proposal.sql) | Accepted five-table review/task/payable model and invoker-only revision helper. No client schema usage or worker grant. | `da3d5af0f0cc05b78b324218c82dbcd5babd0da2583b1181b8575e42c30d0ec1` |
+| 3 | [gate-b-storage.sql](gate-b-storage.sql) | Isolated 6 MiB private bucket, restrictive object policy, captures, revisions, expiring tickets and audit. Narrow scanner function allocated to service_role, guarded user functions to authenticated. | `eb8f8affd348a8b6198fcfc167949f5c489c32a59faf4af930b01f46ecda922d` |
+| 4 | [gate-b-finance-source.sql](gate-b-finance-source.sql) | Server-owned projection of bound orders, independently accepted documents, payment evidence and a screened-payable source. One NOLOGIN NOINHERIT NOBYPASSRLS evidence role. No application role receives membership from this package. Verify creator administration separately under the hosted operator. | `ece3bba5a2e232ac0f81e1be4bbbb30f130800caec86ec6d79f90f335fa76891` |
+| 5 | [payment-settlement-proposal.sql](payment-settlement-proposal.sql) | Nine immutable/transactional Finance review tables and workflow functions. Final source replaces the historical visibility, permission and posting contracts before commit. | `beb28ad8f6efa017bc039cfe11ae8933887f792938da4f04a834c448e620a1aa` |
+| 6 | [gate-b-finance-writer.sql](gate-b-finance-writer.sql) | Native Medical intent, account-checked capture, correction/expense/refund/settlement references, capped document payable, journal/receipt compatibility and final grants. | `6636bd2288cbe6bbb6918270e510322d3a494c2baab918ea96df9a4c540a31e7` |
+
+**Assembled SHA-256:** `566dbd251baaefe5b13be09310b4ced82240f3f69c1fc2603f1c4614237a2529`
+
+Run the source-controlled verification with the native test binary/client variables set to the local PostgreSQL installation. `node --test tests/security/medical-gate-b-authority.test.mjs tests/security/medical-gate-b-package.test.mjs` must report zero skipped. The package test establishes a Central-compatible synthetic catalog with the two production report definitions, mirrors observed public default privileges, and takes a competing write lock on the native receipts table. A 55P03 abort must leave no Medical schemas, worker or bucket. After releasing that lock it replays the exact transaction, compares historical receipt fields, validates the new column is null for old records, checks RLS and direct/column write grants and inspects definer search paths. Native 17.11 rehearsal observed 31/31 RLS tables across five private schemas (7 authority, 5 document review, 4 Storage, 6 Finance source, 9 Finance review), 60 indexes and 25 Medical definer routines with fixed search paths. The timed uncontended DDL completed in 41 ms on the disposable catalog. One historical synthetic native receipt retained its legacy field values; the Medical intent field remained null. The exact original and adapted hashes of the two pre-existing definer reports are checked in the writer. A signature or body change blocks that install or future captures. Original data volumes, unrelated report dependencies, external infrastructure and hosted role behavior require separate execution evidence.
+
+Post-install metadata checks for the Phase 2 candidate (for use by the named operator in a later authorized environment):
+
+```sql
+WITH expected(name) AS (VALUES ('medical_authority'),('medical_documents_review'),
+ ('medical_storage'),('medical_finance_source'),('medical_finance_review'))
+SELECT e.name,count(c.oid) AS tables,count(c.oid) FILTER(WHERE c.relrowsecurity) AS rls
+FROM expected e LEFT JOIN pg_namespace n ON n.nspname=e.name
+LEFT JOIN pg_class c ON c.relnamespace=n.oid AND c.relkind='r' GROUP BY e.name ORDER BY e.name;
+
+SELECT rolname,rolcanlogin,rolinherit,rolsuper,rolbypassrls,
+ (SELECT count(*) FROM pg_auth_members a WHERE a.roleid=r.oid) AS memberships
+FROM pg_roles r WHERE rolname='medical_finance_evidence';
+
+SELECT id,public,file_size_limit,allowed_mime_types
+FROM storage.buckets WHERE id='medical-collection-private';
+
+SELECT schemaname,tablename,policyname,permissive FROM pg_policies
+WHERE (schemaname,policyname) IN (('storage','medical_collection_private_guard'),
+ ('public','medical_receipt_isolation'));
+
+SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid='public.money_receipts'::regclass
+ AND tgname IN ('map_receipt_workspace','protect_medical_receipt');
+SELECT conname,convalidated,pg_get_constraintdef(oid) FROM pg_constraint
+ WHERE conrelid='receipt_accounts_private.journal'::regclass AND conname='journal_kind_check';
+```
+
+### Authority and data boundaries
+
+The operational sequence replaces the missing fixture authorities with an empty, private Medical registry backed by Central auth.users/sessions, customer_private.accounts, central_services_private.orders/company_config and the existing S11 staff and Master authorities. Runtime authorization keys by company plus canonical order UUID and current cycle. The five configured company labels match lead_routing.agency.id exactly. New tenant UUIDs distinguish the five Medical accounting scopes; they never substitute for the native ledger organization. Customer/order, enrolled institution, institution member, active assignment, one accountable manager and company-specific staff-purpose grants require independent enrollment evidence. The install seeds company keys only. All role grants and person bindings start empty. A registry owner must validate opaque evidence references against the underlying independent source before enrollment. No UI or role permits a user to self-enroll.
+
+The integration package omits assignment-reservation-proposal.sql, marketing-communication-proposal.sql and operations-proposal.sql. The new current assignment table and institution-bound authorization replace the fixture assignment as the access authority. Capacity matching/reservation remains offline. The existing Marketing/Operations review schemas remain offline behaviors with standalone accepted evidence. No medical_marketing_source, medical_ops_source, medical_marketing_fixture_worker or medical_ops_fixture_worker is required or granted. Preparing real event routing and scoping functional notifications does not authorize copying synthetic operator, template, complaint or incident evidence. The retained legacy document table supplies business-review provenance, with the Storage adapter enforcing the private object boundary. Finance consumes canonical company/order authority and verified payment evidence.
+
+The bundle is generated locally by scripts/medical/gate-b-package.mjs. Give it a new output path; it never connects to a database. It preserves source bytes except outer transaction wrappers and sets an explicit search path between files. The full package commits once so intermediate Finance grants are never visible in another transaction. The files are not independent release steps. Confirm the exact bundle SHA against the reviewed candidate before any future execution.
+
+### Locks, operator and recovery
+
+The DDL operator needs authority over the new schemas/functions, CREATE ROLE for the single NOLOGIN Finance evidence role, REFERENCES on existing key targets, Storage bucket and policy permissions, and ownership/ALTER on the native receipt/journal objects. No application account should receive these powers. New FKs can temporarily block writes on referenced auth/users, customer/accounts, central orders, company catalogs and receipts. The final writer also adds a nullable native receipt intent column, restricts Medical row access, guards two native reports (app_alislah_daily_operations and master_company_finance_receipts), scopes the original receipt trigger and expands journal_kind_check. ALTER on native receipt and journal tables takes ACCESS EXCLUSIVE locks. The replacement journal CHECK is NOT VALID: it enforces new writes without scanning the historical ledger. A later controlled VALIDATE CONSTRAINT pass needs explicit scheduling, write-load monitoring and its own acceptance. The legacy reader side excludes Medical receipts from passport-backed recruiting aggregates; authorized Medical projections use their own view of the same native receipts and journal. The 2-second lock timeout and 30-second statement timeout bound waits and execution per statement. In the single transaction locks persist through commit. Measure full bundle time under a representative workload; do not predict production latency from an empty-cluster test. Fence Medical writers and coordinate a low-traffic window with the native receipt operator. Preserve original signed function definitions, indexes, constraints, ACLs, PITR coverage and a separately recoverable private object store. Abort on a changed schema checksum, unexpected grant or existing name collision.
+
+If the SQL fails before commit, roll back the transaction and verify zero new schemas/buckets/roles and unchanged native receipt rows. If an already-committed candidate needs to be paused, disable Medical ingress, captures, scan/fulfillment and dispatch, retain receipts, payment references, document metadata, private objects and audit history, then remove new access via a separately reviewed forward change. Do not restore the historical journal domain while stored Medical entries rely on it. Rehearse recovery against a disposable backup copy. Historical full restoration remains owner-waived and unverified.
+
+## Historical Gate B / Phase 1 review evidence
+
 **Disposition: BLOCKED for hosted execution.** The byte-identified files below are the accepted review proposals. The combined sequence installs on disposable PostgreSQL when the fixture contracts are present. Central lacks all three authority-source schemas and all three proposal worker/evidence roles. Creating empty substitutes on Central would assign trust to synthetic contracts. A hosted candidate needs separately reviewed canonical adapters, least-privilege grants and fresh checksums before the operator can run it.
 
 Accepted source `91aef5d7d1b06c2a4e786fd1f4afe9b5548324b8`, tree `16df3531f39c9c1ec203b2f1306e48abd9f80d22`; tested application `640da28515246a817366fe9b5e4aadf408623398`. Paths are relative to this document. Each working file was compared byte-for-byte with the accepted Git blob before execution.

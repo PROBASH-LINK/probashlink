@@ -77,3 +77,9 @@ Worker config names include `OFFICIAL_META_INGRESS_ENABLED`, `OFFICIAL_META_ENAB
 ## Targeted local evidence for B07–B09
 
 At candidate `91aef5d7d1b0` with Node v24.12.0, `node --test tests/security/medical-{finance-access,finance-store,communication}.test.mjs` passed **19/19** with zero skips. Coverage included amount/order scope, callback signatures, duplicate/concurrent transactions, receipt rollback, actor revocation, approval/posting, mandatory Partner provenance, signed opt-out ordering, held retries and delivery progression. `node --test tests/security/company-merchant-policy.test.mjs tests/lead-routing/official-meta-ingress.test.mjs` passed **7/7** with zero skips. Both commands operated on local test data. No financial record, template, provider account, message or production object changed.
+
+## Phase 2 implementation delta
+
+The [local candidate](gate-b-phase-2.md) implements the approved parts of the earlier assessment. The native Finance chart currently binds to AL ISLAH; other companies require their own authorized accounts. The legacy daily-operations and Master receipt reports use definer-level access. The local package pins their definitions, excludes new Medical receipts from legacy report semantics, and rechecks report drift before capture. Consult the [manifest](gate-b-migration-manifest.md) for exact DDL and limitations.
+
+The provider documents a sandbox verification endpoint and shared-key webhook authentication. A public sandbox example supplies neither Medical merchant ownership nor tenant-specific settlement authority. The local adapter independently verifies the merchant response and rejects absent or mismatched BDT currency, amount, merchant and order. Obtain the authorized merchant's actual response contract before enabling it. [Verify payment](https://uddoktapay.readme.io/reference/verify-payment-api-guideline) · [Validate webhook](https://uddoktapay.readme.io/reference/validate-webhook)

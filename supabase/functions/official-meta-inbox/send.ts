@@ -1,3 +1,4 @@
+import { isReservedMedicalTemplate } from '../_shared/official-meta/medical-notices.ts';
 import { officialMetaChannelEnabled } from '../_shared/official-meta/channel-policy.ts';
 import { equalToken } from '../ai-channel/protocol.ts';
 import { messengerAttachmentPayload, messengerAttachmentForm, type MessengerMediaType } from '../ai-channel/messenger-media.ts';
@@ -110,7 +111,8 @@ export function createOfficialMetaSender(env:(name:string)=>string|undefined, tr
             : messengerAttachmentPayload(job.peer,staffKind as MessengerMediaType,mediaId);
         }else if(item.kind==='template'){
           const managementToken=env('OFFICIAL_META_WABA_MANAGEMENT_TOKEN');
-          if(!wa||!managementToken||!/^[a-z0-9_]{1,120}$/.test(item.key)||!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(item.locale)){
+          // Medical requires its own current order, consent and recipient claim before dispatch.
+          if(!wa||!managementToken||isReservedMedicalTemplate(item.key)||!/^[a-z0-9_]{1,120}$/.test(item.key)||!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(item.locale)){
             await rpc('official_meta_finish_reply',{p_key:job.key,p_attempt:job.attempt,p_status:'failed',p_provider_id:null});
             return new Response(null,{status:204});
           }

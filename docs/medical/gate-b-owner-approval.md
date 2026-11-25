@@ -25,3 +25,9 @@
 **Owner decision requested:** approve the bounded local integration work above, retaining the hosted hold. Enter the operator and date only when actual hosted artifacts are ready for review. The current recommendation for hosted execution is **HOLD**.
 
 [Hosted assessment](gate-b-hosted-assessment.md) · [Migration manifest](gate-b-migration-manifest.md) · [Security acceptance](gate-b-acceptance.md) · [Recovery](rollback-plan.md)
+
+## Phase 2 সিদ্ধান্ত · ২৫ নভেম্বর ২০২৬
+
+আগের লোকাল কাজের অনুরোধ অনুমোদিত হয়েছে। [Phase 2 ফল](gate-b-phase-2.md) ও [হালনাগাদ manifest](gate-b-migration-manifest.md) এখন সিদ্ধান্তের ভিত্তি। Hosted execution **HOLD**। প্রস্তাবিত একক release operator **Miraj**, মালিকের মনোনয়ন ও সংশ্লিষ্ট account-এর privilege যাচাই সাপেক্ষে। প্রস্তাবিত সময় মালিক-নির্ধারিত তারিখে বাংলাদেশ সময় ০২:০০–০৪:০০। Finance maker/checker/poster-এর তিনটি স্বাধীন দায়িত্ব এই release operator-এর ভূমিকা থেকে পৃথক।
+
+পরবর্তী hosted সিদ্ধান্তে Central project, exact bundle hash, scoped role/RPC/policy, isolated private bucket, native receipt trigger, journal constraint এবং দুই legacy report reader-এর hash-নির্দিষ্ট পরিবর্তন, backup/PITR, object recovery এবং post-execution acceptance একত্রে নাম দিয়ে অনুমোদন করতে হবে। প্রথম পর্যায়ে সব binding, merchant activation ও outbound messaging বন্ধ থাকবে। পৃথক Medical merchant ও sandbox, verified Finance reader compatibility, operational scanner, consent/recipient source ও Meta template approval ছাড়া সংশ্লিষ্ট traffic চালু করা যাবে না। এই নথি নিজে deployment, database write বা real transaction-এর অনুমোদন নয়।

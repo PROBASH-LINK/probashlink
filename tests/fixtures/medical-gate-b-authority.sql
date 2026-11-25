@@ -1,0 +1,33 @@
+-- For an isolated empty disposable PostgreSQL cluster only. No operational rows.
+CREATE ROLE anon;
+CREATE ROLE authenticated;
+CREATE ROLE service_role BYPASSRLS;
+CREATE SCHEMA auth;
+CREATE SCHEMA app_private;
+CREATE SCHEMA customer_private;
+CREATE SCHEMA central_services_private;
+CREATE SCHEMA lead_routing;
+CREATE SCHEMA storage;
+CREATE TABLE auth.users(id uuid PRIMARY KEY,confirmed_at timestamptz,deleted_at timestamptz,is_anonymous boolean,banned_until timestamptz);
+CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users,not_after timestamptz);
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT (auth.jwt()->>'sub')::uuid $$;
+CREATE TABLE app_private.fixture_staff(subject uuid PRIMARY KEY,master boolean NOT NULL);
+CREATE FUNCTION app_private.s11_actor() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT subject FROM app_private.fixture_staff WHERE subject=auth.uid() $$;
+CREATE FUNCTION app_private.s11_master(actor uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT FROM app_private.fixture_staff WHERE subject=actor AND master) $$;
+CREATE TABLE app_private.s11_agency_grants(user_id uuid,agency_id text,role text,state text,expires_at timestamptz);
+CREATE TABLE app_private.s11_role_grants(user_id uuid,role text,state text,expires_at timestamptz);
+CREATE TABLE lead_routing.agency(id text PRIMARY KEY);
+CREATE TABLE central_services_private.company_config(company text PRIMARY KEY);
+INSERT INTO central_services_private.company_config VALUES ('alislah'),('ayman'),('mahmuda'),('srp'),('thawabet');
+INSERT INTO lead_routing.agency SELECT company FROM central_services_private.company_config;
+CREATE TABLE central_services_private.orders(id uuid PRIMARY KEY,company text REFERENCES central_services_private.company_config,cycle integer,service text,is_current boolean,revision bigint DEFAULT 1,UNIQUE(company,id));
+CREATE TABLE customer_private.accounts(user_id uuid PRIMARY KEY REFERENCES auth.users,company text REFERENCES central_services_private.company_config,active boolean);
+CREATE TABLE storage.buckets(id text PRIMARY KEY,name text NOT NULL,public boolean DEFAULT false,file_size_limit bigint,allowed_mime_types text[]);
+CREATE TABLE storage.objects(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),bucket_id text REFERENCES storage.buckets,name text,UNIQUE(bucket_id,name));
+ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- Explicit public defaults mirror the observed Central creator ACLs.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon,authenticated,service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,REFERENCES,MAINTAIN ON TABLES TO anon,authenticated,service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,UPDATE,USAGE ON SEQUENCES TO anon,authenticated,service_role;
