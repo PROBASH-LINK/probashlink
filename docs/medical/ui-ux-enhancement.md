@@ -80,3 +80,7 @@ Customer subagent ল্যান্ডিং, foundation ও গ্রাহক
 মূল branch `codex/batch-03-medical-primary`, Medical worktree `codex/batch-03-medical`। নকশা মাইলফলকের জন্য ৪০টি application/asset file এবং এই হ্যান্ডঅফ। [ফাইল তালিকা ও যাচাইয়ের লগ](</Users/miraj/Documents/ChatGPT/NEW/AL ISLAH WEB PROJECT/output/medical-ui-ux-enhancement/source-verification/changed-files.tsv>)।
 
 Sprint 30-এর জন্য যাচাইকৃত লোকাল baseline প্রস্তুত। প্রকৃত rollout-এর আগের identity binding, hosted Finance ও Official Meta অনুমোদন এবং clinical backend-এর মালিকের নির্দেশ আলাদা কাজ। এই নকশা মাইলফলক লোকালেই সীমিত।
+
+## Sprint 30 পুনরায় যাচাই
+
+[চূড়ান্ত গ্রহণযোগ্যতা](final-acceptance.md)-তে exact source parity অনুযায়ী reuse করা আগে–পরে গ্যালারি এবং Sprint 30-এর নতুন ব্রাউজার, ছোট-পর্দা ও accessibility পরীক্ষার আলাদা ফল আছে।
