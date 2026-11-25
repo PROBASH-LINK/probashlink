@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {useState} from 'react';
-import {Camera, CheckCheck, ClipboardList, FileCheck2, FileClock, FileLock2, Files, IdCard, ImageIcon, ListFilter, ScanSearch, ShieldCheck} from 'lucide-react';
+import {useState,type ReactNode} from 'react';
+import {Camera, CheckCheck, ClipboardList, FileCheck2, FileClock, FileLock2, Files, IdCard, ImageIcon, ListFilter, ScanSearch, ShieldCheck, FileX2, RefreshCw, AlertTriangle} from 'lucide-react';
 import type {MedicalRole} from '@/lib/medical/foundation';
 import type {DocumentSlot, DocumentTaskView} from '@/lib/medical/document-types';
 import {requiredDocumentKinds} from '@/lib/medical/task';
@@ -35,13 +35,15 @@ function Counters({rows,area,lang,orders}:Pick<Props,'area'|'lang'|'orders'>&{ro
     {name:review?tx('Submitted revisions','জমা নথি'):tx('Orders in scope','আওতাধীন অর্ডার'),value:review?slots?.filter(s=>s.revision>0).length:(rows?.length??orders.length),Icon:Files},
     {name:tx('Pending review','যাচাই বাকি'),value:slots?.filter(s=>s.status==='verification_pending').length,Icon:FileClock},
     {name:tx('Verified revisions','যাচাইকৃত নথি'),value:slots?.filter(s=>s.status==='verified').length,Icon:FileCheck2},
-    {name:review?tx('Needs attention','ব্যবস্থা প্রয়োজন'):tx('Missing documents','অনুপস্থিত নথি'),value:slots?.filter(s=>review?needsAttention(s):s.status==='missing').length,Icon:ClipboardList},
+    {name:review?tx('Rejected','প্রত্যাখ্যাত'):tx('Missing documents','অনুপস্থিত নথি'),value:slots?.filter(s=>s.status===(review?'rejected':'missing')).length,Icon:FileX2},
+    ...(review?[{name:tx('Correction required','সংশোধন প্রয়োজন'),value:slots?.filter(s=>s.status==='replacement_required').length,Icon:RefreshCw}]:[]),
   ];
-  return <dl className={styles.kpis}>{stats.map(({name,value,Icon})=><div key={name}><dt><Icon aria-hidden="true" size={20}/>{name}</dt><dd>{value===undefined?'—':number(value,lang)}</dd></div>)}</dl>;
+  const orderedStats=review?stats:[stats[0],stats[2],stats[1],stats[3]];
+  return <dl className={styles.kpis} data-review={review}>{orderedStats.map(({name,value,Icon})=><div key={name}><dt><Icon aria-hidden="true" size={20}/>{name}</dt><dd>{value===undefined?'—':number(value,lang)}</dd></div>)}</dl>;
 }
 
-export default function Documents({rows,area,lang,orders,role,onChange,allowReview}:Props&{
-  rows:DocumentTaskView[]|null;onChange:()=>void;allowReview:boolean;
+export default function Documents({rows,area,lang,orders,role,onChange,allowReview,refresh}:Props&{
+  rows:DocumentTaskView[]|null;onChange:()=>void;allowReview:boolean;refresh?:ReactNode;
 }){
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState<keyof typeof reviewGroups>('all');
@@ -64,10 +66,12 @@ export default function Documents({rows,area,lang,orders,role,onChange,allowRevi
   function chooseTask(offer:string){setChosen(offer);setChosenKind('');}
   const wait=tx('Reviewer access is required to read document status.','নথির অবস্থা দেখতে পর্যালোচকের অনুমতি প্রয়োজন।');
   const recordRows=rows?tasks.map(t=>({id:t.orderId,task:t})):orders.filter(o=>o.id.toLowerCase().includes(q)).map(o=>({id:o.id,task:null}));
+  const slotPicker=(<div className={styles.slotList}>{slots.map(s=>{const Icon=icons[s.kind];return <button className={styles.slot} type="button" key={s.kind} aria-pressed={s.kind===slot?.kind}
+          aria-label={documentLabels[s.kind][lang]+' · '+status(s,lang)} title={documentLabels[s.kind][lang]+' · '+status(s,lang)} onClick={()=>setChosenKind(s.kind)}><Icon size={20}/><span>{s.kind==='guided_camera_photo'?tx('Guided photo','নির্দেশিত ছবি'):documentLabels[s.kind][lang]}</span></button>})}</div>);
   return <div className={styles.root}>
     <Counters {...{area,lang,orders}} rows={rows?current:null}/>
     {!review&&<div className={styles.matrixLayout}><section className={styles.panel}>
-      <h3><ClipboardList size={21}/>{tx('Order document matrix','অর্ডারভিত্তিক নথির তালিকা')}</h3>
+      <h3><ClipboardList size={21}/>{tx('Order document matrix','অর্ডারভিত্তিক নথির তালিকা')}{refresh}</h3>
       <div className={styles.filters}>{search}{rows&&filterField}</div>
       <div className={styles.tablebox}><table><thead><tr><th>{tx('Order','অর্ডার')}</th>{requiredDocumentKinds.map(k=><th key={k}>{documentLabels[k][lang]}</th>)}
         <th>{tx('Missing','অনুপস্থিত')}</th><th>{tx('Verified','যাচাইকৃত')}</th></tr></thead>
@@ -81,22 +85,22 @@ export default function Documents({rows,area,lang,orders,role,onChange,allowRevi
           </tr>})}</tbody></table></div>
       {!recordRows.length&&<p className={styles.empty}>{tx('No matching orders in this view.','এই তালিকায় মিলযুক্ত অর্ডার নেই।')}</p>}
       {!rows&&<p className={styles.note}>{tx('Order references come from the local sample. Document counts are undisclosed.','অর্ডার রেফারেন্স স্থানীয় নমুনার। নথির হিসাব অপ্রদর্শিত।')}</p>}
-    </section><aside className={styles.panel}><h3><Files size={20}/>{tx('Required checklist','প্রয়োজনীয় নথি')}</h3>
+    </section><aside className={styles.sideStack}><section className={styles.panel}><h3><Files size={20}/>{tx('Required checklist','প্রয়োজনীয় নথি')}</h3>
       {requiredDocumentKinds.map(k=>{const Icon=icons[k];return <div className={styles.item} key={k}><Icon size={20}/><div><strong>{documentLabels[k][lang]}</strong>
         {k==='guided_camera_photo'&&<small>{tx('Camera capture or gallery upload','ক্যামেরা অথবা গ্যালারি থেকে জমা')}</small>}</div></div>})}
+      </section>{rows&&<section className={styles.panel}><h3><AlertTriangle size={20}/>{tx('Missing documents','অনুপস্থিত নথি')}</h3>{current.some(t=>t.slots.some(s=>s.status==='missing'))?current.filter(t=>t.slots.some(s=>s.status==='missing')).slice(0,5).map(t=><div className={styles.missingRow} key={t.offerId}><bdi>{t.orderId}</bdi><small>{t.slots.filter(s=>s.status==='missing').map(s=>documentLabels[s.kind][lang]).join(', ')}</small></div>):<p className={styles.note}>{tx('No missing documents in this view.','এই তালিকায় কোনো নথি অনুপস্থিত নেই।')}</p>}</section>}
       {allowReview&&<Link className={styles.link} prefetch={false} href={'/medical?role='+role+'&area=verification&lang='+lang}>{tx('Review and request corrections','যাচাই ও সংশোধনের অনুরোধ')}</Link>}
     </aside></div>}
     {review&&<div className={styles.reviewLayout}>
-      <section className={styles.panel}><h3><ListFilter size={20}/>{tx('Verification queue','যাচাইয়ের তালিকা')}</h3>
+      <section className={styles.panel}><h3><ListFilter size={20}/>{tx('Verification queue','যাচাইয়ের তালিকা')}{refresh}</h3>
         {rows&&<div className={styles.filters}>{search}{filterField}</div>}
         {tasks.map(t=><button type="button" key={t.offerId} aria-pressed={selected?.offerId===t.offerId} className={styles.queueItem} onClick={()=>chooseTask(t.offerId)}>
-          <FileCheck2 size={18}/><span><bdi>{t.orderId}</bdi><small>{tx('Pending review','যাচাই বাকি')} · {number(t.slots.filter(s=>s.status==='verification_pending').length,lang)}</small></span></button>)}
+          <span className={styles.queueGlyph}><Files size={18}/></span><span><bdi>{t.orderId}</bdi><small>{tx('Pending review','যাচাই বাকি')} · {number(t.slots.filter(s=>s.status==='verification_pending').length,lang)}</small></span></button>)}
         {!tasks.length&&<p className={styles.empty}>{rows?tx('No matching tasks.','মিলযুক্ত কাজ নেই।'):wait}</p>}
-        {selected&&<div className={styles.slotList}>{slots.map(s=>{const Icon=icons[s.kind];return <button className={styles.slot} type="button" key={s.kind} aria-pressed={s.kind===slot?.kind}
-          onClick={()=>setChosenKind(s.kind)}><Icon size={17}/><span>{documentLabels[s.kind][lang]}<small>{status(s,lang)}</small></span></button>})}</div>}
+
       </section>
       {selected&&slot?<PrivateReview split role="manager" lang={lang} key={[selected.offerId,slot.kind,slot.revision,slot.status].join(':')}
-        offerId={selected.offerId} slot={slot} onChange={onChange}/>:<>
+        selector={slotPicker} orderId={selected.orderId} offerId={selected.offerId} slot={slot} onChange={onChange}/>:<>
         <section className={styles.panel}><h3><ScanSearch size={20}/>{tx('Secure preview','সুরক্ষিত নথির প্রিভিউ')}</h3>
           <div className={styles.blank}><FileLock2 size={45}/><p>{tx('Select an authorized document revision to inspect it.','অনুমোদিত নথির বর্তমান সংস্করণ বেছে নিন।')}</p></div></section>
         <section className={styles.panel}><h3><ShieldCheck size={20}/>{tx('Review and evidence','সিদ্ধান্ত ও প্রমাণ')}</h3>

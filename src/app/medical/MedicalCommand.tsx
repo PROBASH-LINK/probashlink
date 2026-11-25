@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import {
   Activity,
+  Cross,
   ArrowUpRight,
   Bell,
   Building2,
@@ -90,7 +91,6 @@ export default function MedicalCommand({
   const href = (id: AreaId, order?: string) =>
     medicalPath(role, id, lang, order);
   const items = areas.filter((item) => available.includes(item.id));
-  const pageName = label(areas.find((item) => item.id === area)!.name);
 
   const normalized = search.trim().toLocaleLowerCase();
   const matches = items.filter((item) =>
@@ -115,13 +115,14 @@ export default function MedicalCommand({
   }, []);
   const navigation = (mobile: boolean) => (
     <>
-      <div className={styles.brand}>
+      <div className={styles.brand + ' ' + chrome.brand}>
         <Image src={compactBrandArtwork} alt="" width={37} height={37} />
         <span>
           PROBASH LINK
-          <small>{txt('Medical workspace', 'মেডিকেল কর্মক্ষেত্র')}</small>
+          <small>{txt('Recruitment & Migration Platform', 'নিয়োগ ও অভিবাসন প্ল্যাটফর্ম')}</small>
         </span>
       </div>
+      <div className={chrome.sector}><Cross size={23} aria-hidden="true" /><span>{txt('Medical sector', 'মেডিকেল বিভাগ')}</span></div>
       <nav
         aria-label={txt(
           'Medical sector navigation',
@@ -167,7 +168,7 @@ export default function MedicalCommand({
         })}
       </nav>
       <Link
-        className={styles.centralLink}
+        className={styles.centralLink + ' ' + chrome.central}
         href="/admin"
         prefetch={false}
         aria-label={txt('Central dashboard', 'কেন্দ্রীয় ড্যাশবোর্ড')}
@@ -179,7 +180,7 @@ export default function MedicalCommand({
   );
   return (
     <main
-      className={styles.shell}
+      className={styles.shell + ' ' + chrome.command}
       data-natural-case
       data-medical-ui
       data-collapsed={collapsed}
@@ -188,7 +189,7 @@ export default function MedicalCommand({
       <a className={styles.skipLink} href="#medical-content">
         {txt('Skip to workspace', 'কর্মক্ষেত্রে যান')}
       </a>
-      <aside className={styles.rail}>{navigation(false)}</aside>
+      <aside className={styles.rail + ' ' + chrome.rail}>{navigation(false)}</aside>
       <div className={styles.body}>
         <header className={styles.bar + ' ' + chrome.toolbar}>
           <button
@@ -210,10 +211,8 @@ export default function MedicalCommand({
               <PanelLeftClose size={20} />
             )}
           </button>
-          <div className={styles.crumb}>
-            {txt('Medical', 'মেডিকেল')}
-            <ChevronRight size={14} />
-            <strong>{pageName}</strong>
+          <div className={chrome.workspaceTitle}>
+            {txt('Medical Management', 'মেডিকেল ব্যবস্থাপনা')}
           </div>
           <button
             className={styles.search}
@@ -274,7 +273,7 @@ export default function MedicalCommand({
             )}
           </span>
         </header>
-        <div id="medical-content" className={styles.content} tabIndex={-1}>
+        <div id="medical-content" className={styles.content + ' ' + chrome.content} tabIndex={-1}>
           <MedicalWorkspace {...{ role, area, lang, orders, selected }}>
             {children}
           </MedicalWorkspace>

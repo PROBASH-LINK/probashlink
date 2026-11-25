@@ -109,263 +109,15 @@ const focusAreas: readonly AreaId[] = [
   'verification',
 ];
 
-// Original vector illustrations. They contain no patient, facility or document imagery.
+// Decorative crops of the owner-provided banner artwork. All labels and controls
+// remain HTML; the assignment chip carries a routing symbol instead of an AI claim.
 function SectorArtwork({ area }: { area: FocusArea }) {
-  const palette = {
-    orders: ['#ecfffc', '#46d7cc', '#127177'],
-    partners: ['#e3fffd', '#42bfd9', '#18577f'],
-    assignment: ['#d9fbff', '#46dede', '#07579b'],
-    appointments: ['#fefffc', '#58e6ad', '#158369'],
-    requirements: ['#fff9cf', '#ffd36a', '#d99125'],
-    verification: ['#f1fbff', '#83c6f9', '#477ecd'],
-  }[area];
-  const id = 'illustration-' + area;
-  const face = 'url(#' + id + '-face)';
-  const side = 'url(#' + id + '-side)';
-  const ink = '#15475d';
-  const paper = (
-    <>
-      <path d="M100 23l57 2 13 12-6 62-67-3z" fill="#134f6c" opacity=".75" />
-      <path
-        d="M94 17l59 3 13 14-7 58-69-3z"
-        fill={face}
-        stroke="#fff"
-        strokeWidth="2"
-      />
-      <path d="m151 21-2 15 16-2" fill="#ade6ef" />
-      <path
-        d="m108 58 34 1m-35 9 23 1"
-        stroke="#3d8caa"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </>
-  );
   return (
-    <svg
-      className={styles.sectorArtwork}
-      viewBox="0 0 250 120"
-      fill="none"
+    <span
       aria-hidden="true"
-    >
-      <defs>
-        <linearGradient
-          id={id + '-face'}
-          x1="0"
-          x2="1"
-          y1="0"
-          y2="1"
-          gradientUnits="objectBoundingBox"
-        >
-          <stop stopColor={palette[0]} />
-          <stop offset=".56" stopColor={palette[1]} />
-          <stop offset="1" stopColor={palette[2]} />
-        </linearGradient>
-        <linearGradient
-          id={id + '-side'}
-          x1="0"
-          x2="1"
-          y1="0"
-          y2="1"
-          gradientUnits="objectBoundingBox"
-        >
-          <stop stopColor={palette[1]} />
-          <stop offset="1" stopColor={palette[2]} />
-        </linearGradient>
-      </defs>
-      <g stroke="#9effe4" opacity=".4">
-        <ellipse cx="139" cy="96" rx="91" ry="14" />
-        <ellipse cx="139" cy="96" rx="69" ry="10" />
-        <path d="m5 75 39-9 20 3 18-7m96 13 25-7 30 4 17-5" />
-      </g>
-      {area === 'orders' ? (
-        <>
-          <path
-            d="M68 21c-21 0-24 4-20 17l10 29c7 16 22 19 38 6l19-24c8-12 3-20-12-27"
-            stroke="#dddded"
-            strokeWidth="8"
-          />
-          <path
-            d="m52 41 9 24c6 12 19 15 31 5l15-19M77 78c2 29 32 34 53 10"
-            stroke="#10384b"
-            strokeWidth="8"
-          />
-          <path
-            d="M61 19l7 2m36 1 6 4"
-            stroke="#1bafaa"
-            strokeWidth="8"
-            strokeLinecap="round"
-          />
-          <ellipse
-            cx="131"
-            cy="84"
-            rx="12"
-            ry="10"
-            fill={face}
-            stroke="#d7f8fe"
-            strokeWidth="4"
-          />
-          <path
-            d="M165 15c10 8 23 11 34 12-2 31-15 51-37 63-16-13-24-31-22-60 11-3 18-7 25-15Z"
-            fill={face}
-            stroke="#cafffc"
-            strokeWidth="3"
-          />
-          <path d="m153 53 27-1m-13-14-1 28" stroke="#fff" strokeWidth="7" />
-        </>
-      ) : area === 'partners' ? (
-        <>
-          <path d="m65 51 53-8 3 48-56 3z" fill="#d3f7f9" />
-          <path d="m113 31 48-10v69l-48 3z" fill={face} />
-          <path d="m161 21 21 12v58l-21-1z" fill={side} />
-          <path d="m177 49 25 10v32l-25-1z" fill="#64b4c9" />
-          <g fill={ink}>
-            {[0, 1, 2].map((i) => (
-              <g key={i}>
-                <rect x={73 + i * 12} y="59" width="7" height="8" />
-                <rect x={73 + i * 12} y="74" width="7" height="8" />
-              </g>
-            ))}
-            <path d="m130 72 15-2v21l-15 1z" />
-          </g>
-          <path d="M128 49l18-3m-8-9v20" stroke="white" strokeWidth="5" />
-        </>
-      ) : area === 'assignment' ? (
-        <>
-          <g stroke="#88f8dd" strokeWidth="3">
-            <path d="m59 62 50-22 55 25 35-31m-90 6 9 43 47-18" />
-          </g>
-          {[
-            [59, 62],
-            [198, 34],
-            [118, 83],
-          ].map(([x, y]) => (
-            <g key={x}>
-              <circle
-                cx={x}
-                cy={y}
-                r="11"
-                fill={side}
-                stroke="#bafff5"
-                strokeWidth="2"
-              />
-              <circle cx={x} cy={y} r="4" fill="#fff" />
-            </g>
-          ))}
-          <path
-            d="m113 19 26-8 23 14-2 27-24 13-27-17z"
-            fill={face}
-            stroke="#bafff5"
-            strokeWidth="2"
-          />
-          <path
-            d="m122 38 8 7 16-18"
-            stroke="#12677b"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <circle cx="165" cy="65" r="9" fill="#d5fff2" />
-        </>
-      ) : area === 'appointments' ? (
-        <>
-          <g transform="rotate(6 128 60)">
-            <rect x="78" y="25" width="98" height="69" rx="10" fill={side} />
-            <rect x="73" y="19" width="98" height="67" rx="9" fill="#effffa" />
-            <path
-              d="M73 28a9 9 0 0 1 9-9h80a9 9 0 0 1 9 9v13H73z"
-              fill={side}
-            />
-            <path
-              d="M94 14v13m57-13v13"
-              stroke="#eaffff"
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <rect
-                key={i}
-                x={85 + (i % 3) * 17}
-                y={49 + Math.floor(i / 3) * 13}
-                width="10"
-                height="7"
-                rx="2"
-                fill="#58ab9f"
-              />
-            ))}
-          </g>
-          <circle
-            cx="174"
-            cy="78"
-            r="21"
-            fill={face}
-            stroke="#c9ffec"
-            strokeWidth="3"
-          />
-          <path
-            d="M174 64v15l8 3"
-            stroke="#286958"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-        </>
-      ) : area === 'requirements' ? (
-        <>
-          <path d="M62 45q0-7 8-7h31l9 8h51q8 0 8 9v38H62z" fill="#e7a13a" />
-          {paper}
-          <path
-            d="m65 58 94 2-12 35-88-1z"
-            fill={face}
-            stroke="#fff4b3"
-            strokeWidth="2"
-          />
-          <circle
-            cx="166"
-            cy="76"
-            r="18"
-            fill="#138765"
-            stroke="#acffcf"
-            strokeWidth="3"
-          />
-          <path
-            d="m157 76 6 5 12-13"
-            stroke="white"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-        </>
-      ) : (
-        <>
-          {paper}
-          <path
-            d="M107 39l28 1"
-            stroke="#4172b4"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <circle
-            cx="155"
-            cy="69"
-            r="20"
-            fill="#9bede7"
-            fillOpacity=".87"
-            stroke="#e8fffc"
-            strokeWidth="4"
-          />
-          <path
-            d="m169 85 15 14"
-            stroke="#54d6d0"
-            strokeWidth="9"
-            strokeLinecap="round"
-          />
-          <path
-            d="m144 69 7 6 13-13"
-            stroke="#13625b"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-        </>
-      )}
-    </svg>
+      className={styles.sectorArtwork}
+      style={{ backgroundImage: `url(/images/medical/command/${area}.webp)` }}
+    />
   );
 }
 
@@ -564,6 +316,43 @@ function OrderRegister({
               {orders.length.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB')}
             </small>
           </div>
+          <div
+            className={styles.orderViews}
+            aria-label={t('Order views', 'অর্ডারের তালিকা বাছাই')}
+          >
+            {[
+              {
+                value: '',
+                label: t('All orders', 'সব অর্ডার'),
+                total: orders.length,
+                Icon: Layers3,
+              },
+              {
+                value: 'Pending',
+                label: status('Pending'),
+                total: pending,
+                Icon: Clock3,
+              },
+              {
+                value: 'Assigned',
+                label: status('Assigned'),
+                total: assigned,
+                Icon: CheckCheck,
+              },
+            ].map(({ value, label, total, Icon }) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                <Icon size={16} /> {label}
+                <span>
+                  {total.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB')}
+                </span>
+              </button>
+            ))}
+          </div>
           <div className={styles.registerFilters}>
             <label>
               <Search size={16} />
@@ -731,7 +520,7 @@ function MonthCalendar({
             icon: ClipboardList,
           },
           {
-            label: t('Scheduled sample visits', 'নমুনায় নির্ধারিত সাক্ষাৎ'),
+            label: t('Sample booking dates', 'নমুনায় বুকিংয়ের তারিখ'),
             value: 0,
             tone: 'green',
             icon: CalendarDays,
@@ -845,39 +634,39 @@ function MonthCalendar({
             </p>
           </div>
         </section>
+        <section className={styles.boardPanel}>
+          <div className={styles.boardHeading}>
+            <span>
+              <ClipboardList size={18} />
+              <h2>
+                {t(
+                  'Orders without a booking date',
+                  'বুকিংয়ের তারিখবিহীন অর্ডার',
+                )}
+              </h2>
+            </span>
+            <small>{orders.length.toLocaleString(locale)}</small>
+          </div>
+          <div className={styles.referenceList}>
+            {orders.map((o) => (
+              <Link
+                key={o.id}
+                href={medicalPath(role, 'orders', lang, o.id)}
+                prefetch={false}
+              >
+                <span>
+                  <ClipboardList size={18} />
+                </span>
+                <div>
+                  <strong>{o.id}</strong>
+                  <small>{t('Date unconfirmed', 'তারিখ অনির্ধারিত')}</small>
+                </div>
+                <ArrowUpRight size={15} />
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
-      <section className={styles.boardPanel}>
-        <div className={styles.boardHeading}>
-          <span>
-            <ClipboardList size={18} />
-            <h2>
-              {t(
-                'Orders without a booking date',
-                'বুকিংয়ের তারিখবিহীন অর্ডার',
-              )}
-            </h2>
-          </span>
-          <small>{orders.length.toLocaleString(locale)}</small>
-        </div>
-        <div className={styles.referenceList}>
-          {orders.map((o) => (
-            <Link
-              key={o.id}
-              href={medicalPath(role, 'orders', lang, o.id)}
-              prefetch={false}
-            >
-              <span>
-                <ClipboardList size={18} />
-              </span>
-              <div>
-                <strong>{o.id}</strong>
-                <small>{t('Date unconfirmed', 'তারিখ অনির্ধারিত')}</small>
-              </div>
-              <ArrowUpRight size={15} />
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
@@ -1315,12 +1104,19 @@ export default function MedicalWorkspace({
   return (
     <>
       <section className={styles.hero} data-area={area}>
+        {focusAreas.includes(area) && (
+          <span className={styles.bannerBadge} aria-hidden="true">
+            <HeroIcon strokeWidth={1.9} />
+          </span>
+        )}
         <div>
-          <p>
-            <Activity size={16} /> {txt('Medical sector', 'মেডিকেল বিভাগ')}
-            <span>/</span>
-            {roleName}
-          </p>
+          {!focusAreas.includes(area) && (
+            <p>
+              <Activity size={16} /> {txt('Medical sector', 'মেডিকেল বিভাগ')}
+              <span>/</span>
+              {roleName}
+            </p>
+          )}
           <h1>{title}</h1>
           <div>
             {role === 'partner'

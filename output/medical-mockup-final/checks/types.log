@@ -1,1 +1,4 @@
-PASS · tsc --noEmit
+> probashlink@0.1.0 typecheck
+> tsc --noEmit
+
+PASS

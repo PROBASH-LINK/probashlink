@@ -7,6 +7,8 @@ import {readableDate} from '../Dashboard';
 import {bnNumber,request,PartnerApiError,type Session} from '../partner-api';
 import {documentError,taskLabels} from './document-ui';
 import DocumentSlotPanel from './DocumentSlotPanel';
+import {RefreshCw} from 'lucide-react';
+import commandStyles from '../../document-workspace.module.css';
 import Documents from '../../DocumentCommandPanels';
 import type {Language,Order} from '../../medical-navigation';
 import styles from '../partners.module.css';
@@ -70,15 +72,15 @@ export default function DocumentWorkspace({role,expiresAt,requestedOffer,camera=
   const task = queue.find(r => r.offerId === selected) ?? (!selected ? queue[0] : undefined);
   const verified = task?.slots.filter(slot => slot.status === 'verified').length ?? 0;
   const totals = (rows ?? []).flatMap(r => r.slots);
-  return <section className={styles.card}>
+  return <section className={command?commandStyles.authorized:styles.card}>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {needCode ? <form onSubmit={enroll}><h2>নমুনা নথি পর্যালোচনার অনুমতি</h2>
       <label>নথি পর্যালোচকের একবারের কোড<input type="password" name="reviewCode" required autoComplete="off" spellCheck={false}/></label>
-      <button type="submit" className={styles.primary} disabled={busy}>নথি পর্যালোচনায় প্রবেশ করুন</button></form> :
+      <button type="submit" className={styles.primary} disabled={busy}>নথি পর্যালোচনায় প্রবেশ করুন</button></form> : !command&&
       <button type="button" className={styles.link} disabled={busy} onClick={() => void check()}>নথির সর্বশেষ অবস্থা দেখুন</button>}
     {!rows && busy && <p className={styles.empty} role="status">অনুমোদিত কাজের তথ্য আনা হচ্ছে…</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    {command ? <Documents {...command} rows={rows} onChange={apply} allowReview={!!rows}/> : rows && <>
+    {command ? <Documents {...command} rows={rows} onChange={apply} allowReview={!!rows} refresh={!needCode&&<button type="button" aria-label="নথির সর্বশেষ অবস্থা দেখুন" title="নথির সর্বশেষ অবস্থা দেখুন" className={commandStyles.refresh} disabled={busy} onClick={()=>void check()}><RefreshCw size={17}/></button>}/> : rows && <>
       {role === 'manager' && <><h2>নথির বর্তমান হিসাব</h2><dl className={styles.metrics}>{([
         ['নথি আসার অপেক্ষায় থাকা কাজ',rows.filter(r=>r.slots.some(s=>s.status==='missing')).length],['যাচাইয়ের অপেক্ষায় নথি',totals.filter(s=>s.status==='verification_pending').length],
         ['প্রত্যাখ্যাত নথি',totals.filter(s=>s.status==='rejected').length],['অনুপস্থিত নথি',totals.filter(s=>s.status==='missing').length],

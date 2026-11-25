@@ -1089,45 +1089,113 @@
 }
 
 /* Command Center workbenches share a compact header, a status palette and a
-   persistent reading pane. The illustrations are original vectors, not records. */
+   persistent reading pane. Decorative art comes from the supplied mockups. */
 .hero:has(.sectorArtwork) {
+  --hero-light: #078966;
+  --hero-middle: #075356;
+  --hero-right: #0b456a;
+  --art-width: 48%;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.7vw, 28px);
+  min-height: clamp(106px, 8.1vw, 146px);
+  padding: 17px clamp(20px, 2.35vw, 38px);
+  border: 1px solid #ffffff90;
+  border-radius: 16px;
   background:
-    radial-gradient(ellipse at 96% 115%, #4072b5 0, transparent 37%),
-    radial-gradient(ellipse at 72% -50%, #039978 0, transparent 54%),
-    linear-gradient(108deg, #075842 0%, #074a4e 44%, #103b62 100%);
-  padding-block: clamp(16px, 1.8vw, 27px);
-}
-.hero[data-area='appointments'] {
-  background:
-    radial-gradient(ellipse at 86% 10%, #107d78, transparent 50%),
-    linear-gradient(115deg, #136747, #0c5149 55%, #123958);
-}
-.hero[data-area='requirements'] {
-  background:
-    radial-gradient(ellipse at 86% 112%, #286d94, transparent 45%),
-    linear-gradient(106deg, #09634d, #09574f 52%, #173d6d);
-}
-.hero[data-area='verification'] {
-  background:
-    radial-gradient(ellipse at 91% 95%, #5e46a9, transparent 42%),
-    linear-gradient(104deg, #16604c, #124e63 55%, #33426f);
-}
-.hero[data-area='assignment'] {
-  background:
-    radial-gradient(ellipse at 85% 95%, #2d81a7, transparent 40%),
-    linear-gradient(104deg, #0b6444, #0a535e 55%, #213b7a);
+    radial-gradient(ellipse at 2% -15%, #16c883aa, transparent 45%),
+    linear-gradient(
+      105deg,
+      var(--hero-light),
+      var(--hero-middle) 42%,
+      var(--hero-right)
+    );
+  box-shadow: 0 4px 12px #103f8822;
 }
 .hero:has(.sectorArtwork) > div {
-  max-width: 70%;
+  flex: 1;
+  max-width: 59%;
+}
+.hero:has(.sectorArtwork) h1 {
+  margin: 0 0 4px;
+  font-size: clamp(30px, 2.95vw, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-shadow: 0 1px 3px #012d3e7a;
+}
+.hero:has(.sectorArtwork) > div > div {
+  color: #f1fffc;
+  font-size: clamp(15px, 1.12vw, 19px);
+  line-height: 1.4;
+}
+.hero[data-area='appointments'] {
+  --hero-middle: #004b52;
+  --art-width: 36%;
+}
+.hero[data-area='requirements'] {
+  --hero-middle: #083c57;
+  --hero-right: #0d3263;
+  --art-width: 28%;
+}
+.hero[data-area='verification'] {
+  --hero-middle: #004862;
+  --hero-right: #352080;
+  --art-width: 44%;
+}
+.hero[data-area='assignment'] {
+  --hero-middle: #043d54;
+  --art-width: 42%;
+}
+.bannerBadge {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: clamp(56px, 5vw, 82px);
+  aspect-ratio: 1;
+  border-radius: 23%;
+  border: 1px solid #c7ffef;
+  background: linear-gradient(
+    150deg,
+    #91f3be 0%,
+    #04a76e 35%,
+    #00725c 77%,
+    #2ebf91
+  );
+  box-shadow:
+    inset 0 1px 5px #ffffff77,
+    0 4px 10px #00283255;
+}
+.bannerBadge svg {
+  width: 59%;
+  height: 59%;
+  filter: drop-shadow(0 2px 2px #00574690);
 }
 .sectorArtwork {
   position: absolute;
-  right: 2%;
-  top: 0;
-  width: 28%;
-  height: 100%;
-  max-width: 280px;
+  right: 0;
+  inset-block: 0;
+  width: var(--art-width);
+  background-repeat: no-repeat;
+  background-position: 100% 50%;
+  background-size: auto 100%;
+  mask-image: linear-gradient(90deg, transparent, black 18%);
   pointer-events: none;
+}
+.hero[data-area='partners'] .sectorArtwork {
+  background-size: auto 100%;
+}
+.hero[data-area='requirements'] .sectorArtwork {
+  background-position: 72% 50%;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 24%,
+    black 85%,
+    transparent
+  );
 }
 .operationView {
   display: grid;
@@ -1147,16 +1215,34 @@
   border-radius: 13px;
   color: white;
   min-height: 82px;
-  background: linear-gradient(115deg, #265aca, #4e51bf 80%, #765bc3);
+  background: linear-gradient(
+    153deg,
+    #5174ee 0%,
+    #283fc0 29%,
+    #343dad 64%,
+    #7340bd 100%
+  );
   box-shadow:
     inset 0 1px 0 #ffffff3b,
     0 2px 7px #102c381a;
 }
 .metricTile[data-tone='green'] {
-  background: linear-gradient(115deg, #057b55, #07836a 70%, #097b77);
+  background: linear-gradient(
+    153deg,
+    #18965a,
+    #006e38 33%,
+    #04744d 70%,
+    #02846d
+  );
 }
 .metricTile[data-tone='amber'] {
-  background: linear-gradient(115deg, #a4530c, #ad560d 63%, #b46b19);
+  background: linear-gradient(
+    153deg,
+    #c97218,
+    #934009 32%,
+    #a14c0e 71%,
+    #ba5b10
+  );
 }
 .metricTile[data-tone='violet'] {
   background: linear-gradient(115deg, #6351b7, #854cb3);
@@ -1192,10 +1278,10 @@
 }
 .boardPanel {
   min-width: 0;
-  border: 1px solid #d5dfea;
-  background: white;
+  border: 1px solid #cddfed;
+  background: var(--med-paper, white);
   border-radius: 13px;
-  box-shadow: 0 4px 12px #18364a08;
+  box-shadow: 0 4px 12px #103f8810;
   overflow: hidden;
 }
 .boardHeading {
@@ -1205,7 +1291,7 @@
   gap: 8px;
   padding: 13px 16px;
   border-bottom: 1px solid #dfe8ed;
-  background: linear-gradient(100deg, #f5fbf8, #fff 80%);
+  background: linear-gradient(105deg, var(--med-slip-aqua, #e3f7fb), #fff 82%);
 }
 .boardHeading > span {
   display: flex;
@@ -1281,8 +1367,8 @@
 }
 .registerTable thead th {
   padding-block: 9px;
-  background: #f0f4fa;
-  color: #41546f;
+  background: var(--med-slip-ice, #e7f4fe);
+  color: var(--med-slip-blue, #103f88);
 }
 .registerTable tr[data-selected='true'] {
   background: #e9f6f2;
@@ -1508,7 +1594,7 @@
     width: 17px;
   }
   .metricTile small {
-    font-size: 12px;
+    font-size: 13px;
   }
   .metricTile b {
     font-size: 26px;
@@ -1516,13 +1602,7 @@
   .boardHeading {
     padding: 11px 12px;
   }
-  .hero:has(.sectorArtwork) > div {
-    max-width: 76%;
-  }
-  .sectorArtwork {
-    width: 30%;
-    right: -3%;
-  }
+
   .registerTable th,
   .registerTable td {
     padding-inline: 7px;
@@ -1568,12 +1648,6 @@
   .registerTable tbody th svg {
     display: none;
   }
-  .hero:has(.sectorArtwork) > div {
-    max-width: 79%;
-  }
-  .sectorArtwork {
-    opacity: 0.78;
-  }
 }
 
 summary.boardHeading {
@@ -1614,5 +1688,131 @@ details[open] > summary.boardHeading > svg {
   }
   .registerTable button {
     min-height: 44px;
+  }
+}
+
+.orderViews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 12px 14px 0;
+}
+.orderViews button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #ccdeec;
+  border-radius: 8px;
+  background: linear-gradient(#fff, #f2f7fd);
+  color: var(--med-slip-blue, #103f88);
+  font-weight: 700;
+  font-size: 14px;
+}
+.orderViews button[aria-pressed='true'],
+.orderActions a:first-child {
+  color: #fff;
+  border-color: #087657;
+  background: linear-gradient(130deg, #06704f, #087e62);
+}
+.orderViews button span {
+  min-width: 18px;
+  border-radius: 5px;
+  background: #103f880c;
+  font-variant-numeric: tabular-nums;
+}
+.orderViews button[aria-pressed='true'] span {
+  background: #ffffff25;
+}
+.orderFacts > div {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #d9e5ef;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fff, var(--med-slip-ice, #e7f4fe));
+}
+.orderActions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 8px;
+}
+.orderActions a {
+  border: 1px solid #c7ddeb;
+  line-height: 1.35;
+}
+.orderActions a > svg {
+  flex: none;
+}
+.agendaEmpty {
+  background: linear-gradient(125deg, white, var(--med-slip-aqua, #e3f7fb));
+  border-style: solid;
+}
+.dateGrid button {
+  border-radius: 8px;
+}
+.dateGrid button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #078355, #08695a);
+  box-shadow: 0 2px 6px #074d3c33;
+}
+@media (min-width: 1180px) {
+  .scheduleSplit {
+    grid-template-columns: minmax(285px, 1fr) minmax(260px, 1.1fr) minmax(
+        245px,
+        0.85fr
+      );
+  }
+  .scheduleSplit .referenceList {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 701px) and (max-width: 1179px) {
+  .scheduleSplit {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .scheduleSplit > :last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .hero:has(.sectorArtwork) {
+    min-height: 115px;
+    gap: 9px;
+    padding: 15px 12px;
+  }
+  .hero:has(.sectorArtwork) > div {
+    max-width: calc(75% - 46px);
+  }
+  .hero:has(.sectorArtwork) h1 {
+    font-size: clamp(24px, 5.8vw, 32px);
+  }
+  .hero:has(.sectorArtwork) > div > div {
+    font-size: 14px;
+  }
+  .bannerBadge {
+    width: 37px;
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+  .sectorArtwork {
+    width: 28%;
+    background-size: auto 65%;
+    background-position: 68% center;
+    mask-composite: intersect;
+    mask-image:
+      linear-gradient(90deg, transparent 3%, #0007 30%, black 76%),
+      linear-gradient(transparent 10%, black 28%, black 72%, transparent 90%);
+  }
+  .hero[data-area='partners'] .sectorArtwork {
+    background-size: auto 68%;
+    background-position: 38% center;
+  }
+  .hero[data-area='requirements'] .sectorArtwork {
+    background-position: center;
+  }
+  .hero[data-area='assignment'] .sectorArtwork {
+    background-position: 25% center;
+  }
+  .orderViews {
+    display: none;
   }
 }

@@ -137,8 +137,8 @@ export default function Portal({view,title,panel,requestedOffer,embeddedLanguage
       identity.role!==expected?<p className={styles.notice}>বর্তমান সেশনের এই অংশে প্রবেশাধিকার নেই। অন্য ভূমিকায় যাচাইয়ের জন্য আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন।</p>:
       documentPanel&&identity.expiresAt ? <DocumentWorkspace role={expected} expiresAt={identity.expiresAt} requestedOffer={requestedOffer} camera={panel==='camera'} exceptions={panel==='document_exceptions'}/>:
       view==='manager'&&panel&&identity.expiresAt ? (updated ? <AssignmentWorkspace role="manager" expiresAt={identity.expiresAt} profiles={profiles} embeddedLanguage={embeddedLanguage} exceptions={panel==='exceptions'}/> : <p>প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>):
-      view==='manager' ? <><button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>
-        {updated>0?(embeddedLanguage?<PartnerDirectory {...{profiles,busy,update}} now={updated} lang={embeddedLanguage}/>:<Manager {...{profiles,busy,update}}/>):<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
+      view==='manager' ? <>{!embeddedLanguage&&<button className={styles.link} disabled={busy} onClick={()=>run(reload)}>তালিকা হালনাগাদ করুন</button>}
+        {updated>0?(embeddedLanguage?<PartnerDirectory onRefresh={()=>run(reload)} {...{profiles,busy,update}} now={updated} lang={embeddedLanguage}/>:<Manager {...{profiles,busy,update}}/>):<p>যাচাইয়ের তালিকা আনা হচ্ছে…</p>}</>:
       !own?<p>নিজের প্রতিষ্ঠানের তথ্য আনা হচ্ছে…</p>:
       view==='apply'&&(!ownProfile||ownProfile.state==='draft'||ownProfile.state==='information_required')?
         <Application key={own.fixture.licenseNumber} fixture={own.fixture} profile={ownProfile??null} busy={busy} submit={apply}/>:

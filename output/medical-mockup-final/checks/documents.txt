@@ -1,11 +1,11 @@
-Medical Command Center B07/B08 — local synthetic verification, 26 November 2026
-Source: primary checkout, localhost:3000, real existing localhost HTTP APIs. No mocked responses.
-Dedicated synthetic customer order and partner confirmed through existing registry and assignment workflow. Test documents consisted of geometric sample artwork labelled SYNTHETIC SAMPLE / UI TEST DOCUMENT; no personal documents used.
-Guest denied access to manager document queue. Authenticated local manager without separate document-review authorization also denied. A signed manager obtained separate reviewer access through its normal one-time form.
-Two distinct synthetic revisions uploaded, third required slot missing. B07 showed the actual order reference and 0/3 verified with one missing. Identical bytes across two slots were rejected by the existing server duplicate check.
-B08 left queue search selected the dedicated test order and current document. Center preview obtained per-revision access through existing document gateway; only an ephemeral blob URL was displayed. Image zoom 100%→150%→100% verified.
-Verified decision remained disabled until the current image loaded, acknowledgement was checked, and an allowed recorded reason chosen. Browser submitted decision successfully (HTTP 200). API then reported passport scan verified. A correction request for the independent passport photo yielded replacement_required. B07 then showed 1/3 verified, one missing and one correction.
-During concurrent Next dev compilation one initial decision request returned a transient 500; signed readback showed the original pending state. Retry through the normal UI succeeded and signed queue readback verified the result.
-Four real signed screenshots: signed/requirements-1440.png, signed/requirements-390.png, signed/verification-1440.png, signed/verification-390.png. Session codes and authentication inputs absent; all displayed references are synthetic. At each capture, browser document width fit its viewport.
-Regression tests: 22/22 passed (medical-document-access, medical-document-task, medical-document-store, medical-documents-validation). Includes server state machine, existing auto-completion and capture/gallery rules.
-Changed document TSX lint: passed. Existing private PDF handling is download for inspection, image zoom is available in the integrated reviewer. The existing projection contains current revision, timestamp, enumerated reason, technical findings and available evidence references; historical revision lists and free-text reviewer notes are not exposed by its API.
+Guest cannot read review queue.
+Dedicated synthetic order and partner assignment confirmed.
+Manager-only session cannot read document queue.
+Separate document reviewer grant accepted.
+PASS actual private preview, 100→150→100 zoom, revision verification, correction request and 1/3 verified matrix. Four screenshots.
+Guest cannot read review queue.
+Separate document reviewer grant accepted.
+PASS signed matrix at seven widths, axe desktop and mobile, refreshed all three captures
+Guest cannot read review queue.
+Separate document reviewer grant accepted.
+PASS final signed review, seven widths and separate consent and submit rows. Screenshot only, no mutation.

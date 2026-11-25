@@ -6,13 +6,14 @@
   },
   {
     "area": "assignment",
-    "width": 1440,
+    "width": 1672,
     "overflow": 0
   },
   {
     "area": "assignment",
-    "width": 1280,
-    "overflow": 0
+    "width": 1440,
+    "overflow": 0,
+    "accessibility": []
   },
   {
     "area": "assignment",
@@ -27,6 +28,12 @@
   {
     "area": "assignment",
     "width": 390,
+    "overflow": 0,
+    "accessibility": []
+  },
+  {
+    "area": "assignment",
+    "width": 375,
     "overflow": 0
   },
   {
@@ -41,13 +48,14 @@
   },
   {
     "area": "partners",
-    "width": 1440,
+    "width": 1672,
     "overflow": 0
   },
   {
     "area": "partners",
-    "width": 1280,
-    "overflow": 0
+    "width": 1440,
+    "overflow": 0,
+    "accessibility": []
   },
   {
     "area": "partners",
@@ -62,6 +70,12 @@
   {
     "area": "partners",
     "width": 390,
+    "overflow": 0,
+    "accessibility": []
+  },
+  {
+    "area": "partners",
+    "width": 375,
     "overflow": 0
   },
   {

@@ -5,6 +5,7 @@ import type { ManagerAssignment, PartnerAssignment } from '@/lib/medical/assignm
 import type { PartnerProfile } from '@/lib/medical/partner-registry';
 import AssignmentCenter from './AssignmentCenter';
 import AssignmentBoard from './AssignmentBoard';
+import board from './command-board.module.css';
 import PartnerOffers from './PartnerOffers';
 import { request, errorText, PartnerApiError, type Session } from './partner-api';
 import styles from './partners.module.css';
@@ -108,13 +109,13 @@ export default function AssignmentWorkspace({role,expiresAt,profiles = [],except
     return () => window.clearTimeout(timer);
   },[result,load]);
 
-  return <section className={styles.card} aria-label={role === 'partner' ? 'নিজের কাজের বরাদ্দ' : 'চিকিৎসা সেক্টরের বরাদ্দ'}>
-    <div className={styles.sectionHeading}><h2>{role === 'partner' ? 'নিজের কাজের বরাদ্দ' : exceptions ? 'ব্যতিক্রমের তালিকা' : 'দেশব্যাপী নমুনা বরাদ্দ'}</h2>
-      <button type="button" className={styles.link} disabled={busy} onClick={() => void load()}>সর্বশেষ বরাদ্দ দেখুন</button></div>
+  return <section className={embeddedLanguage ? board.workspace : styles.card} aria-label={role === 'partner' ? 'নিজের কাজের বরাদ্দ' : 'চিকিৎসা সেক্টরের বরাদ্দ'}>
+    {!embeddedLanguage&&<div className={styles.sectionHeading}><h2>{role === 'partner' ? 'নিজের কাজের বরাদ্দ' : exceptions ? 'ব্যতিক্রমের তালিকা' : 'দেশব্যাপী নমুনা বরাদ্দ'}</h2>
+      <button type="button" className={styles.link} disabled={busy} onClick={() => void load()}>সর্বশেষ বরাদ্দ দেখুন</button></div>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {!result && !error && <p className={styles.empty} role="status">বরাদ্দের তথ্য আনা হচ্ছে…</p>}
-    {result?.role === 'manager' && role === 'manager' && (embeddedLanguage?<AssignmentBoard lang={embeddedLanguage} rows={result.rows} profiles={profiles} busy={busy} update={load}/>:<AssignmentCenter rows={result.rows} checkedAt={result.checkedAt} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>)}
+    {result?.role === 'manager' && role === 'manager' && (embeddedLanguage?<AssignmentBoard onRefresh={() => void load()} lang={embeddedLanguage} rows={result.rows} profiles={profiles} busy={busy} update={load}/>:<AssignmentCenter rows={result.rows} checkedAt={result.checkedAt} profiles={profiles} exceptions={exceptions} busy={busy} update={load}/>)}
     {result?.role === 'partner' && role === 'partner' && <PartnerOffers rows={result.rows} checkedAt={result.checkedAt} busy={busy} update={load}/>}
   </section>;
 }

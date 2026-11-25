@@ -8,6 +8,11 @@ import {
   ShieldAlert,
   Workflow,
   MapPinned,
+  SlidersHorizontal,
+  Building2,
+  FileText,
+  ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 import type { ManagerAssignment } from "@/lib/medical/assignment-types";
 import type { PartnerProfile } from "@/lib/medical/partner-registry";
@@ -22,6 +27,7 @@ import core from "./partners.module.css";
 import s from "./command-board.module.css";
 
 type Props = {
+  onRefresh: () => void;
   rows: ManagerAssignment[];
   profiles: PartnerProfile[];
   busy: boolean;
@@ -30,6 +36,7 @@ type Props = {
 };
 
 export default function AssignmentBoard({
+  onRefresh,
   rows,
   profiles,
   busy,
@@ -85,18 +92,30 @@ export default function AssignmentBoard({
       <dl className={s.metrics}>
         {cards.map(([Icon, label, value, tone]) => (
           <div key={label} data-tone={tone}>
-            <Icon aria-hidden="true" />
-            <dt>{label}</dt>
+            <dt>
+              <Icon aria-hidden="true" />
+              {label}
+            </dt>
             <dd>{n(value)}</dd>
           </div>
         ))}
       </dl>
       <div className={s.grid + " " + s.assignment}>
         <section className={s.panel}>
-          <h3>
-            <ClipboardList aria-hidden="true" />
-            {t("Assignment queue", "বরাদ্দের সারি")}
-          </h3>
+          <div className={s.panelTitle}>
+            <h3>
+              <ClipboardList aria-hidden="true" />
+              {t("Assignment queue", "বরাদ্দের সারি")}
+            </h3>
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={busy}
+              aria-label={t("Refresh assignments", "সর্বশেষ বরাদ্দ দেখুন")}
+            >
+              <RefreshCw size={18} aria-hidden="true" />
+            </button>
+          </div>
           <button
             className={core.primary}
             disabled={busy}
@@ -109,47 +128,7 @@ export default function AssignmentBoard({
           >
             {t("Check orders and deadlines", "বরাদ্দ ও সময়সীমা পরীক্ষা করুন")}
           </button>
-          <details className={s.review}>
-            <summary>{t("Filter orders", "অর্ডার বাছাই করুন")}</summary>
-            <div className={s.filters}>
-              <label>
-                {t("Order reference", "অর্ডার রেফারেন্স")}
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
-              <label>
-                {t("State", "অবস্থা")}
-                <select
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                >
-                  <option value="">{t("All states", "সব অবস্থা")}</option>
-                  {states.map((id) => (
-                    <option value={id} key={id}>
-                      {assignmentNames[id]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("District", "জেলা")}
-                <select
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                >
-                  <option value="">{t("All districts", "সব জেলা")}</option>
-                  {districts.map((name) => (
-                    <option value={name} key={name}>
-                      {lang === "bn" ? districtName(name) : name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </details>
+
           {filtered.length ? (
             <ul className={s.queue}>
               {filtered.map((row) => (
@@ -158,7 +137,13 @@ export default function AssignmentBoard({
                     aria-pressed={row.orderId === selected?.orderId}
                     onClick={() => setPick(row.orderId)}
                   >
+                    <FileText className={s.queueIcon} aria-hidden="true" />
                     <bdi>{row.orderId}</bdi>
+                    <ChevronRight
+                      className={s.queueArrow}
+                      size={16}
+                      aria-hidden="true"
+                    />
                     <small>
                       {districtName(row.district)} ·{" "}
                       {assignmentNames[row.state]}
@@ -189,7 +174,81 @@ export default function AssignmentBoard({
             </p>
           )}
         </section>
-        <section className={s.panel}>
+        <aside className={s.inspector}>
+          <section className={s.panel}>
+            <h3>
+              <SlidersHorizontal aria-hidden="true" />
+              {t("Queue filters", "সারি বাছাই")}
+            </h3>
+            <details className={s.review} open>
+              <summary>{t("Filter orders", "অর্ডার বাছাই করুন")}</summary>
+              <div className={s.filters}>
+                <label>
+                  {t("Order reference", "অর্ডার রেফারেন্স")}
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {t("State", "অবস্থা")}
+                  <select
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                  >
+                    <option value="">{t("All states", "সব অবস্থা")}</option>
+                    {states.map((id) => (
+                      <option value={id} key={id}>
+                        {assignmentNames[id]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("District", "জেলা")}
+                  <select
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                  >
+                    <option value="">{t("All districts", "সব জেলা")}</option>
+                    {districts.map((name) => (
+                      <option value={name} key={name}>
+                        {lang === "bn" ? districtName(name) : name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </details>
+          </section>
+          <section className={s.panel}>
+            <h3>
+              <Building2 aria-hidden="true" />
+              {t("Capacity at matching", "বরাদ্দের সময় ধারণক্ষমতা")}
+            </h3>
+            {selected?.candidates.length ? (
+              <ul className={s.capacity}>
+                {selected.candidates.map((c) => (
+                  <li key={c.partnerId}>
+                    <span>{names.get(c.partnerId) ?? c.partnerId}</span>
+                    <strong>
+                      {n(c.availableSlots)} {t("free", "খালি")}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                {t(
+                  "No recorded candidate capacity.",
+                  "প্রার্থীর সক্ষমতা নথিভুক্ত নেই।",
+                )}
+              </p>
+            )}
+          </section>
+        </aside>
+        <section className={s.panel + " " + s.decision}>
           <h3>
             <Workflow aria-hidden="true" />
             {t("Selected assignment", "নির্বাচিত বরাদ্দ")}

@@ -88,3 +88,47 @@ nav a.routeLink[aria-current='page'] {
   box-shadow: inset 3px 0 #62f4b7, inset 0 0 0 1px #4cb99e, 0 3px 9px #03241f70;
 }
 nav a.routeLink[aria-current='page'] svg {color: #d8ffee}
+
+/* Sampled from the owner's medical slip; action colors retain their UI meaning. */
+main.command {
+  --med-slip-blue: #103f88;
+  --med-slip-ice: #e7f4fe;
+  --med-slip-aqua: #e3f7fb;
+  --med-paper: #fff;
+  --med-rule: #c5dbe7;
+  --med-action: #066b62;
+  --line: var(--med-rule);
+  --ink: #142b43;
+  --teal: var(--med-action);
+  background: linear-gradient(135deg, #f9fbff, #edf6fd 58%, #f4f2fe);
+}
+.command .rail {
+  padding: 14px 12px;
+  background: radial-gradient(ellipse at bottom left,#12335e,transparent 46%),linear-gradient(153deg,#111d49,#03293c 42%,#061c35);
+}
+.command .brand {font-size:clamp(17px,1.27vw,22px);padding:3px 5px 13px;line-height:1.25}
+.command .brand small {color:#d3e9f0;font-size:12px;line-height:1.55;margin-top:2px}
+.sector {display:flex;align-items:center;gap:11px;font-weight:700;font-size:20px;color:white;padding:13px 6px;border-bottom:1px solid #ffffff38}
+.sector svg {flex:none;width:35px;height:35px;padding:6px;border-radius:9px;background:linear-gradient(145deg,#22b27e,#00634d);box-shadow:inset 0 1px 1px #99f3cc;fill:white}
+.command .rail details {margin-top:6px}
+.command .rail details summary {min-height:29px;font-size:12px;color:#c1d7e6}
+.command .rail nav {padding-bottom:10px}
+.command a.routeLink {font-size:16px;line-height:1.45;padding-block:7px;font-weight:600}
+.command a.routeLink svg {color:#d5ebf6}
+.command nav a.routeLink[aria-current='page'] {background:linear-gradient(105deg,#00814c,#00624c);box-shadow:inset 0 0 0 1px #58c99e,0 2px 12px #00c28732}
+.command .central {border:1px solid #499586;border-radius:11px;background:linear-gradient(120deg,#0e534c,#06333f);padding:10px 12px;color:white}
+.command[data-collapsed='true'] .rail .sector span {display:none}
+.command[data-collapsed='true'] .rail .sector {justify-content:center;padding-inline:0}
+.workspaceTitle {font-size:clamp(16px,1.38vw,23px);line-height:1.3;font-weight:700;color:#132845;white-space:nowrap}
+.command header.toolbar {background:linear-gradient(100deg,var(--med-paper) 29%,#f2f7ff);border-bottom-color:#c7dbe9}
+@media(min-width:1101px) {
+  main.command[data-collapsed='false'] {grid-template-columns:clamp(239px,16.5vw,288px) minmax(0,1fr)}
+  .toolbar button:has(kbd){width:clamp(205px,23vw,410px);border-radius:11px;background:white;border-color:#becee1;box-shadow:0 2px 7px #123b6e16}
+}
+@media(max-width:680px) {
+  .workspaceTitle {white-space:normal;font-size:15px}
+  .command .brand {padding-right:24px}
+}
+@media (min-width: 881px) {
+  .command .content {width:100%;padding:14px clamp(14px,1.15vw,22px) 32px}
+}
