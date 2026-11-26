@@ -187,9 +187,15 @@ test('/medical-booking explains the service and sends every action to the Medica
   const stages=['Application completed','Medical processing','Awaiting result','Result published'].map(stage=>html.indexOf('<span>'+stage+'</span>'));
   assert.ok(stages.every((at,i)=>at>0&&(i===0||at>stages[i-1])),'stages in order');
   // Headings stay in order: one h1, then h2 sections with h3 step titles.
-  assert.deepEqual([...html.matchAll(/<h([1-3])\b/g)].map(match=>match[1]).join(''),'12233322');
+  assert.deepEqual([...html.matchAll(/<h([1-3])\b/g)].map(match=>match[1]).join(''),'1223332222');
   // The steps, documents and stages show no list markers, so each keeps role="list" for Safari with VoiceOver.
-  assert.deepEqual([...html.matchAll(/<(?:ol|ul)\b[^>]*>/g)].map(match=>match[0]),['<ol role="list">','<ul role="list">','<ol role="list">']);
+  assert.deepEqual([...html.matchAll(/<(?:ol|ul)\b[^>]*>/g)].map(match=>match[0]),['<ul role="list">','<ol role="list">','<ul role="list">','<ol role="list">']);
+  // Conversion details (owner, 26 Nov 2026): price beside the actions, flow facts, CTAs in the price card, the closing
+  // band and the phone bar all open the one booking flow, and no claim beyond the portal's own flow appears.
+  assert.equal((html.match(/href="\/medical\/customer\?lang=en"/g)||[]).length,4);
+  for(const text of ['Pay now or pay later','No documents to upload when you apply','Track progress with your order number','Common questions','Start your Saudi medical today'])assert.ok(html.includes(text),'missing '+text);
+  assert.equal((html.match(/<details>/g)||[]).length,4);
+  assert.doesNotMatch(html,/guarantee[ds]? (?:visa|result)|100%|\d+\+ (?:customers|orders)/i);
   assert.doesNotMatch(html,/Local sample|no real booking|Saudi Arabia,|Qatar|Kuwait/);
   // Customer payments appear only where the finance pages are open.
   assert.doesNotMatch(booking('lang=en',false),/medical\/finance/);
