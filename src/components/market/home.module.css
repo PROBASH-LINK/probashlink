@@ -6,6 +6,9 @@
 /* §5.1 Hero copy: the slot inside CinematicHero */
 .heroCopy{max-width:600px;display:grid;justify-items:start}
 .heroCopy :global(.pl-badge){margin-bottom:16px}
+/* The hero copy sits on the navy photo frame in both themes, so it keeps the dark theme's text, control and
+   link colours whatever the page theme (owner, 27 Nov 2026: light theme). */
+.heroCopy{--pl-text-strong:#FFFFFF;--pl-text:#E6F4FC;--pl-text-2:#A6BED1;--pl-control:#8FA8C0;--pl-link:#43D3EC;--pl-focus-ring:#FFFFFF}
 .heroCopy h1{font:700 var(--pl-fs-display)/var(--pl-lh-display) var(--pl-font-head);letter-spacing:var(--pl-ls-display);color:var(--pl-text-strong);margin-bottom:16px}
 .heroCopy h1 em{font-style:normal;color:var(--pl-accent)}
 .heroCopy .heroLead{font-size:var(--pl-fs-lead);line-height:var(--pl-lh-lead);color:var(--pl-text);max-width:34rem;margin-bottom:20px}
