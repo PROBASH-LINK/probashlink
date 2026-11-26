@@ -8,42 +8,33 @@ const Services = () => {
   const services = [
     {
       title: "Middle East",
-      desc: "Saudi Arabia, Kuwait, Qatar, Oman & more.",
+      desc: "Saudi Arabia, Kuwait & Qatar.",
       color: "bg-surface-orange-50",
       image: "/images/me.png",
       href: "/services/middleeast"
     },
     {
       title: "Asia Pacific",
-      desc: "Malaysia, Singapore, South Korea & more.",
+      desc: "Singapore, Maldives & Brunei.",
       color: "bg-surface-green-50",
       image: "/images/as.png",
       href: "/services/asia"
     },
     {
       title: "Europe",
-      desc: "Italy, Romania, Poland & Eastern Europe.",
+      desc: "Italy.",
       color: "bg-surface-blue-50",
       image: "/images/eu.png",
       href: "/services/europe"
     },
   ];
 
-  // স্ট্যাটিক দেশের তালিকা (Laos যুক্ত করা হয়েছে)
+  // স্ট্যাটিক দেশের তালিকা (owner-approved destinations only, 26 Nov 2026)
   const countries = [
     { name: "Saudi Arabia", flag: "🇸🇦", slug: "saudi-arabia" },
-    { name: "Malaysia", flag: "🇲🇾", slug: "malaysia" },
-    { name: "Laos", flag: "🇱🇦", slug: "laos" }, // <--- Laos Added Here
-    { name: "Romania", flag: "🇷🇴", slug: "romania" },
     { name: "Qatar", flag: "🇶🇦", slug: "qatar" },
     { name: "Kuwait", flag: "🇰🇼", slug: "kuwait" },
-    { name: "Oman", flag: "🇴🇲", slug: "oman" },
-    { name: "Dubai (UAE)", flag: "🇦🇪", slug: "uae" },
     { name: "Singapore", flag: "🇸🇬", slug: "singapore" },
-    { name: "Poland", flag: "🇵🇱", slug: "poland" },
-    { name: "South Korea", flag: "🇰🇷", slug: "south-korea" },
-    { name: "Mauritius", flag: "🇲🇺", slug: "mauritius" },
-    { name: "Croatia", flag: "🇭🇷", slug: "croatia" },
   ];
 
   return (

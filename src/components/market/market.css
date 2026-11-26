@@ -1,147 +1,344 @@
-.market { --navy:light-dark(#0a2042,var(--mk-night-text)); --blue:light-dark(#034dea,var(--mk-night-accent)); --teal:light-dark(#008d82,var(--mk-night-teal)); --line:light-dark(#d5e2f0,var(--mk-night-line)); --mk-radius:13px; --mk-shadow:0 4px 12px light-dark(#163b6413,#0004), 0 2px 4px light-dark(#163b640b,#0002); --mk-soft:light-dark(#e8f2fc,var(--mk-night-raised)); --mk-control-radius:9px; --muted:light-dark(#4a5c75,var(--mk-night-muted)); background:light-dark(#fff,var(--mk-night-canvas)); color:var(--navy); color-scheme:light; min-height:100svh; font-family:"Hind Siliguri","Plus Jakarta Sans",sans-serif; font-size:17px; line-height:1.55; display:flex; flex-direction:column }
-.market[lang=en] {font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif; font-size:16px}
-body .market, body .market * { text-transform:none!important }
-.market *, .market *::before, .market *::after {box-sizing:border-box}
-.market main {flex:1; min-width:0}
-.market :where(h1,h2,h3,h4,p,figure,fieldset) {margin:0}
-.market :where(button,select,input,textarea) {font:inherit}
-.market :where(select,input:not([type=radio]):not([type=checkbox]),textarea) {color:var(--navy);background-color:light-dark(white,var(--mk-night-surface))}
-.market :where(a,button,select,summary) {touch-action:manipulation}
-.market :where(a,button,input,select,textarea,summary):focus-visible {outline:3px solid light-dark(#057db5,var(--mk-night-accent)); outline-offset:3px}
-.market button:hover,.market a:active,.market button:active {transform:none;scale:1;translate:none}
-.market .mk-wrap {width:min(1304px,calc(100% - 64px));margin-inline:auto}
-.market .mk-section {margin-block:36px}
-.market .mk-card {border:1px solid var(--line);border-radius:var(--mk-radius);background:light-dark(#fff,var(--mk-night-surface));box-shadow:var(--mk-shadow)}
-.market .mk-btn {background:var(--mk-action);color:white;min-height:46px;padding:8px 19px;display:inline-flex;justify-content:center;align-items:center;gap:9px;border:1px solid transparent;border-radius:9px;font-weight:650;line-height:1.35;text-align:center}
-.market .mk-btn:hover {background:light-dark(#073fc2,var(--mk-night-action))}
-.market .mk-btn.secondary {background:light-dark(white,var(--mk-night-surface));border-color:light-dark(#9fb8df,var(--mk-night-line));color:light-dark(#1146aa,var(--mk-night-accent))}
-.market .mk-btn.secondary:hover {background:light-dark(#f1f6ff,var(--mk-night-surface));border-color:light-dark(#0b52e5,var(--mk-night-accent))}
-.market .mk-title {font-size:clamp(2rem,4.3vw,3.9rem);font-weight:700;line-height:1.17;color:var(--navy)}
-.market .mk-kicker,.market .mk-chip {display:inline-flex;align-items:center;gap:7px;background:light-dark(#e6f0ff,var(--mk-night-surface));border-radius:7px;color:light-dark(#18416f,var(--mk-night-text));padding:4px 11px;font-size:14px;font-weight:600}
-.market .mk-tabs {display:flex;gap:8px;flex-wrap:wrap}
-.market .mk-skip {position:absolute;left:12px;top:-9rem;z-index:111;padding:12px 20px;background:light-dark(white,var(--mk-night-surface));color:var(--blue)}
-.market .mk-skip:focus {top:8px}
-.market .mk-header {background:light-dark(#fff,var(--mk-night-surface));border-bottom:1px solid light-dark(#e0e7ef,var(--mk-night-line));position:relative;z-index:30}
-.market .mk-header-row,.market .mk-footer-row {display:flex;align-items:center;justify-content:space-between;gap:24px}
-.market .mk-header-row {min-height:clamp(56px,5.45vw,74px)}
-.market .mk-header-row > a,.market .mk-footer-row > a {display:flex;align-items:center;min-height:44px}
-.market .mk-header nav,.market .mk-nav-actions,.market .mk-footer nav {display:flex;align-items:center;gap:clamp(10px,2vw,30px)}
-.market .mk-header nav > a,.market .mk-lang,.market .mk-footer nav a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:650}
-.market .mk-header nav > a:hover,.market .mk-header nav > a[aria-current] {color:var(--blue)}
-.market .mk-lang {font:500 14px/1 "Plus Jakarta Sans",sans-serif;gap:4px;min-width:44px;color:light-dark(#4d6280,var(--mk-night-muted))}
-.market .mk-lang b[data-active=true] {color:var(--blue);font-weight:800}
-.market .mk-nav-actions {gap:16px}
-.market .mk-nav-actions .secondary {border-color:var(--blue);color:var(--blue);font-size:15px}
-.market .mk-menu-toggle,.market .mk-mobile-actions,.market .mk-detail-head {display:none}
-.market .mk-footer {position:relative;isolation:isolate;margin-top:auto;background:linear-gradient(125deg,#06356c,#002657 72%,#092d5c);color:#fff;padding:19px 0 23px}
-.market .mk-footer-wave {position:absolute;pointer-events:none;left:0;top:-25px;width:100%;height:28px;display:block;z-index:-1}
-.market .mk-footer-row {position:relative;z-index:1}
-.market .mk-footer-row > a:first-child {padding-right:clamp(15px,3vw,45px);border-right:1px solid #a8c2dd}
-.market .mk-footer-contact {border-left:1px solid #a8c2dd;padding-left:clamp(15px,2vw,30px)}
-.market .mk-nav-actions .mk-lang {padding-right:16px;border-right:1px solid light-dark(#b5c9de,var(--mk-night-line))}
-.market .mk-footer nav {gap:22px}
-.market .mk-footer nav a {font-size:15px}
-.market .mk-footer a:hover {color:#c2eaff}
-.market .mk-footer-contact {gap:10px}
-.market .mk-footer-contact > span {display:grid;place-items:center;background:#079343;border:1px solid white;border-radius:50%;padding:4px}
-.market .mk-footer-contact strong,.market .mk-footer-contact small {display:block}
-.market .mk-footer-contact strong {font:750 15px/1.5 "Plus Jakarta Sans",sans-serif}
-.market .mk-footer-contact small {font-size:14px}
-@media(min-width:951px) {
-.market .mk-header-row {width:min(1304px,calc(100% - 86px))}
-.market .mk-nav-actions .secondary {min-height:44px;font-size:15px;border-radius:8px;padding:6px 13px}
-}
-@media(max-width:950px) {
-.market .mk-footer-row > a:first-child,.market .mk-footer-contact {border:0;padding-inline:0}
-.market .mk-wrap {width:calc(100% - 40px)}
-.market .mk-header-row {gap:14px;min-height:64px}
-.market .mk-header nav {gap:14px}
-.market .mk-nav-actions {gap:4px}
-.market .mk-nav-actions .secondary {padding-inline:10px}
-.market .mk-footer-row {flex-wrap:wrap}
-}
-@media(max-width:800px) {
-.market .mk-header-row {min-height:60px}
-.market .mk-menu-toggle {display:grid;place-items:center;width:44px;height:44px;border:0;background:light-dark(white,var(--mk-night-surface));color:var(--navy)}
-.market .mk-header nav {display:none;position:absolute;left:0;right:0;top:100%;background:light-dark(#fff,var(--mk-night-surface));border-bottom:1px solid var(--line);box-shadow:0 10px 22px #173d5c15;padding:12px 20px 20px;align-items:stretch}
-.market .mk-header nav[data-open=true] {display:flex;flex-direction:column;gap:0}
-.market .mk-header nav > a {justify-content:flex-start;padding:4px 10px}
-.market .mk-nav-actions {display:none}
-.market .mk-mobile-actions {display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
-}
-@media(max-width:600px) {
-.market .mk-detail-head {display:flex;align-items:center;gap:9px;font-size:20px}
-.market .mk-detail-head a {width:44px;height:44px;display:grid;place-items:center;margin-left:-8px}
-.market .mk-wrap {width:calc(100% - 32px)}
-.market .mk-section {margin-block:26px}
-.market .mk-footer-row {align-items:flex-start;flex-direction:column;gap:8px}
-.market .mk-footer nav {gap:19px;flex-wrap:wrap}
-.market .mk-footer-contact {margin-top:4px}
-}
-@media(prefers-reduced-motion:reduce) {
-.market *, .market *::before, .market *::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-}
+/* PROBASH LINK public site: one token layer and one shared component vocabulary
+   (design spec §2, §6 and §4.3, 26 Nov 2026). Dark-only. The shell owns this file;
+   page modules only position and lay out, using these tokens and classes.
+   Breakpoints are 420 / 600 / 900 / 1200 px, mobile-first, everywhere. */
 
-
-/* Only the public wrapper selects a color scheme. CSS resolves System at first paint,
-   including when the operating system changes while the page is open. */
+/* ── §2 Tokens: the only definition; no other file redefines them ─────────── */
 .market {
-  --mk-night-canvas:#0b1628;
-  --mk-night-surface:#14253a;
-  --mk-night-raised:#213953;
-  --mk-night-line:#506984;
-  --mk-night-text:#f2f6ff;
-  --mk-night-muted:#c3d1e3;
-  --mk-night-accent:#8bbaff;
-  --mk-night-action:#235dcc;
-  --mk-night-teal:#64dfc9;
-  --mk-night-green:#126d58;
-  --mk-night-mint:#173e3b;
-  --mk-night-notice:#403420;
-  --mk-night-warning:#ffd892;
-  --mk-night-error:#ffa6af;
-  --mk-action:light-dark(#034dea,var(--mk-night-action));
+  /* Surfaces */
+  --pl-bg: #0B1533;            /* Royal Navy: page canvas, header bar, form field fill */
+  --pl-bg-deep: #070E24;       /* footer band, dialog backdrop base */
+  --pl-surface: #0F1D44;       /* cards, filter bars, drawer, trust band, empty states, tiles */
+  --pl-surface-2: #142659;     /* hover/pressed surface only */
+  --pl-dock: #103F88;          /* homepage search dock only; pressed-chip fill */
+  --pl-badge: #0B6DD1;         /* "নমুনা তথ্য / Sample information" badge only */
+  /* Text */
+  --pl-text-strong: #FFFFFF;   /* headings, titles, field labels, PROBASH */
+  --pl-text: #E6F4FC;          /* body, nav, values */
+  --pl-text-2: #A6BED1;        /* secondary text, notes, meta, icons */
+  --pl-text-dock: #C9DAE8;     /* secondary text on the dock; select value before a choice */
+  --pl-text-on-accent: #0B1533;/* text on cyan fills */
+  --pl-error: #FFA6AF;         /* validation text (with icon, never colour alone) */
+  /* Accent (cyan budget: action, focus, current-page bar, LINK, hero em, orbit, links) */
+  --pl-accent: #00C8E8;
+  --pl-accent-hover: #43D3EC;
+  --pl-link: #43D3EC;          /* owner-accepted cyan for text links, step numerals, accent-outline text */
+  /* Lines */
+  --pl-line: #26375F;          /* decorative dividers/card outlines, never the only cue */
+  --pl-line-strong: #3A4F7E;   /* step rules, icon-button outline, hovered outlines */
+  --pl-control: #8FA8C0;       /* border of every input, select, chip and secondary button */
+  /* Type families */
+  --pl-font-text: "Hind Siliguri","Hind Siliguri Fallback",system-ui,sans-serif;
+  --pl-font-display: "Outfit","Outfit Fallback","Hind Siliguri","Hind Siliguri Fallback",system-ui,sans-serif;
+  --pl-font-head: var(--pl-font-text);   /* bn: headings in Hind */
+  --pl-font-ui: var(--pl-font-text);     /* bn: nav, labels, buttons in Hind */
+  /* Bengali scale (default, lang=bn) */
+  --pl-fs-display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem); --pl-lh-display: 1.24; --pl-ls-display: 0;
+  --pl-fs-h1: clamp(2rem, 1.5rem + 2.2vw, 3rem);            --pl-lh-h1: 1.28;
+  --pl-fs-h2: clamp(1.625rem, 1.35rem + 1.2vw, 2.25rem);    --pl-lh-h2: 1.32; --pl-w-h2: 700; --pl-ls-head: 0;
+  --pl-fs-h3: 1.25rem;      --pl-lh-h3: 1.45;
+  --pl-fs-lead: 1.1875rem;  --pl-lh-lead: 1.75;
+  --pl-fs-body: 1.0625rem;  --pl-lh-body: 1.75;
+  --pl-fs-ui: 1rem;         --pl-lh-ui: 1.4;
+  --pl-fs-nav: 1.0625rem;
+  --pl-fs-small: .9375rem;  --pl-lh-small: 1.6;
+  --pl-fs-field: 1.0625rem; /* select and input values: 17 px in both languages (§3, §7) */
+  --pl-measure: 62ch;
+  /* Spacing (4 px base) */
+  --pl-s1: 4px; --pl-s2: 8px; --pl-s3: 12px; --pl-s4: 16px; --pl-s5: 24px;
+  --pl-s6: 32px; --pl-s7: 48px; --pl-s8: 64px; --pl-s9: 96px;
+  --pl-section: 56px; --pl-head-gap: 16px;
+  /* Radius (exactly four) */
+  --pl-r-sm: 8px; --pl-r-md: 12px; --pl-r-lg: 20px; --pl-r-pill: 999px;
+  /* Borders */
+  --pl-border: 1px solid var(--pl-line);
+  --pl-border-control: 1px solid var(--pl-control);
+  /* Elevation: tone first; only these three shadows exist */
+  --pl-shadow-header: 0 1px 0 var(--pl-line), 0 12px 24px -16px rgb(3 8 24 / .8);
+  --pl-shadow-dock: 0 28px 48px -28px rgb(3 8 24 / .7);
+  --pl-shadow-overlay: 0 24px 64px rgb(3 8 24 / .6);
+  /* Layout */
+  --pl-container: 1200px; --pl-gutter: 16px;
+  --pl-header-h: 64px; --pl-dock-overlap: 0px;
+  --pl-target: 44px; --pl-field-h: 52px; --pl-btn-h: 48px;
+  --mk-sticky-offset: 88px; /* navbar-motion.ts overwrites at runtime */
+  /* Focus & motion */
+  --pl-focus: 3px solid var(--pl-accent); --pl-focus-offset: 3px;
+  --pl-ease: cubic-bezier(.2,.7,.2,1);
+  --pl-dur-1: 160ms; --pl-dur-2: 200ms; --pl-dur-draw: 900ms;
+  /* Static brand motif (globe meridians + dots); always used at ≤ .10 opacity */
+  --pl-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cdefs%3E%3Cpattern id='d' width='8' height='8' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='4' cy='4' r='1.1' fill='%23A6BED1'/%3E%3C/pattern%3E%3CclipPath id='c'%3E%3Ccircle cx='120' cy='120' r='106'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='240' height='240' fill='url(%23d)' clip-path='url(%23c)' opacity='.6'/%3E%3Cg fill='none' stroke='%23A6BED1' stroke-width='1.4' transform='rotate(-16 120 120)'%3E%3Ccircle cx='120' cy='120' r='108'/%3E%3Cellipse cx='120' cy='120' rx='72' ry='108'/%3E%3Cellipse cx='120' cy='120' rx='34' ry='108'/%3E%3Cellipse cx='120' cy='120' rx='108' ry='21'/%3E%3Cellipse cx='120' cy='66' rx='93' ry='16'/%3E%3Cellipse cx='120' cy='174' rx='93' ry='16'/%3E%3C/g%3E%3C/svg%3E");
 }
-.market[data-market-theme=dark] {color-scheme:dark}
-@media(prefers-color-scheme:dark) {
-  .market[data-market-theme=system] {color-scheme:dark}
+.market[lang=en] {
+  --pl-font-head: var(--pl-font-display); --pl-font-ui: var(--pl-font-display);
+  --pl-fs-display: clamp(1.875rem, 1rem + 4.2vw, 3.75rem); --pl-lh-display: 1.08; --pl-ls-display: -.02em;
+  --pl-fs-h1: clamp(2rem, 1.45rem + 2.3vw, 3rem);          --pl-lh-h1: 1.12;
+  --pl-fs-h2: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);    --pl-lh-h2: 1.18; --pl-w-h2: 650; --pl-ls-head: -.01em;
+  --pl-lh-h3: 1.3;
+  --pl-fs-lead: 1.125rem; --pl-lh-lead: 1.6;
+  --pl-fs-body: 1rem;     --pl-lh-body: 1.6;
+  --pl-lh-ui: 1.3; --pl-fs-nav: 1rem;
+  --pl-fs-small: .875rem; --pl-lh-small: 1.5;
+  --pl-measure: 68ch;
 }
-.market .mk-theme-control {
-  display:inline-grid;flex:none;place-items:center;
-  width:44px;height:44px;padding:0;border:0;border-radius:9px;cursor:pointer;
-  background:transparent;color:var(--navy);
-}
-.market .mk-theme-control:hover {background:var(--mk-soft)}
-.market .mk-theme-control:disabled {opacity:1;cursor:default}
-.market .mk-theme-control:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
-/* Same selectors as the colour scheme above: a dark site shows the sun, a light site the moon, before hydration too. */
-.market .mk-theme-control .mk-theme-sun {display:none}
-.market[data-market-theme=dark] .mk-theme-control .mk-theme-sun {display:block}
-.market[data-market-theme=dark] .mk-theme-control .mk-theme-moon {display:none}
-@media(prefers-color-scheme:dark) {
-  .market[data-market-theme=system] .mk-theme-control .mk-theme-sun {display:block}
-  .market[data-market-theme=system] .mk-theme-control .mk-theme-moon {display:none}
-}
-.market .mk-nav-actions {gap:6px}
-.market .mk-nav-actions .mk-lang {border:0;padding-right:0}
-.market .mk-mobile-actions {flex-wrap:wrap;gap:5px}
-.market :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
-.market :is(button,input,select,textarea):disabled {opacity:.65;cursor:not-allowed}
-@media (min-width:801px) and (max-width:1150px) {
-  .market .mk-header-row {gap:12px}
-}
+@media (min-width:600px)  { .market { --pl-gutter: 24px; --pl-section: 72px; --pl-head-gap: 24px } }
+@media (min-width:900px)  { .market { --pl-gutter: 32px; --pl-section: 96px; --pl-header-h: 72px; --pl-dock-overlap: 48px } }
+@media (min-width:1200px) { .market { --pl-gutter: 40px } }
 
-@media (max-width: 700px) {
-  .market .mk-header-row[data-detail=true] { column-gap: 8px; }
-  .market .mk-header-row[data-detail=true] .mk-header-brand { flex: 0 1 110px; min-width: 0; }
-  .market .mk-header-row[data-detail=true] .mk-detail-head { min-width: 0; flex: 1; font-size: 14px; }
-  .market .mk-detail-head a { flex: none; width: 38px; margin-left: 0; }
-  .market .mk-detail-head strong { overflow-wrap: anywhere; }
-}
+/* Public pages only (nothing else renders .market): overscroll and the canvas outside the
+   wrapper stay Royal Navy instead of the global white body background.
+   The root is the scroller, so it reserves the sticky header (88px = header plus 16px, the
+   --mk-sticky-offset default) when focus or a link target scrolls into view (WCAG 2.2 SC 2.4.11).
+   While focus is inside the header the padding is dropped: browsers otherwise scroll the page
+   each time a sticky-header control takes focus (Firefox bug 1731491, WebKit bug 272799). */
+:root:has(.market) {background-color:#0B1533;scroll-padding-top:88px}
+:root:has(.market .mk-header:focus-within) {scroll-padding-top:0}
 
-.market .mk-header :is(nav > a,.mk-detail-head,.mk-theme-control,.mk-menu-toggle) {
-  color: light-dark(#183254,var(--mk-night-text));
+/* ── §6 Shared classes ───────────────────────────────────────────────────── */
+/* Base */
+.market{background:var(--pl-bg);color:var(--pl-text);color-scheme:dark;font-family:var(--pl-font-text);font-size:var(--pl-fs-body);line-height:var(--pl-lh-body);min-height:100svh;display:flex;flex-direction:column}
+/* Natural case. public/project-lettercase.css forces capitals on `body *` with an important
+   declaration, so this opt-out (spec §3, §6) has to be important as well. */
+body .market,body .market *{text-transform:none!important}
+.market *,.market *::before,.market *::after{box-sizing:border-box}
+.market main{flex:1;min-width:0;padding-bottom:var(--pl-section)}
+.market :where(h1,h2,h3,h4,p,figure,fieldset,dd){margin:0}
+.market :where(h1,h2,h3,h4){font-family:var(--pl-font-head);color:var(--pl-text-strong);font-weight:700;text-wrap:balance}
+.market :where(a){color:inherit;text-decoration:none}
+.market :where(button,select,input,textarea){font:inherit;color:inherit}
+.market :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:var(--pl-focus);outline-offset:var(--pl-focus-offset)}
+.market :is(button,input,select,textarea):disabled{opacity:.65;cursor:not-allowed}
+.market :is(input,textarea)::placeholder{color:var(--pl-text-2);opacity:1}
+/* globals.css lifts and shrinks every link and button on hover/press and adds a hover shadow;
+   the public site has no hover lifts or extra shadows (§9). Kept at low specificity. */
+.market :where(a,button):where(:hover,:active){translate:none;scale:none}
+.market :where(button:hover){box-shadow:none}
+.market .mk-wrap{width:min(var(--pl-container),calc(100% - 2*var(--pl-gutter)));margin-inline:auto}
+.market .mk-skip{position:absolute;left:12px;top:-9rem;z-index:70;padding:12px 20px;border-radius:var(--pl-r-pill);background:var(--pl-accent);color:var(--pl-text-on-accent);font:600 var(--pl-fs-ui)/1.2 var(--pl-font-ui)}
+.market .mk-skip:focus{top:8px;outline:3px solid #fff;outline-offset:2px}
+/* Type & notes */
+.market .pl-display{font:700 var(--pl-fs-display)/var(--pl-lh-display) var(--pl-font-head);letter-spacing:var(--pl-ls-display)}
+.market .pl-h1{font:700 var(--pl-fs-h1)/var(--pl-lh-h1) var(--pl-font-head);letter-spacing:var(--pl-ls-head)}
+.market .pl-h2{font:var(--pl-w-h2) var(--pl-fs-h2)/var(--pl-lh-h2) var(--pl-font-head);letter-spacing:var(--pl-ls-head)}
+.market .pl-h3{font:600 var(--pl-fs-h3)/var(--pl-lh-h3) var(--pl-font-head)}
+.market .pl-lead{font-size:var(--pl-fs-lead);line-height:var(--pl-lh-lead);color:var(--pl-text);max-width:60ch}
+.market .pl-note{display:flex;gap:8px;align-items:flex-start;font-size:var(--pl-fs-small);line-height:var(--pl-lh-small);color:var(--pl-text-2);max-width:70ch}
+.market .pl-note svg{flex:none;width:16px;height:16px;margin-top:.3em}
+.market .pl-badge{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--pl-r-pill);background:var(--pl-badge);color:#fff;font:600 var(--pl-fs-small)/1.2 var(--pl-font-ui)}
+.market .pl-meta{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--pl-text)}
+.market .pl-meta>span{display:inline-flex;align-items:center;gap:8px}
+.market .pl-meta svg{width:18px;height:18px;color:var(--pl-text-2)}
+.market .pl-error{display:flex;gap:8px;align-items:flex-start;color:var(--pl-error);font-size:var(--pl-fs-small)}
+/* Buttons & links (the primary is navy text on cyan) */
+.market .pl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--pl-btn-h);padding:0 20px;border:1.5px solid transparent;border-radius:var(--pl-r-md);font:600 var(--pl-fs-ui)/1.2 var(--pl-font-ui);text-align:center;cursor:pointer;transition:background-color var(--pl-dur-1),border-color var(--pl-dur-1)}
+.market .pl-btn svg{flex:none;width:20px;height:20px}
+.market .pl-btn--primary{background:var(--pl-accent);color:var(--pl-text-on-accent)}
+.market .pl-btn--primary:hover{background:var(--pl-accent-hover)}
+.market .pl-btn--primary:focus-visible{outline-color:#fff}
+.market .pl-btn--secondary{background:transparent;border-color:var(--pl-control);color:var(--pl-text)}
+.market .pl-btn--secondary:hover{border-color:var(--pl-text);background:rgb(230 244 252/.06)}
+.market .pl-btn--accent{background:transparent;border-color:var(--pl-accent);color:var(--pl-link)}
+.market .pl-btn--accent:hover{background:rgb(0 200 232/.1)}
+.market .pl-btn--block{width:100%}
+.market .pl-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--pl-link);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.market .pl-raised{position:relative;z-index:1}
+/* Sections */
+.market .pl-section{margin-top:var(--pl-section)}
+.market .pl-section-head{display:flex;flex-direction:column;align-items:flex-start;gap:8px 24px;margin-bottom:var(--pl-head-gap)}
+@media (min-width:600px){.market .pl-section-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+.market .pl-card{background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-lg);box-shadow:none}
+/* Page head */
+.market .pl-pagehead{position:relative;isolation:isolate;overflow:hidden;background:var(--pl-bg);border-bottom:1px solid var(--pl-line);padding-block:20px 24px}
+.market .pl-pagehead::after{content:"";position:absolute;z-index:-1;right:-90px;top:0;width:220px;aspect-ratio:1;background:var(--pl-motif) center/contain no-repeat;opacity:.08;pointer-events:none}
+.market .pl-pagehead:has(.pl-pagehead__art)::after{display:none}
+.market .pl-pagehead__inner{display:grid;gap:12px;justify-items:start;max-width:760px}
+.market .pl-pagehead h1{font:700 var(--pl-fs-h1)/var(--pl-lh-h1) var(--pl-font-head);letter-spacing:var(--pl-ls-head)}
+.market .pl-pagehead__art{position:relative;width:100%;aspect-ratio:3/2;border-radius:var(--pl-r-lg);overflow:hidden;background:var(--pl-surface)}
+.market .pl-pagehead__art img{object-fit:cover}
+@media (min-width:600px){.market .pl-pagehead{padding-block:32px 28px}.market .pl-pagehead::after{width:300px;right:-110px;top:50%;translate:0 -50%;opacity:.1}}
+@media (min-width:900px){.market .pl-pagehead{padding-block:48px 40px}.market .pl-pagehead::after{width:440px;right:-120px}
+ .market .pl-pagehead[data-variant=detail]:has(.pl-pagehead__art) .pl-pagehead__inner{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:center;column-gap:40px}
+ .market .pl-pagehead[data-variant=detail] .pl-pagehead__art{grid-column:2;grid-row:1/span 6}}
+.market .pl-pagehead[data-variant=profile] .pl-pagehead__inner{grid-template-columns:72px minmax(0,1fr);align-items:center;column-gap:16px}
+.market .pl-pagehead[data-variant=profile] :is(.pl-crumbs,.pl-badge){grid-column:1/-1}
+/* Breadcrumbs */
+.market .pl-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:var(--pl-fs-small);color:var(--pl-text)}
+.market .pl-crumbs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--pl-link);text-decoration:underline;text-underline-offset:3px}
+.market .pl-crumbs svg{width:14px;height:14px;color:var(--pl-text-2)}
+.market .pl-crumbs a svg{width:16px;height:16px;color:currentColor}
+/* Tabs (country, service, profile, how-it-works audiences, info side nav on mobile).
+   The row scrolls sideways, so it clips on both axes. 6px of block padding (cancelled by the
+   negative margins) and, from 600, 6px of inline padding keep the 3px focus ring whole; the
+   hairline is drawn on the links' bottom edge and the current bar sits inside the link. */
+.market .pl-tabs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--pl-line),var(--pl-line)) 0 calc(100% - 6px)/100% 1px no-repeat;margin:-6px calc(-1*var(--pl-gutter)) 26px;padding:6px var(--pl-gutter)}
+.market .pl-tabs a{position:relative;display:inline-flex;align-items:center;min-height:48px;white-space:nowrap;color:var(--pl-text);font:600 var(--pl-fs-ui)/1.2 var(--pl-font-ui)}
+.market .pl-tabs a:hover,.market .pl-tabs a[aria-current=page]{color:var(--pl-text-strong)}
+.market .pl-tabs a[aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--pl-accent)}
+@media (min-width:600px){.market .pl-tabs{gap:28px;margin-inline:-6px;padding-inline:6px;background-position:6px calc(100% - 6px);background-size:calc(100% - 12px) 1px}}
+/* Forms & filter bar */
+.market .pl-filterbar{display:grid;gap:12px 16px;align-items:end;padding:16px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-lg)}
+@media (min-width:600px){.market .pl-filterbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1200px){.market .pl-filterbar{grid-template-columns:repeat(3,minmax(0,1fr)) auto}}
+.market .pl-field{display:grid;gap:8px;min-width:0}
+.market .pl-field>span{font:600 var(--pl-fs-ui)/1.3 var(--pl-font-ui);color:var(--pl-text-strong)}
+.market .pl-select{position:relative}
+.market :is(.pl-select select,.pl-input){width:100%;min-height:var(--pl-field-h);padding:0 44px 0 16px;border:var(--pl-border-control);border-radius:var(--pl-r-md);background:var(--pl-bg);color:var(--pl-text-strong);font-size:var(--pl-fs-field);appearance:none}
+.market .pl-input{padding-right:16px}
+.market textarea.pl-input{min-height:120px;padding-block:12px}
+.market .pl-select select:has(option[value=""]:checked){color:var(--pl-text-dock)}
+.market .pl-select svg{position:absolute;right:14px;top:50%;translate:0 -50%;width:18px;height:18px;color:var(--pl-text-2);pointer-events:none}
+.market :is(.pl-select select,.pl-input):focus-visible{outline:var(--pl-focus);outline-offset:2px;border-color:var(--pl-accent)}
+.market input:is([type=checkbox],[type=radio]){width:20px;height:20px;accent-color:var(--pl-accent)}
+/* Chips. Below 600 the row scrolls sideways and clips; 6px of block padding (cancelled by the
+   negative margin) keeps the focus ring whole. A pressed chip also changes shape and weight, so
+   the state never rests on colour alone (it survives forced colours too). */
+.market .pl-chiprow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:-6px calc(-1*var(--pl-gutter));padding:6px var(--pl-gutter)}
+@media (min-width:600px){.market .pl-chiprow{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
+.market .pl-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:var(--pl-border-control);border-radius:var(--pl-r-pill);background:transparent;color:var(--pl-text);font:500 var(--pl-fs-ui)/1.2 var(--pl-font-ui);white-space:nowrap;cursor:pointer;scroll-snap-align:start}
+.market .pl-chip:hover{border-color:var(--pl-text)}
+.market .pl-chip[aria-pressed=true]{background:var(--pl-dock);border-color:var(--pl-accent);border-width:2px;padding-inline:15px;color:var(--pl-text-strong);font-weight:600}
+.market .pl-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:var(--pl-r-pill);background:var(--pl-accent);color:var(--pl-text-on-accent);font:600 15px/1 var(--pl-font-ui)}
+/* Destination cards + flag rows */
+/* Owner priority order: the first destination leads as a photo card, the others follow as flag rows beside it from 900 px. */
+.market .pl-dest-layout{display:grid;gap:24px}
+.market .pl-dest-layout>.pl-dest{aspect-ratio:16/10}
+.market .pl-dest-layout>.pl-flaglist{margin-top:0}
+@media (min-width:600px){.market .pl-dest-layout>.pl-dest{aspect-ratio:21/9}}
+@media (min-width:900px){
+  .market .pl-dest-layout{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch;gap:32px}
+  .market .pl-dest-layout>.pl-dest{aspect-ratio:auto;min-height:288px}
+  .market .pl-dest-layout>.pl-flaglist{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+  .market .pl-dest-layout>.pl-flaglist:only-child{grid-column:1/-1;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 }
-.market .mk-header nav > a:is(:hover,[aria-current=page]) {
-  color: light-dark(#034dea,var(--mk-night-accent));
-}
+.market .pl-dest{position:relative;isolation:isolate;display:block;aspect-ratio:4/5;border-radius:var(--pl-r-lg);overflow:hidden;background:var(--pl-surface)}
+@media (min-width:600px){.market .pl-dest{aspect-ratio:16/9}}
+.market .pl-dest img{object-fit:cover}
+.market .pl-dest::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(11 21 51/.92) 0%,rgb(11 21 51/.7) 30%,rgb(11 21 51/0) 62%)}
+.market .pl-dest__body{position:absolute;z-index:1;left:12px;right:12px;bottom:12px;display:grid;gap:4px}
+.market .pl-dest__name{display:flex;align-items:center;gap:10px;font:700 1.125rem/1.3 var(--pl-font-head);color:#fff}
+.market .pl-dest__meta{font-size:var(--pl-fs-small);line-height:1.4;color:var(--pl-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:600px){.market .pl-dest__body{left:24px;right:24px;bottom:20px}.market .pl-dest__name{font-size:1.5rem}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.market .pl-dest img{transition:scale 400ms var(--pl-ease)}.market .pl-dest:hover img{scale:1.04}}
+.market .pl-flaglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));column-gap:24px;list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--pl-line)}
+.market .pl-flagrow{display:grid;grid-template-columns:32px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:72px;padding-block:12px;border-bottom:1px solid var(--pl-line)}
+.market .pl-flagrow strong{display:block;font:600 1.0625rem/1.35 var(--pl-font-head);color:#fff}
+.market .pl-flagrow small{display:block;font-size:var(--pl-fs-small);color:var(--pl-text-2)}
+.market .pl-flagrow>svg{color:var(--pl-text-2)}
+.market .pl-flagrow:hover strong{text-decoration:underline;text-underline-offset:4px}
+/* Work tiles */
+.market .pl-tile-grid{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+@media (min-width:420px){.market .pl-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px){.market .pl-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+.market .pl-tile{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:12px;min-height:80px;padding:12px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-md)}
+.market .pl-tile:hover{background:var(--pl-surface-2);border-color:var(--pl-line-strong)}
+.market .pl-tile__img{position:relative;width:56px;aspect-ratio:1;border-radius:var(--pl-r-sm);overflow:hidden;background:var(--pl-surface-2)}
+.market .pl-tile__img img{object-fit:cover}
+.market .pl-tile__name{font:600 1.125rem/1.35 var(--pl-font-head);color:#fff}
+@media (min-width:900px){.market .pl-tile{grid-template-columns:72px minmax(0,1fr);gap:16px;min-height:104px;padding:16px}.market .pl-tile__img{width:72px}}
+/* List rows (home listings, /jobs results, profile services) */
+.market .pl-rows{display:grid;list-style:none;margin:0;padding:0;border-top:1px solid var(--pl-line)}
+.market .pl-row{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) 20px;align-items:center;column-gap:16px;min-height:96px;padding-block:16px;border-bottom:1px solid var(--pl-line)}
+.market .pl-row--lg{grid-template-columns:96px minmax(0,1fr) 20px;min-height:128px}
+.market .pl-row__img{position:relative;width:100%;aspect-ratio:1;border-radius:var(--pl-r-sm);overflow:hidden;background:var(--pl-surface-2)}
+.market .pl-row__img img{object-fit:cover}
+.market .pl-row__main{display:grid;gap:4px;min-width:0}
+.market .pl-row__title{font:600 1.125rem/1.35 var(--pl-font-head);color:var(--pl-text-strong)}
+.market .pl-row__title a::after{content:"";position:absolute;inset:0}
+.market .pl-row:hover .pl-row__title a{text-decoration:underline;text-underline-offset:4px}
+.market .pl-row__meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:var(--pl-fs-small);line-height:var(--pl-lh-small);color:var(--pl-text)}
+.market .pl-row__meta>span{display:inline-flex;align-items:center;gap:8px}
+.market .pl-row__agency{color:var(--pl-text-2)}
+.market .pl-row__meta a{position:relative;z-index:1;color:var(--pl-link);text-decoration:underline;text-underline-offset:3px}
+.market .pl-row>svg{color:var(--pl-text-2)}
+@media (min-width:600px){.market .pl-row--lg{grid-template-columns:112px minmax(0,1fr) 20px}}
+/* Agency ledger */
+.market .pl-ledger{display:grid;list-style:none;margin:0;padding:0;border-top:1px solid var(--pl-line)}
+.market .pl-ledger-row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 20px;grid-template-areas:"mono main go" ". extra extra";column-gap:16px;row-gap:4px;align-items:center;min-height:76px;padding-block:14px;border-bottom:1px solid var(--pl-line)}
+@media (min-width:600px){.market .pl-ledger-row{grid-template-columns:44px minmax(0,1fr) auto 20px;grid-template-areas:"mono main extra go"}}
+.market .pl-monogram{grid-area:mono;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--agency,#0B6DD1) 40%,var(--pl-surface));color:#fff;font:700 1.125rem/1 var(--pl-font-display)}
+.market .pl-monogram--lg{width:72px;height:72px;font-size:1.75rem;overflow:hidden}
+.market .pl-ledger-row__main{grid-area:main;display:grid;gap:2px;min-width:0}
+.market .pl-ledger-row__name{font:600 1.125rem/1.3 var(--pl-font-display);color:var(--pl-text-strong);overflow-wrap:anywhere}
+.market .pl-ledger-row__name::after{content:"";position:absolute;inset:0}
+.market .pl-ledger-row:hover .pl-ledger-row__name{text-decoration:underline;text-underline-offset:4px}
+.market .pl-ledger-row__type{font-size:var(--pl-fs-small);color:var(--pl-text-2)}
+.market .pl-ledger-row__extra{grid-area:extra;display:flex;flex-wrap:wrap;gap:0 20px}
+.market .pl-ledger-row__extra a{position:relative;z-index:1}
+.market .pl-ledger-row>svg{grid-area:go;color:var(--pl-text-2)}
+/* Steps (real sequences only), checklist, info rows, definition list */
+.market .pl-steps{display:grid;gap:24px;list-style:none;margin:0;padding:0}
+.market .pl-steps>li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 16px;padding-top:20px;border-top:1px solid var(--pl-line-strong)}
+.market .pl-steps__n{grid-row:span 2;font:600 2.25rem/1 var(--pl-font-display);color:var(--pl-link)}
+.market .pl-steps h3{font:600 var(--pl-fs-h3)/var(--pl-lh-h3) var(--pl-font-head)}
+.market .pl-steps p{max-width:40ch}
+@media (min-width:900px){.market .pl-steps--row{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}}
+.market .pl-checklist{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.market .pl-checklist li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px}
+.market .pl-checklist svg{width:20px;height:20px;margin-top:.3em;color:var(--pl-text-2)}
+.market .pl-inforows{display:grid;list-style:none;margin:0;padding:0;border-top:1px solid var(--pl-line)}
+.market .pl-inforow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;padding-block:20px;border-bottom:1px solid var(--pl-line)}
+.market .pl-inforow>span:first-child{grid-row:span 2;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--pl-line-strong);border-radius:var(--pl-r-md);color:var(--pl-text-2)}
+.market .pl-inforow h3{font:600 var(--pl-fs-h3)/var(--pl-lh-h3) var(--pl-font-head)}
+.market .pl-inforow p{max-width:60ch}
+.market .pl-dl{display:grid;margin:0;border-top:1px solid var(--pl-line)}
+.market .pl-dl>div{display:grid;gap:4px 24px;padding-block:16px;border-bottom:1px solid var(--pl-line)}
+@media (min-width:600px){.market .pl-dl>div{grid-template-columns:minmax(0,220px) minmax(0,1fr)}}
+.market .pl-dl dt{color:var(--pl-text-2);font-size:var(--pl-fs-small)}
+/* FAQ, empty, notice, layouts */
+.market .pl-faq{border-top:1px solid var(--pl-line)}
+.market .pl-faq details{border-bottom:1px solid var(--pl-line)}
+.market .pl-faq summary{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:56px;padding-block:12px;cursor:pointer;list-style:none;font:600 1.125rem/1.45 var(--pl-font-head);color:#fff}
+.market[lang=en] .pl-faq summary{font-size:1.0625rem}
+.market .pl-faq summary::-webkit-details-marker{display:none}
+.market .pl-faq summary svg{width:20px;height:20px;color:var(--pl-text-2)}
+.market .pl-faq details[open] summary svg:last-child{rotate:180deg}
+@media (prefers-reduced-motion:no-preference){.market .pl-faq summary svg:last-child{transition:rotate var(--pl-dur-1)}}
+.market .pl-faq details p{padding:0 32px 20px;max-width:65ch}
+.market .pl-empty{display:grid;justify-items:center;gap:12px;padding:40px 24px;text-align:center;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-lg)}
+.market .pl-empty>svg{width:32px;height:32px;color:var(--pl-text-2)}
+.market .pl-empty :is(h1,h2){font:700 1.25rem/1.4 var(--pl-font-head)}
+.market .pl-empty p{max-width:52ch}
+.market .pl-notice{display:grid;gap:16px;justify-items:start;max-width:720px;padding:24px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-lg)}
+@media (min-width:600px){.market .pl-notice{padding:32px}}
+.market .pl-split{display:grid;gap:32px;align-items:start}
+@media (min-width:900px){.market .pl-split{grid-template-columns:minmax(0,1fr) 340px;gap:48px}.market .pl-split>aside{position:sticky;top:var(--mk-sticky-offset)}}
+.market .pl-hub{display:grid;gap:24px}
+@media (min-width:900px){.market .pl-hub{grid-template-columns:240px minmax(0,1fr);gap:48px;align-items:start}}
+.market .pl-sidenav{display:none}
+@media (min-width:900px){.market .pl-sidenav{position:sticky;top:var(--mk-sticky-offset);display:grid;border-left:1px solid var(--pl-line)}
+ .market .pl-sidenav a{display:flex;align-items:center;min-height:48px;padding-left:16px;color:var(--pl-text);font:600 var(--pl-fs-ui)/1.3 var(--pl-font-ui)}
+ .market .pl-sidenav a[aria-current=page]{color:#fff;box-shadow:inset 3px 0 0 var(--pl-accent)}
+ .market .pl-hub-tabs{display:none}}
+/* Forced colours (Windows contrast themes): the watermarks go, and the current tab and side-nav
+   item keep a system-colour cue, since cyan ::after bars are repainted as Canvas and inset shadows
+   are dropped. The header nav's cues are in navbar-orbit.css. */
+@media (forced-colors:active){.market :is(.pl-pagehead,.mk-footer)::after{display:none}
+ .market .pl-tabs a[aria-current=page]::after{background:CanvasText}
+ .market .pl-sidenav a[aria-current=page]{border-left:3px solid CanvasText}}
+/* Reduced-motion backstop (keep; important so no page module can opt out) */
+@media (prefers-reduced-motion:reduce){.market *,.market *::before,.market *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ── §4.3 Footer: business, team and company links; identical on every route ── */
+.market .mk-footer{position:relative;isolation:isolate;overflow:hidden;background:var(--pl-bg-deep);border-top:1px solid var(--pl-line);color:var(--pl-text);padding-top:48px}
+.market .mk-footer::after{content:"";position:absolute;z-index:-1;right:-60px;bottom:-60px;width:220px;aspect-ratio:1;background:var(--pl-motif) center/contain no-repeat;opacity:.07;pointer-events:none}
+.market .mk-footer-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px 24px}
+.market .mk-footer-brand{grid-column:1/-1;display:grid;gap:12px;justify-items:start}
+/* The mark is an empty span: the link must lay it out as a box for its size to apply. */
+.market .mk-footer-mark{display:inline-flex}
+.market .mk-footer-brand .mk-brand-mark{width:56px;height:50px}
+.market .mk-footer-name{font:700 1.25rem/1.3 var(--pl-font-display);color:var(--pl-text-strong)}
+.market .mk-footer-name [lang=bn]{font-family:var(--pl-font-text);font-weight:600}
+.market .mk-footer-name-link{color:var(--pl-accent)}
+.market .mk-footer-tagline{display:flex;align-items:center;gap:10px;color:var(--pl-text-2);font:500 .9375rem/1.3 var(--pl-font-text)}
+.market[lang=en] .mk-footer-tagline{font:500 .75rem/1.3 var(--pl-font-display);letter-spacing:.2em}
+.market .mk-footer-about{color:var(--pl-text-2);font-size:var(--pl-fs-small);max-width:32ch}
+.market .mk-footer-heading{font:600 var(--pl-fs-small)/1.4 var(--pl-font-ui);color:var(--pl-text-2);margin-bottom:4px}
+.market .mk-footer-group ul{list-style:none;margin:0;padding:0;display:grid}
+.market .mk-footer-group a{display:flex;align-items:center;min-height:44px;color:var(--pl-text)}
+.market .mk-footer-group a:hover{color:var(--pl-link);text-decoration:underline;text-underline-offset:4px}
+.market .mk-footer-group:last-of-type{grid-column:1/-1}
+.market .mk-footer-group:last-of-type ul{display:flex;flex-wrap:wrap;column-gap:24px}
+.market .mk-footer-base{margin-top:40px;padding-block:20px 24px;border-top:1px solid var(--pl-line);color:var(--pl-text-2);font-size:var(--pl-fs-small)}
+@media (min-width:420px){.market .mk-footer-tagline::before,.market .mk-footer-tagline::after{content:"";width:24px;height:1px;background:var(--pl-text-2);flex:none}}
+@media (min-width:600px){.market .mk-footer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market .mk-footer-group:last-of-type{grid-column:auto}.market .mk-footer-group:last-of-type ul{display:grid}.market .mk-footer::after{width:320px;right:-80px;bottom:-80px}}
+@media (min-width:900px){.market .mk-footer{padding-top:64px}.market .mk-footer-grid{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:32px}.market .mk-footer-brand{grid-column:auto}.market .mk-footer::after{width:420px;right:-100px;bottom:-120px}}

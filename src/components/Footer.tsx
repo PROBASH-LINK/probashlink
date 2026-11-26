@@ -66,8 +66,6 @@ const Footer = () => {
           <div className="col-span-1">
             <h4 className="font-bold text-ink-gray-900 mb-5 text-sm uppercase tracking-wide">Asia Pacific</h4>
             <ul className="space-y-3 text-ink-slate-600 text-xs font-medium">
-              <li><Link href="/services/malaysia" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Malaysia</Link></li>
-              <li><Link href="/services/laos" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Laos</Link></li>
               <li><Link href="/services/maldives" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Maldives</Link></li>
             </ul>
           </div>
@@ -77,7 +75,6 @@ const Footer = () => {
             <h4 className="font-bold text-ink-gray-900 mb-5 text-sm uppercase tracking-wide">Links</h4>
             <ul className="space-y-3 text-ink-slate-600 text-xs font-medium">
               <li><Link href="/apply" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Apply KSA</Link></li>
-              <li><Link href="/apply" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Apply Malaysia</Link></li>
               <li><Link href="/apply" className="hover:text-ink-blue-600 hover:translate-x-1 transition-all inline-block">Apply Now</Link></li>
             </ul>
           </div>

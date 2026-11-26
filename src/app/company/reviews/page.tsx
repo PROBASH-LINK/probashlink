@@ -15,102 +15,11 @@ export default function ReviewsPage() {
       feedback: "Al Islah helped me get my visa in just 2 months. 100% genuine and safe process."
     },
     {
-      id: 2,
-      name: "Karim Sheikh",
-      role: "Professional Driver • Dubai",
-      fbUrl: "https://www.facebook.com/reel/1432209271503314",
-      feedback: "Very transparent process. No hidden charges at all. Highly satisfied!"
-    },
-    {
-      id: 3,
-      name: "Sumon Khan",
-      role: "Factory Worker • Malaysia",
-      fbUrl: "https://www.facebook.com/reel/955881917426876",
-      feedback: "I am happily working in Malaysia now. Thank you Al Islah team for your support."
-    },
-    {
-      id: 4,
-      name: "Alim Mia",
-      role: "Chef • Qatar",
-      fbUrl: "https://www.facebook.com/reel/1573932997045943",
-      feedback: "Great service and very friendly staff. They guided me at every single step."
-    },
-    {
-      id: 5,
-      name: "Jamal Hossain",
-      role: "Cleaner • Singapore",
-      fbUrl: "https://www.facebook.com/reel/26576357748724130",
-      feedback: "Got my flight within 45 days. Their processing speed is unbelievable."
-    },
-    {
-      id: 6,
-      name: "Hasan Mahmud",
-      role: "Agriculture • Italy",
-      fbUrl: "https://www.facebook.com/reel/1714102453360366",
-      feedback: "My Europe seasonal visa process was totally smooth and stress-free."
-    },
-    {
-      id: 7,
-      name: "Rubel Ahmed",
-      role: "Mason • Oman",
-      fbUrl: "https://www.facebook.com/reel/1343057544422407",
-      feedback: "Undoubtedly the most reliable agency for Middle East work permits."
-    },
-    {
-      id: 8,
-      name: "Sohag Gazi",
-      role: "Hospitality • Bahrain",
-      fbUrl: "https://www.facebook.com/reel/2415540232264753",
-      feedback: "Received my visa much faster than expected. Honest guidance throughout."
-    },
-    {
       id: 9,
       name: "Biplob Das",
       role: "Electrician • Kuwait",
       fbUrl: "https://www.facebook.com/reel/27818862184434655",
       feedback: "They provided proper pre-departure briefing and trade test support."
-    },
-    {
-      id: 10,
-      name: "Nasir Uddin",
-      role: "Plumber • Saudi Arabia",
-      fbUrl: "https://www.facebook.com/reel/2478601065988621",
-      feedback: "No false promises. Whatever they committed in the beginning, they delivered."
-    },
-    {
-      id: 11,
-      name: "Fahad Islam",
-      role: "Store Keeper • Dubai",
-      fbUrl: "https://www.facebook.com/reel/1432209271503314",
-      feedback: "Highly recommended for skilled category jobs and official documentation."
-    },
-    {
-      id: 12,
-      name: "Rafiqul Islam",
-      role: "Gardener • Maldives",
-      fbUrl: "https://www.facebook.com/reel/955881917426876",
-      feedback: "Budget-friendly processing cost and direct employer interview support."
-    },
-    {
-      id: 13,
-      name: "Mominul Haque",
-      role: "Welder • South Korea",
-      fbUrl: "https://www.facebook.com/reel/1573932997045943",
-      feedback: "The visa paperwork guidance for South Korea was top-notch and accurate."
-    },
-    {
-      id: 14,
-      name: "Tariqul Islam",
-      role: "Delivery Rider • Romania",
-      fbUrl: "https://www.facebook.com/reel/26576357748724130",
-      feedback: "My European dream came true only because of Al Islah International."
-    },
-    {
-      id: 15,
-      name: "Aminul Islam",
-      role: "Factory Worker • Poland",
-      fbUrl: "https://www.facebook.com/reel/1714102453360366",
-      feedback: "Trustworthy partner for Europe migration. Always recommend them to everyone."
     },
   ];
 

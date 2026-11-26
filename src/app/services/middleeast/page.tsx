@@ -15,34 +15,16 @@ export default function MiddleEastPage() {
       slug: "saudi-arabia"
     },
     {
-      name: "Dubai (UAE)",
-      icon: "🇦🇪",
-      desc: "Hospitality & Sales",
-      slug: "dubai"
-    },
-    {
       name: "Qatar",
       icon: "🇶🇦",
       desc: "Infrastructure & Driver",
       slug: "qatar"
     },
     {
-      name: "Oman",
-      icon: "🇴🇲",
-      desc: "Technician & Labor",
-      slug: "oman"
-    },
-    {
       name: "Kuwait",
       icon: "🇰🇼",
       desc: "Maintenance & Oil",
       slug: "kuwait"
-    },
-    {
-      name: "Bahrain",
-      icon: "🇧🇭",
-      desc: "Factory & Construction",
-      slug: "bahrain"
     },
   ];
 

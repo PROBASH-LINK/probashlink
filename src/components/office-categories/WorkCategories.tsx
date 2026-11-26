@@ -5,6 +5,7 @@ import {useQuery} from '@tanstack/react-query';
 import type {CompanyPreviewReader} from '@/lib/companies/preview-reader';
 import { supabase } from "@/lib/supabase";
 import { useCountry } from "@/context/CountryContext";
+import { isApprovedDestination } from "@/lib/countries/approved-destinations";
 // 🚀 FIXED: Added Loader2 to the import
 import { Settings, Search, Edit2, Plus, X, Globe, Tag, Loader2 } from "lucide-react";
 
@@ -14,7 +15,8 @@ function categoryRow(row:Record<string,unknown>):Category{const id=Number(row.id
 export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPreviewReader}={}) {
   const { selectedCountry } = useCountry();
 
-  const masterCountryList = ["Saudi Arabia", "Malaysia"];
+  // Owner decision (26 Nov 2026): only approved destinations are offered; existing rows stay as stored.
+  const masterCountryList = ["Saudi Arabia", "Malaysia"].filter(isApprovedDestination);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -47,7 +49,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
 
   const openAddModal = () => {
     if(workspace)return;
-    setFormData({ country: selectedCountry, trade: "", rate: "", type: activeTab });
+    setFormData({ country: masterCountryList.includes(selectedCountry) ? selectedCountry : "", trade: "", rate: "", type: activeTab });
     setIsEditMode(false);
     setCurrentEditId(null);
     setIsModalOpen(true);
@@ -97,6 +99,9 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
   };
 
 
+
+  // Editing keeps a row's stored country selectable, even a hidden one, so it can be saved unchanged.
+  const countryOptions = isEditMode && formData.country && !masterCountryList.includes(formData.country) ? [...masterCountryList, formData.country] : masterCountryList;
 
   // 🚀 Logic to filter data by Search Term AND Active Tab (Normal/B2B)
   const filteredCategories = categories.filter(item => {
@@ -277,7 +282,7 @@ export default function WorkCategoriesPage({workspace}:{workspace?:CompanyPrevie
                             <label className="block text-xs print:text-[10px] font-black text-ink-gray-600 uppercase tracking-widest mb-1.5 ml-1">Country</label>
                             <select name="country" required value={formData.country} onChange={handleInputChange} className="w-full px-4 py-3 border-2 border-line-gray-200 rounded-xl outline-none focus:border-blue-500 bg-surface-white shadow-sm transition cursor-pointer text-sm font-bold text-ink-gray-700">
                                 <option value="">Select...</option>
-                                {masterCountryList.map((c, i) => <option key={i} value={c}>{c}</option>)}
+                                {countryOptions.map((c, i) => <option key={i} value={c}>{c}</option>)}
                             </select>
                         </div>
                         <div>

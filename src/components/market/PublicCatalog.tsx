@@ -16,7 +16,8 @@ export function usePublicCatalog() {
   if (!catalog) throw new Error('Public catalog provider is required');
   const published = catalog.central;
   return { ...catalog, agencies: catalog.agencies ?? legacyAgencies,
-    countries:published ? legacyCountries.filter(c=>catalog.offerings.some(o=>o.country===c.id)) : legacyCountries,
+    // Owner, 26 Nov 2026: always list the approved destinations by name, even before information is published.
+    countries:legacyCountries,
     works:published ? catalogWorkOptions(catalog.offerings) : legacyWorks };
 }
 

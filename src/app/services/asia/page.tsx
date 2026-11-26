@@ -9,25 +9,11 @@ export default function AsiaPage() {
   // এশিয়ার দেশগুলোর তালিকা
   const countries = [
     {
-      name: "Malaysia",
-      icon: "🇲🇾",
-      desc: "Factory & Plantation",
-      slug: "malaysia",
-      color: "text-ink-blue-600"
-    },
-    {
       name: "Singapore",
       icon: "🇸🇬",
       desc: "Construction & Shipyard",
       slug: "singapore",
       color: "text-ink-red-600"
-    },
-    {
-      name: "South Korea",
-      icon: "🇰🇷",
-      desc: "Manufacturing (EPS)",
-      slug: "south-korea",
-      color: "text-ink-blue-800"
     },
     {
       name: "Maldives",
@@ -42,13 +28,6 @@ export default function AsiaPage() {
       desc: "Oil & Construction",
       slug: "brunei",
       color: "text-ink-yellow-600"
-    },
-    {
-      name: "Laos",
-      icon: "🇱🇦",
-      desc: "Construction & Agriculture",
-      slug: "laos",
-      color: "text-ink-red-600"
     },
   ];
 

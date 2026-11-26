@@ -25,7 +25,6 @@ export default function CinematicHero({children}:{children?:ReactNode}){
    </div>)}
    <div className={'mk-wrap '+s.content}>{children}</div>
    <div className={'mk-wrap '+s.toolbar}>
-    <p className={s.disclosure}>{t('উপস্থাপনামূলক ছবি—সেবার প্রাপ্যতার নিশ্চয়তা নয়।','Illustrative images; not a guarantee of service availability.')}</p>
   <div className={s.controls}>
    <div className={s.dots} role="group" aria-label={t('ছবি নির্বাচন','Choose an image')}>{cinematicHeroSlides.map((slide,index)=><button type="button" key={slide.id} aria-label={t(`${index+1} নম্বর ছবি: ${slide.label.bn}`,`Image ${index+1}: ${slide.label.en}`)} aria-current={active===index?'true':undefined} onClick={()=>select(index)}><span/></button>)}</div>
    <button className={s.playback} type="button" disabled={reducedMotion} aria-label={reducedMotion?t('কম গতির পছন্দে স্বয়ংক্রিয় পরিবর্তন বন্ধ','Automatic slides disabled for reduced motion'):requested?t('স্বয়ংক্রিয় ছবি পরিবর্তন বন্ধ করুন','Pause slideshow'):t('স্বয়ংক্রিয় ছবি পরিবর্তন চালু করুন','Play slideshow')} onClick={()=>setPaused(current=>!current)}>{requested?<Pause size={18}/>:<Play size={18}/>}</button>

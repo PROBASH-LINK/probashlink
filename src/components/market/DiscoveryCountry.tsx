@@ -1,32 +1,58 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, BookOpen, BriefcaseBusiness, Building2, CircleHelp, ClipboardList, Globe2, Info, LayoutGrid, ListChecks } from 'lucide-react';
+import Image from 'next/image';
+import type { CSSProperties } from 'react';
+import { BriefcaseBusiness, ChevronRight, ClipboardList, Globe2, Info, ListChecks } from 'lucide-react';
 import { Flag, WhatsAppMark } from './MarketIcons';
+import { useMarketContact } from './MarketContactContext';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
+import { destinationArtwork, jobArtwork } from './visual-assets';
 import { matchesOffering, type Bilingual, type Country } from './catalog';
-import { Breadcrumbs, ExampleBadge, Faq, Photo, PreviewBadge, readFilters, Tile, workIcons } from './DiscoveryShared';
+import { Breadcrumbs, cx, ExampleBadge, Faq, PreviewBadge, readFilters, Tile } from './DiscoveryShared';
 import s from './discovery.module.css';
 
 export function CountryDirectory() {
-  const { offerings, countries } = usePublicCatalog();
+  const { offerings, countries, works } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const filters = readFilters(params);
   const { work, agency } = filters;
-  const destinations = countries.filter(c => (!filters.country || c.id === filters.country) && offerings.some(row => matchesOffering(row, { country: c.id, work, agency })));
-  return <div className={s.directory}>
-    <div className={'mk-wrap ' + s.directoryIntro}><PreviewBadge /><Breadcrumbs items={[{ label: t('দেশ', 'Countries') }]} />
+  // Every approved destination is listed by name; a work or agency filter narrows to matching published information.
+  const destinations = countries.filter(c => (!filters.country || c.id === filters.country) && ((!work && !agency) || offerings.some(row => matchesOffering(row, { country: c.id, work, agency }))));
+  // Up to three distinct published work names, never counts (spec §5.5).
+  const status = (id: string) => {
+    const names = [...new Set(offerings.filter(row => matchesOffering(row, { country: id, work, agency })).map(row => row.work))]
+      .flatMap(workId => { const item = works.find(w => w.id === workId); return item ? [t(item.bn, item.en)] : []; }).slice(0, 3);
+    // Owner (26 Nov 2026): destinations without published information show their name only.
+    return names.join(', ');
+  };
+  // Owner priority order is kept: the first destination leads as a photo card when artwork exists, the rest follow as flag rows.
+  const [first, ...rest] = destinations;
+  const lead = first && destinationArtwork(first.id, '') !== '' ? first : undefined;
+  const others = lead ? rest : destinations;
+  const to = (id: string) => href('/countries/' + id, { work, agency });
+  return <>
+    <section className="pl-pagehead" data-variant="directory"><div className="mk-wrap"><div className="pl-pagehead__inner">
+      <Breadcrumbs items={[{ label: t('দেশ', 'Countries') }]} />
+      <PreviewBadge />
       <h1>{t('কোন দেশে যেতে চান?', 'Where would you like to work?')}</h1>
-      <p>{t('দেশ অনুযায়ী কাজের ধরন, এজেন্সির পরিচয় ও প্রস্তুতির তথ্য দেখুন।', 'Explore work types, agency profiles and preparation by destination.')}</p>
+      <p className="pl-lead">{t('দেশ অনুযায়ী কাজের ধরন, এজেন্সির পরিচয় ও প্রস্তুতির তথ্য দেখুন।', 'Explore work types, agency profiles and preparation by destination.')}</p>
+    </div></div></section>
+    <div className={cx('mk-wrap', s.list)}>
+      {destinations.length > 0 && <div className="pl-dest-layout">
+        {lead && <Link className="pl-dest" href={to(lead.id)}>
+          <Image src={destinationArtwork(lead.id, lead.image)} alt="" fill unoptimized loading="eager" sizes="(min-width:1200px) 480px, (min-width:900px) 40vw, 100vw" />
+          <span className="pl-dest__body"><span className="pl-dest__name"><Flag country={lead.id} width={28} />{t(lead.bn, lead.en)}</span>{status(lead.id) && <span className="pl-dest__meta">{status(lead.id)}</span>}</span>
+        </Link>}
+        {others.length > 0 && <ul className="pl-flaglist">{others.map(c => <li key={c.id}><Link className="pl-flagrow" href={to(c.id)}>
+          <Flag country={c.id} width={32} /><span><strong>{t(c.bn, c.en)}</strong>{status(c.id) && <small>{status(c.id)}</small>}</span><ChevronRight aria-hidden="true" />
+        </Link></li>)}</ul>}
+      </div>}
+      {!destinations.length && <section className="pl-empty"><Globe2 aria-hidden="true" /><h2>{t('এই নির্বাচনে কোনো দেশ পাওয়া যায়নি', 'No countries match this selection')}</h2>
+        <Link href={href('/countries')} className="pl-btn pl-btn--secondary">{t('সব দেশ দেখুন', 'View all countries')}</Link></section>}
     </div>
-    <div className={'mk-wrap ' + s.directoryBody}><div className={s.countryTiles}>
-      {destinations.map(c => <Tile key={c.id} image={c.image} country={c.id} title={t(c.bn,c.en)} href={href('/countries/' + c.id, { work, agency })} />)}
-    </div>
-    {!destinations.length && <section className={s.empty}><Globe2 /><h2>{t('এই নির্বাচনে কোনো দেশ পাওয়া যায়নি', 'No countries match this selection')}</h2>
-      <Link href={href('/countries')} className={s.outlineLink}>{t('সব দেশ দেখুন', 'View all countries')}</Link></section>}
-    </div>
-  </div>;
+  </>;
 }
 
 const preparations = [
@@ -35,89 +61,101 @@ const preparations = [
   { icon: ListChecks, bn: 'প্রক্রিয়া সম্পর্কে জানুন', en: 'Understand the process', detailBn: 'এজেন্সির পরিচিতি দেখে পরবর্তী ধাপ সম্পর্কে জেনে নিন।', detailEn: 'Review the agency profile and ask about the next steps.' },
 ];
 
-function Preparation() {
-  const { t } = useMarket();
-  return <div className={s.preparation}>{preparations.map(p => <div key={p.en}><span className={s.prepIcon}><p.icon size={22} /></span><section>
-    <h3>{t(p.bn,p.en)}</h3><p>{t(p.detailBn,p.detailEn)}</p></section></div>)}</div>;
-}
-
 function questions(country: Country): { question:Bilingual; answer:Bilingual }[] {
   return [
-    {question:{bn: country.bn + ' সম্পর্কে কী ধরনের সেবা দেখতে পাব?',en:'Which services can I explore for ' + country.en + '?'}, answer:{bn:'উপরের তালিকায় দেশটির জন্য কাজ ও সংশ্লিষ্ট এজেন্সি দেওয়া আছে। বর্তমানে কোনো পদ খালি আছে কি না আলোচনায় জেনে নিন।',en:'The listings show work categories and associated agencies. Ask about current availability during your discussion.'}},
+    {question:{bn: country.bn + ' সম্পর্কে কী ধরনের সেবা দেখতে পাব?',en:'Which services can I explore for ' + country.en + '?'}, answer:{bn:'উপরের তালিকায় দেশটির জন্য কাজ ও সংশ্লিষ্ট এজেন্সি দেওয়া আছে। বর্তমানে কোনো পদ খালি আছে কি না এজেন্সির কাছে জেনে নিন।',en:'The listings show work categories and associated agencies. Ask the agency about current availability.'}},
     {question:{bn:'এজেন্সি সম্পর্কে কীভাবে জানব?',en:'How can I find out about an agency?'}, answer:{bn:'এজেন্সি ট্যাবে গিয়ে প্রতিষ্ঠানের প্রোফাইল খুলুন। সেখানে উপলভ্য অফিস ও লাইসেন্সের তথ্য পাবেন।',en:'Open a profile from the Agencies tab for available office and licence information.'}},
-    {question:{bn:'যোগাযোগের জন্য কীভাবে এগোব?',en:'How do I start a discussion?'}, answer:{bn:'দেশ, কাজ ও এজেন্সির তথ্য দেখে যোগাযোগের বাটন চাপুন। বার্তাটি পর্যালোচনা করে PROBASH LINK-এর কেন্দ্রীয় WhatsApp-এ এগিয়ে যাবেন।',en:'Choose your country, service and agency, then review your message before continuing to the central PROBASH LINK WhatsApp.'}},
+    {question:{bn:'পরের ধাপে কী করব?',en:'What do I do next?'}, answer:{bn:'এজেন্সি ট্যাবে প্রতিষ্ঠানের প্রোফাইল খুলুন। অফিস ও লাইসেন্সের তথ্য দেখে সেই এজেন্সির সঙ্গে যোগাযোগ করুন।',en:'Open an agency profile from the Agencies tab. Check its office and licence details, then contact that agency.'}},
   ];
 }
 
 export function CountryDetail({ country }: { country: Country }) {
   const { offerings, mode, agencies, works } = usePublicCatalog();
+  const contact = useMarketContact();
   const { t, href, params } = useMarket();
   const tab = params.get('tab') || 'work';
   const { work, agency } = readFilters(params);
   const ctx = { country: country.id, work, agency };
   const rows = offerings.filter(row => matchesOffering(row, ctx));
+  // The status note describes this destination's catalogue rows, so a destination without any shows none.
+  // It reads the unfiltered offerings so that a work or agency filter does not hide it.
+  const listed = offerings.some(row => row.country === country.id);
   const types = works.filter(w => rows.some(row => row.work === w.id));
   const companies = agencies.filter(a => rows.some(row => row.agency === a.id));
   const path = '/countries/' + country.id;
   const tabs = [
-    { id:'work', icon:LayoutGrid, bn:'কাজের ধরন', en:'Work types' },
-    { id:'agencies', icon:Building2, bn:'এজেন্সি', en:'Agencies' },
-    { id:'preparation', icon:ClipboardList, bn:'প্রস্তুতি', en:'Preparation' },
-    { id:'faq', icon:CircleHelp, bn:'সাধারণ প্রশ্ন', en:'Questions' },
+    { id:'work', bn:'কাজের ধরন', en:'Work types' },
+    { id:'agencies', bn:'এজেন্সি', en:'Agencies' },
+    { id:'preparation', bn:'প্রস্তুতি', en:'Preparation' },
+    { id:'faq', bn:'সাধারণ প্রশ্ন', en:'Questions' },
   ];
   const active = tabs.some(item => item.id === tab) ? tab : 'work';
   const countryName = t(country.bn,country.en);
-  const localNames: Record<string, string> = { 'saudi-arabia':'সৌদি আরবে', qatar:'কাতারে', uae:'সংযুক্ত আরব আমিরাতে', malaysia:'মালয়েশিয়ায়' };
-  const contact = <section className={s.contactBanner}><span className={s.watermark} aria-hidden><WhatsAppMark size={83} /></span>
-    <h2>{t('আপনার প্রয়োজন জানান', 'Tell us what you need')}</h2>
-    <p>{t(country.bn + ' সম্পর্কে আপনার প্রশ্ন জানান। নির্বাচিত কাজ ও এজেন্সির প্রসঙ্গ নিয়ে কেন্দ্রীয় WhatsApp-এ আলোচনা করুন।', 'Discuss your questions about ' + country.en + ' through the central PROBASH LINK WhatsApp with your chosen context.')}</p>
-    <Link className={s.blueLink} href={href('/contact',ctx)}><WhatsAppMark size={19}/>{t('WhatsApp-এ যোগাযোগ করুন', 'Discuss on WhatsApp')}<ArrowRight size={17}/></Link>
-  </section>;
-  const agencySection = <section className={s.detailSection}><h2>{mode === 'demo' ? t('এই দেশের সেবার উদাহরণ', 'Agency service examples') : t('এই দেশে প্রকাশিত সেবা', 'Published services in this country')}</h2>
-    <div className={s.agencyGrid}>{companies.map(a => {
-      const agencyRows = rows.filter(row => row.agency === a.id);
-      const workNames = [...new Set(agencyRows.map(row => works.find(w => w.id === row.work)!))].map(w => t(w.bn,w.en)).join(', ');
-      return <article className={s.agencyRow} key={a.id}><span className={s.initial} style={{color:a.color}}>{a.initial}</span>
-        <div><h3>{a.name}</h3><p>{workNames}</p></div>
-        <div className={s.agencyActions}><Link className={s.outlineLink} href={href('/agencies/' + a.id, { ...ctx, agency:a.id })}><Info size={16}/>{t('এজেন্সির তথ্য','Agency profile')}</Link>
-          <Link className={s.blueLink} href={href('/jobs', { ...ctx, agency:a.id })}>{t('সেবা দেখুন','View services')}<ArrowRight size={16}/></Link></div>
-      </article>;
-    })}</div></section>;
-  const faq = <section className={s.detailSection}><h2>{t('সাধারণ প্রশ্ন', 'Common questions')}</h2><Faq entries={questions(country)} /></section>;
+  const localNames: Record<string, string> = { 'saudi-arabia':'সৌদি আরবে', singapore:'সিঙ্গাপুরে', maldives:'মালদ্বীপে', kuwait:'কুয়েতে', qatar:'কাতারে', italy:'ইতালিতে', portugal:'পর্তুগালে', brunei:'ব্রুনাইয়ে', cyprus:'সাইপ্রাসে' };
+  // A photo only where provenance-tracked artwork exists; otherwise a 48 px flag beside the title.
+  const art = destinationArtwork(country.id, '');
   const requestedCountry = params.get('country');
   if (requestedCountry && requestedCountry !== country.id) {
-    return <section className={'mk-wrap ' + s.detailSection}><div className={s.empty}><Info size={30} />
+    return <section className="mk-wrap pl-section"><div className="pl-empty"><Info aria-hidden="true" />
       <h1>{t('নির্বাচিত দেশ ও এই পৃষ্ঠার দেশ আলাদা', 'This page shows a different country')}</h1>
       <p>{t('আগের দেশটি রেখে ফলাফল দেখুন, অথবা এই দেশের তথ্য বেছে নিন।', 'Keep the country you selected, or explicitly choose the destination on this page.')}</p>
-      <div className={s.conflictButtons}><Link className={s.outlineLink} href={href('/jobs',{ country:requestedCountry,work,agency })}>{t('আগের নির্বাচন দেখুন','Keep my selection')}</Link>
-      <Link className={s.blueLink} href={href(path,ctx)}>{t(country.bn + ' বেছে নিন','Choose ' + country.en)}</Link></div>
+      <div className={s.actions}><Link className="pl-btn pl-btn--secondary" href={href('/jobs',{ country:requestedCountry,work,agency })}>{t('আগের নির্বাচন দেখুন','Keep my selection')}</Link>
+        <Link className="pl-btn pl-btn--primary" href={href(path,ctx)}>{t(country.bn + ' বেছে নিন','Choose ' + country.en)}</Link></div>
     </div></section>;
   }
-  return <div>
-    <div className={s.detailHero}>
-      <div className={s.heroPicture}><Photo src={country.id === 'saudi-arabia' ? '/market/saudi-hero.webp' : country.image} alt={countryName} priority sizes="(max-width: 660px) 100vw, 60vw" /></div>
-      <div className={'mk-wrap ' + s.heroInner}><div className={s.heroCopy}><PreviewBadge />
-        <Breadcrumbs items={[{ label:t('দেশ','Countries'), url:href('/countries',{work,agency}) },{ label:countryName }]} />
-        <ExampleBadge />
-        <h1>{t(localNames[country.id] || country.bn, 'Work information')}<em>{t('কাজের তথ্য', 'in ' + country.en)}</em></h1>
-        <p><Flag country={country.id} />{t('কাজ ও এজেন্সির তথ্য দেখে এগিয়ে যান।', 'Explore services and agency information.')}</p>
-      </div></div>
+  const empty = work || agency
+    ? <section className="pl-empty"><Globe2 aria-hidden="true" /><h2>{t('নির্বাচিত কাজ বা এজেন্সির সেবা নেই', 'No service matches this work or agency')}</h2>
+      <Link href={href(path)} className="pl-btn pl-btn--secondary">{t('এই দেশের সব সেবা দেখুন','View all services in this country')}</Link></section>
+    : <section className="pl-empty"><Globe2 aria-hidden="true" /><h2>{t('এই দেশের কাজের তথ্য এখনো প্রকাশিত হয়নি', 'No work information has been published for this country yet')}</h2>
+      <Link href={href('/countries')} className="pl-btn pl-btn--secondary">{t('সব দেশ দেখুন','View all countries')}</Link></section>;
+  return <>
+    <section className="pl-pagehead" data-variant="detail"><div className="mk-wrap"><div className="pl-pagehead__inner">
+      <Breadcrumbs items={[{ label:t('দেশ','Countries'), url:href('/countries',{work,agency}) },{ label:countryName }]} />
+      <PreviewBadge />
+      <h1 className={art ? undefined : s.flagTitle}>{!art && <Flag country={country.id} width={48} />}{t((localNames[country.id] ?? country.bn) + ' কাজের তথ্য', 'Work information in ' + country.en)}</h1>
+      <p className="pl-lead">{t('কাজ ও এজেন্সির তথ্য দেখে এগিয়ে যান।', 'Explore services and agency information.')}</p>
+      {listed && <ExampleBadge />}
+      {art && <figure className="pl-pagehead__art"><Image src={art} alt="" fill unoptimized loading="eager" fetchPriority="high" sizes="(min-width:900px) 520px, 100vw" /></figure>}
+    </div></div></section>
+    <div className="mk-wrap">
+      <nav aria-label={t('দেশের তথ্য','Country information')} className="pl-tabs">{tabs.map(item => <Link key={item.id} href={href(path,{ work,agency,tab:item.id })} scroll={false} aria-current={active === item.id ? 'page' : undefined}>{t(item.bn,item.en)}</Link>)}</nav>
+      <div className={s.sections}>
+        {active === 'work' && rows.length > 0 && <section aria-labelledby="country-work-title">
+          <div className="pl-section-head"><h2 id="country-work-title" className="pl-h2">{t('এই দেশে কাজের ধরন', 'Work types in this country')}</h2></div>
+          <ul className={cx('pl-tile-grid', s.tiles)}>{types.map(w => <li key={w.id}><Tile title={t(w.bn,w.en)} image={jobArtwork(w.id, w.image)} href={href('/jobs',{ ...ctx,work:w.id })} /></li>)}</ul>
+        </section>}
+        {!rows.length && (active === 'work' || active === 'agencies') && empty}
+        {(active === 'agencies' || active === 'work') && rows.length > 0 && <section aria-labelledby="country-agencies-title">
+          <div className="pl-section-head"><h2 id="country-agencies-title" className="pl-h2">{mode === 'demo' ? t('এই দেশের সেবার উদাহরণ', 'Agency service examples') : t('এই দেশে প্রকাশিত সেবা', 'Published services in this country')}</h2></div>
+          <ul className="pl-ledger">{companies.map(a => {
+            const workNames = [...new Set(rows.filter(row => row.agency === a.id).map(row => row.work))]
+              .flatMap(workId => { const item = works.find(w => w.id === workId); return item ? [t(item.bn, item.en)] : []; }).join(', ');
+            return <li key={a.id} className="pl-ledger-row" style={{ '--agency': a.color } as CSSProperties}>
+              <span className="pl-monogram" aria-hidden="true">{a.initial}</span>
+              <span className="pl-ledger-row__main">
+                <Link className="pl-ledger-row__name" href={href('/agencies/' + a.id, { ...ctx, agency:a.id })}>{a.name}</Link>
+                {workNames && <span className="pl-ledger-row__type">{workNames}</span>}
+              </span>
+              <span className="pl-ledger-row__extra"><Link className="pl-link" href={href('/jobs', { ...ctx, agency:a.id })}>{t('সেবা দেখুন','View services')}</Link></span>
+              <ChevronRight aria-hidden="true" />
+            </li>;
+          })}</ul>
+        </section>}
+        {(active === 'preparation' || active === 'work') && <section aria-labelledby="country-prep-title">
+          <div className="pl-section-head"><h2 id="country-prep-title" className="pl-h2">{t('শুরু করার আগে', 'Before you start')}</h2></div>
+          <ul className="pl-inforows">{preparations.map(p => <li key={p.en} className="pl-inforow"><span><p.icon aria-hidden="true" /></span>
+            <h3>{t(p.bn,p.en)}</h3><p>{t(p.detailBn,p.detailEn)}</p></li>)}</ul>
+        </section>}
+        {(active === 'preparation' || active === 'work') && contact && <section className={cx('pl-card', s.banner)} aria-labelledby="country-contact-title">
+          <h2 id="country-contact-title" className="pl-h3">{t('আপনার প্রয়োজন জানান', 'Tell us what you need')}</h2>
+          <p>{t(country.bn + ' সম্পর্কে আপনার প্রশ্ন জানান। নির্বাচিত কাজ ও এজেন্সির প্রসঙ্গ নিয়ে কেন্দ্রীয় WhatsApp-এ আলোচনা করুন।', 'Discuss your questions about ' + country.en + ' through the central PROBASH LINK WhatsApp with your chosen context.')}</p>
+          <Link className="pl-btn pl-btn--secondary" href={href('/contact',ctx)}><WhatsAppMark size={20}/>{t('WhatsApp-এ যোগাযোগ করুন', 'Discuss on WhatsApp')}</Link>
+        </section>}
+        {(active === 'faq' || active === 'work') && <section aria-labelledby="country-faq-title">
+          <div className="pl-section-head"><h2 id="country-faq-title" className="pl-h2">{t('সাধারণ প্রশ্ন', 'Common questions')}</h2></div>
+          <Faq entries={questions(country)} />
+        </section>}
+      </div>
     </div>
-    <div className={'mk-wrap ' + s.detailBody}>
-      <nav aria-label={t('দেশের তথ্য','Country information')} className={s.navTabs}>{tabs.map(item => <Link key={item.id} href={href(path,{ work,agency,tab:item.id })} scroll={false} aria-current={active === item.id ? 'page' : undefined}><item.icon size={21}/>{t(item.bn,item.en)}</Link>)}</nav>
-      {active === 'work' && <section className={s.detailSection}><h2>{t('এই দেশে কাজের ধরন', 'Work types in this country')}</h2>
-        <div className={s.tileGrid}>{types.map(w => <Tile key={w.id} title={t(w.bn,w.en)} image={w.image} icon={workIcons[w.id]} href={href('/jobs',{ ...ctx,work:w.id })}/>)}</div>
-      </section>}
-      {!rows.length && (active === 'work' || active === 'agencies') && <section className={s.empty}><Globe2 /><h2>{t('নির্বাচিত কাজ বা এজেন্সির সেবা নেই', 'No service matches this work or agency')}</h2>
-        <Link href={href(path)} className={s.outlineLink}>{t('এই দেশের সব সেবা দেখুন','View all services in this country')}</Link></section>}
-      {(active === 'agencies' || active === 'work') && rows.length > 0 && agencySection}
-      {(active === 'preparation' || active === 'work') && <div className={s.split}><section className={s.detailSection}><h2>{t('শুরু করার আগে', 'Before you start')}</h2><Preparation /></section>{contact}</div>}
-      {(active === 'faq' || active === 'work') && faq}
-      <div className={s.detailSection}><h2>{t('যেভাবে কাজ করে', 'How it works')}</h2><div className={s.steps}>
-        <Link href={href('/jobs',ctx)}><span><Globe2 /></span><strong>{t('কাজ খুঁজুন','Browse services')}</strong></Link>
-        <Link href={href('/agencies',ctx)}><span><BookOpen /></span><strong>{t('এজেন্সি দেখুন','Explore agencies')}</strong></Link>
-        <Link href={href('/contact',ctx)}><span><WhatsAppMark size={24} /></span><strong>{t('আলোচনা করুন','Start a conversation')}</strong></Link>
-      </div></div>
-    </div>
-  </div>;
+  </>;
 }

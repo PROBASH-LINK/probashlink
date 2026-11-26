@@ -1,14 +1,13 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, ClipboardList, FileCheck2, Info, Megaphone, MessageCircle, Search } from 'lucide-react';
+import { ArrowLeft, Building2, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardCheck, FileCheck2, House, Info, Search } from 'lucide-react';
 import { applicationStatuses, blankOrganisation, organisationIssue, type PartnerReceipt } from '@/lib/marketplace/agency-application';
 import { applicationIdentityIssue, hasApplicationReferenceValue } from '@/lib/marketplace/agency-application-checks.mjs';
 import AgencyApplicationTracker from './AgencyApplicationTracker';
 import { countries, works } from './catalog';
-import { Flag, WhatsAppMark, WorkIcon } from './MarketIcons';
+import { Flag } from './MarketIcons';
 import { useMarket, useMarketReady } from './navigation';
 import s from './agency.module.css';
 
@@ -135,105 +134,154 @@ export default function AgencyJoin({ trackingEnabled }: { trackingEnabled: boole
     if (key === 'phone') message = t('৭ থেকে ১৫ অঙ্কের ফোন নম্বর লিখুন।', 'Enter a phone number with 7 to 15 digits.');
     if (key === 'consent') message = t('এগিয়ে যেতে সম্মতি প্রয়োজন।', 'Consent is required to continue.');
     if (key === 'countries' || key === 'works') message = t('অন্তত একটি বেছে নিন।', 'Select at least one.');
-    return <small className={s.error} role="alert" id={'join-' + key + '-error'}>{message}</small>;
+    return <p className="pl-error" role="alert" id={'join-' + key + '-error'}><CircleAlert size={16} aria-hidden="true" className={s.errorIcon} />{message}</p>;
   };
   const selectedNames = (items: typeof works, selected: string[]) => items.filter(item => selected.includes(item.id)).map(item => item[lang]).join(', ');
+  const required = <span aria-hidden="true"> *</span>;
 
-  const storageNote = <details>
-    <summary style={{ minHeight: 44, cursor: 'pointer', alignContent: 'center' }}>{t('সংরক্ষণের স্থান ও মেয়াদ', 'Storage location and retention')}</summary>
-    <p><code style={{ overflowWrap: 'anywhere' }}>{storeLocation}</code></p>
+  const storageNote = <details className={s.storage}>
+    <summary>{t('সংরক্ষণের স্থান ও মেয়াদ', 'Storage location and retention')}<ChevronDown aria-hidden="true" /></summary>
+    <p><code>{storeLocation}</code></p>
     <p>{t('স্থানীয় ফাইলটি সরানো পর্যন্ত আবেদন থাকবে।', 'Applications remain until the local file is removed.')}</p>
   </details>;
 
-  return <div className={s.joinPage}><div className={'mk-wrap ' + s.joinColumns}>
-    <aside className={s.joinIntro}>
-      <span className="mk-kicker">{t('ডিজাইন প্রিভিউ • নমুনা তথ্য', 'Design preview • Sample data')}</span>
-      <h1>{t('আপনার সেবা,', 'Your services,')}<br /><em>{t('আরও মানুষের কাছে।', 'within reach.')}</em></h1>
-      <Image src="/market/team.webp" width={460} height={360} priority alt={t('অফিসে একসঙ্গে কাজ করছেন একটি দল, প্রতীকী ছবি', 'Illustrative photo of a team working together')} />
-      <div className={s.benefits}>
-        {[{ icon: Search, title: t('প্রাসঙ্গিক অনুসন্ধান', 'Relevant inquiries'), text: t('আপনার সেবার সঙ্গে মিল থাকা আগ্রহীদের প্রশ্ন।', 'Questions from people exploring your services.') },
-          { icon: Megaphone, title: t('নিজস্ব পরিচয়', 'Your agency profile'), text: t('প্রতিষ্ঠানের পরিচয়, দেশ ও সেবা এক জায়গায়।', 'Present your organisation, destinations and services together.') },
-          { icon: WhatsAppMark, title: t('কেন্দ্রীয় যোগাযোগ', 'Central contact'), text: t('এজেন্সির প্রসঙ্গ রেখে PROBASH LINK WhatsApp-এ আলোচনা।', 'Agency-specific conversations on central PROBASH LINK WhatsApp.') }
-        ].map(item => <div key={item.title}><span><item.icon /></span><div><h3>{item.title}</h3><p>{item.text}</p></div></div>)}
+  const benefits = [
+    { icon: Search, title: t('খুঁজে পাওয়া সহজ', 'Easier to find'), text: t('দেশ ও কাজ অনুযায়ী মানুষ আপনার প্রোফাইল খুঁজে পাবে।', 'People can find your profile by destination and type of work.') },
+    { icon: Building2, title: t('নিজস্ব পরিচয়', 'Your agency profile'), text: t('প্রতিষ্ঠানের পরিচয়, দেশ ও সেবা এক জায়গায়।', 'Present your organisation, destinations and services together.') },
+    { icon: ClipboardCheck, title: t('প্রোফাইল পর্যালোচনা', 'Profile review'), text: t('প্রকাশের আগে প্রতিষ্ঠান ও সেবার তথ্য পর্যালোচনা করা হয়।', 'Organisation and service details are reviewed before publication.') },
+  ];
+
+  return <>
+    <section className="pl-pagehead" data-variant="info">
+      <div className={'mk-wrap pl-pagehead__inner ' + s.head}>
+        <nav className="pl-crumbs" aria-label={t('পৃষ্ঠার অবস্থান', 'Breadcrumb')}>
+          <Link href={href('/')}><House aria-hidden="true" />{t('হোম', 'Home')}</Link>
+          <ChevronRight aria-hidden="true" />
+          <span aria-current="page">{t('এজেন্সি হিসেবে যুক্ত হোন', 'Join as an agency')}</span>
+        </nav>
+        <h1>{t('এজেন্সি হিসেবে যুক্ত হোন', 'Join as an agency')}</h1>
+        <p className="pl-lead">{t('আপনার সেবা, আরও মানুষের কাছে।', 'Your services, within reach.')}</p>
       </div>
-    </aside>
-    <div>
-      <section className={'mk-card ' + s.wizard}>
-        <h2 ref={head} tabIndex={-1}>{receipt ? t('স্থানীয় আবেদন সংরক্ষিত', 'Local application saved') : t('আপনার এজেন্সি যুক্ত করুন', 'List your agency')}</h2>
-        {receipt ? <div className={s.finish} role="status"><FileCheck2 size={38} />
-          <dl className={s.facts}><div><dt>{t('আবেদনের রেফারেন্স', 'Application reference')}</dt><dd>{receipt.reference}</dd></div>
-            <div><dt>{t('সংরক্ষণের সময়', 'Saved at')}</dt><dd>{new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(receipt.receivedAt))}</dd></div></dl>
-          <p>{t('নমুনা আবেদনটি এই কম্পিউটারের স্থানীয় সার্ভারে রয়েছে। এজেন্সি প্রকাশ করতে পৃথক অনুমোদন প্রয়োজন।', 'The sample application is on this computer’s local server. Publishing an agency requires separate approval.')}</p>
-          {storageNote}
-          <button className="mk-btn secondary" onClick={startNew}>{t('নতুন নমুনা আবেদন', 'Start a new sample application')}</button><Link href={href('/agencies')}>{t('এজেন্সি ডিরেক্টরিতে যান', 'Browse the directory')} <ArrowRight size={16} /></Link>
-        </div> : <>
-          <p>{t('শুধু নমুনা তথ্য দিন। আবেদনটি এই কম্পিউটারে পর্যালোচনার জন্য সংরক্ষিত হবে।', 'Use sample details only. Your application will be stored on this computer for review.')}</p>
-          <ol className={s.stepper}>{stages.map((stage, n) => <li aria-current={step === n ? 'step' : undefined} key={n}>
-            <span>{n < step ? <Check size={14} /> : new Intl.NumberFormat(lang).format(n + 1)}</span>{stage}
-          </li>)}</ol>
-          <form method="post" noValidate onSubmit={submit} aria-busy={saving}>
-            <fieldset disabled={!interactive || saving} className={s.wizardFields}>
-            {step === 0 && <div className={s.formGrid}>
-              {fields.map(field => {
-                const key = field.key;
-                const attributes = {
-                  id: 'join-' + key, name: key, required: field.required, value: details[key],
-                  'aria-invalid': error === key || undefined, 'aria-describedby': error === key ? 'join-' + key + '-error' : undefined,
-                };
-                const set = (value: string) => {
-                  setDetails(current => ({ ...current, [key]: value }));
-                  if (error === key) setError('');
-                };
-                return <div className={key === 'email' || key === 'phone' ? s.half : s.full} key={key}>
-                  <label htmlFor={attributes.id}>{field[lang]} {field.required && <span className={s.required}>*</span>}</label>
-                  {key === 'type' ? <select {...attributes} onChange={e => set(e.target.value)}>
-                    <option value="">{t(field.hintBn, field.hintEn)}</option><option value="recruiting">{t('রিক্রুটিং', 'Recruiting')}</option><option value="travel">{t('ট্রাভেল', 'Travel')}</option>
-                  </select> : key === 'address' ? <textarea {...attributes} onChange={e => set(e.target.value)} maxLength={400} placeholder={t(field.hintBn, field.hintEn)} />
-                    : <input {...attributes} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} maxLength={key === 'phone' ? 28 : 160} onChange={e => set(e.target.value)} placeholder={t(field.hintBn, field.hintEn)} />}
-                  {fieldError(key)}
-                </div>;
-              })}
-              <div className={s.full}><label className={s.checkLabel}><input name="consent" type="checkbox" checked={consent} required onChange={e => { setConsent(e.target.checked); setError(''); }} /><span>{t('প্রদত্ত তথ্য সঠিক এবং যোগাযোগে সম্মত', 'I confirm the details and consent to contact')} <b className={s.required}>*</b></span></label>{fieldError('consent')}</div>
-            </div>}
-            {step === 1 && <div className={s.serviceFields}>
-              {[
-                { key: 'countries', label: t('সেবার দেশ', 'Service destinations'), items: countries, values: selectedCountries, change: setCountries },
-                { key: 'works', label: t('সেবার ধরন', 'Service categories'), items: works, values: selectedWorks, change: setWorks },
-              ].map(group => <fieldset key={group.key}><legend>{group.label} <span className={s.required}>*</span></legend><div className={s.options}>
-                {group.items.map(item => <label key={item.id}><input name={group.key} type="checkbox" checked={group.values.includes(item.id)} onChange={() => { group.change(toggle(group.values, item.id)); setError(''); }} />{group.key === 'countries' ? <Flag country={item.id} width={21} /> : <WorkIcon work={item.id} size={18} />}{item[lang]}</label>)}
-              </div>{fieldError(group.key)}</fieldset>)}
-              <label>{t('সেবা সম্পর্কে অতিরিক্ত তথ্য (ঐচ্ছিক)', 'Additional service details (optional)')}<textarea name="notes" maxLength={700} value={notes} onChange={e => setNotes(e.target.value)} /></label>
-            </div>}
-            {step === 2 && <div className={s.review}>
-              <h3>{t('আপনার দেওয়া তথ্য', 'Your review summary')}</h3><dl className={s.facts}>
-                {fields.map(field => <div key={field.key}><dt>{field[lang]}</dt><dd>{field.key === 'type' ? orgType : details[field.key] || t('দেওয়া হয়নি', 'Not provided')}</dd></div>)}
-                <div><dt>{t('দেশ', 'Destinations')}</dt><dd>{selectedNames(countries, selectedCountries)}</dd></div>
-                <div><dt>{t('সেবার ধরন', 'Service categories')}</dt><dd>{selectedNames(works, selectedWorks)}</dd></div>
-                {notes && <div><dt>{t('অতিরিক্ত তথ্য', 'Additional details')}</dt><dd>{notes}</dd></div>}
-                <div><dt>{t('যোগাযোগের সম্মতি', 'Consent to contact')}</dt><dd>{t('সম্মতি দেওয়া হয়েছে', 'Given')}</dd></div>
-              </dl><button type="button" className={s.editAction} onClick={() => showStep(0)}>{t('প্রতিষ্ঠানের তথ্য সম্পাদনা', 'Edit organisation details')}</button>
-              {!hasApplicationReferenceValue(details.licence) && <p>{t('আবেদন জমা দেওয়া যাবে। পর্যালোচনা সম্পূর্ণ করতে লাইসেন্স বা নিবন্ধন নম্বর লাগবে।',
-                'You can submit the application. A licence or registration number is required to complete review.')}</p>}
-            </div>}
-            {step === 2 && storageNote}
-            {saveError && <div role="alert" className={s.error}>
-              {saveError === 'unavailable' ? t('এই ঠিকানায় স্থানীয় সংরক্ষণ চালু নেই। ডেমোতে তথ্য সার্ভারে জমা হয়নি।', 'Local storage is unavailable at this address. Demo information was not submitted to the server.') :
-                saveError === 'duplicate' ? t('এই প্রতিষ্ঠানের একটি চলমান বা অনুমোদিত আবেদন আছে। আপনার রেফারেন্স ও কোড দিয়ে অবস্থা দেখুন।', 'This organisation already has a pending or approved application. Check it with your reference and tracking code.') :
-                saveError === 'conflict' ? t('এই জমার রেফারেন্সে ভিন্ন তথ্য আগেই সংরক্ষিত হয়েছে। আলাদা আবেদন করতে নতুন করে শুরু করুন।', 'Different details were already saved under this submission key. Start a new application for a separate request.') :
-                saveError === 'invalid' ? t('স্থানীয় সার্ভার তথ্য গ্রহণ করেনি। পেছনে গিয়ে তথ্য যাচাই করুন।', 'The local server could not validate the details. Go back and review them.') :
-                t('সংরক্ষণের নিশ্চয়তা পাওয়া যায়নি। আপনার তথ্য আছে। একই আবেদন আবার জমা দিন।', 'Saving could not be confirmed. Your details are still here. Retry this submission.')}
-              {saveError === 'conflict' && <button type="button" className="mk-btn secondary" onClick={startNew}>{t('নতুন আবেদন শুরু করুন', 'Start a new application')}</button>}
-            </div>}
-            <div className={s.controls}>{step > 0 && <button type="button" className="mk-btn secondary" onClick={() => showStep(step - 1)}><ArrowLeft size={17} />{t('পেছনে', 'Back')}</button>}
-              <button className="mk-btn" type="submit">{saving ? t('সংরক্ষণ হচ্ছে…', 'Saving…') : step === 2 ? t('স্থানীয় আবেদন জমা দিন', 'Submit local application') : t('পরবর্তী ধাপ', 'Next step')}<ArrowRight size={18} /></button>
+    </section>
+    <div className={'mk-wrap pl-split ' + s.join}>
+      <div className={s.joinMain}>
+        <section className={'pl-card ' + s.wizard} aria-labelledby="join-title">
+          <h2 className="pl-h2" id="join-title" ref={head} tabIndex={-1}>{receipt ? t('স্থানীয় আবেদন সংরক্ষিত', 'Local application saved') : t('আপনার এজেন্সি যুক্ত করুন', 'List your agency')}</h2>
+          {receipt ? <div className={s.finish} role="status">
+            <span className={s.finishIcon} aria-hidden="true"><FileCheck2 /></span>
+            <dl className={'pl-dl ' + s.facts}>
+              <div><dt>{t('আবেদনের রেফারেন্স', 'Application reference')}</dt><dd>{receipt.reference}</dd></div>
+              <div><dt>{t('সংরক্ষণের সময়', 'Saved at')}</dt><dd>{new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(receipt.receivedAt))}</dd></div>
+            </dl>
+            <p>{t('নমুনা আবেদনটি এই কম্পিউটারের স্থানীয় সার্ভারে রয়েছে। এজেন্সি প্রকাশ করতে পৃথক অনুমোদন প্রয়োজন।', 'The sample application is on this computer’s local server. Publishing an agency requires separate approval.')}</p>
+            {storageNote}
+            <div className={s.actions}>
+              <button type="button" className="pl-btn pl-btn--secondary" onClick={startNew}>{t('নতুন নমুনা আবেদন', 'Start a new sample application')}</button>
+              <Link className="pl-link" href={href('/agencies')}>{t('এজেন্সি ডিরেক্টরিতে যান', 'Browse the directory')}</Link>
             </div>
-            <small className={s.formNote}><Info size={15} />{t('এটি স্থানীয় ডেমো। এজেন্সি প্রকাশের আগে আবেদন পর্যালোচনা প্রয়োজন।', 'Local demo. Applications require review before publication.')}</small>
-            </fieldset>
-          </form>
-        </>}
-      </section>
-      {trackingEnabled && <AgencyApplicationTracker key={receipt?.reference ?? 'lookup'} receipt={receipt ?? undefined} trackingCode={trackingCode} />}
-      <div className={s.joinSupport}><MessageCircle size={29} /><div><h3>{t('সহায়তা বা কোনো প্রশ্ন আছে?', 'Questions about joining?')}</h3><p>{t('এজেন্সি হিসেবে যুক্ত হওয়ার প্রক্রিয়া জানতে সহায়তা দেখুন।', 'Find help with the agency partnership process.')}</p></div><Link href={href('/how-it-works', { tab: 'agency' })} aria-label={t('এজেন্সির জন্য নির্দেশনা', 'Guidance for agencies')}><ClipboardList size={23} /></Link></div>
+          </div> : <>
+            <p className={s.intro}>{t('শুধু নমুনা তথ্য দিন। আবেদনটি এই কম্পিউটারে পর্যালোচনার জন্য সংরক্ষিত হবে।', 'Use sample details only. Your application will be stored on this computer for review.')}</p>
+            <ol className={s.stepper}>{stages.map((stage, n) => <li aria-current={step === n ? 'step' : undefined} key={n}>
+              <span>{n < step ? <Check aria-hidden="true" /> : new Intl.NumberFormat(lang).format(n + 1)}</span><span>{stage}</span>
+            </li>)}</ol>
+            <form method="post" noValidate onSubmit={submit} aria-busy={saving}>
+              <fieldset disabled={!interactive || saving} className={s.fields}>
+                {step === 0 && <div className={s.formGrid}>
+                  {fields.map(field => {
+                    const key = field.key;
+                    const attributes = {
+                      id: 'join-' + key, name: key, required: field.required, value: details[key],
+                      'aria-invalid': error === key || undefined, 'aria-describedby': error === key ? 'join-' + key + '-error' : undefined,
+                    };
+                    const set = (value: string) => {
+                      setDetails(current => ({ ...current, [key]: value }));
+                      if (error === key) setError('');
+                    };
+                    return <div className={key === 'email' || key === 'phone' ? s.half : s.full} key={key}>
+                      <label className="pl-field" htmlFor={attributes.id}>
+                        <span>{field[lang]}{field.required && required}</span>
+                        {key === 'type' ? <span className="pl-select">
+                          <select {...attributes} onChange={e => set(e.target.value)}>
+                            <option value="">{t(field.hintBn, field.hintEn)}</option><option value="recruiting">{t('রিক্রুটিং', 'Recruiting')}</option><option value="travel">{t('ট্রাভেল', 'Travel')}</option>
+                          </select>
+                          <ChevronDown aria-hidden="true" />
+                        </span> : key === 'address' ? <textarea className="pl-input" {...attributes} onChange={e => set(e.target.value)} maxLength={400} placeholder={t(field.hintBn, field.hintEn)} />
+                          : <input className="pl-input" {...attributes} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} maxLength={key === 'phone' ? 28 : 160} onChange={e => set(e.target.value)} placeholder={t(field.hintBn, field.hintEn)} />}
+                      </label>
+                      {fieldError(key)}
+                    </div>;
+                  })}
+                  <div className={s.full}>
+                    <label className={s.check}><input name="consent" type="checkbox" checked={consent} required onChange={e => { setConsent(e.target.checked); setError(''); }} /><span>{t('প্রদত্ত তথ্য সঠিক এবং যোগাযোগে সম্মত', 'I confirm the details and consent to contact')}{required}</span></label>
+                    {fieldError('consent')}
+                  </div>
+                </div>}
+                {step === 1 && <div className={s.serviceFields}>
+                  {[
+                    { key: 'countries', label: t('সেবার দেশ', 'Service destinations'), items: countries, values: selectedCountries, change: setCountries },
+                    { key: 'works', label: t('সেবার ধরন', 'Service categories'), items: works, values: selectedWorks, change: setWorks },
+                  ].map(group => <fieldset key={group.key} className={s.group}>
+                    <legend>{group.label}{required}</legend>
+                    <div className={s.options}>
+                      {group.items.map(item => <label key={item.id} className={s.check}>
+                        <input name={group.key} type="checkbox" checked={group.values.includes(item.id)} onChange={() => { group.change(toggle(group.values, item.id)); setError(''); }} />
+                        {group.key === 'countries' && <Flag country={item.id} width={24} />}<span>{item[lang]}</span>
+                      </label>)}
+                    </div>
+                    {fieldError(group.key)}
+                  </fieldset>)}
+                  <label className="pl-field"><span>{t('সেবা সম্পর্কে অতিরিক্ত তথ্য (ঐচ্ছিক)', 'Additional service details (optional)')}</span><textarea className="pl-input" name="notes" maxLength={700} value={notes} onChange={e => setNotes(e.target.value)} /></label>
+                </div>}
+                {step === 2 && <div className={s.review}>
+                  <h3 className="pl-h3">{t('আপনার দেওয়া তথ্য', 'Your review summary')}</h3>
+                  <dl className={'pl-dl ' + s.facts}>
+                    {fields.map(field => <div key={field.key}><dt>{field[lang]}</dt><dd>{field.key === 'type' ? orgType : details[field.key] || t('দেওয়া হয়নি', 'Not provided')}</dd></div>)}
+                    <div><dt>{t('দেশ', 'Destinations')}</dt><dd>{selectedNames(countries, selectedCountries)}</dd></div>
+                    <div><dt>{t('সেবার ধরন', 'Service categories')}</dt><dd>{selectedNames(works, selectedWorks)}</dd></div>
+                    {notes && <div><dt>{t('অতিরিক্ত তথ্য', 'Additional details')}</dt><dd>{notes}</dd></div>}
+                    <div><dt>{t('যোগাযোগের সম্মতি', 'Consent to contact')}</dt><dd>{t('সম্মতি দেওয়া হয়েছে', 'Given')}</dd></div>
+                  </dl>
+                  <button type="button" className={'pl-link ' + s.textButton} onClick={() => showStep(0)}>{t('প্রতিষ্ঠানের তথ্য সম্পাদনা', 'Edit organisation details')}</button>
+                  {!hasApplicationReferenceValue(details.licence) && <p>{t('আবেদন জমা দেওয়া যাবে। পর্যালোচনা সম্পূর্ণ করতে লাইসেন্স বা নিবন্ধন নম্বর লাগবে।',
+                  'You can submit the application. A licence or registration number is required to complete review.')}</p>}
+                </div>}
+                {step === 2 && storageNote}
+                {saveError && <div role="alert" className={s.saveError}>
+                  <p className="pl-error"><CircleAlert size={16} aria-hidden="true" className={s.errorIcon} /><span>{saveError === 'unavailable' ? t('এই ঠিকানায় স্থানীয় সংরক্ষণ চালু নেই। ডেমোতে তথ্য সার্ভারে জমা হয়নি।', 'Local storage is unavailable at this address. Demo information was not submitted to the server.') :
+                    saveError === 'duplicate' ? t('এই প্রতিষ্ঠানের একটি চলমান বা অনুমোদিত আবেদন আছে। আপনার রেফারেন্স ও কোড দিয়ে অবস্থা দেখুন।', 'This organisation already has a pending or approved application. Check it with your reference and tracking code.') :
+                    saveError === 'conflict' ? t('এই জমার রেফারেন্সে ভিন্ন তথ্য আগেই সংরক্ষিত হয়েছে। আলাদা আবেদন করতে নতুন করে শুরু করুন।', 'Different details were already saved under this submission key. Start a new application for a separate request.') :
+                    saveError === 'invalid' ? t('স্থানীয় সার্ভার তথ্য গ্রহণ করেনি। পেছনে গিয়ে তথ্য যাচাই করুন।', 'The local server could not validate the details. Go back and review them.') :
+                    t('সংরক্ষণের নিশ্চয়তা পাওয়া যায়নি। আপনার তথ্য আছে। একই আবেদন আবার জমা দিন।', 'Saving could not be confirmed. Your details are still here. Retry this submission.')}</span></p>
+                  {saveError === 'conflict' && <button type="button" className="pl-btn pl-btn--secondary" onClick={startNew}>{t('নতুন আবেদন শুরু করুন', 'Start a new application')}</button>}
+                </div>}
+                <div className={s.controls}>
+                  {step > 0 && <button type="button" className="pl-btn pl-btn--secondary" onClick={() => showStep(step - 1)}><ArrowLeft aria-hidden="true" />{t('পেছনে', 'Back')}</button>}
+                  <button className="pl-btn pl-btn--primary" type="submit">{saving ? t('সংরক্ষণ হচ্ছে…', 'Saving…') : step === 2 ? t('স্থানীয় আবেদন জমা দিন', 'Submit local application') : t('পরবর্তী ধাপ', 'Next step')}</button>
+                </div>
+                <p className="pl-note"><Info aria-hidden="true" />{t('এটি স্থানীয় ডেমো। এজেন্সি প্রকাশের আগে আবেদন পর্যালোচনা প্রয়োজন।', 'Local demo. Applications require review before publication.')}</p>
+              </fieldset>
+            </form>
+          </>}
+        </section>
+        {trackingEnabled && <AgencyApplicationTracker key={receipt?.reference ?? 'lookup'} receipt={receipt ?? undefined} trackingCode={trackingCode} />}
+      </div>
+      <aside className={s.joinAside}>
+        <section className={'pl-card ' + s.card} aria-labelledby="join-why">
+          <h2 className="pl-h3" id="join-why">{t('কেন যুক্ত হবেন?', 'Why join?')}</h2>
+          <ul className="pl-inforows">
+            {benefits.map(item => <li className="pl-inforow" key={item.title}>
+              <span aria-hidden="true"><item.icon size={20} /></span>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>)}
+          </ul>
+        </section>
+        <section className={s.joinHelp} aria-labelledby="join-help">
+          <h2 className="pl-h3" id="join-help">{t('সহায়তা বা কোনো প্রশ্ন আছে?', 'Questions about joining?')}</h2>
+          <p>{t('এজেন্সি হিসেবে যুক্ত হওয়ার প্রক্রিয়া জানতে সহায়তা দেখুন।', 'Find help with the agency partnership process.')}</p>
+          <Link className="pl-link" href={href('/how-it-works', { tab: 'agency' })}>{t('এজেন্সির জন্য নির্দেশনা', 'Guidance for agencies')}</Link>
+        </section>
+      </aside>
     </div>
-  </div></div>;
+  </>;
 }

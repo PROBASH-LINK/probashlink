@@ -34,46 +34,6 @@ const countryData: Record<string,{name:string;flag:string;description:string;com
       { name: "STC (Saudi Telecom)", industry: "Telecom", role: "Technician Support" },
     ]
   },
-  // 2. Dubai / UAE
-  "dubai": {
-    name: "Dubai (UAE)",
-    flag: "🇦🇪",
-    description: "Leading hub for Construction, Real Estate, Tourism, and Security jobs.",
-    companies:[
-      { name: "Emaar Properties", industry: "Real Estate", role: "Construction / Maintenance" },
-      { name: "Emirates Group", industry: "Aviation", role: "Airport Loader / Cleaner" },
-      { name: "Al Futtaim Group", industry: "Automotive/Retail", role: "Mechanic / Sales" },
-      { name: "DP World", industry: "Logistics", role: "Port Operator" },
-      { name: "Transguard Group", industry: "Security/Facilities", role: "Security Guard / Cleaner" },
-      { name: "Arabtec Construction", industry: "Construction", role: "Mason / Welder" },
-      { name: "Lulu Group International", industry: "Retail", role: "Sales / Helper" },
-      { name: "Landmark Group", industry: "Retail", role: "Store Keeper" },
-      { name: "Damac Properties", industry: "Real Estate", role: "Site Worker" },
-      { name: "Aster DM Healthcare", industry: "Healthcare", role: "Cleaner / Ward Boy" },
-      { name: "Azadea Group", industry: "Retail/Fashion", role: "Sales Associate" },
-      { name: "Sobha Realty", industry: "Construction", role: "Civil Worker" },
-    ]
-  },
-  // 3. Malaysia
-  "malaysia": {
-    name: "Malaysia",
-    flag: "🇲🇾",
-    description: "Huge demand for Factory Workers, Plantation, and Construction sectors.",
-    companies:[
-      { name: "Top Glove", industry: "Manufacturing", role: "Factory Worker" },
-      { name: "Petronas", industry: "Oil & Gas", role: "General Worker" },
-      { name: "Sime Darby Plantation", industry: "Agriculture", role: "Plantation Worker" },
-      { name: "Genting Group", industry: "Tourism/Casino", role: "Hotel Staff / Cleaner" },
-      { name: "Gamuda Berhad", industry: "Construction", role: "Civil Labor" },
-      { name: "IJM Corporation", industry: "Construction", role: "Site Worker" },
-      { name: "Hartalega", industry: "Manufacturing", role: "Production Operator" },
-      { name: "Supermax Corp", industry: "Manufacturing", role: "Packer" },
-      { name: "IOI Corporation", industry: "Plantation", role: "Harvester" },
-      { name: "YTL Corporation", industry: "Infrastructure", role: "Construction Worker" },
-      { name: "Panasonic Malaysia", industry: "Electronics", role: "Assembler" },
-      { name: "Sony EMCS", industry: "Electronics", role: "Operator" },
-    ]
-  },
   // 4. Qatar
   "qatar": {
     name: "Qatar",
@@ -90,19 +50,6 @@ const countryData: Record<string,{name:string;flag:string;description:string;com
       { name: "Carrefour Qatar", industry: "Retail", role: "Sales / Stocker" },
     ]
   },
-  // 5. Oman
-  "oman": {
-    name: "Oman",
-    flag: "🇴🇲",
-    description: "Opportunities in Oil, Construction, and Service sectors.",
-    companies:[
-      { name: "PDO", industry: "Oil & Gas", role: "Rig Helper" },
-      { name: "Galfar Engineering", industry: "Construction", role: "Civil Worker" },
-      { name: "Oman Air", industry: "Aviation", role: "Ground Staff" },
-      { name: "Lulu Oman", industry: "Retail", role: "Counter Staff" },
-      { name: "Bahwan Engineering", industry: "Engineering", role: "AC Technician" },
-    ]
-  },
   // 6. Kuwait
   "kuwait": {
     name: "Kuwait",
@@ -115,18 +62,6 @@ const countryData: Record<string,{name:string;flag:string;description:string;com
       { name: "Combined Group", industry: "Construction", role: "Road Worker" },
     ]
   },
-  // 7. Bahrain
-  "bahrain": {
-    name: "Bahrain",
-    flag: "🇧🇭",
-    description: "Jobs available in Aluminum, Construction, and Services.",
-    companies:[
-      { name: "Bapco", industry: "Oil & Gas", role: "Plant Operator" },
-      { name: "Alba", industry: "Manufacturing", role: "Factory Worker" },
-      { name: "Nass Corporation", industry: "Construction", role: "Scaffolder" },
-      { name: "Al Rashid Group", industry: "Retail", role: "Sales Assistant" },
-    ]
-  },
   // 8. Singapore
   "singapore": {
     name: "Singapore",
@@ -137,18 +72,6 @@ const countryData: Record<string,{name:string;flag:string;description:string;com
       { name: "Sembcorp Marine", industry: "Shipyard", role: "Marine Trades" },
       { name: "Woh Hup", industry: "Construction", role: "Construction Worker" },
       { name: "Certis Cisco", industry: "Security", role: "Auxiliary Police" },
-    ]
-  },
-  // 9. South Korea
-  "south-korea": {
-    name: "South Korea",
-    flag: "🇰🇷",
-    description: "Government to Government (EPS) opportunities.",
-    companies:[
-      { name: "Samsung Heavy Ind", industry: "Shipbuilding", role: "Welder" },
-      { name: "Hyundai Engineering", industry: "Construction", role: "Site Worker" },
-      { name: "LG Electronics", industry: "Manufacturing", role: "Assembly Line" },
-      { name: "SMEs", industry: "Manufacturing", role: "Factory Worker" },
     ]
   },
   // 10. Maldives
@@ -173,20 +96,6 @@ const countryData: Record<string,{name:string;flag:string;description:string;com
       { name: "Hua Ho Dept Store", industry: "Retail", role: "Sales Staff" },
     ]
   },
-  // 12. Laos
-  "laos": {
-    name: "Laos",
-    flag: "🇱🇦",
-    description: "Emerging opportunities in Mining, Energy, and Manufacturing sectors.",
-    companies:[
-      { name: "Vientiane Solar Power", industry: "Green Energy", role: "Solar Installation Company Work" },
-      { name: "Lao-China Construction", industry: "Infrastructure", role: "Construction Worker" },
-      { name: "Phu Bia Mining", industry: "Mining (Gold & Copper)", role: "Gold and Coal Miner" },
-      { name: "Savan Export Zone", industry: "Manufacturing", role: "Factory Worker" },
-      { name: "Xayaburi Hydro", industry: "Energy Project", role: "Construction Worker" },
-      { name: "Lao Garment Corp", industry: "Production", role: "Factory Worker" },
-    ]
-  },
   // 13. Italy
   "italy": {
     name: "Italy",
@@ -196,28 +105,6 @@ const countryData: Record<string,{name:string;flag:string;description:string;com
       { name: "Fincantieri", industry: "Shipbuilding", role: "Welder" },
       { name: "Webuild", industry: "Construction", role: "Civil Worker" },
       { name: "Ferrero", industry: "Food Production", role: "Factory Worker" },
-    ]
-  },
-  // 14. Romania
-  "romania": {
-    name: "Romania",
-    flag: "🇷🇴",
-    description: "Hiring for Construction and Food Delivery.",
-    companies:[
-      { name: "Erbasu", industry: "Construction", role: "General Worker" },
-      { name: "Glovo Romania", industry: "Delivery", role: "Delivery Rider" },
-      { name: "Kaufland", industry: "Retail", role: "Warehouse Worker" },
-    ]
-  },
-  // 15. Poland
-  "poland": {
-    name: "Poland",
-    flag: "🇵🇱",
-    description: "Factory, Warehouse, and Meat Processing jobs.",
-    companies:[
-      { name: "Budimex", industry: "Construction", role: "General Builder" },
-      { name: "Animex Foods", industry: "Food Processing", role: "Meat Cutter" },
-      { name: "Amazon Fulfillment", industry: "Logistics", role: "Warehouse Associate" },
     ]
   },
 
@@ -242,14 +129,8 @@ export default function CompanyListPage() {
   const[isSuccess, setIsSuccess] = useState(false); // To show WhatsApp redirect screen
 
   // === সেফলি ডাটা লোড করা ===
-  let data = countryData[slug];
-
-  if (!data) {
-    data = { ...countryData["default"] };
-    if (slug) {
-        data.name = slug.replace(/-/g, " ").toUpperCase();
-    }
-  }
+  // Unknown or retired destination slugs show the neutral default; the URL text is never echoed.
+  const data = countryData[slug] ?? countryData["default"];
 
   const[selectedCompany, setSelectedCompany] = useState<CompanyCard|null>(null);
   const [showApplyForm, setShowApplyForm] = useState(false);

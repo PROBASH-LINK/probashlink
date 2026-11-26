@@ -3,6 +3,7 @@ import {loadVerifiedProfile} from "@/lib/security/browser-session";
 import {legacyDocumentMaxBytes} from '@/lib/documents/legacy-reference';
 import PassportScanPreview from '@/components/passports/PassportScanPreview';
 import { derivePassportBalance } from '@/lib/finance/passport-balance';
+import { isApprovedDestination } from '@/lib/countries/approved-destinations';
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -53,7 +54,8 @@ export default function AgentPassportsPage() {
     load().then(({user,data}) => {
       if(controller.signal.aborted) return;
       setCurrentUser(user); setCategoriesList(data);
-      if(data.length) setFormData(prev=>({...prev,country:data[0].country,category:''}));
+      // Preselect only an owner-approved destination (26 Nov 2026); other stored rows stay untouched.
+      if(data.length) setFormData(prev=>({...prev,country:data.find(row=>isApprovedDestination(row.country))?.country ?? '',category:''}));
     }).catch(() => {if(!controller.signal.aborted) router.replace('/agent/login');});
     return () => controller.abort();
   }, [router]);
@@ -102,7 +104,8 @@ export default function AgentPassportsPage() {
   };
 
   // 🚀 ডাইনামিক ফিল্টারিং
-  const uniqueCountries = Array.from(new Set(categoriesList.map(c => c.country)));
+  // Only owner-approved destinations are offered for new submissions; stored rows are not changed.
+  const uniqueCountries = Array.from(new Set(categoriesList.map(c => c.country).filter(isApprovedDestination)));
   const availableTrades = categoriesList.filter(c => c.country === formData.country);
   const selectedTradeObj = availableTrades.find(t => t.trade === formData.category);
   const displayRate = selectedTradeObj ? selectedTradeObj.rate : "0";

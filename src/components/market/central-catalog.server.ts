@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
 import { centralCommunicationEnabled, communicationFixtureOrigin, isLocalReadRelay, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
 import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
-import { agencies, countries, works, inquiryTopicImage, type Agency, type Offering } from './catalog';
+import { agencies, countries, hiddenCountries, works, inquiryTopicImage, type Agency, type Offering } from './catalog';
 import { readPublicAgency, readPublicCatalog } from './public-catalog.server';
 
 type Profile = { id: string; legalName: string; registration: string; address?: string; logo?: string };
@@ -44,7 +44,10 @@ export function centralDirectory(value: unknown): Directory {
       color: brand?.color || '#0867bd', image: brand?.image || '/market/reception.webp' };
   });
   const seen = new Set<string>();
-  const offerings = payload.offerings.map((item: unknown): Offering => {
+  // Records for countries the owner has hidden are skipped, not treated as an invalid catalogue.
+  const hidden = new Set((hiddenCountries ?? []).map(row => row.id));
+  const offerings = payload.offerings.filter((item: unknown) => !hidden.has(String(record(item).country)))
+    .map((item: unknown): Offering => {
     const field = record(item);
     const serviceId = slug(field.serviceId, 80);
     const agency = slug(field.agency, 60);

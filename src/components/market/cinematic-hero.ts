@@ -1,10 +1,11 @@
 /** Homepage imagery only. No catalogue, availability or service-routing authority. */
 export const HERO_SLIDE_INTERVAL_MS=4000;
 export type HeroSlide={id:string;src:string;position:string;label:{bn:string;en:string};alt:{bn:string;en:string}};
+// Owner decision (26 Nov 2026): no landmark of a hidden destination (Dubai, Paris, Santorini) in the hero.
 export const cinematicHeroSlides:readonly HeroSlide[]=[
- {id:'recruitment',src:'/market/cinematic-hero/01-work-permit-recruitment.webp',position:'70% center',label:{bn:'বিদেশে নিয়োগ ও ওয়ার্ক পারমিট',en:'Overseas Recruitment & Work Permit'},alt:{bn:'বিমানবন্দরে বিভিন্ন পেশার যাত্রীর প্রতীকী দৃশ্য',en:'Illustrative airport scene with travellers from several professions'}},
- {id:'travel',src:'/market/cinematic-hero/02-travel-tours.webp',position:'0% center',label:{bn:'ভ্রমণ ও বিলাসবহুল ট্যুর',en:'Travel & Luxury Tours'},alt:{bn:'সমুদ্র, দ্বীপ ও অবকাশযাপনের প্রতীকী দৃশ্য',en:'Illustrative coastal holiday scene with an island and sea view'}},
- {id:'mobility',src:'/market/cinematic-hero/03-global-travel-air-tickets.webp',position:'70% center',label:{bn:'বিশ্বজুড়ে যাত্রা ও বিমান টিকিট',en:'Global Mobility & Air Tickets'},alt:{bn:'বিমান ও বিভিন্ন গন্তব্যের সমন্বিত প্রতীকী দৃশ্য',en:'Illustrative composition of international destinations and an aircraft'}},
+ {id:'recruitment',src:'/market/cinematic-hero/05-airport-departure.webp',position:'72% center',label:{bn:'বিদেশে নিয়োগ ও ওয়ার্ক পারমিট',en:'Overseas Recruitment & Work Permit'},alt:{bn:'বিমানবন্দরে যাত্রার জন্য প্রস্তুত এক যাত্রীর প্রতীকী দৃশ্য',en:'Illustrative airport scene with a traveller ready to depart'}},
+ {id:'travel',src:'/market/cinematic-hero/06-skilled-workers.webp',position:'70% center',label:{bn:'দক্ষ কর্মীদের বিদেশযাত্রা',en:'Skilled workers travelling abroad'},alt:{bn:'বিমানবন্দরে তিনজন কর্মীর প্রতীকী দৃশ্য',en:'Illustrative airport scene with three workers'}},
+ {id:'mobility',src:'/market/cinematic-hero/07-planning-support.webp',position:'75% center',label:{bn:'পরিকল্পনা ও এজেন্সির সহায়তা',en:'Planning with agency support'},alt:{bn:'বিশ্ব মানচিত্রের পাশে পরিকল্পনারত দলের প্রতীকী দৃশ্য',en:'Illustrative team planning beside a world map'}},
  {id:'pilgrimage',src:'/market/cinematic-hero/04-hajj-umrah.webp',position:'100% center',label:{bn:'হজ ও উমরাহ',en:'Hajj & Umrah'},alt:{bn:'মক্কায় যাত্রীর প্রতীকী দৃশ্য',en:'Illustrative pilgrimage scene in Makkah'}},
 ];
 

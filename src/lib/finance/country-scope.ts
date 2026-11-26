@@ -6,6 +6,11 @@ export const REPORT_COUNTRIES = [
   'Poland', 'Qatar', 'Maldives', 'Dubai (UAE)', 'Singapore', 'MAURITIUS',
   'Oman', 'South Korea', 'UAE', 'Laos', 'Brunei', 'CROATIA', 'Bahrain',
 ] as const;
+// Owner decision (26 Nov 2026): report filters only OFFER the approved destinations, in the
+// owner's priority order. REPORT_COUNTRIES stays complete so existing records keep resolving.
+export const VISIBLE_REPORT_COUNTRIES = [
+  'Saudi Arabia', 'Singapore', 'Maldives', 'Kuwait', 'Qatar', 'Italy', 'Brunei',
+] as const satisfies readonly typeof REPORT_COUNTRIES[number][];
 // Existing Work Categories configuration; report destinations do not enable new services.
 export const FINANCE_COUNTRIES = ['Saudi Arabia', 'Malaysia'] as const;
 export function isSupportedCountry(value: unknown): value is typeof REPORT_COUNTRIES[number] {

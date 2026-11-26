@@ -3,6 +3,7 @@ import { BedDouble, Boxes, Grid2X2, HardHat, Truck, Wrench, createLucideIcon } f
 
 const flags: Record<string, string> = {
   'saudi-arabia': 'sa', qatar: 'qa', uae: 'ae', malaysia: 'my',
+  singapore: 'sg', maldives: 'mv', kuwait: 'kw', italy: 'it', portugal: 'pt', brunei: 'bn', cyprus: 'cy',
 };
 
 export function Flag({ country, width = 28, className }: { country: string; width?: number; className?: string }) {
