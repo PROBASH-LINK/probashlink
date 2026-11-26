@@ -89,8 +89,8 @@ export default function OrderForm({ draft, offer, contact, locations, change, su
           <PriceBreakdown offer={offer} tier={draft.tier}/>
           <button type="button" className={styles.textButton} onClick={() => change({ step: 1, termsAccepted: false })}>{t('Edit details', 'তথ্য সংশোধন করুন')}</button>
           <fieldset className={styles.payment}><legend>{t('When will you pay the service fee?', 'সার্ভিস ফি কখন দেবেন?')}</legend>
-            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_later'} onChange={() => change({ paymentChoice: 'pay_later' })}/>{t('Pay the service fee later', 'সার্ভিস ফি পরে দেব')}</label>
-            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_now'} onChange={() => change({ paymentChoice: 'pay_now' })}/>{t('Pay everything now', 'সব এখনই দেব')}</label>
+            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_later'} onChange={() => change({ paymentChoice: 'pay_later' })}/>{t('Only the slip fee now (', 'এখন শুধু স্লিপ ফি (')}{money(offer.estimatedAppointmentMinor, lang)}{t('); service fee later', '); সার্ভিস ফি পরে')}</label>
+            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_now'} onChange={() => change({ paymentChoice: 'pay_now' })}/>{t('Slip fee and service fee now (', 'স্লিপ ফি ও সার্ভিস ফি এখনই (')}{money(offer.estimatedAppointmentMinor + offer.tiers[draft.tier].serviceFeeMinor, lang)}{t(')', ')')}</label>
           </fieldset>
           <p>{t('Only the Wafid slip fee is paid upfront. The centre\'s medical fee is paid at the centre, and the service fee can be paid later. If the result is unfit, the service fee is refunded in full; the slip and centre fees cannot be refunded. No real money is taken in this sample payment.', 'আগে শুধু Wafid স্লিপ ফি দিতে হয়। মেডিকেল সেন্টারের ফি কেন্দ্রে দেবেন, আর সার্ভিস ফি চাইলে পরে। ফলাফল Unfit হলে সার্ভিস ফি পুরোটা ফেরত; স্লিপ ও কেন্দ্রের ফি ফেরতযোগ্য নয়। এই নমুনা পেমেন্টে বাস্তবে টাকা কাটা হয় না।')}</p>
           <label className={styles.agreement}><input type="checkbox" required checked={draft.termsAccepted}
