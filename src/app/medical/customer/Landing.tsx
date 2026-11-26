@@ -10,9 +10,9 @@ export function PriceBreakdown({ offer, tier }: { offer: Offer; tier: ServiceTie
   const { t, lang } = useMedicalPreferences();
   const chosen = offer.tiers[tier];
   return <dl className={styles.facts} aria-label={t('Price breakdown', 'মূল্যের হিসাব')}>
-    <div><dt>{t('Medical centre fee (official)', 'মেডিকেল সেন্টারের ফি (সরকারি/কেন্দ্র)')}</dt><dd>{money(offer.estimatedMedicalMinor, lang)}</dd></div>
-    <div><dt>{t('Wafid slip, USD ' + offer.slipUsd + ' at ৳' + offer.usdToBdtMinor / 100, 'Wafid স্লিপ, ' + offer.slipUsd + ' ডলার, প্রতি ডলার ৳' + offer.usdToBdtMinor / 100)}</dt><dd>{money(offer.estimatedAppointmentMinor, lang)}</dd></div>
-    <div><dt>{t('PROBASH LINK service fee', 'PROBASH LINK সার্ভিস ফি')} · {t(...tierNames[tier])}</dt><dd>{money(chosen.serviceFeeMinor, lang)}</dd></div>
+    <div><dt>{t('Medical centre fee (official), paid at the centre', 'মেডিকেল সেন্টারের ফি (সরকারি/কেন্দ্র), কেন্দ্রে দেবেন')}</dt><dd>{money(offer.estimatedMedicalMinor, lang)}</dd></div>
+    <div><dt>{t('Wafid slip, USD ' + offer.slipUsd + ' at ৳' + offer.usdToBdtMinor / 100 + ', paid upfront', 'Wafid স্লিপ, ' + offer.slipUsd + ' ডলার, প্রতি ডলার ৳' + offer.usdToBdtMinor / 100 + ', আগে দিতে হয়')}</dt><dd>{money(offer.estimatedAppointmentMinor, lang)}</dd></div>
+    <div><dt>{t('PROBASH LINK service fee', 'PROBASH LINK সার্ভিস ফি')} · {t(...tierNames[tier])} · {t('now or later', 'এখন বা পরে')}</dt><dd>{money(chosen.serviceFeeMinor, lang)}</dd></div>
     <div><dt><strong>{t('Total', 'মোট')}</strong></dt><dd><strong>{money(chosen.totalMinor, lang)}</strong></dd></div>
   </dl>;
 }
@@ -56,7 +56,7 @@ export default function Landing({ offer, open, busy }: { offer: Offer; open: (vi
       <aside className={styles.package} aria-label={t('Medical package', 'মেডিকেল প্যাকেজ')}>
         <p className={styles.packageLabel}><CalendarDays aria-hidden="true" size={18}/> {t('Total with normal service', 'নরমাল সেবায় মোট')}</p>
         <strong>{money(offer.tiers.normal.totalMinor, lang)}</strong>
-        <p>{t('Help with the medical test and appointment at the center. Home service, sample collection and travel costs are not included in this price.', 'সেন্টারে মেডিকেল ও অ্যাপয়েন্টমেন্টের সহায়তা। বাসায় সেবা, নমুনা সংগ্রহ ও যাতায়াতের খরচ এই মূল্যের বাইরে।')}</p>
+        <p>{t('Help with the medical test and appointment at the center.', 'সেন্টারে মেডিকেল ও অ্যাপয়েন্টমেন্টের সহায়তা।')}</p>
         <PackageInfo offer={offer} />
       </aside>
       <section className={styles.how} aria-labelledby="customer-guide">

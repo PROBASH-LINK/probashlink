@@ -48,7 +48,7 @@ export default function MedicalBooking({ offer, payments }: { offer: BookingOffe
   const normalFee = money(offer.tiers.normal.serviceFeeMinor, lang), premiumFee = money(offer.tiers.premium.serviceFeeMinor, lang);
   const centreFee = money(offer.estimatedMedicalMinor, lang), slipFee = money(offer.estimatedAppointmentMinor, lang);
   const faq = [
-    { q: t('টাকা কি এখনই দিতে হবে?', 'Do I have to pay right away?'), a: t('মেডিকেল সেন্টারের ফি ও Wafid স্লিপের টাকা স্লিপ তোলার আগে দিতে হয়। PROBASH LINK-এর সার্ভিস ফি এখন বা পরে, আপনার পছন্দমতো।', 'The centre fee and the Wafid slip are paid before the slip is issued. The PROBASH LINK service fee can be paid now or later, as you prefer.') },
+    { q: t('টাকা কি এখনই দিতে হবে?', 'Do I have to pay right away?'), a: t('আগে শুধু Wafid স্লিপের টাকা (১০ ডলার, ৳১,২৫০) দিতে হয়। মেডিকেল সেন্টারের ফি পরীক্ষার দিন কেন্দ্রে দেবেন। PROBASH LINK-এর সার্ভিস ফি এখন বা পরে, আপনার পছন্দমতো।', 'Only the Wafid slip (USD 10, ৳1,250) is paid upfront. The centre fee is paid at the centre on the day of the test. The PROBASH LINK service fee can be paid now or later, as you prefer.') },
     { q: t('কাগজপত্র কীভাবে জমা দেব?', 'How do I hand in my documents?'), a: t('আবেদনের সময় কিছু আপলোড করতে হয় না। নির্ধারিত পার্টনার পাসপোর্টের স্ক্যান কপি ও প্রয়োজনীয় ছবি সংগ্রহ করবেন।', 'Nothing is uploaded when you apply. The assigned partner collects the passport scan copy and the photos needed.') },
     { q: t('অ্যাপয়েন্টমেন্ট কবে হবে?', 'When is my appointment?'), a: t('কেন্দ্র সময় নিশ্চিত করার পর অ্যাপয়েন্টমেন্ট জানা যাবে। এখন নির্দিষ্ট দিনের নিশ্চয়তা নেই। পরিবর্তন বা বাতিলের জন্য অর্ডার থেকে সহায়তা নিন।', 'You will learn the appointment time after the center confirms it. A specific day is not guaranteed yet. To change or cancel, get help from your order.') },
     { q: t('আবেদনের পর অগ্রগতি কোথায় দেখব?', 'Where do I follow my order?'), a: t('“আমার অর্ডার দেখুন” থেকে আপনার অর্ডারের প্রতিটি ধাপ দেখতে পারবেন।', 'Open “View my orders” to see every stage of your order.') },
@@ -77,8 +77,8 @@ export default function MedicalBooking({ offer, payments }: { offer: BookingOffe
         <section className={'pl-card ' + s.price} aria-labelledby="medical-price-title">
           <h2 id="medical-price-title" className={s.priceLabel}>{t('নরমাল সেবায় মোট', 'Total with normal service')}</h2>
           <p className={s.amount}>{price}</p>
-          <p className={s.priceNote}>{t('মেডিকেল সেন্টারের ফি ', 'Medical centre fee ')}{centreFee}{t(' + Wafid স্লিপ (১০ ডলার, প্রতি ডলার ৳১২৫) ', ' + Wafid slip (USD 10 at ৳125) ')}{slipFee}{t(' + PROBASH LINK সার্ভিস ফি ', ' + PROBASH LINK service fee ')}{normalFee}{t('। প্রিমিয়াম সেবায় সার্ভিস ফি ', '. Premium service fee ')}{premiumFee}{t('। বাসায় সেবা, নমুনা সংগ্রহ ও যাতায়াতের খরচ এর বাইরে।', '. Home service, sample collection and travel are not included.')}</p>
-          <p className={s.payLine}><Check size={18} aria-hidden="true"/>{t('সরকারি ও কেন্দ্রের খরচ আগে, সার্ভিস ফি চাইলে পরে।', 'Official costs first; the service fee can wait.')}</p>
+          <p className={s.priceNote}>{t('মেডিকেল সেন্টারের ফি ', 'Medical centre fee ')}{centreFee}{t(' + Wafid স্লিপ (১০ ডলার, প্রতি ডলার ৳১২৫) ', ' + Wafid slip (USD 10 at ৳125) ')}{slipFee}{t(' + PROBASH LINK সার্ভিস ফি ', ' + PROBASH LINK service fee ')}{normalFee}{t('। প্রিমিয়াম সেবায় সার্ভিস ফি ', '. Premium service fee ')}{premiumFee}{t('।', '.')}</p>
+          <p className={s.payLine}><Check size={18} aria-hidden="true"/>{t('আগে শুধু Wafid স্লিপ ফি; সেন্টারের ফি কেন্দ্রে, সার্ভিস ফি চাইলে পরে।', 'Only the Wafid slip fee upfront; the centre fee at the centre, the service fee can wait.')}</p>
           <Link className={'pl-btn pl-btn--primary ' + s.priceCta} href={portal()}>{t('এখনই আবেদন করুন', 'Apply now')}<ArrowRight aria-hidden="true"/></Link>
         </section>
         <section className={s.block} aria-labelledby="medical-steps-title">

@@ -75,7 +75,6 @@ export default function OrderForm({ draft, offer, contact, locations, change, su
               <span><strong>{t(...tierNames[tier])} · {money(offer.tiers[tier].serviceFeeMinor, lang)}</strong>{t(...tierDetails[tier])}</span></label>)}
           </fieldset>
           <PriceBreakdown offer={offer} tier={draft.tier}/>
-          <p>{t('Home service, sample collection and transport are not included.', 'বাসায় সেবা, নমুনা সংগ্রহ ও পরিবহন অন্তর্ভুক্ত নয়।')}</p>
           <p>{t('You will learn the appointment time after the center confirms it. A specific day is not guaranteed yet. To change or cancel, get help from your order.', 'কেন্দ্র সময় নিশ্চিত করার পর অ্যাপয়েন্টমেন্ট জানা যাবে। এখন নির্দিষ্ট দিনের নিশ্চয়তা নেই। পরিবর্তন বা বাতিলের জন্য অর্ডার থেকে সহায়তা নিন।')}</p>
         </>}
         {step === 3 && <>
@@ -93,7 +92,7 @@ export default function OrderForm({ draft, offer, contact, locations, change, su
             <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_later'} onChange={() => change({ paymentChoice: 'pay_later' })}/>{t('Pay the service fee later', 'সার্ভিস ফি পরে দেব')}</label>
             <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_now'} onChange={() => change({ paymentChoice: 'pay_now' })}/>{t('Pay everything now', 'সব এখনই দেব')}</label>
           </fieldset>
-          <p>{t('The official costs (the centre\'s fee and the Wafid slip) are paid before the slip is issued; only the service fee can be paid later. If the result is unfit, the service fee is refunded in full; the official costs cannot be refunded. No real money is taken in this sample payment.', 'সরকারি ও কেন্দ্রের খরচ (মেডিকেল ফি ও Wafid স্লিপ) স্লিপ তোলার আগেই দিতে হয়; শুধু সার্ভিস ফি পরে দেওয়া যায়। ফলাফল Unfit হলে সার্ভিস ফি পুরোটা ফেরত; সরকারি ও কেন্দ্রের খরচ ফেরতযোগ্য নয়। এই নমুনা পেমেন্টে বাস্তবে টাকা কাটা হয় না।')}</p>
+          <p>{t('Only the Wafid slip fee is paid upfront. The centre\'s medical fee is paid at the centre, and the service fee can be paid later. If the result is unfit, the service fee is refunded in full; the slip and centre fees cannot be refunded. No real money is taken in this sample payment.', 'আগে শুধু Wafid স্লিপ ফি দিতে হয়। মেডিকেল সেন্টারের ফি কেন্দ্রে দেবেন, আর সার্ভিস ফি চাইলে পরে। ফলাফল Unfit হলে সার্ভিস ফি পুরোটা ফেরত; স্লিপ ও কেন্দ্রের ফি ফেরতযোগ্য নয়। এই নমুনা পেমেন্টে বাস্তবে টাকা কাটা হয় না।')}</p>
           <label className={styles.agreement}><input type="checkbox" required checked={draft.termsAccepted}
             onChange={event => change({ termsAccepted: event.target.checked })}/><span>{t('I have reviewed the service, package price and terms, and I agree.', 'সেবা, প্যাকেজের মূল্য ও শর্ত দেখে সম্মত হয়েছি।')}</span></label>
         </>}

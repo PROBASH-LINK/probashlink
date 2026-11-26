@@ -47,7 +47,7 @@ test('confirmed center request freezes backend pricing, terms and evidence-based
   const revised = customerOrderStore(path,config);
   assert.deepEqual(order.price, domain.priceForTier(domain.getCustomerOffer(),'normal'));
   assert.equal(order.price.totalMinor,1_275_000); assert.equal(order.price.grossServiceRevenueMinor,300_000);
-  assert.equal(order.price.upfrontMinor,975_000); assert.equal(order.price.deferrableMinor,300_000);
+  assert.equal(order.price.upfrontMinor,125_000); assert.equal(order.price.atCentreMinor,850_000); assert.equal(order.price.deferrableMinor,300_000);
   assert.equal(order.terms.version,order.price.termsVersion);
   assert.equal(order.terms.acceptedAt,order.createdAt);
   assert.equal(order.assignmentEligibility,'eligible_for_search');

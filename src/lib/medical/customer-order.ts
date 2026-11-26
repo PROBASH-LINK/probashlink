@@ -18,8 +18,9 @@ export type CustomerOwner = Readonly<{subject: string; organization: string}>;
 
 // Owner decisions (26–27 Nov 2026, "Saudi Pre-Departure Hub"): official costs are shown as separate
 // pass-through lines (the centre's medical fee and the Wafid appointment slip, USD 10 at a fixed
-// ৳125 per dollar); PROBASH LINK's own service fee has two tiers; "pay later" applies to the service
-// fee only; an unfit result refunds the service fee in full, never the official fees.
+// ৳125 per dollar); PROBASH LINK's own service fee has two tiers; only the slip fee is paid upfront, the
+// centre's fee is paid at the centre, and "pay later" applies to the service fee only; an unfit result
+// refunds the service fee in full, never the official fees.
 export type ServiceTier = 'normal' | 'premium';
 export const serviceTiers: readonly ServiceTier[] = ['normal', 'premium'];
 export const fixedUsdToBdtMinor = 12_500; // ৳125.00 per USD, fixed for receipts
@@ -48,16 +49,16 @@ export function getCustomerOffer(config: CustomerPriceConfiguration = proposedPa
   // packageMinor and grossServiceRevenueMinor describe the normal tier, so existing readers keep a single headline price.
   return {version: config.version, estimatedMedicalMinor: config.estimatedMedicalMinor, estimatedAppointmentMinor: config.estimatedAppointmentMinor,
     serviceFeeMinor: {...fees}, officialMinor, tiers, packageMinor: tiers.normal.totalMinor, grossServiceRevenueMinor: fees.normal,
-    slipUsd: wafidSlipUsd, usdToBdtMinor: fixedUsdToBdtMinor, payLater: 'service_fee_only' as const, unfitRefund: 'service_fee' as const,
+    slipUsd: wafidSlipUsd, usdToBdtMinor: fixedUsdToBdtMinor, upfront: 'slip_only' as const, payLater: 'service_fee_only' as const, unfitRefund: 'service_fee' as const,
     termsVersion: 'medical-request-local-2' as const, currency: 'BDT' as const, homeAvailable: false as const};
 }
 export type CustomerOffer = ReturnType<typeof getCustomerOffer>;
 /** The accepted price of one order: the offer plus the chosen tier's figures. */
-export type PriceSnapshot = CustomerOffer & {tier: ServiceTier; totalMinor: number; upfrontMinor: number; deferrableMinor: number};
+export type PriceSnapshot = CustomerOffer & {tier: ServiceTier; totalMinor: number; upfrontMinor: number; atCentreMinor: number; deferrableMinor: number};
 export function priceForTier(offer: CustomerOffer, tier: ServiceTier): PriceSnapshot {
   const chosen = offer.tiers[tier];
   return {...offer, tier, packageMinor: chosen.totalMinor, grossServiceRevenueMinor: chosen.serviceFeeMinor, totalMinor: chosen.totalMinor,
-    upfrontMinor: offer.officialMinor, deferrableMinor: chosen.serviceFeeMinor};
+    upfrontMinor: offer.estimatedAppointmentMinor, atCentreMinor: offer.estimatedMedicalMinor, deferrableMinor: chosen.serviceFeeMinor};
 }
 export interface CustomerOrderInput {
   name: string; mobile: string; division: string; district: string; locality: string;
