@@ -131,16 +131,16 @@
 .records p{color:var(--ent-muted);font-size:var(--ent-text-sm)}
 .records small{display:block}
 /* Dense variant (Central): label + detail | meta | status on one row from 900px up */
-.recordsDense li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head status" "meta meta" "edit edit";gap:.25rem .8rem;align-items:center;padding:.7rem .95rem}
+.recordsDense li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head status" "meta meta";gap:.25rem .8rem;align-items:center;padding:.7rem .95rem}
+.recordsDense li>:not(.rowHeading):not(.rowMeta):not(.rowStatus){grid-column:1/-1;margin-top:.35rem}
 .recordsDense .rowHeading{grid-area:head;display:grid;gap:.1rem;min-width:0}
 .recordsDense .rowHeading p{margin:0}
 .rowMeta{grid-area:meta;display:flex;flex-wrap:wrap;gap:.15rem .9rem;min-width:0}
 .rowMeta:empty{display:none}
 .rowMeta small{display:inline;color:var(--ent-subtle);font-size:var(--ent-text-xs)}
 .recordsDense .rowStatus{grid-area:status;justify-self:end}
-.recordsDense .taskConfirm{grid-area:edit;margin-top:.35rem}
 @media(min-width:900px){
-  .recordsDense li{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"head meta status" "edit edit edit";column-gap:1.2rem}
+  .recordsDense li{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"head meta status";column-gap:1.2rem}
   .recordsDense .rowMeta{display:grid;gap:.1rem;justify-items:end;text-align:end;max-width:22rem}
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
-import {useState, type FormEvent} from 'react';
-import {BadgeCheck, CalendarCheck, CircleAlert, ClipboardList, Clock3, ContactRound, FileText, Gauge, HeartPulse, History, Hourglass, IdCard, Landmark, MessageSquare, MinusCircle, Plane, PlaneTakeoff, Receipt, Stamp, Stethoscope, UsersRound, Wallet, type LucideIcon} from 'lucide-react';
+import {useState, type FormEvent, type ReactNode} from 'react';
+import {Activity, BadgeCheck, Banknote, CalendarCheck, ChartColumn, CircleAlert, CircleCheck, ClipboardList, Clock3, ContactRound, FileText, FileWarning, FolderOpen, Gauge, HeartPulse, History, Hourglass, IdCard, Landmark, MailPlus, Megaphone, MessageCircle, MessageCircleReply, MessageSquare, MessagesSquare, MinusCircle, Plane, PlaneTakeoff, Receipt, Send, Stamp, Stethoscope, Tag, Target, Timer, UserCheck, UserPlus, UsersRound, Wallet, type LucideIcon} from 'lucide-react';
 import {taskStatuses, type CentralAssignment, type CentralMetric, type CentralRow, type CentralState, type CentralView, type CentralWorkspace} from '@/lib/central-dashboard/data-contract';
 import {availableResources, resourceNames, text, workspaceFrom, workspaceUrl, type Copy, type Language, type Resource} from './central-ui';
 import {useCentralData, type DenialHandler} from './use-central-data';
@@ -55,53 +55,82 @@ function checkedAt(value:string,language:Language) {
   return new Date(value).toLocaleString(language==='bn'?'bn-BD':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dhaka'});
 }
 // Overview metrics are grouped by the work they describe; keys outside the map fall into "More".
-const metricGroups:{key:string;copy:Copy;keys:string[]}[] = [
-  {key:'work',copy:['Work queue','কাজের সারি'],keys:['tasks','overdue','inquiries','interviews','documents']},
-  {key:'processing',copy:['Leads & processing records','লিড ও প্রসেসিং রেকর্ড'],keys:['leads','passport','visa','medical','bmet','flight','iqama']},
+// Shared by the Central and Agency dashboards (presentation only: labels and values come from each caller).
+const metricGroups:{key:string;copy:Copy;keys:string[];prefix?:string}[] = [
+  {key:'work',copy:['Work queue','কাজের সারি'],keys:['tasks','today','followupsDueToday','overdue','completedTasks','inquiries','pendingInquiries','awaitingReply','interviews','documents','missingDocuments']},
+  {key:'crm',copy:['Leads & CRM','লিড ও সিআরএম'],keys:['leads','newLeads','assignedLeads','convertedLeads','adLeads'],prefix:'leadStatus_'},
+  {key:'processing',copy:['Processing records','প্রসেসিং রেকর্ড'],keys:['passport','visa','medical','bmet','flight','iqama']},
+  {key:'campaigns',copy:['Campaigns','ক্যাম্পেইন'],keys:['campaigns','campaignAssignedInquiries']},
   {key:'stages',copy:['Processing stages','প্রসেসিং ধাপ'],keys:['medicalFit','visaStamped','bmetPermission','flightConfirmed']},
-  {key:'money',copy:['Receipts & dues','রসিদ ও বকেয়া'],keys:['finance','pending','financeReport','outstandingDue']},
-  {key:'team',copy:['Team & audit','টিম ও অডিট'],keys:['staff','audit']},
+  {key:'money',copy:['Receipts & dues','রসিদ ও বকেয়া'],keys:['finance','receipts','payments','pending','financeReport','approvedAmount','outstandingDue']},
+  {key:'communications',copy:['Communications','যোগাযোগ'],keys:['conversations','notifications','whatsappMessages','messengerMessages','facebookComments','responseMinutes']},
+  {key:'activity',copy:['My activity','আমার কার্যক্রম'],keys:['activity','crmActivity','workActivity','communicationActivity']},
+  {key:'team',copy:['Team & audit','টিম ও অডিট'],keys:['staff','assignedStaff','team','teamTasks','teamOverdue','teamActivity','teamReport','applicants','pendingInvitations','pendingStaffApprovals','audit']},
 ];
 const metricIcons:Record<string,LucideIcon> = {staff:UsersRound,tasks:ClipboardList,overdue:CircleAlert,inquiries:MessageSquare,interviews:CalendarCheck,
   documents:FileText,leads:UsersRound,passport:ContactRound,visa:Stamp,medical:Stethoscope,bmet:BadgeCheck,flight:Plane,iqama:IdCard,
-  finance:Receipt,pending:Hourglass,financeReport:Landmark,outstandingDue:Wallet,audit:History,
-  medicalFit:HeartPulse,visaStamped:Stamp,bmetPermission:BadgeCheck,flightConfirmed:PlaneTakeoff};
-const metricTones:Record<string,string> = {overdue:'danger',pending:'warning',outstandingDue:'warning',finance:'success',financeReport:'success',
-  audit:'info',staff:'info',leads:'violet',passport:'violet',visa:'violet',medical:'violet',bmet:'violet',flight:'violet',iqama:'violet'};
-function MetricCard({m,language,compact=false}: {m:CentralMetric;language:Language;compact?:boolean}) {
-  const Icon = metricIcons[m.key] ?? Gauge;
-  const label = language==='en' ? metricNames[m.key]??m.label : sourceText(m.label,language);
-  if (compact) return <div data-state={m.state}><dt>{label}</dt><dd className={s.metricState}>{text(language,stateNames[m.state])}</dd></div>;
-  return <div data-state={m.state} data-tone={metricTones[m.key]??'accent'}>
-    <dt><span className={s.metricIcon} aria-hidden="true"><Icon size={18}/></span><span>{label}</span></dt>
-    <dd>{(m.state==='available'||m.state==='empty') && m.value !== null
-      ? <><strong>{typeof m.value==='number'?m.value.toLocaleString(language==='bn'?'bn-BD':'en-GB'):m.value}</strong>{m.unit&&<small>{m.unit}</small>}</>
-      : <span aria-hidden="true">—</span>}</dd>
-    <dd className={s.metricState}>{text(language,stateNames[m.state])}</dd>
-    {m.source==='agency-report' && <dd className={s.metricSource}>
-      <span>{text(language,['Agency report','এজেন্সির রিপোর্ট'])}</span>
-      {m.asOf && Number.isFinite(Date.parse(m.asOf))
-        ? <time dateTime={m.asOf}>{checkedAt(m.asOf,language)} · {text(language,['Dhaka','ঢাকা'])}</time>
-        : <span>{text(language,['Report time unavailable','রিপোর্টের সময় পাওয়া যায়নি'])}</span>}
-    </dd>}
+  finance:FolderOpen,pending:Hourglass,financeReport:Landmark,outstandingDue:Wallet,audit:History,conversations:MessagesSquare,notifications:Send,
+  pendingInvitations:MailPlus,pendingStaffApprovals:UserCheck,medicalFit:HeartPulse,visaStamped:Stamp,bmetPermission:BadgeCheck,flightConfirmed:PlaneTakeoff,
+  activity:Activity,missingDocuments:FileWarning,receipts:Receipt,payments:Banknote,approvedAmount:Landmark,team:UsersRound,teamTasks:ClipboardList,
+  teamOverdue:CircleAlert,teamActivity:Activity,teamReport:ChartColumn,applicants:UserPlus,
+  newLeads:UserPlus,assignedLeads:UserCheck,convertedLeads:BadgeCheck,adLeads:Megaphone,today:CalendarCheck,followupsDueToday:CalendarCheck,completedTasks:CircleCheck,
+  pendingInquiries:Hourglass,awaitingReply:MessageCircleReply,campaigns:Megaphone,campaignAssignedInquiries:Target,whatsappMessages:MessageCircle,
+  messengerMessages:MessagesSquare,facebookComments:MessageSquare,responseMinutes:Timer,crmActivity:Activity,workActivity:Activity,communicationActivity:Activity,assignedStaff:UsersRound};
+const prefixedIcons:[string,LucideIcon][] = [['leadStatus_',Tag]];
+const metricTones:Record<string,string> = {overdue:'danger',teamOverdue:'danger',missingDocuments:'danger',pending:'warning',outstandingDue:'warning',pendingInvitations:'warning',pendingStaffApprovals:'warning',
+  pendingInquiries:'warning',awaitingReply:'warning',today:'warning',followupsDueToday:'warning',completedTasks:'success',convertedLeads:'success',
+  finance:'success',receipts:'success',payments:'success',financeReport:'success',approvedAmount:'success',audit:'info',staff:'info',assignedStaff:'info',conversations:'info',notifications:'info',
+  whatsappMessages:'info',messengerMessages:'info',facebookComments:'info',responseMinutes:'info',activity:'info',crmActivity:'info',workActivity:'info',communicationActivity:'info',teamActivity:'info',teamReport:'info',
+  newLeads:'violet',assignedLeads:'violet',adLeads:'violet',
+  leads:'violet',passport:'violet',visa:'violet',medical:'violet',bmet:'violet',flight:'violet',iqama:'violet'};
+export type MetricPresentation = {label:string;value:string|null;unit?:string|null;stateLabel:string;source?:ReactNode};
+type MetricLike = {key:string;state:CentralState};
+function MetricTile({metricKey,state,view,compact=false}: {metricKey:string;state:CentralState;view:MetricPresentation;compact?:boolean}) {
+  const Icon = metricIcons[metricKey] ?? prefixedIcons.find(([prefix])=>metricKey.startsWith(prefix))?.[1] ?? Gauge;
+  if (compact) return <div data-state={state}><dt>{view.label}</dt><dd className={s.metricState}>{view.stateLabel}</dd></div>;
+  return <div data-state={state} data-tone={metricTones[metricKey]??(metricKey.startsWith('leadStatus_')?'violet':'accent')}>
+    <dt><span className={s.metricIcon} aria-hidden="true"><Icon size={18}/></span><span>{view.label}</span></dt>
+    <dd>{view.value !== null ? <><strong>{view.value}</strong>{view.unit&&<small>{view.unit}</small>}</> : <span aria-hidden="true">—</span>}</dd>
+    <dd className={s.metricState}>{view.stateLabel}</dd>
+    {view.source && <dd className={s.metricSource}>{view.source}</dd>}
   </div>;
 }
-function MetricCards({metrics,language,grouped=false}: {metrics:CentralMetric[];language:Language;grouped?:boolean}) {
-  if (!grouped) return <dl className={s.metrics+' '+s.metricsRich}>{metrics.map(m=><MetricCard key={m.key} m={m} language={language}/>)}</dl>;
+/** Metric tiles; `grouped` renders the overview layout (domain groups + one strip for denied metrics). */
+export function MetricGrid<M extends MetricLike>({metrics,language,present,grouped=false}: {metrics:M[];language:Language;present:(m:M)=>MetricPresentation;grouped?:boolean}) {
+  const tile=(m:M,compact=false)=><MetricTile key={m.key} metricKey={m.key} state={m.state} view={present(m)} compact={compact}/>;
+  if (!grouped) return <dl className={s.metrics+' '+s.metricsRich}>{metrics.map(m=>tile(m))}</dl>;
   const shown = metrics.filter(m=>m.state!=='denied'), denied = metrics.filter(m=>m.state==='denied');
-  const groups = metricGroups.map(g=>({...g,items:shown.filter(m=>g.keys.includes(m.key))})).filter(g=>g.items.length>0);
-  const rest = shown.filter(m=>!metricGroups.some(g=>g.keys.includes(m.key)));
+  const inGroup = (g:{keys:string[];prefix?:string},key:string)=>g.keys.includes(key) || (g.prefix!==undefined && key.startsWith(g.prefix));
+  const groups = metricGroups.map(g=>({...g,items:[...g.keys.flatMap(k=>shown.filter(m=>m.key===k)),...shown.filter(m=>g.prefix!==undefined && m.key.startsWith(g.prefix))]})).filter(g=>g.items.length>0);
+  const rest = shown.filter(m=>!metricGroups.some(g=>inGroup(g,m.key)));
   if (rest.length) groups.push({key:'more',copy:['More','অন্যান্য'],keys:[],items:rest});
   return <div className={s.metricGroups}>
-    {groups.map(g=><section key={g.key} className={s.metricGroup} aria-labelledby={'central-metrics-'+g.key}>
-      <h3 id={'central-metrics-'+g.key}>{text(language,g.copy)}<span>{g.items.length}</span></h3>
-      <dl className={s.metrics+' '+s.metricsRich}>{g.items.map(m=><MetricCard key={m.key} m={m} language={language}/>)}</dl>
+    {groups.map(g=><section key={g.key} className={s.metricGroup} aria-labelledby={'metrics-'+g.key}>
+      <h3 id={'metrics-'+g.key}>{text(language,g.copy)}<span>{g.items.length}</span></h3>
+      <dl className={s.metrics+' '+s.metricsRich}>{g.items.map(m=>tile(m))}</dl>
     </section>)}
-    {denied.length>0 && <section className={s.metricGroup} data-denied="true" aria-labelledby="central-metrics-denied">
-      <h3 id="central-metrics-denied">{text(language,['Not in your permissions','আপনার অনুমতির বাইরে'])}<span>{denied.length}</span></h3>
-      <dl className={s.metricsDenied}>{denied.map(m=><MetricCard key={m.key} m={m} language={language} compact/>)}</dl>
+    {denied.length>0 && <section className={s.metricGroup} data-denied="true" aria-labelledby="metrics-denied">
+      <h3 id="metrics-denied">{text(language,['Not in your permissions','আপনার অনুমতির বাইরে'])}<span>{denied.length}</span></h3>
+      <dl className={s.metricsDenied}>{denied.map(m=>tile(m,true))}</dl>
     </section>}
   </div>;
+}
+export function formatMetricValue(value:number|string|null,state:CentralState,language:Language):string|null {
+  if (!(state==='available'||state==='empty') || value===null) return null;
+  return typeof value==='number' ? value.toLocaleString(language==='bn'?'bn-BD':'en-GB') : value;
+}
+export function reportSource(asOf:string|null|undefined,language:Language):ReactNode {
+  return <><span>{text(language,['Agency report','এজেন্সির রিপোর্ট'])}</span>
+    {asOf && Number.isFinite(Date.parse(asOf))
+      ? <time dateTime={asOf}>{checkedAt(asOf,language)} · {text(language,['Dhaka','ঢাকা'])}</time>
+      : <span>{text(language,['Report time unavailable','রিপোর্টের সময় পাওয়া যায়নি'])}</span>}</>;
+}
+function MetricCards({metrics,language,grouped=false}: {metrics:CentralMetric[];language:Language;grouped?:boolean}) {
+  return <MetricGrid metrics={metrics} language={language} grouped={grouped} present={m=>({
+    label: language==='en' ? metricNames[m.key]??m.label : sourceText(m.label,language),
+    value: formatMetricValue(m.value,m.state,language), unit:m.unit, stateLabel:text(language,stateNames[m.state]),
+    source: m.source==='agency-report' ? reportSource(m.asOf,language) : undefined,
+  })}/>;
 }
 
 type RecordFilter = {q:string;status:string;page:number;resource?:Resource};

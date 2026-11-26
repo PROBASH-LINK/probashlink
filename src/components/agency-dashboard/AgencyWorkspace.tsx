@@ -2,7 +2,7 @@
 
 import {useState, type FormEvent} from 'react';
 import {text, type Language} from '@/components/central-dashboard/central-ui';
-import {RequestState} from '@/components/central-dashboard/CentralSections';
+import {MetricGrid, RequestState, formatMetricValue, reportSource} from '@/components/central-dashboard/CentralSections';
 import {useCentralData, type DenialHandler} from '@/components/central-dashboard/use-central-data';
 import type {AgencyMetric, AgencyWorkspace} from '@/lib/agency-dashboard/contract';
 import {TaskChange, StaffMember, type MutationResult} from './AgencyControls';
@@ -12,18 +12,11 @@ import {statusTone} from '@/lib/enterprise-ui/status';
 import base from '@/components/central-dashboard/central-dashboard.module.css';
 import s from './agency-dashboard.module.css';
 
-function Metrics({metrics,language}:{metrics:AgencyMetric[];language:Language}) {
-  return <dl className={base.metrics}>{metrics.map(m=><div key={m.key} data-state={m.state}>
-    <dt>{metricName(m.key,m.label,language)}</dt>
-    <dd>{(m.state==='available'||m.state==='empty')&&m.value!==null?
-      <><strong>{typeof m.value==='number'?m.value.toLocaleString(language==='bn'?'bn-BD':'en-GB'):m.value}</strong>{m.unit&&<small>{m.unit}</small>}</>:'—'}</dd>
-    <dd className={base.metricState}>{statusName(m.state,language)}</dd>
-    {m.source==='agency-report'&&<dd className={base.metricSource}>
-      {text(language,['Agency report','এজেন্সির রিপোর্ট'])}
-      {m.asOf&&Number.isFinite(Date.parse(m.asOf))?<time dateTime={m.asOf}>{localDate(m.asOf,language)} · {text(language,['Dhaka','ঢাকা'])}</time>:
-        <span>{text(language,['Report time unavailable','রিপোর্টের সময় পাওয়া যায়নি'])}</span>}
-    </dd>}
-  </div>)}</dl>;
+function Metrics({metrics,language,grouped=false}:{metrics:AgencyMetric[];language:Language;grouped?:boolean}) {
+  return <MetricGrid metrics={metrics} language={language} grouped={grouped} present={m=>({
+    label:metricName(m.key,m.label,language), value:formatMetricValue(m.value,m.state,language), unit:m.unit,
+    stateLabel:statusName(m.state,language), source:m.source==='agency-report'?reportSource(m.asOf,language):undefined,
+  })}/>;
 }
 function Filters({value,apply,language}:{value:Filter;apply:(f:Filter)=>void;language:Language}) {
   const [query,setQuery]=useState(value.q), [status,setStatus]=useState(value.status);
@@ -38,10 +31,11 @@ function Filters({value,apply,language}:{value:Filter;apply:(f:Filter)=>void;lan
 type PanelProps = {assignment:Assignment;language:Language;revision:number;denied:DenialHandler;refresh:()=>void;done:(r:MutationResult)=>void};
 function List({data,assignment,language,revision,denied,done}:PanelProps & {data:AgencyWorkspace}) {
   const [member,setMember]=useState<string|null>(null);
-  return <ul className={base.records}>{data.rows.map(row=><li key={row.id}>
-    <div className={base.rowHeading}><strong>{recordLabel(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{statusName(row.status,language)}</span></div>
-    {row.detail&&<p>{recordLabel(row.detail,language)}</p>}{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {recordLabel(row.assignee,language)}</small>}
-    {row.updatedAt&&Number.isFinite(Date.parse(row.updatedAt))&&<small><time dateTime={row.updatedAt}>{localDate(row.updatedAt,language)} · {text(language,['Dhaka','ঢাকা'])}</time></small>}
+  return <ul className={base.records+' '+base.recordsDense}>{data.rows.map(row=><li key={row.id}>
+    <div className={base.rowHeading}><strong>{recordLabel(row.label,language)}</strong>{row.detail&&<p>{recordLabel(row.detail,language)}</p>}</div>
+    <div className={base.rowMeta}>{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {recordLabel(row.assignee,language)}</small>}
+      {row.updatedAt&&Number.isFinite(Date.parse(row.updatedAt))&&<small><time dateTime={row.updatedAt}>{localDate(row.updatedAt,language)} · {text(language,['Dhaka','ঢাকা'])}</time></small>}</div>
+    <span className={base.rowStatus} data-tone={statusTone(row.status)}>{statusName(row.status,language)}</span>
     {data.resource==='tasks'&&assignment.permissions.includes('staff.task.edit')&&row.action&&
       <TaskChange key={row.action.revision} row={row} agencyId={assignment.agencyId} language={language} done={done}/>}
     {data.resource==='staff'&&assignment.permissions.includes('staff.view')&&/^[1-9][0-9]*$/.test(row.id)&&
@@ -64,15 +58,17 @@ export default function AgencyWorkspace(props:PanelProps & {area:Area;selection:
   function setFilter(value:Filter) {change({resource:source.resource,filter:value});}
   function resourceName(opt:Source) {return named(opt.resource,opt.resource,language);}
   return <section className={base.sectionBody} aria-label={text(language,areas[area])}>
-    {options.length>1&&<label className={base.resource}>{text(language,['Data source','তথ্যের উৎস'])}
-      <select value={source.resource} onChange={e=>change({resource:e.target.value,filter:firstPage})}>
-        {options.map(o=><option key={o.resource} value={o.resource}>{resourceName(o)}</option>)}</select></label>}
+    {(options.length>1||(source&&isList))&&<div className={base.toolbar}>
+      {options.length>1&&<label className={base.resource}>{text(language,['Data source','তথ্যের উৎস'])}
+        <select value={source.resource} onChange={e=>change({resource:e.target.value,filter:firstPage})}>
+          {options.map(o=><option key={o.resource} value={o.resource}>{resourceName(o)}</option>)}</select></label>}
+      {source&&isList&&<Filters key={source.resource} value={filter} apply={setFilter} language={language}/>}
+    </div>}
     {source?.view==='tasks'&&assignment.permissions.includes('staff.task.assign')&&
       <p className={s.muted}>{text(language,['Inquiry routing sets the assignee for each inquiry follow-up.',
         'প্রতিটি ইনকোয়ারি ফলো-আপের দায়িত্বপ্রাপ্ত কর্মী রাউটিং থেকে নির্ধারিত হয়।'])}{' '}
         {assignment.permissions.includes('staff.task.view')&&<a className="underline" href={'/workflow-center?'+new URLSearchParams({role:'agency_admin',agency:assignment.agencyId})}>
           {text(language,['Assign or reassign operational tasks','কাজ বরাদ্দ বা পুনর্বণ্টন করুন'])}</a>}</p>}
-    {source&&isList&&<Filters key={source.resource} value={filter} apply={setFilter} language={language}/>}
     {!source?<RequestState state="denied" language={language}/>:!response?<RequestState state="loading" language={language}/>:
       !data?<RequestState language={language} retry={refresh} state={response.status===401?'signedOut':response.status===403?'denied':'unavailable'}/>:
       data.state==='denied'?<RequestState state="denied" language={language}/>:<>
@@ -80,7 +76,7 @@ export default function AgencyWorkspace(props:PanelProps & {area:Area;selection:
         {data.recordSource==='agency-receipts'&&data.recordCheckedAt&&Number.isFinite(Date.parse(data.recordCheckedAt))&&
           <p className={s.muted}>{text(language,['Agency receipt system · checked','এজেন্সির রসিদ ব্যবস্থা · যাচাই'])} <time dateTime={data.recordCheckedAt}>
             {localDate(data.recordCheckedAt,language)} · {text(language,['Dhaka','ঢাকা'])}</time></p>}
-        {data.metrics.length>0&&<Metrics metrics={data.metrics} language={language}/>}
+        {data.metrics.length>0&&<Metrics metrics={data.metrics} language={language} grouped={source.resource==='overview'}/>}
         {interviewSummary&&<p className={s.muted}>{text(language,['Individual interview records require passport viewing permission.','ইন্টারভিউয়ের পৃথক রেকর্ড দেখতে পাসপোর্ট দেখার অনুমতি প্রয়োজন।'])}</p>}
         {data.state==='unavailable'?(interviewSummary&&data.metrics.some(m=>m.state==='available'||m.state==='empty')?null:
           <RequestState state={isList?'recordsUnavailable':'unavailable'} language={language} retry={refresh}/>):
