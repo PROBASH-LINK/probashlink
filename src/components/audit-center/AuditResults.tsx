@@ -3,6 +3,7 @@ import {useEffect,useRef,type ReactNode} from 'react';
 import type {AuditEvent,AuditPage} from '@/lib/audit-center/contract';
 import type {Language} from '@/components/central-dashboard/central-ui';
 import {businessTime,label,metricKeys,number,text} from './presentation';
+import {MetricGrid} from '@/components/central-dashboard/CentralSections';
 import s from './audit-center.module.css';
 
 export function Dialog({title,children,close,closeLabel}:{title:string;children:ReactNode;close:()=>void;closeLabel?:string}){
@@ -22,8 +23,9 @@ export function AuditSummary({data,language}:{data:AuditPage;language:Language})
       <span data-state={data.state}>{label(data.state,language)}</span></div>
     <p className={s.muted}>{text(language,['Checked','যাচাইকৃত'])} <time dateTime={data.asOf}>{businessTime(data.asOf,language)}</time> · {text(language,['Dhaka','ঢাকা'])}</p>
     {data.state==='partial'&&<p className={s.notice} role="status">{text(language,['Counts cover the available sources. Some audit history is unavailable.','গণনা শুধু প্রাপ্ত উৎসের ওপর ভিত্তি করে। অডিটের কিছু ইতিহাস অনুপলব্ধ।'])}</p>}
-    <dl className={s.metrics}>{metricKeys.map(k=><div key={k}><dt>{label(k==='succeeded'||k==='failed'?k+'_count':k,language)}</dt>
-      <dd>{data.summary[k]===null?<span aria-label={label('unavailable',language)}>—</span>:number(data.summary[k]!,language)}</dd></div>)}</dl>
+    <div className={s.summaryGrid}><MetricGrid grouped language={language} metrics={metricKeys.map(k=>({key:'audit'+k[0].toUpperCase()+k.slice(1),metric:k,state:data.summary[k]===null?'unavailable' as const:'available' as const}))}
+      present={m=>({label:label(m.metric==='succeeded'||m.metric==='failed'?m.metric+'_count':m.metric,language),
+        value:data.summary[m.metric]===null?null:number(data.summary[m.metric]!,language),stateLabel:data.summary[m.metric]===null?label('unavailable',language):''})}/></div>
     <details className={s.group}><summary>{text(language,['Activity by agency, staff and module','এজেন্সি, কর্মী ও বিভাগভিত্তিক কার্যক্রম'])}</summary>
       <div className={s.groups}>{(['byAgency','byStaff','byModule'] as const).map((k,i)=><section key={k}><h3>{text(language,[
         ['Agency','এজেন্সি'],['Staff account','কর্মীর অ্যাকাউন্ট'],['Module','বিভাগ']][i] as [string,string])}</h3>

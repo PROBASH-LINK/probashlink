@@ -2,7 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import type {WorkflowHistory,WorkflowRecipient,WorkflowReminder,WorkflowTask,WorkflowView} from '@/lib/workflow-center/contract';
 import {workflowModules,workflowStatuses} from '@/lib/workflow-center/contract';
-import {RequestState} from '@/components/central-dashboard/CentralSections';
+import {MetricGrid, RequestState} from '@/components/central-dashboard/CentralSections';
 import {SourceNavigation} from './SourceNavigation';
 import WorkflowCommand,{type Intent} from './WorkflowCommand';
 import {TaskCard,HistoryCard,MemberCard,ReminderCard} from './WorkItems';
@@ -63,8 +63,9 @@ export default function WorkflowQueue(props:Props){
         <div className={skin.scopeLine}><span data-state={data.state}>{name(data.state,l)}</span><span className={s.muted}>{text(l,['Checked','যাচাই করা হয়েছে'])} {formatDate(data.asOf,l)}</span></div>
         {role==='master_admin'&&<datalist id="workflow-agencies">{agencies.map(id=><option value={id} key={id}/>)}</datalist>}
         {data.state==='partial'&&<p className={skin.notice}>{text(l,['Only the verified sources are included. Some workflow information is unavailable.','শুধু যাচাইকৃত উৎস অন্তর্ভুক্ত হয়েছে। কাজের কিছু তথ্য পাওয়া যাচ্ছে না।'])}</p>}
-        {usable?<>{Object.values(data.summary).some(v=>v!==null)&&<dl className={skin.metrics}>{(Object.entries(facts) as [keyof typeof facts,typeof facts[keyof typeof facts]][]).map(([key,title])=><div key={key}><dt>{text(l,title)}</dt>
-          <dd>{data.summary[key]===null?<span aria-label={name('unavailable',l)}>—</span>:data.summary[key]?.toLocaleString(l==='bn'?'bn-BD':'en-GB')}</dd></div>)}</dl>}
+        {usable?<>{Object.values(data.summary).some(v=>v!==null)&&<div className={s.summary}><MetricGrid language={l}
+          metrics={(Object.keys(facts) as (keyof typeof facts)[]).map(key=>({key:'wf'+key[0].toUpperCase()+key.slice(1),fact:key,state:data.summary[key]===null?'unavailable' as const:'available' as const}))}
+          present={m=>({label:text(l,facts[m.fact]),value:data.summary[m.fact]===null?null:data.summary[m.fact]!.toLocaleString(l==='bn'?'bn-BD':'en-GB'),stateLabel:data.summary[m.fact]===null?name('unavailable',l):''})}/></div>}
         {!data.writesEnabled&&<p className={s.muted}>{text(l,['Read-only workspace.','এই কর্মক্ষেত্রে শুধু দেখা যায়।'])}</p>}
         {role==='master_admin'&&!agency&&<p className={s.muted}>{text(l,['Select an agency to manage its tasks.','কাজ পরিচালনা করতে একটি এজেন্সি নির্বাচন করুন।'])}</p>}
         {view==='reminders'&&<p className={s.muted}>{text(l,['Internal reminders show follow-up work and escalation drafts.','অভ্যন্তরীণ স্মারকে ফলোআপের কাজ ও ঊর্ধ্বতনকে জানানোর খসড়া দেখা যায়।'])}</p>}

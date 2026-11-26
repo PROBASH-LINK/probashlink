@@ -59,7 +59,7 @@
 
 /* Section body */
 .sectionBody,.comparisonCard{display:grid;gap:1rem;min-width:0}
-.metrics,.comparison{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.75rem}
+.metrics,.comparison{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--metric-min,15rem)),1fr));gap:.75rem}
 .metrics>div,.comparisonCard{position:relative;padding:.9rem 1rem .85rem 1.15rem;background:var(--ent-surface);border:1px solid var(--ent-line);border-radius:var(--ent-radius-lg,14px);box-shadow:var(--ent-shadow-card);min-width:0;display:grid;gap:.35rem;align-content:start;overflow:hidden}
 .metrics>div{--metric-tone:var(--ent-accent);--metric-soft:var(--ent-accent-soft);--metric-ink:var(--ent-accent-ink)}
 .metrics>div[data-tone=success]{--metric-tone:var(--ent-success);--metric-soft:var(--ent-success-soft);--metric-ink:var(--ent-success)}
@@ -82,6 +82,7 @@
 .metrics dd>span[aria-hidden]{font-size:1.5rem;font-weight:600;color:var(--ent-subtle)}
 .metrics dd small{color:var(--ent-subtle);font-size:var(--ent-text-sm);font-weight:600}
 .metricState{color:var(--ent-subtle);font-size:var(--ent-text-xs);display:inline-flex;align-items:center;gap:.4rem}
+.metricState:empty{display:none}
 .metricsRich dd.metricState{padding-inline-start:calc(36px + .6rem)}
 .metricState::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--ent-success)}
 .metrics>div[data-state=empty] .metricState::before,.metrics>div[data-state=denied] .metricState::before,.metricsDenied .metricState::before{background:var(--ent-line-strong)}

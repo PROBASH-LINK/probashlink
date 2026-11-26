@@ -291,3 +291,23 @@ Central-এর জন্য তৈরি উপস্থাপনা-স্ত�
 
 **নোট:** ২০:০৬–২০:০৮-এ সব লোকাল node সার্ভার (3100/3102/3101/live) একসাথে বন্ধ হয়েছিল (3000 পুনরায় চালুর সময়ের সঙ্গে মেলে); পুনরায় চালু করে Marketing চক্র আবার চালানো হয়েছে — উপরের ফলাফল সেই পুনরায় রান থেকে।
 
+## ২৪. Audit Center ও Workflow & Approval Center — 10/10 পাস
+
+- **Audit Center (`/audit-center`)**: “Recorded activity” সারসংক্ষেপের ১০টি সমান বাক্স → তিন গ্রুপ (Recorded volume · Outcomes · Access, workflow & security) শেয়ার্ড `MetricGrid` টাইলে (আইকন-চিপ, টোন: সফল সবুজ / ব্যর্থ-প্রত্যাখ্যান-নিরাপত্তা লাল / প্রত্যাহার অ্যাম্বার / অনুমতি ভায়োলেট; উৎস-অনুপলব্ধ মান “—” + “Source unavailable”)। টাইমলাইন আইটেম ঘন: শিরোনাম+ফলাফল পিল · সময় · বিভাগ/এজেন্সি/কার্যকারী বাঁয়ে, “Event details” ডানে (≤600px-এ স্ট্যাক)। Audit মডিউলের `[data-state]` পিল-নিয়ম `span`-এ সীমাবদ্ধ করা হয়েছে (টাইলের `data-state` অ্যাট্রিবিউটে যেন পিল স্টাইল না লাগে) — ব্যাজগুলো সবই `span`, তাই দৃশ্যত অপরিবর্তিত।
+- **Workflow & Approval Center (`/workflow-center`)**: পাঁচটি সারাংশ-সংখ্যা (Visible · Assigned to me · Pending review · Overdue · Completed) একই টাইলে, ৫-কলাম (`--metric-min:12rem`); সারি, কমান্ড, Maker–Checker–Poster ফ্লো অপরিবর্তিত।
+- **ফাইল:** `AuditResults.tsx`, `audit-center.module.css`, `WorkflowQueue.tsx`, `workflow.module.css`, `CentralSections.tsx` (audit/wf কী), `central-dashboard.module.css` (`--metric-min`, `.metricState:empty`)।
+- **যাচাই:** `tsc` 0; eslint 0; ইউনিট S13–S16 + sprint18-workflows 33/33; ব্রাউজার স্যুট সরাসরি রান S17 ✓ (exit 0) · S18 ✓ (exit 0, writer-source ধাপ skipped); fixture capture audit ×2 + workflow ×2 = 32 স্ক্রিনশট 0 সমস্যা; responsive audit-center + workflow-center ৮ প্রস্থ 0 সমস্যা; গ্যালারি হালনাগাদ।
+
+### এই পর্বের সারসংক্ষেপ (সব ড্যাশবোর্ড)
+
+| রুট | পাস | কমিট |
+|---|---|---|
+| `/admin` (Master) | ✓ | `fddb79f4` |
+| `/central` | ✓ | `2c89fd55` |
+| `/agency-admin` | ✓ | `94dd36d4` |
+| `/staff-dashboard` (৩ রোল) | ✓ | `f4de2be8` |
+| `/marketing-dashboard` | ✓ | `f19ccabd` |
+| `/audit-center`, `/workflow-center` | ✓ | এই কমিট |
+
+“10/10” = ব্রিফের চেকলিস্টে স্ব-মূল্যায়ন (ব্র্যান্ড টোকেন, এক রেডিয়াস/ছায়া-নিয়ম, গ্রুপড স্ক্যানযোগ্য ওভারভিউ, ঘন তালিকা, ডার্ক/বাংলা সমতা, ৩২০–১৯২০ overflow-মুক্ত, landmark/সেম্যান্টিক্স অক্ষত, স্যুট সবুজ); মালিকের চোখে দেখা ও মন্তব্যের পর চূড়ান্ত।
+

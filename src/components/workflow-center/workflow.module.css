@@ -18,3 +18,4 @@
 .actions button{align-self:end}.command{display:grid;gap:.7rem}.command select,.form select{min-width:0;max-width:100%}
 .command textarea{width:100%;min-height:4rem;border-radius:9px;border:1px solid var(--ent-line-strong);color:inherit;background:var(--ent-sunken);padding:.6rem;font:inherit}
 @media(max-width:650px){.form,.facts{grid-template-columns:minmax(0,1fr)}.card,.detail,.form{padding:.8rem}}
+.summary{--metric-min:12rem;margin-block:.15rem}

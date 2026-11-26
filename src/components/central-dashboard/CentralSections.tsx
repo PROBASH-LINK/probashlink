@@ -1,7 +1,7 @@
 'use client';
 
 import {useState, type FormEvent, type ReactNode} from 'react';
-import {Activity, BadgeCheck, Banknote, CalendarCheck, ChartColumn, CircleAlert, CircleCheck, ClipboardList, Clock3, ContactRound, FileText, FileWarning, FolderOpen, Gauge, HeartPulse, History, Hourglass, IdCard, Landmark, MailPlus, Megaphone, MessageCircle, MessageCircleReply, MessageSquare, MessagesSquare, MinusCircle, Plane, PlaneTakeoff, Receipt, Send, Stamp, Stethoscope, Tag, Target, Timer, UserCheck, UserPlus, UsersRound, Wallet, type LucideIcon} from 'lucide-react';
+import {Activity, BadgeCheck, Banknote, CalendarCheck, ChartColumn, CircleAlert, CircleCheck, CircleX, ClipboardList, Clock3, ContactRound, FileText, FileWarning, FolderOpen, Gauge, HeartPulse, History, Hourglass, IdCard, Landmark, MailPlus, Megaphone, MessageCircle, MessageCircleReply, MessageSquare, MessagesSquare, MinusCircle, Plane, PlaneTakeoff, Receipt, Send, ShieldAlert, ShieldCheck, ShieldOff, Stamp, Stethoscope, Tag, Target, Timer, UserCheck, UserPlus, UsersRound, Wallet, Workflow, type LucideIcon} from 'lucide-react';
 import {taskStatuses, type CentralAssignment, type CentralMetric, type CentralRow, type CentralState, type CentralView, type CentralWorkspace} from '@/lib/central-dashboard/data-contract';
 import {availableResources, resourceNames, text, workspaceFrom, workspaceUrl, type Copy, type Language, type Resource} from './central-ui';
 import {useCentralData, type DenialHandler} from './use-central-data';
@@ -66,6 +66,10 @@ const metricGroups:{key:string;copy:Copy;keys:string[];prefix?:string}[] = [
   {key:'communications',copy:['Communications','যোগাযোগ'],keys:['conversations','notifications','whatsappMessages','messengerMessages','facebookComments','responseMinutes']},
   {key:'activity',copy:['My activity','আমার কার্যক্রম'],keys:['activity','crmActivity','workActivity','communicationActivity']},
   {key:'team',copy:['Team & audit','টিম ও অডিট'],keys:['staff','assignedStaff','team','teamTasks','teamOverdue','teamActivity','teamReport','applicants','pendingInvitations','pendingStaffApprovals','audit']},
+  // Audit Center summary
+  {key:'auditVolume',copy:['Recorded volume','নথিভুক্ত পরিমাণ'],keys:['auditTotal','auditToday']},
+  {key:'auditOutcomes',copy:['Outcomes','ফলাফল'],keys:['auditSucceeded','auditFailed','auditApprovals','auditRejections']},
+  {key:'auditSecurity',copy:['Access, workflow & security','প্রবেশাধিকার, ওয়ার্কফ্লো ও নিরাপত্তা'],keys:['auditPermissionChanges','auditRevocations','auditWorkflowChanges','auditSecurityEvents']},
 ];
 const metricIcons:Record<string,LucideIcon> = {staff:UsersRound,tasks:ClipboardList,overdue:CircleAlert,inquiries:MessageSquare,interviews:CalendarCheck,
   documents:FileText,leads:UsersRound,passport:ContactRound,visa:Stamp,medical:Stethoscope,bmet:BadgeCheck,flight:Plane,iqama:IdCard,
@@ -75,13 +79,18 @@ const metricIcons:Record<string,LucideIcon> = {staff:UsersRound,tasks:ClipboardL
   teamOverdue:CircleAlert,teamActivity:Activity,teamReport:ChartColumn,applicants:UserPlus,
   newLeads:UserPlus,assignedLeads:UserCheck,convertedLeads:BadgeCheck,adLeads:Megaphone,today:CalendarCheck,followupsDueToday:CalendarCheck,completedTasks:CircleCheck,
   pendingInquiries:Hourglass,awaitingReply:MessageCircleReply,campaigns:Megaphone,campaignAssignedInquiries:Target,whatsappMessages:MessageCircle,
-  messengerMessages:MessagesSquare,facebookComments:MessageSquare,responseMinutes:Timer,crmActivity:Activity,workActivity:Activity,communicationActivity:Activity,assignedStaff:UsersRound};
+  messengerMessages:MessagesSquare,facebookComments:MessageSquare,responseMinutes:Timer,crmActivity:Activity,workActivity:Activity,communicationActivity:Activity,assignedStaff:UsersRound,
+  auditTotal:History,auditToday:CalendarCheck,auditSucceeded:CircleCheck,auditFailed:CircleAlert,auditApprovals:BadgeCheck,auditRejections:CircleX,
+  auditPermissionChanges:ShieldCheck,auditRevocations:ShieldOff,auditWorkflowChanges:Workflow,auditSecurityEvents:ShieldAlert,
+  wfTotal:ClipboardList,wfMine:UserCheck,wfPending:Hourglass,wfOverdue:CircleAlert,wfCompleted:CircleCheck};
 const prefixedIcons:[string,LucideIcon][] = [['leadStatus_',Tag]];
 const metricTones:Record<string,string> = {overdue:'danger',teamOverdue:'danger',missingDocuments:'danger',pending:'warning',outstandingDue:'warning',pendingInvitations:'warning',pendingStaffApprovals:'warning',
   pendingInquiries:'warning',awaitingReply:'warning',today:'warning',followupsDueToday:'warning',completedTasks:'success',convertedLeads:'success',
   finance:'success',receipts:'success',payments:'success',financeReport:'success',approvedAmount:'success',audit:'info',staff:'info',assignedStaff:'info',conversations:'info',notifications:'info',
   whatsappMessages:'info',messengerMessages:'info',facebookComments:'info',responseMinutes:'info',activity:'info',crmActivity:'info',workActivity:'info',communicationActivity:'info',teamActivity:'info',teamReport:'info',
   newLeads:'violet',assignedLeads:'violet',adLeads:'violet',
+  wfMine:'info',wfPending:'warning',wfOverdue:'danger',wfCompleted:'success',
+  auditToday:'info',auditSucceeded:'success',auditFailed:'danger',auditApprovals:'success',auditRejections:'danger',auditPermissionChanges:'violet',auditRevocations:'warning',auditSecurityEvents:'danger',
   leads:'violet',passport:'violet',visa:'violet',medical:'violet',bmet:'violet',flight:'violet',iqama:'violet'};
 export type MetricPresentation = {label:string;value:string|null;unit?:string|null;stateLabel:string;source?:ReactNode};
 type MetricLike = {key:string;state:CentralState};
