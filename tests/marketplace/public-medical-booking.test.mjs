@@ -58,8 +58,6 @@ const visuals=load('src/components/market/visual-assets.ts',{});
 const cinematic=load('src/components/market/cinematic-hero.ts',{});
 const portalApi=load('src/app/medical/customer/portal-api.ts',{});
 const {documentLabels}=load('src/app/medical/document-labels.ts',{});
-const hubPricing=load('src/lib/saudi-hub/pricing.ts',{'@/lib/medical/customer-order':{fixedUsdToBdtMinor:12_500}});
-const saudiHub=load('src/components/market/saudi-hub.ts',{'@/app/medical/customer/portal-api':portalApi,'@/lib/saudi-hub/pricing':hubPricing});
 
 function navigation(query='lang=en'){
   const params=new URLSearchParams(query),lang=params.get('lang')==='en'?'en':'bn';
@@ -72,23 +70,19 @@ function navigation(query='lang=en'){
 function shell(path,props={},query='lang=en'){
   const {default:Shell}=load('src/components/market/MarketShell.tsx',{
     './navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
-    './navigation':navigation(query),'./PublicCatalog':{usePublicOfferings:()=>[]},'./saudi-hub':saudiHub,
+    './navigation':navigation(query),'./PublicCatalog':{usePublicOfferings:()=>[]},
     './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
     './MarketContactContext':{useMarketContact:()=>null},
     './MarketTheme':{usePublicTheme:()=>'dark'},
   });
-  return renderToStaticMarkup(React.createElement(Shell,{initialTheme:'dark',medicalFromMinor:1_275_000,...props},'Public content'));
+  return renderToStaticMarkup(React.createElement(Shell,{initialTheme:'dark',...props},'Public content'));
 }
 const headerOf=html=>html.slice(0,html.indexOf('id="market-content"'));
 const footerOf=html=>html.slice(html.indexOf('<footer'));
-const panelOf=html=>{const start=html.indexOf('id="saudi-hub-menu"');return start<0?'':html.slice(start,html.indexOf('class="mk-mega-note"',start));};
 function navLinks(html){
-  const start=html.indexOf('id="market-nav"');let nav=html.slice(start,html.indexOf('</nav>',start));
-  const panel=nav.indexOf('id="saudi-hub-menu"'); // the hub panel's own links are read by panelLinks()
-  if(panel>=0)nav=nav.slice(0,panel)+nav.slice(nav.indexOf('</a>',nav.indexOf('class="mk-mega-all"',panel))+4);
+  const start=html.indexOf('id="market-nav"'),nav=html.slice(start,html.indexOf('</nav>',start));
   return [...nav.matchAll(/<a [^>]*?href="([^"]+)"/g)].map(match=>match[1]).slice(0,-1); // the last link is the drawer's "Find work"
 }
-const panelLinks=html=>[...panelOf(html).matchAll(/<a [^>]*?href="([^"]+)"/g)].map(match=>match[1]);
 function home(query,props){
   const {default:Gallery}=load('src/components/market/CinematicHero.tsx',{'next/image':Image,'./cinematic-hero':cinematic,'./navigation':navigation(query)});
   const {default:Home}=load('src/components/market/MarketHome.tsx',{
@@ -109,24 +103,17 @@ function booking(query,payments){
 }
 
 test('the header adds the Saudi Hub after Work only where the Medical portal is open, keeping the language',()=>{
-  // Owner, 27 Nov 2026: the single Medical link became the Saudi Hub, a mega menu of the five pre-departure services.
+  // Owner, 27 Nov 2026: the single Medical link became the Saudi Hub entry; the /saudi-hub page lists the five services
+  // (the owner chose the page over a hover mega menu).
   const closed=shell('/');
-  assert.doesNotMatch(closed,/medical-booking|saudi-hub|mk-mega|data-medical|>Medical</);
+  assert.doesNotMatch(closed,/medical-booking|saudi-hub|data-medical|>Medical</);
   assert.deepEqual(navLinks(closed),['/?lang=en','/countries?lang=en','/jobs?lang=en','/agencies?lang=en','/how-it-works?lang=en','/help?lang=en']);
   const open=shell('/',{medicalBooking:true});
   assert.deepEqual(navLinks(open),['/?lang=en','/countries?lang=en','/jobs?lang=en','/saudi-hub?lang=en','/agencies?lang=en','/how-it-works?lang=en','/help?lang=en']);
-  // One group serves the desktop row and the drawer: the hub link with its icon, a disclosure button, and the closed panel.
-  assert.match(open,/<div class="mk-mega" data-open="false"><a href="\/saudi-hub\?lang=en"><svg [^>]*class="lucide lucide-landmark[^"]*"[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Saudi Hub<\/a><button type="button" class="mk-mega-toggle" aria-expanded="false" aria-controls="saudi-hub-menu" aria-label="Show the Saudi Hub services">/);
-  assert.match(open,/<div id="saudi-hub-menu" class="mk-mega-panel" hidden="">/);
-  // The panel lists the five services in journey order; only Medical is open, the rest are announced.
-  assert.deepEqual(panelLinks(open),['/medical-booking?lang=en','/saudi-hub?lang=en#takamol','/saudi-hub?lang=en#police_clearance','/saudi-hub?lang=en#mofa_attestation','/saudi-hub?lang=en#pre_departure_pack','/medical/customer?lang=en&amp;view=orders','/medical/customer?lang=en&amp;view=support']);
-  const panel=panelOf(open);
-  assert.match(panel,/<a href="\/medical-booking\?lang=en"><span class="mk-mega-icon" aria-hidden="true"><svg [^>]*class="lucide lucide-stethoscope[^"]*"[^]*?<strong>Medical test<\/strong><span>Wafid slip and the test at the centre<\/span><\/span><span class="mk-mega-price">from 12,750 BDT<\/span>/);
-  assert.equal((panel.match(/data-soon="true"/g)||[]).length,4);
-  assert.equal((panel.match(/<small>Soon<\/small>/g)||[]).length,4);
-  for(const text of ['Takamol skills test','from 13,625 BDT','Police clearance','Service fee 1,000 BDT + official fee','MOFA attestation','Service fee from 3,000 BDT + official fee','Pre-departure pack','10,000 BDT','View my orders','Get help','See the whole Saudi Hub'])assert.ok(open.includes(text),'missing '+text);
+  // One element serves the desktop row and the drawer; the drawer shows its Landmark icon.
+  assert.match(open,/<a href="\/saudi-hub\?lang=en"><svg [^>]*class="lucide lucide-landmark[^"]*"[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Saudi Hub<\/a>/);
   assert.match(open,/class="mk-wrap mk-header-row" data-detail="false" data-medical="true"/);
-  assert.equal((open.match(/href="\/medical-booking/g)||[]).length,1);
+  assert.doesNotMatch(open,/medical-booking|mk-mega/);
 });
 
 test('the hub link is current on the hub and Medical pages and titled on narrow screens; Bengali links carry no lang',()=>{
@@ -136,15 +123,13 @@ test('the hub link is current on the hub and Medical pages and titled on narrow 
   const hub=shell('/saudi-hub',{medicalBooking:true});
   assert.match(headerOf(hub),/<a href="\/saudi-hub\?lang=en" aria-current="page">/);
   assert.match(headerOf(hub),/<strong>Saudi Hub<\/strong>/);
-  assert.match(headerOf(shell('/saudi-hub',{medicalBooking:true},'')),/<strong>সৌদি হাব<\/strong>/);
+  assert.doesNotMatch(headerOf(shell('/agencies',{medicalBooking:true})),/saudi-hub\?lang=en" aria-current/);
   const bengali=shell('/medical-booking',{medicalBooking:true},'');
   assert.ok(headerOf(bengali).includes('<a href="/saudi-hub" aria-current="page">'));
+  assert.ok(headerOf(bengali).includes('</svg>সৌদি হাব</a>'));
   assert.ok(headerOf(bengali).includes('<strong>'+bn.service+'</strong>'));
+  assert.match(headerOf(shell('/saudi-hub',{medicalBooking:true},'')),/<strong>সৌদি হাব<\/strong>/);
   assert.deepEqual(navLinks(bengali),['/','/countries','/jobs','/saudi-hub','/agencies','/how-it-works','/help']);
-  assert.deepEqual(panelLinks(bengali).slice(0,2),['/medical-booking','/saudi-hub#takamol']);
-  for(const text of ['মেডিকেল পরীক্ষা','১২,৭৫০ টাকা থেকে','Takamol দক্ষতা পরীক্ষা','পুলিশ ক্লিয়ারেন্স','MOFA সত্যায়ন','যাত্রার প্রস্তুতি প্যাক','শীঘ্রই'])assert.ok(bengali.includes(text),'missing '+text);
-  assert.ok(![...navLinks(bengali),...panelLinks(bengali)].some(url=>url.includes('lang=en')));
-  assert.ok(headerOf(bengali).includes('</svg>সৌদি হাব</a>') && headerOf(hub).includes('</svg>Saudi Hub</a>'));
 });
 
 test('where the Medical portal is closed, the /medical-booking 404 header shows no Medical title or back link',()=>{
@@ -248,7 +233,6 @@ test('the server decides the Medical flags from the portal gate; partner pages a
       'react/jsx-runtime':jsx,
       'next/headers':{cookies:async()=>({get:()=>undefined}),headers:async()=>({get:name=>name==='host'?'localhost:3000':null})},
       '@/lib/medical/foundation':{medicalPreviewEnabled:host=>{hosts.push(host);return open;}},
-      '@/lib/medical/customer-pricing':{getLocalCustomerOffer:()=>({tiers:{normal:{totalMinor:1_275_000}}})},
       './central-catalog.server':{loadMarketplaceDirectory:async()=>({mode:'published',offerings:[],agencies:[],central:true,unavailable:false})},
       './PublicCatalog':{PublicCatalogProvider:Provider},'./MarketShell':{default:Shell},'./MarketLoadError':{default:()=>null},
       './theme':{publicThemeCookie:'theme',publicThemePreference:()=>'dark'},
@@ -257,7 +241,6 @@ test('the server decides the Medical flags from the portal gate; partner pages a
     assert.equal(shellElement.type,Shell);
     assert.equal(shellElement.props.medicalBooking,open);
     assert.equal(shellElement.props.medicalPartners,partners);
-    assert.equal(shellElement.props.medicalFromMinor,open?1_275_000:undefined);
     assert.deepEqual(hosts,['localhost:3000']);
   }
   for(const open of [false,true]){

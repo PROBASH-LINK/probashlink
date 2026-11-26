@@ -73,7 +73,7 @@ function shell(path){
   const {default:Shell}=load('src/components/market/MarketShell.tsx',{
     './navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
     '@/components/branding/BrandLogo':()=>React.createElement('span',null,'PROBASH LINK'),
-    './navigation':navigation(),'./PublicCatalog':{usePublicOfferings:()=>[]},'./saudi-hub':{saudiServices:()=>[]},
+    './navigation':navigation(),'./PublicCatalog':{usePublicOfferings:()=>[]},
     './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
     './MarketContactContext':{useMarketContact:()=>null},
     './MarketTheme':{usePublicTheme:()=>'light',MarketThemeControl:()=>null},
