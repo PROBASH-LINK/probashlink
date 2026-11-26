@@ -178,6 +178,7 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 - RLS / agency isolation / seven roles / Central ≤3 agencies / Maker–Checker–Poster: ব্রাউজার স্যুট ও sprint11–18 security টেস্ট চূড়ান্ত সোর্সে পাস (§১৪)।
 - `src/proxy.ts`: শুধু `APP_ENV=localqa` read-only dev মোডে `APP_ORIGIN`-এর localhost পোর্ট host-allow-list-এ; production পথ অপরিবর্তিত।
 - `scripts/development/{config,start}.mjs`: `PROBASHLINK_LOCAL_APP_PORT` / `PROBASHLINK_LOCAL_RELAY_PORT` (ডিফল্ট 3000/54328 অপরিবর্তিত) — isolated worktree preview-এর জন্য; relay-এর read-only allow-list, Google PKCE check, host check একই, শুধু পোর্ট মান configurable।
+- `next.config.ts` (শুধু `NODE_ENV=development` + `PROBASHLINK_LOCAL_READ_ONLY=true` শাখা): dev CSP-র `connect-src` আগে `127.0.0.1:54328` / `ws://localhost:3000` হার্ডকোড ছিল, তাই 3100 প্রিভিউতে ব্রাউজার relay-কে ব্লক করছিল ("Sign-in is temporarily unavailable"); এখন লঞ্চারের loopback relay origin ও app পোর্ট অনুসরণ করে (শুধু loopback মান গ্রহণযোগ্য; ডিফল্ট ও production CSP অপরিবর্তিত)।
 - `src/lib/lead-routing/communication-mode.ts` → `isLocalReadRelay`: আগে শুধু `127.0.0.1:54328` + `localhost:3000` জোড়া মানত; এখন development + `APP_ENV=localqa` + `PROBASHLINK_LOCAL_READ_ONLY=true` + non-Vercel শর্ত অপরিবর্তিত রেখে লঞ্চারের ঘোষিত loopback পোর্ট-জোড়া (ডিফল্ট একই) মানে। শুধু loopback host গ্রহণযোগ্য; `tests/security/local-public-catalog.test.mjs`-এ নতুন কেস (ঘোষিত জোড়া গ্রহণ, অমিল/ভুল host প্রত্যাখ্যান) + আগের সব কেস পাস। Production আচরণ অপরিবর্তিত (hosted origin বাধ্যতামূলক)।
 - Official WhatsApp (UltraMsg fallback নেই), আর্থিক হিসাব, migration — স্পর্শ হয়নি। Batch 03 Medical (`src/components/medical-ui`, `/medical*`, Gate B SQL) স্পর্শ হয়নি; `marketing-dashboard.module.css`-এ Medical-ব্যবহৃত ক্লাস verbatim।
 - Fixture ছাড়া কোনো সেশন/ডেটা ব্যবহার হয়নি; local preview relay read-only।
@@ -196,7 +197,7 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 - Auth UI: `components/auth/VerifiedLogin.tsx`, `login.module.css`, `CompanyLoginPage.tsx`
 - Dashboards: `central-dashboard/{CentralDashboard.tsx, CentralSections.tsx, central-dashboard.module.css}`, `agency-dashboard/{AgencyDashboard.tsx, AgencyWorkspace.tsx}`, `staff-dashboard/{UnifiedStaffDashboard.tsx, StaffWorkspace.tsx, staff-dashboard.module.css}`, `marketing-dashboard/{MarketingDashboard.tsx, MarketingWorkspace.tsx, marketing-dashboard.module.css}`, `audit-center/{AuditCenter.tsx, audit-center.module.css}`, `workflow-center/{WorkflowCenter.tsx, workflow.module.css}`
 - Master: `master-dashboard/{MasterControlCenter.tsx, MasterDashboardPreferences.ts, master-control-center.module.css, master-platform.module.css, agency-dashboard.module.css, master-operational-overview.module.css}`, `src/styles/workspace-palette.css`
-- অন্যান্য: `components/market/LegacyWidgets.tsx` (audit/workflow/access-control পেজে legacy chevron বাদ), `src/proxy.ts`, `src/lib/lead-routing/communication-mode.ts`, `scripts/development/config.mjs`, `scripts/development/start.mjs`
+- অন্যান্য: `components/market/LegacyWidgets.tsx` (audit/workflow/access-control পেজে legacy chevron বাদ), `src/proxy.ts`, `src/lib/lead-routing/communication-mode.ts`, `scripts/development/config.mjs`, `scripts/development/start.mjs`, `next.config.ts` (dev CSP; পরবর্তী কমিটে)
 - টেস্ট: `tests/fixtures/dashboard-entry.mjs`, `tests/security/{login-initialization, sprint13-central-ui, sprint14-agency-ui, sprint15-staff-ui, sprint16-marketing-ui, local-public-catalog}.test.mjs`, `tests/browser/{sprint15-staff, sprint16-marketing}.browser.mjs`
 
 `git diff --stat 5f1bb1c7 f641414a`: **78 files changed, 2158 insertions(+), 697 deletions(-)** — কোনো `supabase/**`, `src/app/api/**`, `src/lib/security/**`, `src/lib/access-control/**`, `src/utils/**` ফাইল নেই।
@@ -214,7 +215,7 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 
 | কী | URL | নোট |
 |---|---|---|
-| UI/UX worktree dev preview (read-only relay) | **http://localhost:3100** | মালিকের নিজের সাইন-ইন; Google বোতাম সক্রিয় (`googleLogin: true`) |
+| UI/UX worktree dev preview (read-only relay) | **http://localhost:3100** | ইমেইল/পাসওয়ার্ড সাইন-ইন কাজ করে (relay + CSP ঠিক); Google বোতাম সক্রিয়, তবে Supabase Redirect URL যোগ না হওয়া পর্যন্ত Google callback Site URL-এ যায় (§১৯.৩) |
 | তুলনা গ্যালারি | **http://localhost:3101/** | before/after × ৪ মোড × ২ ডিভাইস |
 | প্রাইমারি checkout (অপরিবর্তিত) | http://localhost:3000 | Codex/Medical কাজ |
 
