@@ -1,4 +1,5 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { medicalPreviewEnabled } from '@/lib/medical/foundation';
 import { loadMarketplaceDirectory } from './central-catalog.server';
 import { PublicCatalogProvider } from './PublicCatalog';
 import MarketShell from './MarketShell';
@@ -7,10 +8,15 @@ import { publicThemeCookie, publicThemePreference } from './theme';
 
 export default async function PublicMarketLayout({ children }: { children: React.ReactNode }) {
   const preference = publicThemePreference((await cookies()).get(publicThemeCookie)?.value);
+  // Owner, 26 Nov 2026: the Medical entries use the Medical portal's own gate (today the local preview only), so the
+  // public site never links to a closed page. Hosted Medical Activation changes that gate, and these follow it.
+  const medicalBooking = medicalPreviewEnabled((await headers()).get('host') ?? '');
+  // The diagnostic-partner pages also need the local QA environment (src/app/medical/partners/layout.tsx).
+  const medicalPartners = medicalBooking && process.env.APP_ENV === 'localqa';
   const { mode, offerings, agencies, central, unavailable } = await loadMarketplaceDirectory();
   return (
     <PublicCatalogProvider catalog={{ mode, offerings, agencies, central }}>
-      <MarketShell initialTheme={preference}>{unavailable ? <MarketLoadError /> : children}</MarketShell>
+      <MarketShell initialTheme={preference} medicalBooking={medicalBooking} medicalPartners={medicalPartners}>{unavailable ? <MarketLoadError /> : children}</MarketShell>
     </PublicCatalogProvider>
   );
 }
