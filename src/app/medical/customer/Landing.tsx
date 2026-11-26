@@ -1,19 +1,27 @@
 import Image from 'next/image';
 import { ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, CircleHelp, MapPin, Stethoscope } from 'lucide-react';
 import type { Offer, View } from './portal-api';
-import { money } from './portal-api';
+import type { ServiceTier } from '@/lib/medical/customer-order';
+import { money, tierNames } from './portal-api';
 import { useMedicalPreferences } from '@/components/medical-ui/MedicalPreferences';
 import styles from './customer.module.css';
 
+export function PriceBreakdown({ offer, tier }: { offer: Offer; tier: ServiceTier }) {
+  const { t, lang } = useMedicalPreferences();
+  const chosen = offer.tiers[tier];
+  return <dl className={styles.facts} aria-label={t('Price breakdown', 'মূল্যের হিসাব')}>
+    <div><dt>{t('Medical centre fee (official)', 'মেডিকেল সেন্টারের ফি (সরকারি/কেন্দ্র)')}</dt><dd>{money(offer.estimatedMedicalMinor, lang)}</dd></div>
+    <div><dt>{t('Wafid slip, USD ' + offer.slipUsd + ' at ৳' + offer.usdToBdtMinor / 100, 'Wafid স্লিপ, ' + offer.slipUsd + ' ডলার, প্রতি ডলার ৳' + offer.usdToBdtMinor / 100)}</dt><dd>{money(offer.estimatedAppointmentMinor, lang)}</dd></div>
+    <div><dt>{t('PROBASH LINK service fee', 'PROBASH LINK সার্ভিস ফি')} · {t(...tierNames[tier])}</dt><dd>{money(chosen.serviceFeeMinor, lang)}</dd></div>
+    <div><dt><strong>{t('Total', 'মোট')}</strong></dt><dd><strong>{money(chosen.totalMinor, lang)}</strong></dd></div>
+  </dl>;
+}
+
 export function PackageInfo({ offer }: { offer: Offer }) {
   const { t, lang } = useMedicalPreferences();
-  return <details className={styles.details}><summary>{t('View package cost', 'প্যাকেজের খরচ দেখুন')}</summary>
-    <dl className={styles.facts}>
-      <div><dt>{t('Estimated medical fee', 'আনুমানিক মেডিকেল ফি')}</dt><dd>{money(offer.estimatedMedicalMinor, lang)}</dd></div>
-      <div><dt>{t('Estimated appointment fee', 'আনুমানিক অ্যাপয়েন্টমেন্ট ফি')}</dt><dd>{money(offer.estimatedAppointmentMinor, lang)}</dd></div>
-      <div><dt>{t('Service share before operating costs', 'পরিচালন ব্যয়ের আগে সেবা খাতের অংশ')}</dt><dd>{money(offer.grossServiceRevenueMinor, lang)}</dd></div>
-    </dl>
-    <p>{t('This is a proposed package. The partner\'s document collection fee is not added separately to the customer\'s bill.', 'এটি প্রস্তাবিত প্যাকেজ। পার্টনারের নথি সংগ্রহের ফি গ্রাহকের বিলে আলাদা করে যোগ হয় না।')}</p>
+  return <details className={styles.details}><summary>{t('View the price breakdown', 'মূল্যের হিসাব দেখুন')}</summary>
+    <PriceBreakdown offer={offer} tier="normal"/>
+    <p>{t('Premium service adds ' , 'প্রিমিয়াম সেবায় সার্ভিস ফি ')}{money(offer.tiers.premium.serviceFeeMinor, lang)}{t(' instead of the normal service fee. Only the service fee can be paid later, and only the service fee is refunded if the result is unfit.', '। শুধু সার্ভিস ফি পরে দেওয়া যায়, আর ফলাফল Unfit হলে শুধু সার্ভিস ফি ফেরত হয়।')}</p>
   </details>;
 }
 
@@ -46,8 +54,8 @@ export default function Landing({ offer, open, busy }: { offer: Offer; open: (vi
     </nav>
     <div className={styles.landingDetails}>
       <aside className={styles.package} aria-label={t('Medical package', 'মেডিকেল প্যাকেজ')}>
-        <p className={styles.packageLabel}><CalendarDays aria-hidden="true" size={18}/> {t('Proposed package price', 'প্রস্তাবিত প্যাকেজ মূল্য')}</p>
-        <strong>{money(offer.packageMinor, lang)}</strong>
+        <p className={styles.packageLabel}><CalendarDays aria-hidden="true" size={18}/> {t('Total with normal service', 'নরমাল সেবায় মোট')}</p>
+        <strong>{money(offer.tiers.normal.totalMinor, lang)}</strong>
         <p>{t('Help with the medical test and appointment at the center. Home service, sample collection and travel costs are not included in this price.', 'সেন্টারে মেডিকেল ও অ্যাপয়েন্টমেন্টের সহায়তা। বাসায় সেবা, নমুনা সংগ্রহ ও যাতায়াতের খরচ এই মূল্যের বাইরে।')}</p>
         <PackageInfo offer={offer} />
       </aside>

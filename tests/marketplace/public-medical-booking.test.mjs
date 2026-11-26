@@ -46,7 +46,7 @@ const bn={
   apply:portal(landing,'Apply for a medical test'),
   orders:portal(landing,'View my orders'),
   help:portal(landing,'Get help'),
-  price:portal(landing,'Proposed package price'),
+  price:portal(landing,'Total with normal service'),
   steps:['Enter your details','Choose a service','Review and confirm'].map(step=>portal(landing,step)),
   stages:['Application completed','Medical processing','Awaiting result','Result published'].map(stage=>portal(progress,stage)),
   payments:portal(customer,'My payments and receipts'),
@@ -99,7 +99,7 @@ function booking(query,payments){
     './SupportCommon':{SupportCrumb:({label})=>React.createElement('nav',{'aria-label':'Breadcrumb'},label)},
     '@/app/medical/customer/portal-api':portalApi,'@/app/medical/document-labels':{documentLabels},
   });
-  return renderToStaticMarkup(React.createElement(Booking,{offer:{packageMinor:2_000_000},payments}));
+  return renderToStaticMarkup(React.createElement(Booking,{offer:{packageMinor:1_275_000,estimatedMedicalMinor:850_000,estimatedAppointmentMinor:125_000,tiers:{normal:{serviceFeeMinor:300_000,totalMinor:1_275_000},premium:{serviceFeeMinor:500_000,totalMinor:1_475_000}}},payments}));
 }
 
 test('the header adds Medical after Work only where the Medical portal is open, keeping the language',()=>{
@@ -181,8 +181,8 @@ test('/medical-booking explains the service and sends every action to the Medica
   assert.match(html,/<a href="\/medical\/customer\?lang=en&amp;view=orders" class="pl-btn pl-btn--secondary"><svg[^>]*>.*?<\/svg>View my orders<\/a>/);
   assert.match(html,/href="\/medical\/customer\?lang=en&amp;view=support">.*?Get help/);
   assert.match(html,/href="\/medical\/finance\/customer">.*?My payments and receipts/);
-  assert.ok(html.includes('>'+portalApi.money(2_000_000,'en')+'</p>'));
-  assert.equal(portalApi.money(2_000_000,'en'),'20,000 BDT');
+  assert.ok(html.includes('>'+portalApi.money(1_275_000,'en')+'</p>'));
+  assert.equal(portalApi.money(1_275_000,'en'),'12,750 BDT');
   for(const kind of ['passport_scan','passport_size_photo','guided_camera_photo'])assert.ok(html.includes('<span>'+documentLabels[kind].en+'</span>'));
   const stages=['Application completed','Medical processing','Awaiting result','Result published'].map(stage=>html.indexOf('<span>'+stage+'</span>'));
   assert.ok(stages.every((at,i)=>at>0&&(i===0||at>stages[i-1])),'stages in order');
@@ -193,8 +193,8 @@ test('/medical-booking explains the service and sends every action to the Medica
   // Conversion details (owner, 26 Nov 2026): price beside the actions, flow facts, CTAs in the price card, the closing
   // band and the phone bar all open the one booking flow, and no claim beyond the portal's own flow appears.
   assert.equal((html.match(/href="\/medical\/customer\?lang=en"/g)||[]).length,4);
-  for(const text of ['Pay now or pay later','No documents to upload when you apply','Track progress with your order number','Common questions','Start your Saudi medical today'])assert.ok(html.includes(text),'missing '+text);
-  assert.equal((html.match(/<details>/g)||[]).length,4);
+  for(const text of ['Service fee now or later, as you prefer','No documents to upload when you apply','Track progress with your order number','Common questions','Start your Saudi medical today'])assert.ok(html.includes(text),'missing '+text);
+  assert.equal((html.match(/<details>/g)||[]).length,5);
   assert.doesNotMatch(html,/guarantee[ds]? (?:visa|result)|100%|\d+\+ (?:customers|orders)/i);
   assert.doesNotMatch(html,/Local sample|no real booking|Saudi Arabia,|Qatar|Kuwait/);
   // Customer payments appear only where the finance pages are open.
@@ -205,7 +205,7 @@ test('the Bengali /medical-booking page uses the portal copy, money format and l
   const html=booking('',true);
   for(const text of [bn.medical,bn.kicker,bn.title,bn.description,bn.apply,bn.orders,bn.help,bn.price,bn.payments,...bn.steps,...bn.stages])assert.ok(html.includes(text),'missing '+text);
   for(const kind of Object.keys(documentLabels))assert.ok(html.includes(documentLabels[kind].bn));
-  assert.ok(html.includes('>'+portalApi.money(2_000_000,'bn')+'</p>'));
+  assert.ok(html.includes('>'+portalApi.money(1_275_000,'bn')+'</p>'));
   assert.match(html,/href="\/medical\/customer\?lang=bn"/);
   assert.match(html,/href="\/medical\/customer\?lang=bn&amp;view=orders"/);
   assert.doesNotMatch(html,/lang=en/);
@@ -258,7 +258,7 @@ test('/medical-booking is a 404 wherever the Medical portal is closed, and passe
     'next/navigation':{notFound:()=>{throw new Error('NEXT_HTTP_ERROR_FALLBACK;404');}},
     '@/components/market/MedicalBooking':{default:Booking},
     '@/lib/medical/foundation':{medicalPreviewEnabled:host=>open&&host==='localhost:3000'},
-    '@/lib/medical/customer-pricing':{getLocalCustomerOffer:()=>({version:'medical-local-1',packageMinor:2_000_000,estimatedMedicalMinor:850_000,estimatedAppointmentMinor:150_000,termsVersion:'medical-request-local-1',currency:'BDT',homeAvailable:false,grossServiceRevenueMinor:1_000_000})},
+    '@/lib/medical/customer-pricing':{getLocalCustomerOffer:()=>({version:'medical-local-2',packageMinor:1_275_000,estimatedMedicalMinor:850_000,estimatedAppointmentMinor:125_000,tiers:{normal:{serviceFeeMinor:300_000,totalMinor:1_275_000},premium:{serviceFeeMinor:500_000,totalMinor:1_475_000}},termsVersion:'medical-request-local-1',currency:'BDT',homeAvailable:false,grossServiceRevenueMinor:1_000_000})},
   },{process:{env}});
   const closed=page(false,{APP_ENV:'localqa',PROBASHLINK_LOCAL_READ_ONLY:'true'});
   await assert.rejects(closed.default(),/404/);
@@ -267,7 +267,7 @@ test('/medical-booking is a 404 wherever the Medical portal is closed, and passe
   const element=await open.default();
   assert.equal(element.type,Booking);
   // Objects from the compiled module belong to another realm, so they are compared as JSON.
-  assert.equal(JSON.stringify(element.props),JSON.stringify({offer:{packageMinor:2_000_000},payments:true}));
+  assert.equal(JSON.stringify(element.props),JSON.stringify({offer:{packageMinor:1_275_000,estimatedMedicalMinor:850_000,estimatedAppointmentMinor:125_000,tiers:{normal:{serviceFeeMinor:300_000,totalMinor:1_275_000},premium:{serviceFeeMinor:500_000,totalMinor:1_475_000}}},payments:true}));
   const metadata=await open.generateMetadata();
   assert.equal(metadata.title.absolute,bn.medical+' '+portal('src/app/medical/medical-navigation.ts','Appointments & booking').split(' ').pop()+' | PROBASH LINK');
   assert.equal(JSON.stringify(metadata.alternates),'{"canonical":"/medical-booking"}');

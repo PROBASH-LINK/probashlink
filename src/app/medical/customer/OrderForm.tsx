@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { CustomerDraft } from '@/lib/medical/customer-order';
-import { money, pick, serviceNames, type Contact, type Location, type Offer } from './portal-api';
-import { PackageInfo } from './Landing';
+import { money, pick, serviceNames, tierDetails, tierNames, type Contact, type Location, type Offer } from './portal-api';
+import { PriceBreakdown } from './Landing';
 import { useMedicalPreferences, useMedicalText } from '@/components/medical-ui/MedicalPreferences';
 import styles from './customer.module.css';
 
@@ -69,8 +69,13 @@ export default function OrderForm({ draft, offer, contact, locations, change, su
               <span><strong>{t(...serviceNames.home_request)}</strong>{t('This service is available once a partner and the cost are confirmed in your area.', 'আপনার এলাকায় পার্টনার ও খরচ নিশ্চিত হলে এই সেবা নেওয়া যাবে।')}</span></label>
           </div>
           {draft.service === 'home_request' && <p role="status" className={styles.notice}>{t('Home service availability and any extra cost are not confirmed for this area. You do not need to pay now. To continue, choose service at the center.', 'এই এলাকায় বাসায় সেবার প্রাপ্যতা ও বাড়তি খরচ নিশ্চিত হয়নি। এখন টাকা দিতে হবে না। এগোতে সেন্টারে সেবা নির্বাচন করুন।')}</p>}
-          <p><strong>{t('Package', 'প্যাকেজ')} {money(offer.packageMinor, lang)}{t('.', '।')}</strong> {t('Includes medical and appointment help. Home service, sample collection and transport are not included.', 'মেডিকেল ও অ্যাপয়েন্টমেন্ট সহায়তা অন্তর্ভুক্ত। বাসায় সেবা, নমুনা সংগ্রহ ও পরিবহন অন্তর্ভুক্ত নয়।')}</p>
-          <PackageInfo offer={offer}/>
+          <fieldset className={styles.payment}><legend>{t('Which service level?', 'কোন স্তরের সেবা?')}</legend>
+            {(['normal', 'premium'] as const).map(tier => <label key={tier}><input type="radio" name="tier" checked={draft.tier === tier}
+              onChange={() => change({ tier, termsAccepted: false })}/>
+              <span><strong>{t(...tierNames[tier])} · {money(offer.tiers[tier].serviceFeeMinor, lang)}</strong>{t(...tierDetails[tier])}</span></label>)}
+          </fieldset>
+          <PriceBreakdown offer={offer} tier={draft.tier}/>
+          <p>{t('Home service, sample collection and transport are not included.', 'বাসায় সেবা, নমুনা সংগ্রহ ও পরিবহন অন্তর্ভুক্ত নয়।')}</p>
           <p>{t('You will learn the appointment time after the center confirms it. A specific day is not guaranteed yet. To change or cancel, get help from your order.', 'কেন্দ্র সময় নিশ্চিত করার পর অ্যাপয়েন্টমেন্ট জানা যাবে। এখন নির্দিষ্ট দিনের নিশ্চয়তা নেই। পরিবর্তন বা বাতিলের জন্য অর্ডার থেকে সহায়তা নিন।')}</p>
         </>}
         {step === 3 && <>
@@ -78,14 +83,17 @@ export default function OrderForm({ draft, offer, contact, locations, change, su
           <dl className={styles.facts}>
             <div><dt>{t('Name', 'নাম')}</dt><dd>{draft.name}</dd></div><div><dt>{t('Mobile', 'মোবাইল')}</dt><dd dir="ltr">{draft.mobile}</dd></div>
             <div><dt>{t('Area', 'এলাকা')}</dt><dd>{[draft.locality, draft.district, draft.division].join(', ')}</dd></div>
-            <div><dt>{t('Service', 'সেবা')}</dt><dd>{draft.service && t(...serviceNames[draft.service])}</dd></div><div><dt>{t('Total price', 'মোট মূল্য')}</dt><dd>{money(offer.packageMinor, lang)}</dd></div>
+            <div><dt>{t('Service', 'সেবা')}</dt><dd>{draft.service && t(...serviceNames[draft.service])}</dd></div>
+            <div><dt>{t('Service level', 'সেবার স্তর')}</dt><dd>{t(...tierNames[draft.tier])}</dd></div>
+            <div><dt>{t('Total price', 'মোট মূল্য')}</dt><dd>{money(offer.tiers[draft.tier].totalMinor, lang)}</dd></div>
           </dl>
+          <PriceBreakdown offer={offer} tier={draft.tier}/>
           <button type="button" className={styles.textButton} onClick={() => change({ step: 1, termsAccepted: false })}>{t('Edit details', 'তথ্য সংশোধন করুন')}</button>
-          <fieldset className={styles.payment}><legend>{t('When will you pay?', 'কখন পেমেন্ট করবেন?')}</legend>
-            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_later'} onChange={() => change({ paymentChoice: 'pay_later' })}/>{t('Pay later', 'পরে পেমেন্ট করুন')}</label>
-            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_now'} onChange={() => change({ paymentChoice: 'pay_now' })}/>{t('Pay now', 'এখন পেমেন্ট করুন')}</label>
+          <fieldset className={styles.payment}><legend>{t('When will you pay the service fee?', 'সার্ভিস ফি কখন দেবেন?')}</legend>
+            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_later'} onChange={() => change({ paymentChoice: 'pay_later' })}/>{t('Pay the service fee later', 'সার্ভিস ফি পরে দেব')}</label>
+            <label><input type="radio" name="payment" checked={draft.paymentChoice === 'pay_now'} onChange={() => change({ paymentChoice: 'pay_now' })}/>{t('Pay everything now', 'সব এখনই দেব')}</label>
           </fieldset>
-          <p>{t('Either way, it stays the same order. No real money is taken in this sample payment.', 'দুই ক্ষেত্রেই একই অর্ডার থাকবে। এই নমুনা পেমেন্টে বাস্তবে টাকা কাটা হয় না।')}</p>
+          <p>{t('The official costs (the centre\'s fee and the Wafid slip) are paid before the slip is issued; only the service fee can be paid later. If the result is unfit, the service fee is refunded in full; the official costs cannot be refunded. No real money is taken in this sample payment.', 'সরকারি ও কেন্দ্রের খরচ (মেডিকেল ফি ও Wafid স্লিপ) স্লিপ তোলার আগেই দিতে হয়; শুধু সার্ভিস ফি পরে দেওয়া যায়। ফলাফল Unfit হলে সার্ভিস ফি পুরোটা ফেরত; সরকারি ও কেন্দ্রের খরচ ফেরতযোগ্য নয়। এই নমুনা পেমেন্টে বাস্তবে টাকা কাটা হয় না।')}</p>
           <label className={styles.agreement}><input type="checkbox" required checked={draft.termsAccepted}
             onChange={event => change({ termsAccepted: event.target.checked })}/><span>{t('I have reviewed the service, package price and terms, and I agree.', 'সেবা, প্যাকেজের মূল্য ও শর্ত দেখে সম্মত হয়েছি।')}</span></label>
         </>}

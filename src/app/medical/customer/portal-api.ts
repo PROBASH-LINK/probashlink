@@ -33,6 +33,11 @@ const amounts = {
   en: new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }),
 };
 export const money = (minor: number, lang: MedicalLanguage) => amounts[lang].format(minor / 100) + (lang === 'bn' ? ' টাকা' : ' BDT');
+export const tierNames: Record<'normal' | 'premium', readonly [string, string]> = { normal: ['Normal service', 'নরমাল সেবা'], premium: ['Premium service', 'প্রিমিয়াম সেবা'] };
+export const tierDetails: Record<'normal' | 'premium', readonly [string, string]> = {
+  normal: ['Wafid slip, guidance and status reminders on WhatsApp.', 'Wafid স্লিপ, নির্দেশনা ও WhatsApp-এ স্ট্যাটাস রিমাইন্ডার।'],
+  premium: ['Everything in normal, plus appointment scheduling, a travel plan, meet-and-assist at the Dhaka centre and priority replies.', 'নরমালের সবকিছু, সঙ্গে অ্যাপয়েন্টমেন্টের সময়সূচি, যাতায়াত পরিকল্পনা, ঢাকার সেন্টারে সঙ্গ ও অগ্রাধিকার সাড়া।'],
+};
 export const serviceNames: Record<'center_visit' | 'home_request', readonly [string, string]> = { center_visit: ['Service at a diagnostic center', 'ডায়াগনস্টিক সেন্টারে সেবা'], home_request: ['Home service request', 'বাসায় সেবার অনুরোধ'] };
 export const supportNames: Record<SupportCategory, readonly [string, string]> = {
   general: ['General question', 'সাধারণ প্রশ্ন'], information: ['Correct or provide information', 'তথ্য সংশোধন বা প্রয়োজনীয় তথ্য'], payment: ['Payment problem', 'পেমেন্টের সমস্যা'],

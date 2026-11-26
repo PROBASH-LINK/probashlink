@@ -9,7 +9,7 @@ export function localCustomerPriceConfiguration(): CustomerPriceConfiguration | 
       process.env.APP_ENV !== 'localqa' || process.env.PROBASHLINK_LOCAL_READ_ONLY !== 'true') return;
   const price: unknown = JSON.parse(text);
   if (!price || typeof price !== 'object' || Object.keys(price).length !== 4 ||
-      !['version', 'packageMinor', 'estimatedMedicalMinor', 'estimatedAppointmentMinor'].every(key => Object.hasOwn(price, key))) {
+      !['version', 'serviceFeeMinor', 'estimatedMedicalMinor', 'estimatedAppointmentMinor'].every(key => Object.hasOwn(price, key))) {
     throw new Error('Invalid medical price configuration');
   }
   const candidate = price as CustomerPriceConfiguration;

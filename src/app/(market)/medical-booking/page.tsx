@@ -24,6 +24,6 @@ export default async function Page() {
   if (!await medicalOpen()) notFound();
   // The customer finance pages also need the local QA environment (src/app/medical/finance/layout.tsx).
   const payments = process.env.APP_ENV === 'localqa' && process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true';
-  const { packageMinor } = getLocalCustomerOffer();
-  return <MedicalBooking offer={{ packageMinor }} payments={payments}/>;
+  const { packageMinor, estimatedMedicalMinor, estimatedAppointmentMinor, tiers } = getLocalCustomerOffer();
+  return <MedicalBooking offer={{ packageMinor, estimatedMedicalMinor, estimatedAppointmentMinor, tiers }} payments={payments}/>;
 }

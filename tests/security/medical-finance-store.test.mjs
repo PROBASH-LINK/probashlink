@@ -44,23 +44,24 @@ function verifyDocuments(f) {
 test('price versions preserve accepted BDT snapshot and reject configuration changes under the same version',()=>{
   const f=setup('finance-versions'), order=f.create();
   const {customerOrderStore}=lib('customer-order-store'), catalogue=lib('customer-order');
-  const configuration={...catalogue.getCustomerOffer(),packageMinor:2_050_005};
+  const base=catalogue.getCustomerOffer();
+  const configuration={version:base.version,estimatedMedicalMinor:base.estimatedMedicalMinor,estimatedAppointmentMinor:base.estimatedAppointmentMinor,serviceFeeMinor:{normal:350_005,premium:500_000}};
   const input={...catalogue.customerDemoContact,...catalogue.customerDemoLocations[0],service:'center_visit',termsAccepted:true,
     paymentChoice:'pay_later',priceVersion:configuration.version};
   const file=join(f.path,'orders.sqlite');
   assert.throws(()=>customerOrderStore(file,configuration).createCustomerOrder(owner,input,key()),errorCode('price_changed'));
   const revision='medical-local-finance-v2';
   const revised=customerOrderStore(file,{...configuration,version:revision}).createCustomerOrder(owner,{...input,priceVersion:revision},key());
-  assert.equal(f.finance.view(customer).orders.find(o=>o.orderId===order.id).packageMinor,2_000_000);
-  assert.equal(f.finance.view(customer).orders.find(o=>o.orderId===order.id).estimatedServiceRevenueMinor,1_000_000);
-  assert.equal(f.finance.view(customer).orders.find(o=>o.orderId===revised.id).packageMinor,2_050_005);
+  assert.equal(f.finance.view(customer).orders.find(o=>o.orderId===order.id).packageMinor,1_275_000);
+  assert.equal(f.finance.view(customer).orders.find(o=>o.orderId===order.id).estimatedServiceRevenueMinor,300_000);
+  assert.equal(f.finance.view(customer).orders.find(o=>o.orderId===revised.id).packageMinor,1_325_005);
   assert.equal(sources(f,'SELECT count(*) AS n FROM medical_price_versions')[0].n,2);
 });
 
 test('same order from Pay Later to a verified Central fixture receipt, wrong amount and scope rejected',()=>{
   const f=setup('finance-receipt'), order=f.create(), foreign=f.create({subject:owner.subject,organization:'other-scope'});
   const {finance}=f;
-  assert.equal(finance.view(customer).orders[0].outstandingMinor,2_000_000);
+  assert.equal(finance.view(customer).orders[0].outstandingMinor,1_275_000);
   assert.equal(finance.view(customer).orders[0].paymentChoice,'pay_later');
   assert.equal(finance.view(customer).orders[0].receipt,null);
   assert.throws(()=>finance.openPayment(customer,foreign.id,key()),errorCode('not_found'));
@@ -81,7 +82,7 @@ test('same order from Pay Later to a verified Central fixture receipt, wrong amo
   assert.throws(()=>finance.capturePayment({...alternate,transactionId:'SBT-'+randomUUID()}),errorCode('retry_conflict'));
   assert.equal(finance.view(customer).orders[0].orderId,order.id);
   assert.equal(finance.view(customer).orders[0].outstandingMinor,0);
-  assert.equal(finance.view(customer).orders[0].receivedMinor,2_000_000);
+  assert.equal(finance.view(customer).orders[0].receivedMinor,1_275_000);
   assert.equal(finance.view(customer).orders[0].paymentStatus,'verified');
   assert.equal(finance.view(master).orders.length,1);
   assert.equal(sources(f,'SELECT count(*) AS n FROM verified_receipts')[0].n,1);
@@ -137,14 +138,14 @@ test('credit invalidates stale intents, refund retains original Money Receipt an
   const f=setup('finance-credit'), order=f.create(), {finance}=f;
   const stale=payment(finance,order);
   const credit=finance.propose(maker,operation(order.id,'adjustment',100_001,'DEMO-credit-0001'),key());
-  const otherCredit=finance.propose(maker,operation(order.id,'adjustment',2_000_000,'DEMO-credit-0002'),key());
+  const otherCredit=finance.propose(maker,operation(order.id,'adjustment',1_275_000,'DEMO-credit-0002'),key());
   for(const c of [credit,otherCredit])finance.decide(checker,c.id,'approve',key(),validSigners);
-  assert.equal(finance.view(customer).orders[0].outstandingMinor,2_000_000);
+  assert.equal(finance.view(customer).orders[0].outstandingMinor,1_275_000);
   finance.decide(poster,credit.id,'post',key(),validSigners);
   assert.throws(()=>finance.decide(poster,otherCredit.id,'post',key(),validSigners),errorCode('adjustment_unavailable'));
   assert.throws(()=>finance.capturePayment(stale.event),errorCode('payment_evidence_mismatch'));
   const current=payment(finance,order);
-  assert.equal(current.intent.amountMinor,1_899_999);
+  assert.equal(current.intent.amountMinor,1_174_999);
   const receipt=finance.capturePayment(current.event);
   assert.throws(()=>finance.propose(maker,operation(order.id,'refund',1_900_000,receipt.receiptRef),key()),errorCode('refund_unavailable'));
   const refund=finance.propose(maker,operation(order.id,'refund',100_005,receipt.receiptRef),key());
@@ -154,8 +155,8 @@ test('credit invalidates stale intents, refund retains original Money Receipt an
   const result=finance.view(customer).orders[0];
   assert.equal(result.creditedMinor,100_001);
   assert.equal(result.refundedMinor,100_005);
-  assert.equal(result.receivedMinor,1_799_994);
-  assert.equal(result.billedMinor,1_799_994);
+  assert.equal(result.receivedMinor,1_074_994);
+  assert.equal(result.billedMinor,1_074_994);
   assert.equal(result.outstandingMinor,0);
   assert.deepEqual(result.receipt,receipt);
   assert.throws(()=>finance.propose(maker,operation(order.id,'refund',100_005,receipt.receiptRef),key()),errorCode('duplicate_operation'));

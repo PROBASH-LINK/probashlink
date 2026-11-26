@@ -11,7 +11,7 @@ import type { MedicalText } from '@/lib/medical/ui-preferences';
 import styles from './customer.module.css';
 
 function blankDraft(version: string): CustomerDraft {
-  return { step: 1, name: '', mobile: '', division: '', district: '', locality: '', service: null, paymentChoice: 'pay_later',
+  return { step: 1, name: '', mobile: '', division: '', district: '', locality: '', service: null, tier: 'normal', paymentChoice: 'pay_later',
     termsAccepted: false, priceVersion: version, idempotencyKey: crypto.randomUUID() };
 }
 
@@ -103,8 +103,8 @@ export default function CustomerPortal({ offer, contact, locations }: { offer: O
     if (identity.active && next === 'apply' && !draftRef.current) {
       const stored = await ownerResponse(() => customerRequest('draft'));
       let value = stored ?? blankDraft(offer.version);
-      if (value.priceVersion !== offer.version) {
-        value = { ...value, step: 2, termsAccepted: false, priceVersion: offer.version };
+      if (value.priceVersion !== offer.version || !value.tier) {
+        value = { ...value, step: 2, termsAccepted: false, priceVersion: offer.version, tier: value.tier ?? 'normal' };
         setNotice(say('The package price has changed. Review the new price and agree.', 'প্যাকেজের মূল্য বদলেছে। নতুন মূল্য দেখে সম্মতি দিন।'));
       }
       draftRef.current = value; setDraft(value);
@@ -205,7 +205,7 @@ export default function CustomerPortal({ offer, contact, locations }: { offer: O
     const value = draftRef.current;
     if (!value?.service || !value.termsAccepted) return;
     const input: CustomerOrderInput = { name: value.name, mobile: value.mobile, division: value.division, district: value.district,
-      locality: value.locality, service: value.service, paymentChoice: value.paymentChoice, priceVersion: value.priceVersion, termsAccepted: true };
+      locality: value.locality, service: value.service, tier: value.tier, paymentChoice: value.paymentChoice, priceVersion: value.priceVersion, termsAccepted: true };
     run(async () => {
       await queue.current;
       const order = await ownerResponse(() => customerRequest('order', { action: 'create', input, idempotencyKey: value.idempotencyKey }));

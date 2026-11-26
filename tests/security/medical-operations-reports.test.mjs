@@ -166,7 +166,7 @@ test('scoped cross-module report verifies denominator, provenance, payables, act
       get(r, 'verifiedCollections').value,
       get(r, 'outstandingBalances').value,
     ],
-    [2000000, 2000000, 1985000, 0],
+    [1275000, 1275000, 1260000, 0],
   );
   assert.deepEqual(
     [

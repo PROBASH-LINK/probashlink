@@ -5,7 +5,7 @@ import {createCustomerNotice, type CustomerNoticeKind} from './customer-events';
 import {customerPreviewDirectory} from './customer-order-directory';
 import {localCustomerPriceConfiguration} from './customer-pricing';
 import {
-  assignmentSearchPlan, getCustomerOffer, OrderError, supportCategories, validRequestKey, validateCustomerDraft, validateOrderInput,
+  assignmentSearchPlan, getCustomerOffer, OrderError, priceForTier, supportCategories, validRequestKey, validateCustomerDraft, validateOrderInput,
   type CustomerDraft, type CustomerOrderView, type CustomerOwner, type CustomerPriceConfiguration,
   type CustomerSupport, type PaymentChoice, type SupportCategory,
 } from './customer-order';
@@ -23,7 +23,7 @@ const ddl = `
  CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, org TEXT NOT NULL, owner TEXT NOT NULL, data TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS owned_orders ON orders(org, owner);
  CREATE TABLE IF NOT EXISTS medical_price_versions(version TEXT PRIMARY KEY, package_minor INTEGER NOT NULL,
-   medical_minor INTEGER NOT NULL, appointment_minor INTEGER NOT NULL);
+   medical_minor INTEGER NOT NULL, appointment_minor INTEGER NOT NULL, premium_minor INTEGER NOT NULL DEFAULT 0);
  CREATE TRIGGER IF NOT EXISTS medical_price_no_update BEFORE UPDATE ON medical_price_versions BEGIN
    SELECT RAISE(ABORT,'immutable price version'); END;
  CREATE TRIGGER IF NOT EXISTS medical_price_no_delete BEFORE DELETE ON medical_price_versions BEGIN
@@ -88,6 +88,8 @@ export function customerOrderStore(file: string, pricing?: CustomerPriceConfigur
     try {
       db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;');
       db.exec(ddl);
+      // Local stores created before the two-tier price keep their rows; the premium column is added once.
+      try { db.exec('ALTER TABLE medical_price_versions ADD COLUMN premium_minor INTEGER NOT NULL DEFAULT 0'); } catch { /* already present */ }
       db.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN');
       try {
         const result = fn(db);
@@ -111,22 +113,25 @@ export function customerOrderStore(file: string, pricing?: CustomerPriceConfigur
         const id = retry(db,owner,'order.create',key,data,() => {
           const offer = getCustomerOffer(pricing);
           if (data.priceVersion !== offer.version) throw new OrderError('price_changed');
-          const terms = [offer.version, offer.packageMinor, offer.estimatedMedicalMinor, offer.estimatedAppointmentMinor] as const;
+          // A version pins every figure a customer can be charged: both service tiers and both official costs.
+          const terms = [offer.version, offer.tiers.normal.totalMinor, offer.estimatedMedicalMinor, offer.estimatedAppointmentMinor,
+            offer.tiers.premium.totalMinor] as const;
           // Orders created before the versions table still pin their accepted terms.
           const historicalConflict = db.prepare(`SELECT 1 FROM orders
             WHERE json_extract(data,'$.price.version')=? AND (
-              json_extract(data,'$.price.packageMinor') IS NOT ? OR
+              json_extract(data,'$.price.tiers.normal.totalMinor') IS NOT ? OR
               json_extract(data,'$.price.estimatedMedicalMinor') IS NOT ? OR
-              json_extract(data,'$.price.estimatedAppointmentMinor') IS NOT ?) LIMIT 1`).get(...terms);
+              json_extract(data,'$.price.estimatedAppointmentMinor') IS NOT ? OR
+              json_extract(data,'$.price.tiers.premium.totalMinor') IS NOT ?) LIMIT 1`).get(...terms);
           if (historicalConflict) throw new OrderError('price_changed');
-          db.prepare('INSERT OR IGNORE INTO medical_price_versions VALUES(?,?,?,?)').run(...terms);
+          db.prepare('INSERT OR IGNORE INTO medical_price_versions VALUES(?,?,?,?,?)').run(...terms);
           if (!db.prepare(`SELECT 1 FROM medical_price_versions WHERE version=? AND package_minor=?
-            AND medical_minor=? AND appointment_minor=?`).get(...terms)) throw new OrderError('price_changed');
+            AND medical_minor=? AND appointment_minor=? AND premium_minor=?`).get(...terms)) throw new OrderError('price_changed');
           if (data.service !== 'center_visit') throw new OrderError('unavailable');
           const at = new Date().toISOString();
           const order: CustomerOrderView = {
             id: 'MED-' + randomUUID(), name: data.name, mobile: data.mobile, division: data.division, district: data.district,
-            locality: data.locality, service: data.service, createdAt: at, updatedAt: at, price: {...offer,totalMinor:offer.packageMinor},
+            locality: data.locality, service: data.service, tier: data.tier, createdAt: at, updatedAt: at, price: priceForTier(offer, data.tier),
             terms:{version:offer.termsVersion,acceptedAt:at}, assignmentEligibility:'eligible_for_search',
             paymentChoice:data.paymentChoice, paymentStatus:'pending', assignmentStatus:'awaiting_partner', documentStatus:'not_started',
             appointmentStatus:'not_booked', clinicalStatus:'not_started', support:[],

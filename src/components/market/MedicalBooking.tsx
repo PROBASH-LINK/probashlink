@@ -20,7 +20,8 @@ const documents: { kind: DocumentKind; Icon: LucideIcon }[] = [
   { kind: 'guided_camera_photo', Icon: Camera },
 ];
 
-export default function MedicalBooking({ offer, payments }: { offer: { packageMinor: number }; payments: boolean }) {
+type BookingOffer = { packageMinor: number; estimatedMedicalMinor: number; estimatedAppointmentMinor: number; tiers: Record<'normal' | 'premium', { serviceFeeMinor: number; totalMinor: number }> };
+export default function MedicalBooking({ offer, payments }: { offer: BookingOffer; payments: boolean }) {
   const { t, href, lang } = useMarket();
   // The portal reads ?lang= (src/app/medical/customer/page.tsx), so both languages are passed explicitly.
   const portal = (view?: 'orders' | 'support') => href('/medical/customer', { lang, view });
@@ -38,16 +39,20 @@ export default function MedicalBooking({ offer, payments }: { offer: { packageMi
   // Conversion copy (owner, 26 Nov 2026: "আরও সুন্দর ও অর্ডার পাওয়ার জন্য অপ্তিমাইজ"). Every promise is a fact of the
   // portal flow: pay now or later (OrderForm), no upload at application (OrderActivity), order tracking (?view=orders).
   const assurances = [
-    t('এখন বা পরে পেমেন্টের সুযোগ', 'Pay now or pay later'),
+    t('সার্ভিস ফি এখন বা পরে, আপনার সুবিধামতো', 'Service fee now or later, as you prefer'),
+    t('ফলাফল Unfit হলে সার্ভিস ফি পুরোটা ফেরত', 'Unfit result: service fee refunded in full'),
     t('আবেদনের সময় কোনো কাগজ আপলোড করতে হয় না', 'No documents to upload when you apply'),
     t('অর্ডার নম্বর দিয়ে অগ্রগতি দেখুন', 'Track progress with your order number'),
   ];
   const price = money(offer.packageMinor, lang);
+  const normalFee = money(offer.tiers.normal.serviceFeeMinor, lang), premiumFee = money(offer.tiers.premium.serviceFeeMinor, lang);
+  const centreFee = money(offer.estimatedMedicalMinor, lang), slipFee = money(offer.estimatedAppointmentMinor, lang);
   const faq = [
-    { q: t('টাকা কি এখনই দিতে হবে?', 'Do I have to pay right away?'), a: t('না। আবেদনের শেষ ধাপে এখন পেমেন্ট বা পরে পেমেন্ট বেছে নিতে পারবেন।', 'No. In the last step of the application you can choose to pay now or pay later.') },
+    { q: t('টাকা কি এখনই দিতে হবে?', 'Do I have to pay right away?'), a: t('মেডিকেল সেন্টারের ফি ও Wafid স্লিপের টাকা স্লিপ তোলার আগে দিতে হয়। PROBASH LINK-এর সার্ভিস ফি এখন বা পরে, আপনার পছন্দমতো।', 'The centre fee and the Wafid slip are paid before the slip is issued. The PROBASH LINK service fee can be paid now or later, as you prefer.') },
     { q: t('কাগজপত্র কীভাবে জমা দেব?', 'How do I hand in my documents?'), a: t('আবেদনের সময় কিছু আপলোড করতে হয় না। নির্ধারিত পার্টনার পাসপোর্টের স্ক্যান কপি ও প্রয়োজনীয় ছবি সংগ্রহ করবেন।', 'Nothing is uploaded when you apply. The assigned partner collects the passport scan copy and the photos needed.') },
     { q: t('অ্যাপয়েন্টমেন্ট কবে হবে?', 'When is my appointment?'), a: t('কেন্দ্র সময় নিশ্চিত করার পর অ্যাপয়েন্টমেন্ট জানা যাবে। এখন নির্দিষ্ট দিনের নিশ্চয়তা নেই। পরিবর্তন বা বাতিলের জন্য অর্ডার থেকে সহায়তা নিন।', 'You will learn the appointment time after the center confirms it. A specific day is not guaranteed yet. To change or cancel, get help from your order.') },
     { q: t('আবেদনের পর অগ্রগতি কোথায় দেখব?', 'Where do I follow my order?'), a: t('“আমার অর্ডার দেখুন” থেকে আপনার অর্ডারের প্রতিটি ধাপ দেখতে পারবেন।', 'Open “View my orders” to see every stage of your order.') },
+    { q: t('ফলাফল Unfit হলে কী হবে?', 'What if the result is unfit?'), a: t('PROBASH LINK-এর সার্ভিস ফি পুরোটা ফেরত দেওয়া হয়। সেন্টার ও Wafid-এর ফি তাদের নিয়মে, সেগুলো ফেরতযোগ্য নয়। পরের ধাপের পরামর্শ বিনামূল্যে।', 'The PROBASH LINK service fee is refunded in full. The centre and Wafid fees follow their own rules and are not refundable. Advice on the next step is free.') },
   ];
 
   return <div className={s.page}>
@@ -60,7 +65,7 @@ export default function MedicalBooking({ offer, payments }: { offer: { packageMi
         <Link className="pl-btn pl-btn--primary" href={portal()}>{t('মেডিকেলের আবেদন করুন', 'Apply for a medical test')}</Link>
         <Link className="pl-btn pl-btn--secondary" href={portal('orders')}><ClipboardList aria-hidden="true"/>{t('আমার অর্ডার দেখুন', 'View my orders')}</Link>
       </div>
-      <p className={s.priceChip}><span>{t('প্যাকেজ মূল্য', 'Package price')}</span><strong>{price}</strong></p>
+      <p className={s.priceChip}><span>{t('নরমাল সেবায় মোট', 'Total with normal service')}</span><strong>{price}</strong></p>
       <ul role="list" className={s.assure}>{assurances.map(text => <li key={text}><Check size={18} aria-hidden="true"/>{text}</li>)}</ul>
       <figure className={'pl-pagehead__art ' + s.art}><span className={s.photo}>
         <Image src="/medical/medical-hero.webp" alt="" fill unoptimized loading="eager" fetchPriority="high" sizes="(min-width:1200px) 450px, (min-width:900px) 40vw, 100vw"/>
@@ -70,10 +75,10 @@ export default function MedicalBooking({ offer, payments }: { offer: { packageMi
     <div className={'mk-wrap ' + s.body}>
       <div className={s.overview}>
         <section className={'pl-card ' + s.price} aria-labelledby="medical-price-title">
-          <h2 id="medical-price-title" className={s.priceLabel}>{t('প্রস্তাবিত প্যাকেজ মূল্য', 'Proposed package price')}</h2>
+          <h2 id="medical-price-title" className={s.priceLabel}>{t('নরমাল সেবায় মোট', 'Total with normal service')}</h2>
           <p className={s.amount}>{price}</p>
-          <p className={s.priceNote}>{t('সেন্টারে মেডিকেল ও অ্যাপয়েন্টমেন্টের সহায়তা। বাসায় সেবা, নমুনা সংগ্রহ ও যাতায়াতের খরচ এই মূল্যের বাইরে।', 'Help with the medical test and appointment at the center. Home service, sample collection and travel costs are not included in this price.')}</p>
-          <p className={s.payLine}><Check size={18} aria-hidden="true"/>{t('এখন বা পরে পেমেন্ট করতে পারবেন।', 'You can pay now or later.')}</p>
+          <p className={s.priceNote}>{t('মেডিকেল সেন্টারের ফি ', 'Medical centre fee ')}{centreFee}{t(' + Wafid স্লিপ (১০ ডলার, প্রতি ডলার ৳১২৫) ', ' + Wafid slip (USD 10 at ৳125) ')}{slipFee}{t(' + PROBASH LINK সার্ভিস ফি ', ' + PROBASH LINK service fee ')}{normalFee}{t('। প্রিমিয়াম সেবায় সার্ভিস ফি ', '. Premium service fee ')}{premiumFee}{t('। বাসায় সেবা, নমুনা সংগ্রহ ও যাতায়াতের খরচ এর বাইরে।', '. Home service, sample collection and travel are not included.')}</p>
+          <p className={s.payLine}><Check size={18} aria-hidden="true"/>{t('সরকারি ও কেন্দ্রের খরচ আগে, সার্ভিস ফি চাইলে পরে।', 'Official costs first; the service fee can wait.')}</p>
           <Link className={'pl-btn pl-btn--primary ' + s.priceCta} href={portal()}>{t('এখনই আবেদন করুন', 'Apply now')}<ArrowRight aria-hidden="true"/></Link>
         </section>
         <section className={s.block} aria-labelledby="medical-steps-title">
@@ -129,7 +134,7 @@ export default function MedicalBooking({ offer, payments }: { offer: { packageMi
 
     {/* Phones: the next action stays in reach while reading; it stops at the end of the page content. */}
     <div className={s.stickyBar}>
-      <span><small>{t('প্যাকেজ মূল্য', 'Package price')}</small><strong>{price}</strong></span>
+      <span><small>{t('নরমাল সেবায় মোট', 'Total with normal service')}</small><strong>{price}</strong></span>
       <Link className="pl-btn pl-btn--primary" href={portal()}>{t('আবেদন করুন', 'Apply')}</Link>
     </div>
   </div>;

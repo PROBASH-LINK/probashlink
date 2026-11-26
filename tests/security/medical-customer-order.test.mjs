@@ -43,10 +43,11 @@ function counts(path) {
 test('confirmed center request freezes backend pricing, terms and evidence-based initial states; exact retry survives config changes',() => {
   const {path,store} = fixture('snapshot');
   const order = store.createCustomerOrder(owner,input,key);
-  const config = {version:'revised-price-v2',packageMinor:2_100_000,estimatedMedicalMinor:850_000,estimatedAppointmentMinor:150_000};
+  const config = {version:'revised-price-v2',estimatedMedicalMinor:850_000,estimatedAppointmentMinor:125_000,serviceFeeMinor:{normal:400_000,premium:500_000}};
   const revised = customerOrderStore(path,config);
-  assert.deepEqual(order.price, {...domain.getCustomerOffer(), totalMinor:2_000_000});
-  assert.equal(order.price.grossServiceRevenueMinor,1_000_000);
+  assert.deepEqual(order.price, domain.priceForTier(domain.getCustomerOffer(),'normal'));
+  assert.equal(order.price.totalMinor,1_275_000); assert.equal(order.price.grossServiceRevenueMinor,300_000);
+  assert.equal(order.price.upfrontMinor,975_000); assert.equal(order.price.deferrableMinor,300_000);
   assert.equal(order.terms.version,order.price.termsVersion);
   assert.equal(order.terms.acceptedAt,order.createdAt);
   assert.equal(order.assignmentEligibility,'eligible_for_search');
@@ -104,7 +105,7 @@ test('payment choices preserve the order; only exact local Finance evidence veri
 
 test('server drafts survive reload/failure; late operations cannot resurrect a submitted draft or clear a newer one',() => {
   const {store,path} = fixture('draft');
-  const draft = {...input,name:'',locality:'',service:null,termsAccepted:false,step:1,idempotencyKey:key};
+  const draft = {...input,tier:'normal',name:'',locality:'',service:null,termsAccepted:false,step:1,idempotencyKey:key};
   store.saveOrderDraft(owner,draft);
   assert.deepEqual(customerOrderStore(path).readOrderDraft(owner),draft);
   assert.throws(() => store.createCustomerOrder(owner,{...input,termsAccepted:false},key),hasCode('invalid_input'));
