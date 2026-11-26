@@ -5,7 +5,7 @@ import type {CompanyMetrics, CompanySnapshot, MasterSnapshot} from './model';
 export type Language = 'bn' | 'en';
 /** A display filter only. Company-specific routes still require a CompanyId. */
 export type CompanyScope = CompanyId | 'all';
-export type ControlView = 'overview' | 'companies' | 'operations' | 'inbox' | 'finance' | 'staff' | 'settings' | 'reports' | 'menus' | 'paid-services';
+export type ControlView = 'overview' | 'companies' | 'operations' | 'inbox' | 'finance' | 'staff' | 'settings' | 'reports' | 'menus' | 'paid-services' | 'price-book';
 export type ControlAction = {id:string; company:CompanyId; kind:'overdue'|'today'|'new'; count:number; href:string};
 export type ControlLink = {
   id:string;
@@ -19,6 +19,7 @@ export type ControlLink = {
 
 export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   'paid-services':{bn:'পেইড সার্ভিস',en:'Paid Services'},
+  'price-book':{bn:'দামের তালিকা',en:'Price book'}, // Saudi Hub price book (owner, 27 Nov 2026)
   overview:{bn:'নিয়ন্ত্রণ',en:'Control'},
   companies:{bn:'এজেন্সি ও ইনবক্স',en:'Agencies & Inbox'},
   operations:{bn:'কাজ',en:'Work'},
