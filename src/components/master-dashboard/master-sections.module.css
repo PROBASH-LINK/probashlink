@@ -119,3 +119,39 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- Enterprise presentation v2: calm surfaces, one accent, consistent controls ---------- */
+@media screen {
+ .sections :is(.panel,.companyCard,.moduleCard,.stat,.helpCard,.preferenceNote,.financeIntro,.catalogIntro,.peopleGrid>article,.mobileReports article) {
+  --card-paint: var(--surface); --card-edge: var(--line); --card-glow: var(--aur-shadow, 0 1px 2px #0b15330a, 0 10px 28px -18px #0b153333);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--aur-shadow, 0 1px 2px #0b15330a, 0 10px 28px -18px #0b153333);
+ }
+ .sections :is(.companyCard,.inboxCard):is(:hover,:focus-within) { border-color: color-mix(in srgb, var(--purple) 45%, var(--line)); box-shadow: 0 14px 32px -18px color-mix(in srgb, var(--purple) 35%, transparent); }
+ .sections:is([data-section="operations"],[data-section="paid-services"],[data-section="finance"]) .moduleCard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--aur-shadow, 0 1px 2px #0b15330a, 0 10px 28px -18px #0b153333); transform: none; }
+ .sections .moduleCard .mark, .sections .moduleTitle .mark { color: var(--purple); background: var(--purple-soft); border: 0; }
+ .sections .launchList>div { border-top: 1px solid var(--line); }
+ .sections .launchList a, .sections .launchList button { border-radius: 10px; }
+ .stat { position: relative; overflow: hidden; padding: 14px 16px 14px 20px; border-radius: 14px; }
+ .stat::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--metric-hue, var(--purple)); }
+ .stat > .icon { color: var(--metric-hue, var(--purple)); background: color-mix(in srgb, var(--metric-hue, var(--purple)) 12%, transparent); box-shadow: none; background-image: none; border-radius: 10px; }
+ .stat[data-metric="followupsOverdue"] { --metric-hue: var(--red); }
+ .stat:is([data-metric="staff"],[data-metric="followupsToday"]) { --metric-hue: var(--amber); }
+ .stat[data-metric="conversations"] { --metric-hue: var(--green); }
+ .stat[data-metric="newLeads"] { --metric-hue: var(--purple); }
+ .stat[data-metric="passports"] { --metric-hue: var(--ui-cyan, #0082a3); }
+ .icon,.mark,.heroIcon { background-image: none; box-shadow: none; border-radius: 10px; }
+ .sections :is(.primary,.action,.chips button,.segments,.select select,.empty button) { box-shadow: none; border-bottom-width: 1px; }
+ .sections .action,.select select,.empty button,.iconButton { border-radius: 10px; background: var(--surface); border: 1px solid var(--control-line, var(--line)); color: var(--ink); font-weight: 600; }
+ .sections .action:hover,.empty button:hover { border-color: var(--purple); background: var(--purple-soft); color: var(--purple); }
+ .sections .primary,.segments button[aria-pressed=true] { border-radius: 10px; background: var(--primary-fill, var(--purple)); color: var(--aur-on-primary, #fff); border-color: transparent; box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--primary-fill, var(--purple)) 70%, transparent); font-weight: 650; }
+ .sections .primary:hover, .sections .primary:active { background: var(--primary-hover, var(--purple-dark)); color: var(--aur-on-primary, #fff); box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--primary-fill, var(--purple)) 80%, transparent); }
+ .sections .primary:active { box-shadow: none; }
+ .chips button { border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+ .chips button[aria-pressed=true] { background: var(--purple-soft); color: var(--purple); border-color: color-mix(in srgb, var(--purple) 40%, var(--line)); }
+ .segments { border-radius: 999px; background: var(--soft); border: 1px solid var(--line); box-shadow: none; }
+ .financeIntro,.catalogIntro { border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(110deg, color-mix(in srgb, var(--section-accent) 8%, var(--surface)), var(--surface) 70%); box-shadow: var(--aur-shadow); }
+ .track>i { background: linear-gradient(90deg, var(--section-accent), var(--purple)); box-shadow: none; }
+ .tableWrap tbody tr:hover, .tableWrap tbody tr:focus-within { background: var(--soft); }
+ .sections h2 { font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+ .moduleTitle .mark, .inboxCard .mark { border: 1px solid var(--line); background: var(--surface); }
+}

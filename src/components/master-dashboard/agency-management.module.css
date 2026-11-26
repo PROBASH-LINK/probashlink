@@ -48,21 +48,21 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(104deg,var(--agency-surface) 52%,color-mix(in srgb,var(--agency-surface) 89%,var(--agency-purple)));
+  background: var(--agency-surface);
 }
 .card > details:is([data-management-card=access],[data-management-card=database],[data-management-card=channel],[data-management-card=sla]) > summary::after {
   content: "";
   z-index: -1;
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 18%;
-  background: linear-gradient(125deg,transparent 16%,color-mix(in srgb,var(--agency-purple) 23%,transparent) 17%,color-mix(in srgb,var(--agency-purple) 9%,transparent) 73%,transparent 74%);
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg,var(--agency-cyan),var(--agency-blue));
   pointer-events: none;
 }
 .card > details:is([data-management-card=access],[data-management-card=database],[data-management-card=channel],[data-management-card=sla]) > summary > span:first-child {
-  width: 35px;
-  height: 35px;
+  width: 34px;
+  height: 34px;
   color: white;
   background: linear-gradient(146deg,var(--agency-purple) 12%,var(--agency-blue));
-  box-shadow: 0 2px 5px color-mix(in srgb,var(--agency-purple) 25%,transparent);
+  box-shadow: none;
 }

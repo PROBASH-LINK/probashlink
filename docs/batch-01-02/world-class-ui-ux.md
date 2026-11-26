@@ -218,6 +218,8 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 | UI/UX worktree dev preview (read-only relay) | **http://localhost:3100** | ইমেইল/পাসওয়ার্ড সাইন-ইন কাজ করে (relay + CSP ঠিক); Google বোতাম সক্রিয়, তবে Supabase Redirect URL যোগ না হওয়া পর্যন্ত Google callback Site URL-এ যায় (§১৯.৩) |
 | তুলনা গ্যালারি | **http://localhost:3101/** | before/after × ৪ মোড × ২ ডিভাইস |
 | প্রাইমারি checkout (অপরিবর্তিত) | http://localhost:3000 | Codex/Medical কাজ |
+| Master নমুনা-ডেটা ডিজাইন প্রিভিউ (সাইন-ইন ছাড়া) | **http://localhost:3102/upgrade-preview/master?view=overview&scope=all** | `view=companies|operations|inbox|finance|staff|reports`; detached worktree `.worktrees/batch-01-02-preview` (ui-ux worktree-এর `src/` rsync), `UPGRADE_PREVIEW=true` read-only dev সার্ভার |
+| Master প্রিভিউ স্ক্রিনশট গ্যালারি | `output/batch-01-02-ui-ux/master-preview/index.html` | ৭ ভিউ × ৪ মোড × ২ প্রস্থ (১৪৪০/৩৯০) = ৫৬টি, `tests/visual/batch-01-02-ui-ux/master-preview.mjs` |
 
 পুনরায় চালাতে: `cd .worktrees/batch-01-02-ui-ux && PROBASHLINK_LOCAL_APP_PORT=3100 PROBASHLINK_LOCAL_RELAY_PORT=54329 node scripts/development/start.mjs` এবং `node tests/visual/batch-01-02-ui-ux/serve.mjs --port=3101`।
 
@@ -237,3 +239,24 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 2. Legacy `/management/dashboard/*` রূপান্তরের আলাদা ব্যাচ (route inventory এই ডকের §১-এ)।
 3. axe-core স্ক্যান capture.mjs-এ যোগ; Lighthouse CI প্রাইমারি রুটে।
 4. অনুমোদনের পর ব্রাঞ্চ review → merge সিদ্ধান্ত মালিকের (এই কাজ কোনো merge করেনি)।
+
+## ২১. Master ড্যাশবোর্ড — দ্বিতীয় (10/10 লক্ষ্য) রি-ডিজাইন পাস
+
+মালিকের নির্দেশ: ড্যাশবোর্ডগুলো একটি একটি করে 10/10 মানে আনা, Master আগে। এই পাসে Master-এর নিজস্ব কন্ট্রোল-সেন্টার ভিউগুলো (`/admin?view=…`) ও প্ল্যাটফর্ম সেকশনগুলো ব্র্যান্ড সিস্টেমে আনা হয়েছে — কোনো কম্পোনেন্ট লজিক, ডেটা-সোর্স, অনুমতি বা রাউট বদলায়নি (শুধু CSS মডিউল, প্রিভিউ পেজের র‍্যাপার, একটি লেবেলের কেস ও স্টাফ ডিরেক্টরির একটি className)।
+
+| ভিউ | আগে | এখন |
+|---|---|---|
+| Overview | নেভি ব্যানার-শিরোনাম, গ্রেডিয়েন্ট/রিং KPI টাইল, উঁচু প্যানেল | পরিষ্কার পেজ-হেডিং (৪০×৪ সায়ান আন্ডারলাইন), সাদা KPI কার্ড + বাম টোন-বার + ৪০px আইকন চিপ + ৩০px tabular সংখ্যা, সমতল প্যানেল (radius 14), Priority work পিল-ফিল্টার ও নির্বাচিত সারিতে বাম বার, Executive overview টেবিলে সংখ্যা ডান-সারিবদ্ধ, hover/pill পরিমার্জিত |
+| Agencies & Inbox | বেগুনি-নীল গ্রেডিয়েন্ট হেডার, পেস্টেল টিন্ট, তির্যক রিবন | ব্র্যান্ড নেভি→নীল হেডার, সমতল এজেন্সি কার্ড (৪px অ্যাকসেন্ট), ধাপ-তালিকা ও ইনবক্স কার্ড সমতল, ফিচার্ড সামারিতে বাম গ্রেডিয়েন্ট বার |
+| Work & Services / Finance / Leads | মোটা-বর্ডার “উঁচু” মডিউল কার্ড, translate hover, গ্লো | সমতল মডিউল কার্ড (border 1px, radius 14, এক ছায়া-নিয়ম), প্রাইমারি সলিড / সেকেন্ডারি আউটলাইন বাটন, `Passport Payment Verification` লেবেল টাইটেল-কেসে |
+| People & Access | আলাদা স্টাইলের স্টাফ ডিরেক্টরি (সবুজ Retry, ভিন্ন ইনপুট) | ডিরেক্টরি এক প্যানেলে (`.staff.directory` লেয়ার): এন্টারপ্রাইজ ইনপুট/সিলেক্ট, নেভি প্রাইমারি, ড্যাশড “unavailable” স্টেট; Teams by agency কার্ড সমতল |
+| Reports | — | KPI টোন-বার, তুলনামূলক বার, রেকর্ড টেবিল — একই টোকেন |
+| মোবাইল (≤767px) | এজেন্সি সিলেক্টর, ভাষা/থিম ও টুল এক লাইনে কাটা পড়ত | সিলেক্টর পূর্ণ প্রস্থে, নিচে ভাষা/থিম + কভারেজ + Customize/Refresh; Overview হেডিং ২২px |
+| ডার্ক | নেভি-অন-নেভি প্রাইমারি বাটন, অদৃশ্য টেবিল হেড | প্রাইমারি `#00C8E8` (টেক্সট `#0B1533`), কন্ট্রোল লাইন `#34457a`, টেবিল হেড টোকেনাইজড |
+
+**ফাইল:** `master-control-center.module.css` (CRLF অক্ষত; শুধু `@media screen` v2 লেয়ার যোগ), `master-executive-overview.module.css`, `agency-dashboard.module.css`, `agency-management.module.css`, `master-sections.module.css`, `master-staff/staff.module.css` + `CentralStaffDirectory.tsx` (className), `lib/master-dashboard/control-center.ts` (লেবেল কেস), `app/upgrade-preview/master/page.tsx` (`EnterpriseDisplay` + `data-natural-case` র‍্যাপার — প্রিভিউতে ALL-CAPS বন্ধ), নতুন `tests/visual/batch-01-02-ui-ux/master-preview.mjs`।
+
+**যাচাই (এই পাসে):** `tsc --noEmit` 0 error; eslint (পরিবর্তিত TS/TSX + নতুন mjs) 0; `node --test tests/security/sprint12-*.test.mjs tests/security/local-public-catalog.test.mjs` → 29 tests: 28 pass / 0 fail / 1 pre-existing skip; fixture build OK; fixture re-capture (`--only=` ৭টি master পেজ) 56 স্ক্রিনশট, 0 overflow, 0 landmark সমস্যা; responsive sweep (master-administration, ৮ প্রস্থ) 0 সমস্যা; গ্যালারি পুনর্লিখিত (27 পেজ); নমুনা-ডেটা প্রিভিউ ম্যাট্রিক্স 56 স্ক্রিনশট / 0 সমস্যা (`output/batch-01-02-ui-ux/master-preview/`)। চোখে যাচাই: overview (light/dark, 1440/390, bn/en), companies, operations (dark 390), finance (dark), staff, reports (bn)।
+
+**সীমাবদ্ধতা / সৎ নোট:** (১) fixture Master-এ `/admin?view=…` এখনো `/admin`-এ ফিরে আসে (§১৯.২ — snapshot read 401 → `/login` → `/admin`), তাই ওই তিন পেজের fixture স্ক্রিনশট প্ল্যাটফর্ম ওয়ার্কস্পেসই দেখায়; কন্ট্রোল-সেন্টার ভিউগুলোর প্রমাণ নমুনা-ডেটা প্রিভিউ ম্যাট্রিক্স। (২) প্রিভিউতে স্টাফ ডিরেক্টরি API নেই, তাই “Staff directory is unavailable” স্টেটই দেখা যায়; আসল সেশনে (3100) তালিকা লোড হয়। (৩) “10/10” কোনো মাপা স্কোর নয় — ব্রিফের চেকলিস্ট (ব্র্যান্ড টোকেন, এক রেডিয়াস/ছায়া-নিয়ম, ডার্ক/বাংলা সমতা, ৩২০–১৯২০ overflow-মুক্ত, landmark) অনুযায়ী স্ব-মূল্যায়ন; মালিকের চোখে দেখা ও মন্তব্যের পর চূড়ান্ত। (৪) `/admin/*` সাব-অ্যাপ (staff, reports/hourly, agency-applications) ও legacy `/management/*` এই পাসের বাইরে (§১৯.১)।
+
