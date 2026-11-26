@@ -9,25 +9,11 @@ export default function EuropePage() {
   // ইউরোপের দেশগুলোর তালিকা (অপরিবর্তিত)
   const countries = [
     {
-      name: "Romania",
-      icon: "🇷🇴",
-      desc: "Delivery & Construction",
-      slug: "romania",
-      color: "text-ink-blue-700"
-    },
-    {
       name: "Italy",
       icon: "🇮🇹",
       desc: "Agriculture & Seasonal",
       slug: "italy",
       color: "text-ink-green-700"
-    },
-    {
-      name: "Poland",
-      icon: "🇵🇱",
-      desc: "Factory & Packing",
-      slug: "poland",
-      color: "text-ink-red-600"
     },
   ];
 

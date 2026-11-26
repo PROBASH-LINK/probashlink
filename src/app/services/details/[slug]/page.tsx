@@ -16,7 +16,7 @@ const jobDetails: Record<string,{title:string;heroImage:string;description:strin
     heroImage: "🏍️",
     description: "Delivery riders needed for top food delivery apps like Talabat, HungerStation, and Jahez. Bike license is mandatory.",
     salary: "1,200 - 1,800 + Commission",
-    currency: "SAR / AED",
+    currency: "SAR",
     dutyHours: "10-12 Hours",
     requirements: ["Valid Motorbike License", "Basic English Knowledge", "Age: 21-35 Years", "Clean Criminal Record", "Smartphone usage skill"],
     benefits: ["Free Accommodation", "Medical Insurance", "Bike & Fuel Provided", "Sim Card & Data", "Yearly Vacation"]
@@ -27,7 +27,7 @@ const jobDetails: Record<string,{title:string;heroImage:string;description:strin
     heroImage: "🚗",
     description: "Car drivers required for parcel and food delivery. Must have a valid driving license from GCC or Home Country.",
     salary: "1,800 - 2,500",
-    currency: "SAR / AED",
+    currency: "SAR",
     dutyHours: "10 Hours",
     requirements: ["Valid Car License", "GPS Navigation Skill", "Age: 23-40 Years", "Basic Arabic/English"],
     benefits: ["Car Provided", "Fuel Allowance", "Accommodation", "Medical & Iqama"]
@@ -165,100 +165,6 @@ const jobDetails: Record<string,{title:string;heroImage:string;description:strin
     benefits: ["Freedom to work", "Higher earning potential"]
   },
 
-  // === LAOS JOBS (New Added) ===
-
-  // 15. Solar Installation (Laos)
-  "solar-installation": {
-    title: "Solar Installation Worker",
-    heroImage: "☀️",
-    description: "URGENT RECRUITMENT for Green Energy Project. Hiring skilled and unskilled workers for a reputed Solar Installation Company in Laos.",
-    salary: "400 USD",
-    currency: "Approx. 50,000 BDT",
-    dutyHours: "10 Hours + OT",
-    requirements: [
-      "Original Passport",
-      "4x Passport Size Photos (White BG)",
-      "Skilled or Unskilled",
-      "Physically Fit"
-    ],
-    benefits: [
-      "Free Accommodation",
-      "1-Month Work Permit Sticker Visa",
-      "Flight within 30 days",
-      "Processing Time: 1 Month",
-      "Food: Self-catering"
-    ]
-  },
-
-  // 16. Construction Worker (Laos)
-  "construction-laos": {
-    title: "Civil Construction Worker",
-    heroImage: "🏗️",
-    description: "HIRING NOW: A golden opportunity to work in the rapidly developing construction sector of Laos. Fast processing and transparent service for Infrastructure Development projects.",
-    salary: "400 USD",
-    currency: "Approx. 50,000 BDT",
-    dutyHours: "10 Hours + High OT",
-    requirements: [
-      "Original Passport",
-      "4 copies of passport-size photos (White BG)",
-      "Physically Fit for Construction",
-      "Hardworking Attitude"
-    ],
-    benefits: [
-      "Free Company Accommodation",
-      "1-Month Work Permit Sticker Visa",
-      "Flight within 30 days",
-      "Fast Track Processing (1 Month)",
-      "Food: Self-catering"
-    ]
-  },
-
-  // 17. Gold and Coal Miner (Laos)
-  "gold-coal-miner": {
-    title: "Gold & Coal Miner",
-    heroImage: "⛏️",
-    description: "RECRUITMENT NOTICE: Urgent hiring for major mineral-rich mining projects in Laos. Strong candidates willing to work hard are encouraged to apply.",
-    salary: "400 USD",
-    currency: "Approx. 50,000 BDT",
-    dutyHours: "10 Hours + OT",
-    requirements: [
-      "Original Passport",
-      "4 copies of passport-size photos (White BG)",
-      "Strong Physique",
-      "Willing to work in Mines"
-    ],
-    benefits: [
-      "Free Company Accommodation",
-      "1-Month Work Permit Sticker Visa",
-      "Flight within 30 days",
-      "Complete Process in 1 Month",
-      "Food: Self-catering"
-    ]
-  },
-
-  // 18. Factory Worker (Laos)
-  "factory-worker-laos": {
-    title: "Factory / Production Worker",
-    heroImage: "🏭",
-    description: "JOB OPPORTUNITY: Immediate joining for factory workers in Laos. Secure your future with a stable job abroad in the production sector.",
-    salary: "400 USD",
-    currency: "Approx. 50,000 BDT",
-    dutyHours: "10 Hours + OT",
-    requirements: [
-      "Original Passport",
-      "4 copies of passport-size photos (White BG)",
-      "Basic Dexterity",
-      "Age: 18-40 Years"
-    ],
-    benefits: [
-      "Accommodation Fully Paid by Company",
-      "1-Month Work Permit Sticker Visa",
-      "Departure confirmed within 30 days",
-      "Very Fast Processing (1 Month)",
-      "Food: Self-catering"
-    ]
-  },
-
   // Default
   "default": {
     title: "General Job Opportunity",
@@ -287,9 +193,9 @@ export default function JobDetailsPage() {
 
   // Country List
   const countryList = [
-    "Saudi Arabia", "Dubai (UAE)", "Qatar", "Oman", "Kuwait", "Bahrain",
-    "Malaysia", "Singapore", "South Korea", "Maldives", "Brunei", "Laos",
-    "Italy", "Romania", "Poland"
+    "Saudi Arabia", "Qatar", "Kuwait",
+    "Singapore", "Maldives", "Brunei",
+    "Italy"
   ];
 
   // WhatsApp Numbers

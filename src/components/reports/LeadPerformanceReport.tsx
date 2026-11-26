@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { ArrowDownToLine, ArrowUpRight, BarChart3, CalendarDays, CheckCircle2, Clock3, RefreshCw, Send, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Toaster } from '@/components/theme/ThemedToaster';
-import { REPORT_COUNTRIES } from '@/lib/finance/country-scope';
+import { VISIBLE_REPORT_COUNTRIES } from '@/lib/finance/country-scope';
 import { createReportScopeGate } from '@/lib/reports/country-report';
 import { leadReportDates, leadReportHref, leadReportSearch, type LeadPerformanceReport as Report, type LeadReportFilters, type LeadReportMetric, type LeadReportPeriod, type LeadReportStaff } from '@/lib/reports/lead-performance';
 import { createClient as createAuthClient } from '@/utils/supabase/client';
@@ -310,6 +310,9 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
     finally { capture?.cleanup(); report.finishExport(); setExporting(null); }
   };
   const staffLabel = reportStaffLabel(draft.staff, options?.staffOptions,daily?language:undefined);
+  // Owner decision (26 Nov 2026): only approved destinations are offered. An active filter outside
+  // that list (a ?country= link or a saved selection) stays shown as itself so the select is truthful.
+  const unlistedCountry = draft.country && !(VISIBLE_REPORT_COUNTRIES as readonly string[]).includes(draft.country) ? draft.country : null;
   return <div className={`${daily?`${masterTheme.shell} ${css.daily} `:''}${css.root}`} data-theme={daily?theme:undefined} lang={daily?language:undefined}>
     <Toaster />
     <header className={css.heading}><div><span className={css.eyebrow}>{daily?t('AL ISLAH · মাস্টার রিপোর্ট','AL ISLAH · MASTER REPORTS'):copy("AL ISLAH · LEAD CENTER")}</span><h1>{daily?t('দৈনিক রিপোর্ট','Daily report'):copy("Lead performance report")}</h1><p>{daily?t('বিভাগ অনুযায়ী নির্বাচিত সময়ের কাজ ও বর্তমান অবস্থা দেখুন।','Review selected-period work and current status by department.'):copy("লিডের অবস্থা, যোগাযোগ ও স্টাফের কাজ—একই হিসাবের ভিত্তিতে।")}</p>{daily&&<span className={css.periodBadge}><CalendarDays size={14}/>{day(filters.from)} — {day(filters.to)} · {t('বাংলাদেশ সময়','Bangladesh time')}</span>}</div><div className={css.actions}>
@@ -323,7 +326,7 @@ export default function LeadPerformanceReport({ initialCountry = null, initialFi
       <div className={css.filterGrid}>
         <label>{copy("শুরুর তারিখ")}<input aria-label={copy("Start date")} type="date" required value={draft.from} disabled={!!exporting} onChange={event => { setPeriod('custom'); setDraft({ ...draft, from: event.target.value }); }} /></label>
         <label>{copy("শেষ তারিখ")}<input aria-label={copy("End date")} type="date" required min={draft.from} value={draft.to} disabled={!!exporting} onChange={event => { setPeriod('custom'); setDraft({ ...draft, to: event.target.value }); }} /></label>
-        <label>{copy("দেশ")}<select aria-label={copy("Report country")} value={draft.country || ''} disabled={!!exporting} onChange={event => choose('country', event.target.value)}><option value="">{copy("All countries")}</option>{REPORT_COUNTRIES.map(country => <option key={country} value={country}>{countryLabel(country)}</option>)}</select></label>
+        <label>{copy("দেশ")}<select aria-label={copy("Report country")} value={draft.country || ''} disabled={!!exporting} onChange={event => choose('country', event.target.value)}><option value="">{copy("All countries")}</option>{unlistedCountry && <option value={unlistedCountry}>{countryLabel(unlistedCountry)}</option>}{VISIBLE_REPORT_COUNTRIES.map(country => <option key={country} value={country}>{countryLabel(country)}</option>)}</select></label>
         <label>{copy("স্টাফ")}<select aria-label={copy("Report staff")} value={draft.staff || ''} disabled={!!exporting} onChange={event => choose('staff', event.target.value)}><option value="">{copy("All authorized staff")}</option>{draft.staff && isHistoricalStaffKey(draft.staff) && <option value={draft.staff} disabled>{copy(historicalStaffLabel)}</option>}{draft.staff && !isHistoricalStaffKey(draft.staff) && !visibleStaffOptions.some(option => option.value === draft.staff) && <option value={draft.staff}>{staffLabel}</option>}{visibleStaffOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         <label>{copy("উৎস")}<select aria-label={copy("Report source")} value={draft.source || ''} disabled={!!exporting} onChange={event => choose('source', event.target.value)}><option value="">{copy("All sources")}</option>{draft.source && !options?.sourceOptions.includes(draft.source) && <option value={draft.source}>{valueLabel(draft.source)}</option>}{options?.sourceOptions.map(source => <option key={source} value={source}>{valueLabel(source)}</option>)}</select></label>
         <button type="submit" className={css.primary} disabled={!!exporting || !dirty}>{copy("Show report")}</button>

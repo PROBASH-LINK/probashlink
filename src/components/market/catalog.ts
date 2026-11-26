@@ -21,11 +21,25 @@ export type Offering = Bilingual & {
   image: string;
 };
 
+// Owner decision (26 Nov 2026): only these destinations are shown, in this priority order
+// (Saudi Arabia first). Other countries are hidden from the site; stored records are untouched.
+// A destination appears publicly only when published information exists for it.
 export const countries: Country[] = [
   { id: 'saudi-arabia', bn: 'সৌদি আরব', en: 'Saudi Arabia', image: '/market/saudi-arabia.webp' },
+  { id: 'singapore', bn: 'সিঙ্গাপুর', en: 'Singapore', image: '/market/destination-orbit.svg' },
+  { id: 'maldives', bn: 'মালদ্বীপ', en: 'Maldives', image: '/market/destination-orbit.svg' },
+  { id: 'kuwait', bn: 'কুয়েত', en: 'Kuwait', image: '/market/destination-orbit.svg' },
   { id: 'qatar', bn: 'কাতার', en: 'Qatar', image: '/market/qatar.webp' },
+  { id: 'italy', bn: 'ইতালি', en: 'Italy', image: '/market/destination-orbit.svg' },
+  { id: 'portugal', bn: 'পর্তুগাল', en: 'Portugal', image: '/market/destination-orbit.svg' },
+  { id: 'brunei', bn: 'ব্রুনাই', en: 'Brunei', image: '/market/destination-orbit.svg' },
+  { id: 'cyprus', bn: 'সাইপ্রাস', en: 'Cyprus', image: '/market/destination-orbit.svg' },
+];
+// Hidden by the owner (26 Nov 2026). Still recognised so previously published records load
+// safely, but they are never shown, chosen or linked on the public site.
+export const hiddenCountries: Country[] = [
+  { id: 'malaysia', bn: 'মালয়েশিয়া', en: 'Malaysia', image: '/market/malaysia.webp' },
   { id: 'uae', bn: 'সংযুক্ত আরব আমিরাত', en: 'United Arab Emirates', image: '/market/uae.webp' },
-  { id: 'malaysia', bn: 'মালয়েশিয়া', en: 'Malaysia', image: '/market/malaysia.webp' },
 ];
 export const works: Work[] = [
   { id: 'construction', bn: 'কারিগরি ও নির্মাণ', en: 'Construction & trades', image: '/market/construction.webp' },

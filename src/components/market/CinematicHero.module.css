@@ -1,46 +1,56 @@
-/* One full-bleed canvas: rotating images, fixed copy and persistent controls. */
-.gallery {position:relative;width:100%;margin:0;color:#f5f9ff;background:#0b1f3a}
-.frame {position:relative;isolation:isolate;min-height:460px;overflow:hidden;background:#0b1f3a}
-.frame::after {content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#06132df7 0%,#0b1f3ae8 25%,#0b1f3aab 44%,#0b1f3a16 68%,#07162908),linear-gradient(0deg,#071629c7,transparent 32%)}
-.slide {position:absolute;inset:0;opacity:0;transition:opacity 700ms ease-in-out;pointer-events:none}
-.slide[data-active=true] {opacity:1}
-.slide img {object-fit:cover;filter:saturate(1.06) contrast(1.025)}
-.slide[data-cinematic-slide="0"] img {object-position:70% 18%!important}
-.slide[data-cinematic-slide="1"] img {object-position:0% 25%!important}
-.slide[data-cinematic-slide="2"] img {object-position:70% 40%!important}
-.slide[data-cinematic-slide="3"] img {object-position:100% 30%!important}
-.content {position:relative;z-index:2;min-height:inherit;display:flex;align-items:center;padding-block:30px 94px;pointer-events:none}
-.content>* {pointer-events:auto}
-.toolbar {position:absolute;z-index:3;left:50%;bottom:42px;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-between;gap:20px}
-.controls {display:flex;align-items:center;justify-content:center;gap:8px}
-.controls button {min-width:44px;min-height:44px;display:inline-flex;justify-content:center;align-items:center;border:1px solid #91bdcf50;background:#ffffff08;color:#dcfaff;border-radius:10px;cursor:pointer;transition:background 180ms ease,border-color 180ms ease}
-.controls button:hover {background:#43d9ef25;border-color:#43d9ef}
-.controls button:focus-visible {outline:3px solid #43d9ef;outline-offset:3px}
-.controls button:disabled {opacity:.55;cursor:default}
-.dots {display:flex;gap:6px;align-items:center}
-.dots button {border:0;background:transparent}
-.dots button span {width:7px;height:7px;border-radius:99px;background:#a4bece;transition:width 200ms ease,background 200ms ease}
-.dots button[aria-current=true] span {width:24px;background:#43d9ef}
-.disclosure {color:#d3e2ef;font-size:11px;line-height:1.6;max-width:400px;margin:0!important}
-@media(min-width:1600px){.frame {min-height:510px}}
-@media(max-width:1000px) and (min-width:701px){.content {padding-bottom:110px}.toolbar {gap:12px}.controls {gap:8px}.disclosure {max-width:300px}}
-@media(max-width:700px){
- .frame {min-height:560px}
- .frame::after {background:linear-gradient(0deg,#071629 0%,#071629f2 28%,#071629c7 52%,#07162935 78%,#07162910)}
- .content {align-items:flex-end;padding-block:180px 100px}
- .toolbar {bottom:12px;flex-direction:column;gap:7px}
- .controls {gap:8px}
- .dots {gap:0}
- .disclosure {max-width:100%;text-align:center;font-size:10px}
- .slide[data-cinematic-slide="0"] img {object-position:70% top!important}
- .slide[data-cinematic-slide="1"] img {object-position:0% top!important}
- .slide[data-cinematic-slide="2"] img {object-position:70% top!important}
- .slide[data-cinematic-slide="3"] img {object-position:62% top!important}
-}
-@media(max-width:380px){.controls {gap:3px;padding-inline:3px}.controls button {min-width:44px;min-height:44px}.dots button {min-width:44px}}
-@media(prefers-reduced-motion:reduce){.slide,.controls button,.dots button span {transition:none}}
-
-/* Low-intensity edge light leaves approved photography and text legible. */
-.frame::before {content:"";position:absolute;inset:55% 0 0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 76% 100%,#7655e82e,transparent 52%),radial-gradient(ellipse at 32% 100%,#43d9ef1c,transparent 45%)}
-.playback {border-radius:50%!important;background:#0b1f3a80!important}
-@media(max-width:700px){.frame::before {opacity:.55}}
+/* One full-bleed canvas: rotating images, fixed copy and persistent controls (design spec §5.1).
+   CinematicHero.tsx keeps its behaviour, assets and markup; this file only styles it. */
+.gallery,.frame{background:var(--pl-bg,#0B1533);color:#E6F4FC}
+.gallery{position:relative;width:100%;margin:0}
+.frame{position:relative;isolation:isolate;min-height:432px;overflow:hidden}
+/* Below 900 the copy never starts above the content's top padding (72 px; 96 px from 600), so the scrim reaches
+   .82 at 72 px and stays at or above it to the bottom: text over the photo always sits on at least 82% navy (§7.1),
+   whatever the copy's language, badge or wrapping. */
+.frame::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgb(11 21 51/.55) 0%,rgb(11 21 51/0) 18%),linear-gradient(0deg,rgb(11 21 51/.97) 0%,rgb(11 21 51/.9) 62%,rgb(11 21 51/.82) calc(100% - 72px),rgb(11 21 51/0) 100%)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 700ms ease-in-out;pointer-events:none}
+.slide[data-active=true]{opacity:1}
+.slide img{object-fit:cover;filter:saturate(1.06) contrast(1.025)}
+/* CinematicHero.tsx sets objectPosition inline, so these four art-direction overrides stay important. */
+.slide[data-cinematic-slide="0"] img{object-position:72% 30%!important}
+.slide[data-cinematic-slide="1"] img{object-position:78% 12%!important}
+.slide[data-cinematic-slide="2"] img{object-position:75% 40%!important}
+.slide[data-cinematic-slide="3"] img{object-position:100% 30%!important}
+.content{position:relative;z-index:2;min-height:inherit;display:flex;align-items:flex-end;padding-block:72px 40px;pointer-events:none}
+.content>*{pointer-events:auto}
+/* Phones: the controls sit at the top of the photo. */
+.toolbar{display:contents}
+.controls{position:absolute;z-index:3;top:8px;right:12px;display:flex;align-items:center;justify-content:center;gap:0}
+.controls button{min-width:44px;min-height:44px;display:inline-flex;justify-content:center;align-items:center;border:1px solid #8FA8C0;background:rgb(11 21 51/.5);color:#E6F4FC;border-radius:999px;cursor:pointer;transition:background-color 160ms,border-color 160ms}
+.controls button:disabled{opacity:.55;cursor:default}
+/* Each dot is the only visible part of its 44 px button, so the group gets a translucent backing like the playback
+   button's: at least 3:1 for every dot over every slide, on phones and desktop alike (WCAG 1.4.11). */
+.dots{display:flex;gap:6px;align-items:center;border-radius:999px;background:rgb(11 21 51/.6)}
+.dots button{border:0;background:transparent}
+.dots button span{width:8px;height:8px;border-radius:999px;background:#A6BED1;transition:width 200ms ease,background-color 200ms ease}
+.dots button[aria-current=true] span{width:24px;background:#00C8E8}
+.dots button:not([aria-current=true]):hover span{background:#E6F4FC}
+.controls .playback{border-radius:50%}
+.controls .playback:hover:not(:disabled){border-color:#E6F4FC;background:rgb(11 21 51/.75)}
+@media (min-width:600px){
+ .frame{min-height:480px}
+ .content{padding-block:96px 88px}
+ .toolbar{display:flex;position:absolute;z-index:3;left:50%;bottom:20px;transform:translateX(-50%);align-items:center;justify-content:flex-end;gap:20px}
+ .controls{position:static;gap:8px}}
+@media (min-width:900px){
+ /* From 768 to 900 px tall the frame follows the viewport. From 1200 wide, header (73) + frame + dock (266) − overlap
+    (48) then ends 9 px above the fold, so the whole search dock is in the first screen, 1366×768 included.
+    Shorter screens keep 468 px. */
+ .frame{--hero-frame:clamp(468px,calc(100svh - 300px),600px);min-height:var(--hero-frame)}
+ .frame::after{background:linear-gradient(90deg,rgb(11 21 51/.94) 0%,rgb(11 21 51/.9) 52%,rgb(11 21 51/.55) 70%,rgb(11 21 51/0) 88%),linear-gradient(0deg,#0B1533 0%,rgb(11 21 51/0) 28%)}
+ /* The copy starts 24 px below the header and clears the playback row (16 + 44 + 16 px) above the dock's overlap.
+    --hero-room is the height left for the copy; home.module.css fits the headline to it. */
+ .content{--hero-room:calc(var(--hero-frame) - 100px - var(--pl-dock-overlap,0px));align-items:center;padding-block:24px calc(var(--pl-dock-overlap,0px) + 76px)}
+ .toolbar{bottom:calc(var(--pl-dock-overlap,0px) + 16px)}}
+@media (min-width:1200px){
+ .frame::after{background:linear-gradient(90deg,rgb(11 21 51/.94) 0%,rgb(11 21 51/.9) 40%,rgb(11 21 51/.55) 60%,rgb(11 21 51/0) 80%),linear-gradient(0deg,#0B1533 0%,rgb(11 21 51/0) 28%)}}
+@media (prefers-reduced-motion:reduce){.slide,.controls button,.dots button span{transition:none}}
+/* Forced colours repaint author backgrounds as Canvas but keep system colours, so the dots (hovered ones too)
+   and the current-slide cue stay drawn. */
+@media (forced-colors:active){
+ .dots button span,.dots button:not([aria-current=true]):hover span{background:CanvasText}
+ .dots button[aria-current=true] span{background:Highlight}}

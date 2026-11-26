@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-cy" viewBox="0 0 640 480">
+  <path fill="#fff" d="M0 0h640v480H0z"/>
+  <path fill="#d57800" d="M166 222c4-24 26-38 54-40 24-2 40-10 62-16 24-6 48-4 70-10 30-8 52-18 76-32 30-18 58-36 92-50-6 12-26 28-50 44-24 16-40 34-44 58-4 26-26 44-52 54-26 10-52 18-78 14-20-3-38-10-58-6-26 6-52 2-68-8-6-3-10-5-4-8z"/>
+  <g fill="none" stroke="#4e5b31" stroke-width="9" stroke-linecap="round">
+    <path d="M232 300c34 40 74 56 84 58M408 300c-34 40-74 56-84 58"/>
+  </g>
+  <g fill="#4e5b31">
+    <ellipse cx="250" cy="312" rx="16" ry="7" transform="rotate(40 250 312)"/>
+    <ellipse cx="272" cy="333" rx="16" ry="7" transform="rotate(30 272 333)"/>
+    <ellipse cx="296" cy="347" rx="16" ry="7" transform="rotate(18 296 347)"/>
+    <ellipse cx="390" cy="312" rx="16" ry="7" transform="rotate(-40 390 312)"/>
+    <ellipse cx="368" cy="333" rx="16" ry="7" transform="rotate(-30 368 333)"/>
+    <ellipse cx="344" cy="347" rx="16" ry="7" transform="rotate(-18 344 347)"/>
+  </g>
+</svg>

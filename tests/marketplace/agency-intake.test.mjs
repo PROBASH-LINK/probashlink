@@ -8,8 +8,8 @@ import { Worker } from 'node:worker_threads';
 import { parsePartnerApplication } from '../../src/lib/marketplace/agency-application.ts';
 import { isLocalIntakeRequest, saveLocalApplication, SubmissionConflict, validSubmissionKey } from '../../src/lib/marketplace/local-partner-intake.mjs';
 
-const draft = { details: { name: 'Fictional partner', type: 'travel', licence: '', person: 'Test contact', phone: '+১২৩৪৫৬৭৮৯', email: 'sample@example.test', address: 'Example office' }, consent: true, countries: ['qatar', 'uae'], works: ['construction'], notes: '' };
-const ids = { countries: ['qatar', 'uae'], works: ['construction'] };
+const draft = { details: { name: 'Fictional partner', type: 'travel', licence: '', person: 'Test contact', phone: '+১২৩৪৫৬৭৮৯', email: 'sample@example.test', address: 'Example office' }, consent: true, countries: ['qatar', 'kuwait'], works: ['construction'], notes: '' };
+const ids = { countries: ['qatar', 'kuwait'], works: ['construction'] };
 const parsed = raw => parsePartnerApplication(raw, ids);
 const valid = parsed(draft).application;
 const local = 'http://localhost:3000';
@@ -18,13 +18,13 @@ const request = (headers = {}, url = local) => new Request(url + '/api/marketpla
 });
 
 test('valid input normalises whitespace and selections into a stable application', () => {
-  assert.deepEqual(parsed({ ...draft, details: { ...draft.details, name: '  Fictional partner ' }, countries: ['uae','qatar'] }).application, valid);
+  assert.deepEqual(parsed({ ...draft, details: { ...draft.details, name: '  Fictional partner ' }, countries: ['kuwait','qatar'] }).application, valid);
   assert.deepEqual(Object.keys(valid), ['details','countries','works','notes','consent']);
 });
 
 test('validation rejects unconsented, malformed, overlong, unknown and role/approval-bearing input', () => {
   for (const patch of [null, [], { ...draft, consent: 'true' }, { ...draft, consent: false }, { ...draft, countries: [] },
-    { ...draft, works: ['unknown'] }, { ...draft, countries: ['uae','uae'] }, { ...draft, notes: 'x'.repeat(701) },
+    { ...draft, works: ['unknown'] }, { ...draft, countries: ['kuwait','kuwait'] }, { ...draft, notes: 'x'.repeat(701) },
     { ...draft, status: 'approved' }, { ...draft, details: { ...draft.details, agencyOwner: 'staff' } }]) {
     assert.ok('field' in parsed(patch));
   }

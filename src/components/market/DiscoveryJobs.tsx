@@ -1,19 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
-import { ArrowDownUp, ChevronDown, Filter, Grid2X2, List, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
-import { WorkIcon } from './MarketIcons';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { ArrowDownUp, ChevronDown, ListFilter, RotateCcw, Search, X } from 'lucide-react';
 import { usePublicCatalog } from './PublicCatalog';
 import { useMarket } from './navigation';
 import { matchesOffering, type FilterValues } from './catalog';
-import { Breadcrumbs, fieldIcons, PreviewBadge, readFilters, ServiceCard, SupportStrip } from './DiscoveryShared';
+import { Breadcrumbs, cx, PreviewBadge, readFilters, ServiceCard, SupportStrip } from './DiscoveryShared';
 import s from './discovery.module.css';
 
 const dimensions = ['country', 'work', 'agency'] as const;
 type Dimension = typeof dimensions[number];
-const labels: Record<Dimension, readonly [string, string]> = { country: ['দেশ', 'Country'], work: ['কাজের ধরন', 'Work type'], agency: ['এজেন্সি', 'Agency'] } as const;
+const labels: Record<Dimension, readonly [string, string]> = { country: ['দেশ', 'Country'], work: ['কাজের ধরন', 'Type of work'], agency: ['এজেন্সি', 'Agency'] } as const;
 const all: Record<Dimension, readonly [string, string]> = { country: ['সব দেশ', 'All countries'], work: ['সব ধরনের কাজ', 'All work types'], agency: ['সব এজেন্সি', 'All agencies'] } as const;
+/** One string per filter combination; the filter bar and sheet are keyed by it so their drafts reset. */
+const keyOf = (values: FilterValues) => dimensions.map(key => values[key] || '').join('/');
+type FocusTarget = () => HTMLElement | null | undefined;
 
 function useOptions() {
   const { agencies, countries, works } = usePublicCatalog();
@@ -28,73 +30,58 @@ function useOptions() {
 function FilterSelect({ dimension, value, onChange }: { dimension: Dimension; value?: string; onChange: (value?: string) => void }) {
   const { t } = useMarket();
   const options = useOptions()[dimension];
-  const Icon = fieldIcons[dimension];
-  return <label className={s.selectField}>
-    <Icon size={20} /><span><small>{t(...labels[dimension])}</small>
-      <select value={value || ''} onChange={e => onChange(e.target.value || undefined)}>
-        <option value="">{t(...all[dimension])}</option>
-        {value && !options.some(o => o.value === value) && <option value={value}>{t('অজানা নির্বাচন', 'Unknown selection')}</option>}
-        {options.map(o => <option key={o.value} value={o.value}>{o.text}</option>)}
-      </select></span><ChevronDown size={16} className={s.selectArrow} />
+  return <label className="pl-field"><span>{t(...labels[dimension])}</span>
+    <span className="pl-select"><select name={dimension} value={value || ''} onChange={e => onChange(e.target.value || undefined)}>
+      <option value="">{t(...all[dimension])}</option>
+      {value && !options.some(o => o.value === value) && <option value={value}>{t('অজানা নির্বাচন', 'Unknown selection')}</option>}
+      {options.map(o => <option key={o.value} value={o.value}>{o.text}</option>)}
+    </select><ChevronDown aria-hidden="true" /></span>
   </label>;
 }
 
+/** Shown from 600 px. A plain GET to /jobs also works before the page is interactive. */
 function SearchBar({ filters, apply }: { filters: FilterValues; apply: (values: FilterValues) => void }) {
-  const { t } = useMarket();
+  const { t, lang } = useMarket();
   const [draft, setDraft] = useState(filters);
-  return <form className={s.searchBar} onSubmit={e => { e.preventDefault(); apply(draft); }}>
+  return <form className="pl-filterbar" action="/jobs" method="get" role="search" aria-label={t('কাজ খুঁজুন', 'Find work')} onSubmit={e => { e.preventDefault(); apply(draft); }}>
+    {lang === 'en' && <input type="hidden" name="lang" value="en" />}
     {dimensions.map(key => <FilterSelect key={key} dimension={key} value={draft[key]} onChange={value => setDraft({ ...draft, [key]: value })} />)}
-    <button className={s.blueLink}><Search size={20} />{t('খুঁজুন', 'Search')}</button>
+    <span className={s.submitCell}><button className="pl-btn pl-btn--primary" type="submit"><Search aria-hidden="true" />{t('খুঁজুন', 'Search')}</button></span>
   </form>;
 }
 
-function FilterSheet({ filters, apply }: { filters: FilterValues; apply: (values: FilterValues) => void }) {
+/** Below 600 px. Rendered outside the hidden mobile row so it stays usable if the screen rotates. */
+function FilterSheet({ sheetRef, filters, apply }: { sheetRef: RefObject<HTMLDialogElement | null>; filters: FilterValues; apply: (values: FilterValues) => void }) {
   const { t } = useMarket();
   const [draft, setDraft] = useState(filters);
-  const ref = useRef<HTMLDialogElement>(null);
-  return <>
-    <button className={s.mobileSelect} onClick={() => { setDraft(filters); ref.current?.showModal(); }}><Filter size={20} />{t('ফিল্টার', 'Filters')}</button>
-    <dialog ref={ref} className={s.sheet} aria-labelledby="market-filters-title" onClick={e => { if (e.target === ref.current) ref.current?.close(); }}>
-      <div className={s.sheetContent}>
-        <header><h2 id="market-filters-title"><SlidersHorizontal size={21} />{t('ফিল্টার', 'Filters')}</h2>
-          <button autoFocus aria-label={t('বাতিল', 'Cancel')} className={s.iconButton} onClick={() => ref.current?.close()}><X size={19} /></button></header>
-        {dimensions.map(key => <FilterSelect key={key} dimension={key} value={draft[key]} onChange={value => setDraft({ ...draft, [key]: value })} />)}
-        <button className={s.clearDraft} onClick={() => setDraft({})}><RotateCcw size={17} />{t('ফিল্টার মুছুন', 'Reset filters')}</button>
-        <div className={s.sheetActions}><button className={s.outlineLink} onClick={() => ref.current?.close()}>{t('বাতিল', 'Cancel')}</button>
-          <button className={s.blueLink} onClick={() => { apply(draft); ref.current?.close(); }}>{t('ফলাফল দেখুন', 'Apply filters')}</button></div>
-      </div>
-    </dialog>
-  </>;
+  const close = () => sheetRef.current?.close();
+  return <dialog ref={sheetRef} className={s.sheet} aria-labelledby="market-filters-title" onClose={() => setDraft(filters)}
+    onClick={e => { if (e.target === sheetRef.current) close(); }}>
+    <div className={s.sheetHead}>
+      <h2 id="market-filters-title" className="pl-h3">{t('ফিল্টার', 'Filters')}</h2>
+      <button type="button" aria-label={t('বাতিল', 'Cancel')} className={s.iconButton} onClick={close}><X aria-hidden="true" /></button>
+    </div>
+    <div className={s.sheetBody}>
+      {dimensions.map(key => <FilterSelect key={key} dimension={key} value={draft[key]} onChange={value => setDraft({ ...draft, [key]: value })} />)}
+      <button type="button" className={cx('pl-link', s.textButton)} onClick={() => setDraft({})}><RotateCcw size={18} aria-hidden="true" />{t('ফিল্টার মুছুন', 'Reset filters')}</button>
+    </div>
+    <div className={s.sheetActions}>
+      <button type="button" className="pl-btn pl-btn--secondary" onClick={close}>{t('বাতিল', 'Cancel')}</button>
+      <button type="button" className="pl-btn pl-btn--primary" onClick={() => { apply(draft); close(); }}>{t('ফলাফল দেখুন', 'Apply filters')}</button>
+    </div>
+  </dialog>;
 }
 
-function SideFilters({ filters, apply }: { filters: FilterValues; apply: (values: FilterValues) => void }) {
-  const { t } = useMarket();
-  const options = useOptions();
-  return <aside className={s.sidebar}>
-    <h2><Filter size={23} />{t('ফিল্টার', 'Filters')}</h2>
-    {dimensions.slice(0, 2).map(key => <details key={key} open>
-      <summary>{t(...labels[key])}<ChevronDown size={16} /></summary>
-      <div className={key === 'work' ? s.pills : s.checks}>
-        {options[key].map(o => <button key={o.value} aria-pressed={filters[key] === o.value}
-          onClick={() => apply({ ...filters, [key]: filters[key] === o.value ? undefined : o.value })}>
-          {key === 'country' ? <span aria-hidden className={s.checkmark}>{filters[key] === o.value ? '✓' : ''}</span> : <WorkIcon work={o.value} size={16} />}{o.text}
-        </button>)}
-      </div>
-    </details>)}
-    <FilterSelect dimension="agency" value={filters.agency} onChange={agency => apply({ ...filters, agency })} />
-    <button className={s.clearAll} onClick={() => apply({})}><RotateCcw size={17} />{t('ফিল্টার মুছুন', 'Clear filters')}</button>
-  </aside>;
-}
-
-export default function DiscoveryJobs() {
+export default function DiscoveryJobs({ artwork }: { artwork?: Record<string, string> } = {}) {
   const { offerings, mode, countries } = usePublicCatalog();
   const { t, href, params, lang } = useMarket();
   const filters = readFilters(params);
   const sort = params.get('sort') || 'relevance';
-  const view = params.get('view') === 'list' ? 'list' : 'grid';
   const options = useOptions();
-  function update(values: FilterValues, nextSort = sort, nextView = view) {
-    const url = href('/jobs', { ...values, sort: nextSort === 'relevance' ? undefined : nextSort, view: nextView === 'grid' ? undefined : nextView });
+  const sheet = useRef<HTMLDialogElement>(null);
+  // The retired grid/list `view` parameter is ignored and dropped on the next change.
+  function update(values: FilterValues, nextSort = sort) {
+    const url = href('/jobs', { ...values, sort: nextSort === 'relevance' ? undefined : nextSort });
     if (url !== location.pathname + location.search) window.history.pushState(null, '', url);
   }
   const topics=new Set<string>();
@@ -112,37 +99,77 @@ export default function DiscoveryJobs() {
   });
   const sortOptions = <><option value="relevance">{t('প্রাসঙ্গিকতা অনুযায়ী', 'Relevance')}</option><option value="name">{t('কাজের নাম অনুযায়ী', 'Service name')}</option><option value="country">{t('দেশের নাম অনুযায়ী', 'Country name')}</option></>;
   const active = dimensions.filter(key => filters[key]);
+  const activeText = (key: Dimension) => options[key].find(o => o.value === filters[key])?.text || t('অজানা নির্বাচন', 'Unknown selection');
   const shortNames: Record<string,string> = { driving:t('ড্রাইভিং','Driving'), construction:t('নির্মাণ','Construction'), hospitality:t('হোটেল ও সেবা','Hospitality') };
-  return <div className={s.resultsBg}><div className={'mk-wrap ' + s.resultsPage}>
-    <div className={s.resultsIntro}><PreviewBadge /><Breadcrumbs items={[{ label: t('কাজের তথ্য', 'Work information') }]} /></div>
-    <h1 className={s.resultTitle}>{t('আপনার পছন্দের কাজ খুঁজুন', 'Find work that fits your skills')}</h1>
-    <SideFilters filters={filters} apply={update} />
-    <div className={s.resultsMain}>
-      <SearchBar key={dimensions.map(key => filters[key] || '').join('/')} filters={filters} apply={update} />
-      <div className={s.mobileFilters}><FilterSheet filters={filters} apply={update} />
-        <label className={s.mobileSelect}><ArrowDownUp size={19} /><span>{t('সাজান', 'Sort')}</span><select aria-label={t('সাজান', 'Sort')} value={sort} onChange={e => update(filters, e.target.value)}>{sortOptions}</select></label>
-      </div>
-      <div className={s.quick}>
-        {[{ value: '', text: t('সব', 'All') }, ...options.work].map(o =>
-          <button key={o.value} aria-label={o.text} aria-pressed={(filters.work || '') === o.value} onClick={() => update({ ...filters, work: o.value || undefined })}>{shortNames[o.value] || o.text}</button>)}
-      </div>
-      <div className={s.toolbar}>
-        <div className={s.activeFilters}>{active.length ? <>
-          <span>{t('নির্বাচিত ফিল্টার', 'Active filters')}</span>
-          {active.map(key => <button key={key} onClick={() => update({ ...filters, [key]: undefined })} aria-label={t('সরান', 'Remove') + ' ' + (options[key].find(o => o.value === filters[key])?.text || filters[key])}>
-            {options[key].find(o => o.value === filters[key])?.text || t('অজানা নির্বাচন', 'Unknown selection')}<X size={14} /></button>)}
-        </> : <span>{t('সব কাজ ও সেবা', 'All work & services')}</span>}</div>
-        <div className={s.desktopTools}><label>{t('সাজান', 'Sort')} <select value={sort} onChange={e => update(filters, e.target.value)}>{sortOptions}</select></label>
-          <div className={s.viewSwitch}>{(['grid','list'] as const).map(mode =>
-            <button key={mode} aria-pressed={view === mode} aria-label={mode === 'grid' ? t('গ্রিড', 'Grid view') : t('তালিকা', 'List view')} onClick={() => update(filters, sort, mode)}>{mode === 'grid' ? <Grid2X2 size={18} /> : <List size={18} />}</button>)}</div>
+  const filtersKey = keyOf(filters);
+  const count = rows.length.toLocaleString(lang);
+  // Submitting the filter bar remounts it, and removing a chip or clearing the filters deletes the focused
+  // button. Once the new results are committed, focus moves to a control that is still on the page.
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const chipRefs = useRef<Partial<Record<Dimension, HTMLButtonElement | null>>>({});
+  const focusAfter = useRef<{ key: string; target: FocusTarget } | null>(null);
+  useLayoutEffect(() => {
+    const pending = focusAfter.current;
+    focusAfter.current = null;
+    if (pending?.key === filtersKey) pending.target()?.focus();
+  }, [filtersKey]);
+  const resultCount: FocusTarget = () => countRef.current;
+  function updateAndFocus(values: FilterValues, target: FocusTarget) {
+    const key = keyOf(values);
+    focusAfter.current = key === filtersKey ? null : { key, target };
+    update(values);
+  }
+  /** The chip that moves into the removed chip's place gets focus, else the one before it, else the count. */
+  function removeFilter(key: Dimension) {
+    const rest = active.filter(other => other !== key), i = active.indexOf(key), next = rest[i] ?? rest[i - 1];
+    updateAndFocus({ ...filters, [key]: undefined }, () => next ? chipRefs.current[next] : countRef.current);
+  }
+  return <>
+    <section className="pl-pagehead" data-variant="directory">
+      <div className="mk-wrap">
+        <div className="pl-pagehead__inner">
+          <Breadcrumbs items={[{ label: t('কাজের তথ্য', 'Work information') }]} />
+          <PreviewBadge />
+          <h1>{t('আপনার পছন্দের কাজ খুঁজুন', 'Find work that fits your skills')}</h1>
+          <p className="pl-lead">{t('দেশ, কাজের ধরন বা এজেন্সি বেছে তালিকা ছোট করুন।', 'Narrow the list by country, type of work or agency.')}</p>
+        </div>
+        <div className={s.searchWrap}><SearchBar key={filtersKey} filters={filters} apply={values => updateAndFocus(values, resultCount)} /></div>
+        <div className={s.mobileRow}>
+          <button type="button" className="pl-btn pl-btn--secondary" onClick={() => sheet.current?.showModal()}>
+            <ListFilter aria-hidden="true" />{t('ফিল্টার', 'Filters')}{active.length > 0 && <span className="pl-count">{active.length.toLocaleString(lang)}</span>}</button>
+          <label className={cx('pl-btn pl-btn--secondary', s.sortButton)}><ArrowDownUp aria-hidden="true" />{t('সাজান', 'Sort')}
+            <select value={sort} onChange={e => update(filters, e.target.value)}>{sortOptions}</select></label>
         </div>
       </div>
-      <p className={s.resultCount} aria-live="polite">{rows.length.toLocaleString(lang)} {mode === 'demo' ? t('টি নমুনা সেবা', rows.length === 1 ? 'sample service' : 'sample services') : t('টি বিষয়', rows.length === 1 ? 'topic' : 'topics')}</p>
-      <div className={s.resultGrid} data-view={view}>{rows.map(row => <ServiceCard key={row.id} offer={row} chosenAgency={filters.agency} />)}</div>
-      {!rows.length && <section className={s.empty}><Search size={33} /><h2>{t('এই নির্বাচনে কোনো সেবা পাওয়া যায়নি', 'No services match this selection')}</h2>
-        <p>{t('নির্বাচিত দেশ, কাজ ও এজেন্সির জন্য তালিকায় কোনো সেবা নেই। একটি ফিল্টার সরিয়ে আবার দেখুন।', 'This catalogue has no service for this combination. Remove a filter to see other options.')}</p>
-        <Link href={href('/jobs')} className={s.outlineLink}>{t('সব কাজ দেখুন', 'Browse all work')}</Link></section>}
-      <SupportStrip values={filters} />
+    </section>
+    <FilterSheet key={filtersKey} sheetRef={sheet} filters={filters} apply={update} />
+    <div className={cx('mk-wrap', s.results)}>
+      <div className="pl-chiprow" role="group" aria-label={t('কাজের ধরন', 'Type of work')}>
+        {[{ value: '', text: t('সব', 'All') }, ...options.work].map(o =>
+          <button type="button" key={o.value} className="pl-chip" aria-label={o.text} aria-pressed={(filters.work || '') === o.value} onClick={() => update({ ...filters, work: o.value || undefined })}>{shortNames[o.value] || o.text}</button>)}
+      </div>
+      {active.length > 0 && <div className={s.active}>
+        <span className={s.activeLabel}>{t('নির্বাচিত ফিল্টার', 'Active filters')}</span>
+        {active.map(key => <button type="button" key={key} ref={el => { chipRefs.current[key] = el; }} className="pl-chip" onClick={() => removeFilter(key)} aria-label={t('সরান', 'Remove') + ' ' + activeText(key)}>
+          {activeText(key)}<X size={16} aria-hidden="true" /></button>)}
+        <button type="button" className={cx('pl-link', s.textButton)} onClick={() => updateAndFocus({}, resultCount)}>{t('ফিল্টার মুছুন', 'Clear filters')}</button>
+      </div>}
+      <div className={s.toolbar}>
+        <p ref={countRef} tabIndex={-1} className={s.count} aria-live="polite">{mode === 'demo'
+          ? t(count + 'টি নমুনা সেবা', count + (rows.length === 1 ? ' sample service' : ' sample services'))
+          : t(count + 'টি বিষয়', count + (rows.length === 1 ? ' topic' : ' topics'))}</p>
+        <label className={s.sortField}><span>{t('সাজান', 'Sort')}</span>
+          <span className="pl-select"><select value={sort} onChange={e => update(filters, e.target.value)}>{sortOptions}</select><ChevronDown aria-hidden="true" /></span></label>
+      </div>
+      {rows.length > 0 && <div className="pl-rows">{rows.map(row => <ServiceCard key={row.id} offer={row} chosenAgency={filters.agency} image={artwork?.[row.work]} />)}</div>}
+      {!rows.length && <section className="pl-empty"><Search aria-hidden="true" />
+        <h2>{t('এই নির্বাচনে কোনো সেবা পাওয়া যায়নি', 'No services match this selection')}</h2>
+        {active.length > 0 && <>
+          <p>{t('নির্বাচিত দেশ, কাজ ও এজেন্সির জন্য তালিকায় কোনো সেবা নেই। একটি ফিল্টার সরিয়ে আবার দেখুন।', 'This catalogue has no service for this combination. Remove a filter to see other options.')}</p>
+          <Link href={href('/jobs')} className="pl-btn pl-btn--secondary">{t('সব কাজ দেখুন', 'Browse all work')}</Link>
+        </>}
+      </section>}
+      <SupportStrip />
     </div>
-  </div></div>;
+  </>;
 }

@@ -88,11 +88,18 @@ test('mobile disclosure appears before its controlled links in keyboard order an
   assert.match(html,/href="\/login"[^>]*>.*?Team login/);
   assert.match(html,/href="#market-content"/);
 });
-test('homepage tokens and Team login entry do not activate on other public routes',()=>{
+test('homepage tokens stay on the homepage; Team login lives only in the footer on every public route',()=>{
+  // Owner, 26 Nov 2026: customer navigation in the header, business and team entries in the footer.
+  // Supersedes the earlier home-only header 'Team login' entry (premium homepage, 23 Nov 2026).
+  for(const path of ['/','/agencies']){
+    const html=shell(path);
+    const header=html.slice(0,html.indexOf('id="market-content"'));
+    assert.doesNotMatch(header,/Team login|\/agency-join/);
+    assert.match(html.slice(html.indexOf('<footer')),/href="\/login"[^>]*>.*?Team login/);
+  }
   assert.match(shell('/'),/data-market-home="true"/);
   const directory=shell('/agencies');
   assert.match(directory,/data-market-home="false"/);
-  assert.doesNotMatch(directory,/Team login/);
   assert.match(directory,/Public content/);
 });
 
@@ -119,7 +126,8 @@ test('featured content comes only from the supplied catalogue and preserves oppo
  assert.doesNotMatch(html,/Broken mapping/);
  assert.match(html,/href="\/jobs\/verified-service\?lang=en&amp;country=malaysia&amp;work=driving&amp;agency=srp&amp;service=verified-service"/);
  assert.match(html,/href="\/jobs\/information-topic\?lang=en&amp;country=malaysia&amp;work=driving&amp;service=information-topic"/);
- assert.match(html,/not a guarantee of an active vacancy/);
+ // Owner decision (26 Nov 2026): the featured list carries no availability note.
+ assert.doesNotMatch(html,/not a guarantee of an active vacancy/);
  assert.doesNotMatch(html,/Apply now|Guaranteed|Customer testimonial/);
 });
 test('expanded homepage keeps illustrative service cards distinct from booking actions',()=>{
@@ -127,6 +135,8 @@ test('expanded homepage keeps illustrative service cards distinct from booking a
  for(const slide of cinematic.cinematicHeroSlides)assert.match(html,new RegExp(slide.src.replaceAll('.','\\.')));
  assert.match(html,/No work or service listings are currently published/);
  assert.match(html,/Why PROBASH LINK/);assert.match(html,/Clarity before commitment/);
+ // The numbered steps show no list markers, so they keep role="list" for Safari with VoiceOver.
+ assert.match(html,/<ol role="list" class="pl-steps">/);
  assert.doesNotMatch(html,/href="\/(?:hajj|flights|travel-booking)/);
  assert.equal((html.match(/aria-roledescription="carousel"/g)||[]).length,1);
 });

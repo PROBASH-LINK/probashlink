@@ -22,7 +22,8 @@ const server=load('central-catalog.server.ts',{
   '@/lib/security/public-auth-config':{},'./catalog':catalog,'./public-catalog.server':{readPublicAgency:()=>({})},
 });
 const agencies=['alislah','mahmuda'].map(id=>({id,name:id,registration:'',type:'recruiting'}));
-const row={serviceId:'info-malaysia-factory-worker',country:'malaysia',work:'factory-worker',opportunityType:'information',bn:'কারখানা কর্মী',en:'Factory worker',privateRate:'internal'};
+// Owner, 26 Nov 2026: Malaysia and the UAE are hidden destinations; the fixture uses an approved one.
+const row={serviceId:'info-saudi-factory-worker',country:'saudi-arabia',work:'factory-worker',opportunityType:'information',bn:'কারখানা কর্মী',en:'Factory worker',privateRate:'internal'};
 test('country/work topics carry only their reviewed public labels, share one filter and retain explicit agency choice',()=>{
   const parsed=server.centralDirectory({agencies,offerings:agencies.map(a=>({...row,agency:a.id}))});
   assert.equal(parsed.offerings.length,2);
@@ -33,6 +34,12 @@ test('country/work topics carry only their reviewed public labels, share one fil
   assert.equal(catalog.offerContext(parsed.offerings[1],'mahmuda').agency,'mahmuda');
   assert.throws(()=>server.centralDirectory({agencies,offerings:[{...row,agency:'other'}]}));
   assert.throws(()=>server.centralDirectory({agencies,offerings:[{...row,agency:'alislah',opportunityType:'other'}]}));
+});
+test('records for hidden destinations are skipped without making the catalogue unavailable',()=>{
+  const parsed=server.centralDirectory({agencies,offerings:[{...row,agency:'alislah'},{...row,serviceId:'info-malaysia-factory-worker',country:'malaysia',agency:'mahmuda'},{...row,serviceId:'info-uae-driver',country:'uae',agency:'alislah'}]});
+  assert.deepEqual(parsed.offerings.map(offer=>offer.country),['saudi-arabia']);
+  assert.equal(catalog.countries.some(country=>['malaysia','uae'].includes(country.id)),false);
+  assert.throws(()=>server.centralDirectory({agencies,offerings:[{...row,agency:'alislah',country:'atlantis'}]}));
 });
 test('a previously published agency-specific service keeps its stable public ID and normal agency context',()=>{
   const parsed=server.centralDirectory({agencies,offerings:[{...row,agency:'alislah',work:'driving',opportunityType:undefined}]});

@@ -34,25 +34,6 @@ const countryJobData: Record<string, {name:string;flag:string;description:string
       { title: "Free Visa", icon: "✈️", color: "text-ink-sky-600", slug: "free-visa" },
     ]
   },
-  // 2. Dubai
-  "dubai": {
-    name: "Dubai (UAE)",
-    flag: "🇦🇪",
-    description: "Leading hub for Construction, Real Estate, Tourism, and Security jobs.",
-    bgColor: "bg-surface-orange-50",
-    accentColor: "text-ink-orange-600",
-    jobs: [
-      { title: "Food Delivery Bike", icon: "🏍️", color: "text-ink-red-600", slug: "food-delivery-bike" },
-      { title: "Security Guard", icon: "👮", color: "text-ink-blue-800", slug: "security-guard" },
-      { title: "Airport Loader", icon: "✈️", color: "text-ink-sky-600", slug: "airport-loader" },
-      { title: "Shopping Mall Sales", icon: "🛍️", color: "text-ink-pink-600", slug: "mall-sales" },
-      { title: "Taxi Driver", icon: "🚖", color: "text-ink-yellow-500", slug: "taxi-driver" },
-      { title: "Indoor Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "indoor-cleaner" },
-      { title: "Hotel Waiter", icon: "🍽️", color: "text-ink-orange-500", slug: "waiter" },
-      { title: "Car Wash", icon: "🚗", color: "text-ink-blue-500", slug: "car-wash" },
-      { title: "Packing Helper", icon: "📦", color: "text-brown-600", slug: "packaging" },
-    ]
-  },
   // 3. Qatar
   "qatar": {
     name: "Qatar",
@@ -69,23 +50,6 @@ const countryJobData: Record<string, {name:string;flag:string;description:string
       { title: "Warehouse Worker", icon: "🏭", color: "text-ink-gray-600", slug: "warehouse" },
       { title: "Scaffolder", icon: "🪜", color: "text-ink-gray-500", slug: "scaffolder" },
       { title: "Steel Fixer", icon: "🏗️", color: "text-ink-yellow-600", slug: "steel-fixer" },
-    ]
-  },
-  // 4. Oman
-  "oman": {
-    name: "Oman",
-    flag: "🇴🇲",
-    description: "Looking for Skilled Technicians, Shop Assistants, and Farm workers.",
-    bgColor: "bg-surface-red-50",
-    accentColor: "text-ink-red-600",
-    jobs: [
-      { title: "Supermarket Helper", icon: "🛒", color: "text-ink-green-600", slug: "supermarket-helper" },
-      { title: "Fish Cutter", icon: "🐟", color: "text-ink-blue-500", slug: "fish-cutter" },
-      { title: "AC Repair Tech", icon: "❄️", color: "text-ink-blue-400", slug: "ac-repair" },
-      { title: "Date Farm Worker", icon: "🌴", color: "text-ink-green-700", slug: "date-farm" },
-      { title: "Coffee Shop", icon: "☕", color: "text-brown-600", slug: "coffee-shop" },
-      { title: "Shuttering Carpenter", icon: "🔨", color: "text-ink-yellow-700", slug: "carpenter" },
-      { title: "Gypsum Carpenter", icon: "🏠", color: "text-ink-gray-500", slug: "gypsum" },
     ]
   },
   // 5. Kuwait
@@ -105,39 +69,6 @@ const countryJobData: Record<string, {name:string;flag:string;description:string
       { title: "Laundry Man", icon: "👕", color: "text-ink-blue-400", slug: "laundry" },
     ]
   },
-  // 6. Bahrain
-  "bahrain": {
-    name: "Bahrain",
-    flag: "🇧🇭",
-    description: "Hiring for Aluminum Factory, Hotel, and Construction.",
-    bgColor: "bg-surface-rose-50",
-    accentColor: "text-ink-rose-600",
-    jobs: [
-      { title: "Aluminum Factory", icon: "🏭", color: "text-ink-gray-600", slug: "aluminum-factory" },
-      { title: "Hotel Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "hotel-cleaner" },
-      { title: "Pipe Fitter", icon: "🔧", color: "text-ink-red-600", slug: "pipe-fitter" },
-      { title: "General Helper", icon: "👷", color: "text-ink-yellow-600", slug: "helper" },
-      { title: "Security Guard", icon: "🛡️", color: "text-ink-blue-800", slug: "security" },
-      { title: "Furniture Carpenter", icon: "🪚", color: "text-brown-500", slug: "furniture-carpenter" },
-    ]
-  },
-  // 7. Malaysia
-  "malaysia": {
-    name: "Malaysia",
-    flag: "🇲🇾",
-    description: "Huge demand in Glove Factory, Plantation, and Electronics.",
-    bgColor: "bg-surface-blue-50",
-    accentColor: "text-ink-blue-600",
-    jobs: [
-      { title: "Glove Factory", icon: "🧤", color: "text-ink-blue-500", slug: "glove-factory" },
-      { title: "Plantation (Palm Oil)", icon: "🌴", color: "text-ink-green-700", slug: "plantation" },
-      { title: "Construction 6P", icon: "🏗️", color: "text-ink-yellow-600", slug: "construction-my" },
-      { title: "Electronics Factory", icon: "📟", color: "text-ink-gray-600", slug: "electronics" },
-      { title: "Resort Cleaner", icon: "🧹", color: "text-ink-teal-600", slug: "resort-cleaner" },
-      { title: "General Gardener", icon: "🌱", color: "text-ink-green-500", slug: "gardener-my" },
-      { title: "Cargo Loader", icon: "📦", color: "text-ink-orange-500", slug: "cargo" },
-    ]
-  },
   // 8. Singapore
   "singapore": {
     name: "Singapore",
@@ -152,21 +83,6 @@ const countryJobData: Record<string, {name:string;flag:string;description:string
       { title: "General Supervisor", icon: "📋", color: "text-ink-gray-700", slug: "supervisor" },
       { title: "Electrical Technician", icon: "⚡", color: "text-ink-yellow-500", slug: "electrical-sg" },
       { title: "Pipe Fitter", icon: "🔧", color: "text-ink-gray-600", slug: "pipe-fitter-sg" },
-    ]
-  },
-  // 9. South Korea
-  "south-korea": {
-    name: "South Korea",
-    flag: "🇰🇷",
-    description: "Government (EPS) opportunities in Manufacturing & Fishing.",
-    bgColor: "bg-surface-indigo-50",
-    accentColor: "text-ink-indigo-600",
-    jobs: [
-      { title: "Manufacturing (EPS)", icon: "🏭", color: "text-ink-gray-600", slug: "manufacturing-eps" },
-      { title: "Agriculture / Farming", icon: "🌾", color: "text-ink-green-600", slug: "farming-eps" },
-      { title: "Fishery / Fishing", icon: "🎣", color: "text-ink-blue-500", slug: "fishery-eps" },
-      { title: "Shipbuilding Welder", icon: "🚢", color: "text-ink-blue-800", slug: "ship-welder-kr" },
-      { title: "Plastic Factory", icon: "🥤", color: "text-ink-purple-600", slug: "plastic-factory" },
     ]
   },
   // 10. Maldives
@@ -200,20 +116,6 @@ const countryJobData: Record<string, {name:string;flag:string;description:string
       { title: "Restaurant Staff", icon: "🍽️", color: "text-ink-red-500", slug: "restaurant-bn" },
     ]
   },
-  // 12. Laos (Updated)
-  "laos": {
-    name: "Laos",
-    flag: "🇱🇦",
-    description: "Emerging opportunities in Mining, Energy, and Construction sectors.",
-    bgColor: "bg-surface-red-50",
-    accentColor: "text-ink-red-600",
-    jobs: [
-      { title: "Solar Installation Company", icon: "☀️", color: "text-ink-yellow-500", slug: "solar-installation" },
-      { title: "Construction Worker", icon: "🏗️", color: "text-ink-orange-600", slug: "construction-laos" },
-      { title: "Gold and Coal Miner", icon: "⛏️", color: "text-ink-zinc-600", slug: "gold-coal-miner" },
-      { title: "Factory Worker", icon: "🏭", color: "text-ink-blue-600", slug: "factory-worker-laos" },
-    ]
-  },
   // 13. Italy
   "italy": {
     name: "Italy",
@@ -227,38 +129,6 @@ const countryJobData: Record<string, {name:string;flag:string;description:string
       { title: "Hotel Housekeeping", icon: "🧹", color: "text-ink-indigo-500", slug: "hotel-italy" },
       { title: "Restaurant Chef", icon: "🍕", color: "text-ink-red-600", slug: "chef-italy" },
       { title: "Construction Worker", icon: "🏗️", color: "text-ink-yellow-600", slug: "construction-it" },
-    ]
-  },
-  // 14. Romania
-  "romania": {
-    name: "Romania",
-    flag: "🇷🇴",
-    description: "Huge demand for Food Delivery Riders and Construction.",
-    bgColor: "bg-surface-blue-50",
-    accentColor: "text-ink-blue-700",
-    jobs: [
-      { title: "Food Delivery (Bike)", icon: "🚴", color: "text-ink-yellow-500", slug: "delivery-romania" },
-      { title: "General Construction", icon: "🏗️", color: "text-ink-orange-600", slug: "construction-ro" },
-      { title: "Steel Fixer", icon: "🔩", color: "text-ink-gray-600", slug: "steel-fixer-ro" },
-      { title: "Mason / Bricklayer", icon: "🧱", color: "text-ink-red-700", slug: "mason-ro" },
-      { title: "Meat Factory", icon: "🥩", color: "text-ink-red-500", slug: "meat-factory" },
-      { title: "Warehouse Sorter", icon: "📦", color: "text-ink-blue-600", slug: "warehouse-ro" },
-    ]
-  },
-  // 15. Poland
-  "poland": {
-    name: "Poland",
-    flag: "🇵🇱",
-    description: "Factory, Warehouse, and Meat Processing jobs.",
-    bgColor: "bg-surface-rose-50",
-    accentColor: "text-ink-rose-600",
-    jobs: [
-      { title: "Meat Processing", icon: "🔪", color: "text-ink-red-600", slug: "meat-poland" },
-      { title: "Fish Factory", icon: "🐟", color: "text-ink-blue-500", slug: "fish-poland" },
-      { title: "Warehouse Packer", icon: "📦", color: "text-brown-600", slug: "packer-pl" },
-      { title: "Forklift Operator", icon: "🚜", color: "text-ink-yellow-600", slug: "forklift" },
-      { title: "Construction Helper", icon: "👷", color: "text-ink-orange-500", slug: "helper-pl" },
-      { title: "Truck Driver (Europe)", icon: "🚛", color: "text-ink-blue-800", slug: "truck-driver-eu" },
     ]
   },
   // Default fallback
@@ -278,10 +148,8 @@ export default function VisaCountryPage() {
   const params = useParams();
   const slug = params.slug as string;
 
-  const data = countryJobData[slug] ?? {
-    ...countryJobData.default,
-    name: slug ? slug.replace(/-/g, " ").toUpperCase() : "Job List",
-  };
+  // Unknown or retired destination slugs show the neutral default; the URL text is never echoed.
+  const data = countryJobData[slug] ?? countryJobData.default;
 
   return (
     <main className="bg-surface-slate-50 min-h-screen font-sans text-ink-slate-800">

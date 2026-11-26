@@ -1,40 +1,69 @@
-/* Public market navigation only; company sites and authenticated shells are untouched. */
-.market {--mk-sticky-offset:104px}
-.market .mk-orbit-header {
-  position:sticky;top:0;z-index:60;isolation:isolate;color-scheme:dark;
-  background:linear-gradient(110deg,#091b33,#0b2743);color:#f2f6ff;
-  border-bottom:1px solid #43d9ef38;transform:translate3d(0,0,0);
-  transition:transform 180ms ease-out;
-}
-.market .mk-orbit-header[data-scrolled=true] {box-shadow:0 8px 24px #00132140}
-.market .mk-orbit-header[data-scrolling=true] {transform:translate3d(0,-3px,0)}
-.market .mk-orbit-header:focus-within {transform:translate3d(0,0,0)}
-.market .mk-orbit-header .mk-header-row {position:relative;z-index:1}
-.market .mk-navbar-orbits {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.market .mk-navbar-orbits::before,.market .mk-navbar-orbits::after {
-  content:"";position:absolute;width:164px;height:164px;border:1px solid #43d9ef;
-  border-radius:50%;opacity:.08;pointer-events:none;transform:scale(1);
-}
-.market .mk-navbar-orbits::before {left:38%;top:-112px}
-.market .mk-navbar-orbits::after {right:6%;top:36px;width:112px;height:112px}
-.market .mk-orbit-header[data-scrolling=true] .mk-navbar-orbits::before,
-.market .mk-orbit-header[data-scrolling=true] .mk-navbar-orbits::after {animation:pl-nav-orbit 1100ms ease-in-out infinite}
-.market .mk-orbit-header[data-scrolling=true] .mk-navbar-orbits::after {animation-delay:-550ms}
-@keyframes pl-nav-orbit {0%,100%{transform:scale(1);opacity:.12}50%{transform:scale(1.12);opacity:.26}}
-.market .mk-orbit-header nav > a {position:relative;border-radius:8px;padding-inline:8px;color:#e5edf7}
-.market .mk-orbit-header nav > a:is(:hover,:focus-visible,[aria-current=page]) {
-  color:#43d9ef;background:#43d9ef12;box-shadow:inset 0 -2px #43d9ef;
-}
-.market .mk-orbit-header .mk-workspace-link,.market .mk-orbit-header .mk-lang {color:#8ceaf5}
-.market .mk-orbit-header .mk-menu-toggle {background:#102d48;color:#dffaff;border-color:#43d9ef55}
-.market .mk-orbit-header nav {scrollbar-gutter:stable}
-@media(max-width:800px) {
-  .market .mk-orbit-header nav {
-    max-height:calc(100dvh - var(--mk-sticky-offset));overflow-y:auto;
-    border:1px solid #43d9ef38;border-radius:0 0 12px 12px;background:#0b1f3a;
-  }
-}
-@media(prefers-reduced-motion:reduce) {
-  .market .mk-orbit-header {transition:none;transform:none!important}
-  .market .mk-navbar-orbits::before,.market .mk-navbar-orbits::after {animation:none!important;transform:none}
-}
+/* Public header (design spec §4.1). One header behaviour on every page: sticky, never hides.
+   navbar-motion.ts still toggles data-scrolling/data-hidden; only data-scrolled has a visual effect. */
+.market .mk-header{position:sticky;top:0;z-index:60;background:var(--pl-bg);border-bottom:1px solid var(--pl-line);color:var(--pl-text)}
+.market .mk-header[data-scrolled=true]{box-shadow:var(--pl-shadow-header)}
+.market .mk-header-row{position:relative;display:flex;align-items:center;gap:8px;min-height:var(--pl-header-h)}
+.market .mk-wordmark{display:inline-flex;align-items:center;gap:8px;min-height:44px;flex:none;color:var(--pl-text-strong)}
+.market .mk-brand-mark{flex:none;width:36px;height:32px;background:url(/brand/probash-link-mark.webp) center/contain no-repeat}
+.market .mk-wordmark-text{font:800 15px/1 var(--pl-font-display);letter-spacing:.01em;white-space:nowrap}
+.market .mk-wordmark-text>span:last-child{color:var(--pl-accent)}
+.market .mk-bar-actions,.market .mk-nav-actions{display:flex;align-items:center;gap:4px}
+.market .mk-bar-actions{margin-left:auto}
+.market .mk-nav-actions{display:none}
+.market .mk-icon-action,.market .mk-menu-toggle{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--pl-line-strong);border-radius:var(--pl-r-md);background:transparent;color:var(--pl-text)}
+.market :is(.mk-icon-action,.mk-menu-toggle):hover{border-color:var(--pl-control);color:var(--pl-text-strong)}
+.market .mk-bar-actions .mk-icon-action{display:none}
+.market .mk-lang{display:inline-grid;place-items:center;width:44px;height:44px}
+.market .mk-lang b{display:grid;place-items:center;min-width:40px;height:32px;padding:0 8px;border:1px solid var(--pl-control);border-radius:var(--pl-r-pill);font:600 14px/1 var(--pl-font-display);color:var(--pl-text)}
+.market .mk-lang:hover b{border-color:var(--pl-text)}
+.market .mk-detail-head{display:none}
+.market .mk-header-row[data-detail=true] .mk-detail-head{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.market .mk-header-row[data-detail=true] .mk-wordmark-text{display:none}
+.market .mk-detail-head a{display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--pl-text)}
+.market .mk-detail-head strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 1rem/1.3 var(--pl-font-ui);color:var(--pl-text-strong)}
+.market #market-nav{display:none}
+.market #market-nav[data-open=true]{display:flex;flex-direction:column;position:absolute;top:100%;left:calc(-1*var(--pl-gutter));right:calc(-1*var(--pl-gutter));padding:8px var(--pl-gutter) 24px;background:var(--pl-surface);border-bottom:1px solid var(--pl-line);box-shadow:var(--pl-shadow-overlay);max-height:calc(100dvh - var(--mk-sticky-offset));overflow-y:auto}
+.market #market-nav>a{display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--pl-line);color:var(--pl-text);font:500 1.125rem/1.3 var(--pl-font-ui)}
+.market[lang=en] #market-nav>a{font-size:1.0625rem}
+.market #market-nav>a svg{flex:none;width:20px;height:20px;color:var(--pl-text-2)}
+.market #market-nav>a[aria-current=page]{color:var(--pl-text-strong);box-shadow:inset 3px 0 0 var(--pl-accent);padding-left:12px}
+.market .mk-mobile-actions{display:grid;gap:12px;margin-top:16px}
+.market .mk-find-work{min-height:44px;padding:0 16px}
+.market .mk-find-work .mk-find-work-icon{width:18px;height:18px}
+@media (prefers-reduced-motion:no-preference){.market #market-nav[data-open=true]{animation:pl-drawer-in var(--pl-dur-1) ease-out}}
+@keyframes pl-drawer-in{from{opacity:0;translate:0 -4px}}
+@media (min-width:420px){
+ .market .mk-wordmark-text{font-size:18px}.market .mk-brand-mark{width:38px;height:34px}
+ .market .mk-header-row:not([data-detail=true]) .mk-bar-actions .mk-icon-action{display:inline-grid}}
+@media (min-width:600px){
+ .market .mk-header-row[data-detail=true] .mk-detail-head{display:none}
+ .market .mk-header-row[data-detail=true] .mk-wordmark-text{display:inline}
+ .market .mk-bar-actions .mk-icon-action{display:inline-grid}}
+@media (min-width:900px){
+ .market .mk-bar-actions,.market .mk-menu-toggle,.market .mk-mobile-actions{display:none}
+ .market .mk-nav-actions{display:flex;gap:8px}
+ .market #market-nav,.market #market-nav[data-open=true]{display:flex;flex-direction:row;align-items:center;gap:16px;position:static;margin-inline:auto;padding:0;background:none;border:0;box-shadow:none;max-height:none;overflow:visible;animation:none}
+ .market #market-nav>a{position:relative;min-height:44px;padding:0 2px;border:0;box-shadow:none;font:500 var(--pl-fs-nav)/1.3 var(--pl-font-ui)}
+ /* The drawer's English size and current-page inset bar must not leak into the desktop row. */
+ .market[lang=en] #market-nav>a{font-size:var(--pl-fs-nav)}
+ .market #market-nav>a svg,.market #market-nav>a.mk-nav-home{display:none}
+ .market #market-nav>a:hover{color:var(--pl-text-strong);text-decoration:underline;text-decoration-color:var(--pl-control);text-underline-offset:10px}
+ .market #market-nav>a[aria-current=page]{color:var(--pl-text-strong);padding-left:2px;box-shadow:none}
+ .market #market-nav>a[aria-current=page]::after{content:"";position:absolute;left:2px;right:2px;bottom:4px;height:2px;border-radius:2px;background:var(--pl-accent)}
+ .market .mk-find-work-icon{display:none}
+ /* With the Medical link (owner, 26 Nov 2026) six links share the row. Up to 1199 px they sit 12 px apart and the
+    search icon steps aside (the Work link and "Find work" open the same page), so no label wraps at 900 px. */
+ .market .mk-header-row[data-medical=true] #market-nav{gap:12px}
+ .market .mk-header-row[data-medical=true] .mk-nav-actions>.mk-icon-action:first-child{display:none}}
+@media (min-width:1200px){
+ .market #market-nav,.market #market-nav[data-open=true]{gap:28px}.market .mk-nav-actions{gap:12px}.market .mk-wordmark{gap:10px}
+ .market .mk-wordmark-text{font-size:20px}.market .mk-brand-mark{width:44px;height:40px}
+ .market .mk-find-work-icon{display:inline}
+ .market .mk-header-row[data-medical=true] #market-nav{gap:28px}
+ .market .mk-header-row[data-medical=true] .mk-nav-actions>.mk-icon-action:first-child{display:inline-grid}}
+/* Forced colours repaint the cyan bar as Canvas and drop the drawer's inset shadow: the current
+   section keeps a system-colour left border in the drawer and a CanvasText bar from 900. */
+@media (forced-colors:active){
+ .market #market-nav>a[aria-current=page]{border-left:3px solid CanvasText}
+ .market #market-nav>a[aria-current=page]::after{background:CanvasText}}
+@media (forced-colors:active) and (min-width:900px){.market #market-nav>a[aria-current=page]{border-left:0}}

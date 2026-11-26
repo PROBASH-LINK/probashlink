@@ -247,16 +247,6 @@ export default function AgentDashboard() {
                               <h4 className="font-black text-ink-gray-800 group-hover:text-ink-blue-600 transition text-sm">Block Mason & Plumber Needed</h4>
                               <p className="text-xs text-ink-gray-500 mt-1">Salary: 1200 - 1500 SAR + OT. Age: 22-38.</p>
                           </div>
-                          <div className="group cursor-pointer border-t border-dashed border-line-gray-100 pt-4">
-                              <p className="text-xs font-bold text-ink-gray-600 mb-1">Dubai • Urgent</p>
-                              <h4 className="font-black text-ink-gray-800 group-hover:text-ink-blue-600 transition text-sm">Light Driver (Valid License)</h4>
-                              <p className="text-xs text-ink-gray-500 mt-1">Basic: 2000 AED. Must have UAE manual license.</p>
-                          </div>
-                          <div className="group cursor-pointer border-t border-dashed border-line-gray-100 pt-4">
-                              <p className="text-xs font-bold text-ink-gray-600 mb-1">Malaysia • Factory</p>
-                              <h4 className="font-black text-ink-gray-800 group-hover:text-ink-blue-600 transition text-sm">General Worker (Plantation)</h4>
-                              <p className="text-xs text-ink-gray-500 mt-1">Medical pass candidates are required immediately.</p>
-                          </div>
                       </div>
 
                       <a href="https://chat.whatsapp.com/DhpMkA1IdOS4JDRDH03CUY?mode=gi_t" target="_blank" rel="noopener noreferrer" className="mt-6 w-full py-3 bg-surface-gray-50 hover:bg-surface-gray-100 text-ink-gray-600 rounded-xl text-xs font-black uppercase tracking-widest transition flex items-center justify-center gap-2 border border-line-gray-200">
