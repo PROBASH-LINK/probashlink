@@ -3,7 +3,7 @@
 import {useState,type FormEvent} from 'react';
 import {useCentralData,type DenialHandler} from '@/components/central-dashboard/use-central-data';
 import {text,type Language} from '@/components/central-dashboard/central-ui';
-import {RequestState} from '@/components/central-dashboard/CentralSections';
+import {MetricGrid, RequestState, formatMetricValue, reportSource} from '@/components/central-dashboard/CentralSections';
 import {localDate} from '@/components/agency-dashboard/presentation';
 import type {StaffAssignment,StaffMetric,StaffRow,StaffSection} from '@/lib/staff-dashboard/contract';
 import {firstPage,metricLabel,readWorkspace,rowText,statusLabel,workspaceUrl,type Filter} from './presentation';
@@ -17,14 +17,11 @@ import s from './staff-dashboard.module.css';
 function Timestamp({value,language}:{value:string;language:Language}) {
   return <time dateTime={value}>{localDate(value,language)} · {text(language,['Dhaka','ঢাকা'])}</time>;
 }
-function Metrics({items,language}:{items:StaffMetric[];language:Language}) {
-  return <dl className={base.metrics}>{items.map(m=><div key={m.key} data-state={m.state}>
-    <dt>{metricLabel(m.key,m.label,language)}</dt><dd>{(m.state==='available'||m.state==='empty')&&m.value!==null?
-      <><strong>{typeof m.value==='number'?m.value.toLocaleString(language==='bn'?'bn-BD':'en-GB'):m.value}</strong>{m.unit&&<small>{m.unit}</small>}</>:'—'}</dd>
-    <dd className={base.metricState}>{statusLabel(m.state,language)}</dd>
-    {m.source==='agency-report'&&<dd className={base.metricSource}>{text(language,['Agency report','এজেন্সির রিপোর্ট'])}
-      {m.asOf&&Number.isFinite(Date.parse(m.asOf))&&<Timestamp value={m.asOf} language={language}/>}</dd>}
-  </div>)}</dl>;
+function Metrics({items,language,grouped=false}:{items:StaffMetric[];language:Language;grouped?:boolean}) {
+  return <MetricGrid metrics={items} language={language} grouped={grouped} present={m=>({
+    label:metricLabel(m.key,m.label,language), value:formatMetricValue(m.value,m.state,language), unit:m.unit,
+    stateLabel:statusLabel(m.state,language), source:m.source==='agency-report'?reportSource(m.asOf,language):undefined,
+  })}/>;
 }
 function Filters({filter,apply,language}:{filter:Filter;apply:(s:Filter)=>void;language:Language}) {
   const [q,setQ]=useState(filter.q),[status,setStatus]=useState(filter.status);
@@ -54,7 +51,7 @@ export default function StaffWorkspace(props:Props){
   const list=!['overview','financeReport','teamReport'].includes(section);
   const canStart=assignment.role==='finance_staff'&&['finance.receipt.create','finance.payment.verify','finance.payment.approve'].every(k=>assignment.permissions.some(p=>p===k));
   return <section className={base.sectionBody}>
-    {list&&<Filters filter={filter} apply={apply} language={language}/>}
+    {list&&<div className={base.toolbar}><Filters filter={filter} apply={apply} language={language}/></div>}
     {!response?<RequestState state="loading" language={language}/>:!data?<RequestState
       state={response.status===401?'signedOut':response.status===403?'denied':'unavailable'} language={language} retry={refresh}/>:
       data.state==='denied'?<RequestState state="denied" language={language}/>:<>
@@ -64,13 +61,14 @@ export default function StaffWorkspace(props:Props){
           {text(language,['Inquiry routing sets the assignee for these inquiry follow-ups.','এই ইনকোয়ারি ফলো-আপগুলোর দায়িত্বপ্রাপ্ত কর্মী রাউটিং থেকে নির্ধারিত হয়।'])}{' '}
           {assignment.permissions.includes('staff.task.view')&&assignment.permissions.includes('staff.view')&&<a className="underline" href={'/workflow-center?'+new URLSearchParams({role:assignment.role,agency:assignment.agencyId})}>
             {text(language,['Assign or reassign operational tasks','কাজ বরাদ্দ বা পুনর্বণ্টন করুন'])}</a>}</p>}
-        {data.metrics.length>0&&<Metrics items={data.metrics} language={language}/>}
+        {data.metrics.length>0&&<Metrics items={data.metrics} language={language} grouped={section==='overview'}/>}
         {data.state==='unavailable'?<RequestState state={list?'recordsUnavailable':'unavailable'} language={language} retry={refresh}/>:
-          list&&data.rows.length>0?<ul className={base.records}>{data.rows.map(row=>{
+          list&&data.rows.length>0?<ul className={base.records+' '+base.recordsDense}>{data.rows.map(row=>{
             const documentUrl=authorizedDocument(row,section,assignment);
-            return <li key={row.id}><div className={base.rowHeading}><strong>{section==='team'?row.label:rowText(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{statusLabel(row.status,language)}</span></div>
-              {row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {section==='teamTasks'?row.assignee:rowText(row.assignee,language)}</small>}
-              {row.detail&&<p>{rowText(row.detail,language)}</p>}{row.updatedAt&&<small><Timestamp value={row.updatedAt} language={language}/></small>}
+            return <li key={row.id}><div className={base.rowHeading}><strong>{section==='team'?row.label:rowText(row.label,language)}</strong>{row.detail&&<p>{rowText(row.detail,language)}</p>}</div>
+              <div className={base.rowMeta}>{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {section==='teamTasks'?row.assignee:rowText(row.assignee,language)}</small>}
+                {row.updatedAt&&<small><Timestamp value={row.updatedAt} language={language}/></small>}</div>
+              <span className={base.rowStatus} data-tone={statusTone(row.status)}>{statusLabel(row.status,language)}</span>
               {documentUrl&&<a className={s.document} href={documentUrl} target="_blank" rel="noopener noreferrer">{text(language,['Open verified document','যাচাইকৃত নথি খুলুন'])}</a>}
               {(section==='medical'||section==='flight')&&<ProcessingUpdate userId={userId} assignment={assignment} row={row} section={section}
                 language={language} revision={revision} denied={denied} done={done}/>}
