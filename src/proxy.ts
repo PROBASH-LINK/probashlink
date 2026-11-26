@@ -25,14 +25,17 @@ export async function proxy(request: NextRequest) {
     if (!host || !['localhost:'+port, '127.0.0.1:'+port, '[::1]:'+port].includes(host)) {
       return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
     }
-    // These exact opt-in fixture endpoints write only the disposable local
-    // Medical stores. The read-only relay and business routes keep their gates.
+    // These exact opt-in fixture endpoints write only the disposable local Medical stores and, since 27 Nov 2026,
+    // the passport wizard's local store (src/lib/passport-reader/local-preview.ts). The read-only relay and business
+    // routes keep their gates; each of these routes checks the same gate again before it answers.
     const medicalPath = request.nextUrl.pathname;
     const contentType = request.headers.get('content-type')?.split(';')[0].trim();
+    const multipartFixture = ['/api/medical/documents', '/api/passport-reader/local-upload'].includes(medicalPath);
     const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
-      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance', medicalMarketingApi, operationsApi].includes(medicalPath) &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance', medicalMarketingApi, operationsApi,
+        '/api/passport-reader/uploads', '/api/passport-reader/local-upload', '/api/passport-reader/extract', '/api/passport-reader/register', '/api/saudi-hub/services'].includes(medicalPath) &&
       request.headers.get('origin') === 'http://' + host &&
-      (contentType === 'application/json' || medicalPath === '/api/medical/documents' && contentType === 'multipart/form-data') &&
+      (contentType === 'application/json' || multipartFixture && contentType === 'multipart/form-data') &&
       !request.headers.has('next-action');
     if ((!['GET','HEAD','OPTIONS'].includes(request.method) && !medicalFixturePost) || request.nextUrl.pathname.startsWith('/api/cron/')) {
       return previewBlockedResponse();

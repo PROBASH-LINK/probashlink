@@ -5,11 +5,14 @@ import {medicalEntryMode,medicalEntryFailure} from '@/lib/passport-reader/medica
 import {parsePassportRegistrationFields} from '@/lib/passport-reader/registration-model';
 import {medicalPaymentConfiguration,medicalPaymentFailure} from '@/lib/medical-payments/server';
 import {loadPassportReaderFile,requirePassportReaderActor} from '@/lib/passport-reader/server';
+import {localPassportStore,passportReaderLocalPreview} from '@/lib/passport-reader/local-preview';
 export const runtime='nodejs';
 export const maxDuration=120;
 export async function POST(request:Request){try{
  const body=await readJson(request,16000);
  if(Object.keys(body).some(k=>!['company','requestId','passportRef','photoRef','extractionId','fields','input','medicalMode'].includes(k))||!isUuid(body.requestId)||!isUuid(body.passportRef)||!isUuid(body.photoRef)||body.passportRef===body.photoRef||!body.input||typeof body.input!=='object'||Array.isArray(body.input))throw new AccessError(400,'INVALID_PASSPORT');
+ // Local preview: the registration is kept in the disposable local store; no RPC, no hosted passport_list row.
+ if(passportReaderLocalPreview(request.headers.get('host')))return Response.json(localPassportStore().register(body),{headers:privateHeaders});
  const actor=await requirePassportReaderActor(body.company,request);
  const mode=medicalEntryMode(body.medicalMode,actor.company);
  const entryFlow=actor.company==='alislah';

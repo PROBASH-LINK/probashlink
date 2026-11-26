@@ -3,6 +3,7 @@ import {privateHeaders,readJson} from '@/lib/security/http';
 import {isCompanyId} from '@/lib/companies/catalog';
 import {masterMedicalList,medicalListCursor} from '@/lib/medical-payments/master-list';
 import {getMedicalPayment,medicalPassportId,medicalPaymentConfiguration,medicalPaymentId,medicalPaymentRpc,requireMedicalPaymentActor,validatePayment} from '@/lib/medical-payments/server';
+import {passportReaderLocalPreview} from '@/lib/passport-reader/local-preview';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){try{
@@ -13,6 +14,8 @@ export async function GET(request:Request){try{
   const page=await masterMedicalList(request,state,medicalListCursor(q.get('cursor')));
   return Response.json(page,{headers:privateHeaders});
  }
+ // Local preview of the passport wizard (owner, 27 Nov 2026): payments stay off, so a saved registration ends at "saved".
+ if(q.get('action')==='config'&&isCompanyId(company)&&passportReaderLocalPreview(request.headers.get('host')))return Response.json({configuration:{...medicalPaymentConfiguration(company),enabled:false}},{headers:privateHeaders});
  const actor=await requireMedicalPaymentActor(company,request);
  if(!isCompanyId(actor.company))throw new AccessError(400,'INVALID_COMPANY');
  const configuration=medicalPaymentConfiguration(actor.company);

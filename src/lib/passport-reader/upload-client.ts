@@ -21,6 +21,15 @@ export async function uploadPassportFile(company: CompanyId, kind: PassportReade
   });
   const result = await ticket.json().catch(() => ({}));
   if (!ticket.ok || !isUuid(result?.ref)) throw Error(typeof result?.error === 'string' ? result.error : 'UPLOAD_FAILED');
+  if (result.storageMode === 'local') {
+    // Local preview (owner, 27 Nov 2026): the bytes go to this origin's disposable store, never to a hosted bucket.
+    if (typeof result.uploadUrl !== 'string' || !result.uploadUrl.startsWith('/api/passport-reader/local-upload?ref=' + result.ref)) throw Error('INVALID_PASSPORT_UPLOAD_TICKET');
+    const form = new FormData(); form.append('file', file, file.name);
+    signal.throwIfAborted();
+    const stored = await fetch(result.uploadUrl, {method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store', body: form, signal});
+    if (!stored.ok) throw Error('UPLOAD_FAILED');
+    return result.ref;
+  }
   if (result.storageMode !== undefined && result.storageMode !== 'central') throw Error('INVALID_PASSPORT_UPLOAD_TICKET');
   const destination = passportUploadDestination(company, result.ref, result.uploadUrl, undefined, result.storageMode === 'central');
   signal.throwIfAborted();
