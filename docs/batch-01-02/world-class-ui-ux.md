@@ -311,3 +311,13 @@ Central-এর জন্য তৈরি উপস্থাপনা-স্ত�
 
 “10/10” = ব্রিফের চেকলিস্টে স্ব-মূল্যায়ন (ব্র্যান্ড টোকেন, এক রেডিয়াস/ছায়া-নিয়ম, গ্রুপড স্ক্যানযোগ্য ওভারভিউ, ঘন তালিকা, ডার্ক/বাংলা সমতা, ৩২০–১৯২০ overflow-মুক্ত, landmark/সেম্যান্টিক্স অক্ষত, স্যুট সবুজ); মালিকের চোখে দেখা ও মন্তব্যের পর চূড়ান্ত।
 
+## ২৫. VS Code প্রাইমারি checkout-এ সংযুক্তি (২৬ নভেম্বর ২০:৪৯)
+
+মালিকের নির্দেশে (“লোকাল প্রজেক্টে আপডেট করো”, বিকল্পের মধ্যে “ইন্টিগ্রেশন ব্রাঞ্চে সুইচ” বেছে নেওয়া) প্রাইমারি checkout `/Users/miraj/probashlink` এখন ব্রাঞ্চ **`integration/batch-01-02-ui-ux-20261126`** (`697e8724`) = `claude/public-site-release-20261126` (`60644288`, পাবলিক-সাইট রিলিজ) + Batch 02 ড্যাশবোর্ড + Batch 03 Medical WIP + এই UI/UX লাইন (`codex/batch-01-02-world-class-ui-ux` @ `6ce27853`)।
+
+- কারণ: রিলিজ ব্রাঞ্চে (main-ভিত্তিক) `/central`, `/agency-admin`, `/staff-dashboard`, `/audit-center`, `/workflow-center`, `scripts/development/*` নেই; এই কাজ ওগুলোর (এবং `5f1bb1c7` medical লাইনের) ওপর দাঁড়িয়ে — তাই শুধু UI কমিট cherry-pick সম্ভব ছিল না।
+- একমাত্র কনফ্লিক্ট `src/components/market/AgencyJoin.tsx`: রিলিজের নতুন মার্কআপ রাখা হয়েছে, Sprint 10-এর application tracker, লাইসেন্স নোট ও duplicate-বার্তা পুনরায় যোগ — `tests/marketplace/agency-intake.test.mjs` পাস।
+- কোনো ব্রাঞ্চ পুনর্লিখিত/মুছে ফেলা হয়নি: `claude/public-site-release-20261126`, `codex/batch-03-medical-primary`, `codex/batch-01-02-world-class-ui-ux` অক্ষত; ফিরতে `git checkout claude/public-site-release-20261126`। untracked স্থানীয় `handoff/primary-development/README.md` (২০:১১-এর নোট) অক্ষত রাখা হয়েছে (এখন tracked ফাইলের ওপর modified হিসেবে দেখায়)।
+- যাচাই (ইন্টিগ্রেশন ট্রি, `.worktrees/batch-01-02-release-integration`): `tsc` 0, eslint 0, ইউনিট 46/46 (marketplace intake, S13–S16 UI, login-initialization, local-public-catalog), production build OK, ব্রাউজার S13 11 ✓ · S17 9 ✓। সুইচের পর http://localhost:3000 — `/` 200, `/login` 200, ড্যাশবোর্ড রুট → login redirect (সেশন ছাড়া প্রত্যাশিত)।
+- নোট: 3000-এর dev সার্ভার এখন plain `npm run dev` (রিলিজ সেশনের চালু করা; read-only loopback relay 54328 চলছে না) — আগের মতো read-only মোডে চালাতে `node scripts/development/start.mjs` (ডিফল্ট 3000/54328)। 3100 (এই worktree, read-only relay) অপরিবর্তিত।
+
