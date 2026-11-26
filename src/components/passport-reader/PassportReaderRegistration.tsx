@@ -5,10 +5,11 @@ import {uploadPassportFile} from '@/lib/passport-reader/upload-client';
 import PaymentPassengerPhoto from '@/components/medical-payments/PaymentPassengerPhoto';
 
 import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
-import {ArrowLeft, ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronDown, FileText, ImagePlus, LockKeyhole, ScanText, Trash2, Upload, X, Loader2, AlertCircle, Save, HeartPulse, Phone, ScanLine, Clock3, ReceiptText, RefreshCw} from 'lucide-react';
+import {ArrowLeft, ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronDown, FileText, ImagePlus, LockKeyhole, ScanText, Trash2, Upload, X, Loader2, AlertCircle, Save, HeartPulse, Phone, ScanLine, Clock3, ReceiptText, RefreshCw, ClipboardList} from 'lucide-react';
 import {companies, type CompanyId} from '@/lib/companies/catalog';
 import {MEDICAL_PROOF_MAX_BYTES, MEDICAL_PROOF_MIMES, medicalFeeMinor, type MedicalPayment, type MedicalPaymentConfiguration} from '@/lib/medical-payments/model';
 import s from './passport-reader-registration.module.css';
+import {priceBook, type PriceBookService} from '@/lib/saudi-hub/price-book';
 
 export const passportFieldKeys = ['passportNo', 'firstName', 'lastName', 'dob', 'pob', 'sex', 'nationality', 'doi', 'doe', 'personalNo', 'type', 'countryCode', 'father', 'emergencyPhone'] as const;
 export type PassportField = typeof passportFieldKeys[number];
@@ -373,6 +374,11 @@ function RegistrationForActor({company, currentUser, categoriesList = [], staffL
   const [additionalOpen, setAdditionalOpen] = useState(false), [busy, setBusy] = useState<'upload' | 'read' | 'save' | null>(null);
   const [error, setError] = useState<[string, string] | null>(null), [canEnterManually, setCanEnterManually] = useState(false), [followupFailed, setFollowupFailed] = useState(false);
   const [business, setBusiness] = useState({mobile: '', category: '', rateType: 'Normal', date: dhakaDate(), medical_fee: '', staff: ['Admin', 'HR', 'Operations'].includes(currentUser.role ?? '') ? '' : currentUser.name ?? ''});
+  // Saudi Hub services ordered with this passport (owner, 27 Nov 2026): service → quantity (documents for MOFA, else 1).
+  const [services, setServices] = useState<Partial<Record<PriceBookService, number>>>({});
+  const [servicesNotice, setServicesNotice] = useState<string | null>(null);
+  const servicesTotalMinor = priceBook.reduce((sum, entry) => sum + (services[entry.service] ?? 0) * entry.internal.totalMinor, 0);
+  const taka = (minor: number) => (minor / 100).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB');
   const dialog = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), additional = useRef<HTMLDetailsElement>(null), previousFocus = useRef<HTMLElement | null>(null);
   const pending = useRef<AbortController | null>(null), requestId = useRef<string | null>(null), saved = useRef<RegisteredPassport | null>(null), busyRef = useRef(false);
   const reservations = useRef({passport:new WeakMap<File,string>(),photo:new WeakMap<File,string>()});
@@ -493,9 +499,24 @@ function RegistrationForActor({company, currentUser, categoriesList = [], staffL
       if (response.company !== company || response.status !== 'saved' || !response.id || typeof response.unique_id !== 'string') throw Error('SAVE_UNCONFIRMED');
       if (alreadyCompleted && response.medicalMode !== 'already_completed' || !alreadyCompleted && response.medicalMode === 'already_completed') throw Error('SAVE_UNCONFIRMED');
       const record = response as RegisteredPassport; saved.current = record; setRegisteredRecord(record); setStep(needsMedicalPayment ? 'payment' : 'saved');
+      // The ticked Saudi Hub services are recorded against the saved passport at the price book's internal price
+      // (B2B rate type → b2b channel). A failure here leaves the registration intact and is shown, never hidden.
+      const chosenServices = (Object.entries(services) as [PriceBookService, number][]).filter(([, quantity]) => quantity > 0)
+        .map(([service, quantity]) => service === 'mofa_attestation' ? {service, quantity} : {service});
+      let servicesOk = true;
+      if (chosenServices.length) {
+        try {
+          await jsonRequest('/api/saudi-hub/services', {agency: company, requestId: requestId.current, passportNo: input.fields.passportNo, passportId: Number(record.id), channel: business.rateType === 'B2B' ? 'b2b' : 'internal', services: chosenServices}, abort.signal);
+          setServicesNotice(null);
+        } catch (cause) {
+          servicesOk = false;
+          const code = cause instanceof Error ? cause.message : '';
+          setServicesNotice(t(`পাসপোর্ট সংরক্ষিত, কিন্তু সৌদি হাবের সেবাগুলো এখনো লেখা হয়নি (${code || 'সার্ভার'})। পরে পাসপোর্টের পাতা থেকে আবার যোগ করুন।`, `The passport is saved, but the Saudi Hub services were not recorded yet (${code || 'server'}). Add them again from the passport later.`));
+        }
+      }
       if (alreadyCompleted) setMedicalQuotaRevision(value => value + 1);
       try {await onRegistered?.(record, input, alreadyCompleted ? {medicalAlreadyCompleted: true} : needsMedicalPayment ? {medicalPayment: true} : undefined);} catch {setFollowupFailed(true); return;}
-      if (!needsMedicalPayment && !alreadyCompleted) {onSuccess(); onClose();}
+      if (!needsMedicalPayment && !alreadyCompleted && servicesOk) {onSuccess(); onClose();}
     } catch (cause) {if (!abort.signal.aborted) {const code = cause instanceof Error ? cause.message : ''; setError(errorText(code)); if (code === 'MEDICAL_EXEMPTION_MONTHLY_LIMIT') setMedicalQuotaRevision(value => value + 1);}}
     finally {if (!abort.signal.aborted) {busyRef.current = false; setBusy(null);}}
   };
@@ -541,8 +562,18 @@ function RegistrationForActor({company, currentUser, categoriesList = [], staffL
               <div className={s.fees} data-exempt={alreadyCompleted || undefined}>{!alreadyCompleted && <label className={s.field}><span>{t('মেডিক্যাল ফি', 'Medical Fee')}<b className={s.required}>*</b></span><input required type={showPaymentStep ? 'text' : 'number'} inputMode="decimal" min="0" max="1000000" step="1" name="medical_fee" disabled={!!busy} value={business.medical_fee} onChange={event => setBusiness(value => ({...value, medical_fee: event.target.value}))}/></label>}<label className={s.field}><span><LockKeyhole size={12}/>{t('ভিসা রেট (প্যাকেজ)', 'Visa Rate (Package)')}<b className={s.required}>*</b></span><input readOnly value={amount.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB')} aria-readonly="true"/></label></div>
               <div className={s.total}><span>{t('নির্ধারিত প্যাকেজ মূল্য', 'Agreed Package Value')}</span><strong>{amount.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-GB')} <small>৳</small></strong></div>
             </section>
+            <section className={s.business} aria-labelledby="saudi-services-title"><div className={s.sectionTitle}><h3 id="saudi-services-title"><ClipboardList size={16}/>{t('সৌদি হাবের সেবা', 'Saudi Hub services')}</h3><small>{business.rateType === 'B2B' ? t('B2B দাম', 'B2B price') : t('অভ্যন্তরীণ দাম', 'Internal price')}</small></div>
+              <p className={s.servicesHint}>{t('এই পাসপোর্টের জন্য যে সেবাগুলো নেবেন টিক দিন। দাম সব-সহ, দামের তালিকার বর্তমান সংস্করণ অনুযায়ী।', 'Tick the services ordered for this passport. Prices are all-inclusive, per the current price book version.')}</p>
+              <ul className={s.services} role="list">{priceBook.map(entry => {const quantity = services[entry.service] ?? 0; const perDocument = entry.unit === 'document'; return <li key={entry.service} data-checked={quantity > 0 || undefined}>
+                <label><input type="checkbox" name={`service-${entry.service}`} checked={quantity > 0} disabled={!!busy} onChange={event => setServices(value => ({...value, [entry.service]: event.target.checked ? 1 : 0}))}/><span><strong>{language === 'bn' ? entry.name.bn : entry.name.en}</strong><small>{language === 'bn' ? entry.internal.includes.bn : entry.internal.includes.en}</small></span></label>
+                <span className={s.servicePrice}>{taka(entry.internal.totalMinor)} <small>৳{perDocument ? t('/কাগজ', '/document') : ''}</small></span>
+                {perDocument && quantity > 0 && <label className={s.serviceQuantity}><span>{t('কাগজের সংখ্যা', 'Documents')}</span><input type="number" min={1} max={20} value={quantity} disabled={!!busy} onChange={event => setServices(value => ({...value, [entry.service]: Math.min(20, Math.max(1, Number(event.target.value) || 1))}))}/></label>}
+              </li>;})}</ul>
+              <div className={s.total}><span>{t('সৌদি হাবের সেবা মোট', 'Saudi Hub services total')}</span><strong>{taka(servicesTotalMinor)} <small>৳</small></strong></div>
+            </section>
           </>}
           {step === 'payment' && registeredRecord && <><PassportMedicalPaymentPanel company={company} passportId={Number(registeredRecord.id)} language={language}/>{followupFailed && <p className={s.paymentNotice} role="alert">{t('রেজিস্ট্রেশন সংরক্ষিত আছে; কার্যক্রমের লগ নিশ্চিত করা যায়নি। নতুন করে রেজিস্ট্রেশন করবেন না।', 'Registration is saved; the activity log was not confirmed. Do not register again.')}</p>}</>}
+          {servicesNotice && (step === 'saved' || step === 'payment') && <p className={s.paymentNotice} role="alert">{servicesNotice}</p>}
           {step === 'saved' && <div className={s.saved}><span><Check size={28}/></span><h3>{t('পাসপোর্ট সংরক্ষিত হয়েছে', 'Passport registered')}</h3><p>{registeredRecord?.unique_id}</p>{registeredRecord?.medicalMode === 'already_completed' && <p>{t('মেডিকেল আগে সম্পন্ন — নতুন পেমেন্ট বা স্লিপ নেই।', 'Medical already completed — no new payment or referral slip.')}</p>}{followupFailed && <p role="alert">{t('রেকর্ড সংরক্ষিত আছে; রিসিট বা নোটিফিকেশনের কাজ সম্পূর্ণ হয়নি। আবার রেজিস্ট্রেশন করবেন না।', 'The record is saved; receipt or notification follow-up did not finish. Do not register again.')}</p>}</div>}
           {error && <p className={s.error} role="alert"><AlertCircle size={15}/>{error[language === 'bn' ? 0 : 1]}</p>}
         </div>

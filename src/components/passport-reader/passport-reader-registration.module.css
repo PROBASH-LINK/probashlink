@@ -152,3 +152,17 @@
 .medicalQuota button:focus-visible,.medicalOption input:focus-visible{outline:2px solid var(--pr-accent);outline-offset:3px}
 .fees[data-exempt=true]{grid-template-columns:minmax(0,1fr)}
 @media(pointer:coarse){.medicalOption>label{min-height:40px}.medicalQuota button{min-width:40px;min-height:40px}}
+/* Saudi Hub services (owner, 27 Nov 2026): five tick rows with the internal/B2B price, a document count for MOFA. */
+.servicesHint{margin:0 0 8px;font-size:11px;line-height:1.55;color:var(--ink-slate-600)}
+.services{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.services li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:8px 10px;border:1px solid var(--line,#D5DEEA);border-radius:8px}
+.services li[data-checked]{border-color:var(--primary,#0B6DD1)}
+.services label{display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+.services input[type=checkbox]{margin-top:3px;width:16px;height:16px;flex:none}
+.services label span{display:grid;gap:1px}
+.services label strong{font-size:12px;line-height:1.4}
+.services label small{font-size:10.5px;line-height:1.45;color:var(--ink-slate-600)}
+.servicePrice{font-size:12px;font-weight:700;white-space:nowrap}
+.servicePrice small{font-size:10px;font-weight:600}
+.serviceQuantity{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:11px}
+.serviceQuantity input{width:64px;min-height:30px;padding:0 8px;border:1px solid var(--line,#D5DEEA);border-radius:6px}
