@@ -108,7 +108,8 @@ export default function RootLayout({
 }>) {
   return (
     <html data-theme="dark" lang="en" className={mahmudaDashboardFontClass} suppressHydrationWarning>
-      <head><script id="site-theme" dangerouslySetInnerHTML={{ __html: `document.documentElement.dataset.theme='dark'` }} /></head>
+      {/* The theme is fixed on the <html> element above and re-applied by ThemeProvider, so no inline script is needed
+          (an inline <script> in a React component is never run on the client and only logged a console error). */}
       <body suppressHydrationWarning>
 
         <ThemeProvider>
