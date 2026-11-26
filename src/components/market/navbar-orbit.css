@@ -68,3 +68,10 @@
  .market #market-nav>a[aria-current=page]::after{background:CanvasText}}
 @media (forced-colors:active) and (min-width:900px){.market #market-nav>a[aria-current=page]{border-left:0}}
 
+/* Theme switch (owner, 27 Nov 2026): an icon beside BN/EN from 420 px, a full row in the drawer below that. */
+.market .mk-bar-actions .mk-theme{display:none}
+.market .mk-theme-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 4px;border:0;background:none;color:var(--pl-text);font:500 var(--pl-fs-ui)/1.3 var(--pl-font-ui);cursor:pointer}
+.market .mk-theme-row:hover{color:var(--pl-text-strong);text-decoration:underline;text-underline-offset:4px}
+.market .mk-theme-row svg{color:var(--pl-text-2)}
+@media (min-width:420px){.market .mk-header-row:not([data-detail=true]) .mk-bar-actions .mk-theme{display:inline-grid}.market .mk-mobile-actions .mk-theme-row{display:none}}
+@media (min-width:600px){.market .mk-bar-actions .mk-theme{display:inline-grid}}

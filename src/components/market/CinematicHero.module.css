@@ -1,6 +1,7 @@
 /* One full-bleed canvas: rotating images, fixed copy and persistent controls (design spec §5.1).
    CinematicHero.tsx keeps its behaviour, assets and markup; this file only styles it. */
-.gallery,.frame{background:var(--pl-bg,#0B1533);color:#E6F4FC}
+.gallery{background:var(--pl-bg,#0B1533)}
+.frame{background:#0B1533;color:#E6F4FC} /* the photo frame keeps its navy overlays in the light theme too */
 .gallery{position:relative;width:100%;margin:0}
 .frame{position:relative;isolation:isolate;min-height:432px;overflow:hidden}
 /* Below 900 the copy never starts above the content's top padding (72 px; 96 px from 600), so the scrim reaches

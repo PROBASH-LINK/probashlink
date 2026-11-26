@@ -73,7 +73,7 @@ function shell(path,props={},query='lang=en'){
     './navigation':navigation(query),'./PublicCatalog':{usePublicOfferings:()=>[]},
     './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
     './MarketContactContext':{useMarketContact:()=>null},
-    './MarketTheme':{usePublicTheme:()=>'dark'},
+    './MarketTheme':{usePublicTheme:()=>'dark',MarketThemeControl:()=>null},
   });
   return renderToStaticMarkup(React.createElement(Shell,{initialTheme:'dark',...props},'Public content'));
 }

@@ -10,7 +10,8 @@ import { offerContext } from './catalog';
 import { WhatsAppMark } from './MarketIcons';
 import { useMarketContact } from './MarketContactContext';
 import type { ThemePreference } from '@/components/theme/ThemeProvider';
-import { usePublicTheme } from './MarketTheme';
+import { MarketThemeControl, usePublicTheme } from './MarketTheme';
+import type { PublicTheme } from './theme';
 import './market.css';
 import './homepage-tokens.css';
 import './navbar-orbit.css';
@@ -32,7 +33,7 @@ function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>
 // Saudi Hub (owner, 27 Nov 2026, superseding the 26 Nov single Medical link): one plain entry to the /saudi-hub page,
 // which lists the five pre-departure services (the owner preferred the page over a hover mega menu). The server sets
 // medicalBooking only where the Medical portal is open, so the entry never leads to a 404.
-function Header({ medicalBooking }: { medicalBooking: boolean }) {
+function Header({ medicalBooking, theme }: { medicalBooking: boolean; theme: PublicTheme }) {
   const ready = useMarketReady();
   const { t, lang, params, href } = useMarket();
   const path = usePathname();
@@ -103,7 +104,7 @@ function Header({ medicalBooking }: { medicalBooking: boolean }) {
         <span className="mk-wordmark-text" aria-hidden="true"><span>PROBASH</span> <span>LINK</span></span>
       </Link>
       {detailTitle && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22} aria-hidden="true"/></Link><strong>{detailTitle}</strong></div>}
-      <div className="mk-bar-actions">{searchIcon}{langToggle}</div>
+      <div className="mk-bar-actions">{searchIcon}{langToggle}<MarketThemeControl value={theme}/></div>
       <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
         aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X aria-hidden="true"/> : <Menu aria-hidden="true"/>}</button>
       <nav id="market-nav" data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
@@ -112,10 +113,11 @@ function Header({ medicalBooking }: { medicalBooking: boolean }) {
         <div className="mk-mobile-actions">
           <Link className="pl-btn pl-btn--primary pl-btn--block" href={href('/jobs', backFilters)}><BriefcaseBusiness size={20} aria-hidden="true"/>{findWorkLabel}</Link>
           {contact && <Link className="pl-btn pl-btn--secondary pl-btn--block" href={href('/contact', backFilters)}><WhatsAppMark size={20}/>{whatsappLabel}</Link>}
+          <MarketThemeControl value={theme} variant="row"/>
         </div>
       </nav>
       <div className="mk-nav-actions">
-        {searchIcon}{langToggle}
+        {searchIcon}{langToggle}<MarketThemeControl value={theme}/>
         {contact && <Link className="mk-icon-action" href={href('/contact', backFilters)} aria-label={whatsappLabel}><WhatsAppMark size={20}/></Link>}
         <Link className="pl-btn pl-btn--accent mk-find-work" href={href('/jobs', backFilters)}><BriefcaseBusiness size={18} className="mk-find-work-icon" aria-hidden="true"/>{findWorkLabel}</Link>
       </div>
@@ -183,7 +185,7 @@ export default function MarketShell({ children, initialTheme, medicalBooking = f
   }, [lang]);
   return <div className="market" lang={lang} data-market-theme={theme} data-market-home={path==='/'}>
     <a className="mk-skip" href="#market-content">{t('মূল অংশে যান', 'Skip to content')}</a>
-    <Header key={path + '?' + navQuery.toString()} medicalBooking={medicalBooking} />
+    <Header key={path + '?' + navQuery.toString()} medicalBooking={medicalBooking} theme={theme} />
     <main id="market-content" tabIndex={-1}>{children}</main>
     <Footer medicalPartners={medicalPartners} />
   </div>;
