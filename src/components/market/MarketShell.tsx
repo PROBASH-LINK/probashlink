@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BriefcaseBusiness, Building2, Globe2, House, LifeBuoy, Menu, Route, Search, Stethoscope, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, BriefcaseBusiness, Building2, ChevronDown, Globe2, House, LifeBuoy, Menu, Route, Search, X } from 'lucide-react';
+import { saudiServices } from './saudi-hub';
+import { ClipboardList, CircleHelp, Landmark } from 'lucide-react';
 import { useMarket, useMarketReady } from './navigation';
 import { usePublicOfferings } from './PublicCatalog';
 import { offerContext } from './catalog';
@@ -29,13 +31,15 @@ function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>
 }
 
 // Customer header (owner, 26 Nov 2026; design spec §4.1). Business, team and company entries live in the footer.
-// Medical (owner, 26 Nov 2026, superseding the spec's "no Medical in the header"): the customer entry to the Saudi
-// medical service. The server sets medicalBooking only where the Medical portal is open, so it never leads to a 404.
-function Header({ medicalBooking }: { medicalBooking: boolean }) {
+// Saudi Hub (owner, 27 Nov 2026, superseding the 26 Nov single Medical link): one entry that opens a mega menu of the
+// five pre-departure services (desktop: hover, click or keyboard; drawer: a tap expands the list). The server sets
+// medicalBooking only where the Medical portal is open, so the entry never leads to a 404.
+function Header({ medicalBooking, medicalFromMinor }: { medicalBooking: boolean; medicalFromMinor: number }) {
   const ready = useMarketReady();
   const { t, lang, params, href } = useMarket();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [hub, setHub] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const motionHeader = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -47,7 +51,7 @@ function Header({ medicalBooking }: { medicalBooking: boolean }) {
     { url: '/', label: t('হোম', 'Home'), Icon: House },
     { url: '/countries', label: t('দেশ', 'Countries'), Icon: Globe2 },
     { url: '/jobs', label: t('কাজ', 'Work'), Icon: BriefcaseBusiness },
-    ...(medicalBooking ? [{ url: '/medical-booking', label: t('মেডিকেল', 'Medical'), Icon: Stethoscope }] : []),
+    ...(medicalBooking ? [{ url: '/saudi-hub', label: t('সৌদি হাব', 'Saudi Hub'), Icon: Landmark }] : []),
     { url: '/agencies', label: t('এজেন্সি', 'Agencies'), Icon: Building2 },
     { url: '/how-it-works', label: t('যেভাবে কাজ করে', 'How it works'), Icon: Route },
     { url: '/help', label: t('সহায়তা', 'Help'), Icon: LifeBuoy },
@@ -59,7 +63,7 @@ function Header({ medicalBooking }: { medicalBooking: boolean }) {
     'agency-join': t('এজেন্সির আবেদন', 'Partner application'), 'how-it-works': t('যেভাবে কাজ করে', 'How it works'),
     about: t('পরিচিতি', 'About'), help: t('সহায়তা', 'Help'), privacy: t('গোপনীয়তা', 'Privacy'), terms: t('শর্তাবলি', 'Terms'),
     // Where the Medical page is closed, its 404 still renders in this shell at /medical-booking: no Medical title then.
-    ...(medicalBooking ? { 'medical-booking': t('মেডিকেল সেবা', 'Medical service') } : {}),
+    ...(medicalBooking ? { 'medical-booking': t('মেডিকেল সেবা', 'Medical service'), 'saudi-hub': t('সৌদি হাব', 'Saudi Hub') } : {}),
   };
   // The narrow-screen title and back link show only for a section that has a title.
   const detailTitle = section ? titles[section] : undefined;
@@ -88,7 +92,39 @@ function Header({ medicalBooking }: { medicalBooking: boolean }) {
   // WhatsApp entries render only when a customer contact is configured (no dead ends).
   const whatsappLabel = t('WhatsApp-এ কথা বলুন', 'Talk on WhatsApp');
   const findWorkLabel = t('কাজ খুঁজুন', 'Find work');
+  const services = medicalBooking ? saudiServices({ t, lang, href, medicalFromMinor }) : [];
+  const hubCurrent = path === '/saudi-hub' || path === '/medical-booking' || path.startsWith('/saudi-hub/');
+  // The hub group: its link opens the hub page; the chevron (and, from 900 px, pointing at the group) opens the panel.
+  const hubGroup = <div className="mk-mega" data-open={hub} onMouseEnter={() => setHub(true)} onMouseLeave={() => setHub(false)} onBlur={event => {
+    if (hub && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setHub(false);
+  }}>
+    <Link href={href('/saudi-hub', backFilters)} aria-current={hubCurrent ? 'page' : undefined}><Landmark size={20} aria-hidden="true"/>{t('সৌদি হাব', 'Saudi Hub')}</Link>
+    <button type="button" className="mk-mega-toggle" aria-expanded={hub} aria-controls="saudi-hub-menu" onClick={() => setHub(!hub)}
+      aria-label={t('সৌদি হাবের সেবা দেখুন', 'Show the Saudi Hub services')}><ChevronDown aria-hidden="true"/></button>
+    <div id="saudi-hub-menu" className="mk-mega-panel" hidden={!hub}>
+      <div className="mk-mega-services">
+        <p className="mk-mega-title">{t('যাত্রার ধাপ অনুযায়ী', 'In journey order')}</p>
+        <ul role="list">{services.map(service => <li key={service.id}>
+          <Link href={service.href} data-soon={!service.open || undefined}>
+            <span className="mk-mega-icon" aria-hidden="true"><service.Icon size={20}/></span>
+            <span className="mk-mega-text"><strong>{service.name}{!service.open && <small>{t('শীঘ্রই', 'Soon')}</small>}</strong><span>{service.blurb}</span></span>
+            <span className="mk-mega-price">{service.price}</span>
+          </Link>
+        </li>)}</ul>
+      </div>
+      <div className="mk-mega-aside">
+        <p className="mk-mega-title">{t('আপনার অর্ডার', 'Your orders')}</p>
+        <ul role="list">
+          <li><Link href={href('/medical/customer', { lang, view: 'orders' })}><ClipboardList size={18} aria-hidden="true"/>{t('আমার অর্ডার দেখুন', 'View my orders')}</Link></li>
+          <li><Link href={href('/medical/customer', { lang, view: 'support' })}><CircleHelp size={18} aria-hidden="true"/>{t('সাহায্য নিন', 'Get help')}</Link></li>
+        </ul>
+        <p className="mk-mega-note">{t('সরকারি খরচ আলাদা দেখানো হয়; আমাদের সার্ভিস ফি নরমাল বা প্রিমিয়াম।', 'Official costs are shown separately; our service fee is normal or premium.')}</p>
+        <Link className="mk-mega-all" href={href('/saudi-hub', backFilters)}>{t('পুরো সৌদি হাব দেখুন', 'See the whole Saudi Hub')}</Link>
+      </div>
+    </div>
+  </div>;
   const navbar = <header ref={motionHeader} className="mk-header" data-scrolling="false" data-scrolled="false" onKeyDown={event => {
+    if (event.key === 'Escape' && hub) { setHub(false); return; }
     if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
   }} onBlur={event => {
     // Focus moved to an element outside the header (e.g. Tab past the last drawer item): close the overlay so that element
@@ -106,7 +142,8 @@ function Header({ medicalBooking }: { medicalBooking: boolean }) {
       <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
         aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X aria-hidden="true"/> : <Menu aria-hidden="true"/>}</button>
       <nav id="market-nav" data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
-        {nav.map(({ url, label, Icon }) => <Link key={url} className={url === '/' ? 'mk-nav-home' : undefined} href={href(url, backFilters)} aria-current={path === url || (url !== '/' && path.startsWith(url + '/')) ? 'page' : undefined}><Icon size={20} aria-hidden="true"/>{label}</Link>)}
+        {nav.map(({ url, label, Icon }) => url === '/saudi-hub' ? <React.Fragment key={url}>{hubGroup}</React.Fragment> :
+          <Link key={url} className={url === '/' ? 'mk-nav-home' : undefined} href={href(url, backFilters)} aria-current={path === url || (url !== '/' && path.startsWith(url + '/')) ? 'page' : undefined}><Icon size={20} aria-hidden="true"/>{label}</Link>)}
         <div className="mk-mobile-actions">
           <Link className="pl-btn pl-btn--primary pl-btn--block" href={href('/jobs', backFilters)}><BriefcaseBusiness size={20} aria-hidden="true"/>{findWorkLabel}</Link>
           {contact && <Link className="pl-btn pl-btn--secondary pl-btn--block" href={href('/contact', backFilters)}><WhatsAppMark size={20}/>{whatsappLabel}</Link>}
@@ -162,8 +199,9 @@ function Footer({ medicalPartners }: { medicalPartners: boolean }) {
 }
 
 // medicalBooking and medicalPartners come from the server (PublicMarketLayout): true only where those Medical pages are open.
-export default function MarketShell({ children, initialTheme, medicalBooking = false, medicalPartners = false }: {
-  children: React.ReactNode; initialTheme: ThemePreference; medicalBooking?: boolean; medicalPartners?: boolean;
+// medicalFromMinor is the Medical service's lowest total, quoted in the Saudi Hub menu.
+export default function MarketShell({ children, initialTheme, medicalBooking = false, medicalPartners = false, medicalFromMinor = 0 }: {
+  children: React.ReactNode; initialTheme: ThemePreference; medicalBooking?: boolean; medicalPartners?: boolean; medicalFromMinor?: number;
 }) {
   const theme = usePublicTheme(initialTheme);
   const { lang, t, params } = useMarket();
@@ -181,7 +219,7 @@ export default function MarketShell({ children, initialTheme, medicalBooking = f
   }, [lang]);
   return <div className="market" lang={lang} data-market-theme={theme} data-market-home={path==='/'}>
     <a className="mk-skip" href="#market-content">{t('মূল অংশে যান', 'Skip to content')}</a>
-    <Header key={path + '?' + navQuery.toString()} medicalBooking={medicalBooking} />
+    <Header key={path + '?' + navQuery.toString()} medicalBooking={medicalBooking} medicalFromMinor={medicalFromMinor} />
     <main id="market-content" tabIndex={-1}>{children}</main>
     <Footer medicalPartners={medicalPartners} />
   </div>;
