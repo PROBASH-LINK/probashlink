@@ -219,6 +219,7 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 | তুলনা গ্যালারি | **http://localhost:3101/** | before/after × ৪ মোড × ২ ডিভাইস |
 | প্রাইমারি checkout (অপরিবর্তিত) | http://localhost:3000 | Codex/Medical কাজ |
 | Master নমুনা-ডেটা ডিজাইন প্রিভিউ (সাইন-ইন ছাড়া) | **http://localhost:3102/upgrade-preview/master?view=overview&scope=all** | `view=companies|operations|inbox|finance|staff|reports`; detached worktree `.worktrees/batch-01-02-preview` (ui-ux worktree-এর `src/` rsync), `UPGRADE_PREVIEW=true` read-only dev সার্ভার |
+| **Live design review (সব রোল, fixture ডেটা, লগইন ছাড়া)** | **http://localhost:44779/** | `node tests/visual/batch-01-02-ui-ux/live.mjs` — fixture harness (PGlite + `next start` 44772) চালু রেখে রোল বাছলে ওই রোলের ড্যাশবোর্ড খোলে (Central/Master/Agency/Staff ×3/Marketing/Audit/Workflow); ব্রাউজার স্যুট চালানোর আগে বন্ধ করতে হয় (একই পোর্ট) |
 | Master প্রিভিউ স্ক্রিনশট গ্যালারি | `output/batch-01-02-ui-ux/master-preview/index.html` | ৭ ভিউ × ৪ মোড × ২ প্রস্থ (১৪৪০/৩৯০) = ৫৬টি, `tests/visual/batch-01-02-ui-ux/master-preview.mjs` |
 
 পুনরায় চালাতে: `cd .worktrees/batch-01-02-ui-ux && PROBASHLINK_LOCAL_APP_PORT=3100 PROBASHLINK_LOCAL_RELAY_PORT=54329 node scripts/development/start.mjs` এবং `node tests/visual/batch-01-02-ui-ux/serve.mjs --port=3101`।
@@ -259,4 +260,18 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 **যাচাই (এই পাসে):** `tsc --noEmit` 0 error; eslint (পরিবর্তিত TS/TSX + নতুন mjs) 0; `node --test tests/security/sprint12-*.test.mjs tests/security/local-public-catalog.test.mjs` → 29 tests: 28 pass / 0 fail / 1 pre-existing skip; fixture build OK; fixture re-capture (`--only=` ৭টি master পেজ) 56 স্ক্রিনশট, 0 overflow, 0 landmark সমস্যা; responsive sweep (master-administration, ৮ প্রস্থ) 0 সমস্যা; গ্যালারি পুনর্লিখিত (27 পেজ); নমুনা-ডেটা প্রিভিউ ম্যাট্রিক্স 56 স্ক্রিনশট / 0 সমস্যা (`output/batch-01-02-ui-ux/master-preview/`)। চোখে যাচাই: overview (light/dark, 1440/390, bn/en), companies, operations (dark 390), finance (dark), staff, reports (bn)।
 
 **সীমাবদ্ধতা / সৎ নোট:** (১) fixture Master-এ `/admin?view=…` এখনো `/admin`-এ ফিরে আসে (§১৯.২ — snapshot read 401 → `/login` → `/admin`), তাই ওই তিন পেজের fixture স্ক্রিনশট প্ল্যাটফর্ম ওয়ার্কস্পেসই দেখায়; কন্ট্রোল-সেন্টার ভিউগুলোর প্রমাণ নমুনা-ডেটা প্রিভিউ ম্যাট্রিক্স। (২) প্রিভিউতে স্টাফ ডিরেক্টরি API নেই, তাই “Staff directory is unavailable” স্টেটই দেখা যায়; আসল সেশনে (3100) তালিকা লোড হয়। (৩) “10/10” কোনো মাপা স্কোর নয় — ব্রিফের চেকলিস্ট (ব্র্যান্ড টোকেন, এক রেডিয়াস/ছায়া-নিয়ম, ডার্ক/বাংলা সমতা, ৩২০–১৯২০ overflow-মুক্ত, landmark) অনুযায়ী স্ব-মূল্যায়ন; মালিকের চোখে দেখা ও মন্তব্যের পর চূড়ান্ত। (৪) `/admin/*` সাব-অ্যাপ (staff, reports/hourly, agency-applications) ও legacy `/management/*` এই পাসের বাইরে (§১৯.১)।
+
+## ২২. Central ড্যাশবোর্ড — 10/10 রি-ডিজাইন পাস
+
+**কী বদলেছে (`/central`):**
+- Overview: ১৮টি সমান মেট্রিক বাক্সের বদলে কাজ-ভিত্তিক গ্রুপ — Work queue · Leads & processing records · Processing stages · Receipts & dues · Team & audit (+More); প্রতিটি KPI কার্ডে আইকন-চিপ, ডোমেইন-টোন বাম বার (overdue লাল, dues/pending অ্যাম্বার, receipts সবুজ, audit/staff নীল, প্রসেসিং ভায়োলেট), ৩০px tabular সংখ্যা; অনুমতি-বহির্ভূত মেট্রিক এক ড্যাশড স্ট্রিপে ছোট চিপ হিসেবে (“Not in your permissions · n”, প্রতিটিতে “Access denied” টেক্সট অক্ষত)।
+- Finance / Tasks / Recruitment / Staff / Activity: Record type + Search + Status + Apply এক টুলবার কার্ডে; রেকর্ড-সারি ঘন — ≥900px-এ এক লাইনে লেবেল+বিবরণ · সময়/দায়িত্ব · স্ট্যাটাস পিল (`<ul><li>` listitem সেম্যান্টিক্স, `#id`-শেষ লেবেল, টাস্ক এডিটরের combobox/বাটন অপরিবর্তিত)।
+- Compare agencies: কার্ডের ভেতরে কমপ্যাক্ট লেবেল–মান সারি।
+- শেয়ার্ড মডিউল `central-dashboard.module.css` Agency/Staff/Marketing/Medical-ও ব্যবহার করে — নতুন লেআউট শুধু `.metricsRich`, `.recordsDense`, `.toolbar` মডিফায়ারে; পুরোনো জেনেরিক নিয়ম (`.rowHeading span` পিল, standalone `.filters` কার্ড) অক্ষত, তাই অন্য ড্যাশবোর্ডে দৃশ্যত পরিবর্তন নেই (agency-staff, staff-finance-receipts স্ক্রিনশটে যাচাই)।
+
+**ফাইল:** `src/components/central-dashboard/CentralSections.tsx` (MetricCard/MetricCards grouped, Records markup, toolbar র‍্যাপার — কোনো ডেটা/অনুমতি/ফেচ লজিক বদলায়নি), `central-dashboard.module.css`, নতুন `tests/visual/batch-01-02-ui-ux/live.mjs` (live review সার্ভার)।
+
+**যাচাই:** `tsc` 0; eslint 0; ইউনিট S13+S14+S15+S16 UI টেস্ট 27/27 pass; fixture build OK; ব্রাউজার স্যুট (সরাসরি `node tests/browser/sprintNN-*.browser.mjs`, Playwright/Chrome env সহ): S13 11 checks ✓, S14 10 ✓, S15 10 ✓ (writer-source ধাপ ছাড়া), S16 11 ✓ — সব exit 0; fixture re-capture central ×3 + agency ×3 + staff ×2 + marketing ×1 = 72 স্ক্রিনশট, 0 overflow / 0 landmark সমস্যা; responsive sweep central-overview ৮ প্রস্থ 0 সমস্যা; গ্যালারি হালনাগাদ। নোট: `node --test` দিয়ে ব্রাউজার স্যুট চালালে ভুল “1 pass” দেখায় (স্ক্রিপ্টগুলো `node:test` ফাইল নয়) — সঠিক প্রমাণ সরাসরি `node` রান।
+
+**সীমাবদ্ধতা:** “10/10” স্ব-মূল্যায়ন (ব্রিফের চেকলিস্ট), মালিকের রিভিউ বাকি; Central-এর মেট্রিক লেবেলের বাংলা অনুবাদ সোর্স-লেবেল অভিধানের ওপর নির্ভরশীল (অপরিবর্তিত)।
 

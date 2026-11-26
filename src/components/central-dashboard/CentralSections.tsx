@@ -1,7 +1,7 @@
 'use client';
 
 import {useState, type FormEvent} from 'react';
-import {CircleAlert, Clock3, MinusCircle} from 'lucide-react';
+import {BadgeCheck, CalendarCheck, CircleAlert, ClipboardList, Clock3, ContactRound, FileText, Gauge, HeartPulse, History, Hourglass, IdCard, Landmark, MessageSquare, MinusCircle, Plane, PlaneTakeoff, Receipt, Stamp, Stethoscope, UsersRound, Wallet, type LucideIcon} from 'lucide-react';
 import {taskStatuses, type CentralAssignment, type CentralMetric, type CentralRow, type CentralState, type CentralView, type CentralWorkspace} from '@/lib/central-dashboard/data-contract';
 import {availableResources, resourceNames, text, workspaceFrom, workspaceUrl, type Copy, type Language, type Resource} from './central-ui';
 import {useCentralData, type DenialHandler} from './use-central-data';
@@ -54,9 +54,26 @@ const metricNames:Record<string,string> = {staff:'Agency routing staff',tasks:'A
 function checkedAt(value:string,language:Language) {
   return new Date(value).toLocaleString(language==='bn'?'bn-BD':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dhaka'});
 }
-function MetricCards({metrics,language}: {metrics:CentralMetric[];language:Language}) {
-  return <dl className={s.metrics}>{metrics.map(m=><div key={m.key} data-state={m.state}>
-    <dt>{language==='en' ? metricNames[m.key]??m.label : sourceText(m.label,language)}</dt>
+// Overview metrics are grouped by the work they describe; keys outside the map fall into "More".
+const metricGroups:{key:string;copy:Copy;keys:string[]}[] = [
+  {key:'work',copy:['Work queue','কাজের সারি'],keys:['tasks','overdue','inquiries','interviews','documents']},
+  {key:'processing',copy:['Leads & processing records','লিড ও প্রসেসিং রেকর্ড'],keys:['leads','passport','visa','medical','bmet','flight','iqama']},
+  {key:'stages',copy:['Processing stages','প্রসেসিং ধাপ'],keys:['medicalFit','visaStamped','bmetPermission','flightConfirmed']},
+  {key:'money',copy:['Receipts & dues','রসিদ ও বকেয়া'],keys:['finance','pending','financeReport','outstandingDue']},
+  {key:'team',copy:['Team & audit','টিম ও অডিট'],keys:['staff','audit']},
+];
+const metricIcons:Record<string,LucideIcon> = {staff:UsersRound,tasks:ClipboardList,overdue:CircleAlert,inquiries:MessageSquare,interviews:CalendarCheck,
+  documents:FileText,leads:UsersRound,passport:ContactRound,visa:Stamp,medical:Stethoscope,bmet:BadgeCheck,flight:Plane,iqama:IdCard,
+  finance:Receipt,pending:Hourglass,financeReport:Landmark,outstandingDue:Wallet,audit:History,
+  medicalFit:HeartPulse,visaStamped:Stamp,bmetPermission:BadgeCheck,flightConfirmed:PlaneTakeoff};
+const metricTones:Record<string,string> = {overdue:'danger',pending:'warning',outstandingDue:'warning',finance:'success',financeReport:'success',
+  audit:'info',staff:'info',leads:'violet',passport:'violet',visa:'violet',medical:'violet',bmet:'violet',flight:'violet',iqama:'violet'};
+function MetricCard({m,language,compact=false}: {m:CentralMetric;language:Language;compact?:boolean}) {
+  const Icon = metricIcons[m.key] ?? Gauge;
+  const label = language==='en' ? metricNames[m.key]??m.label : sourceText(m.label,language);
+  if (compact) return <div data-state={m.state}><dt>{label}</dt><dd className={s.metricState}>{text(language,stateNames[m.state])}</dd></div>;
+  return <div data-state={m.state} data-tone={metricTones[m.key]??'accent'}>
+    <dt><span className={s.metricIcon} aria-hidden="true"><Icon size={18}/></span><span>{label}</span></dt>
     <dd>{(m.state==='available'||m.state==='empty') && m.value !== null
       ? <><strong>{typeof m.value==='number'?m.value.toLocaleString(language==='bn'?'bn-BD':'en-GB'):m.value}</strong>{m.unit&&<small>{m.unit}</small>}</>
       : <span aria-hidden="true">—</span>}</dd>
@@ -67,7 +84,24 @@ function MetricCards({metrics,language}: {metrics:CentralMetric[];language:Langu
         ? <time dateTime={m.asOf}>{checkedAt(m.asOf,language)} · {text(language,['Dhaka','ঢাকা'])}</time>
         : <span>{text(language,['Report time unavailable','রিপোর্টের সময় পাওয়া যায়নি'])}</span>}
     </dd>}
-  </div>)}</dl>;
+  </div>;
+}
+function MetricCards({metrics,language,grouped=false}: {metrics:CentralMetric[];language:Language;grouped?:boolean}) {
+  if (!grouped) return <dl className={s.metrics+' '+s.metricsRich}>{metrics.map(m=><MetricCard key={m.key} m={m} language={language}/>)}</dl>;
+  const shown = metrics.filter(m=>m.state!=='denied'), denied = metrics.filter(m=>m.state==='denied');
+  const groups = metricGroups.map(g=>({...g,items:shown.filter(m=>g.keys.includes(m.key))})).filter(g=>g.items.length>0);
+  const rest = shown.filter(m=>!metricGroups.some(g=>g.keys.includes(m.key)));
+  if (rest.length) groups.push({key:'more',copy:['More','অন্যান্য'],keys:[],items:rest});
+  return <div className={s.metricGroups}>
+    {groups.map(g=><section key={g.key} className={s.metricGroup} aria-labelledby={'central-metrics-'+g.key}>
+      <h3 id={'central-metrics-'+g.key}>{text(language,g.copy)}<span>{g.items.length}</span></h3>
+      <dl className={s.metrics+' '+s.metricsRich}>{g.items.map(m=><MetricCard key={m.key} m={m} language={language}/>)}</dl>
+    </section>)}
+    {denied.length>0 && <section className={s.metricGroup} data-denied="true" aria-labelledby="central-metrics-denied">
+      <h3 id="central-metrics-denied">{text(language,['Not in your permissions','আপনার অনুমতির বাইরে'])}<span>{denied.length}</span></h3>
+      <dl className={s.metricsDenied}>{denied.map(m=><MetricCard key={m.key} m={m} language={language} compact/>)}</dl>
+    </section>}
+  </div>;
 }
 
 type RecordFilter = {q:string;status:string;page:number;resource?:Resource};
@@ -130,10 +164,11 @@ function TaskStatus({row,agencyId,language,done}: {row:CentralRow;agencyId:strin
     <div><button disabled={next===action.current} onClick={()=>setReview(true)}>{text(language,['Review change','পরিবর্তন পর্যালোচনা'])}</button></div></div>;
 }
 function Records({workspace,language,canEdit,done}: {workspace:CentralWorkspace;language:Language;canEdit:boolean;done:(s:TaskResult)=>void}) {
-  return <ul className={s.records}>{workspace.rows.map(row=><li key={row.id}>
-    <div className={s.rowHeading}><strong>{sourceText(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{sourceText(row.status,language)}</span></div>
-    {row.detail&&<p>{sourceText(row.detail,language)}</p>}{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {row.assignee}</small>}
-    {row.updatedAt&&<small>{text(language,['Updated','হালনাগাদ'])} · {checkedAt(row.updatedAt,language)}</small>}
+  return <ul className={s.records+' '+s.recordsDense}>{workspace.rows.map(row=><li key={row.id}>
+    <div className={s.rowHeading}><strong>{sourceText(row.label,language)}</strong>{row.detail&&<p>{sourceText(row.detail,language)}</p>}</div>
+    <div className={s.rowMeta}>{row.assignee&&<small>{text(language,['Assigned to','দায়িত্বে'])} · {row.assignee}</small>}
+      {row.updatedAt&&<small>{text(language,['Updated','হালনাগাদ'])} · {checkedAt(row.updatedAt,language)}</small>}</div>
+    <span className={s.rowStatus} data-tone={statusTone(row.status)}>{sourceText(row.status,language)}</span>
     {workspace.view==='tasks' && canEdit && row.action && <TaskStatus key={[row.id,row.action.revision,row.action.version].join(':')} row={row} agencyId={workspace.agencyId} language={language} done={done}/>}
   </li>)}</ul>;
 }
@@ -165,14 +200,16 @@ export function AgencySection({assignment,section,language,revision,denied,refre
   const result = useCentralData(url,revision,denied);
   const data = result?.status===200 ? workspaceFrom(result.data,assignment.agencyId,section,resource,filter.page) : null;
   return <section className={s.sectionBody}>
-    {choices.length>0 && <label className={s.resource}>{text(language,['Record type','রেকর্ডের ধরন'])}
-      <select value={resource} onChange={e=>apply({...initialFilter,resource:e.target.value as Resource})}>
-        {choices.map(k=><option key={k} value={k}>{text(language,resourceNames[k])}</option>)}</select></label>}
-    {section!=='overview' && <Filters key={resource??section} section={section} filter={filter} apply={apply} language={language}/>}
+    {(choices.length>0 || section!=='overview') && <div className={s.toolbar}>
+      {choices.length>0 && <label className={s.resource}>{text(language,['Record type','রেকর্ডের ধরন'])}
+        <select value={resource} onChange={e=>apply({...initialFilter,resource:e.target.value as Resource})}>
+          {choices.map(k=><option key={k} value={k}>{text(language,resourceNames[k])}</option>)}</select></label>}
+      {section!=='overview' && <Filters key={resource??section} section={section} filter={filter} apply={apply} language={language}/>}
+    </div>}
     {!result ? <RequestState state="loading" language={language}/> : !data ? <RequestState language={language}
       state={result.status===401?'signedOut':result.status===403?'denied':'unavailable'} retry={refresh}/> :
       <><div className={s.checked}><Clock3 aria-hidden="true" size={15}/>{text(language,['Checked in Dhaka time','ঢাকা সময়ে যাচাই'])} · {checkedAt(data.asOf,language)}</div>
-        {data.metrics.length>0 && <MetricCards metrics={data.metrics} language={language}/>}
+        {data.metrics.length>0 && <MetricCards metrics={data.metrics} language={language} grouped={section==='overview'}/>}
         {data.state!=='available' && <RequestState state={data.state==='unavailable' && section!=='overview'?'recordsUnavailable':data.state} language={language} retry={data.state==='unavailable'?refresh:undefined}/>}
         {(section==='finance' || (section==='tasks' && !data.rows.some(row=>row.action))) &&
           <p className={s.checked}>{text(language,['Read-only workspace view','এই তালিকায় শুধু দেখার অনুমতি'])}</p>}
