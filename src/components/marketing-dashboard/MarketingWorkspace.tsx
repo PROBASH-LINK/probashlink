@@ -2,7 +2,7 @@
 
 import {Fragment,useState,type FormEvent} from 'react';
 import {useCentralData,type DenialHandler} from '@/components/central-dashboard/use-central-data';
-import {RequestState} from '@/components/central-dashboard/CentralSections';
+import {MetricGrid, RequestState, formatMetricValue} from '@/components/central-dashboard/CentralSections';
 import type {Language} from '@/components/central-dashboard/central-ui';
 import {localDate} from '@/components/agency-dashboard/presentation';
 import type {Outcome} from '@/components/staff-dashboard/StaffActions';
@@ -16,12 +16,10 @@ import s from './marketing-dashboard.module.css';
 export function AsOf({time,language}:{time:string;language:Language}){
   return <time dateTime={time}>{localDate(time,language)} · {copy(language,['Dhaka','ঢাকা'])}</time>;
 }
-function Metrics({metrics,language}:{metrics:Payload['metrics'];language:Language}){
-  return <dl className={b.metrics}>{metrics.map(m=><div key={m.key} data-state={m.state}>
-    <dt>{metricLabel(m.key,m.label,language)}</dt><dd>{(m.state==='available'||m.state==='empty')&&m.value!==null?
-      <><strong>{typeof m.value==='number'?m.value.toLocaleString(language==='bn'?'bn-BD':'en-GB'):m.value}</strong></>:'—'}</dd>
-    <dd className={b.metricState}>{labelStatus(m.state,language)}</dd>
-  </div>)}</dl>;
+function Metrics({metrics,language,grouped=false}:{metrics:Payload['metrics'];language:Language;grouped?:boolean}){
+  return <MetricGrid metrics={metrics} language={language} grouped={grouped} present={m=>({
+    label:metricLabel(m.key,m.label,language), value:formatMetricValue(m.value,m.state,language), stateLabel:labelStatus(m.state,language),
+  })}/>;
 }
 function Filters({filter,apply,language,section}:{filter:Filter;apply:(s:Filter)=>void;language:Language;section:MarketingSection}){
   const [q,setQuery]=useState(filter.q),[status,setStatus]=useState(filter.status);
@@ -60,9 +58,9 @@ function Records({data,...props}:Props&{data:Payload}){
         <MarketingRecord id={row.id} userId={userId} assignment={assignment} section={section} language={language} revision={revision} denied={denied} done={done}/>
       </td></tr>}</Fragment>)}</tbody></table></div>;
   }
-  return <ul className={b.records}>{data.rows.map(row=><li key={row.id}>
-    <div className={b.rowHeading}><strong>{section==='activity'?eventLabel(row.label,language):section==='campaigns'?row.label:labelRecord(row.label,language)}</strong><span data-tone={statusTone(row.status)}>{labelStatus(row.status,language)}</span></div>
-    {row.detail&&<p>{labelRecord(row.detail,language)}</p>}{row.assignee&&<small>{copy(language,['Assigned to','দায়িত্বে'])} · {row.assignee==='self'?labelStatus('self',language):row.assignee}</small>}
+  return <ul className={b.records+' '+b.recordsDense}>{data.rows.map(row=><li key={row.id}>
+    <div className={b.rowHeading}><strong>{section==='activity'?eventLabel(row.label,language):section==='campaigns'?row.label:labelRecord(row.label,language)}</strong>{row.detail&&<p>{labelRecord(row.detail,language)}</p>}</div>
+    <div className={b.rowMeta}>{row.assignee&&<small>{copy(language,['Assigned to','দায়িত্বে'])} · {row.assignee==='self'?labelStatus('self',language):row.assignee}</small>}
     {row.source&&<small>{copy(language,['Source','উৎস'])} · {labelStatus(row.source,language)}</small>}
     {row.followUpAt&&<small>{copy(language,['Follow-up','ফলো-আপ'])} · {/^\d{4}-\d{2}-\d{2}$/.test(row.followUpAt)?row.followUpAt:<AsOf time={row.followUpAt} language={language}/>}</small>}
     {section==='campaigns'&&Number.isSafeInteger(row.attributedInquiries)&&assignment.permissions.includes('campaign.report.view')&&assignment.permissions.includes('inquiry.view')&&
@@ -72,7 +70,8 @@ function Records({data,...props}:Props&{data:Payload}){
       {row.preference&&<small>{copy(language,['Opt-out record','যোগাযোগ বন্ধের অনুরোধ'])} · {labelStatus(row.preference,language)}</small>}
       {row.takeover&&<small>{copy(language,['Human takeover','কর্মীর দায়িত্ব গ্রহণ'])} · {labelStatus(row.takeover,language)}</small>}
     </div>}
-    {row.updatedAt&&<small><AsOf time={row.updatedAt} language={language}/></small>}
+    {row.updatedAt&&<small><AsOf time={row.updatedAt} language={language}/></small>}</div>
+    <span className={b.rowStatus} data-tone={statusTone(row.status)}>{labelStatus(row.status,language)}</span>
     {hasDetail(section)&&<div><button type="button" aria-expanded={open===row.id} onClick={()=>setOpen(open===row.id?null:row.id)}>{copy(language,detailLabels[section])}</button>
       {open===row.id&&<MarketingRecord key={row.id} id={row.id} userId={userId} assignment={assignment} section={section}
         language={language} revision={revision} denied={denied} done={done}/>}</div>}
@@ -86,11 +85,11 @@ export default function MarketingWorkspace(props:Props){
   const response=useCentralData(url,revision,denied);
   const data=response?.status===200?readWorkspace(response.data,userId,assignment,section,criteria.page):null;
   return <section className={b.sectionBody}>
-    {list&&<Filters key={section} section={section} filter={filter} apply={apply} language={language}/>}
+    {list&&<div className={b.toolbar}><Filters key={section} section={section} filter={filter} apply={apply} language={language}/></div>}
     {!response?<RequestState state="loading" language={language}/>:!data?<RequestState state={response.status===403?'denied':response.status===401?'signedOut':'unavailable'} language={language} retry={refresh}/>:
       data.state==='denied'?<RequestState state="denied" language={language}/>:<>
         <p className={b.checked}>{copy(language,['Checked','যাচাইকৃত'])} <AsOf time={data.asOf} language={language}/></p>
-        {data.metrics.length>0&&<Metrics metrics={data.metrics} language={language}/>}
+        {data.metrics.length>0&&<Metrics metrics={data.metrics} language={language} grouped={section==='overview'}/>}
         {data.state==='unavailable'?<RequestState state={list?'recordsUnavailable':'unavailable'} language={language} retry={refresh}/>:
           list&&data.rows.length>0?<Records key={url} {...props} data={data}/>:((list||!data.metrics.length)&&<RequestState state="empty" language={language}/>)}
         {list&&data.state!=='unavailable'&&(filter.page>0||data.hasMore)&&<div className={b.pager}>

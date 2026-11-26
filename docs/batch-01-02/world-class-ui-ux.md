@@ -275,3 +275,19 @@ Build manifest থেকে প্রতিটি রুটের client JS (unc
 
 **সীমাবদ্ধতা:** “10/10” স্ব-মূল্যায়ন (ব্রিফের চেকলিস্ট), মালিকের রিভিউ বাকি; Central-এর মেট্রিক লেবেলের বাংলা অনুবাদ সোর্স-লেবেল অভিধানের ওপর নির্ভরশীল (অপরিবর্তিত)।
 
+## ২৩. Agency Admin, Staff ও Marketing ড্যাশবোর্ড — 10/10 রি-ডিজাইন পাস (একই শেয়ার্ড প্যাটার্ন)
+
+Central-এর জন্য তৈরি উপস্থাপনা-স্তরটি (`MetricGrid` — গ্রুপড ওভারভিউ, আইকন-চিপ, ডোমেইন-টোন, অনুমতি-বহির্ভূত স্ট্রিপ; `.recordsDense` ঘন সারি; `.toolbar`) এখন `CentralSections.tsx` থেকে export হয়ে তিনটি ড্যাশবোর্ডে ব্যবহৃত। প্রতিটি ড্যাশবোর্ড নিজের লেবেল/অনুবাদ/স্ট্যাটাস ফাংশন `present()` দিয়ে দেয়; ডেটা-ফেচ, অনুমতি, অ্যাকশন (TaskChange, StaffMember, FollowUp, ProcessingUpdate, ReceiptCreation, MarketingRecord) অপরিবর্তিত।
+
+| ড্যাশবোর্ড | Overview গ্রুপ (fixture-এ দৃশ্যমান) | রেকর্ড তালিকা |
+|---|---|---|
+| Agency Admin (`/agency-admin`) | Work queue · Leads & CRM · Processing records · Receipts & dues · Communications · Team & audit (২২টি মেট্রিক → ৬ গ্রুপ) | Staff/Tasks/Recruitment/Finance সারি ঘন; “Staff access” / টাস্ক এডিটর সারির নিচে পূর্ণ প্রস্থে; Data source + ফিল্টার এক টুলবারে |
+| Staff (`/staff-dashboard`, ৩ রোল) | Work queue · Receipts & dues · My activity (+ Team & audit team-leader-এ) | পাসপোর্ট/ভিসা/মেডিকেল/টাস্ক/রসিদ সারি ঘন; নথি-লিংক ও ProcessingUpdate/FollowUp নিচে |
+| Marketing (`/marketing-dashboard`) | Work queue · Leads & CRM (`leadStatus_*` prefix-ও) · Campaigns · Communications · My activity | লিড টেবিল অপরিবর্তিত; অন্যান্য সেকশনের `<ul>` সারি ঘন, ইনবক্স-ফ্যাক্ট মেটা-কলামে |
+
+**ফাইল:** `CentralSections.tsx` (`MetricGrid`, `formatMetricValue`, `reportSource` export; গ্রুপ/আইকন/টোন ম্যাপে Agency/Staff/Marketing কী), `AgencyWorkspace.tsx`, `StaffWorkspace.tsx`, `MarketingWorkspace.tsx`, `central-dashboard.module.css` (`.recordsDense` extras `grid-column:1/-1`)।
+
+**যাচাই (চূড়ান্ত build-এ, সব একসাথে):** `tsc` 0; eslint 0; UI ইউনিট S13–S16 27/27; ব্রাউজার স্যুট সরাসরি রান — S13 11 ✓ · S14 10 ✓ · S15 10 ✓ · S16 11 ✓ (সব exit 0); fixture capture (marketing ×2, central, agency, staff ×2 = 48 + আগের চক্রে staff ×4/marketing ×2/agency = 56) 0 overflow / 0 landmark সমস্যা; responsive sweep agency-overview, staff-finance-overview, marketing-overview ৮ প্রস্থ 0 সমস্যা; গ্যালারি হালনাগাদ। চোখে যাচাই: agency-overview (en light), agency-staff (bn dark), staff-finance-overview, staff-operations-passport (bn dark), marketing-overview, marketing-leads (bn dark)।
+
+**নোট:** ২০:০৬–২০:০৮-এ সব লোকাল node সার্ভার (3100/3102/3101/live) একসাথে বন্ধ হয়েছিল (3000 পুনরায় চালুর সময়ের সঙ্গে মেলে); পুনরায় চালু করে Marketing চক্র আবার চালানো হয়েছে — উপরের ফলাফল সেই পুনরায় রান থেকে।
+
