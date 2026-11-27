@@ -139,7 +139,8 @@ export default function DailySettlementPage() {
       islami: receipts.filter(r => r.method === 'Islami Bank').reduce((sum, r) => sum + Number(r.amount), 0),
       brac: receipts.filter(r => r.method === 'BRAC Bank').reduce((sum, r) => sum + Number(r.amount), 0),
       sonali: receipts.filter(r => r.method === 'Sonali Bank').reduce((sum, r) => sum + Number(r.amount), 0),
-      nagad: receipts.filter(r => r.method === 'Nagad/Bkash').reduce((sum, r) => sum + Number(r.amount), 0),
+      // Online bKash receipts (method 'bKash') settle to the same MFS line as manual Nagad/bKash entries.
+      nagad: receipts.filter(r => r.method === 'Nagad/Bkash' || r.method === 'bKash').reduce((sum, r) => sum + Number(r.amount), 0),
   };
 
   const inputGrandTotal = (Number(inputs.cash) || 0) + (Number(inputs.dbbl) || 0) + (Number(inputs.islami) || 0) + (Number(inputs.brac) || 0) + (Number(inputs.sonali) || 0) + (Number(inputs.nagad) || 0);

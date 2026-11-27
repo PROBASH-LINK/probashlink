@@ -90,6 +90,8 @@ export function childEnvironment(key, home, values = process.env, config = {}) {
       PL_MEDICAL_LOCAL_PREVIEW: '1',
       ...(values.PL_MEDICAL_LOCAL_PRICE ? {PL_MEDICAL_LOCAL_PRICE: values.PL_MEDICAL_LOCAL_PRICE} : {}),
       ...(values.PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR ? {PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR: values.PL_MEDICAL_LOCAL_DOCUMENT_FEE_MINOR} : {}),
+      // The direct bKash flow runs against the in-process simulator only; no merchant credential is ever forwarded here.
+      ...(values.BKASH_MODE === 'simulator' ? {BKASH_MODE: 'simulator'} : {}),
       NODE_OPTIONS: '--max-http-header-size=65536',
     } : {}),
     APP_ORIGIN: appOrigin,

@@ -37,7 +37,13 @@ export async function proxy(request: NextRequest) {
       request.headers.get('origin') === 'http://' + host &&
       (contentType === 'application/json' || multipartFixture && contentType === 'multipart/form-data') &&
       !request.headers.has('next-action');
-    if ((!['GET','HEAD','OPTIONS'].includes(request.method) && !medicalFixturePost) || request.nextUrl.pathname.startsWith('/api/cron/')) {
+    // Direct bKash local simulator (27 Nov 2026): the ledger and the simulated bKash page write only the disposable
+    // local SQLite stores (src/lib/bkash/store.ts, simulator.ts); every route re-checks the gate and BKASH_MODE=simulator.
+    const bkashFixturePost = medicalFixturePost === false && process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
+      process.env.BKASH_MODE === 'simulator' && request.method === 'POST' && request.headers.get('origin') === 'http://' + host && !request.headers.has('next-action') &&
+      ((['/api/bkash', '/api/bkash/link', '/api/bkash/start'].includes(medicalPath) && contentType === 'application/json') ||
+       (medicalPath === '/api/bkash/simulator' && contentType === 'application/x-www-form-urlencoded'));
+    if ((!['GET','HEAD','OPTIONS'].includes(request.method) && !medicalFixturePost && !bkashFixturePost) || request.nextUrl.pathname.startsWith('/api/cron/')) {
       return previewBlockedResponse();
     }
   }
