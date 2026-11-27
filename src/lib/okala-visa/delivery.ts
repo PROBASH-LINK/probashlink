@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {whatsappSubmission} from '../../../supabase/functions/_shared/official-meta/whatsapp-ack';
+import {whatsappSubmission} from '@/lib/official-meta/whatsapp-ack';
 import {templateComponentsHash} from '@/lib/takamol/delivery';
 import {buildVisaNoticePlan, type VisaNoticeContext} from './notice-plan';
 import manifest from './notice-template-manifest.json';

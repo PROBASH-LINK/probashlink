@@ -65,7 +65,7 @@ function load(path,deps) {
 for (const kind of ['receipt','slip'])test('medical '+kind+' retains ambiguous begin and reconciles acknowledgement',async()=>{
   const runName=kind==='receipt'?'runMedicalReceiptDelivery':'runMedicalSlipDelivery';
   const api=load('src/lib/medical-payments/'+kind+'-delivery.ts',{
-    'server-only':{},'node:crypto':{},'../../../supabase/functions/_shared/official-meta/whatsapp-ack':{whatsappSubmission},
+    'server-only':{},'node:crypto':{},'@/lib/official-meta/whatsapp-ack':{whatsappSubmission},
     '@/lib/security/policy':{isUuid:value=>typeof value==='string'&&/^[a-z0-9-]{36}$/.test(value)},
     '@/lib/passport-reader/file-validation':{},'./assigned-center':{},'./document-brand':{},['./'+kind+'-artifact']:{},
   });
@@ -182,7 +182,7 @@ test('flight holds a malformed provider acknowledgement and skips a revoked cont
   const model=await jiti.import('../../src/lib/ksa-flight-notices/model.ts');
   const {dispatchFlightNotices,manifestVersion}=load('src/lib/ksa-flight-notices/worker.ts',{
     'server-only':{},'node:crypto':{createHash},'./model':model,'./attachment':{},
-    '../../../supabase/functions/_shared/official-meta/whatsapp-ack':{whatsappSubmission},
+    '@/lib/official-meta/whatsapp-ack':{whatsappSubmission},
   });
   const rows=Object.entries(model.templates).map(([key,spec],i)=>({id:'10000'+i,name:spec.name,language:'bn',
     status:'APPROVED',category:'UTILITY',components:[
@@ -229,7 +229,7 @@ test('visa never sends after an unconfirmed durable begin or retries a recipient
   const {deliverVisaNotice}=load('src/lib/okala-visa/delivery.ts',{
     'server-only':{},'node:crypto':{createHash},'./notice-plan':plan,'./notice-template-manifest.json':{default:manifest},
     '@/lib/takamol/delivery':{templateComponentsHash:()=>manifest.componentsSha256},
-    '../../../supabase/functions/_shared/official-meta/whatsapp-ack':{whatsappSubmission},
+    '@/lib/official-meta/whatsapp-ack':{whatsappSubmission},
   });
   const uuid=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
   const context={noticeId:uuid(1),issuanceId:uuid(2),memberId:uuid(3),companyId:'alislah',

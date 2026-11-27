@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {whatsappSubmission} from '../../../supabase/functions/_shared/official-meta/whatsapp-ack';
+import {whatsappSubmission} from '@/lib/official-meta/whatsapp-ack';
 import {isUuid} from '@/lib/security/policy';
 import {validatePassportReaderBytes} from '@/lib/passport-reader/file-validation';
 import {deliveryMedicalCenter} from './assigned-center';

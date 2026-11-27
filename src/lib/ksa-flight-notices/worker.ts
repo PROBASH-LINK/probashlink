@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {whatsappSubmission} from '../../../supabase/functions/_shared/official-meta/whatsapp-ack';
+import {whatsappSubmission} from '@/lib/official-meta/whatsapp-ack';
 import {attachment} from './attachment';
 import {exactTemplate,FLIGHT_PHONE,FLIGHT_WABA,GRAPH,ID,messagePayload,photoTemplateApproved,parameters,PHONE,sameNotice,templates,validJob,type NoticeJob,type TemplateKey} from './model';
 
