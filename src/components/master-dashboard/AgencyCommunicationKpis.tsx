@@ -36,10 +36,15 @@ function readTotals(value:unknown):Totals {
 export default function AgencyCommunicationKpis({scope,enabled,language,onObservation}:Props) {
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
   const [revision,setRevision]=useState(0);
+  const [request,setRequest]=useState({scope,enabled,revision,onObservation});
   const bn=language==='bn';
+  if (request.scope!==scope || request.enabled!==enabled || request.revision!==revision || request.onObservation!==onObservation) {
+    setRequest({scope,enabled,revision,onObservation});
+    setSnapshot(enabled?{scope,totals:snapshot?.scope===scope?snapshot.totals:null,phase:'loading'}:null);
+  }
 
   useEffect(()=>{
-    if (!enabled) {setSnapshot(null);return;}
+    if (!enabled) return;
     const refresh=()=>setRevision(value=>value+1);
     window.addEventListener('probashlink:refresh-agency-intake',refresh);
     return ()=>window.removeEventListener('probashlink:refresh-agency-intake',refresh);
@@ -51,7 +56,6 @@ export default function AgencyCommunicationKpis({scope,enabled,language,onObserv
     const controller=new AbortController();
     const path='/api/admin/communication'+(scope==='all'?'':'?'+new URLSearchParams({agency:scope}));
     const previous=(current:Snapshot|null)=>current?.scope===scope?current.totals:null;
-    setSnapshot(current=>({scope,totals:previous(current),phase:'loading'}));
     async function load() {
       try {
         const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]);

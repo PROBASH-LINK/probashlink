@@ -478,6 +478,11 @@
 
 /* Keep the Chats title at the top of its row, beside the full-size touch control. */
 @media(max-width:767px){.inboxHeader h1{align-self:flex-start;line-height:1}}
+.inboxHeading{order:-1;flex:1 1 auto;min-width:0}
+.inboxHeader .inboxHeading h1{font-size:clamp(1rem,1.8vw,1.4rem);line-height:1.22;letter-spacing:-.025em;text-wrap:balance}
+.inboxHeading p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem;line-height:1.45;color:var(--chat-meta)}
+.inbox .searchWrap{height:auto;min-height:44px}
+.searchWrap:focus-within{outline:2px solid var(--chat-meta);outline-offset:-2px}
 
 /* Compact inbox rows without reducing text or touch targets. */
 .inbox .conversation{min-height:76px}
@@ -544,4 +549,36 @@
 @media(max-width:767px){
  .root[data-workspace-embedded][data-chat-viewport] {position:relative;inset:auto;max-height:100%;flex:1}
  .root[data-workspace-embedded][data-staff-embedded][data-chat-viewport] {height:100%}
+}
+
+:global(html[data-theme=dark]) .root:not([data-company]),:global(html[data-theme=dark]) .root[data-company=alislah]{
+ --chat-surface:var(--aurora-surface);--chat-chrome:var(--aurora-navy);--chat-canvas:var(--aurora-midnight);
+ --chat-incoming:#20364c;--chat-outgoing:#154a54;--chat-ai:#332c56;--chat-empty:var(--aurora-navy);
+ --chat-ink:var(--aurora-pearl);--chat-meta:#b7c7d9;--chat-border:var(--aurora-line);--chat-accent:var(--aurora-cyan);
+ --chat-active:#1a445b;--chat-selected:#203a55;--chat-hover:#1b324a;--chat-read:var(--aurora-cyan);color-scheme:dark
+}
+
+/* Organization CRM uses the Master shell, with independent inbox and thread scroll areas. */
+.root[data-master-crm]{
+ flex-direction:column;min-inline-size:0;overflow:hidden;border:1px solid var(--chat-border);border-radius:14px
+}
+.root[data-master-crm] .rail{display:none}
+.crmTabs{display:flex;align-items:center;gap:4px;flex-shrink:0;min-inline-size:0;overflow-x:auto;padding:5px 7px;background:var(--chat-chrome);border-bottom:1px solid var(--chat-border)}
+.crmTabs :is(button,a){flex:0 0 auto;min-height:40px;padding:0 .67rem;display:inline-flex;align-items:center;border-radius:8px;white-space:nowrap}
+.crmTabs [aria-current=page]{background:var(--chat-selected);box-shadow:inset 0 -2px var(--chat-accent);font-weight:700}
+.root[data-master-crm] .inbox{width:clamp(215px,30%,330px)}
+.root[data-master-crm] .threadHeader{min-height:52px;gap:4px}
+.root[data-master-crm] .customerPanel{width:min(100%,340px)}
+.root[data-master-crm] [data-auto-profile]{display:none}
+@media(min-width:1180px){
+ .root[data-master-crm] .customerPanel{display:block;position:relative;inset:auto;flex:0 0 clamp(230px,27%,310px);min-width:0;box-shadow:none}
+}
+@media(min-width:768px) and (max-width:1179px){
+ .root[data-master-crm] .customerPanel{position:absolute;inset:0 0 0 auto;min-width:0}
+}
+@media(max-width:767px){
+ .root[data-master-crm] .inbox{width:100%}
+ .root[data-master-crm] .customerPanel{width:100%;min-width:0}
+ .root[data-master-crm] .workspace:has(.customerPanel:not([data-auto-profile])) .thread{visibility:hidden}
+ .crmTabs[data-thread]{display:none}
 }

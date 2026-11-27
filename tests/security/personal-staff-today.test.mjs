@@ -45,3 +45,10 @@ test('upstream returning a different status for the verified-only count fails cl
  });
  await assert.rejects(loadStaffSnapshot('srp',profile,options,new AbortController().signal),/UNVERIFIED/);
 });
+test('a recorded office visit keeps its own appointment date and follow-up date',()=>{
+ const row={...fixtures[1],status:'Will Visit Office',visit_date:'2026-11-24'};
+ const snapshot=parseStaffSnapshot({company:'srp',today,total:1,page:0,rows:[row]},'srp',profile,options);
+ assert.equal(snapshot.tasks[0].kind,'appointment');
+ assert.equal(snapshot.tasks[0].visitDate,'2026-11-24');
+ assert.equal(snapshot.tasks[0].dueDate,today);
+});

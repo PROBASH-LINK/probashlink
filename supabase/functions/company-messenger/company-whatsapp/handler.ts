@@ -1,6 +1,16 @@
 import {nativeTextMayDispatch} from './native-text-dispatch.ts';
 import {handleCompanyOverview} from '../company-workspace/handler.ts';
 type Config=Parameters<typeof handleCompanyOverview>[1];
+type WhatsAppValue={
+ metadata?:{phone_number_id?:string};
+ contacts?:{wa_id?:string;profile?:{name?:string}}[];
+ messages?:({id?:unknown;from?:unknown;type:string;timestamp?:unknown;text?:{body?:string}} & Record<string,unknown>)[];
+ statuses?:{id:string;status:string;timestamp?:unknown;errors?:{code?:string|number}[]}[];
+};
+type WhatsAppBody={object?:string;entry?:{id:string;changes?:{field:string;value?:WhatsAppValue}[]}[]};
+type WhatsAppEvent=
+ | {kind:'message';id:string;from:string;name:string|null;type:string;content:string;media:unknown;at:string}
+ | {kind:'status';id:string;type?:never;status:string;error:string|null;at:string};
 const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export async function validSignature(raw:string,signature:string,secret:string){
  if(!secret||!/^sha256=[0-9a-f]{64}$/.test(signature))return false;
@@ -8,11 +18,12 @@ export async function validSignature(raw:string,signature:string,secret:string){
  const bytes=Uint8Array.from(signature.slice(7).match(/../g)!,v=>parseInt(v,16));
  return crypto.subtle.verify('HMAC',key,bytes,new TextEncoder().encode(raw));
 }
-export function webhookEvents(body:any,account:string,waba:string){
- const result:any[]=[];
+export function webhookEvents(payload:unknown,account:string,waba:string){
+ const body=payload as WhatsAppBody;
+ const result:WhatsAppEvent[]=[];
  if(body.object!=='whatsapp_business_account')return result;
  for(const entry of body.entry||[]){if(entry.id!==waba)continue;for(const change of entry.changes||[]){const v=change.value;if(change.field!=='messages'||v?.metadata?.phone_number_id!==account)continue;
- for(const m of v.messages||[]){if(typeof m.id!=='string'||typeof m.from!=='string')throw Error('INVALID_EVENT');const type=m.type;const media=m[type]||{};const at=new Date(Number(m.timestamp)*1000).toISOString();result.push({kind:'message',id:m.id,from:m.from,name:v.contacts?.find((c:any)=>c.wa_id===m.from)?.profile?.name||null,type,content:type==='text'?m.text?.body||'':media.caption||`[${type}]`,media:type==='text'?null:media,at});}
+ for(const m of v.messages||[]){if(typeof m.id!=='string'||typeof m.from!=='string')throw Error('INVALID_EVENT');const type=m.type;const media=(m[type]||{}) as {caption?:string};const at=new Date(Number(m.timestamp)*1000).toISOString();result.push({kind:'message',id:m.id,from:m.from,name:v.contacts?.find(c=>c.wa_id===m.from)?.profile?.name||null,type,content:type==='text'?m.text?.body||'':media.caption||`[${type}]`,media:type==='text'?null:media,at});}
  for(const s of v.statuses||[]){if(!['sent','delivered','read','failed'].includes(s.status))continue;result.push({kind:'status',id:s.id,status:s.status,error:s.errors?.[0]?.code?.toString()||null,at:new Date(Number(s.timestamp)*1000).toISOString()});}
  }}return result;
 }

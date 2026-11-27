@@ -41,10 +41,11 @@ function task(row:Record<string,unknown>,profile:ManagementProfile,company:Compa
  const status=row.status;
  const state:StaffState=status==='Verified'?'done':status==='New'?'todo':['Contacted','Interested','Will Visit Office'].includes(status)?'waiting':'unknown';
  const title=status==='Verified'?copy('যাচাইকৃত লিড দেখুন','Review verified lead'):status==='New'?copy('নতুন গ্রাহকের সাথে যোগাযোগ করুন','Contact the new lead'):dueDate?copy('নির্ধারিত ফলো-আপ করুন','Follow up with the customer'):copy('লিডের বর্তমান তথ্য দেখুন','Review the lead details');
+ const visitDate=status==='Will Visit Office'?day(row.visit_date):null;
  const country=row.target_country??row.country;
  const trade=nonempty(row.trade)?row.trade:undefined;
  const details=[trade,country].filter(nonempty).join(' · ');
- return {id:`lead-${id}`,reference:`LEAD-${id}`,recordId:id,kind:'lead',title,customer,state,status,owner:row.assigned_to,dueDate,
+ return {id:`lead-${id}`,reference:`LEAD-${id}`,recordId:id,kind:visitDate?'appointment':'lead',visitDate:visitDate??undefined,title:visitDate?copy('অফিসে সাক্ষাতের প্রস্তুতি নিন','Prepare for the office visit'):title,customer,state,status,owner:row.assigned_to,dueDate,
   phone:nonempty(row.mobile)?row.mobile:undefined,country:nonempty(country)?country:undefined,
   service:trade?copy(trade,trade):undefined,
   description:details?copy(details,details):copy('নির্ধারিত যোগাযোগ ও নথিভুক্ত তথ্য মূল লিডে দেখুন।','Open the lead to view its recorded details and plan the next contact.'),destination:'leads',documents:[],

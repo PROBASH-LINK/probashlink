@@ -2,6 +2,7 @@
 @import "../styles/theme-palette.css";
 @import "../styles/workspace-palette.css";
 @import "../../public/project-lettercase.css";
+@import "../styles/aurora.css";
 /* Management and admin dashboards read in natural case (owner, 2026-11-22). The public site keeps the
    project-wide capitals rule above. Elements that opt in with Tailwind's `uppercase` keep their caps. */
 [data-natural-case], [data-natural-case] * { text-transform: none !important; }

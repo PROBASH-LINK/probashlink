@@ -1,7 +1,7 @@
 'use client';
 
 import Image, {getImageProps} from 'next/image';
-import {brandArtwork,brandDimensions,compactBrandArtwork} from '@/lib/branding/brand-assets';
+import {brandArtwork,brandDimensions,brandSymbolArtwork,compactBrandArtwork} from '@/lib/branding/brand-assets';
 import {useTheme, type ThemePreference} from '@/components/theme/ThemeProvider';
 import s from './probashlink-brand.module.css';
 
@@ -23,18 +23,24 @@ export default function BrandLogo({
   const resolvedTheme = theme ?? activeTheme;
   const alt = decorative ? '' : 'PROBASH LINK';
 
-  if (mode==='mark') return <span className={s.mark} data-platform-brand={role} data-brand-mode="mark">
-    <Image src={compactBrandArtwork} alt={alt} width={64} height={64} unoptimized/>
-  </span>;
-
   const sizes = compact ? '116px' : surface==='login' ? '(max-width: 680px) 180px, 216px'
     : surface==='header' ? '(max-width: 640px) 134px, 176px' : '160px';
-  const image = {...brandDimensions,sizes,className:s.artwork};
-  return <span className={s.logo} data-platform-brand={role} data-brand-theme={resolvedTheme}
+  const mark = mode==='mark';
+  const artwork = mark ? brandSymbolArtwork : compact ? compactBrandArtwork : brandArtwork;
+  const image = mark ? {width:30,height:30,unoptimized:true}
+    : {...brandDimensions,sizes,className:s.artwork};
+  const mobileHeader = !mark && !compact && surface==='header';
+  const mobileMedia = '(max-width: 767px)';
+  const darkMedia = '(prefers-color-scheme: dark)';
+  const fallbackTheme = resolvedTheme==='system' ? 'light' : resolvedTheme;
+  const source = (src:string) => getImageProps({...image,alt,src}).props.srcSet ?? src;
+  return <span className={mark?s.mark:s.logo} data-platform-brand={role} data-brand-mode={mode} data-brand-theme={resolvedTheme}
     data-brand-surface={surface} data-brand-compact={compact}>
-    {resolvedTheme==='system' ? <picture>
-      <source media="(prefers-color-scheme: dark)" srcSet={getImageProps({...image,alt,src:brandArtwork.dark}).props.srcSet} sizes={sizes}/>
-      <Image {...image} alt={alt} src={brandArtwork.light}/>
-    </picture> : <Image {...image} alt={alt} src={brandArtwork[resolvedTheme]}/>}
+    {resolvedTheme==='system'||mobileHeader ? <picture>
+      {mobileHeader&&resolvedTheme==='system'&&<source media={`${mobileMedia} and ${darkMedia}`} srcSet={source(compactBrandArtwork.dark)} sizes={sizes}/>}
+      {mobileHeader&&<source media={mobileMedia} srcSet={source(compactBrandArtwork[fallbackTheme])} sizes={sizes}/>}
+      {resolvedTheme==='system'&&<source media={darkMedia} srcSet={source(artwork.dark)} sizes={mark?undefined:sizes}/>}
+      <Image {...image} alt={alt} src={artwork[fallbackTheme]}/>
+    </picture> : <Image {...image} alt={alt} src={artwork[fallbackTheme]}/>}
   </span>;
 }

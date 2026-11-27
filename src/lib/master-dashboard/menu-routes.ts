@@ -1,6 +1,8 @@
 import type {CompanyId} from './companies';
 
 const moduleDefinitions = [
+ {id:'crm',label:'CRM inbox',group:'CRM',alislah:'/whatsapp-chat',thawabet:'leads'},
+ {id:'followups',label:'Follow-ups',group:'CRM',alislah:null,thawabet:'followups'},
  {id:'workflow',label:'Workflow',group:'Visa & Workflow',alislah:'/passports/workflow',thawabet:'workflow'},
  {id:'paid-services',label:'Paid Services',group:'Finance',alislah:'/paid-services',thawabet:'paid-services'},
  {id:'visa',label:'Visa Center',group:'Visa & Workflow',alislah:'/visa-apply',thawabet:null},

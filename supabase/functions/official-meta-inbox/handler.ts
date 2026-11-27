@@ -88,7 +88,9 @@ export function createOfficialMetaInbox(env: (name: string) => string | undefine
         }
         await response.arrayBuffer();
       }
-      await persist('official_meta_accept',events);
+      const intakeRpc=env('OFFICIAL_META_AUTOMATIC_ROUTING_ENABLED')==='true'
+        ? 'official_meta_accept_routed' : 'official_meta_accept';
+      await persist(intakeRpc,events);
       await persist('official_meta_accept_interactions',interactions);
       if (Object.values(ignored).some(count => count > 0)) {
         console.warn('OFFICIAL_META_PERMANENTLY_IGNORED', ignored);

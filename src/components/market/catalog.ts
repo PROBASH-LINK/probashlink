@@ -1,7 +1,7 @@
 import type { CompanyId } from '@/lib/companies/catalog';
 
 export type Bilingual = { bn: string; en: string };
-export type Country = Bilingual & { id: string; image: string };
+export type Country = Bilingual & { id: string; image: string; publishedGuide?: boolean };
 export type Work = Bilingual & { id: string; image: string };
 export type Agency = {
   id: string;

@@ -8,6 +8,7 @@ import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/worksp
 import {masterOperationsPath,managerOperationsPath,medicalOperationsEnabled,operationsApi} from '@/lib/medical/operations-preview';
 import {medicalMarketingApi,medicalMarketingEnabled,medicalMarketingPage} from '@/lib/medical/marketing-preview';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
+import {isManagementDashboardPath,managementPathHeader} from '@/lib/security/management-access';
 
 function localPreviewPort(origin: string | undefined): string {
   try {
@@ -81,7 +82,13 @@ export async function proxy(request: NextRequest) {
   }
   // Public pages do not need a workspace Auth refresh just to evaluate host routing.
   if(!isPrivatePath(request.nextUrl.pathname)) return NextResponse.next({request});
-  let response=NextResponse.next({request});
+  function nextPrivateResponse(){
+    if(!isManagementDashboardPath(path))return NextResponse.next({request});
+    const headers=new Headers(request.headers);
+    headers.set(managementPathHeader,path);
+    return NextResponse.next({request:{headers}});
+  }
+  let response=nextPrivateResponse();
   const privatePath=isPrivatePath(request.nextUrl.pathname);
   if(privatePath){
     response.headers.set('Cache-Control','private, no-store, max-age=0');
@@ -99,7 +106,7 @@ export async function proxy(request: NextRequest) {
         for (const { name, value } of items) {
           request.cookies.set(name, value);
         }
-        response = NextResponse.next({request});
+        response = nextPrivateResponse();
         for (const { name, value, options } of items) {
           response.cookies.set(name, value, {
             ...options,

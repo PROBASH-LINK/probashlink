@@ -36,6 +36,7 @@ import {CompanyLeadTotal} from './CompanyLeadTotal';
 import {useLeadInboxFeed} from '@/components/live-chat/lead-inbox-feed';
 const loadLeadInbox=()=>import('@/components/live-chat/LeadInbox');
 const LeadInbox=dynamic(()=>loadLeadInbox().then(m=>m.LeadInbox),{loading:()=> <p role="status" className="p-6">Loading leads…</p>});
+import {useMasterCompany,useMasterHref} from '@/components/master-dashboard/MasterModuleNavigation';
 import {leadInboxHref,leadInboxPath} from '@/lib/leads/navigation';
 import { useState, useEffect, useLayoutEffect, useRef, useDeferredValue, useMemo, useCallback, Suspense } from "react";
 import { supabase, isReadOnlyPreview } from "@/lib/supabase";
@@ -130,7 +131,12 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
   const usesPagedInbox=!workspace||Boolean(workspace.readInboxPage);
   const workspaceRoot = useRef<HTMLDivElement>(null);
   useEffect(() => { if (workspaceRoot.current) return bindChatViewport(workspaceRoot.current); }, []);
-  const navigateInbox=useCallback((href:string,push=true)=>navigateWorkspace(workspace?workspace.href(href):href,push),[workspace]);
+  const masterCompany=useMasterCompany();
+  const masterHref=useMasterHref();
+  const masterCrm=masterCompany!==null;
+  const hasCustomerPanel=Boolean(workspace?.customerPanel)||masterCompany==='alislah';
+  const inboxUrl=useCallback((href:string)=>masterHref(workspace?workspace.href(href):href),[masterHref,workspace]);
+  const navigateInbox=useCallback((href:string,push=true)=>navigateWorkspace(inboxUrl(href),push),[inboxUrl]);
   const chatWorkspace=useCallback(async(action:string,data:Record<string,unknown>={})=>{if(workspace){if(action==='list')return workspace.list();if(isReadOnlyPreview)throw Error(previewWriteMessage);if(workspace.action)return workspace.action(action,data);throw Error('This action is unavailable.');}return alChatWorkspace(action,data);},[workspace]);
   const searchParams=useSearchParams();
   const leadInboxOpen=searchParams.get('view')==='leads';
@@ -659,7 +665,7 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
       c.last_message?.toLocaleLowerCase().includes(deferredSearch))
   ).sort((a,b)=>Number(dueAt(customerContexts[b.id||'']?.work||b.work||emptyWork,now))-Number(dueAt(customerContexts[a.id||'']?.work||a.work||emptyWork,now))),[usesPagedInbox,alInboxCurrent,searchPending,channelFilter,staffConversations,namedConversations,inboxFilter,customerContexts,actor?.username,staffFilter,stageFilter,deferredSearch,now]);
   const summary={unread:conversations.filter(c=>(c.unread_count||0)>0).length,unassigned:conversations.filter(c=>!c.assigned_staff).length,followup:conversations.filter(c=>dueAt(customerContexts[c.id||'']?.work||c.work||emptyWork,now)).length};
-  const openDetails=(followup=false)=>{if(!workspace?.customerPanel)return;setShowDetails(true);setFollowupFocus(followup);};
+  const openDetails=(followup=false)=>{if(!hasCustomerPanel)return;setShowDetails(true);setFollowupFocus(followup);};
   const inboxListRef=useRef<HTMLDivElement>(null);
   const inboxPosition=useRef<InboxScrollPosition|null>(null);
   const [inboxTopVisible,setInboxTopVisible]=useState(false);
@@ -685,6 +691,17 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
     if(restoreInboxScroll(inboxListRef.current,inboxScrollScope,saved))inboxPosition.current=null;
   },[mobileThread,inboxLoading,inboxScrollScope,filteredConversations]);
   useLayoutEffect(()=>{updateInboxTop();},[mobileThread,inboxLoading,inboxScrollScope,filteredConversations,updateInboxTop]);
+  const [dismissedProfile,setDismissedProfile]=useState<string|null>(null);
+  const profileKey=activeConv?.id||null;
+  const autoProfile=masterCrm&&profileKey!==null&&dismissedProfile!==profileKey&&!showDetails;
+  const profileVisible=hasCustomerPanel&&Boolean(activeConv)&&(autoProfile||showDetails);
+  function closeCustomerPanel(){
+    setShowDetails(false);
+    setDismissedProfile(profileKey);
+    requestAnimationFrame(()=>{
+      workspaceRoot.current?.querySelector<HTMLButtonElement>('[aria-label="Open customer and lead details"]')?.focus({preventScroll:true});
+    });
+  }
   const returnToInbox=useCallback(()=>{
     const focused=document.activeElement;
     if(focused instanceof HTMLElement&&workspaceRoot.current?.contains(focused))focused.blur();
@@ -718,17 +735,17 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
     // The previous deep link has been handled. Polling during navigation must
     // not move an explicit selection back to that earlier customer.
     setConsumedConversationLink(linkedConversationId);
-    setActiveConv(conversation);setMobileThread(true);setShowDetails(false);
+    setActiveConv(conversation);setMobileThread(true);setShowDetails(false);setDismissedProfile(null);
     const href=conversation.id?`${leadInboxPath}?conversation=${encodeURIComponent(conversation.id)}`:leadInboxPath;
     const mobile=window.matchMedia('(max-width: 767px)').matches;
-    navigateConversationHistory(window.history,window.location.href,workspace?workspace.href(href):href,pushConversationHistory(push,mobile,mobileThread,conversation.id),mobile);
-  },[linkedConversationId,mobileThread,workspace,inboxScrollScope,setMobileThread]);
+    navigateConversationHistory(window.history,window.location.href,inboxUrl(href),pushConversationHistory(push,mobile,mobileThread,conversation.id),mobile);
+  },[linkedConversationId,mobileThread,inboxUrl,inboxScrollScope,setMobileThread]);
   const chooseInquiry=(id:string)=>{
     if(!workspace||!centralChats)return;
     setActiveConv(null);setMobileThread(true);setShowDetails(false);setSharedMediaOpen(false);
     const mobile=window.matchMedia('(max-width: 767px)').matches;
     if(mobile)inboxPosition.current=captureInboxScroll(inboxListRef.current,inboxScrollScope);
-    navigateConversationHistory(window.history,window.location.href,workspace.href(leadInboxPath+'?conversation=inquiry:'+id),
+    navigateConversationHistory(window.history,window.location.href,inboxUrl(leadInboxPath+'?conversation=inquiry:'+id),
       pushConversationHistory(false,mobile,mobileThread,id),mobile);
   };
   const navigationScope=JSON.stringify([threadParam,leadInboxOpen,workspacePanelOpen]);
@@ -789,16 +806,16 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
   }
 
   return (
-    <div ref={workspaceRoot} className={chatTheme.root} data-workspace-embedded={embedded||staffRuntime?.profile.role==='Staff'||undefined} data-staff-embedded={staffRuntime?.profile.role==='Staff'||undefined} data-company={workspace?.leads.key} data-offline={!draft.online||undefined}>
+    <div ref={workspaceRoot} className={chatTheme.root} data-workspace-embedded={embedded||staffRuntime?.profile.role==='Staff'||undefined} data-staff-embedded={staffRuntime?.profile.role==='Staff'||undefined} data-master-crm={masterCrm||undefined} data-company={workspace?.leads.key} data-offline={!draft.online||undefined}>
       <Toaster position="top-center" />
       {(!workspace||workspace.callingCompany)&&<WhatsAppCallingCenter company={workspace?.callingCompany} conversation={activeConv&&channelOf(activeConv.phone_number)==='WhatsApp'?activeConv.id:null} name={activeConv?.contact_name||activeConv?.phone_number||''}/>}
       <nav className={chatTheme.rail} aria-label="Chat navigation">
         <button className={`${chatTheme.icon} ${chatTheme.chatsRail} ${!staffGroupOpen&&!leadInboxOpen&&!workspacePanelOpen?chatTheme.railActive:''}`} aria-label={`All chats, ${countText}`} title={countText} onClick={()=>{showChats();setStaffGroupOpen(false);chooseChannel('all');setInboxFilter('all');}}><MessageCircle size={24}/>{!!unreadCount&&<span className={chatTheme.chatUnread} aria-label={`${unreadCount} unread messages`}>{unreadCount>99?'99+':unreadCount}</span>}</button>
-        {workspace&&<button className={`${chatTheme.icon} ${chatTheme.leadRail} ${leadInboxOpen?chatTheme.railActive:''}`} aria-label={`Lead Inbox${centerCounts.newLeads===null?'':`, ${centerCounts.newLeads} new leads`}`} title="Lead Inbox" onPointerEnter={()=>{void loadLeadInbox();}} onFocus={()=>{void loadLeadInbox();}} onClick={showLeads}><ClipboardList size={23}/><LeadCountBadge count={centerCounts.newLeads} showZero={workspace?.showZeroLeadCount}/></button>}
+        {(workspace||masterCrm)&&<button className={`${chatTheme.icon} ${chatTheme.leadRail} ${leadInboxOpen?chatTheme.railActive:''}`} aria-label={`Lead Inbox${centerCounts.newLeads===null?'':`, ${centerCounts.newLeads} new leads`}`} title="Lead Inbox" onPointerEnter={()=>{void loadLeadInbox();}} onFocus={()=>{void loadLeadInbox();}} onClick={showLeads}><ClipboardList size={23}/><LeadCountBadge count={centerCounts.newLeads} showZero={workspace?.showZeroLeadCount}/></button>}
         {!workspace?.inboxReadOnly&&<button className={`${chatTheme.icon} ${staffGroupOpen&&!leadInboxOpen&&!workspacePanelOpen?chatTheme.railActive:''}`} aria-label={`Staff Group, ${centerCounts.groupUnread??'…'} unread messages`} title="Staff Group" onClick={()=>{showChats();setStaffGroupOpen(true);}}><MessagesSquare size={23}/>{!!centerCounts.groupUnread&&<span className={chatTheme.chatUnread}>{centerCounts.groupUnread>99?'99+':centerCounts.groupUnread}</span>}</button>}
         {(!workspace||workspace.callingCompany)&&<CallingLauncher className={chatTheme.icon} iconOnly iconSize={23} label="Call center"/>}
-        {workspace&&!workspace.inboxReadOnly&&<button className={`${chatTheme.icon} ${searchParams.get('view')==='followups'?chatTheme.railActive:''}`} aria-label={`Follow-ups, ${centerCounts.overdue??'…'} missed / overdue`} title="Follow-ups" onClick={showFollowUps}><Clock3 size={23}/>{!!centerCounts.overdue&&<span className={chatTheme.chatUnread}>{centerCounts.overdue>99?'99+':centerCounts.overdue}</span>}</button>}
-        {workspace&&!workspace.inboxReadOnly&&<button className={`${chatTheme.icon} ${searchParams.get('view')==='reports'?chatTheme.railActive:''}`} aria-label="Work reports" title="Work reports" onPointerEnter={()=>{void loadLeadReports();}} onFocus={()=>{void loadLeadReports();}} onClick={()=>navigateInbox(`${leadInboxPath}?view=reports`)}><ChartNoAxesCombined size={23}/></button>}
+        {(workspace||masterCrm)&&!workspace?.inboxReadOnly&&<button className={`${chatTheme.icon} ${searchParams.get('view')==='followups'?chatTheme.railActive:''}`} aria-label={`Follow-ups, ${centerCounts.overdue??'…'} missed / overdue`} title="Follow-ups" onClick={showFollowUps}><Clock3 size={23}/>{!!centerCounts.overdue&&<span className={chatTheme.chatUnread}>{centerCounts.overdue>99?'99+':centerCounts.overdue}</span>}</button>}
+        {(workspace||masterCrm)&&!workspace?.inboxReadOnly&&<button className={`${chatTheme.icon} ${searchParams.get('view')==='reports'?chatTheme.railActive:''}`} aria-label="Work reports" title="Work reports" onPointerEnter={()=>{void loadLeadReports();}} onFocus={()=>{void loadLeadReports();}} onClick={()=>navigateInbox(`${leadInboxPath}?view=reports`)}><ChartNoAxesCombined size={23}/></button>}
         <div className={chatTheme.railBottom}>
 
           <button className={chatTheme.icon} aria-label="Open chat settings" title="Settings" aria-haspopup="dialog" onClick={()=>setSettingsOpen(true)}><Settings size={22}/></button>
@@ -806,6 +823,18 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
           <span className={chatTheme.brandAvatar} title={workspace?.name??'AL ISLAH INTERNATIONAL'}><BrandLogo role="staff" theme={theme} mode="mark"/></span>
         </div>
       </nav>
+      {masterCrm&&<nav className={chatTheme.crmTabs} data-thread={mobileThread&&!leadInboxOpen&&!workspacePanelOpen||undefined} aria-label="Organization CRM">
+        <Link prefetch={false} href="/admin?view=inbox&scope=all">All organizations</Link>
+        <button type="button" aria-current={!leadInboxOpen&&!workspacePanelOpen&&!staffGroupOpen?'page':undefined} onClick={()=>{showChats();setStaffGroupOpen(false);}}>Unified inbox</button>
+        <button type="button" aria-current={leadInboxOpen?'page':undefined} onClick={showLeads}>Leads</button>
+        {!workspace?.inboxReadOnly&&<>
+          <button type="button" aria-current={searchParams.get('view')==='followups'?'page':undefined} onClick={showFollowUps}>Follow-ups</button>
+          <button type="button" aria-current={searchParams.get('view')==='reports'?'page':undefined} onClick={()=>navigateInbox(leadInboxPath+'?view=reports')}>Performance</button>
+        </>}
+        {!workspace?.inboxReadOnly&&<button type="button" aria-current={staffGroupOpen?'page':undefined} onClick={()=>{showChats();setStaffGroupOpen(true);}}>Staff group</button>}
+        {(!workspace||workspace.callingCompany)&&<CallingLauncher className={chatTheme.icon} iconOnly iconSize={20} label="Call center"/>}
+        <button type="button" aria-haspopup="dialog" onClick={()=>setSettingsOpen(true)}>Chat settings</button>
+      </nav>}
       {workspacePanelOpen?<section className={chatTheme.embeddedWorkspace} aria-label={searchParams.get('view')==='followups'?'Follow-ups workspace':'Work reports'}><header className={chatTheme.embeddedHeader}><button onClick={showChats}><ChevronLeft size={20}/> Back to chats</button><Link href={workspace?.home??"/management/dashboard"}>Dashboard</Link></header>{searchParams.get('view')==='followups'?<FollowUpsWorkspace workspace={workspace?.followups} teamView={actor?.admin===true}/>:(workspace?workspace.reports:<LeadReports/>)}</section>:leadInboxOpen?<LeadInbox workspace={workspace?.leads} readAccessError={companyAccessError} verifiedUserId={draftScope?.userId} actorUnavailable={!loading&&!actor} onReconnect={()=>void fetchConversations(true)} actor={actor} selectedId={leadId} onSelect={id=>navigateInbox(leadInboxHref(id))} onBack={showChats} onOpenConversation={async(id,snapshot)=>{
         let rows:Conversation[]|undefined;
         if(usesPagedInbox){
@@ -824,15 +853,18 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
               {inboxTopVisible&&channelFilter!=='staff'&&!inboxLoading&&filteredConversations.length>0&&<button type="button" className={chatTheme.inboxTop} onClick={returnInboxToTop}><ArrowUp size={16} aria-hidden="true"/><span>ওপরে ফিরুন</span></button>}
               {!workspace?.inboxReadOnly&&<button className={chatTheme.newChatAction} aria-label="Start new WhatsApp chat" title="New chat" onClick={()=>setIsNewChatModal(true)}><Plus size={27}/></button>}
             </div>
-            <BrandLogo role="staff" theme={theme} compact/>
-            <h1>{channelFilter==='staff'?'Staff':'Chats'}</h1>
+            {!masterCrm&&<BrandLogo role="staff" theme={theme} compact/>}
+            <div className={chatTheme.inboxHeading}>
+              <h1>{channelFilter==='staff'?'Staff conversations':'Customer inbox'}</h1>
+              {workspace&&<p title={workspace.name}>{workspace.shortName??workspace.name}</p>}
+            </div>
           </header>
           {assignedInboxLink}
           {typeof snapshotAt==='string'&&<p className={chatTheme.caption}>Records as of {new Date(snapshotAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})} (Dhaka)</p>}
           {workspace?.showZeroLeadCount&&<CompanyLeadTotal source={workspace.leads} actorKey={workspace.leadCountScope??null}/>}
           <div className={chatTheme.searchWrap}><Search size={21}/><input aria-label="Search conversations" value={searchTerm} maxLength={1900} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search"/>{searchTerm&&<button aria-label="Clear search" onClick={()=>setSearchTerm('')}><X size={18}/></button>}</div>
           {!workspace?.inboxReadOnly&&!draft.online&&<div className={chatTheme.connectionNotice} role="status">Offline. Loaded chats remain visible; reconnect to refresh or send. Messages will not send automatically.</div>}
-          <div className={chatTheme.inboxViews} aria-label="Inbox views">
+          <div className={chatTheme.inboxViews} role="group" aria-label="Inbox views">
             <button aria-pressed={inboxFilter==='all'} onClick={()=>setInboxFilter('all')}>All</button>
             <button aria-pressed={inboxFilter==='unread'} onClick={()=>setInboxFilter('unread')}>Unread{!!unreadCount&&<small>{unreadCount>99?'99+':unreadCount}</small>}</button>
             {workspace&&<button aria-pressed={inboxFilter==='mine'} onClick={()=>setInboxFilter('mine')}>My chats</button>}
@@ -862,7 +894,7 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
         {inquiryId&&centralChats&&centralFeed.page?<MahmudaInquiryThread key={centralChats.actor+':'+centralChats.scope+':'+inquiryId} id={inquiryId} canMarkSeen={centralFeed.page.canMarkSeen===true} canSendReply={centralFeed.page.canSendReply===true} row={centralFeed.rows.find(row=>row.id===inquiryId)} access={centralChats} mobile={mobileThread} back={returnToInbox} revision={centralFeed.revision} onRead={centralFeed.refresh}/>:activeConv?<section className={`${chatTheme.thread} ${!mobileThread?chatTheme.mobileHidden:''}`} aria-label="Active conversation">
           <header className={chatTheme.threadHeader}>
             <button className={`${chatTheme.icon} ${chatTheme.mobileOnly}`} aria-label="Back to conversations" onClick={returnToInbox}><ChevronLeft size={24}/></button>
-            {workspace?.customerPanel?<button className={chatTheme.contactHeader} onPointerEnter={()=>void import('./CustomerPanel')} onFocus={()=>void import('./CustomerPanel')} onClick={()=>openDetails()} aria-label="Open customer and lead details">
+            {hasCustomerPanel?<button className={chatTheme.contactHeader} onPointerEnter={()=>void import('./CustomerPanel')} onFocus={()=>void import('./CustomerPanel')} onClick={()=>openDetails()} aria-label="Open customer and lead details" aria-expanded={showDetails||undefined}>
               <span className={chatTheme.smallAvatar}>{activeStaff?<StaffAvatar key={activeStaff.image} src={activeStaff.image} fallback={workspace?.logo}/>:<LeadAvatar leadId={activeConv.lead_id}/>}</span>
               <span><strong>{activeStaff?.name||activeConv.contact_name||activeConv.phone_number}</strong><small title={activeConv.phone_number}>{channelOf(activeConv.phone_number)}{activeConv.lead_id?` · Lead #${activeConv.lead_id}`:''}</small></span>
             </button>:<div className={chatTheme.contactHeader}>
@@ -881,9 +913,9 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
           </header>
           {actionsOpen&&<div className={chatTheme.actionMenu}>
             <p className={chatTheme.conversationMeta}><strong>{activeConv.phone_number}</strong><span>{activeConv.assigned_staff||'Unassigned'} · {nativeThread&&nativeWhatsApp?.actorId?'WhatsApp history':workspace?.inboxReadOnly?'Read-only history':activeConv.is_ai_active?'AI assistant':'Staff conversation'}</span></p>
-            {workspace?.customerPanel&&<button onClick={()=>{openDetails();setActionsOpen(false);}}><PanelRight size={18}/>Customer / Lead</button>}
+            {hasCustomerPanel&&<button onClick={()=>{openDetails();setActionsOpen(false);}}><PanelRight size={18}/>Customer / Lead</button>}
             {(!workspace||workspace.mediaSource)&&<button onClick={()=>{setSharedMediaOpen(true);setActionsOpen(false);}}><Images size={18}/>{workspace?'Media, links and docs':'Files & links'}</button>}
-            {workspace?.customerPanel&&<button onClick={()=>{openDetails(true);setActionsOpen(false);}}><Clock3 size={18}/>Schedule follow-up</button>}
+            {hasCustomerPanel&&<button onClick={()=>{openDetails(true);setActionsOpen(false);}}><Clock3 size={18}/>Schedule follow-up</button>}
             {workspace&&!workspace.inboxReadOnly&&activeConv.id&&<button disabled={takingOver||!controlsAvailable} onClick={()=>void toggleAISwitch(activeConv.id!,activeConv.is_ai_active)}><Bot size={18}/>{activeConv.is_ai_active?'Take over from AI':'Return to AI'}</button>}
             {workspace&&!workspace.inboxReadOnly&&actor?.admin&&activeConv.id&&<label>Assigned staff<select aria-label="Assigned staff" disabled={assignmentSaving||!controlsAvailable||!workspace.action||activeConv.lead_id!=null} title={activeConv.lead_id!=null?'Lead owner is permanent':undefined} value={activeConv.assigned_staff||''} onChange={event=>void reassignConversation(event.target.value)}><option value="" disabled>Unassigned</option>{activeConv.assigned_staff&&!eligibleOptions.some(s=>s.username===activeConv.assigned_staff)&&<option value={activeConv.assigned_staff}>{activeConv.assigned_staff}</option>}{eligibleOptions.map(s=><option key={s.username} value={s.username}>{s.name}</option>)}</select></label>}
             {workspace&&<Link href={workspace.home}><LayoutDashboard size={18}/>Back to dashboard</Link>}
@@ -939,7 +971,14 @@ function WhatsAppLiveInbox({embedded=false,workspace,assignedInboxLink,nativeWha
           <h2>{workspace?`${workspace.name} Live Chat`:'AL ISLAH Live Chat'}</h2><p>{channelFilter==='instagram'?'Instagram connection pending.':'WhatsApp and Messenger conversations.'}<br/>{channelFilter==='instagram'?'Messages will appear once Instagram is connected.':workspace?.inboxReadOnly?'Select a chat to read its messages.':'Select a chat to start a conversation.'}</p>
           <small>{workspace?.name??'AL ISLAH INTERNATIONAL'} · Management Workspace</small>
         </section>}
-        {workspace?.customerPanel&&activeConv&&showDetails&&<div className={chatTheme.customerPanel}><CustomerPanel workspace={workspace.customerPanel} key={activeConv.id||activeConv.phone_number} contact={activeConv} preview={isReadOnlyPreview} cached={customerContexts[activeConv.id||'']} onContext={(id,value)=>setCustomerContexts(prev=>({...prev,[id]:value}))} onClose={()=>setShowDetails(false)} focusFollowup={followupFocus}/></div>}
+        {profileVisible&&activeConv&&<div className={chatTheme.customerPanel} data-auto-profile={autoProfile||undefined}>
+          <CustomerPanel workspace={workspace?.customerPanel} key={(activeConv.id||activeConv.phone_number)+':'+String(followupFocus)} contact={activeConv}
+            organization={masterCrm?(workspace?.name??'AL ISLAH INTERNATIONAL'):undefined}
+            onAttachments={!workspace||workspace.mediaSource?()=>setSharedMediaOpen(true):undefined}
+            preview={isReadOnlyPreview} cached={customerContexts[activeConv.id||'']}
+            onContext={(id,value)=>setCustomerContexts(prev=>({...prev,[id]:value}))}
+            onClose={closeCustomerPanel} focusFollowup={followupFocus}/>
+        </div>}
       </div>}
       <nav className={`${chatTheme.mobileNavigation} ${(activeConv||inquiryId)&&mobileThread&&!leadInboxOpen&&!workspacePanelOpen&&!staffGroupOpen?chatTheme.hideMobileNav:''}`} aria-label="Workspace navigation">
         <button aria-current={!leadInboxOpen&&!workspacePanelOpen&&!staffGroupOpen?'page':undefined} onClick={()=>{showChats();setStaffGroupOpen(false);setMobileThread(false);}}><span><MessageCircle size={26}/>{!!unreadCount&&<b>{unreadCount>99?'99+':unreadCount}</b>}</span><small>Chats</small></button>

@@ -6,10 +6,11 @@ import { accessFailure, AccessError, authenticationFailureStatus } from '@/lib/s
 import { authConfiguration, configuredIdentityAllowed } from '@/lib/security/auth-config';
 import {hasPendingAgencyInvitation,isMarketingAssignment,isStaffAssignment,readAccessChoices} from '@/lib/access-control/server';
 import {verifiedMasterAccess} from '@/lib/security/master-access';
+import {isConfiguredGrandMaster} from '@/lib/security/grand-master';
 import { sessionCookieMaxAge } from '@/lib/security/session-persistence';
 import {employeeOnboardingStatus,OnboardingReadError} from '@/lib/security/onboarding';
 
-export async function GET(){
+export async function GET(request:Request){
  try{
   const client=await createServerSupabase();
   const {data:{user},error}=await client.auth.getUser();
@@ -42,7 +43,8 @@ export async function GET(){
     foundationInstalled = false;
   }
   if (platformMaster || centralDashboard || agencyDashboard || staffDashboard || marketingDashboard) {
-    const dashboard = platformMaster ? {masterDashboard:true, platformMaster:true}
+    const dashboard = platformMaster ? {masterDashboard:true, platformMaster:true,
+        founderDashboard:new URL(request.url).searchParams.get('workspace')==='grand-master' && isConfiguredGrandMaster(user.id)}
       : centralDashboard ? {centralDashboard:true, chooseAccess}
       : agencyDashboard ? {agencyDashboard:true, chooseAccess}
       : staffDashboard ? {staffDashboard:true, chooseAccess} : {marketingDashboard:true, chooseAccess};

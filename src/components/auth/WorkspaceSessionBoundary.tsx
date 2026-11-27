@@ -14,18 +14,16 @@ function scopeEndpoint(path:string) {
   if (path === '/agency-invitations') return '/api/agency-admin/invitations';
   if (/^\/agency-admin(?:\/|$)/.test(path)) return '/api/agency-admin/context';
   if (/^\/central(?:\/|$)/.test(path)) return '/api/central/assignments';
-  if (/^\/(?:admin|grand-master)(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
+  if (/^\/grand-master(?:\/|$)/.test(path)) return '/api/auth/profile?view=grand-master-scope';
+  if (/^\/admin(?:\/|$)/.test(path)) return '/api/auth/profile?view=master-scope';
   if (/^\/management\/dashboard(?:\/|$)/.test(path)) return '/api/auth/profile?portal=management&view=workspace-scope';
   const company=path.match(/^\/management\/agencies\/([^/]+)(?:\/|$)/)?.[1];
   return isIsolatedCompanyId(company) ? '/api/auth/profile?view=workspace-scope&company='+company : null;
 }
 
 /** Re-enter the normal server access checks when an open workspace changes hands. */
-export default function WorkspaceSessionBoundary({children,allowMedicalOperationsFixture=false}:{
-  children:ReactNode;
-  allowMedicalOperationsFixture?:boolean;
-}) {
-  const pathname=usePathname()??'', endpoint=scopeEndpoint(pathname);
+export default function WorkspaceSessionBoundary({children,scope:workspaceScope,allowMedicalOperationsFixture=false}:{children:ReactNode;scope?:'ksa';allowMedicalOperationsFixture?:boolean}) {
+  const pathname=usePathname()??'', endpoint=workspaceScope==='ksa'?'/api/auth/profile?portal=ksa&view=workspace-scope':scopeEndpoint(pathname);
   const cache=useQueryClient();
   const [leaving,setLeaving]=useState(false);
   useEffect(()=>{
@@ -45,7 +43,7 @@ export default function WorkspaceSessionBoundary({children,allowMedicalOperation
       try {
         for(const key of ['currentUser','ksaUser','escalatedLeads'])localStorage.removeItem(key);
       } catch { /* Access to device storage can be disabled. */ }
-      if(login)window.location.replace('/login');
+      if(login)window.location.replace(endpoint?.endsWith('grand-master-scope')?'/login?workspace=grand-master':'/login');
       else if(workspaceHome)window.location.replace(workspaceHome);
       else window.location.reload();
     }
@@ -58,7 +56,7 @@ export default function WorkspaceSessionBoundary({children,allowMedicalOperation
         const activeEndpoint=platform?'/api/auth/profile?view=platform-scope':endpoint!;
         const r=await fetch(activeEndpoint,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
         if(!active||controller.signal.aborted)return;
-        if(r.status===401||r.status===403){leave(true);return;}
+        if(r.status===401||r.status===403){leave(r.status===401||workspaceScope!=='ksa'&&!endpoint!.endsWith('grand-master-scope'));return;}
         if(!r.ok)return;
         const v=await r.json();
         if(!active||controller.signal.aborted||!v||typeof v.userId!=='string'||typeof v.binding!=='string')return;
@@ -100,6 +98,6 @@ export default function WorkspaceSessionBoundary({children,allowMedicalOperation
     window.addEventListener('pageshow',restored);
     const timer=window.setInterval(focus,60000);
     return ()=>{active=false;inFlight?.abort();unsubscribe?.();clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);window.removeEventListener('pageshow',restored);};
-  },[pathname,endpoint,cache,allowMedicalOperationsFixture]);
+  },[pathname,endpoint,cache,workspaceScope,allowMedicalOperationsFixture]);
   return leaving?null:children;
 }

@@ -10,8 +10,8 @@ import BrandLogo from "@/components/branding/BrandLogo";
 import { normalizePassportNumber } from "@/lib/tools/passport";
 
 type TrackingPassport = {
-  name:string;passport_no:string;date?:string;paid?:number|string;due?:number|string;
-  medical_status?:string;police_status?:string;mofa_status?:string;tasheer_status?:string;fit_card_status?:string;visa_status?:string;bmet_status?:string;ticket_status?:string;
+  name:string;passport_no:string;country?:string;date?:string;paid?:number|string;due?:number|string;
+  medical_status?:string;police_status?:string;mofa_status?:string;tasheer_status?:string;takamol_status?:string;fit_card_status?:string;visa_status?:string;bmet_status?:string;ticket_status?:string;
 };
 type TrackingInterview = {id:string|number;name?:string;mobile?:string;passport?:string;country?:string;job?:string;appointment_date?:string;appointment_time?:string;staff_ref?:string};
 type TrackingResult = {passport:TrackingPassport|null;interview:TrackingInterview|null;afterKsa:{iqama_no?:string;work_update?:string;doc?:string}|null;return:{reason?:string;return_by?:string;mofa_fee?:number|string;note?:string}|null};
@@ -20,6 +20,10 @@ function readStoredPassport() {
   catch { return ''; }
 }
 function subscribeStoredPassport(listener:()=>void) {window.addEventListener('storage',listener);return ()=>window.removeEventListener('storage',listener);}
+function displayedBalance(value:unknown) {
+  if((typeof value!=='number'&&typeof value!=='string')||String(value).trim()===''||!Number.isFinite(Number(value)))return 'Unavailable';
+  return '৳ '+Number(value).toLocaleString();
+}
 async function readTracking(input:string,signal:AbortSignal):Promise<{results:TrackingResult;staff:{name:string;phone:string}|null}> {
   let passport:string;
   try {passport=normalizePassportNumber(input);} catch {throw Error('INVALID_PASSPORT');}
@@ -67,8 +71,11 @@ export default function SmartTrackingPage() {
   }, []);
 
   // === Timeline Steps Mapping (English to Bangla for Voice) ===
-  const timelineSteps = [
+  const recordedCountry=results.passport?.country?.trim();
+  const saudiWorkflow=recordedCountry?.toLowerCase()==='saudi arabia';
+  const timelineSteps = ([
     { label: "Medical Status", key: "medical_status", bn: "মেডিকেল" },
+    { label: "Takamol", key: "takamol_status", bn: "তাকামুল" },
     { label: "Police Clearance", key: "police_status", bn: "পুলিশ ক্লিয়ারেন্স" },
     { label: "Mofa Attestation", key: "mofa_status", bn: "মোফা" },
     { label: "Biometric Finger", key: "tasheer_status", bn: "বায়োমেট্রিক ফিঙ্গার" },
@@ -76,7 +83,7 @@ export default function SmartTrackingPage() {
     { label: "Visa Stamping", key: "visa_status", bn: "ভিসা স্ট্যাম্পিং" },
     { label: "Manpower (BMET)", key: "bmet_status", bn: "ম্যানপাওয়ার" },
     { label: "Flight Ticket", key: "ticket_status", bn: "ফ্লাইট টিকেট" },
-  ] as const;
+  ] as const).filter(step=>Boolean(results.passport?.[step.key]?.trim()) || (saudiWorkflow && step.key!=='takamol_status'));
 
   // === Status Helper ===
   const isCompleted = (status: string | null | undefined) => {
@@ -103,7 +110,6 @@ export default function SmartTrackingPage() {
     // 1. নাম বের করা
     const name = passportData.name || "সম্মানিত গ্রাহক";
 
-    // 2. সম্পন্ন এবং বাকি ধাপগুলো আলাদা করা
     const completedSteps: string[] = [];
     const pendingSteps: string[] = [];
 
@@ -116,7 +122,6 @@ export default function SmartTrackingPage() {
         }
     });
 
-    // 3. স্ক্রিপ্ট তৈরি করা
     let script = `আসসালামু আলাইকুম ${name}, আল ইসলাহ ইন্টারন্যাশনালে আপনাকে স্বাগতম। `;
 
     if (completedSteps.length > 0) {
@@ -128,9 +133,8 @@ export default function SmartTrackingPage() {
     if (pendingSteps.length > 0) {
         script += `এখনো সম্পন্ন হিসেবে নথিভুক্ত নেই: ${pendingSteps.join(', ')}। `;
         script += `সম্পন্ন হওয়ার নির্ধারিত তারিখ জানতে আপনার দায়িত্বপ্রাপ্ত প্রতিনিধির সঙ্গে যোগাযোগ করুন। `;
-    } else {
-        script += `অভিনন্দন! আপনার সকল প্রসেস সম্পন্ন হয়েছে। `;
     }
+    script += `চাকরিতে যোগদানের যাচাইকৃত তথ্য জানতে আপনার দায়িত্বপ্রাপ্ত প্রতিনিধির সঙ্গে যোগাযোগ করুন। `;
 
     script += `আল ইসলাহ ইন্টারন্যাশনালের সাথে থাকার জন্য আপনাকে ধন্যবাদ।`;
 
@@ -163,12 +167,11 @@ export default function SmartTrackingPage() {
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
-    const pageHeight = doc.internal.pageSize.height;
     const toUpper = (str: unknown) => (str ? String(str).toUpperCase() : "");
 
     const imgBn = new Image(); const imgEn = new Image();
     imgBn.src = "/images/bn.png"; imgEn.src = "/images/en.png";
-    try { doc.addImage(imgBn, "PNG", 15, 10, 25, 25); doc.addImage(imgEn, "PNG", pageWidth - 40, 10, 25, 25); } catch (e) {}
+    try { doc.addImage(imgBn, "PNG", 15, 10, 25, 25); doc.addImage(imgEn, "PNG", pageWidth - 40, 10, 25, 25); } catch {}
 
     doc.setFont("helvetica", "bold"); doc.setTextColor(24, 119, 242); doc.setFontSize(24);
     doc.text("AL ISLAH INTERNATIONAL", pageWidth / 2, 22, { align: "center" });
@@ -193,7 +196,7 @@ export default function SmartTrackingPage() {
             ["CANDIDATE NAME", toUpper(result.name)],
             ["MOBILE NUMBER", toUpper(result.mobile)],
             ["PASSPORT NUMBER", toUpper(result.passport)],
-            ["COUNTRY", toUpper(result.country || "SAUDI ARABIA")],
+            ["COUNTRY", toUpper(result.country?.trim() || "Unavailable")],
             ["JOB CATEGORY", toUpper(result.job)],
             ["APPOINTMENT DATE", toUpper(result.appointment_date)],
             ["APPOINTMENT TIME", toUpper(result.appointment_time)],
@@ -282,24 +285,26 @@ export default function SmartTrackingPage() {
                         </div>
                         <div className="bg-surface-green-50 p-3 rounded-xl border border-line-green-100 text-center">
                             <p className="text-xs print:text-[10px] font-bold text-ink-green-700 uppercase">Paid</p>
-                            <p className="text-sm md:text-base font-black text-ink-green-700">৳ {Number(results.passport.paid || 0).toLocaleString()}</p>
+                            <p className="text-sm md:text-base font-black text-ink-green-700">{displayedBalance(results.passport.paid)}</p>
                         </div>
                         <div className="bg-surface-red-50 p-3 rounded-xl border border-line-red-100 text-center">
                             <p className="text-xs print:text-[10px] font-bold text-ink-red-700 uppercase">Due</p>
-                            <p className="text-sm md:text-base font-black text-ink-red-700">৳ {Number(results.passport.due || 0).toLocaleString()}</p>
+                            <p className="text-sm md:text-base font-black text-ink-red-700">{displayedBalance(results.passport.due)}</p>
                         </div>
                     </div>
 
                     <h3 className="text-xs font-bold text-ink-slate-600 uppercase mb-3 tracking-widest">Workflow Progress</h3>
+                    <p className="mb-3 text-sm text-ink-slate-600">Destination: {recordedCountry || 'Unavailable'}</p>
+                    {!timelineSteps.length && <p className="text-sm text-ink-slate-600">No processing steps are recorded.</p>}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        {timelineSteps.map((step, index) => {
-                            const status = results.passport?.[step.key];
+                        {timelineSteps.map((step) => {
+                            const status = results.passport?.[step.key]?.trim();
                             const style = getStatusStyle(status);
                             return (
-                                <div key={index} className={`p-3 rounded-xl border ${style.border} ${style.bg} flex items-center justify-between`}>
+                                <div key={step.key} className={`p-3 rounded-xl border ${style.border} ${style.bg} flex items-center justify-between`}>
                                     <div>
                                         <p className="text-xs print:text-[10px] font-bold text-ink-slate-500 uppercase">{step.label}</p>
-                                        <p className={`text-xs font-black uppercase ${style.text}`}>{status || "Pending"}</p>
+                                        <p className={`text-xs font-black uppercase ${style.text}`}>{status || "Unavailable"}</p>
                                     </div>
                                     <span className="text-lg">{style.icon}</span>
                                 </div>
@@ -333,7 +338,7 @@ export default function SmartTrackingPage() {
                         </div>
                         <div className="bg-surface-slate-50 p-4 rounded-xl border border-line-slate-200">
                             <p className="text-xs font-bold text-ink-slate-600 uppercase mb-1">Destination</p>
-                            <p className="text-lg font-bold text-ink-slate-700">{results.interview.country || "Saudi Arabia"}</p>
+                            <p className="text-lg font-bold text-ink-slate-700">{results.interview.country || "Unavailable"}</p>
                         </div>
                     </div>
 
@@ -365,11 +370,11 @@ export default function SmartTrackingPage() {
 
                     <div className="bg-surface-green-50 p-5 rounded-xl border border-line-green-100 text-center mb-4 relative z-10">
                         <p className="text-xs font-bold text-ink-green-700 uppercase tracking-widest">Iqama Number</p>
-                        <p className="text-2xl font-black text-ink-slate-800 mt-1">{results.afterKsa.iqama_no || "PROCESSING"}</p>
+                            <p className="text-2xl font-black text-ink-slate-800 mt-1">{results.afterKsa.iqama_no || "Unavailable"}</p>
                     </div>
 
                     <div className="bg-surface-blue-50/50 p-4 rounded-xl border border-line-blue-100 relative z-10">
-                        <p className="text-xs font-bold text-ink-blue-700 uppercase mb-1">Work Update</p>
+                        <p className="text-xs font-bold text-ink-blue-700 uppercase mb-1">Recorded Work Update</p>
                         <p className="text-ink-slate-700 font-medium text-sm leading-relaxed">{results.afterKsa.work_update || "No recent updates."}</p>
                     </div>
 
@@ -399,11 +404,11 @@ export default function SmartTrackingPage() {
                     <div className="grid grid-cols-2 gap-3 mb-4">
                         <div className="bg-surface-white p-3 rounded-xl border border-line-red-100">
                             <p className="text-xs print:text-[10px] font-bold text-ink-slate-600 uppercase">Return By</p>
-                            <p className="font-bold text-ink-slate-800 text-sm">{results.return.return_by || "Office"}</p>
+                            <p className="font-bold text-ink-slate-800 text-sm">{results.return.return_by || "Unavailable"}</p>
                         </div>
                         <div className="bg-surface-white p-3 rounded-xl border border-line-red-100">
                             <p className="text-xs print:text-[10px] font-bold text-ink-slate-600 uppercase">Mofa Fee</p>
-                            <p className="font-bold text-ink-red-700 text-sm">৳ {Number(results.return.mofa_fee || 0).toLocaleString()}</p>
+                            <p className="font-bold text-ink-red-700 text-sm">{displayedBalance(results.return.mofa_fee)}</p>
                         </div>
                     </div>
                     <div className="bg-surface-white p-3 rounded-xl border border-line-red-100">

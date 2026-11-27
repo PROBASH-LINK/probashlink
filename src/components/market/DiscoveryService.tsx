@@ -68,7 +68,7 @@ export default function DiscoveryService({ offer }: {offer: Offering}) {
     (!selected.agency || row.agency === selected.agency)
   );
   const related = candidates.filter((row,index) => candidates.findIndex(other => other.work === row.work) === index).slice(0,3);
-  const activePath = (id:string) => href(path,{ ...selected, service:params.get('service') || undefined, tab:id });
+  const activePath = (id:string) => href(path,{ ...selected, type:params.get("type") || undefined, service:params.get('service') || undefined, tab:id });
   // A photo only where provenance-tracked artwork exists; low-resolution legacy photos are never stretched.
   const art = jobArtwork(offer.work, '');
   return <>

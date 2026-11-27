@@ -48,7 +48,7 @@ test('cleanup cancels frames and timers and removes observers and listeners',()=
 test('combined utility and Navbar hide together on down scroll and reveal on up or idle',()=>{
  const f=fixture(false,true);assert.equal(f.properties.get('--mk-sticky-offset'),'148px');
  f.scroll(160);f.frame();assert.equal(f.group.dataset.hidden,'true');
- f.tick(239);assert.equal(f.group.dataset.hidden,'true');f.tick(1);assert.equal(f.group.dataset.hidden,'false');
+ f.tick(174);assert.equal(f.group.dataset.hidden,'true');f.tick(1);assert.equal(f.group.dataset.hidden,'false');
  f.scroll(300);f.frame();f.scroll(280);f.frame();assert.equal(f.group.dataset.hidden,'false');f.cleanup();
 });
 test('open mobile menu, keyboard focus and reduced motion keep the combined header visible',()=>{
@@ -58,4 +58,11 @@ test('open mobile menu, keyboard focus and reduced motion keep the combined head
  f.scroll(400);f.frame();assert.equal(f.group.dataset.hidden,'false');
  f.group.focused=false;f.preference(true);assert.equal(f.group.dataset.hidden,'false');assert.equal(f.listeners.has('scroll'),false);
  f.cleanup();assert.equal(f.groupListeners.size,0);
+});
+
+test('small trackpad or touch increments retract the navbar and continued scrolling postpones reveal',()=>{
+ const f=fixture(false,true);
+ for(let y=1;y<=80;y++){f.scroll(y);f.frame();}
+ assert.equal(f.group.dataset.hidden,'true');f.tick(150);f.scroll(81);f.frame();
+ f.tick(174);assert.equal(f.group.dataset.hidden,'true');f.tick(1);assert.equal(f.group.dataset.hidden,'false');f.cleanup();
 });

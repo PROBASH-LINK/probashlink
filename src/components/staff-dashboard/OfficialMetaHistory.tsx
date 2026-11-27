@@ -36,7 +36,7 @@ type Row = {
 export default function OfficialMetaHistory({company,channel,language,mock=false,staffName,replyEnabled=mock}:{
   company:CompanyId; channel:'whatsapp'|'messenger'|'all'; language:'bn'|'en'; mock?:boolean; staffName?:string; replyEnabled?:boolean
 }){
-  const [result,setResult]=useState<{company:CompanyId; rows:Row[]}|null>(null);
+  const [result,setResult]=useState<{company:CompanyId; rows:Row[]; loadedAt:number}|null>(null);
   const [readIds,setReadIds]=useState<Set<string>>(()=>new Set());
   const [failed,setFailed]=useState(false);
   const [selection,setSelection]=useState('');
@@ -64,7 +64,7 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
 
         if(!active)return;
         setFailed(Boolean(error));
-        setResult(error?null:{company,rows:(data??[]) as Row[]});
+        setResult(error?null:{company,rows:(data??[]) as Row[],loadedAt:Date.now()});
       }catch{
         if(active){setFailed(true);setResult(null);}
       }
@@ -186,7 +186,7 @@ export default function OfficialMetaHistory({company,channel,language,mock=false
         const day=dayKey(row.received_at,locale);
         const previous=list[index-1];
         const newDay=!previous||dayKey(previous.received_at,locale)!==day;
-        const now=Date.now();
+        const now=result?.loadedAt??0;
         const dayLabel=day===dayKey(new Date(now).toISOString(),locale)?t('আজ','Today')
           :day===dayKey(new Date(now-86400000).toISOString(),locale)?t('গতকাল','Yesterday'):day;
         const status=row.delivery_status??'';

@@ -1,5 +1,6 @@
 'use client';
 
+import {usePublishNavbarOfferings} from './PublicNavbarContext';
 import { agencies as legacyAgencies, countries as legacyCountries, works as legacyWorks, catalogWorkOptions } from './catalog';
 import { createContext, useContext } from 'react';
 import type { Agency, Offering } from './catalog';
@@ -8,6 +9,7 @@ export type PublicCatalog = { mode: 'published' | 'demo'; offerings: Offering[];
 const CatalogContext = createContext<PublicCatalog | null>(null);
 
 export function PublicCatalogProvider({ catalog, children }: { catalog: PublicCatalog; children: React.ReactNode }) {
+  usePublishNavbarOfferings(catalog.offerings);
   return <CatalogContext.Provider value={catalog}>{children}</CatalogContext.Provider>;
 }
 

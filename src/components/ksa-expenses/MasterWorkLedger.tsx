@@ -98,7 +98,7 @@ export default function MasterWorkLedger({inWorkflow = false}: {inWorkflow?: boo
     return()=>{invalidateLedger();window.removeEventListener('focus',refresh);};
   },[loadLedger,refresh,invalidateLedger]);
   const representatives=snapshot?.representatives??[];
-  const rep=representatives.find(r=>r.name.toUpperCase()===choice.toUpperCase())??representatives[0];
+  const rep=choice?representatives.find(r=>r.name.toUpperCase()===choice.toUpperCase()):representatives[0];
   const passengers=snapshot?.passengers.filter(p=>p.representative===rep?.name)??[];
   const payments=snapshot?.payments.filter(p=>p.representative===rep?.name)??[];
   const offices=[...new Set(passengers.map(p=>p.office).filter((v):v is string=>Boolean(v)))].sort();
@@ -168,7 +168,9 @@ export default function MasterWorkLedger({inWorkflow = false}: {inWorkflow?: boo
     {feedback&&<p role="status">{feedback}</p>}
     {!!representatives.length&&<div className={css.switches} role="group" aria-label={t('Representatives','প্রতিনিধি')}>{representatives.map(r=><button key={r.name} type="button" className={css.rep} aria-pressed={r.name===rep?.name} onClick={()=>selectRepresentative(r.name)}><strong>{r.name} · {amount(r.total)}</strong><span>{t('Work','কাজ')} {amount(r.workRate)} · {t('Kafala','কাফালা')} {amount(r.kafalaRate)}</span></button>)}</div>}
     {(editor==='rates'&&rep||editor==='newRepresentative')&&<MasterRepresentativeForm key={editor+String(rep?.name)+String(rep?.revision)} existing={editor==='rates'} initial={editor==='rates'&&rep?{name:rep.name,workRate:rep.workRate,kafalaRate:rep.kafalaRate,whatsapp:rep.whatsapp,whatsappConsent:rep.whatsappConsent}:undefined} onSave={saveRepresentative} onCancel={()=>setEditor(null)}/>}
-    {snapshot&&!rep&&<p>{t('Add your first Saudi representative.','প্রথম সৌদি প্রতিনিধি যোগ করুন।')}</p>}
+    {snapshot&&!rep&&<p role="status">{representatives.length?
+      t('The requested representative is unavailable. Select a representative to open their ledger.','নির্বাচিত প্রতিনিধি পাওয়া যায়নি। হিসাব দেখতে তালিকা থেকে প্রতিনিধি বেছে নিন।'):
+      t('Add your first Saudi representative.','প্রথম সৌদি প্রতিনিধি যোগ করুন।')}</p>}
     {snapshot&&rep&&<>
       <div className={css.panel}>
         <h3>{t('Ticket and arrival notices','টিকিট ও আগমনের বার্তা')} · {rep.name}</h3>

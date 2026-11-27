@@ -4,6 +4,10 @@ export function centralCommunicationEnabled(env: NodeJS.ProcessEnv = process.env
   return mode === 'central' || (mode === undefined && env.PROBASHLINK_DATABASE_MODE === 'central');
 }
 
+export function centralRoutingReadEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return centralCommunicationEnabled(env) && env.PROBASHLINK_MASTER_ROUTING_READ === 'enabled';
+}
+
 /** The isolated npm dev demo connects only to the disposable local RPC fixture. */
 export function localCommunicationDemo(env: NodeJS.ProcessEnv = process.env) {
   return env.NODE_ENV === 'development' && env.APP_ENV === 'localqa' && !env.VERCEL && !env.VERCEL_ENV &&

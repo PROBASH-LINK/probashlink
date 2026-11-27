@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
     '/api/medical-payments/*': ['./src/lib/central-services/fonts/HindSiliguri-Regular.ttf', './src/lib/central-services/fonts/HindSiliguri-Bold.ttf', './src/lib/central-services/fonts/HindSiliguri-OFL.txt', './public/images/master-dashboard/alislah-logo-20261018.jpg'],
     '/api/admin/medical-browser/worker': ['./src/lib/central-services/fonts/NotoSansBengali.ttf', './src/lib/central-services/fonts/OFL.txt', './public/images/master-dashboard/alislah-logo-20261018.jpg', './public/images/thawabet-logo.png', './public/images/srp-logo.png', './public/images/mahmuda-global-logo-20261021.png', './public/company-logos/ayman.png'],
     '/api/reports/daily-og': ['./public/mahmuda-site/assets/eff4a411c6e1.ttf', './public/mahmuda-site/assets/10371d0a26ad.ttf'],
-    '/api/central-services': ['./src/lib/central-services/fonts/*.ttf', './src/lib/central-services/fonts/OFL.txt'],
+    '/api/central-services': ['./src/lib/central-services/fonts/*.ttf', './src/lib/central-services/fonts/OFL.txt', './public/brand/logos/logo-print.png'],
   },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
@@ -65,11 +65,16 @@ const nextConfig: NextConfig = {
     ])), afterFiles: [], fallback: [] };
   },
   async headers() {
+    const isolated = process.env.PROBASHLINK_ISOLATED_BUILD === '1';
+    const policy = "base-uri 'self'; object-src 'none'; frame-ancestors 'self'";
+    const isolatedPolicy = "; default-src 'self'; connect-src 'self'; form-action 'self'; " +
+      "img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
+      "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '');
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+      { key: 'Content-Security-Policy', value: isolated ? policy + isolatedPolicy : contentSecurityPolicy },
     ] }, { source: '/upgrade-preview/owner-setup', headers: [
       { key: 'Cache-Control', value: 'private, no-store' },
       { key: 'Referrer-Policy', value: 'no-referrer' },

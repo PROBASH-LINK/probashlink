@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -9,7 +12,9 @@ import {isIsolatedCompanyId} from '../../src/lib/companies/catalog.ts';
 import {publicAuthConfiguration} from '../../src/lib/security/public-auth-config.ts';
 
 const root = new URL('../../', import.meta.url);
-const script = new URL('scripts/company-business-schema/check-inbox-config.ts', root);
+const script = fileURLToPath(new URL('scripts/company-business-schema/check-inbox-config.ts', root));
+const require = createRequire(import.meta.url);
+const jiti = resolve(dirname(require.resolve('jiti/package.json')),require('jiti/package.json').bin.jiti);
 const fixture = 'sb_publishable_123456789012345678901';
 const target = 'https://yuiwevtkskpnadgxshoz.supabase.co';
 const ready = {
@@ -24,7 +29,7 @@ test('offline destination preflight separates absent, wrong and valid settings w
     [{...ready, THAWABET_DATA_URL:'https://other.invalid', THAWABET_VERIFIED_CENTRAL_ISSUER:'wrong', NEXT_PUBLIC_SUPABASE_ANON_KEY:fixture}, 1, ['valid','invalid','invalid','invalid']],
     [ready, 0, ['valid','valid','valid','valid']],
   ]) {
-    const run = spawnSync(process.execPath, ['node_modules/.bin/jiti', script.pathname, 'thawabet'],
+    const run = spawnSync(process.execPath, [jiti, script, 'thawabet'],
       {cwd:root, env:{PATH:process.env.PATH, ...vars}, encoding:'utf8'});
     assert.equal(run.status, exit, run.stderr);
     assert.ok(!run.stdout.includes(fixture));
@@ -50,7 +55,7 @@ test('scoped inbox preflight validates THAWABET read settings independently of w
     [{...scoped, NEXT_PUBLIC_SUPABASE_ANON_KEY:fixture}, 1, ['valid','invalid','valid']],
     [{...scoped, THAWABET_DATA_URL:'https://ignored.invalid', THAWABET_DATA_WRITES_ENABLED:'true'}, 0, ['valid','valid','valid']],
   ]) {
-    const run = spawnSync(process.execPath, ['node_modules/.bin/jiti', script.pathname, 'thawabet', '--inbox'],
+    const run = spawnSync(process.execPath, [jiti, script, 'thawabet', '--inbox'],
       {cwd:root, env:{PATH:process.env.PATH, ...vars}, encoding:'utf8'});
     for (const privateValue of [fixture, privileged, wrongProjectKey, badIssuer, ready.THAWABET_VERIFIED_CENTRAL_ISSUER, target]) {
       assert.ok(!(run.stdout + run.stderr).includes(privateValue), 'diagnostics must only print setting names and decisions');
@@ -65,7 +70,7 @@ test('scoped inbox preflight validates THAWABET read settings independently of w
 
 test('scoped inbox preflight rejects unsupported company or arguments', () => {
   for (const args of [['srp','--inbox'], ['thawabet','--unknown'], ['thawabet','--inbox','unexpected']]) {
-    const run = spawnSync(process.execPath, ['node_modules/.bin/jiti', script.pathname, ...args],
+    const run = spawnSync(process.execPath, [jiti, script, ...args],
       {cwd:root, env:{PATH:process.env.PATH}, encoding:'utf8'});
     assert.equal(run.status,2);
     assert.equal(run.stdout,'');

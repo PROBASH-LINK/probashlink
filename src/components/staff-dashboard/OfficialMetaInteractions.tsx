@@ -16,7 +16,7 @@ type MockAudio=Awaited<ReturnType<typeof mockCallAudio>>;
 export default function OfficialMetaInteractions({surface,mock,company,language}:{
   surface:'comment'|'call';mock:boolean;company:CompanyId;language:'bn'|'en'
 }){
-  const [rows,setRows]=useState<Interaction[]>([]);
+  const [{rows,loadedAt},setInteractions]=useState<{rows:Interaction[];loadedAt:number}>({rows:[],loadedAt:0});
   const [draft,setDraft]=useState({id:'',text:'',key:''});
   const [busy,setBusy]=useState(false);
   const [muted,setMuted]=useState(false);
@@ -36,7 +36,7 @@ export default function OfficialMetaInteractions({surface,mock,company,language}
     const result=response?{data:await response.json(),error:null}
       :await (await createClient()).rpc('official_meta_staff_interactions',{p_agency:company});
     if(result.error)throw result.error;
-    if(!signal?.aborted)setRows(result.data as Interaction[]);
+    if(!signal?.aborted)setInteractions({rows:result.data as Interaction[],loadedAt:Date.now()});
   },[mock,company]);
 
   useEffect(()=>{
@@ -76,7 +76,7 @@ export default function OfficialMetaInteractions({surface,mock,company,language}
   const when=(iso:string)=>new Date(iso).toLocaleString(locale,{timeZone:'Asia/Dhaka',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const ringing=surface==='call'?items.find(row=>row.state==='ringing'):undefined;
   const live=surface==='call'?items.find(row=>row.state==='active'&&activeCall===row.provider_id):undefined;
-  const elapsed=(iso:string)=>{const total=Math.max(0,Math.floor((Date.now()-new Date(iso).getTime())/1000));return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');};
+  const elapsed=(iso:string)=>{const total=Math.max(0,Math.floor((loadedAt-new Date(iso).getTime())/1000));return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');};
   const answerButton=(row:Interaction)=><button type="button" className={styles.callAccept} aria-label={t('ধরুন','Answer')} title={t('ধরুন','Answer')} disabled={busy||!row.offer||Boolean(activeCall)} onClick={()=>void perform(async()=>{
     const player=audioElement.current;
     const connection=mock?fixture.current:player?await staffCallAudio(player):null;

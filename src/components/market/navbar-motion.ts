@@ -9,6 +9,8 @@ export function startNavbarMotion(header: HTMLElement, host: MotionHost = window
   let idle: number | undefined;
   let previousY = host.scrollY;
   let listening = false;
+  let direction = 0;
+  let travel = 0;
 
   function measure() {
     market?.style.setProperty('--mk-sticky-offset', `${Math.ceil((coordinated || header).getBoundingClientRect().height) + 16}px`);
@@ -16,6 +18,8 @@ export function startNavbarMotion(header: HTMLElement, host: MotionHost = window
   function reveal() { if (coordinated) coordinated.dataset.hidden = 'false'; }
   function rest() {
     reveal();
+    direction=0;
+    travel=0;
     if (frame !== null) host.cancelAnimationFrame(frame);
     if (idle !== undefined) host.clearTimeout(idle);
     frame = null;
@@ -30,16 +34,19 @@ export function startNavbarMotion(header: HTMLElement, host: MotionHost = window
       if (Math.abs(nextY - previousY) < 0.5) return;
       const delta = nextY - previousY;
       if (coordinated) {
-        const locked = coordinated.matches(':focus-within') || Boolean(coordinated.querySelector('[aria-controls="market-nav"][aria-expanded="true"]'));
-        if (locked || nextY < 60 || delta < -7) reveal();
-        else if (delta > 9) coordinated.dataset.hidden = 'true';
+        const locked = coordinated.matches(':focus-within') || Boolean(coordinated.querySelector('[aria-controls="market-nav"][aria-expanded="true"],details[open]'));
+        const sign=Math.sign(delta);
+        travel=sign===direction ? travel+Math.abs(delta) : Math.abs(delta);
+        direction=sign;
+        if (locked || nextY < 60 || (sign<0 && travel>=8)) reveal();
+        else if (sign>0 && travel>=10) coordinated.dataset.hidden = 'true';
       }
       previousY = nextY;
       const scrolled = String(nextY > 8);
       if (header.dataset.scrolled !== scrolled) header.dataset.scrolled = scrolled;
       header.dataset.scrolling = 'true';
       if (idle !== undefined) host.clearTimeout(idle);
-      idle = host.setTimeout(rest, coordinated ? 240 : 160);
+      idle = host.setTimeout(rest, coordinated ? 175 : 160);
     });
   }
   function synchronize() {

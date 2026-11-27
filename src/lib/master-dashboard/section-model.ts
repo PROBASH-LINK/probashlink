@@ -20,6 +20,23 @@ export function sectionCompanyStatus(row: Pick<SectionCompany,'metrics'|'moneyRe
  return row.reason&&Object.hasOwn(statusLabels,row.reason)?statusLabels[row.reason]:statusLabels.unavailable;
 }
 
+
+const reportStatusLabels = {
+ loading:['তথ্য হালনাগাদ হচ্ছে','Updating report'],
+ available:['রিপোর্ট পাওয়া গেছে','Report available'],
+ pending:['রিপোর্ট এখনও লোড হয়নি','Report not loaded'],
+ configuration:['রিপোর্টের উৎস কনফিগার করা নেই','Report source not configured'],
+ access:['রিপোর্ট দেখার অনুমতি নেই','Report access denied'],
+ session:['সেশন যাচাই প্রয়োজন','Report session needs verification'],
+ unavailable:['রিপোর্ট পাওয়া যায়নি','Report unavailable'],
+} as const;
+
+export function reportStatus(row:Pick<SectionCompany,'metrics'|'checkedAt'|'reason'>|undefined,loading:boolean) {
+ if(loading)return reportStatusLabels.loading;
+ if(row?.metrics)return reportStatusLabels.available;
+ if(!row?.checkedAt)return reportStatusLabels.pending;
+ return row.reason&&Object.hasOwn(reportStatusLabels,row.reason)?reportStatusLabels[row.reason]:reportStatusLabels.unavailable;
+}
 export function sectionCompanies(snapshot:MasterSnapshot|null, scope:CompanyScope, query=''):SectionCompany[]{
  const rows=scopeRows(snapshot,scope), needle=query.trim().toLocaleLowerCase();
  return Object.values(companies).filter(company=>scope==='all'||company.id===scope).map(company=>{

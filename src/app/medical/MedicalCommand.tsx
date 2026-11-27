@@ -117,7 +117,7 @@ export default function MedicalCommand({
   const navigation = (mobile: boolean) => (
     <>
       <div className={styles.brand + ' ' + chrome.brand}>
-        <Image src={compactBrandArtwork} alt="" width={37} height={37} />
+        <Image src={compactBrandArtwork.light} alt="" width={37} height={37} />
         <span>
           PROBASH LINK
           <small>{txt('Recruitment & Migration Platform', 'নিয়োগ ও অভিবাসন প্ল্যাটফর্ম')}</small>

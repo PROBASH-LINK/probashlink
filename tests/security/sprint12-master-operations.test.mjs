@@ -70,12 +70,12 @@ function application(licence = 'FIXTURE-492', name = 'Synthetic recruitment offi
     address: 'Synthetic office', phone: 'PRIVATE-PHONE', email: 'private@example.invalid' }, countries: [], works: [], consent: true, notes: 'PRIVATE-NOTE' };
 }
 test('read-only onboarding inbox and atomic, attributable, immutable decisions in an isolated SQLite file', t => {
-  const dir = mkdtempSync(join(tmpdir(), 's12-onboarding-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = mkdtempSync(join(tmpdir(), 's12-onboarding-')); let db; t.after(() => {try { db?.close(); } finally { rmSync(dir, { recursive: true, force: true }); }});
   const file = join(dir, 'synthetic.sqlite');
   assert.throws(() => inbox.readOnboarding(file, 0)); assert.equal(existsSync(file), false);
   const reference = saveLocalApplication(randomUUID(), application(), file).receipt.reference;
   const needsInformation = saveLocalApplication(randomUUID(), application('pending', 'Second synthetic office'), file).receipt.reference;
-  const db = new DatabaseSync(file); t.after(() => db.close());
+  db = new DatabaseSync(file);
   const schema = () => db.prepare('select type,name,sql from sqlite_master order by type,name').all();
   const before = schema();
   const page = inbox.readOnboarding(file, 0);

@@ -19,7 +19,7 @@ export default function CompanyAdminHome(){
  const staff=useStaffRuntime();
  const operations=useOperationsRuntime(),pathname=usePathname(),params=useSearchParams();
  if(operations&&(operations.profile.role==='Operations'||operationsWorkspaceSelected(operations.company,operations.profile.role,pathname,params)))return <OperationsHome/>;
- if(accounts?.profile.role==='HR')return <AccountsHome/>;
+ if(accounts?.profile.role==='HR')return <AccountsHome hrHome/>;
  if(staff?.profile.role==='Staff')return <StaffHome/>;
  return runtime?.profile.role==='Admin'
   ? <CommandCenter companyAdmin company={runtime.company} role="Admin"/>

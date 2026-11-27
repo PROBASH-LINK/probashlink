@@ -27,6 +27,20 @@ function load(path,imports,env) {
   }});
   return exports;
 }
+
+test('Central routing exposes transfer decisions only when Central, read, and write controls all allow it',()=>{
+  const base={PROBASHLINK_COMMUNICATION_MODE:'central',PROBASHLINK_MASTER_ROUTING_READ:'enabled',PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'true'};
+  const allowed=env=>load('lib/lead-routing/agency-intake-policy.ts',{
+    '@/lib/security/preview-write-policy':{previewRuntime},'./communication-mode':mode,
+  },env).centralRoutingDecisionsEnabled();
+  assert.equal(allowed(base),true);
+  for(const controls of [
+    {PROBASHLINK_COMMUNICATION_MODE:'native'}, {PROBASHLINK_MASTER_ROUTING_READ:undefined},
+    {PROBASHLINK_COMMUNICATION_WRITES_ENABLED:'false'}, {APP_ENV:'isolated'}, {APP_ENV:'localqa'},
+    {VERCEL_ENV:'preview'}, {PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'},
+  ]) assert.equal(allowed({...base,...controls}),false);
+});
+
 class AccessError extends Error {constructor(status,code){super(code);this.status=status;}}
 function fixture(results,overrides={}) {
   const calls=[];
@@ -303,12 +317,22 @@ test('failure log and rule history require their own read models; saves have no 
   assert.deepEqual(f.calls.map(c=>c.name),[rpc]);
 });
 
-test('preview and read-only deployments block recovery, rule and registry writes, even with production flags',async()=>{
+test('legacy recovery stays retired and preview and read-only deployments still block rule and registry writes',async()=>{
+  const retiredActions=[
+    {action:'retry-inbound',issue:'event:'+'a'.repeat(64)},
+    {action:'recheck-messenger-owner',eventKey:'page:'+'b'.repeat(64)},
+    {action:'sla-policy',agency:'srp',kind:'unassigned',staffMinutes:null,managerMinutes:30,expected:0},
+    {action:'transfer',id:'1',approve:true},
+  ];
+  const assertRetired=async f=>{
+    for(const body of retiredActions){
+      const response=await f.invoke('communication','',body);
+      assert.equal(response.status,410);
+      assert.deepEqual(await response.json(),{error:'META_CHANNEL_DISCONNECTED'});
+    }
+    assert.equal(f.calls.length,0);
+  };
   const actions=[
-    ['communication',{action:'retry-inbound',issue:'event:'+'a'.repeat(64)},'app_master_marketplace_retry_event',true],
-    ['communication',{action:'recheck-messenger-owner',eventKey:'page:'+'b'.repeat(64)},'app_master_marketplace_reconcile_page','pending_owner_review'],
-    ['communication',{action:'sla-policy',agency:'srp',kind:'unassigned',staffMinutes:null,managerMinutes:30,expected:0},'app_master_marketplace_sla',{}],
-    ['communication',{action:'transfer',id:'1',approve:true},'app_master_review_marketplace_transfer',{}],
     ['communication/setup',{action:'staff_topics',agency:'srp',staff:'2',revision:'a'.repeat(64),mode:'all',topics:[]},'app_master_edit_staff_topics',{}],
     ['communication/setup',{action:'agency_receiving',agency:'srp',expected:false,enabled:true},'app_master_distribution_rule',true],
     ['marketplace-agencies',{id:'fixture',name:'Fixture',kind:'recruiting',registration:'',publish:false},'app_register_marketplace_agency','fixture'],
@@ -318,6 +342,7 @@ test('preview and read-only deployments block recovery, rule and registry writes
     {PROBASHLINK_COMMUNICATION_DEMO:'true'},{PROBASHLINK_DASHBOARD_READ_MODE:'central-read-only'}]){
     const f=fixture({...results,app_master_marketplace_channel_failures:{data:[]},app_master_handover_queue:{data:{items:[]}}},
       {env:{...env,PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'}});
+    await assertRetired(f);
     for(const [path,body] of actions) {
       const res=await f.invoke(path,'',body);
       if(path==='communication') {
@@ -332,6 +357,7 @@ test('preview and read-only deployments block recovery, rule and registry writes
     }
   }
   const production=fixture(results,{env:{VERCEL_ENV:'production',PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'}});
+  await assertRetired(production);
   for(const [path,body,rpc] of actions){
     const before=production.calls.length;
     const res=await production.invoke(path,'',body);

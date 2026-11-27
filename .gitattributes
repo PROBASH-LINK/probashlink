@@ -1,0 +1,4 @@
+# Reviewed SQL definitions and manifest digests use canonical LF bytes.
+/supabase/**/*.sql text eol=lf
+/scripts/**/*.sql text eol=lf
+/tests/**/*.sql text eol=lf

@@ -17,7 +17,9 @@ export async function POST(request:Request,{params}:{params:Promise<{company:str
     if (!workspaceSameOrigin(request,process.env.APP_ORIGIN)) throw new AccessError(403,'ORIGIN_DENIED');
     const {company} = await params;
     const input = await readJson(request,256);
-    if (!safeCode(company) || Object.keys(input).length!==1 || typeof input.id!=='string' || !/^[1-9][0-9]{0,17}$/.test(input.id))
+    if (!safeCode(company) || Object.keys(input).some(key=>key!=='id' && key!=='version') ||
+        typeof input.id!=='string' || !/^[1-9][0-9]{0,17}$/.test(input.id) ||
+        ('version' in input && (typeof input.version!=='string' || !/^\d{1,19}$/.test(input.version))))
       throw new AccessError(400,'INVALID_INQUIRY');
     const config = await authConfiguration();
     if (config.preview || config.url!==ownerPilotOrigin) throw new AccessError(503,'CENTRAL_PROJECT_REQUIRED');
@@ -32,7 +34,7 @@ export async function POST(request:Request,{params}:{params:Promise<{company:str
       return {agency:company,country:data.country,work:data.work,service:data.service,version:data.version};
     }
     const current=await context();
-    if (!current || !process.env.OPENAI_API_KEY) return handoff();
+    if (!current || (input.version!==undefined && current.version!==input.version) || !process.env.OPENAI_API_KEY) return handoff();
     const {country,work,service}=current;
     // This centrally managed assistant receives only catalog codes. Staff review every draft.
     // No transcript, customer locator, document, finance data, tool or dispatch capability is supplied.
@@ -42,7 +44,7 @@ export async function POST(request:Request,{params}:{params:Promise<{company:str
       generationConfig:{maxOutputTokens:300},
     });
     const draft=result.candidates[0]?.content.parts.map(part=>part.text).join(' ').trim();
-    if (!draft || draft.length>2000) return handoff();
+    if (!draft || draft.length>1900) return handoff();
     if (JSON.stringify(await context())!==JSON.stringify(current)) return handoff();
     return Response.json({state:'draft',draft},{headers:privateHeaders});
   } catch (error) {

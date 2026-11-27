@@ -224,6 +224,7 @@ test('four Central workspaces serve Today, Chats and Leads through their website
         './business-project':routing,'./catalog':{companyServices,isIsolatedCompanyId},
         '@/lib/security/access':security,'@/lib/companies/access':{requireCompanyAccess:async id=>{assert.equal(id,company);return actor;}},
         '@/lib/companies/chat-inbox':inbox,'@/lib/companies/master-workspace-rpc':{},'@/lib/companies/passport-document':{},
+        '@/lib/lead-routing/passport-demo':{passportDemoEnabled:denied},
         '@/lib/security/preview-write-policy':{previewRuntime:()=>false},
         '@/lib/security/auth-config':{authConfiguration:async()=>({url:central,key,preview:false})},
         '@/lib/security/owner-pilot':{ownerPilotOrigin:central}};
@@ -340,7 +341,8 @@ test('THAWABET lead list and existing chat use the verified snapshot reader only
     '@/lib/security/access':{AccessError,accessFailure:e=>Response.json({error:e.message},{status:e.status??503})},
     '@/lib/companies/access':{requireCompanyAccess:async()=>actor},'@/lib/companies/request-company':{requestCompany:()=>actor.company},
     '@/lib/companies/server-config':{requireCompanyWorkspaces(){}},'@/lib/companies/passport-document':{},
-    '@/lib/companies/master-workspace-rpc':{},'@/lib/live-chat/inbox-request':{},'@/lib/companies/chat-inbox':{}
+    '@/lib/companies/master-workspace-rpc':{},'@/lib/live-chat/inbox-request':{},'@/lib/companies/chat-inbox':{},
+    '@/lib/lead-routing/passport-demo':{passportDemoEnabled:denied}
   };
   deps['@/lib/companies/business-data']=load('business-data',deps,globals);
   deps['@/lib/lead-routing/passport-demo']=loadPassportDemo(deps,globals);

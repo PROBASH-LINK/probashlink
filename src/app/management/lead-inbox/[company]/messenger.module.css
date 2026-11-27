@@ -1,0 +1,14 @@
+.conversationLayout{display:grid;gap:1rem;align-items:start;min-width:0}
+.conversationPane,.contextPane{display:grid;gap:.85rem;min-width:0;overflow-wrap:anywhere}
+.contextPane{padding:1rem;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:1rem}
+.contextPane:focus-within{border-color:color-mix(in srgb,currentColor 40%,transparent)}
+.messageList{display:flex;flex-direction:column;gap:.625rem;min-width:0;padding:.75rem;border-radius:1rem;background:color-mix(in srgb,currentColor 5%,transparent)}
+.message{align-self:flex-start;max-width:min(90%,42rem);padding:.625rem .875rem;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:.875rem .875rem .875rem .25rem}
+.message[data-side=outbound]{align-self:flex-end;border-color:color-mix(in srgb,#0891b2 50%,transparent);border-radius:.875rem .875rem .25rem .875rem;background:color-mix(in srgb,#0891b2 12%,transparent)}
+.message[data-side=system]{align-self:center;border-radius:.875rem}
+.messageMeta{font-size:.8125rem;line-height:1.5}
+.messageBody{margin-block:.25rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.attachment{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;text-decoration:underline;text-underline-offset:.16em}
+.attachment svg{flex:none}
+@media(min-width:1120px){.conversationLayout[data-has-context=true]{grid-template-columns:minmax(0,1fr) minmax(16rem,21rem)}}
+@media(max-width:479px){.message{max-width:98%}.messageList,.contextPane{padding:.625rem}}

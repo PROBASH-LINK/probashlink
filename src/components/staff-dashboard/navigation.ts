@@ -61,7 +61,7 @@ export function staffHref(company:CompanyId,destination:StaffDestination,recordI
   return canOpenManagementPath('Staff',pathname)?pathname:null;
  }
  const section=Object.hasOwn(isolated,destination)?isolated[destination]:undefined;
- if(section===undefined||destination==='commissions'&&!hasCompanyFinance(company))return null;
+ if(section===undefined||!canOpenCompanySection(company,'staff',section)||destination==='commissions'&&!hasCompanyFinance(company))return null;
  const pathname=`/management/agencies/${company}`;
  if(destination==='today')return pathname;
  const query=new URLSearchParams({module:section});
@@ -77,5 +77,5 @@ export function staffDestinationLabel(destination:StaffDestination){
 }
 
 export function staffNavItems(company:CompanyId,username?:string):StaffNavItem[] {
- return definitions.filter(item=>['today','chat','leads','inbox','followups','calls','passports','workflow'].includes(item.id)&&staffHref(company,item.id,undefined,username));
+ return definitions.filter(item=>item.id!=='profile'&&staffHref(company,item.id,undefined,username));
 }

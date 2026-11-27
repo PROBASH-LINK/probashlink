@@ -10,7 +10,7 @@ import {accountsNavigation} from './navigation';
 import {formatReceiptDate,receiptPageSummary,receiptTimeline,receiptView,statusLabels,type AccountReceipt,type AccountReceiptStatus,type ReceiptViewOrder} from './model';
 import s from './accounts.module.css';
 
-export type AccountsContentProps={company:CompanyId;rows:AccountReceipt[];total:number|null;loading:boolean;error:string|null;onRefresh:()=>void;page:number;pageSize:number;onPage:(page:number)=>void;query:string;onQuery:(query:string)=>void;preview?:boolean;canReadReceipts:boolean};
+export type AccountsContentProps={company:CompanyId;rows:AccountReceipt[];total:number|null;loading:boolean;error:string|null;onRefresh:()=>void;page:number;pageSize:number;onPage:(page:number)=>void;query:string;onQuery:(query:string)=>void;preview?:boolean;canReadReceipts:boolean;hrHome?:boolean};
 type FilterValue='all'|AccountReceiptStatus;
 
 function ReceiptDetail({receipt,company,listHref,modal=false,onClose}:{receipt:AccountReceipt;company:CompanyId;listHref:string|null;modal?:boolean;onClose?:()=>void}){
@@ -29,7 +29,7 @@ function ReceiptDetail({receipt,company,listHref,modal=false,onClose}:{receipt:A
   </div></>;
 }
 
-export function AccountsContent({company,rows,total,loading,error,onRefresh,page,pageSize,onPage,query,onQuery,preview=false,canReadReceipts}:AccountsContentProps){
+export function AccountsContent({company,rows,total,loading,error,onRefresh,page,pageSize,onPage,query,onQuery,preview=false,canReadReceipts,hrHome=false}:AccountsContentProps){
  const {language}=useAccountsLanguage(),{selectedCountry}=useCountry();
  const t=(bn:string,en:string)=>language==='bn'?bn:en;
  const number=(value:number)=>value.toLocaleString(language==='bn'?'bn-BD':'en-GB');
@@ -61,7 +61,11 @@ export function AccountsContent({company,rows,total,loading,error,onRefresh,page
  return <>
   <div className={s.contentGrid}>
    <div className={s.receiptWorkspace}>
-    <div className={s.heading}><div><p className={s.eyebrow}>{t('অ্যাকাউন্টস · আজকের কাজ','ACCOUNTS · YOUR WORKDAY')}</p><h1>{t('আজকের হিসাবের কাজ','Your accounting workday')}</h1><p>{t('রসিদ, স্লিপ ও হিসাবের কাজ সহজে পরিচালনা করুন।','Manage receipts, slips and accounting work with ease.')}</p></div><button className={s.iconButton} type="button" disabled={loading} onClick={onRefresh} aria-label={t('রসিদ আবার দেখুন','Refresh receipts')}><RefreshCw size={18} className={loading?s.spinner:undefined}/></button></div>
+    <div className={s.heading}><div>
+      <p className={s.eyebrow}>{hrHome?t('আজকের কাজ','YOUR WORKDAY'):t('অ্যাকাউন্টস · আজকের কাজ','ACCOUNTS · YOUR WORKDAY')}</p>
+      <h1>{hrHome?t('মানবসম্পদ ওয়ার্কস্পেস','Human Resources workspace'):t('আজকের হিসাবের কাজ','Your accounting workday')}</h1>
+      <p>{hrHome?t('নথিপত্র, ফলো-আপ ও অনুমোদিত রসিদের কাজ দেখুন।','Open documents, follow-ups and authorized receipt tasks.'):t('রসিদ, স্লিপ ও হিসাবের কাজ সহজে পরিচালনা করুন।','Manage receipts, slips and accounting work with ease.')}</p>
+    </div><button className={s.iconButton} type="button" disabled={loading} onClick={onRefresh} aria-label={t('রসিদ আবার দেখুন','Refresh receipts')}><RefreshCw size={18} className={loading?s.spinner:undefined}/></button></div>
     <div className={s.summaryActions}><section className={s.metrics} aria-label={t('বর্তমান পৃষ্ঠার সারাংশ','Current page summary')}>{metrics.map(item=><button type="button" key={item.label} className={s.metric} data-tone={item.tone} disabled={!ready} aria-pressed={filter===item.filter} onClick={()=>setFilter(item.filter)}><span className={s.metricIcon} data-tone={item.tone}><item.icon size={22}/></span><span className={s.metricLabel}>{item.label}</span><strong className={s.metricValue}>{item.value}</strong></button>)}</section>{receiptsHref&&<Link className={s.primary} href={receiptsHref} prefetch={false}><Plus size={20}/>{t('নতুন রসিদ','New receipt')}</Link>}</div>
     <div className={s.pageContext} aria-label={t('বর্তমান পৃষ্ঠার হিসাব','Loaded page figures')}><span><FileText size={15}/>{t('লোড হওয়া রসিদ','Loaded receipts')}<strong>{ready?number(rows.length):'—'}</strong></span><span><FileCheck2 size={15}/>{t('এই পৃষ্ঠার অনুমোদিত অঙ্ক','Approved amount on this page')}<strong>{ready?money(summary.approvedAmount):'—'}</strong></span><small>{t('এজেন্সির মোট ব্যালেন্স নয়','Not the agency balance')}</small></div>
     <p className={s.scopeNote}><BuildingLabel company={company}/> · {scope} · {t('শুধু বর্তমান পৃষ্ঠার রসিদের সারাংশ','Summary of receipts on the current page')}</p>

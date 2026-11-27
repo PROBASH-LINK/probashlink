@@ -15,7 +15,7 @@ const errors={
  en:{search:'Use at most 80 characters in the search.',read:'Receipt data could not be verified. Please try again.'},
 } as const;
 
-export default function AccountsHome(){
+export default function AccountsHome({hrHome=false}:{hrHome?:boolean}={}){
  const runtime=useAccountsRuntime(),{selectedCountry}=useCountry(),{language}=useAccountsLanguage();
  const company=runtime?.company??'alislah';
  const country=company==='alislah'?selectedCountry:'Saudi Arabia';
@@ -41,5 +41,5 @@ export default function AccountsHome(){
  const onPage=(value:number)=>{if(Number.isSafeInteger(value)&&value>=0&&value<=100000)setFilters({identity,page:value,query});};
  const data=canReadReceipts?current?.data:null;
  const error=current?.error?(current.error==='ACCOUNTS_SEARCH_INVALID'?errors[language].search:errors[language].read):null;
- return <AccountsContent key={identity} company={company} rows={data?.rows??[]} total={data?.total??null} loading={canReadReceipts&&!current} error={error} onRefresh={()=>setRevision(value=>value+1)} page={page} pageSize={data?.pageSize??accountsReceiptPageSize} onPage={onPage} query={query} onQuery={onQuery} canReadReceipts={canReadReceipts}/>;
+ return <AccountsContent key={identity} company={company} rows={data?.rows??[]} total={data?.total??null} loading={canReadReceipts&&!current} error={error} onRefresh={()=>setRevision(value=>value+1)} page={page} pageSize={data?.pageSize??accountsReceiptPageSize} onPage={onPage} query={query} onQuery={onQuery} canReadReceipts={canReadReceipts} hrHome={hrHome}/>;
 }

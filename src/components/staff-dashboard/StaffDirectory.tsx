@@ -30,8 +30,9 @@ export default function StaffDirectory({company,language,mock,staffName,onBack}:
   const [rosterFailed,setRosterFailed]=useState(false);
   const [selected,setSelected]=useState<'group'|string>('group');
   const [mobileView,setMobileView]=useState<'list'|'thread'>('list');
-  const [thread,setThread]=useState<DirectThread|null>(null);
+  const [threadResult,setThread]=useState<{directory:Directory;peer:string;value:DirectThread;loadedAt:number}|null>(null);
   const [threadFailed,setThreadFailed]=useState(false);
+  const [threadSelection,setThreadSelection]=useState({directory,selected});
   const [draft,setDraft]=useState({peer:'',body:'',key:''});
   const [sendState,setSendState]=useState({busy:false,error:false});
   const [attachment,setAttachment]=useState<ComposerDraft|null>(null);
@@ -40,6 +41,10 @@ export default function StaffDirectory({company,language,mock,staffName,onBack}:
   const lastSeen=useRef('');
   const lastRead=useRef('');
   const rosterRefresh=useRef<(()=>void)|null>(null);
+  if (threadSelection.directory!==directory || threadSelection.selected!==selected) {
+    setThreadSelection({directory,selected});
+    setThread(null);setThreadFailed(false);
+  }
 
   useEffect(()=>{
     let active=true;
@@ -54,12 +59,14 @@ export default function StaffDirectory({company,language,mock,staffName,onBack}:
   },[directory]);
 
   const peer=selected==='group'?null:selected;
+  const result=threadResult?.directory===directory&&threadResult.peer===peer?threadResult:null;
+  const thread=result?.value??null;
   useEffect(()=>{
-    if(!peer){setThread(null);return;}
+    if(!peer)return;
     let active=true;
-    setThread(null);setThreadFailed(false);lastRead.current='';
+    lastRead.current='';
     const scheduler=createRefreshScheduler(async()=>{
-      try{const value=await directory.thread(peer);if(!active)return;setThread(value);setThreadFailed(false);}
+      try{const value=await directory.thread(peer);if(!active)return;setThread({directory,peer,value,loadedAt:Date.now()});setThreadFailed(false);}
       catch{if(active)setThreadFailed(true);}
     },{visible:()=>document.visibilityState==='visible',fallbackMs:4000});
     const unbind=bindRefreshVisibility(scheduler);
@@ -140,7 +147,7 @@ export default function StaffDirectory({company,language,mock,staffName,onBack}:
             {thread.rows.map((row,index,list)=>{
               const day=dayKey(row.created_at,locale);
               const previous=list[index-1];
-              const now=Date.now();
+              const now=result?.loadedAt??0;
               const dayLabel=day===dayKey(new Date(now).toISOString(),locale)?t('আজ','Today'):day===dayKey(new Date(now-86400000).toISOString(),locale)?t('গতকাল','Yesterday'):day;
               const mine=row.sender_user_id===thread.user_id;
               return <Fragment key={row.id}>
@@ -168,7 +175,7 @@ export default function StaffDirectory({company,language,mock,staffName,onBack}:
               setDraft(current=>current===draft?{peer:'',body:'',key:''}:current);
               setSendState({busy:false,error:false});
               setThread(null);
-              const value=await directory.thread(peer);setThread(value);
+              const value=await directory.thread(peer);setThread({directory,peer,value,loadedAt:Date.now()});
               rosterRefresh.current?.();
             }catch{setSendState({busy:false,error:true});}
           }}>

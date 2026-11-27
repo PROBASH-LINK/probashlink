@@ -6,13 +6,14 @@ import {isUuid} from './policy';
 /**
  * Founder authorization is separate from ordinary delegated Master grants.
  * No existing management role, staff ID, company-owner role or browser label
- * automatically becomes a Grand Master. The original authorized founder must
- * be explicitly bound to a verified Auth user ID by trusted server config.
- * A future database role/grant requires a separately approved migration.
+ * automatically becomes a Grand Master. Trust only the one or two exact Auth
+ * UUIDs in the server setting, and continue requiring verified Master access.
  */
 export function isConfiguredGrandMaster(userId:string){
-  const configured=process.env.PROBASHLINK_GRAND_MASTER_USER_ID;
-  return Boolean(isUuid(configured)&&configured===userId);
+  const configured=process.env.PROBASHLINK_GRAND_MASTER_USER_ID?.split(',').map(id=>id.trim());
+  if(!isUuid(userId)||!configured||configured.length>2||!configured.every(isUuid))return false;
+  const ids=new Set(configured.map(id=>id.toLowerCase()));
+  return ids.size===configured.length&&ids.has(userId.toLowerCase());
 }
 
 export async function requireGrandMasterOwner(request?:Request){

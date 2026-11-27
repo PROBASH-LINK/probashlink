@@ -13,6 +13,8 @@ import shared from './agency-dashboard.module.css';
 import s from './agency-management.module.css';
 
 type Slots={
+  onInbox?:()=>void;
+  visibleCards?:readonly ManagementCardId[];
   access:(tab:AccessTab,onChange:(tab:AccessTab)=>void)=>ReactNode;
   database:(tab:DatabaseTab,onChange:(tab:DatabaseTab)=>void)=>ReactNode;
   advanced?:ReactNode;
@@ -121,7 +123,7 @@ export function ManagementCards({slots,contents={},actions={},unavailable={},rep
     totals:()=>openDatabase('totals'),mappings:()=>openDatabase('mappings'),health:()=>openDatabase('health'),
     backup:()=>openDatabase('backup'),approvals:()=>openAccess('approvals'),
     users:()=>openAccess('users'),roles:()=>openAccess('roles'),permissions:()=>openAccess('permissions'),
-    consent:()=>reveal('advanced','agency-customer-consent'),inbox:()=>revealManagementTarget('agency-inbox-directory'),
+    consent:()=>reveal('advanced','agency-customer-consent'),inbox:slots.onInbox??(()=>revealManagementTarget('agency-inbox-directory')),
   };
   const panels:Contents={...contents,access:slots.access(accessTab,setAccessTab),database:slots.database(databaseTab,setDatabaseTab)};
   // Owner (27 Nov 2026): a control that has nothing behind it in this scope is not shown at all, rather than as a
@@ -146,7 +148,7 @@ export function ManagementCards({slots,contents={},actions={},unavailable={},rep
   }
   void unavailable;
   return <>
-    <div ref={grid} className={s.grid}>{cards.filter(({id,actions:links})=>available(links).length>0||panels[id]).map(({id,icon,title,description,actions:links})=>
+    <div ref={grid} className={s.grid}>{cards.filter(({id,actions:links})=>(!slots.visibleCards||slots.visibleCards.includes(id))&&(available(links).length>0||panels[id])).map(({id,icon,title,description,actions:links})=>
       <AgencyAccordion key={id} data-management-card={id} className={s.card} icon={icon} label={title}
         onToggle={trackDisclosure(id)} subtitle={description} statusLine={summaries[id]}
         expanded={disclosure?.sections.get(id)} actionsInPanel={id==='access'||id==='database'||Boolean((id==='channel'||id==='sla')&&panels[id])} quickActions={quickActions(links)}>

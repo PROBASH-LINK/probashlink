@@ -13,7 +13,7 @@ export default async function Page({params,searchParams}:{
 }){
  const {company}=await params;
  if(!isCompanyId(company))notFound();
- const profile=await customerChatStaff(company);
+ const profile=await customerChatStaff(company,true);
  if(!profile)return <AccessUnavailable/>;
  const path=staffCustomerChatHref(company,profile.username);
  if(!path)notFound();

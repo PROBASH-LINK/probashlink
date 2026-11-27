@@ -77,6 +77,7 @@ function fixture(options={}) {
       if(options.masterDenied)throw new AccessError(403,'MASTER_ACCESS_DENIED');
       return {...principal,supabase:{auth:{getSession:async()=>({data:{session:{user:principal.user}}})}}};
     }},
+    '@/lib/security/grand-master':{requireGrandMasterOwner:async()=>{throw new AccessError(403,'GRAND_MASTER_ACCESS_DENIED');}},
     '@/lib/security/access':{AccessError,accessFailure},'@/lib/companies/server-config':{requireCompanyWorkspaces:()=>{}},
     '@/lib/master-dashboard/load':overview,'@/lib/master-dashboard/export':{},
   },{URL});
@@ -90,6 +91,35 @@ function fixture(options={}) {
   });
   return {calls,centralCalls,gateway,overview,management,master};
 }
+test('Founder portfolio JSON and CSV require founder access before any report readers',async()=>{
+ const {master,calls,centralCalls}=fixture();
+ for(const format of ['', '&format=csv']){
+   const res=await master.GET(new Request(request.url+'?workspace=grand-master'+format));
+   assert.equal(res.status,403);
+   assert.deepEqual(await res.json(),{error:'GRAND_MASTER_ACCESS_DENIED'});
+ }
+ assert.equal(calls.length+centralCalls.length,0);
+});
+test('portfolio scheduling limits simultaneous organization reads and preserves directory order',async()=>{
+ const ids=Array.from({length:100},(_,index)=>'fixture-'+index);
+ let active=0,peak=0;
+ const {loadMasterSnapshot}=load('lib/master-dashboard/load.ts',{
+   'server-only':{},'@/lib/security/access':{AccessError},'@/lib/security/preview-reader':{},'@/lib/dashboard/overview':{},
+   '@/lib/companies/catalog':{companies:Object.fromEntries(ids.map(id=>[id,{id}]))},
+   './company-report':{masterOverviewSource:()=>undefined},
+   '@/lib/companies/report-gateway':{readPortalCompanyReport:async(_request,id,actor)=>{
+     assert.equal(actor,principal);
+     peak=Math.max(peak,++active);
+     await new Promise(resolve=>setTimeout(resolve,id.endsWith('0')?4:1));
+     active--;
+     return {leads:0,leadsByStatus:[],passports:0,staff:0,conversations:0,followupsToday:0,followupsOverdue:0,receiptsByStatus:[]};
+   }},
+ },{process:{env:{}}});
+ const result=await loadMasterSnapshot(request,{request,actor:principal});
+ assert.deepEqual(Array.from(result.companies,row=>row.id),ids);
+ assert.ok(result.companies.every(row=>row.status==='available'));
+ assert.equal(peak,4);
+});
 test('Master portfolio reads four authorized destination Edge origins and withholds only an unavailable company',async()=>{
   const {calls,overview}=fixture({fail:'thawabet'});
   const data=await overview.loadMasterSnapshot(request,{request,actor:principal});

@@ -23,6 +23,8 @@ export type MenuSearchItem = {
 export const MENU_SEARCH_QUERY_LENGTH=120;
 
 const moduleKeywords:Record<MasterModuleId,readonly string[]> = {
+ crm:['crm','inbox','conversation','WhatsApp','কথোপকথন','ইনবক্স'],
+ followups:['follow-up','followups','ফলো-আপ'],
  workflow:['workflow','medical','takamol','takamul','mofa','finger','okala','visa','manpower','ওয়ার্কফ্লো','মেডিকেল','তাকামুল','মফা','ফিঙ্গার','ওকালা','ভিসা','ম্যানপাওয়ার'],
  'paid-services':['paid','services','payment','সার্ভিস','পেমেন্ট'],
  visa:['visa','workflow','application','ভিসা','আবেদন','প্রক্রিয়া'],

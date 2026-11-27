@@ -61,14 +61,16 @@ test('the switch names the theme it leads to, in the page language, as an icon b
 
 test('the shell carries the theme on data-market-theme and shows the switch in the bar, the drawer and the desktop actions',()=>{
   for(const value of ['dark','light']){
-    const {default:Shell}=load('src/components/market/MarketShell.tsx',{
+    const {default:Shell,PersistentPublicNavbar}=load('src/components/market/MarketShell.tsx',{
+      './agency-navigation':{aiCategories:[],visaRegions:[]},'./routes':{hasPlatformNavbar:()=>true,isCompanyHome:()=>false,isMarketPath:()=>true},
+      './PublicNavbarContext':{useNavbarOfferings:()=>[],useMedicalNavbar:()=>false,usePublishMedicalNavbar:()=>{}},'@/components/useBrowserLocation':{useBrowserLocation:()=>({hostname:'localhost'})},'@/components/branding/BrandLogo':()=>null,'./PublicChannels':{FloatingContact:()=>null,PublicSocialLinks:()=>null},
       './navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>'/',useRouter:()=>({push:()=>{}})},
       './navigation':navigation(),'./PublicCatalog':{usePublicOfferings:()=>[]},
       './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
       './MarketContactContext':{useMarketContact:()=>null},
       './MarketTheme':{usePublicTheme:()=>value,MarketThemeControl:({value:v,variant})=>React.createElement('button',{'data-theme-switch':v,'data-variant':variant||'icon'})},
     });
-    const html=renderToStaticMarkup(React.createElement(Shell,{initialTheme:value},'Public content'));
+    const html=renderToStaticMarkup(React.createElement(React.Fragment,null,React.createElement(Shell,{initialTheme:value},'Public content'),React.createElement(PersistentPublicNavbar)));
     assert.match(html,new RegExp('^<div class="market" lang="en" data-market-theme="'+value+'"'));
     const switches=[...html.matchAll(/<button data-theme-switch="(\w+)" data-variant="(\w+)">/g)].map(m=>m[1]+':'+m[2]);
     assert.deepEqual(switches,[value+':icon',value+':row',value+':icon']);

@@ -13,11 +13,13 @@ import {isApprovedDestination} from '@/lib/countries/approved-destinations';
 import {DEFAULT_COUNTRY} from '@/lib/finance/country-scope';
 import {isReadOnlyPreview, supabase} from '@/lib/supabase';
 import {leadInboxPageSize,leadInboxStatuses} from '@/lib/leads/inbox';
+import {REPORT_COUNTRIES} from '@/lib/finance/country-scope';
 import dynamic from 'next/dynamic';
 import type {CallOutcomeInput} from '@/components/dashboard/my-leads/SmartCallModal';
 const SmartCallModal=dynamic(()=>import('@/components/dashboard/my-leads/SmartCallModal'),{loading:()=> <p role="status">Loading call form…</p>});
 import ApplyLeadDetails from '@/components/dashboard/my-leads/ApplyLeadDetails';
 import LeadReportDrilldown from './LeadReportDrilldown';
+import LeadCandidateLink from './LeadCandidateLink';
 import css from './LeadInbox.module.css';
 
 type Actor={username:string;name:string;admin:boolean};
@@ -48,7 +50,7 @@ export function LeadInbox({workspace,actor,selectedId,onSelect,onOpenConversatio
  // prevent a signed-in user from requesting their assigned leads.
  const reader=readAccessError?null:actor??workspace?.readIdentity;
  const ownerKey=workspace?JSON.stringify([workspace.key,verifiedUserId??workspace.readIdentity?.userId,reader?.username,reader?.admin]):actor?`${actor.username}:${verifiedUserId??'pending'}`:undefined;
- const [view,setView]=useState<(typeof views)[number][0]>(()=>reportParams.get('lead_view')==='all'?'all':'new'),[page,setPage]=useState(0),[search,setSearch]=useState(''),[debounced,setDebounced]=useState(''),[country,setCountry]=useState('All'),[statusFilter,setStatusFilter]=useState('');
+ const [view,setView]=useState<(typeof views)[number][0]>(()=>views.find(([key])=>key===reportParams.get('lead_view'))?.[0]??'new'),[page,setPage]=useState(0),[search,setSearch]=useState(''),[debounced,setDebounced]=useState(''),[country,setCountry]=useState('All'),[statusFilter,setStatusFilter]=useState('');
  const [call,setCall]=useState<Lead|null>(null),[historyOpen,setHistoryOpen]=useState(false),[statusSaving,setStatusSaving]=useState(false),[phoneVisible,setPhoneVisible]=useState(false);
  const statusLock=useRef(false),openingLock=useRef(false);
  const [opening,setOpening]=useState(false);
@@ -105,6 +107,7 @@ export function LeadInbox({workspace,actor,selectedId,onSelect,onOpenConversatio
     <p className={css.hint}>{workspace?.readOnly?'View existing message history in Chats.':'View message history and reply in Chats.'}</p>
     <div className={css.schedule}><div><CalendarDays size={18}/><span>Next follow-up<strong>{lead.next_followup_date||'Not scheduled'}</strong></span></div><div><CalendarDays size={18}/><span>Office visit<strong>{lead.visit_date||'Not scheduled'}</strong></span></div></div>
     <ApplyLeadDetails lead={lead} language="en"/>
+    {!workspace&&actor?.admin&&!isReadOnlyPreview&&lead.status==='Converted'&&<LeadCandidateLink key={lead.id} lead={lead.id} country={lead.target_country||lead.country}/>}
     {!workspace&&lead.status==='New'&&<div className={css.guidance}><strong>Accept assignment</strong><p>Reply <code>গ্রহণ {lead.id}</code> to your WhatsApp lead alert.</p></div>}
     {historyOpen&&<section className={css.history} aria-label="Lead activity history"><h3>Activity history</h3>{history.isPending?<p role="status">Loading history…</p>:history.isError?<p role="alert">{history.error.message}<button onClick={()=>void history.refetch()}>Retry</button></p>:<><ol>{history.data?.logs.map(log=><li key={log.id}><strong>{log.call_status}</strong><small>{date(log.created_at)} · {log.staff_username}</small><p>{log.note||'No note added'}</p>{log.next_followup_date&&<span>Follow-up: {log.next_followup_date}</span>}</li>)}<li><strong>Lead received</strong><small>{date(lead.created_at)}</small></li></ol>{history.data?.logs.length===100&&<p>Latest 100 call records.</p>}</>}</section>}
    </div>}</>}

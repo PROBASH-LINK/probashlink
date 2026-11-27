@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {createContext,useContext,useId,useState,type ReactNode} from 'react';
-import {ChartNoAxesCombined,ChevronDown,Stamp,WalletCards,Workflow,Wrench} from 'lucide-react';
+import {createContext,useCallback,useContext,useId,useState,type ReactNode} from 'react';
+import {MessageCircle,ChartNoAxesCombined,ChevronDown,Stamp,WalletCards,Workflow,Wrench} from 'lucide-react';
 import type {CompanyId} from '@/lib/master-dashboard/companies';
 import {masterModules,masterModuleHref,masterDestination} from '@/lib/master-dashboard/menu-routes';
 import s from './master-dashboard.module.css';
 const Scope=createContext<CompanyId|null>(null);
-export function useMasterHref(){const company=useContext(Scope);return (href:string)=>company?masterDestination(href,company):href;}
+export function useMasterCompany(){return useContext(Scope);}
+export function useMasterHref(){const company=useMasterCompany();return useCallback((href:string)=>company?masterDestination(href,company):href,[company]);}
 type LinkEvent={defaultPrevented:boolean;target:EventTarget|null};
 function scopedModuleLink(event:LinkEvent,company:CompanyId){
  if(event.defaultPrevented)return null;
@@ -44,6 +45,7 @@ export function MasterModuleContent({company,children}:{company:CompanyId;childr
 }
 const moduleGroups=[...new Set(masterModules.map(item=>item.group))];
 const groupIcons={
+ CRM:MessageCircle,
  'Visa & Workflow':Stamp,
  Finance:WalletCards,
  'Team & Operations':Workflow,

@@ -35,7 +35,7 @@ test('the deployed legacy Marketplace endpoint rejects retries without starting 
   for (const audience of ['setup_only','reviewers']) {
     env.PROBASHLINK_MARKETPLACE_PAGE_AUDIENCE=audience;
     env.PROBASHLINK_MARKETPLACE_PAGE_TESTERS=peer;
-    for (const request of [inbound(),...['staff-page-send','page-takeover','page-drain','staff-wa-template'].map(
+    for (const request of [inbound(),new Request(root+'page'),...['staff-page-send','page-takeover','page-drain','staff-wa-template'].map(
       path=>new Request(root+path,{method:'POST'}))]) {
       const response=await handler(request);
       assert.equal(response.status,410);
@@ -106,4 +106,47 @@ test('setup-only prevents a previously queued Messenger job from using the share
   assert.ok(calls.includes('app_marketplace_unsent_problem'));
   assert.ok(calls.includes('app_marketplace_agent_finish'));
   assert.deepEqual([...upstream],[central]);
+});
+
+
+test('retained Marketplace handler preserves setup, reviewer isolation and independent WhatsApp routing', async t => {
+  const {createMarketplaceChannel} = await import('../../supabase/functions/marketplace-channel/handler.ts');
+  const {routeCentralPage} = await import('../../supabase/functions/marketplace-channel/official-page/reviewers.ts');
+  const {routeSetupOnly} = await import('../../supabase/functions/marketplace-channel/official-page/setup-only.ts');
+  const {withInquiryTemplates} = await import('../../supabase/functions/marketplace-channel/wa-inquiry-template.ts');
+  const env = {...config};
+  const background = [];
+  const calls = [];
+  const transport = t.mock.fn(async (url,init) => {
+    const name = new URL(url).pathname.split('/').at(-1);
+    calls.push(name);
+    assert.equal(name,'app_marketplace_official_page_ingest');
+    assert.equal(JSON.parse(init.body).p_peer,peer);
+    return Response.json('central');
+  });
+  // Exercise the pre-retirement composition without mounting it on the Edge entrypoint.
+  const getEnv = key=>env[key];
+  const wait = job=>background.push(job);
+  const channel = createMarketplaceChannel(getEnv,wait,transport);
+  const page = routeCentralPage(getEnv,channel,wait,transport);
+  const handler = withInquiryTemplates(getEnv,routeSetupOnly(getEnv,page,transport),transport);
+  assert.deepEqual(await (await handler(inbound())).json(),{received:true,mode:'setup_only',customer_intake:false,outbound_messaging:false});
+  for (const path of ['staff-page-send','page-takeover','page-drain']) {
+    assert.equal((await handler(new Request(root+path,{method:'POST'}))).status,403);
+  }
+  assert.equal((await (await handler(new Request(root+'staff-wa-template',{method:'POST'}))).json()).error,'TEMPLATE_PATH_PAUSED');
+  assert.equal(background.length,0);
+  assert.equal(transport.mock.callCount(),0);
+
+  env.PROBASHLINK_MARKETPLACE_PAGE_AUDIENCE='reviewers';
+  env.PROBASHLINK_MARKETPLACE_PAGE_TESTERS='555010999';
+  assert.deepEqual(await (await handler(inbound())).json(),{received:true});
+  assert.equal(background.length,0);
+  assert.equal(transport.mock.callCount(),0);
+  env.PROBASHLINK_MARKETPLACE_PAGE_TESTERS=peer;
+  env.PROBASHLINK_MARKETPLACE_AGENT_MODE='disabled';
+  assert.deepEqual(await (await handler(inbound())).json(),{received:true});
+  assert.equal(background.length,1);
+  await Promise.all(background);
+  assert.deepEqual(calls,['app_marketplace_official_page_ingest']);
 });

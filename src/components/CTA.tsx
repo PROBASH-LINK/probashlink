@@ -1,12 +1,10 @@
 "use client";
+import {useOfficialConversation} from '@/components/market/PublicChannels';
 
 const CTA = () => {
   // Published business contact details; the staff directory stays private.
   const handleBookCall = () => { window.location.href = 'tel:+8801964716016'; };
-  const handleWhatsAppChat = () => {
-    const message = encodeURIComponent('আসসালামু আলাইকুম। চাকরি ও আবেদন সম্পর্কে জানতে চাই।');
-    window.open(`https://wa.me/8801321586501?text=${message}`, '_blank', 'noopener,noreferrer');
-  };
+  const conversation=useOfficialConversation('Hello PROBASH LINK, I have an application question.');
 
   return (
     <section className="relative py-20 overflow-hidden bg-surface-slate-50 font-sans">
@@ -95,15 +93,15 @@ const CTA = () => {
             </div>
           </button>
 
-          <button
-            onClick={handleWhatsAppChat}
+          <a
+            href={conversation??'/contact?lang=en'} target={conversation?'_blank':undefined} rel={conversation?'noopener noreferrer':undefined}
             className="group w-full sm:w-auto rounded-xl bg-surface-white border-2 border-green-500 px-8 py-4 text-ink-green-700 shadow-sm transition-all hover:bg-surface-green-50 hover:shadow-md active:scale-95"
           >
             <div className="flex items-center justify-center gap-2 font-bold text-lg">
               <span className="text-2xl">💬</span>
-              <span>Chat on WhatsApp</span>
+              <span>{conversation?'Chat on WhatsApp':'Contact PROBASH LINK'}</span>
             </div>
-          </button>
+          </a>
         </div>
 
         {/* Footer Note */}

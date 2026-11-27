@@ -1,7 +1,8 @@
 import 'server-only';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { GlobalFonts, PDFDocument, type CanvasRenderingContext2D } from '@napi-rs/canvas';
+import { GlobalFonts, PDFDocument, loadImage, type CanvasRenderingContext2D, type Image, type SKRSContext2D } from '@napi-rs/canvas';
+import {brandDimensions,brandPrintArtwork} from '../branding/brand-assets';
 import type { CentralConfig, CentralOrderRecord } from './contracts';
 
 export type MedicalReferralPdfInput = { order: CentralOrderRecord; config: CentralConfig; mode: 'draft' | 'issued' };
@@ -74,6 +75,7 @@ function wrap(ctx: CanvasRenderingContext2D, value: string, width: number, size:
 }
 type Paragraph = { text: string; size: number; bold?: boolean; color?: string; gap?: number };
 type Card = { title: string; paragraphs: Paragraph[] };
+type PdfContext = CanvasRenderingContext2D & Pick<SKRSContext2D, 'drawImage'>;
 function cards(input: MedicalReferralPdfInput, size: number): Card[] {
   const { order, config, mode } = input;
   const clinic = config.clinic;
@@ -122,7 +124,7 @@ function layout(ctx: CanvasRenderingContext2D, input: MedicalReferralPdfInput) {
 function roundedBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, stroke = color.line) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = .7; ctx.stroke();
 }
-function paint(ctx: CanvasRenderingContext2D, input: MedicalReferralPdfInput) {
+function paint(ctx: PdfContext, input: MedicalReferralPdfInput, logo: Image | null) {
   const { order, mode } = input;
   const { sections, size, headerEnd } = layout(ctx, input);
   const x = PAGE.margin, w = PAGE.width - 2 * x;
@@ -155,15 +157,20 @@ function paint(ctx: CanvasRenderingContext2D, input: MedicalReferralPdfInput) {
   font(ctx, 8.5); ctx.fillStyle = color.muted;
   const applicationDate = new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(order.createdAt));
   ctx.fillText(`আবেদনের তারিখ: ${applicationDate}  |  সংস্করণ: ${order.revision}`, x, 822);
+  const logoWidth = 92;
+  if (logo) ctx.drawImage(logo, x + w - logoWidth, 810, logoWidth, logoWidth * brandDimensions.height / brandDimensions.width);
 }
 
 /** No external request, booking, payment, notification or mutable order edit is performed. */
 export async function generateMedicalReferralPdf(input: MedicalReferralPdfInput): Promise<Buffer> {
   const checked = validated(input);
-  await loadFont();
+  const [, logo] = await Promise.all([
+    loadFont(),
+    readFile(join(process.cwd(), 'public', brandPrintArtwork.slice(1))).then(bytes => loadImage(bytes)).catch(() => null),
+  ]);
   const document = new PDFDocument({ title: checked.mode === 'draft' ? 'Medical referral - draft' : 'Office medical referral', creator: 'Central Services', producer: 'Central Services / Skia', encodingQuality: 101 });
-  const ctx = document.beginPage(PAGE.width, PAGE.height);
-  try { paint(ctx, checked); } catch (error) { document.endPage(); document.close(); throw error; }
+  const ctx = document.beginPage(PAGE.width, PAGE.height) as PdfContext;
+  try { paint(ctx, checked, logo); } catch (error) { document.endPage(); document.close(); throw error; }
   document.endPage();
   const bytes = document.close();
   if (bytes.subarray(0, 5).toString() !== '%PDF-' || bytes.length > 2 * 1024 * 1024) fail('REFERRAL_PDF_UNAVAILABLE');

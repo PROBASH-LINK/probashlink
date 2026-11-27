@@ -1,10 +1,13 @@
-// Disposable Unix-socket PG17. Never consumes a connection URL, project key, or hosted identity.
+// Disposable PG17. Unix socket on POSIX, loopback with a unique SCRAM password on Windows.
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 
 import {join} from 'node:path';
+import {existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {createServer} from 'node:net';
 import {pathToFileURL} from 'node:url';
 import {generate,referenceDatabase} from '../../scripts/lead-routing/build-database-readiness.mjs';
 
@@ -43,30 +46,56 @@ export async function fixtureHostedPins(db,sql){
       }
       return sql;
     }
-export async function earlyNativeDatabase({baseOnly=false,encoding}={}){
+export async function emptyNativeDatabase({encoding}={}){
   const bin=process.env.PROBASH_TEST_PG_BIN,clientPath=process.env.PROBASH_TEST_PG_CLIENT;
   if(!bin||!clientPath)throw Error('Set PROBASH_TEST_PG_BIN and PROBASH_TEST_PG_CLIENT to local PostgreSQL 17 binaries and pg client.');
   assert.match(execFileSync(join(bin,'postgres'),['--version'],{encoding:'utf8'}),/PostgreSQL\) 17\./);
   const {Client}=(await import(pathToFileURL(clientPath))).default;
-  const dir=await mkdtemp('/tmp/probash-staff-'),data=join(dir,'db'),socket=join(dir,'s'),pw=join(dir,'pw');
-  const password=randomBytes(24).toString('hex'),port=34338;
+  const windows=process.platform==='win32';
+  const port=windows?await new Promise((resolve,reject)=>{
+    const server=createServer();
+    server.once('error',reject).listen(0,'127.0.0.1',()=>{
+      const selected=server.address().port;
+      server.close(error=>error?reject(error):resolve(selected));
+    });
+  }):34338;
+  const dir=await mkdtemp(join(windows?tmpdir():'/tmp','probash-staff-')),data=join(dir,'db'),socket=join(dir,'s'),pw=join(dir,'pw');
+  const password=randomBytes(24).toString('hex');
   let pgStarted=false,client;
-  const pg=(name,args)=>execFileSync(join(bin,name),args,{env:{PATH:'/usr/bin:/bin',TZ:'UTC',LC_ALL:'C'},timeout:30000});
-  const close=async()=>{try{if(client)await client.end();}finally{try{
-    if(pgStarted)pg('pg_ctl',['-D',data,'-w','-m','fast','stop']);}finally{await rm(dir,{recursive:true,force:true});}}};
+  const pg=(name,args)=>execFileSync(join(bin,name),args,{env:{
+    ...(windows?{
+      SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot,ComSpec:process.env.ComSpec,
+      USERPROFILE:process.env.USERPROFILE,APPDATA:process.env.APPDATA,LOCALAPPDATA:process.env.LOCALAPPDATA,
+      PATH:bin+';'+join(process.env.SystemRoot,'System32'),TEMP:dir,TMP:dir
+    }: {PATH:'/usr/bin:/bin'}),
+    TZ:'UTC',LC_ALL:'C'},stdio:windows?'ignore':'pipe',windowsHide:true,timeout:90000});
+  const close=async()=>{try{if(client)await client.end();}finally{
+    if(pgStarted||existsSync(join(data,'postmaster.pid')))pg('pg_ctl',['-D',data,'-w','-m','fast','stop']);
+    await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:150});
+  }};
   try{
     // Use /tmp if a long TMPDIR would exceed the Unix socket PATH_MAX on macOS.
     await mkdir(socket,{mode:0o700});await writeFile(pw,password+'\n',{mode:0o600});
     // Central is UTF8. A caller that exercises Unicode normalization asks for the same server encoding.
-    pg('initdb',['-D',data,'-U','postgres','--no-locale',...(encoding?['--encoding='+encoding]:[]),'--auth-local=scram-sha-256','--auth-host=reject','--pwfile='+pw]);
-    await rm(pw);await writeFile(join(data,'postgresql.auto.conf'),"listen_addresses=''\nunix_socket_directories='"+socket+"'\nunix_socket_permissions=0700\nport="+port+"\n",{mode:0o600});
+    const clusterEncoding=encoding??(windows?'UTF8':undefined);
+    pg('initdb',['-D',data,'-U','postgres','--no-locale',...(clusterEncoding?['--encoding='+clusterEncoding]:[]),'--auth-local=scram-sha-256','--auth-host='+(windows?'scram-sha-256':'reject'),'--pwfile='+pw]);
+    await rm(pw);
+    const listener=windows?"listen_addresses='127.0.0.1'\nunix_socket_directories=''":"listen_addresses=''\nunix_socket_directories='"+socket+"'\nunix_socket_permissions=0700";
+    await writeFile(join(data,'postgresql.auto.conf'),listener+'\nport='+port+'\n',{mode:0o600});
     pg('pg_ctl',['-D',data,'-l',join(dir,'pg.log'),'-w','start']);pgStarted=true;
     const connect=async()=>{
-      const connection=new Client({user:'postgres',database:'postgres',password,host:socket,port});
+      const connection=new Client({user:'postgres',database:'postgres',password,host:windows?'127.0.0.1':socket,port});
       await connection.connect();return connection;
     };
     client=await connect();
     const db={exec:text=>client.query(text),query:(text,values)=>client.query(text,values),connect,close:async()=>{}};
+    return {db,close};
+  }catch(e){await close();throw e;}
+}
+
+export async function earlyNativeDatabase({baseOnly=false,encoding}={}){
+  const {db,close}=await emptyNativeDatabase({encoding});
+  try{
     const {subjects,members}=await referenceDatabase({observedBase:true,db});
     await db.exec(`create schema cron;create table cron.job(jobid bigserial,jobname text,schedule text,command text,
       username text default current_user,database text default current_database(),active boolean default true,unique(jobname,username));

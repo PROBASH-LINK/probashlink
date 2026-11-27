@@ -63,6 +63,8 @@ export async function verifyBoundWorkflowRoutes(db, company, project, grant) {
   modules.set('@/lib/security/preview-write-policy',{previewRuntime:()=>false});
   modules.set('@/lib/security/http',{readJson:r=>r.json(),privateHeaders:{'Cache-Control':'private, no-store'}});
   modules.set('@/lib/security/policy',{isUuid:v=>/^[0-9a-f-]{36}$/.test(v)});
+  modules.set('./official-meta-mock',load('src/lib/lead-routing/official-meta-mock.ts'));
+  modules.set('@/lib/lead-routing/passport-demo',load('src/lib/lead-routing/passport-demo.ts'));
   for(const name of ['@/lib/companies/business-data','@/lib/live-chat/inbox-request','@/lib/companies/chat-inbox','@/lib/companies/passport-document'])modules.set(name,{});
   const {GET}=load('src/app/api/companies/thawabet/read-model/route.ts');
   const {POST}=load('src/app/api/companies/thawabet/update/route.ts');

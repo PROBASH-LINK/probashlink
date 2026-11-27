@@ -1,8 +1,11 @@
 import BrandLogo from '@/components/branding/BrandLogo';
 import { centralCommunicationEnabled, communicationWritesEnabled } from '@/lib/lead-routing/communication-mode';
 import { staffSendEnabled } from "@/lib/lead-routing/staff-send-gate";
-import { AccessError } from "@/lib/security/access";
+import { AccessError, authenticationFailureStatus } from "@/lib/security/access";
 import { myMarketplaceAgencies } from "@/lib/companies/marketplace-membership";
+import { authConfiguration } from "@/lib/security/auth-config";
+import { ownerPilotOrigin } from "@/lib/security/owner-pilot";
+import { createServerSupabase } from "@/utils/supabase/server";
 import { notFound,redirect } from "next/navigation";
 import { companyLabels, isCompanyId } from "@/lib/companies/catalog";
 import InquiryNotifications from '@/components/notifications/InquiryNotifications';
@@ -25,6 +28,21 @@ export default async function Page({
   const central = centralCommunicationEnabled();
   const incoming = await searchParams;
   const agencyView = central && incoming.scope === 'agency';
+  if (central) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(company) || company.length>60) notFound();
+    const config=await authConfiguration();
+    if (config.preview || config.url!==ownerPilotOrigin) notFound();
+    const db=await createServerSupabase();
+    const {data,error}=await db.auth.getUser();
+    if (error || !data.user) {
+      if (authenticationFailureStatus(error)===401) redirect('/login');
+      notFound();
+    }
+    if (agencyView) {
+      const {data:allowed,error}=await db.rpc('app_marketplace_can_supervise',{p_agency:company});
+      if (error || allowed!==true) notFound();
+    }
+  }
   const query = new URLSearchParams();
   if (agencyView) query.set('scope', 'agency');
   for (const key of ['id', 'before', ...(central ? ['view', 'status'] : []), ...(agencyView ? ['staff'] : [])]) {
@@ -47,7 +65,7 @@ export default async function Page({
     label=companyLabels[company];
   }
   return (
-    <AssignedInquiryFrame company={company} agencyView={agencyView}><section lang="bn" aria-label="Assigned inquiry inbox" className="mx-auto max-w-3xl space-y-4 p-4">
+    <AssignedInquiryFrame company={company} agencyView={agencyView}><section lang="bn" aria-label="Assigned inquiry inbox" className="mx-auto min-w-0 max-w-6xl space-y-4 p-3 sm:p-4">
       <BrandLogo role="staff" surface="header"/>
       <h1 className="text-xl font-semibold">
         {label} · {agencyView?'এজেন্সির অনুসন্ধান ড্যাশবোর্ড':central?'আমার অনুসন্ধান ইনবক্স':'আমার WhatsApp ইনবক্স'}

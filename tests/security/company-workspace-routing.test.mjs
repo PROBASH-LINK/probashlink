@@ -35,6 +35,7 @@ test('each new embedded module and existing Visa bookmark checks the Master and 
  for(const company of agencies)for(const [routeId,section] of [['workflow','workflow'],['visa','workflow'],['tools','tools'],['profile','account'],['fit-card','fit-card']]){
   const calls=[];
   const {default:page}=load('src/app/admin/companies/[company]/[module]/page.tsx',{
+   '@/lib/security/grand-master':{isConfiguredGrandMaster:()=>false},
    '@/lib/companies/inbox-readonly-mode':load('src/lib/companies/inbox-readonly-mode.ts',{}),
    '@/lib/companies/catalog':catalog,
    '@/lib/master-dashboard/menu-routes':{masterModules},
@@ -259,4 +260,32 @@ test('the Master page rejects mismatched account, agency or management organizat
   });
   await assert.rejects(page({params:Promise.resolve({company:'srp',module:'finance'}),searchParams:Promise.resolve({})}),e=>e.status===403);
  }
+});
+
+test('embedded CRM enforces the selected organization, session identity and its native section permission',async()=>{
+ const {canOpenManagementPath}=load('src/lib/security/management-access.ts',{});
+ async function open(company,{memberOrg='org',sessionId='actor',allowed=true}={}){
+  const principal={user:{id:'actor'},organizationId:'org'};
+  const deps={
+   'next/navigation':{notFound:()=>{throw Error('not found');}},
+   '@/lib/security/grand-master':{isConfiguredGrandMaster:()=>false},
+   '@/lib/security/master-owner':{requireMasterOwner:async()=>principal},
+   '@/lib/security/management-workspace':{requireManagementWorkspace:async()=>({...principal,organizationId:memberOrg,role:allowed?'Admin':'unknown'})},
+   '@/lib/security/management-access':{canOpenManagementPath},
+   '@/lib/companies/catalog':catalog,'@/lib/master-dashboard/menu-routes':{masterModules},
+   '@/lib/companies/module-access':{canOpenCompanySection:(agency,role,section)=>allowed&&agency===company&&role==='owner'&&section==='leads'},
+   '@/lib/companies/server-config':{requireCompanyWorkspaces:()=>{}},
+   '@/lib/companies/access':{requireCompanyAccess:async()=>({...principal,company,companyRole:'owner',profile:{identityScope:'management',organizationId:memberOrg},supabase:{auth:{getSession:async()=>({data:{session:{user:{id:sessionId}}}})}}})},
+   '@/lib/companies/inbox-readonly-mode':{companyWhatsAppTextMode:()=>false,isCompanyInboxReadOnly:()=>true},
+   '@/components/master-dashboard/MasterDashboard':{default:'dashboard'},
+  };
+  const render=load('src/app/admin/companies/[company]/[module]/page.tsx',deps).default;
+  return render({params:Promise.resolve({company,module:'crm'}),searchParams:Promise.resolve({})});
+ }
+ for(const company of ['alislah','srp']){
+  assert.equal((await open(company)).props.initialView,'inbox');
+  await assert.rejects(open(company,{allowed:false}),/not found/);
+ }
+ await assert.rejects(open('alislah',{memberOrg:'other'}),/not found/);
+ await assert.rejects(open('srp',{sessionId:'different'}),/not found/);
 });

@@ -19,7 +19,7 @@ export default async function Layout({children}:{children:React.ReactNode}) {
   const {lang,theme,t}=await readMedicalPreferences();
   if (!medicalPreviewEnabled((await headers()).get('host')??'') || process.env.APP_ENV!=='localqa' || process.env.PROBASHLINK_LOCAL_READ_ONLY!=='true') notFound();
   return <MedicalSurface lang={lang} theme={theme} className={styles.shell+' '+finance.shell}>
-    <header className={styles.header+' '+finance.brandbar}><span className={styles.brand} lang="en"><Image src={compactBrandArtwork} alt="" width={32} height={32}/>PROBASH LINK</span>
+    <header className={styles.header+' '+finance.brandbar}><span className={styles.brand} lang="en"><Image src={compactBrandArtwork.light} alt="" width={32} height={32}/>PROBASH LINK</span>
       <div className={styles.headerTools}><MedicalWorkspaceMenu context="finance"/><MedicalDisplayControls/>
       <Link href="/medical" prefetch={false}>{t('Medical services','মেডিকেল সেবা')}</Link></div></header>
     <p className={styles.preview+' '+finance.preview}>{t('Local test ledger · sample orders and simulated transactions only.','স্থানীয় পরীক্ষার হিসাব · শুধু নমুনা অর্ডার ও অনুকৃত লেনদেন।')}</p>{children}

@@ -1,16 +1,15 @@
 "use client";
 
-import { loadVerifiedProfile, signOut } from "@/lib/security/browser-session";
+import { signOut } from "@/lib/security/browser-session";
+import type { KsaWorkspaceProfile } from "@/lib/security/ksa-workspace";
 import Link from "next/link";
 import BrandLogo from '@/components/branding/BrandLogo';
-import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation"; 
+import { useState } from "react";
+import { usePathname } from "next/navigation";
 
-export default function KsaDashboardLayout({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<{name?: string; username?: string; role?: string} | null>(null);
+export default function KsaDashboardLayout({ children,profile }: { children: React.ReactNode;profile:KsaWorkspaceProfile }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
-  const router = useRouter();
   const pathname = usePathname();
 
   // 🚀 Our Services সাব-মেনু একটিভ আছে কিনা চেক করার লজিক
@@ -22,12 +21,6 @@ export default function KsaDashboardLayout({ children }: { children: React.React
     pathname.includes('/general-services');
 
   const [isServicesOpen, setIsServicesOpen] = useState(true);
-
-  useEffect(() => {
-    let active=true;
-    loadVerifiedProfile("ksa").then(profile=>{if(active)setCurrentUser(profile);}).catch(()=>router.replace('/login'));
-    return ()=>{active=false;};
-  },[router]);
 
   const [lastPathname, setLastPathname] = useState(pathname);
   if (lastPathname !== pathname) {
@@ -41,20 +34,18 @@ export default function KsaDashboardLayout({ children }: { children: React.React
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(path + '/');
 
-  if (!currentUser) return <div className="h-screen flex items-center justify-center font-bold text-ink-emerald-600 animate-pulse">Loading Workspace...</div>;
-
   return (
     <div className="min-h-screen bg-surface-gray-50 flex text-sm font-sans overflow-hidden">
       
       {/* 🚀 Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 w-72 bg-surface-white shadow-2xl border-r z-50 flex flex-col transition-transform duration-300 ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static lg:shrink-0 h-screen`}>
+      <aside id="ksa-workspace-sidebar" className={`fixed inset-y-0 left-0 w-72 bg-surface-white shadow-2xl border-r z-50 flex flex-col transition-transform duration-300 ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static lg:shrink-0 h-screen`}>
         
         {/* 🏢 Logo Header Linked to /ksa with /images/logo.png */}
         <div className="p-4 border-b h-20 flex items-center justify-between">
           <Link href="/ksa" className="flex items-center gap-2.5 group">
             <BrandLogo role="company-admin"/>
           </Link>
-          <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-ink-gray-600 hover:text-ink-red-500 text-2xl p-1">✕</button>
+          <button type="button" aria-label="Close navigation" onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-ink-gray-600 hover:text-ink-red-500 text-2xl p-1">✕</button>
         </div>
 
         <nav className="p-4 flex-1 space-y-1.5 overflow-y-auto custom-scrollbar">
@@ -182,10 +173,10 @@ export default function KsaDashboardLayout({ children }: { children: React.React
       <div className="flex-1 flex flex-col min-h-screen w-full overflow-y-auto">
         <header className="bg-surface-white/80 backdrop-blur-md shadow-sm h-16 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30 border-b border-line-gray-100">
             <div className="flex items-center gap-3">
-                <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 bg-surface-gray-100 rounded-lg text-ink-gray-600">
+                <button type="button" aria-label="Open navigation" aria-controls="ksa-workspace-sidebar" aria-expanded={isSidebarOpen} onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 bg-surface-gray-100 rounded-lg text-ink-gray-600">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
                 </button>
-                <h2 className="font-bold text-ink-gray-800 text-lg hidden sm:block">Welcome, {currentUser.name?.split(' ')[0]}!</h2>
+                <h2 className="font-bold text-ink-gray-800 text-lg hidden sm:block">Welcome, {profile.name?.split(' ')[0]}!</h2>
             </div>
             <div className="flex items-center gap-3">
                 <p className="text-xs print:text-[10px] text-ink-emerald-700 font-black uppercase bg-surface-emerald-50 px-3 py-1.5 rounded-full border border-line-emerald-200">

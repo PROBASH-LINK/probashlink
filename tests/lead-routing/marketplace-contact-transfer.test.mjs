@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
+import ts from 'typescript';
 import { PGlite } from '@electric-sql/pglite';
 import { setup } from './central-marketplace-fixture.mjs';
 
@@ -10,6 +12,50 @@ const apply=async(db,name)=>db.exec(await readFile(new URL('../../supabase/migra
 const first=async(db,sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
 const web=(db,key,parent=null,text='Customer question')=>first(db,
   "select public.app_marketplace_web_inquiry($1,$2,'saudi','drive','driver','agency-six',$3,$4,false,false)",[session,key,text,parent]);
+
+test('transfer HTTP only allows a verified same-origin Master decision and exposes the actual recorded result',async()=>{
+  const source=await readFile(new URL('../../src/app/api/admin/communication/transfer/route.ts',import.meta.url),'utf8');
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const origin='https://fixture.invalid',project='https://central.fixture.invalid';
+  const calls=[];
+  let config={url:project,preview:false}, enabled=false, verified=true, rpcError=null, rpcResult={state:'approved',successor:'42'};
+  class AccessError extends Error{constructor(status,code){super(code);this.status=status;}}
+  const scope={
+    '@/lib/lead-routing/agency-intake-policy':{centralRoutingDecisionsEnabled:()=>enabled},
+    '@/lib/security/access':{AccessError,accessFailure:error=>Response.json({error:error.message},{status:error.status})},
+    '@/lib/security/auth-config':{authConfiguration:async()=>config},
+    '@/lib/security/http':{privateHeaders:{'Cache-Control':'private, no-store'},readJson:request=>request.json()},
+    '@/lib/security/master-owner':{requireMasterOwner:async()=>{
+      if(!verified)throw new AccessError(403,'MASTER_ACCESS_DENIED');
+      return {organizationId:'verified-org',supabase:{rpc:async(name,args)=>{
+        calls.push({name,args:{...args}});return {data:rpcResult,error:rpcError};
+      }}};
+    }},
+    '@/lib/security/owner-pilot':{ownerPilotOrigin:project},
+    '@/lib/security/workspace-origin':{workspaceSameOrigin:request=>request.headers.get('origin')===origin},
+  };
+  const api={};vm.runInNewContext(js,{exports:api,require:name=>scope[name],Response,URL,process:{env:{APP_ORIGIN:origin}}});
+  const post=(body={id:'13',approve:true},actualOrigin=origin,search='')=>api.POST(new Request(origin+'/api/admin/communication/transfer'+search,{
+    method:'POST',headers:{origin:actualOrigin,'Content-Type':'application/json'},body:JSON.stringify(body),
+  }));
+  assert.equal((await post()).status,404);enabled=true;
+  assert.equal((await post(undefined,'https://other.invalid')).status,403);
+  config={url:project,preview:true};assert.equal((await post()).status,503);
+  config={url:'https://other.invalid',preview:false};assert.equal((await post()).status,503);
+  config={url:project,preview:false};verified=false;assert.equal((await post()).status,403);verified=true;
+  for(const invalid of [{id:13,approve:true},{id:'9223372036854775808',approve:true},{id:'13',approve:'true'},{id:'13',approve:true,p_org:'other-org'}]){
+    assert.equal((await post(invalid)).status,400);
+  }
+  assert.equal((await post(undefined,origin,'?agency=other')).status,400);
+  assert.deepEqual(calls,[]);
+  const response=await post();assert.equal(response.status,200);
+  assert.equal(response.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual(await response.json(),{state:'approved',successor:'42'});
+  assert.deepEqual(calls,[{name:'app_master_review_marketplace_transfer',args:{p_org:'verified-org',p_id:'13',p_approve:true}}]);
+  rpcError={code:'55000'};assert.equal((await post()).status,409);
+  rpcError=null;assert.equal((await post({id:'13',approve:false})).status,503);
+  rpcResult={state:'declined',successor:null};assert.deepEqual(await (await post({id:'13',approve:false})).json(),rpcResult);
+});
 
 test('customer consent and Master decision produce one separate successor without disclosing source history',async()=>{
   const db=new PGlite();
