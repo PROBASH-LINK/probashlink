@@ -1,4 +1,4 @@
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -9,6 +9,57 @@ import {createRelay} from './relay.mjs';
 import {assertNoEnvironmentFiles, isolatedEnvironment, stageWorkspace} from '../isolation.mjs';
 import {watchSources} from './watch-sources.mjs';
 
+async function reachable(origin) {
+  // Next binds `localhost` to whichever family resolves first (often only ::1), so probe both loopbacks.
+  const {port} = new URL(origin);
+  const probes = ['http://127.0.0.1:' + port + '/', 'http://[::1]:' + port + '/'].map(async (url) => {
+    await fetch(url, {method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(5000)});
+    return true;
+  });
+  return Promise.any(probes).catch(() => false);
+}
+
+function listeningProcesses(port) {
+  const output = spawnSync('/usr/sbin/lsof', ['-nP', '-iTCP:' + port, '-sTCP:LISTEN', '-Fpc'], {encoding: 'utf8'});
+  if (output.error || output.status !== 0) return [];
+  const found = [];
+  let pid;
+  for (const line of output.stdout.split('\n')) {
+    if (line.startsWith('p')) pid = line.slice(1);
+    else if (line.startsWith('c') && pid) found.push({pid, command: line.slice(1)});
+  }
+  return found;
+}
+
+async function listenRelay(relay) {
+  const port = Number(new URL(relayOrigin).port);
+  try {
+    await new Promise((resolve, reject) => {
+      relay.once('error', reject);
+      relay.listen(port, '127.0.0.1', resolve);
+    });
+  } catch (error) {
+    if (error.code !== 'EADDRINUSE') throw error;
+    const appRunning = await reachable(appOrigin);
+    const holders = listeningProcesses(port);
+    const who = holders.length
+      ? ' held by ' + holders.map((h) => h.command + ' (pid ' + h.pid + ')').join(', ')
+      : '';
+    if (appRunning)
+      throw Error(
+        'PROBASH LINK development is already running: reuse ' + appOrigin + ' (its read-only relay owns ' +
+        relayOrigin + who + '). Stop that `npm run dev` first if you need a fresh start.'
+      );
+    throw Error(
+      'The read-only relay port ' + relayOrigin + ' is in use' + who + ' but nothing answers at ' + appOrigin +
+      ': a previous `npm run dev` left its relay behind. Free it with\n' +
+      '  lsof -nP -iTCP:' + port + ' -sTCP:LISTEN\n' +
+      '  kill ' + (holders.map((h) => h.pid).join(' ') || '<pid>') + '\n' +
+      'then run `npm run dev` again (PROBASHLINK_LOCAL_RELAY_PORT picks another port for a side-by-side preview).'
+    );
+  }
+}
+
 async function main() {
   if (process.argv.length > 2)
     throw Error('The local development app uses the fixed localhost port 3000 (PROBASHLINK_LOCAL_APP_PORT for an isolated worktree preview)');
@@ -17,10 +68,7 @@ async function main() {
   const portable = process.platform !== 'darwin';
   const config = connection(root, process.env, {localOnly: portable});
   const relay = createRelay(config);
-  await new Promise((resolve, reject) => {
-    relay.once('error', reject);
-    relay.listen(Number(new URL(relayOrigin).port), '127.0.0.1', resolve);
-  });
+  await listenRelay(relay);
   let home;
   try {
     home = await mkdtemp(join(tmpdir(), 'probashlink-dev-home-'));
