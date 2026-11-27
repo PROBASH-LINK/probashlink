@@ -56,7 +56,7 @@ export function centralDirectory(value: unknown): Directory {
     const work = works.find(row => row.id === workId);
     const country = countries.find(row => row.id === field.country);
     const kind=field.opportunityType??'verified_service';
-    if (!ids.has(agency) || (!work && kind!=='information') || !country || seen.has(id) ||
+    if (!ids.has(agency) || !country || seen.has(id) ||
       (kind!=='information' && kind!=='verified_service')) throw Error('MARKETPLACE_INVALID_CATALOG');
     seen.add(id);
     return { id, serviceId, agency, opportunityType:kind, country: country.id, work:workId, image:work?.image??inquiryTopicImage(workId),

@@ -22,7 +22,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   return <MedicalSurface lang={lang} theme={theme} className={styles.shell}>
     <header className={styles.header}>
       <span className={styles.brand} lang="en">
-        <Image src={compactBrandArtwork} alt="" width={32} height={32}/>
+        <Image src={compactBrandArtwork.light} alt="" width={32} height={32}/>
         PROBASH LINK
       </span>
       <div className={styles.headerTools}><MedicalWorkspaceMenu context="partner"/><MedicalDisplayControls/>

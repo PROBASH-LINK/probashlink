@@ -42,7 +42,7 @@ function setup(t, { contentHash = null, duplicate = false } = {}) {
     writeFileSync(file(base), bytes);
   }
   function run(...args) {
-    return spawnSync('python3', [verifier, evidence, 'srp', '--manifest-sha256', hash(sums), ...args],
+    return spawnSync(process.env.PROBASH_TEST_PYTHON || 'python3', [verifier, evidence, 'srp', '--manifest-sha256', hash(sums), ...args],
       { encoding: 'utf-8' });
   }
   const verify = () => run('--captured-base', captured, '--restored-base', restored);

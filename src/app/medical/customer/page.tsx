@@ -29,7 +29,7 @@ export default async function MedicalCustomerPage({ searchParams }: { searchPara
     <header className={styles.header}>
       <div className={styles.identity}>
         {/* The brand returns customers to the PROBASH LINK public site, not to the staff command center. */}
-        <Link href={lang === 'en' ? '/?lang=en' : '/'} prefetch={false} className={styles.brand} lang="en"><Image src={compactBrandArtwork} alt="" width={32} height={32} /> PROBASH LINK</Link>
+        <Link href={lang === 'en' ? '/?lang=en' : '/'} prefetch={false} className={styles.brand} lang="en"><Image src={compactBrandArtwork.light} alt="" width={32} height={32} /> PROBASH LINK</Link>
         <span>{t('Medical service', 'মেডিকেল সেবা')}</span>
       </div>
       <div className={styles.headerTools}><MedicalWorkspaceMenu context="customer"/><MedicalDisplayControls/>

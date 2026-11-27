@@ -40,6 +40,8 @@ export function loginError(code: string): string {
     GOOGLE_UNAVAILABLE: 'Google sign-in is not available yet. Please sign in with email.',
     GOOGLE_FAILED: 'Google sign-in was not completed. Please try again or use your email and password.',
     GOOGLE_ACCOUNT_NOT_REGISTERED: 'Use the Google email registered to your active staff account. Contact your administrator if you need access.',
+    FOUNDER_ACCOUNT_REQUIRED: 'Grand Master requires the authorized Founder account. Sign out of this browser session and select the Founder account in Google.',
+    FOUNDER_MEMBERSHIP_REQUIRED: 'Your Google identity was verified. Grand Master requires an active, verified Central management membership and Master access. Ask your Central administrator to verify your account’s access.',
     RECOVERY_FAILED: 'We could not send the reset link. Please try again shortly.',
     RECOVERY_PREVIEW: 'Password reset emails cannot be sent from this preview.',
   };

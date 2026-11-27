@@ -49,14 +49,16 @@ test('Master registration and public catalog use one database without provisioni
     assert.equal((await catalog()).offerings.length,0);
     await db.exec(`set test.subject='${master}'; set role authenticated;`);
     const env={PROBASHLINK_DATABASE_MODE:'central',PROBASHLINK_CENTRAL_WRITES_ENABLED:'true'};
-    const req = (id='sixth-agency',name='Sixth Agency',publish=true) => new Request('https://probashlink.com/api/admin/marketplace-agencies',{
-      method:'POST',headers:{Origin:'https://probashlink.com','Content-Type':'application/json'},body:JSON.stringify({id,name,registration:'',kind:'recruiting',publish})});
+    const post = fields => new Request('https://probashlink.com/api/admin/marketplace-agencies',{
+      method:'POST',headers:{Origin:'https://probashlink.com','Content-Type':'application/json'},body:JSON.stringify(fields)});
+    const req = (id='sixth-agency',name='Sixth Agency',publish=true) => post({id,name,registration:'',kind:'recruiting',publish});
+    let registeredId;
     const route=await loadRoute('src/app/api/admin/marketplace-agencies/route.ts',{
       '@/lib/security/master-owner':{requireMasterOwner:async()=>({organizationId:org,supabase:{rpc:async (name,args)=>{
         try {
           const data= name==='app_master_marketplace_agencies' ? await val('select public.app_master_marketplace_agencies($1)',[org]) :
             await val('select public.app_register_marketplace_agency($1,$2,$3,$4,$5,$6)',Object.values(args));
-          return {data};
+          return {data:registeredId ?? data};
         } catch(e) { return {error:{code:e.code}}; }
       }}})},
       '@/lib/security/access':errors,'@/lib/security/http':{privateHeaders:{},readJson:r=>r.json(),textField:v=>v},
@@ -72,7 +74,15 @@ test('Master registration and public catalog use one database without provisioni
     env.VERCEL_ENV='preview';
     assert.equal((await route.POST(req())).status,403);
     delete env.VERCEL_ENV;
+    const fields={id:'sixth-agency',name:'Sixth Agency',registration:'',kind:'recruiting',publish:true};
+    assert.equal((await route.POST(post({...fields,approved:true}))).status,400);
+    assert.equal((await route.POST(post({...fields,kind:['recruiting']}))).status,400);
+    assert.equal((await route.POST(post({...fields,registration:undefined}))).status,400);
+    assert.equal((await route.POST(req('all'))).status,400);
     assert.equal((await route.POST(req())).status,200);
+    registeredId='unrelated-id';
+    assert.equal((await route.POST(req())).status,503);
+    registeredId=undefined;
     assert.equal((await route.POST(req())).status,200);
     assert.equal((await route.POST(req('sixth-agency','Changed'))).status,409);
     assert.equal((await route.POST(req('private-agency','Private',false))).status,200);
@@ -228,9 +238,12 @@ test('Central assistant uses the selected inquiry, rechecks scope, and returns a
       if(changeAfter)version='2';return {candidates:[{content:{parts:[{text:'Fixture draft.'}]}}]};
     }},
   },env);
-  const post=()=>route.POST(new Request('https://probashlink.com/api/test',{method:'POST',body:'{"id":"21"}'}),{params:Promise.resolve({company:'sixth-agency'})});
+  const post=(body={id:'21'})=>route.POST(new Request('https://probashlink.com/api/test',{method:'POST',body:JSON.stringify(body)}),{params:Promise.resolve({company:'sixth-agency'})});
+  assert.equal((await post({id:'21',version:1})).status,400);
+  assert.deepEqual(await (await post({id:'21',version:'0'})).json(),{state:'handoff'});
+  assert.equal(calls,0);
   assert.deepEqual(await (await post()).json(),{state:'draft',draft:'Fixture draft.'});
   state='handoff'; assert.deepEqual(await (await post()).json(),{state:'handoff'});assert.equal(calls,1);
-  state='assist';changeAfter=true;assert.deepEqual(await (await post()).json(),{state:'handoff'});
+  state='assist';changeAfter=true;assert.deepEqual(await (await post({id:'21',version:'1'})).json(),{state:'handoff'});
   denied=true;assert.equal((await post()).status,403);assert.equal(calls,2);
 });

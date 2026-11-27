@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import type {Language} from '@/lib/master-dashboard/control-center';
 import s from './agency-dashboard.module.css';
 
-type Agency = {id:string;name:string|null;published:boolean|null;approved:boolean|null;receiving:boolean|null};
+export type Agency = {id:string;name:string|null;published:boolean|null;approved:boolean|null;receiving:boolean|null};
 type ReadStatus = 'loading'|'ready'|'unavailable';
 type Notice = 'saved'|'conflict'|'denied'|'uncertain';
 const registryPath = '/api/admin/marketplace-agencies';
@@ -36,54 +36,63 @@ export function useAgencyIntake(enabled:boolean) {
   const [status,setStatus]=useState<ReadStatus>('loading');
   const [pending,setPending]=useState<ReadonlySet<string>>(new Set());
   const [notices,setNotices]=useState<ReadonlyMap<string,{code:Notice;readFailed:boolean}>>(new Map());
+  const [wasEnabled,setWasEnabled]=useState(enabled);
   const confirmed=useRef<readonly Agency[]>([]);
   const writes=useRef(new Set<string>());
   const readController=useRef<AbortController|null>(null);
   const refreshDue=useRef(false);
   const ownEvent=useRef<Event|null>(null);
   const session=useRef<symbol|null>(null);
+  if (wasEnabled!==enabled) {
+    setWasEnabled(enabled);
+    if (enabled) setStatus('loading');
+    else {setAgencies([]);setNotices(new Map());setPending(new Set());}
+  }
 
   const store=useCallback((rows:readonly Agency[])=>{
     confirmed.current=rows;
     setAgencies(rows);
   },[]);
 
-  const refresh=useCallback(async()=>{
+  const read=useCallback(()=>{
     if (!enabled || !session.current) return;
     if (writes.current.size) {refreshDue.current=true;return;}
     readController.current?.abort();
     const controller=new AbortController();
     readController.current=controller;
-    setStatus('loading');
-    try {
-      const rows=await readRegistry(controller.signal);
+    void readRegistry(controller.signal).then(rows=>{
       if (!controller.signal.aborted) {
         store(rows);
         setStatus('ready');
         setNotices(previous=>new Map([...previous].filter(([,notice])=>!notice.readFailed)));
       }
-    } catch {
+    },()=>{
       if (!controller.signal.aborted) setStatus('unavailable');
-    } finally {
+    }).finally(()=>{
       if (readController.current===controller) readController.current=null;
-    }
+    });
   },[enabled,store]);
+  const refresh=useCallback(()=>{
+    if (enabled && session.current && !writes.current.size) setStatus('loading');
+    read();
+  },[enabled,read]);
 
   useEffect(()=>{
-    if (!enabled) {store([]);setNotices(new Map());setPending(new Set());return;}
+    if (!enabled) {confirmed.current=[];return;}
+    const activeWrites=writes.current;
     session.current=Symbol();
-    void refresh();
+    void read();
     const changed=(event:Event)=>{if (event!==ownEvent.current) void refresh();};
     const events=[savedEvent,'marketplace-agency-registered','probashlink:refresh-agency-intake'];
     events.forEach(name=>window.addEventListener(name,changed));
     return ()=>{
       session.current=null;
-      writes.current.clear();
+      activeWrites.clear();
       refreshDue.current=false;
       readController.current?.abort();
       events.forEach(name=>window.removeEventListener(name,changed));
     };
-  },[enabled,refresh,store]);
+  },[enabled,read,refresh]);
 
   async function toggle(id:string,canEdit:boolean) {
     const currentSession=session.current;

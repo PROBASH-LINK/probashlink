@@ -1,5 +1,5 @@
 import { previewRuntime } from '@/lib/security/preview-write-policy';
-import { centralCommunicationEnabled, communicationWritesEnabled } from './communication-mode';
+import { centralCommunicationEnabled, centralRoutingReadEnabled, communicationWritesEnabled } from './communication-mode';
 
 function restrictedRuntime(env: NodeJS.ProcessEnv) {
   return previewRuntime(env) || env.VERCEL_ENV==='preview' || env.APP_ENV==='localqa' ||
@@ -8,6 +8,15 @@ function restrictedRuntime(env: NodeJS.ProcessEnv) {
 
 export function masterManagementReadOnly(env: NodeJS.ProcessEnv = process.env) {
   return restrictedRuntime(env) || env.PROBASHLINK_DASHBOARD_READ_MODE==='central-read-only';
+}
+
+export function centralRoutingDecisionsEnabled(env: NodeJS.ProcessEnv = process.env) {
+  return centralRoutingReadEnabled(env) && communicationWritesEnabled(env) && !masterManagementReadOnly(env);
+}
+
+export function agencyRegistrationEnabled(env: NodeJS.ProcessEnv = process.env) {
+  return centralCommunicationEnabled(env) && !masterManagementReadOnly(env) &&
+    env.PROBASHLINK_CENTRAL_WRITES_ENABLED==='true';
 }
 
 /** Master Meta triage decisions (bind/dismiss). Never in a restricted runtime. Under the

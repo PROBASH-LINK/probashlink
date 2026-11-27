@@ -27,7 +27,7 @@ export function WorkspaceMasthead({context, actions, scope, role}: {
   return <header className={styles.header} data-context={context}>
     <div className={styles.toolbar}>
       <span className={styles.brand} lang="en">
-        <Image src={compactBrandArtwork} alt="" width={32} height={32}/> PROBASH LINK
+        <Image src={compactBrandArtwork.light} alt="" width={32} height={32}/> PROBASH LINK
       </span>
       <div className={styles.tools}>
         <MedicalWorkspaceMenu context={context}/>

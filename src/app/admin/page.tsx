@@ -13,6 +13,10 @@ import {isConfiguredGrandMaster} from '@/lib/security/grand-master';
 import {canReviewLocalApplications} from '@/lib/marketplace/agency-application-reviewer';
 import {isLocalIntakeEnvironment} from '@/lib/marketplace/local-partner-intake.mjs';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
+import CentralAgencyRegistry from './lead-routing/CentralAgencyRegistry';
+import MasterRoutingRead from './lead-routing/MasterRoutingRead';
+import {centralCommunicationEnabled,centralRoutingReadEnabled} from '@/lib/lead-routing/communication-mode';
+import {agencyRegistrationEnabled,centralRoutingDecisionsEnabled} from '@/lib/lead-routing/agency-intake-policy';
 export const dynamic='force-dynamic';
 export const metadata={title:{absolute:'Master Dashboard · PROBASHLINK'},robots:{index:false,follow:false},alternates:{canonical:'https://probashlink.com/admin'}};
 export default async function Page({searchParams}:{searchParams:Promise<{routing?:string;section?:string|string[];view?:string;company?:string;scope?:string;app?:string|string[]}>}){
@@ -39,12 +43,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
     <p>এই পরিবেশে Master অ্যাক্সেস যাচাইয়ের ডেটাবেস মাইগ্রেশন এখনও প্রস্তুত নেই।</p>
   </main>;
   if(query.section!==undefined&&!isPlatformSection(query.section))notFound();
+  let verifiedAccount: string | undefined;
   let reviewLink = false;
   let grandMasterEligible = false;
   const localIntake = isLocalIntakeEnvironment(process.env);
   if (localIntake || process.env.PROBASHLINK_GRAND_MASTER_USER_ID) {
     try {
       const actor = await requireMasterOwner();
+      verifiedAccount = actor.user.email;
       grandMasterEligible = isConfiguredGrandMaster(actor.user.id);
       reviewLink = localIntake && canReviewLocalApplications(actor);
     } catch (error) {
@@ -66,7 +72,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   </MasterDashboard>;
   const {view,company}=query;
   const initialView=isControlView(view)?view:'overview';
-  const scope=query.scope==='all'?'all':isCompanyId(company)?company:'all';
-  return <MasterDashboard grandMasterEligible={grandMasterEligible} initialView={initialView} initialCompany={isCompanyId(company)?company:'alislah'} initialScope={scope}
-    agencyRegistry={agencyRegistry}/>;
+  const scope=query.scope==='all'?'all':isCompanyId(query.scope)?query.scope:isCompanyId(company)?company:'all';
+  const hasCentralRouting=initialView==='inbox'&&centralRoutingReadEnabled();
+  return <MasterDashboard grandMasterEligible={grandMasterEligible} verifiedAccount={verifiedAccount} initialView={initialView} initialCompany={scope==='all'?undefined:scope} initialScope={scope}
+    hasCentralRouting={hasCentralRouting} leadRouting={hasCentralRouting?<MasterRoutingRead key={scope} scope={scope} central canEdit={centralRoutingDecisionsEnabled()}/>:undefined}
+    agencyIntake={centralCommunicationEnabled()?'read':undefined}
+    agencyRegistry={<>{agencyRegistry}{agencyRegistrationEnabled()&&<CentralAgencyRegistry/>}</>}/>;
 }

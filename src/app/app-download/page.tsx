@@ -4,7 +4,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowUpRight, Smartphone, RefreshCw, ShieldCheck } from 'lucide-react';
 import styles from './page.module.css';
-import BrandLogo from '@/components/branding/BrandLogo';
 
 export const metadata: Metadata = {
   title: { absolute: 'PROBASHLINK Android অ্যাপ ডাউনলোড' },
@@ -27,12 +26,6 @@ export const viewport: Viewport = { themeColor: '#0a1020' };
 
 export default function AppDownloadPage() {
   return <div className={styles.page} lang="bn">
-    <header className={styles.header}>
-      <Link href="/admin" aria-label="PROBASHLINK ড্যাশবোর্ড" className={styles.brand}>
-        <BrandLogo role="master" theme="dark" surface="header"/>
-      </Link>
-      <span className={styles.release}>Android <span aria-hidden="true">·</span> 1.0.16</span>
-    </header>
     <main className={styles.main}>
       <section className={styles.hero} aria-labelledby="download-heading">
         <div className={styles.copy}>

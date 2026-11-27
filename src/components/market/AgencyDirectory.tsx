@@ -18,14 +18,21 @@ export default function AgencyDirectory({ legalNames }: { legalNames: Record<str
   const work = params.get('work') || '';
   const type = params.get('type') || '';
   const agencyId = params.get('agency') || '';
+  const service = params.get('service') || '';
+  const selected = offerings.find(item => item.id === service);
+  const serviceMatches = (item: typeof offerings[number]) => !service || item.id === service || Boolean(
+    selected?.opportunityType === 'information' && selected.serviceId && item.opportunityType === 'information' &&
+    item.serviceId === selected.serviceId && matchesOffering(item, { country: selected.country, work: selected.work })
+  );
+  const relevantFor = (agency: string) => offerings.filter(item => matchesOffering(item, { country, work, agency }) && serviceMatches(item));
   const filtered = agencies.filter(agency => {
     if (agencyId && agency.id !== agencyId) return false;
     if (!normalise([agency.name, legalNames[agency.id], agency.id].join(' ')).includes(normalise(query))) return false;
     if (type && agency.type !== type) return false;
-    return (!country && !work) || offerings.some(item => matchesOffering(item, { country, work, agency: agency.id }));
+    return (!country && !work && !service) || relevantFor(agency.id).length > 0;
   });
-  const hasFilter = Boolean(query || country || work || type || agencyId);
-  const context = { country, work };
+  const hasFilter = Boolean(query || country || work || type || agencyId || service);
+
   const directory = href('/agencies');
   return <>
     <section className="pl-pagehead" data-variant="directory">
@@ -40,6 +47,7 @@ export default function AgencyDirectory({ legalNames }: { legalNames: Record<str
         <p className="pl-lead">{t('পরিচয়, সেবা ও লাইসেন্সের তথ্য এক জায়গায়।', 'Explore agency profiles, services and registration details.')}</p>
         <form action="/agencies" method="get" key={[query, country, work, type, agencyId].join('|')} className={'pl-filterbar ' + s.filters} aria-label={t('এজেন্সি অনুসন্ধান', 'Agency search')}>
           {lang === 'en' && <input type="hidden" name="lang" value="en" />}
+          {service && <input type="hidden" name="service" value={service}/>}
           {agencyId && <input type="hidden" name="agency" value={agencyId} />}
           <label className={'pl-field ' + s.nameField}>
             <span>{t('এজেন্সির নাম', 'Agency name')}</span>
@@ -96,7 +104,8 @@ export default function AgencyDirectory({ legalNames }: { legalNames: Record<str
       </section> : <ul className="pl-ledger">
         {filtered.map(agency => {
           const profilePath = '/agencies/' + agency.id;
-          const relevant = offerings.filter(item => matchesOffering(item, { country, work, agency: agency.id }));
+          const relevant = relevantFor(agency.id);
+          const context = {country,work,type,agency:agency.id,service:service?relevant[0]?.id:undefined};
           const workNames = [...new Set(relevant.map(item => item.work))].slice(0, 2)
             .map(id => works.find(item => item.id === id)?.[lang]).filter(Boolean).join(', ');
           return <li key={agency.id} className="pl-ledger-row" style={{ '--agency': agency.color } as CSSProperties}>
@@ -114,6 +123,8 @@ export default function AgencyDirectory({ legalNames }: { legalNames: Record<str
           </li>;
         })}
       </ul>}
+      {selected&&<p>{t("নির্বাচিত সেবা","Selected service")} · {selected[lang]}</p>}
+      <nav className={s.joinLine}><Link href={href("/how-it-works",{country,work,type,agency:agencyId,service})}>{t("আবেদনের নির্দেশনা","Application guidance")}</Link> · <Link href={href("/contact",{country,work,type,agency:agencyId,service})}>{t("যোগাযোগ","Contact")}</Link></nav>
       <p className={s.joinLine}>{t('আপনি কি এজেন্সি পরিচালনা করেন? ', 'Do you run an agency? ')}<Link className="pl-link" href={href('/agency-join')}>{t('এজেন্সি হিসেবে যুক্ত হোন', 'Join as an agency')}</Link></p>
     </div>
   </>;

@@ -1,16 +1,17 @@
 import {AccessError,accessFailure} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
+import {requireGrandMasterOwner} from '@/lib/security/grand-master';
 import {requireCompanyWorkspaces} from '@/lib/companies/server-config';
 import {portfolioCsv} from '@/lib/master-dashboard/export';
 import {loadMasterSnapshot} from '@/lib/master-dashboard/load';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
   try {
-    const actor=await requireMasterOwner(request);
+    const query=new URL(request.url).searchParams;
+    const actor=await (query.get('workspace')==='grand-master'?requireGrandMasterOwner(request):requireMasterOwner(request));
     requireCompanyWorkspaces();
     const {data:{session}}=await actor.supabase.auth.getSession();
     if(!session||session.user.id!==actor.user.id)throw new AccessError(401,'SIGN_IN_REQUIRED');
-    const query=new URL(request.url).searchParams;
     const exportCsv=query.get('format')==='csv';
     const snapshot=await loadMasterSnapshot(request,{request,actor},!exportCsv&&query.get('details')==='executive');
     if(exportCsv){

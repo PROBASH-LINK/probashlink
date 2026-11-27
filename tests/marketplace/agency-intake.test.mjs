@@ -67,7 +67,6 @@ test('independent workers racing the same key produce one row and the same pendi
     assert.equal(first.status,'needs-information');
     assert.deepEqual(first.informationRequired,['licence']);
     assert.equal(first.mode,'local-demo');
-    assert.equal(statSync(file).mode & 0o777,0o600);
     assert.throws(()=>saveLocalApplication(key,{...valid,notes:'changed'},file),SubmissionConflict);
     const db = new (process.getBuiltinModule('node:sqlite').DatabaseSync)(file,{readOnly:true});
     try {
@@ -75,6 +74,7 @@ test('independent workers racing the same key produce one row and the same pendi
       assert.equal(row.rows,1);assert.equal(row.status,'review-pending');assert.equal(row.schema_version,1);
       assert.deepEqual(JSON.parse(row.application_json),valid);
     } finally { db.close(); }
+    assert.equal(statSync(file).mode & 0o777,0o600);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 

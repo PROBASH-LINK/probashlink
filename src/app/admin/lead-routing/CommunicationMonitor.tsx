@@ -203,7 +203,6 @@ export default function CommunicationMonitor({agency,canEdit,sampleReportReader,
   const management=useAgencyManagement();
   const reveal=useRevealManagementTarget();
   const [slaTab,setSlaTab]=useState<SlaTab>('alerts');
-  const [operationTarget,setOperationTarget]=useState<{section:'rules'|'escalations'|'alerts'}>();
   function showSetup(next:RoutingSetupTarget) {
     if(management) reveal('topics','agency-setup-controls');
     setTarget(next);
@@ -247,8 +246,8 @@ export default function CommunicationMonitor({agency,canEdit,sampleReportReader,
   const leadAds=<LeadAdsActivity key={'lead-ads-'+agency} agency={agency}/>;
   const handovers=<div id="agency-sla-queue"><HandoverQueue key={agency} agency={agency} canEdit={canEdit}/></div>;
   const setup=<div id="agency-setup-controls"><RoutingSetup key={management?agency:'all'} canEdit={canEdit} target={target} scope={management?agency:undefined}/></div>;
-  const failures=(agency==='all'||management)&&<div id="agency-failure-log"><ChannelFailures key={agency} scope={agency} canEdit={canEdit}>
-    {agency==='all'&&<MessengerOwnershipReview canEdit={canEdit}/>}</ChannelFailures></div>;
+  const failures=(agency==='all'||management)&&<div id="agency-failure-log"><ChannelFailures key={agency} scope={agency} canEdit={false}>
+    {agency==='all'&&<MessengerOwnershipReview canEdit={false}/>}</ChannelFailures></div>;
   const transfers=agency==='all'&&<TransferRequests canEdit={canEdit}/>;
   if(management&&!sampleReportReader) {
     const channelTab:ChannelTab=channel==='whatsapp'||channel==='messenger'||channel==='website'?channel:'activity';
@@ -257,13 +256,8 @@ export default function CommunicationMonitor({agency,canEdit,sampleReportReader,
       selectChannel(tab);
       reveal('channel','agency-channel-tab-'+tab);
     }
-    function selectSla(tab:SlaTab) {
-      setOperationTarget(undefined);
-      setSlaTab(tab);
-    }
     function openSla(tab:SlaTab) {
-      selectSla(tab);
-      if(tab==='rules'&&canEdit&&agency!=='all') setOperationTarget({section:'rules'});
+      setSlaTab(tab);
       reveal('sla','agency-sla-tab-'+tab);
     }
     const openNotifications=()=>document.getElementById('master-notification-trigger')?.click();
@@ -275,7 +269,6 @@ export default function CommunicationMonitor({agency,canEdit,sampleReportReader,
       rules:()=>reveal('topics','agency-setup-controls'),assignments:()=>showLedger('assignments'),
       logs:()=>showLedger('history'),audit:()=>agency==='all'?showSetup({section:'history'}):showLedger('history'),
     };
-    if(canEdit&&agency!=='all') actions.slaRules=()=>openSla('rules');
     if(agency==='all') {
       actions.transfers=()=>reveal('advanced','agency-transfer-requests');
       actions.errors=()=>reveal('logs','agency-failure-log');
@@ -284,10 +277,10 @@ export default function CommunicationMonitor({agency,canEdit,sampleReportReader,
     return <ManagementCards reportScope={agency} slots={{...management,advanced:<>{ledger}{management.advanced}{transfers&&<div id="agency-transfer-requests">{transfers}</div>}</>}}
       contents={{channel:<AgencyChannelPanel agency={agency} tab={channelTab} onTab={selectChannel}
           reportControls={reportControls} observed={<ObservedChannels agency={agency}/>} leadAds={leadAds}/>,
-        sla:<MarketplaceOperations embedded agency={agency} canEdit={canEdit} target={operationTarget} tab={slaTab}
-          onTab={selectSla} handovers={handovers} onNotifications={openNotifications}/>,
+        sla:<MarketplaceOperations embedded agency={agency} tab={slaTab}
+          onTab={setSlaTab} handovers={handovers} onNotifications={openNotifications}/>,
         topics:setup,logs:failures||<p>{label(['ব্যর্থ বার্তা ও পুনরুদ্ধার দেখতে সব এজেন্সি নির্বাচন করুন।','Select All Agencies to view channel failures and recovery.'])}</p>}}
-      actions={actions} unavailable={{slaRules:label(['নিয়ম পরিবর্তন করতে লিখন অনুমতি ও একটি এজেন্সি প্রয়োজন।','Rule editing requires write access and one selected agency.']),
+      actions={actions} unavailable={{slaRules:label(['বর্তমান চ্যানেল মোডে সময়সীমার নিয়ম শুধু দেখা যায়।','SLA rules are read-only in the current channel mode.']),
         errors:label(['সব এজেন্সি নির্বাচন করুন।','Select All Agencies.']),recovery:label(['সব এজেন্সি নির্বাচন করুন।','Select All Agencies.'])}}/>;
   }
   return <>
@@ -297,7 +290,7 @@ export default function CommunicationMonitor({agency,canEdit,sampleReportReader,
         <div id="agency-channel-meta" tabIndex={-1}><MetaChannelActivity agency={agency}/></div>
         <div id="agency-channel-whatsapp"><WhatsAppDelivery agency={agency}/></div>
         {leadAds}
-        <div id="agency-sla-operations" tabIndex={-1}><MarketplaceOperations agency={agency} canEdit={canEdit}/></div>
+        <div id="agency-sla-operations" tabIndex={-1}><MarketplaceOperations agency={agency}/></div>
       </>}
     </AgencyAccordion>
     {!sampleReportReader&&<>{handovers}{setup}{transfers}{failures}{ledger}</>}

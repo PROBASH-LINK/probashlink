@@ -223,6 +223,9 @@ test('OAuth callback rejects provider errors, duplicate codes and malformed code
 });
 
 function googleCallbackFixture(options = {}) {
+  const {authenticationFailureStatus}=serverModule('../../src/lib/security/access.ts', {
+    'server-only':{},'next/headers':{},'@/utils/supabase/server':{},'./policy':{},'./auth-config':{},'./workspace-origin':{},'./onboarding':{},
+  });
   const email = 'approved@example.invalid';
   const user = options.user ?? {id: 'fixture-user', email, email_confirmed_at: 'fixture-confirmed',
     identities: [{provider: 'google', identity_data: {email, email_verified: true}}],
@@ -269,9 +272,13 @@ function googleCallbackFixture(options = {}) {
     '@/lib/security/access': {AccessError: class extends Error {}},
     '@/utils/supabase/server': {createServerSupabase: async () => {calls.created++; return client;}},
     '@/lib/security/auth-config': {authConfiguration: async () => ({url, key: publishableKey, preview: false, organizationCookie: 'organization_id'})},
+    '@/lib/security/access': {authenticationFailureStatus},
+    '@/lib/security/grand-master': {isConfiguredGrandMaster: id => id === options.founderId},
     '@/lib/security/google-provider': {googleSignInAvailable: async () => options.providerReady !== false},
     '@/lib/security/google-login': {oauthCallbackCode},
     '@/lib/companies/catalog': {isIsolatedCompanyId: value => ['thawabet', 'srp', 'mahmuda', 'ayman'].includes(value)},
+    '@/lib/lead-routing/communication-mode': {centralCommunicationEnabled:()=>options.central===true},
+    '@/lib/companies/marketplace-membership': {myMarketplaceAgencies:async()=>options.marketplace??[]},
     'next/headers': {cookies: async () => jar},
   }, {URL, Response, process: {env: {NODE_ENV: 'development', GOOGLE_AUTH_REQUIRE_INVITATION: 'false'}}});
   return {GET, calls, approved, authName};
@@ -348,6 +355,13 @@ test('existing Operations company membership can sign in without gaining Master 
   assert.equal(verifiedDashboardPath({portal: 'management', company: 'srp', companyRole: 'invented', masterDashboard: false}), null);
 });
 
+test('Google signs in an existing Central workspace member without a legacy company profile',async()=>{
+  const {GET,calls}=googleCallbackFixture({central:true,memberships:[],companyError:{code:'42501'},
+    marketplace:[{id:'fixture-agency',name:'Fixture',role:'admin'}]});
+  assert.equal((await GET(callbackRequest())).headers.get('location'),'/login');
+  assert.deepEqual(calls.signOut,[]);
+});
+
 test('new Google identity and self-claimed Admin metadata never create workspace access', async () => {
   const {GET, calls, authName} = googleCallbackFixture({memberships: [], companyError: {code: '42501'}});
   const response = await GET(callbackRequest());
@@ -356,6 +370,16 @@ test('new Google identity and self-claimed Admin metadata never create workspace
   for(const name of [authName, `${authName}.0`, `${authName}.1`, `${authName}-code-verifier`, 'organization_id'])assert.ok(calls.expired.includes(name));
   assert.ok(!calls.expired.includes('unrelated-preference'));
   assert.ok(!calls.expired.includes('sb-anotherproject-auth-token'));
+});
+
+test('a configured Founder UUID without a verified workspace cannot turn Google identity into authority',async()=>{
+  const missing=googleCallbackFixture({founderId:'fixture-user',memberships:[],companyError:{code:'42501'}});
+  assert.equal((await missing.GET(callbackRequest())).headers.get('location'),'/login?error=FOUNDER_MEMBERSHIP_REQUIRED');
+  assert.deepEqual(missing.calls.signOut,['local']);
+  assert.ok(missing.calls.expired.includes('organization_id'));
+  const allowed=googleCallbackFixture({founderId:'fixture-user'});
+  assert.equal((await allowed.GET(callbackRequest())).headers.get('location'),'/login');
+  assert.deepEqual(allowed.calls.signOut,[]);
 });
 
 test('unapproved or ambiguous standard membership cannot fall through to another company', async () => {
@@ -398,6 +422,17 @@ test('unverified Google email is rejected before membership lookup', async () =>
   assert.equal(response.headers.get('location'), '/login?error=GOOGLE_ACCOUNT_NOT_REGISTERED');
   assert.deepEqual(calls.queries, []);
   assert.deepEqual(calls.signOut, ['local']);
+});
+
+test('Google Auth outages are reported as unavailable and a partially exchanged session is cleared',async()=>{
+  const outage={name:'AuthRetryableFetchError',status:503};
+  const exchange=googleCallbackFixture({exchangeError:outage});
+  assert.equal((await exchange.GET(callbackRequest())).headers.get('location'),'/login?error=AUTH_UNAVAILABLE');
+  assert.deepEqual(exchange.calls.signOut,[]);
+  const identity=googleCallbackFixture({userError:outage});
+  assert.equal((await identity.GET(callbackRequest())).headers.get('location'),'/login?error=AUTH_UNAVAILABLE');
+  assert.deepEqual(identity.calls.signOut,['local']);
+  assert.deepEqual(identity.calls.queries,[]);
 });
 
 test('invalid PKCE exchange or provider denial does not revoke a pre-existing unrelated session', async () => {

@@ -1,3 +1,10 @@
+import {isConfiguredGrandMaster} from '@/lib/security/grand-master';
+import {requireManagementWorkspace} from '@/lib/security/management-workspace';
+import {canOpenManagementPath} from '@/lib/security/management-access';
+import {canOpenCompanySection} from '@/lib/companies/module-access';
+import {centralCommunicationEnabled} from '@/lib/lead-routing/communication-mode';
+import AssignedInboxLink from '@/components/live-chat/AssignedInboxLink';
+import WhatsAppInbox from '@/app/management/dashboard/whatsapp-chat/page';
 import {isCompanyId} from '@/lib/companies/catalog';
 import type {Metadata} from 'next';
 import {mahmudaMetadata} from '@/lib/companies/mahmuda-branding';
@@ -63,10 +70,23 @@ export default async function Page({params,searchParams}:{params:Promise<{compan
  else if(moduleId==='finance'&&query.tab!=='savings'&&query.legacy!=='1')content=<CompanyFinanceCenter company={company}/>;
  else if(moduleId==='ksa'&&company!=='alislah')content=<CompanyKsaWorkspace company={company} tab={query.tab==='work'?'work':'visa'}/>;
  else if(company!=='alislah'&&actor){
-  content=<CompanyWorkspace nativeWhatsAppMode={companyWhatsAppTextMode(company)} inboxReadOnly={isCompanyInboxReadOnly(company)} company={company} key={`${actor.user.id}:${company}:${moduleId}`} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
+  const inbox=moduleId==='crm';
+  if(inbox||moduleId==='followups'){
+   const {data:{session},error}=await actor.supabase.auth.getSession();
+   if(error||!session||session.user.id!==master.user.id||!canOpenCompanySection(company,actor.companyRole,inbox?'leads':'followups'))notFound();
+  }
+  const assignedInboxLink=inbox&&['staff','admin','owner'].includes(actor.companyRole)
+   ? <AssignedInboxLink supervisor={actor.companyRole!=='staff'} company={company}/> : null;
+  const centralInquiryEnabled=company==='mahmuda'&&Boolean(assignedInboxLink)&&centralCommunicationEnabled()&&process.env.LEAD_ROUTING_STAFF_INBOX_ENABLED==='true';
+  content=<CompanyWorkspace assignedInboxLink={assignedInboxLink} centralInquiryEnabled={centralInquiryEnabled} nativeWhatsAppMode={companyWhatsAppTextMode(company)} inboxReadOnly={isCompanyInboxReadOnly(company)} company={company} key={`${actor.user.id}:${company}:${moduleId}`} profile={{...actor.profile,authUserId:actor.user.id}} initialSection={spec[company]!} embedded/>;
   if(moduleId==='workflow')content=<MasterWorkflowWorkspace company={company}>{content}</MasterWorkflowWorkspace>;
  }else{
   switch(moduleId){
+   case 'crm':{
+    const member=await requireManagementWorkspace();
+    if(member.organizationId!==master.organizationId||member.user.id!==master.user.id||!canOpenManagementPath(member.role,'/management/dashboard/whatsapp-chat'))notFound();
+    content=<WhatsAppInbox/>;break;
+   }
    case 'workflow':content=<MasterWorkflowWorkspace/>;break;
    case 'finance':content=<Finance searchParams={searchParams}/>;break;
    case 'visa':content=<Visa/>;break;
@@ -85,5 +105,5 @@ export default async function Page({params,searchParams}:{params:Promise<{compan
   const scope=[master.user.id,master.organizationId,company,moduleId].join(':');
   content=<FinanceQueryProvider key={scope}>{content}</FinanceQueryProvider>;
  }
- return <MasterDashboard initialView={company==='alislah'&&moduleId==='reports'?'reports':'overview'} moduleCompany={company} moduleId={moduleId}>{company==='alislah'?<LegacyWorkspace embedded>{content}</LegacyWorkspace>:content}</MasterDashboard>;
+ return <MasterDashboard verifiedAccount={master.user.email} grandMasterEligible={isConfiguredGrandMaster(master.user.id)} initialView={moduleId==='crm'||moduleId==='followups'?'inbox':company==='alislah'&&moduleId==='reports'?'reports':'overview'} moduleCompany={company} moduleId={moduleId}>{company==='alislah'?<LegacyWorkspace embedded>{content}</LegacyWorkspace>:content}</MasterDashboard>;
 }

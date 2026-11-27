@@ -150,30 +150,17 @@ const driver = process.env.PROBASH_TEST_PG_CLIENT;
 test('real concurrent Master writes protect the reviewed version, replay, and the legacy RPC boundary', {
   skip: !bin || !driver ? 'requires local PostgreSQL binaries and pg client' : false,
 }, async () => {
-  const { execFile } = await import('node:child_process');
-  const { randomBytes } = await import('node:crypto');
-  const { mkdtemp, mkdir, rm, writeFile } = await import('node:fs/promises');
-  const { join } = await import('node:path');
-  const { promisify } = await import('node:util');
-  const { pathToFileURL } = await import('node:url');
-  const { default: { Client } } = await import(pathToFileURL(driver).href);
-  const dir = await mkdtemp('/tmp/s12-test-pg-');
-  const data = join(dir,'data'), socket = join(dir,'s'), passwordFile = join(dir,'pw');
-  const password = randomBytes(24).toString('hex');
-  const run = (name,args) => promisify(execFile)(join(bin,name),args,{ env:{PATH:'/usr/bin:/bin',LC_ALL:'C',TZ:'UTC'}, timeout:60000 });
+  const {emptyNativeDatabase}=await import('../lead-routing/early-native-database.mjs');
+  const {db,close}=await emptyNativeDatabase({encoding:'UTF8'});
   const clients=[];
-  let started=false;
+  async function connect(){
+    const connection=await db.connect();
+    clients.push(connection);
+    await connection.query("set statement_timeout='10s'");
+    return connection;
+  }
   try {
-    await mkdir(socket,{mode:0o700}); await writeFile(passwordFile,password+'\n',{mode:0o600});
-    await run('initdb',['-D',data,'-U','fixture','--no-locale','--encoding=UTF8','--auth-host=reject','--auth-local=scram-sha-256','--pwfile='+passwordFile]);
-    await rm(passwordFile);
-    await writeFile(join(data,'postgresql.auto.conf'),`listen_addresses=''\nunix_socket_directories='${socket}'\nunix_socket_permissions=0700\nport=34562\nstatement_timeout='10s'\n`);
-    await run('pg_ctl',['-D',data,'-l',join(dir,'log'),'-w','start']); started=true;
-    for(let i=0;i<3;i++) {
-      const client=new Client({host:socket,port:34562,user:'fixture',database:'postgres',password});
-      await client.connect(); clients.push(client);
-    }
-    const [admin,a,b]=clients;
+    const admin=await connect(),a=await connect(),b=await connect();
     await seedSprint12({exec:sql=>admin.query(sql),query:(...args)=>admin.query(...args)});
     await Promise.all([signIn(a,masterId),signIn(b,masterId)]);
     const initial=(await user(a)).version;
@@ -192,7 +179,6 @@ test('real concurrent Master writes protect the reviewed version, replay, and th
     } finally { await b.query('rollback'); }
     assert.deepEqual((await user(a)).grants.find(g=>g.agencyId==='mahmuda').permissions,['agency.view']);
   } finally {
-    try { await Promise.all(clients.map(c=>c.end())); if(started) await run('pg_ctl',['-D',data,'-w','-m','fast','stop']); }
-    finally { await rm(dir,{recursive:true,force:true}); }
+    try {await Promise.all(clients.map(client=>client.end()));} finally {await close();}
   }
 });

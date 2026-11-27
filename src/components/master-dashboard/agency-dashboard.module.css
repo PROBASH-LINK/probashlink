@@ -261,3 +261,49 @@
 
 .portfolioTotals { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 0; }
 .portfolioTotals dd { margin: 0; }
+
+
+[data-theme=dark] .dashboard,[data-role=founder] .dashboard {
+  --agency-canvas: #101829;
+  --agency-surface: #182238;
+  --agency-line: #303d59;
+  --agency-muted: #b0bdd8;
+  --agency-ink: #f2f5ff;
+  --agency-shadow: 0 4px 15px #0003;
+}
+.directoryToolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px;border:1px solid var(--agency-line);border-radius:15px;background:linear-gradient(130deg,var(--agency-surface),var(--agency-canvas));box-shadow:inset 0 1px #ffffff19}
+.directoryToolbar h2{flex:1 1 12rem;margin:0;font-size:1.1rem;font-weight:750}
+.directoryToolbar select,.directoryViews button{min-height:44px;border:1px solid var(--agency-line);border-radius:9px;padding:6px 11px;color:var(--agency-ink);background:var(--agency-surface)}
+.directoryViews{display:inline-flex;gap:5px}
+.directoryViews button[aria-pressed=true]{border-color:var(--agency-cyan);box-shadow:inset 0 -2px var(--agency-cyan)}
+.directoryTable{max-width:100%;min-width:0;overflow:auto;border:1px solid var(--agency-line);border-radius:14px;background:var(--agency-surface);box-shadow:var(--agency-shadow)}
+.directoryTable{scrollbar-width:thin;scrollbar-color:var(--agency-muted) transparent;overscroll-behavior-inline:contain}
+.directoryTable table{width:100%;min-width:32rem;border-spacing:0;text-align:start;border-collapse:collapse}
+.directoryTable :is(th,td){text-align:start;padding:9px 13px;border-bottom:1px solid var(--agency-line);font-variant-numeric:tabular-nums}
+.directoryTable thead{color:var(--agency-muted);background:var(--agency-canvas)}
+.directoryTable tr:last-child :is(th,td){border-bottom:0}
+.directoryTable tbody tr:hover{background:var(--agency-canvas)}
+.directoryName{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;text-align:start;color:var(--agency-ink);font-weight:700}
+.directoryName span{min-width:0}
+.directoryName small{display:block;color:var(--agency-muted);font-size:.75rem;font-weight:500}
+.directoryName svg{flex:none;color:var(--agency-cyan)}
+.directoryName:focus-visible,.directoryViews button:focus-visible{outline:2px solid var(--agency-cyan);outline-offset:3px}
+.directoryName .logo{width:32px;height:32px}
+.inboxActions{display:flex;flex-wrap:wrap;gap:7px;min-width:0;margin-top:auto}
+.inboxActions :is(a,button){min-height:44px}
+.registryReview { display: grid; gap: 10px; min-width: 0; }
+.registryReview label,.registryPages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.registryReview select { min-height: 44px; max-width: 100%; padding-inline: 8px; border: 1px solid var(--agency-line); border-radius: 8px; color: var(--agency-ink); background: var(--agency-surface); }
+.registryPages button:disabled { opacity: .55; cursor: default; }
+.lifecycle,.lifecycle form { display: grid; gap: 8px; padding-block: 6px; min-width: 0; }
+.lifecycle form label { display: grid; gap: 4px; }
+.lifecycle form input,.lifecycle form select { min-width: 0; max-width: 100%; min-height: 40px; padding-inline: 6px; border: 1px solid var(--agency-line,#cbd5e1); border-radius: 6px; }
+.lifecycle button { min-height: 44px; padding-inline: 8px; border: 1px solid var(--agency-line,#64748b); border-radius: 6px; }
+
+.crmViews{display:flex;gap:.35rem;flex-wrap:wrap;padding:.35rem;border:1px solid var(--aurora-line);border-radius:14px;background:var(--aurora-glass)}
+.crmViews button,.crmRow a{min-height:42px;border-radius:9px}.crmViews button{padding:.4rem .85rem;color:var(--aurora-pearl);font-weight:650}
+.crmViews button[aria-pressed=true]{background:linear-gradient(120deg,#273f61,#513880);box-shadow:inset 0 -2px var(--aurora-cyan)}
+.crmDirectory{display:grid;overflow:hidden;border:1px solid var(--aurora-line);border-radius:14px;background:var(--aurora-glass)}
+.crmRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.8rem;padding:.65rem .9rem}.crmRow+.crmRow{border-top:1px solid var(--aurora-line)}
+.crmRow h3{margin:0;font-size:.9rem;overflow-wrap:anywhere}.crmRow a{align-items:center;display:inline-flex}
+@media(max-width:580px){.crmViews button{padding:.4rem .6rem}.crmRow{gap:.45rem;padding:.55rem}.crmRow a{font-size:.75rem}.crmRow a svg:last-child{display:none}}

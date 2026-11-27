@@ -9,7 +9,8 @@ const dispatch='20261119043200_finance_dispatch.sql';
 
 for (const company of ['mahmuda','ayman']) {
   test(company+' finance authorization binds current company, staff, role, record, and transaction',async()=>{
-    const db=new PGlite(), ns=company+'_private', sql=name=>read(company+'/'+name);
+    const db=new PGlite(), ns=company+'_private';
+    const sql=name=>read(company+'/'+name).replaceAll('\r\n','\n');
     const ids=['11','12','13','14'].map(n=>'00000000-0000-4000-8000-0000000000'+n);
     try {
       await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;

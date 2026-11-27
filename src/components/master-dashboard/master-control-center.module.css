@@ -778,3 +778,56 @@
  .shell[data-workspace-palette="master"] .main[data-compact=true] .actionRow {align-items:flex-start}
  .shell[data-workspace-palette="master"][data-view=overview] .pageTitle {font-size:22px;margin-bottom:14px;padding-bottom:12px}
 }
+
+
+.navGroup+.navGroup{border-top:1px solid var(--nav-line);margin-top:9px;padding-top:4px}
+.navGroup .navCaption{letter-spacing:.02em;font-size:11px;font-weight:700}
+.navGroup .navigation :is(button,a){line-height:1.35;min-width:0}
+.navGroup .navigation :is(button,a)>span{overflow-wrap:anywhere}
+.verifiedAccount{overflow-wrap:anywhere}
+.overdue{color:var(--red);background:var(--red-soft)}.today{color:var(--amber);background:var(--amber-soft)}.new{color:var(--purple);background:var(--purple-soft)}.passports{color:var(--passports-ink,var(--green));background:var(--passport-soft,var(--green-soft))}
+.sidebarContent {display:flex;flex-direction:column;min-height:100%}
+@media screen {
+ .shell[data-workspace-palette="master"] .sidebar {--master-rail-width:220px;--master-rail-pad:14px;width:var(--master-rail-width);flex-basis:var(--master-rail-width);padding:0;overflow-x:hidden;transition:width 280ms cubic-bezier(.22,.75,.24,1),flex-basis 280ms cubic-bezier(.22,.75,.24,1),visibility 0s}
+ .shell[data-workspace-palette="master"] .sidebarContent {width:calc(var(--master-rail-width) - 1px);padding:22px var(--master-rail-pad) 16px;transition:transform 280ms cubic-bezier(.22,.75,.24,1),opacity 180ms ease}
+
+}
+@media (768px <= width <= 1350px) {.shell[data-workspace-palette=master] .sidebar{--master-rail-width:210px;--master-rail-pad:12px}}
+@media (768px <= width < 1180px) {.shell[data-workspace-palette=master] .sidebar{--master-rail-width:200px}}
+@media screen and (prefers-reduced-motion:reduce) {
+ .shell[data-workspace-palette="master"] :is(.sidebar,.sidebarContent) {transition:none}
+}
+@media screen {
+ .shell[data-workspace-palette=master]{font-size:14px}
+ .shell[data-workspace-palette=master][data-theme=dark]{
+  --sidebar-paint:linear-gradient(160deg,#0e273d,#101e36 64%,#151d34);
+  --chrome-paint:linear-gradient(120deg,#1a344a,#182740);
+  --aur-panel:linear-gradient(145deg,#1b334b,#142238);
+  --nav-current-fill:linear-gradient(110deg,#174964,#254767);
+ }
+ .shell[data-workspace-palette=master][data-theme=light]{
+  --aur-panel:linear-gradient(150deg,#fff,#edf5ff);
+  --chrome-paint:linear-gradient(115deg,#f8fdff,#e3f2fb);
+ }
+ .shell[data-workspace-palette=master] .topbar{box-shadow:inset 0 1px #ffffff30,0 6px 22px #07192a24}
+ .shell[data-workspace-palette=master] .pageTitle{letter-spacing:-.035em;line-height:1.18}
+ .shell[data-workspace-palette=master] :is(.panel,.detailPanel,.kpiCard){border-radius:14px;box-shadow:inset 0 1px #ffffff23,0 12px 24px #09162620}
+ .shell[data-workspace-palette=master] .navGroup{padding-block:5px}
+ .shell[data-workspace-palette=master] .navigation :is(button,.navLink){min-height:38px;line-height:1.24}
+ .shell[data-workspace-palette=master][data-theme=dark] .navigation :is(.navActive,.navLink[aria-current=page]){box-shadow:inset 3px 0 #62eaff,inset 0 1px #ffffff2b}
+ .shell[data-workspace-palette=master] .kpiValue{font-variant-numeric:tabular-nums}
+}
+
+
+@media screen and (min-width:768px) {
+ .shell[data-workspace-palette=master][data-sidebar-hidden=true] .sidebar {width:72px;flex-basis:72px;overflow:visible;z-index:45}
+ .sidebar[data-aurora-rail=true] .sidebarContent {position:absolute;inset:0 auto 0 0;width:72px;overflow:auto;scrollbar-width:thin;background:var(--sidebar-paint);box-shadow:var(--aurora-depth);transition:width 360ms var(--aurora-motion)}
+ .sidebar[data-aurora-rail=true]:is(:hover,:focus-within) .sidebarContent {width:var(--master-rail-width)}
+ .sidebar[data-aurora-rail=true]:not(:is(:hover,:focus-within)) :is(.navCaption,.navigation span,.owner>div,.owner>button) {display:none}
+ .sidebar[data-aurora-rail=true]:not(:is(:hover,:focus-within)) .navigation :is(button,a) {justify-content:center;padding-inline:0;min-height:42px}
+ .sidebar[data-aurora-rail=true]:not(:is(:hover,:focus-within)) :is(.brand,.owner) {justify-content:center;padding-inline:0}
+}
+@media screen {
+ .shell[data-workspace-palette=master][data-theme=dark] {--chrome-paint:var(--aurora-glass);--sidebar-paint:linear-gradient(165deg,var(--aurora-navy),var(--aurora-midnight));--aur-panel:linear-gradient(145deg,var(--aurora-surface),var(--aurora-navy))}
+}
+@media(prefers-reduced-motion:reduce){.sidebar[data-aurora-rail=true] .sidebarContent{transition:none}}

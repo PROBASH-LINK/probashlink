@@ -240,6 +240,15 @@ export default function RoutingSetup({canEdit,target,scope='all'}:{canEdit:boole
   const [preview,setPreview]=useState<Preview|null>(null);
   const panel=useRef<HTMLDetailsElement>(null),topicInput=useRef<HTMLSelectElement>(null),agencyInput=useRef<HTMLSelectElement>(null);
   const lastTarget=useRef<RoutingSetupTarget|null>(null),saving=useRef(false);
+  const [formTarget,setFormTarget]=useState<RoutingSetupTarget|null>(null);
+  if (target && target.section!=='history' && open && !busy && data && formTarget!==target) {
+    setFormTarget(target);
+    setPreview(null);setStatus('');setError('');
+    setAgency(scope==='all'?(target.agency??''):scope);setStaff(target.staff??'');
+    const matches=data.topics.filter(t=>(!target.country||t.country===target.country)&&(!target.work||t.work===target.work));
+    const direct=data.topics.find(t=>t.id===target.topic);
+    setTopic(direct?.id??((target.country||target.work)&&matches.length===1 ? matches[0].id : ''));
+  }
   useEffect(()=>{if (target && panel.current) panel.current.open=true;},[target]);
   useEffect(()=>{
     function syncIntake(event:Event) {
@@ -258,16 +267,11 @@ export default function RoutingSetup({canEdit,target,scope='all'}:{canEdit:boole
       if(history){lastTarget.current=target;history.open=true;history.querySelector('summary')?.focus();history.scrollIntoView({block:'nearest'});}
       return;
     }
-    if(!data) return;
+    if(formTarget!==target) return;
     lastTarget.current=target;
-    setPreview(null);setStatus('');setError('');
-    setAgency(scope==='all'?(target.agency??''):scope);setStaff(target.staff??'');
-    const matches=data.topics.filter(t=>(!target.country||t.country===target.country)&&(!target.work||t.work===target.work));
-    const direct=data.topics.find(t=>t.id===target.topic);
-    setTopic(direct?.id??((target.country||target.work)&&matches.length===1 ? matches[0].id : ''));
     const select=target.section==='coverage'?topicInput.current:agencyInput.current;
     select?.focus();select?.scrollIntoView({block:'center'});
-  },[target,data,open,busy,scope]);
+  },[target,formTarget,open,busy]);
   useEffect(()=>{
     if (!open) return;
     const abort=new AbortController();

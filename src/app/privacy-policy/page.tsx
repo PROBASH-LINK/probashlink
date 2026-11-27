@@ -1,4 +1,3 @@
-import BrandLogo from '@/components/branding/BrandLogo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
@@ -14,7 +13,6 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicy() {
   return <main className={s.page} lang="en">
-    <header className={s.header}><Link href="/workspace" className={s.brand}><BrandLogo surface="header"/></Link><Link href="/login">Sign in</Link></header>
     <article className={s.article}>
       <div className={s.eyebrow}><ShieldCheck size={18} aria-hidden="true"/> PRIVACY &amp; ACCOUNT INFORMATION</div>
       <h1>Privacy Policy</h1>

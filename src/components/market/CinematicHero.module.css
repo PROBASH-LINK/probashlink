@@ -56,3 +56,30 @@
 @media (forced-colors:active){
  .dots button span,.dots button:not([aria-current=true]):hover span{background:CanvasText}
  .dots button[aria-current=true] span{background:Highlight}}
+
+
+.gallery {position:relative;width:100%;margin:0;color:#f5f9ff}
+.frame {position:relative;isolation:isolate;min-height:460px;overflow:hidden}
+.toolbar {position:absolute;z-index:3;left:50%;bottom:42px;transform:translateX(-50%);align-items:center;justify-content:space-between;gap:20px}
+.controls button:hover {background:#43d9ef25;border-color:#43d9ef}
+.controls button:focus-visible {outline:3px solid #43d9ef;outline-offset:3px}
+.disclosure {color:#d3e2ef;font-size:11px;line-height:1.6;max-width:400px;margin:0!important}
+@media(min-width:1600px){.frame {min-height:510px}}
+@media(max-width:1000px) and (min-width:701px){.content {padding-bottom:110px}.toolbar {gap:12px}.controls {gap:8px}.disclosure {max-width:300px}}
+@media(max-width:700px){
+ .frame {min-height:clamp(445px,63svh,510px)}
+ .frame::after {background:linear-gradient(0deg,#071629 0%,#071629f2 28%,#071629c7 52%,#07162935 78%,#07162910)}
+ .content {align-items:flex-end;padding-block:112px 98px}
+ .toolbar {bottom:12px;flex-direction:column;gap:7px}
+ .controls {gap:8px}
+ .dots {gap:0}
+ .disclosure {max-width:100%;text-align:center;font-size:10px}
+ .slide[data-cinematic-slide="0"] img {object-position:70% top!important}
+ .slide[data-cinematic-slide="1"] img {object-position:0% top!important}
+ .slide[data-cinematic-slide="2"] img {object-position:70% top!important}
+ .slide[data-cinematic-slide="3"] img {object-position:62% top!important}
+}
+@media(max-width:380px){.controls {gap:3px;padding-inline:3px}.controls button {min-width:44px;min-height:44px}.dots button {min-width:44px}}
+.frame::before {content:"";position:absolute;inset:55% 0 0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 76% 100%,#7655e82e,transparent 52%),radial-gradient(ellipse at 32% 100%,#43d9ef1c,transparent 45%)}
+.playback {border-radius:50%!important;background:#0b1f3a80!important}
+@media(max-width:700px){.frame::before {opacity:.55}}

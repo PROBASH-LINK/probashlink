@@ -4,6 +4,7 @@ import { mkdtempSync,rmSync,writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { sealCapture } from '../../scripts/agency-recovery.mjs';
 import { computeScopedControl, recordDigest, rehearseAgencyRecovery, verifyRecoveryPackage } from '../../scripts/agency-recovery-rehearse.mjs';
@@ -99,7 +100,7 @@ test('offline executable authenticates the external manifest and emits only aggr
   try{
     const m=join(dir,'manifest.json'),b=join(dir,'encrypted.bin'),raw=Buffer.from(JSON.stringify(manifest));
     writeFileSync(m,raw);writeFileSync(b,bundle);
-    const exe='scripts/agency-recovery-rehearse.mjs';
+    const exe=fileURLToPath(new URL('../../scripts/agency-recovery-rehearse.mjs',import.meta.url));
     const run=(pin,data)=>spawnSync(process.execPath,[exe,m,b,pin],{input:data,encoding:'utf8'});
     const success=run(sha(raw),key);assert.equal(success.status,0,success.stderr);
     const summary=JSON.parse(success.stdout);assert.equal(summary.hostedWrites,0);assert.equal(summary.restoredObjects,1);assert.deepEqual(summary.postgres.map(s=>s.restoredRecords),[2,2,4]);

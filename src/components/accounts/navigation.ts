@@ -1,5 +1,6 @@
 import {hasCompanyFinance,isCompanyId,type CompanyId} from '@/lib/companies/catalog';
-import {allowedManagementModules} from '@/lib/security/management-access';
+import {canOpenManagementPath} from '@/lib/security/management-access';
+import {canOpenCompanySection} from '@/lib/companies/module-access';
 
 export type AccountsIcon = 'today'|'receipts'|'services'|'passports'|'followups'|'reports'|'expenses'|'settlements'|'tools';
 export type AccountsEntry = {id:string;bn:string;en:string;href:string;icon:AccountsIcon};
@@ -20,23 +21,17 @@ const entries:readonly Definition[] = [
   {id:'tools',bn:'সহায়ক টুলস',en:'Tools',icon:'tools',legacy:'/tools',isolated:'tools'},
 ];
 
-// Destination capabilities mirror the existing isolated company page's HR gate.
-// These links are presentation only; every destination retains its server checks.
-const isolatedHr = new Set(['overview','leads','followups','passports','paid-services','workflow','account','tools']);
-const isolatedFinanceHr = new Set(['commissions','work-center','receipts','staff','reports','settlements','transactions','expenses','costs']);
-
 /** Accounts is the presentation for the existing verified HR role, not a new grant. */
 export function accountsNavigation(company:CompanyId,role?:string):AccountsEntry[] {
   if(role!=='HR'||!isCompanyId(company))return [];
-  const legacyAllowed=allowedManagementModules(role);
   const advanced=hasCompanyFinance(company);
   return entries.flatMap(({legacy,isolated,financeOnly,...entry})=>{
     if(company==='alislah'){
-      if(legacy===undefined||!legacyAllowed?.has(legacy))return [];
+      if(legacy===undefined||!canOpenManagementPath(role,`/management/dashboard${legacy}`))return [];
       return [{...entry,href:`/management/dashboard${legacy}`}];
     }
     if(!isolated||financeOnly&&!advanced)return [];
-    if(!isolatedHr.has(isolated)&&!(advanced&&isolatedFinanceHr.has(isolated)))return [];
+    if(!canOpenCompanySection(company,role,isolated))return [];
     return [{...entry,href:`/management/agencies/${company}${isolated==='overview'?'':`?module=${isolated}`}`}];
   });
 }

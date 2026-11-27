@@ -154,15 +154,18 @@ test("independent SQLite connections serialize simultaneous events and survive r
     });
   await Promise.all([run(inbound(1)), run(inbound(2)), run(inbound(1))]);
   const db = openAuthority(path);
-  t.after(() => db.close());
-  assert.deepEqual(
-    read(db)
-      .activity.reverse()
-      .map((e) => e.owner),
-    ["A1", "S1"],
-  );
-  assert.equal(read(db).leads.length, 2);
-  assert.equal(read(db).notices.length, 2);
+  try {
+    assert.deepEqual(
+      read(db)
+        .activity.reverse()
+        .map((e) => e.owner),
+      ["A1", "S1"],
+    );
+    assert.equal(read(db).leads.length, 2);
+    assert.equal(read(db).notices.length, 2);
+  } finally {
+    db.close();
+  }
 });
 test("failed persistence rolls back cursor, notification, event and owner", (t) => {
   const db = fixture(t);

@@ -67,7 +67,7 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
         <div className={`bg-surface-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-shadow duration-300 relative ${isExpiringSoon ? 'border-red-400' : showWarning ? 'border-orange-400' : isFullyCompleted ? 'border-green-400' : 'border-line-gray-200'}`}>
             {isFullyCompleted && (
                 <div className="absolute top-3 right-3 bg-action-green-600 text-white text-xs print:text-[9px] px-2 py-1 rounded-md font-black uppercase shadow-md z-20 flex items-center gap-1">
-                    <CheckCircle size={10}/> 100% Done
+                    <CheckCircle size={10}/> Processing checklist complete
                 </div>
             )}
 
@@ -119,7 +119,7 @@ export default function WorkflowCard({ item, canEdit, currentUser, setModalConfi
                 </div>
             </div>
 
-            <div className="h-1.5 w-full bg-surface-gray-200">
+            <div role="progressbar" aria-label="Pre-departure processing checklist" aria-valuenow={completedCount} aria-valuemin={0} aria-valuemax={workflowColumns.length} aria-valuetext={`${completedCount} of ${workflowColumns.length} processing steps`} className="h-1.5 w-full bg-surface-gray-200">
                 <div className={`h-full transition-all duration-500 ${isFullyCompleted ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${progressPercentage}%` }}></div>
             </div>
 

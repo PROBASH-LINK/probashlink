@@ -70,32 +70,37 @@ test('existing sample-data disclosure and Bengali route context remain visible',
   assert.match(html,/href="\/contact\?country=malaysia"/);assert.doesNotMatch(html,/lang=en/);
 });
 function shell(path){
-  const {default:Shell}=load('src/components/market/MarketShell.tsx',{
-    './navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
+  const {default:Shell,PersistentPublicNavbar}=load('src/components/market/MarketShell.tsx',{
+    './routes':load('src/components/market/routes.ts',{}),'./agency-navigation':load('src/components/market/agency-navigation.ts',{}),
+    './PublicNavbarContext':{useNavbarOfferings:()=>[],useMedicalNavbar:()=>false,usePublishMedicalNavbar:()=>{}},'@/components/useBrowserLocation':{useBrowserLocation:()=>({hostname:'localhost'})},
+    './PublicChannels':{FloatingContact:()=>null,PublicSocialLinks:()=>null},'./navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
     '@/components/branding/BrandLogo':()=>React.createElement('span',null,'PROBASH LINK'),
     './navigation':navigation(),'./PublicCatalog':{usePublicOfferings:()=>[]},
     './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
     './MarketContactContext':{useMarketContact:()=>null},
     './MarketTheme':{usePublicTheme:()=>'light',MarketThemeControl:()=>null},
   });
-  return renderToStaticMarkup(React.createElement(Shell,{initialTheme:'light'},'Public content'));
+  return renderToStaticMarkup(React.createElement(React.Fragment,null,React.createElement(PersistentPublicNavbar),React.createElement(Shell,{initialTheme:'light'},'Public content')));
 }
 test('mobile disclosure appears before its controlled links in keyboard order and remains initially closed',()=>{
   const html=shell('/');
   const toggle=html.indexOf('aria-controls="market-nav"');
   assert.ok(toggle>0&&toggle<html.indexOf('id="market-nav"'));
   assert.match(html,/aria-expanded="false"/);
-  assert.match(html,/href="\/login"[^>]*>.*?Team login/);
+  assert.equal((html.match(/href="\/login"/g)||[]).length,1);
+  assert.doesNotMatch(html.match(/<header\b[\s\S]*?<\/header>/)[0],/href="\/login"/);
+  assert.match(html.match(/<footer\b[\s\S]*?<\/footer>/)[0],/href="\/login"[^>]*>[\s\S]*?<svg\b[\s\S]*?<\/svg>Login<\/a>/);
+  assert.match(html,/Apply now/);
   assert.match(html,/href="#market-content"/);
 });
-test('homepage tokens stay on the homepage; Team login lives only in the footer on every public route',()=>{
+test('homepage tokens stay on the homepage; Login lives only in the footer on every public route',()=>{
   // Owner, 26 Nov 2026: customer navigation in the header, business and team entries in the footer.
   // Supersedes the earlier home-only header 'Team login' entry (premium homepage, 23 Nov 2026).
   for(const path of ['/','/agencies']){
     const html=shell(path);
     const header=html.slice(0,html.indexOf('id="market-content"'));
     assert.doesNotMatch(header,/Team login|\/agency-join/);
-    assert.match(html.slice(html.indexOf('<footer')),/href="\/login"[^>]*>.*?Team login/);
+    assert.match(html.slice(html.indexOf('<footer')),/href="\/login"[^>]*>[\s\S]*?<svg\b[\s\S]*?<\/svg>Login<\/a>/);
   }
   assert.match(shell('/'),/data-market-home="true"/);
   const directory=shell('/agencies');
@@ -141,6 +146,17 @@ test('expanded homepage keeps illustrative service cards distinct from booking a
  assert.equal((html.match(/aria-roledescription="carousel"/g)||[]).length,1);
 });
 
+test('featured topics respect active filters and collapse only equivalent unpinned catalogue topics',()=>{
+ const first={id:'one',bn:'এক',en:'First topic',country:'malaysia',work:'driving',agency:'srp',image:'/market/driving.webp',opportunityType:'information',serviceId:'transport'};
+ const second={...first,id:'two',en:'Duplicate topic',agency:'other'};
+ const html=home({offers:[first,second]});
+ assert.match(html,/First topic/);
+ assert.doesNotMatch(html,/Duplicate topic/);
+ const filtered=home({query:'lang=en&country=malaysia&work=driving&agency=srp',offers:[second,first]});
+ assert.match(filtered,/href="\/jobs\/one\?lang=en&amp;country=malaysia&amp;work=driving&amp;agency=srp&amp;service=one"/);
+ assert.doesNotMatch(home({query:'lang=en&country=qatar',offers:[first]}),/First topic/);
+});
+
 test('one cinematic hero leads to a single search panel then illustrative service cards',()=>{
  const html=home();
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
@@ -152,17 +168,32 @@ test('one cinematic hero leads to a single search panel then illustrative servic
  assert.equal((html.match(/id="home-search"/g)||[]).length,1);
 });
 
-test('Hero contact action retains the central inquiry route and truthful fallback',()=>{
+test('public contact links retain context and do not promise a retired WhatsApp flow',()=>{
  const fallback=home({query:'lang=en&country=malaysia'});
- assert.match(fallback,/href="\/contact\?lang=en&amp;country=malaysia"[^>]*>.*?Contact us/);
+ assert.match(fallback,/href="\/apply\?lang=en&amp;country=malaysia"/);
+ assert.match(fallback,/href="\/apply\?lang=en&amp;country=malaysia&amp;intent=status"/);
+ assert.match(fallback,/href="\/contact\?lang=en&amp;country=malaysia"/);
+ for(const slide of cinematic.cinematicHeroSlides)assert.ok(fallback.includes('interest='+slide.id));
  const configured=home({contact:{display:'Configured test contact'}});
- assert.match(configured,/Discuss on WhatsApp/);
+ assert.match(configured,/Contact information/);
  assert.match(configured,/href="\/contact\?lang=en"/);
- assert.doesNotMatch(configured,/https:\/\/wa.me|href="#home-search"/);
+ assert.doesNotMatch(configured,/WhatsApp|start a central inquiry|Configured test contact|href="#home-search"/i);
+ const footer=shell('/').split('<footer')[1];
+ assert.match(footer,/href="\/contact\?lang=en"[^>]*>.*?Contact information/);
+ assert.doesNotMatch(footer,/WhatsApp|Connection setup pending/);
 });
-test('utility strip and Navbar share one coordinated wrapper only on homepage',()=>{
- const html=shell('/');
- assert.equal((html.match(/class="mk-coordinated-header"/g)||[]).length,1);
- assert.ok(html.indexOf('class="mk-utility"')<html.indexOf('<header'));
- assert.doesNotMatch(shell('/countries'),/class="mk-coordinated-header"/);
+test('public pages expose a single navbar without a redundant utility strip',()=>{
+ for (const path of ['/','/countries']) {
+  const html=shell(path);
+  assert.equal((html.match(/<header\b/g)||[]).length,1);
+  assert.doesNotMatch(html,/class="mk-utility"|Team login/);
+ }
+});
+
+test('the shared bar stays on public service and policy pages and outside protected or token routes',()=>{
+  const {hasPlatformNavbar}=load('src/components/market/routes.ts',{});
+  for(const path of ['/apply','/app-download','/privacy-policy','/workspace','/services/asia','/company/about','/ksa/visa'])
+    assert.equal(hasPlatformNavbar(path),true,path);
+  for(const path of ['/grand-master','/admin','/login','/ksa/dashboard','/agent/dashboard','/connect/private','/takamol-pay/private'])
+    assert.equal(hasPlatformNavbar(path),false,path);
 });

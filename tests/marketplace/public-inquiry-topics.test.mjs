@@ -46,6 +46,17 @@ test('a previously published agency-specific service keeps its stable public ID 
   const offer=parsed.offerings[0];assert.equal(offer.id,row.serviceId+'~alislah');assert.equal(catalog.offerContext(offer).agency,'alislah');
 });
 
+test('a travel organization can publish a reviewed service category outside the legacy job list',()=>{
+  const agency={id:'travel-fixture',name:'Travel fixture',registration:'',type:'travel'};
+  const service={agency:agency.id,serviceId:'fixture-tickets',country:'malaysia',work:'air-ticketing',
+    opportunityType:'verified_service',bn:'বিমান টিকিট',en:'Air ticketing'};
+  const parsed=server.centralDirectory({agencies:[agency],offerings:[service]});
+  const offer=parsed.offerings[0];
+  assert.equal(catalog.catalogWorkOptions(parsed.offerings)[0].en,service.en);
+  assert.equal(catalog.offerContext(offer).agency,agency.id);
+  assert.throws(()=>server.centralDirectory({agencies:[agency],offerings:[{...service,work:'../invalid'}]}));
+});
+
 test('the work list renders new published topics once and handles an empty Central catalogue',()=>{
   const params=new URLSearchParams();
   const market={t:(_bn,en)=>en,lang:'en',params,href:(path,values={})=>{
@@ -56,7 +67,7 @@ test('the work list renders new published topics once and handles an empty Centr
   const platform={react,'react/jsx-runtime':jsxRuntime,'lucide-react':icons,'./catalog':catalog,
     './navigation':{useMarket:()=>market},'./discovery.module.css':{default:{}},
     'next/image':{default:()=>null},'next/link':{default:({children,href})=>react.createElement('a',{href},children)}};
-  const publicCatalog=load('PublicCatalog.tsx',platform);
+  const publicCatalog=load('PublicCatalog.tsx',{...platform,'./PublicNavbarContext':load('PublicNavbarContext.tsx',platform)});
   const viewDeps={...platform,'./PublicCatalog':publicCatalog,'./MarketIcons':load('MarketIcons.tsx',platform)};
   const Jobs=load('DiscoveryJobs.tsx',{...viewDeps,'./DiscoveryShared':load('DiscoveryShared.tsx',viewDeps)}).default;
   const render=(offerings)=>renderToStaticMarkup(react.createElement(publicCatalog.PublicCatalogProvider,
@@ -70,4 +81,22 @@ test('the work list renders new published topics once and handles an empty Centr
   assert.match(empty,/0 topics</);
   assert.match(empty,/No services match this selection/);
   assert.doesNotMatch(empty,/<article|aria-label="Driving"/);
+  const travel={id:'travel-fixture',name:'Travel fixture',registration:'',type:'travel'};
+  const air={...row,agency:travel.id,serviceId:'fixture-ticketing',work:'air-ticketing',opportunityType:'verified_service',bn:'বিমান টিকিট',en:'Air ticketing'};
+  const mixed=server.centralDirectory({agencies:[...agencies,travel],offerings:[{...row,agency:'alislah'},air]});
+  params.set('type','travel');
+  const filtered=renderToStaticMarkup(react.createElement(publicCatalog.PublicCatalogProvider,{catalog:mixed},react.createElement(Jobs)));
+  assert.match(filtered,/Published travel services/);
+  assert.match(filtered,/aria-label="Air ticketing"/);
+  assert.doesNotMatch(filtered,/alislah|aria-label="Factory worker"/);
+  const demo=renderToStaticMarkup(react.createElement(publicCatalog.PublicCatalogProvider,
+    {catalog:{...mixed,mode:'demo'}},react.createElement(Jobs)));
+  assert.match(demo,/Travel service examples/);
+  assert.doesNotMatch(demo,/Published travel services/);
+  const Detail=load('DiscoveryService.tsx',{...viewDeps,'./DiscoveryShared':load('DiscoveryShared.tsx',viewDeps)}).default;
+  const details=renderToStaticMarkup(react.createElement(publicCatalog.PublicCatalogProvider,{catalog:mixed},
+    react.createElement(Detail,{offer:mixed.offerings[1]})));
+  assert.match(details,/About the service/);
+  assert.match(details,/\/agencies\/travel-fixture\?[^"#]+type=travel/);
+  assert.doesNotMatch(details,/Skills &amp; experience|Factory worker/);
 });

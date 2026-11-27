@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
-const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+// Use the committed LF form when PostgreSQL hashes the fixture definitions.
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const previous = read('../../supabase/migrations/20261119022002_company_medical_delivery_candidates.sql');
 const marker = previous.split('EXECUTE $ddl$')[1].split('$ddl$;')[0];
 const migration = read('../../supabase/migrations/20261119022003_alislah_medical_lease_scope.sql');

@@ -60,10 +60,11 @@ test('explicitly enabled routing worker processes one committed message at its p
  assert.equal(calls.length,3);
 });
 
-test('production does not automatically schedule the retired lead routing worker',()=>{
- const config=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url)));
- assert.ok(Array.isArray(config.crons));
- assert.equal(config.crons.some(cron=>cron.path===new URL(url).pathname),false);
+test('the retained projection handler and legacy marketplace worker have no Vercel schedule',()=>{
+ // The legacy Meta cutover removed both ticks. Current dispatch and recovery use database-owned schedules.
+ const schedule=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url)));
+ assert.ok(Array.isArray(schedule.crons));
+ assert.equal(schedule.crons.some(c=>c.path===new URL(url).pathname || c.path==='/api/cron/marketplace-communication'),false);
 });
 
 test('unavailable central transport produces a redacted failure; incomplete configuration makes zero RPCs',async()=>{

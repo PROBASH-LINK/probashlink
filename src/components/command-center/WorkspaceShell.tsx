@@ -143,7 +143,7 @@ export default function WorkspaceShell({ profile, onSignOut, children, counts, w
     </aside>
     <div className={styles.body} inert={drawerOpen}>
       <div className={nav.headerStack}>
-        <header className={`${styles.topbar} ${nav.topRow}`}>
+        <header data-aurora-bar="workspace" className={`${styles.topbar} ${nav.topRow}`}>
           <div className={styles.breadcrumb}>
             <button className={styles.mobileMenu} aria-label="Open navigation" aria-expanded={drawerOpen} aria-controls="management-navigation" onClick={() => setDrawer(true)}><Menu size={20} /></button>
             <button className={`${styles.iconButton} ${nav.desktopToggle}`} aria-label={preferences.sidebar === 'compact' ? 'Expand sidebar' : 'Compact sidebar'} title={preferences.sidebar === 'compact' ? 'পুরো মেনু দেখুন' : 'Sidebar ছোট করুন'} onClick={() => savePreferences({ ...preferences, sidebar: preferences.sidebar === 'compact' ? 'expanded' : 'compact' })}>{preferences.sidebar === 'compact' ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>

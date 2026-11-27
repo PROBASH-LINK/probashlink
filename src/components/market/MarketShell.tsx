@@ -1,192 +1,161 @@
 'use client';
 
+import {aiCategories,visaRegions} from './agency-navigation';
+import BrandLogo from '@/components/branding/BrandLogo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BriefcaseBusiness, Building2, Globe2, House, Landmark, LifeBuoy, Menu, Route, Search, X } from 'lucide-react';
+import { ArrowLeft, HeartHandshake, LogIn, Menu, X } from 'lucide-react';
 import { useMarket, useMarketReady } from './navigation';
 import { usePublicOfferings } from './PublicCatalog';
+import {useNavbarOfferings,useMedicalNavbar,usePublishMedicalNavbar} from './PublicNavbarContext';
+import {useBrowserLocation} from '@/components/useBrowserLocation';
+import {hasPlatformNavbar,isCompanyHome,isMarketPath} from './routes';
+import type {Offering} from './catalog';
 import { offerContext } from './catalog';
-import { WhatsAppMark } from './MarketIcons';
-import { useMarketContact } from './MarketContactContext';
 import type { ThemePreference } from '@/components/theme/ThemeProvider';
 import { MarketThemeControl, usePublicTheme } from './MarketTheme';
-import type { PublicTheme } from './theme';
+import {FloatingContact, PublicSocialLinks} from './PublicChannels';
 import './market.css';
 import './homepage-tokens.css';
 import './navbar-orbit.css';
 import {startNavbarMotion} from './navbar-motion';
 
-function useSelectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>) {
-  const offerings = usePublicOfferings();
+function selectionFromPath(path: string, params: Pick<URLSearchParams, 'get'>, offerings:Offering[]) {
   const [, section, slug] = path.split('/');
   const service = section === 'jobs' && slug ? offerings.find(item => item.id === slug) : undefined;
   return {
     country: params.get('country') || (section === 'countries' ? slug : service?.country),
     work: params.get('work') || service?.work,
     agency: params.get('agency') || (section === 'agencies' ? slug : service && offerContext(service).agency),
-    service: params.get('service') || service?.id,
+    service: params.get('service') || service?.id || (section==='jobs' ? slug : undefined),
   };
 }
 
-// Customer header (owner, 26 Nov 2026; design spec §4.1). Business, team and company entries live in the footer.
-// Saudi Hub (owner, 27 Nov 2026, superseding the 26 Nov single Medical link): one plain entry to the /saudi-hub page,
-// which lists the five pre-departure services (the owner preferred the page over a hover mega menu). The server sets
-// medicalBooking only where the Medical portal is open, so the entry never leads to a 404.
-function Header({ medicalBooking, theme }: { medicalBooking: boolean; theme: PublicTheme }) {
+function Header({ theme, medicalBooking }: { theme: ThemePreference; medicalBooking:boolean }) {
   const ready = useMarketReady();
   const { t, lang, params, href } = useMarket();
   const path = usePathname();
-  const [open, setOpen] = useState(false);
+  const routeKey=path+'?'+params.toString();
+  const [openedRoute,setOpenedRoute]=useState('');
+  const open=openedRoute===routeKey;
+  const setOpen=(value:boolean)=>setOpenedRoute(value?routeKey:'');
   const toggle = useRef<HTMLButtonElement>(null);
   const motionHeader = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!motionHeader.current) return;
-    return startNavbarMotion(motionHeader.current, window, motionHeader.current.closest<HTMLElement>('.mk-coordinated-header') || undefined);
+    return startNavbarMotion(motionHeader.current, window, motionHeader.current);
   }, []);
   const router = useRouter();
   const nav = [
-    { url: '/', label: t('হোম', 'Home'), Icon: House },
-    { url: '/countries', label: t('দেশ', 'Countries'), Icon: Globe2 },
-    { url: '/jobs', label: t('কাজ', 'Work'), Icon: BriefcaseBusiness },
-    ...(medicalBooking ? [{ url: '/saudi-hub', label: t('সৌদি হাব', 'Saudi Hub'), Icon: Landmark }] : []),
-    { url: '/agencies', label: t('এজেন্সি', 'Agencies'), Icon: Building2 },
-    { url: '/how-it-works', label: t('যেভাবে কাজ করে', 'How it works'), Icon: Route },
-    { url: '/help', label: t('সহায়তা', 'Help'), Icon: LifeBuoy },
+    ['/', t('হোম', 'Home')],
+    ['/countries', t('দেশ', 'Countries')], ['/jobs', t('কাজ', 'Work')],
+    ['/agencies', t('এজেন্সি', 'Agencies')], ['/how-it-works', t('যেভাবে কাজ করে', 'How it works')],
+    ...(medicalBooking ? [['/saudi-hub', t('সৌদি হাব','Saudi Hub')]] : []),
+    ['/help', t('সহায়তা', 'Help')],
   ];
   const section = path.split('/')[1];
   const titles: Record<string, string> = {
-    jobs: t('কাজের তথ্য', 'Work information'), agencies: t('এজেন্সির তথ্য', 'Agency information'),
-    countries: t('দেশের তথ্য', 'Country information'), contact: t('আলোচনা শুরু', 'Start a discussion'),
+    jobs: t('কাজ', 'Work'), agencies: t('এজেন্সি', 'Agencies'),
+    countries: t('দেশ', 'Countries'), contact: t('যোগাযোগ', 'Contact'),
     'agency-join': t('এজেন্সির আবেদন', 'Partner application'), 'how-it-works': t('যেভাবে কাজ করে', 'How it works'),
+    apply:t('আবেদন','Apply'), 'privacy-policy':t('গোপনীয়তা','Privacy'), 'app-download':t('অ্যাপ','App'),
     about: t('পরিচিতি', 'About'), help: t('সহায়তা', 'Help'), privacy: t('গোপনীয়তা', 'Privacy'), terms: t('শর্তাবলি', 'Terms'),
-    // Where the Medical page is closed, its 404 still renders in this shell at /medical-booking: no Medical title then.
-    ...(medicalBooking ? { 'medical-booking': t('মেডিকেল সেবা', 'Medical service'), 'saudi-hub': t('সৌদি হাব', 'Saudi Hub') } : {}),
   };
-  // The narrow-screen title and back link show only for a section that has a title.
-  const detailTitle = section ? titles[section] : undefined;
   const backPath = path.split('/').length > 2 ? '/' + section : '/';
-  const context = useSelectionFromPath(path, params);
+  const context = selectionFromPath(path, params, useNavbarOfferings());
   const backFilters = { country: context.country, work: context.work, agency: context.agency };
   const nextLang = lang === 'bn' ? 'en' : undefined;
-  const contact = useMarketContact();
-  const searchIcon = <Link className="mk-icon-action" href={href('/jobs', backFilters)} aria-label={t('কাজের তথ্য খুঁজুন', 'Search work information')}><Search size={19} aria-hidden="true"/></Link>;
-  const langToggle = <Link className="mk-lang" href={href(path, { ...Object.fromEntries(params), lang: nextLang })} scroll={false}
-    onNavigate={event => {
-      event.preventDefault();
-      // A language switch keeps the header mounted (see its key in MarketShell), so close the drawer here.
-      setOpen(false);
-      const query = new URLSearchParams(window.location.search);
-      if (nextLang) query.set('lang', nextLang);
-      else query.delete('lang');
-      const search = query.toString();
-      router.push(path + (search ? '?' + search : ''), { scroll: false });
-    }}
-    aria-label={t('BN: Switch to English', 'EN: বাংলা ভাষায় দেখুন')} lang={lang === 'bn' ? 'en' : 'bn'} hrefLang={nextLang || 'bn'}>
-    {/* Shows only the current language; a click switches it (BN becomes EN, EN becomes BN).
-        The name starts with that visible text (SC 2.5.3) and is spoken in its own language (SC 3.1.2). */}
-    <b>{lang === 'bn' ? 'BN' : 'EN'}</b>
-  </Link>;
-  // WhatsApp entries render only when a customer contact is configured (no dead ends).
-  const whatsappLabel = t('WhatsApp-এ কথা বলুন', 'Talk on WhatsApp');
-  const findWorkLabel = t('কাজ খুঁজুন', 'Find work');
-  const navbar = <header ref={motionHeader} className="mk-header" data-scrolling="false" data-scrolled="false" onKeyDown={event => {
+  const languageAndTheme = <>
+    <Link className="mk-lang" href={href(path, { ...Object.fromEntries(params), lang: nextLang })} scroll={false}
+      onNavigate={event => {
+        event.preventDefault();
+        const query = new URLSearchParams(window.location.search);
+        if (nextLang) query.set('lang', nextLang);
+        else query.delete('lang');
+        const search = query.toString();
+        router.push(path + (search ? '?' + search : ''), { scroll: false });
+      }}
+      aria-label={t('Switch to English', 'বাংলা ভাষায় দেখুন')} hrefLang={nextLang || 'bn'}>
+      {/* Shows only the current language; a click switches it (BN becomes EN, EN becomes BN). */}
+      <b data-active="true">{lang === 'bn' ? 'BN' : 'EN'}</b>
+    </Link>
+    <MarketThemeControl value={theme==='light'?'light':'dark'}/>
+  </>;
+  const actions = <>
+    <PublicSocialLinks bn={lang==='bn'}/>
+    <Link className="mk-btn" href={href('/apply',context)}>{t('আবেদন করুন','Apply now')}</Link>
+  </>;
+  const navbar = <header ref={motionHeader} data-aurora-bar="market" className="mk-header mk-orbit-header" data-scrolling="false" data-scrolled="false" onKeyDown={event => {
     if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
-  }} onBlur={event => {
-    // Focus moved to an element outside the header (e.g. Tab past the last drawer item): close the overlay so that element
-    // is not hidden beneath it. A null relatedTarget never closes it: Safari, Firefox on macOS and iPadOS do not focus a
-    // clicked link or button, so closing then would drop a click on a drawer link, or reopen the drawer from the X.
-    if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <div className="mk-wrap mk-header-row" data-detail={Boolean(detailTitle)} data-medical={medicalBooking || undefined}>
-      <Link className="mk-header-brand mk-wordmark" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')} aria-current={path==='/'?'page':undefined}>
-        <span className="mk-brand-mark" aria-hidden="true"/>
-        <span className="mk-wordmark-text" aria-hidden="true"><span>PROBASH</span> <span>LINK</span></span>
-      </Link>
-      {detailTitle && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22} aria-hidden="true"/></Link><strong>{detailTitle}</strong></div>}
-      <div className="mk-bar-actions">{searchIcon}{langToggle}<MarketThemeControl value={theme}/></div>
+    <span className="mk-navbar-orbits" aria-hidden="true"/>
+    <div className="mk-wrap mk-header-row" data-detail={Boolean(section)}>
+      <Link className="mk-header-brand" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')} aria-current={path==='/'?'page':undefined}><BrandLogo theme={theme} surface="header" decorative/></Link>
+      {titles[section] && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22}/></Link><strong>{titles[section]}</strong></div>}
+      <div className="mk-bar-actions">{languageAndTheme}</div>
       <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
-        aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X aria-hidden="true"/> : <Menu aria-hidden="true"/>}</button>
-      <nav id="market-nav" data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
-        {/* The Medical page belongs to the Saudi Hub, so the hub entry is current there too. */}
-        {nav.map(({ url, label, Icon }) => <Link key={url} className={url === '/' ? 'mk-nav-home' : undefined} href={href(url, backFilters)} aria-current={path === url || (url !== '/' && path.startsWith(url + '/')) || (url === '/saudi-hub' && path === '/medical-booking') ? 'page' : undefined}><Icon size={20} aria-hidden="true"/>{label}</Link>)}
-        <div className="mk-mobile-actions">
-          <Link className="pl-btn pl-btn--primary pl-btn--block" href={href('/jobs', backFilters)}><BriefcaseBusiness size={20} aria-hidden="true"/>{findWorkLabel}</Link>
-          {contact && <Link className="pl-btn pl-btn--secondary pl-btn--block" href={href('/contact', backFilters)}><WhatsAppMark size={20}/>{whatsappLabel}</Link>}
-          <MarketThemeControl value={theme} variant="row"/>
-        </div>
+        aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+      <nav id="market-nav" onClick={event=>{if((event.target as Element).closest('a'))setOpen(false);}} data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
+        {nav.map(([url, label]) => <Link key={url} className={url === '/' ? 'mk-nav-home' : undefined} href={href(url, url === '/agencies' || url === '/how-it-works' ? context : backFilters)} aria-current={path === url || (url !== '/' && path.startsWith(url + '/')) ? 'page' : undefined}>{label}</Link>)}
+         {['company','companies','services','visa','ksa','agent','paltan','khilkhet'].includes(section)&&<details className="mk-agency-menu">
+          <summary>{t('সেবা ও অফিস','Services & offices')}</summary><div>
+          {visaRegions.flatMap(region=>region.countries).concat(aiCategories.flatMap(category=>category.services),
+            [{name:t('খিলক্ষেত','Khilkhet'),href:'/khilkhet'},{name:t('পল্টন','Paltan'),href:'/paltan'},{name:t('সৌদি অফিস','Saudi office'),href:'/ksa'},
+             {name:t('প্রতিষ্ঠানের পরিচিতি','Company profile'),href:'/company/about'},{name:t('রিভিউ','Reviews'),href:'/company/reviews'},{name:t('নিয়োগ','Careers'),href:'/company/careers'}]
+          ).map(item=><Link key={item.href} href={item.href}>{item.name}</Link>)}</div></details>}
+        <div className="mk-mobile-actions">{actions}<MarketThemeControl value={theme==='light'?'light':'dark'} variant="row"/></div>
       </nav>
-      <div className="mk-nav-actions">
-        {searchIcon}{langToggle}<MarketThemeControl value={theme}/>
-        {contact && <Link className="mk-icon-action" href={href('/contact', backFilters)} aria-label={whatsappLabel}><WhatsAppMark size={20}/></Link>}
-        <Link className="pl-btn pl-btn--accent mk-find-work" href={href('/jobs', backFilters)}><BriefcaseBusiness size={18} className="mk-find-work-icon" aria-hidden="true"/>{findWorkLabel}</Link>
-      </div>
+      <div className="mk-nav-actions">{languageAndTheme}{actions}</div>
+
     </div>
   </header>;
-  // The wrapper keeps navbar-motion.ts and the homepage test contract; it adds no second bar.
-  return path === '/' ? <div className="mk-coordinated-header" data-hidden="false">{navbar}</div> : navbar;
+  return navbar;
 }
 
-function Footer({ medicalPartners }: { medicalPartners: boolean }) {
+function Footer({home=false,medicalPartners=false}:{home?:boolean;medicalPartners?:boolean}) {
   const { t, href, params } = useMarket();
-  const context = useSelectionFromPath(usePathname(), params);
-  // Business, team and company links (owner, 26 Nov 2026; design spec §4.3). Customer pages live in the header.
-  // The diagnostic-partner application is a business entry; it shows only where that Medical page is open.
-  const groups: { title: string; links: { url: string; label: string }[] }[] = [
-    { title: t('এজেন্সি ও পার্টনার', 'For agencies & partners'), links: [
-      { url: href('/agency-join'), label: t('এজেন্সি হিসেবে যুক্ত হোন', 'Join as an agency') },
-      { url: href('/how-it-works', { tab: 'agency' }), label: t('এজেন্সির জন্য নির্দেশিকা', 'Guide for agencies') },
-      ...(medicalPartners ? [{ url: '/medical/partners/apply', label: t('মেডিকেল পার্টনার হিসেবে যুক্ত হোন', 'Join as a medical partner') }] : []),
-    ] },
-    { title: t('টিম', 'Team'), links: [
-      { url: '/login', label: t('টিম লগইন', 'Team login') },
-      { url: '/app-download', label: t('স্টাফ অ্যাপ (Android)', 'Staff app (Android)') },
-    ] },
-    { title: t('প্রতিষ্ঠান ও নীতিমালা', 'Company & policies'), links: [
-      { url: href('/about', context), label: t('পরিচিতি', 'About') },
-      { url: href('/privacy', context), label: t('গোপনীয়তা', 'Privacy') },
-      { url: href('/terms', context), label: t('শর্তাবলি', 'Terms') },
-    ] },
-  ];
+  const context = selectionFromPath(usePathname(), params, usePublicOfferings());
   return <footer className="mk-footer">
-    <div className="mk-wrap mk-footer-grid">
-      <div className="mk-footer-brand">
-        <Link className="mk-footer-mark" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><span className="mk-brand-mark" aria-hidden="true"/></Link>
-        <p className="mk-footer-name"><span lang="en">Probash <span className="mk-footer-name-link">Link</span></span> - <span lang="bn">প্রবাস লিঙ্ক</span></p>
-        <p className="mk-footer-tagline">{t('বৈশ্বিক নিয়োগ প্ল্যাটফর্ম', 'GLOBAL RECRUITMENT PLATFORM')}</p>
-        <p className="mk-footer-about">{t('দেশ, কাজ ও এজেন্সির তথ্য এক জায়গায়।', 'Country, work and agency information in one place.')}</p>
-      </div>
-      {groups.map(group => <nav key={group.title} className="mk-footer-group" aria-label={group.title}>
-        <h2 className="mk-footer-heading">{group.title}</h2>
-        <ul>{group.links.map(({ url, label }) => <li key={url}><Link href={url}>{label}</Link></li>)}</ul>
-      </nav>)}
-    </div>
-    <div className="mk-wrap mk-footer-base"><p>© PROBASH LINK</p></div>
-  </footer>;
+    <svg className="mk-footer-wave" viewBox="0 0 1024 32" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="market-wave-blue" x2="1" y2="1"><stop stopColor="#45c1ff"/><stop offset="1" stopColor="#0652db"/></linearGradient></defs>
+      <path fill="url(#market-wave-blue)" d="M0 22C17 22 24 5 47 5c47-4 73 8 104 18l-2 9H0z"/>
+      <path fill="#07366b" d="M0 28c79-20 158-6 242-8 189-5 318-8 561-6 141 1 174-5 221 2v16H0z"/>
+    </svg><div className="mk-wrap mk-footer-row">
+    {home?<div className="mk-footer-brand-column"><Link href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><BrandLogo theme="dark" surface="footer" decorative/></Link><p>{t('দেশ ও কাজের তথ্য তুলনা করুন। এজেন্সির পরিচয় জেনে আপনার পরবর্তী পদক্ষেপ ঠিক করুন।','Compare destinations and work information. Get to know the agencies before taking your next step.')}</p></div>:<Link href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')}><BrandLogo theme="dark" surface="footer" decorative/></Link>}
+    <nav aria-label={t('সহায়তা ও নীতিমালা', 'Support and policies')}>
+      {home&&<strong className="mk-footer-heading">{t('সহায়তা ও নীতিমালা','Support and policies')}</strong>}
+      {[[ '/about', t('পরিচিতি','About') ],[ '/privacy', t('গোপনীয়তা','Privacy') ],[ '/terms', t('শর্তাবলি','Terms') ],[ '/help', t('সহায়তা','Help') ]].map(([url,label])=><Link key={url} href={href(url, context)}>{label}</Link>)}
+      <Link href={href('/app-download')}>{t('স্টাফ অ্যাপ (Android)','Staff app (Android)')}</Link>
+      {medicalPartners&&<Link href="/medical/partners/apply">{t('মেডিকেল পার্টনার হিসেবে যুক্ত হোন','Join as a medical partner')}</Link>}
+      <Link className="mk-footer-login" href="/login" prefetch={false}><LogIn size={16} aria-hidden="true"/>{t('লগইন','Login')}</Link>
+    </nav>
+    <Link className="mk-footer-contact" href={href('/contact', context)}><span><HeartHandshake size={24} aria-hidden="true"/></span><div><strong>{t('যোগাযোগের তথ্য','Contact information')}</strong><small>{t('যোগাযোগ পাতা ও এজেন্সি তালিকা','Contact page and agency directory')}</small></div></Link>
+  </div></footer>;
 }
 
-// medicalBooking and medicalPartners come from the server (PublicMarketLayout): true only where those Medical pages are open.
-export default function MarketShell({ children, initialTheme, medicalBooking = false, medicalPartners = false }: {
-  children: React.ReactNode; initialTheme: ThemePreference; medicalBooking?: boolean; medicalPartners?: boolean;
-}) {
+export function PersistentPublicNavbar() {
+  const path=usePathname();
+  const medicalBooking=useMedicalNavbar();
+  const theme=usePublicTheme('dark');
+  const {hostname}=useBrowserLocation();
+  const {lang,href,params}=useMarket();
+  const offerings=useNavbarOfferings();
+  if(!hasPlatformNavbar(path) || (isCompanyHome(hostname,'/') && (!isMarketPath(path)||path==='/')))return null;
+  const context=selectionFromPath(path,params,offerings);
+  return <><div className="market mk-persistent-nav" data-market-theme={theme} lang={lang}>
+    <Header theme={theme} medicalBooking={medicalBooking}/>
+  </div><FloatingContact bn={lang==='bn'} message={offerings.find(row=>row.id===context.service)?.[lang]} contactHref={href('/contact',context)}/></>;
+}
+
+export default function MarketShell({ children, initialTheme, medicalPartners, medicalBooking=false }: { children: React.ReactNode; initialTheme: ThemePreference;medicalBooking?:boolean;medicalPartners?:boolean }) {
+  usePublishMedicalNavbar(medicalBooking);
   const theme = usePublicTheme(initialTheme);
-  const { lang, t, params } = useMarket();
+  const { lang, t } = useMarket();
   const path = usePathname();
-  // Navigating remounts the header, which closes the drawer. The language is left out of the key, so a BN/EN switch
-  // re-renders the header in place and keyboard focus stays on the language toggle.
-  const navQuery = new URLSearchParams(params);
-  navQuery.delete('lang');
-  // The document title and Next's route announcer sit outside .market, so <html> takes the page language too
-  // (WCAG 3.1.1). The cleanup restores the root layout's value when the visitor leaves the public pages.
-  useEffect(() => {
-    const root = document.documentElement, previous = root.lang;
-    root.lang = lang;
-    return () => { root.lang = previous; };
-  }, [lang]);
   return <div className="market" lang={lang} data-market-theme={theme} data-market-home={path==='/'}>
     <a className="mk-skip" href="#market-content">{t('মূল অংশে যান', 'Skip to content')}</a>
-    <Header key={path + '?' + navQuery.toString()} medicalBooking={medicalBooking} theme={theme} />
     <main id="market-content" tabIndex={-1}>{children}</main>
-    <Footer medicalPartners={medicalPartners} />
+    <Footer home={path==='/'} medicalPartners={medicalPartners} />
   </div>;
 }

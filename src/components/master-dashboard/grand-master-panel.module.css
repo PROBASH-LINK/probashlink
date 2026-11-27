@@ -9,3 +9,29 @@
 @media(max-width:1100px){.quickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.agencyGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.panel{padding:16px;border-radius:17px}.quickGrid{grid-template-columns:1fr}.agencyGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.secure{font-size:10px}.heading h2{font-size:1.6rem}}
 @media(max-width:390px){.agencyGrid{grid-template-columns:1fr}}
+
+
+.quickGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.panel{--gm-violet:#b6a4ff;background:radial-gradient(ellipse at 93% -20%,#7755e633,transparent 55%),linear-gradient(140deg,#091b32,#0d2946 72%,#092238)}
+.quickLink:hover,.quickLink:focus-visible{border-color:var(--gm-violet)}
+.panel .kpiValue{font-size:clamp(1.5rem,3vw,2.2rem);line-height:1.16;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.quickLink{background:linear-gradient(135deg,#3448677a,#202b56a8);box-shadow:inset 0 1px #ffffff26;min-height:90px}
+.quickLink small,.agency small{color:#c9d8ec}
+.agency{min-height:62px;padding:10px}
+.agency strong{font-size:.81rem;color:#f5f7ff}
+.agency small{font-size:.72rem}
+.agency>svg{flex-shrink:0}
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:12px}
+.pagination button{min-height:44px;padding:0 12px;border:1px solid var(--gm-line);border-radius:9px;color:#edf8ff}
+.pagination button:disabled{opacity:.5}.pagination button:focus-visible{outline:2px solid var(--gm-cyan);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.quickLink{transition:none}}
+
+.tableWrap{overflow-x:auto;border:1px solid var(--gm-line);border-radius:12px}
+.directory{width:100%;border-collapse:collapse;font-size:.83rem;text-align:start}
+.directory th,.directory td{padding:.7rem;border-bottom:1px solid var(--gm-line);text-align:start}
+.directory thead{background:#15243c;color:#d9e6fc}
+.directory tbody tr:last-child>*{border-bottom:0}
+.directory th a,.directory td div{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.directory td a{display:inline-flex;align-items:center;border:1px solid var(--gm-line);border-radius:8px;padding:.4rem .65rem;color:#b7eff9}
+.directory a:focus-visible{outline:2px solid var(--gm-cyan)}
+@media(max-width:640px){.directory th,.directory td{padding:.45rem .3rem;overflow-wrap:anywhere}.directory{font-size:.74rem}.directory td a{min-height:40px}.directory th svg{display:none}}

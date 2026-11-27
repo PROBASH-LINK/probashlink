@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "node_modules",
+    ".next-isolated",
     ".worktrees",
     "probashlink-apps",
     "supabase/functions",

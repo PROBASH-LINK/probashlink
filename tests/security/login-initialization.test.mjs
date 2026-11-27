@@ -65,12 +65,28 @@ test('a signed-out session leaves login ready without a redirect or error', asyn
 test('only the verified resume destination is used for automatic navigation', async () => {
  const h=harness({resume: () => '/admin'});await h.settle();assert.deepEqual(h.redirects,['/admin']);assert.equal(h.checking,true);
 });
+
+test('a Founder sign-in keeps the account switch available while an ordinary Master session is active', async () => {
+ const h=harness({search:'?workspace=grand-master',resume:()=>'/admin'});await h.settle();
+ assert.equal(h.error,loginError('FOUNDER_ACCOUNT_REQUIRED'));
+ assert.equal(h.canSwitch,true);assert.equal(h.checking,false);assert.deepEqual(h.redirects,[]);
+ const founder=harness({search:'?workspace=grand-master',resume:()=>'/grand-master'});await founder.settle();
+ assert.deepEqual(founder.redirects,['/grand-master']);
+});
 test('configuration failure after unmount cannot update UI or start a session read', async () => {
  let reject;const h=harness({configuration: () => new Promise((_,r) => {reject=r;})});h.cleanup();reject(Error('AUTH_NOT_CONFIGURED'));await h.settle();
  assert.equal(h.error,'');assert.equal(h.checking,true);assert.equal(h.retry,false);assert.deepEqual(h.calls,['configuration']);
 });
 test('callback rejection remains visible when public configuration succeeds', async () => {
  const h=harness({search:'?error=ACCESS_DENIED'});await h.settle();assert.equal(h.error,loginError('ACCESS_DENIED'));assert.deepEqual(h.redirects,[]);
+});
+
+test('Founder membership rejection remains visible if the session recheck times out',async()=>{
+ const h=harness({search:'?error=FOUNDER_MEMBERSHIP_REQUIRED',resume:()=>{throw Error('SESSION_RESUME_UNAVAILABLE');}});
+ await h.settle();
+ assert.equal(h.error,loginError('FOUNDER_MEMBERSHIP_REQUIRED'));
+ assert.equal(h.retry,true);
+ assert.deepEqual(h.redirects,[]);
 });
 
 

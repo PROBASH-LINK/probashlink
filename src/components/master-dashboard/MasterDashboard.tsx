@@ -8,7 +8,7 @@ import {MasterModuleContent} from './MasterModuleNavigation';
 import {masterModules,masterModuleHref} from '@/lib/master-dashboard/menu-routes';
 import type {CompanyId} from '@/lib/master-dashboard/companies';
 import type {MasterSnapshot} from '@/lib/master-dashboard/model';
-import {isMasterSnapshot,type CompanyScope,type ControlView} from '@/lib/master-dashboard/control-center';
+import {inboxHref,isMasterSnapshot,type CompanyScope,type ControlView} from '@/lib/master-dashboard/control-center';
 import {ReadFailure,readJsonWithRetry} from '@/lib/dashboard/read-json';
 import {createClient} from '@/utils/supabase/client';
 import {useMasterLanguage} from './MasterDashboardPreferences';
@@ -16,8 +16,8 @@ import {useMasterLanguage} from './MasterDashboardPreferences';
 const MasterStaff=dynamic(()=>import('@/components/master-staff/MasterStaff'));
 
 /** Auth remains in the existing server pages and snapshot API. This container only presents their data. */
-export default function MasterDashboard({initialView='overview',initialCompany='alislah',initialScope,grandMaster=false,grandMasterEligible=false,moduleCompany,moduleId,children,leadRouting,agencyRegistry,agencyIntake,hasCentralRouting,hourlyReport=false,embeddedPage,platformWorkspace=false}:{
- initialView?:ControlView;initialCompany?:CompanyId;initialScope?:CompanyScope;grandMaster?:boolean;grandMasterEligible?:boolean;
+export default function MasterDashboard({initialView='overview',initialCompany,initialScope,grandMaster=false,grandMasterEligible=false,verifiedAccount,moduleCompany,moduleId,children,leadRouting,agencyRegistry,agencyIntake,hasCentralRouting,hourlyReport=false,embeddedPage,platformWorkspace=false}:{
+ initialView?:ControlView;initialCompany?:CompanyId;initialScope?:CompanyScope;grandMaster?:boolean;grandMasterEligible?:boolean;verifiedAccount?:string;
  moduleCompany?:CompanyId;moduleId?:string;leadRouting?:ReactNode;agencyRegistry?:ReactNode;agencyIntake?:'read'|'write';hasCentralRouting?:boolean;children?:ReactNode;hourlyReport?:boolean;
  /** A standalone Master page rendered inside the shell with its own title; it loads its own data. */
  embeddedPage?:{bn:string;en:string};platformWorkspace?:boolean;
@@ -26,8 +26,7 @@ export default function MasterDashboard({initialView='overview',initialCompany='
  const {language}=useMasterLanguage();
  const embedded=Boolean(moduleCompany&&moduleId);
  const standalone=hourlyReport||Boolean(embeddedPage);
- const activeCompany=moduleCompany??initialCompany;
- const scope:CompanyScope=embedded?activeCompany:initialScope??activeCompany;
+ const scope:CompanyScope=(embedded?moduleCompany:undefined)??initialScope??initialCompany??'all';
  const activeModule=masterModules.find(item=>item.id===moduleId);
  const [result,setResult]=useState<{key:string;snapshot:MasterSnapshot|null;error:string}>({key:'',snapshot:null,error:''});
  const [actionError,setActionError]=useState('');
@@ -41,7 +40,9 @@ export default function MasterDashboard({initialView='overview',initialCompany='
  useEffect(()=>{
   if(embedded||staffView||standalone)return;
   const abort=new AbortController();
-  readJsonWithRetry(executiveView?'/api/admin/overview?details=executive':'/api/admin/overview',abort.signal).then((result:unknown)=>{
+  const query=new URLSearchParams();
+  if(executiveView)query.set('details','executive');
+  readJsonWithRetry('/api/admin/overview'+(query.size?'?'+query:''),abort.signal).then((result:unknown)=>{
    if(!isMasterSnapshot(result))throw Error('Invalid portfolio snapshot');
    if(!abort.signal.aborted){setResult({key:requestKey,snapshot:result,error:''});}
   }).catch(error=>{
@@ -59,6 +60,12 @@ export default function MasterDashboard({initialView='overview',initialCompany='
  }
  function changeScope(next:CompanyScope){
   if(hourlyReport){router.push(`/admin/reports/hourly?company=${next}`);}
+  else if(embedded&&(moduleId==='crm'||moduleId==='followups')){
+   if(next==='all'){navigate('inbox',next);return;}
+   const current=new URLSearchParams(window.location.search).get('view');
+   const task=moduleId==='followups'?'followups':current==='leads'||current==='followups'?current:undefined;
+   router.push(inboxHref(next,task));
+  }
   else if(embedded&&next!=='all'){
    const nextModule=activeModule?.[next]!==null?moduleId:'reports';
    router.push(masterModuleHref(next,nextModule??'reports'));
@@ -66,20 +73,20 @@ export default function MasterDashboard({initialView='overview',initialCompany='
  }
  function refresh(){
   if(loading)return;
-  if(initialView==='companies' && agencyIntake) window.dispatchEvent(new Event('probashlink:refresh-agency-intake'));
+  if(agencyIntake&&['companies','inbox','permissions','settings'].includes(initialView))window.dispatchEvent(new Event('probashlink:refresh-agency-intake'));
   setActionError('');setRevision(value=>value+1);
  }
  async function signOut(){
   if(signingOut)return;
   setSigningOut(true);
-  try{const client=await createClient();const result=await client.auth.signOut();if(result.error)throw result.error;window.location.replace('/login');}
+  try{const client=await createClient();const result=await client.auth.signOut({scope:'local'});if(result.error)throw result.error;window.location.replace('/login');}
   catch{setActionError('signout');setSigningOut(false);}
  }
- return <MasterControlCenter platformWorkspace={platformWorkspace} grandMaster={grandMaster} grandMasterEligible={grandMasterEligible} leadRouting={leadRouting} agencyRegistry={agencyRegistry} agencyIntake={agencyIntake} hasCentralRouting={hasCentralRouting} snapshot={snapshot} loading={!embedded&&!staffView&&!standalone&&loading} error={error}
+ return <MasterControlCenter platformWorkspace={platformWorkspace} grandMaster={grandMaster} grandMasterEligible={grandMasterEligible} verifiedAccount={verifiedAccount} leadRouting={leadRouting} agencyRegistry={agencyRegistry} agencyIntake={agencyIntake} hasCentralRouting={hasCentralRouting} snapshot={snapshot} loading={!embedded&&!staffView&&!standalone&&loading} error={error}
   view={initialView} scope={scope} onScope={changeScope} onView={view=>navigate(view,staffView&&view==='staff'?'all':scope)}
   onRefresh={refresh} onSignOut={signOut} signingOut={signingOut}
   embeddedTitle={hourlyReport?(language==='bn'?'দৈনিক স্টাফ বরাদ্দ':'Daily staff assignments'):embeddedPage?embeddedPage[language]:embedded?activeModule?.label:undefined} compactStaff={staffView}>
-  {standalone?children:embedded?<MasterModuleContent key={`${activeCompany}:${moduleId}`} company={activeCompany}>{children}</MasterModuleContent>:
-   staffView?<MasterStaff key={activeCompany} initialCompany={activeCompany} lockCompany/>:undefined}
+  {standalone?children:moduleCompany&&moduleId?<MasterModuleContent key={`${moduleCompany}:${moduleId}`} company={moduleCompany}>{children}</MasterModuleContent>:
+   staffView?<MasterStaff key={scope} initialCompany={scope} lockCompany/>:undefined}
  </MasterControlCenter>;
 }

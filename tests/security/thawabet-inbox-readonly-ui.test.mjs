@@ -55,16 +55,19 @@ test('the five historical chat entries open only the current agency or personal 
 
 test('an agency detail links only the proven personal WhatsApp reply and keeps its own composer hidden',()=>{
   let detail;
+  function useFixtureState(initial){
+    const seed=initial===null&&detail?detail:initial;
+    if(initial===null&&detail)detail=null;
+    return React.useState(seed);
+  }
   const {default:AssignedInbox}=moduleUnderTest('src/app/management/lead-inbox/[company]/AssignedInbox.tsx',{
-    react:{...React,useState:initial=>{
-      if(initial===null && detail){const loaded=detail;detail=null;return React.useState(loaded);}
-      return React.useState(initial);
-    }},
+    react:{...React,useState:useFixtureState},
     'react/jsx-runtime':jsx,'next/link':{default:({href,children})=>React.createElement('a',{href},children)},
     'next/navigation':{useRouter:()=>({})},
     './InquiryQueue':{AssignmentSummary:()=>null,inquiryTitle:()=>''},
     './CommunicationWorkflow':{CommunicationWorkflow:()=>null},
     './InquiryDocuments':{default:()=>null},
+    './messenger.module.css':{default:{conversationLayout:'conversationLayout'}},
   });
   function render(company,overrides={},props={}){
     detail={lead:{id:'17',channel:'whatsapp'},canOpenAssignedReply:true,...overrides};
@@ -192,4 +195,25 @@ test('read-only chat adapter preserves company reads, removes messaging writes a
     assert.equal(live.nativeWhatsApp?.actorId,expected);
     assert.equal(live.workspace.send,undefined);
   }
+});
+
+test('CRM customer details show authorized notes and expose saving only when the existing adapter allows it',()=>{
+  const {CustomerPanel}=moduleUnderTest('src/components/live-chat/CustomerPanel.tsx',{
+    react:React,'react/jsx-runtime':jsx,'next/link':{default:'a'},'lucide-react':new Proxy({},{get:()=>()=>null}),
+    '@/lib/live-chat/customer-summary':load(new URL('src/lib/live-chat/customer-summary.ts',root).pathname),
+    '@/lib/live-chat/workspace':load(new URL('src/lib/live-chat/workspace.ts',root).pathname),
+    '@/lib/leads/navigation':{leadInboxHref:id=>'/fake?lead='+id},
+  });
+  const render=enabled=>renderToStaticMarkup(React.createElement(CustomerPanel,{
+    contact:{id:'00000000-0000-4000-8000-000000000001',contact_name:'Synthetic customer',phone_number:'12025550123',last_message_at:null},
+    cached:{work:{stage:'Active',followup_at:null,tags:[],version:1},lead:null,events:[{
+      id:'note-1',kind:'customer_note',body:'Synthetic staff note',actor:'Fixture operator',created_at:'2026-11-27T00:00:00Z',
+    }],enabled},organization:'Fixture organization',onAttachments:()=>{},onClose:()=>{},onContext:()=>{},preview:false,
+  }));
+  const protectedView=render(false);
+  assert.match(protectedView,/Fixture organization|Synthetic customer/);
+  assert.match(protectedView,/Synthetic staff note/);
+  assert.match(protectedView,/Attachments &amp; links/);
+  assert.doesNotMatch(protectedView,/New customer note|Save note/);
+  assert.match(render(true),/aria-label="New customer note"/);
 });

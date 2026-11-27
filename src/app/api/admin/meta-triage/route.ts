@@ -6,6 +6,8 @@ import {privateHeaders,readJson} from '@/lib/security/http';
 import {requireMasterOwner} from '@/lib/security/master-owner';
 import {ownerPilotOrigin} from '@/lib/security/owner-pilot';
 
+import {parseOfficialIntakeRequest,parseOfficialIntakeResult} from '@/lib/lead-routing/official-whatsapp-intake';
+
 export const dynamic='force-dynamic';
 
 /** Central-only Master operation. The Master's own session calls the RPCs, so the
@@ -38,7 +40,19 @@ export async function GET(request:Request) {
 export async function POST(request:Request) {
  try {
   const {master}=await centralMaster(request);
-  const input=parseBindRequest(await readJson(request,4096));
+  const body=await readJson(request,4096);
+  if(body?.kind==='intake'){
+   const intake=parseOfficialIntakeRequest(body);
+   if(!intake)throw new AccessError(400,'INVALID_TRIAGE');
+   const {data,error}=await master.supabase.rpc('app_master_official_whatsapp_intake',{
+    p_org:master.organizationId,p_event:intake.id,p_evidence:intake.evidence,
+   });
+   if(error)throw rpcFailure(error);
+   const result=parseOfficialIntakeResult(data,intake);
+   if(!result)throw new AccessError(503,'META_TRIAGE_UNAVAILABLE');
+   return Response.json(result,{headers:privateHeaders});
+  }
+  const input=parseBindRequest(body);
   if(!input)throw new AccessError(400,'INVALID_TRIAGE');
   const {data,error}=await master.supabase.rpc('app_master_meta_bind',{
    p_org:master.organizationId,p_kind:input.kind,p_id:input.id,p_inquiry:input.inquiry,p_version:input.version,p_evidence:input.evidence,

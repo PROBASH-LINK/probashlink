@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
-import { promisify } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 
 const source = path => readFile(new URL('../../' + path, import.meta.url), 'utf8');
@@ -354,33 +350,16 @@ const pgClient = process.env.PROBASH_TEST_PG_CLIENT;
 test('independent PostgreSQL sessions cannot race a fourth agency into the same Central role', {
   skip: !pgBin || !pgClient ? 'requires local PostgreSQL binaries and pg client' : false,
 }, async () => {
-  const { default: { Client } } = await import(pathToFileURL(pgClient).href);
-  const directory = await mkdtemp('/tmp/s11-pg-');
-  const data = join(directory, 'data');
-  const socket = join(directory, 's');
-  const pwFile = join(directory, 'password');
-  const password = randomBytes(24).toString('hex');
-  const clients = [];
-  const run = (name, args) => promisify(execFile)(join(pgBin, name), args, {
-    env: { PATH: '/usr/bin:/bin', LC_ALL: 'C', TZ: 'UTC' }, timeout: 60000,
-  });
-  const connect = async () => {
-    const client = new Client({ host: socket, port: 34561, user: 'fixture', database: 'postgres', password });
-    await client.connect();
-    clients.push(client);
-    return client;
-  };
-  let started = false;
+  const {emptyNativeDatabase}=await import('../lead-routing/early-native-database.mjs');
+  const {db,close}=await emptyNativeDatabase({encoding:'UTF8'});
+  const clients=[];
+  async function connect(){
+    const connection=await db.connect();
+    clients.push(connection);
+    await connection.query("set statement_timeout='10s'");
+    return connection;
+  }
   try {
-    await mkdir(socket, { mode: 0o700 });
-    await writeFile(pwFile, password + '\n', { mode: 0o600 });
-    await run('initdb', ['-D', data, '-U', 'fixture', '--no-locale', '--encoding=UTF8',
-      '--auth-host=reject', '--auth-local=scram-sha-256', '--pwfile=' + pwFile]);
-    await rm(pwFile);
-    await writeFile(join(data, 'postgresql.auto.conf'),
-      `listen_addresses=''\nunix_socket_directories='${socket}'\nunix_socket_permissions=0700\nport=34561\nstatement_timeout='10s'\n`);
-    await run('pg_ctl', ['-D', data, '-l', join(directory, 'server.log'), '-w', 'start']);
-    started = true;
     const admin = await connect();
     await seed({ exec: sql => admin.query(sql), query: (...args) => admin.query(...args) });
     const workers = await Promise.all(Array.from({ length: 6 }, connect));
@@ -412,11 +391,6 @@ test('independent PostgreSQL sessions cannot race a fourth agency into the same 
     }
     assert.equal(await count(admin, 'from app_private.s11_agency_grants where user_id=$1', [other]), 3);
   } finally {
-    try {
-      await Promise.all(clients.map(client => client.end()));
-      if (started) await run('pg_ctl', ['-D', data, '-w', '-m', 'fast', 'stop']);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
+    try {await Promise.all(clients.map(client=>client.end()));} finally {await close();}
   }
 });

@@ -29,7 +29,7 @@ function fixture() {
   const reg = load('lib/access-control/registry.ts',{});
   const policy = load('lib/access-control/policy.ts',{'./registry':reg});
   const security = {AccessError,authenticationFailureStatus:()=>401,accessFailure:e=>Response.json({error:e.code},{status:e.status||503})};
-  const baseDeps = {'server-only':{}, '@/lib/security/access':security, '@/utils/supabase/server':{createServerSupabase:async()=>client},
+  const baseDeps = {'@/lib/security/grand-master':{isConfiguredGrandMaster:()=>false},'@/lib/security/ksa-workspace':{},'server-only':{}, '@/lib/security/access':security, '@/utils/supabase/server':{createServerSupabase:async()=>client},
     '@/lib/security/auth-config':{configuredIdentityAllowed:async()=>true,authConfiguration:async()=>({organizationCookie:'org'})}};
   const server = load('lib/access-control/server.ts',{...baseDeps, './policy':policy,'./registry':reg});
   const gate=load('lib/access-control/master-dashboard.ts',{...baseDeps,'./server':server,'./policy':policy});
@@ -48,7 +48,7 @@ function fixture() {
 }
 
 test('platform Master with no home membership enters the normal web and mobile dashboard, including session resume',async()=>{
-  const {session,persistence,gate}=fixture();const result=await session.GET();assert.equal(result.status,200);
+  const {session,persistence,gate}=fixture();const result=await session.GET(new Request('http://localhost/api/auth/session'));assert.equal(result.status,200);
   const body=await result.json();assert.equal(persistence.verifiedDashboardPath(body),'/admin');
   const urls=[];const fetchSession=async path=>{urls.push(path);return Response.json(body);};
   assert.equal(await persistence.resumeVerifiedSession(new AbortController().signal,fetchSession,true),'/admin');
@@ -68,7 +68,7 @@ test('agency roles cannot enter platform APIs through a client role, expired ses
 test('denied or ambiguous Master remains an ordinary verified legacy portal member',async()=>{
   const {state,session,persistence}=fixture();state.master=false;
   state.homes=[{organization_id:organization,portal:'management',permissions:['portal.management'],legacy_table:'staff_list',legacy_id:'7',verified_at:'2026-01-01'}];
-  const result=await session.GET();assert.equal(result.status,200);const body=await result.json();
+  const result=await session.GET(new Request('http://localhost/api/auth/session'));assert.equal(result.status,200);const body=await result.json();
   assert.equal(body.masterDashboard,false);assert.equal(persistence.verifiedDashboardPath(body),'/management/dashboard');
 });
 
@@ -87,5 +87,5 @@ test('missing Sprint 11 migration cannot authorize new Master APIs; an unrelated
   const {state,gate,session,persistence}=fixture();state.rpcError={code:'PGRST202'};
   await assert.rejects(gate.requireDashboardMaster(),{status:503,code:'ACCESS_FOUNDATION_NOT_INSTALLED'});
   state.homes=[{organization_id:organization,portal:'agent',permissions:['portal.agent']}];
-  const result=await session.GET();assert.equal(result.status,200);assert.equal(persistence.verifiedDashboardPath(await result.json()),'/agent/dashboard');
+  const result=await session.GET(new Request('http://localhost/api/auth/session'));assert.equal(result.status,200);assert.equal(persistence.verifiedDashboardPath(await result.json()),'/agent/dashboard');
 });

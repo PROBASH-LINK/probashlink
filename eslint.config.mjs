@@ -26,9 +26,12 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-isolated/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local release evidence, source snapshots and generated cache archives.
+    "output/**",
     // Checked-in third-party distributions and compiled Next/PWA output.
     // Authored service workers and microsite scripts remain linted.
     "public/vendor/**",

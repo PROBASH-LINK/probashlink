@@ -4,7 +4,7 @@ import test from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
 
 const companies=['thawabet','srp','mahmuda','ayman'];
-const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8').replaceAll('\r\n','\n');
 const install=read('supabase/migrations/202611190001_company_account_write_fence.sql');
 const archived=read('tests/fixtures/company-account-legacy.sql');
 const signatures=['public.app_company_my_account(text,text,boolean)','app_private.company_my_account(text,text,boolean)'];

@@ -82,7 +82,7 @@ export function ServiceCard({ offer, chosenAgency, image }: { offer: Offering; c
 }
 
 /** Honest help: there is no live chat, so the strip leads to common questions (spec §6 contact honesty). */
-export function SupportStrip() {
+export function SupportStrip(_props: {values?: FilterValues & {type?: 'travel'|'recruiting'}} = {}) {
   const { t, href } = useMarket();
   return <section className={cx('pl-card', s.support)} aria-labelledby="discovery-support-title">
     <CircleHelp aria-hidden="true" />

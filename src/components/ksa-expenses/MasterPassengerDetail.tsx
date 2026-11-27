@@ -4,6 +4,7 @@ import {useRef,useState,type FormEvent} from 'react';
 import {moneyMinor} from '@/lib/receipt-accounts/model';
 import type {KsaPassenger,KsaSnapshot} from '@/lib/alislah-ksa-work/client';
 import {evidenceHref} from '@/lib/alislah-ksa-work/payment-slip';
+import RecruitmentVerification from './RecruitmentVerification';
 import css from './master-work-ledger.module.css';
 
 export type DetailMode='details'|'iqama'|'kafala';
@@ -87,6 +88,7 @@ export default function MasterPassengerDetail({p,snapshot,mode:form,busy,t,cash,
       [t('Work bill','কাজের বিল'),cash(p.workCost)],[t('Kafala bill','কাফালার বিল'),cash(p.kafalaCost)],[t('Total bill','মোট বিল'),cash(p.totalBill)]
     ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     {p.iqama&&<p>{t('Iqama number','ইকামা নম্বর')} · {p.iqama}</p>}
+    {form==='details'&&<RecruitmentVerification key={p.key} passengerKey={p.key} language={t('en','bn')==='bn'?'bn':'en'} disabled={busy}/>}
     {!!files.length&&<ul>{files.map(doc=><li key={doc.id}><a target="_blank" rel="noopener noreferrer" href={evidenceHref(doc.kind,doc.path)}>
       {doc.kind==='iqama'?t('View Iqama','ইকামা দেখুন'):t('View Kafala confirmation','কাফালার প্রমাণ দেখুন')} · {doc.name}</a></li>)}</ul>}
     {form==='details'&&<div className={css.actions}>

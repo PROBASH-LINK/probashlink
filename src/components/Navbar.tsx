@@ -1,6 +1,10 @@
 "use client";
 
+import {aiCategories,visaRegions} from '@/components/market/agency-navigation';
+import {isCompanyHome} from '@/components/market/routes';
+import {useBrowserLocation} from '@/components/useBrowserLocation';
 import Link from 'next/link';
+import {PublicSocialLinks} from '@/components/market/PublicChannels';
 import {useCachedDisplayUser} from '@/components/session/useCachedDisplayUser';
 import BrandLogo from '@/components/branding/BrandLogo';
 import { useState, useEffect, useCallback, useId, useRef, type FocusEvent } from "react";
@@ -140,49 +144,8 @@ const Navbar = () => {
 
   const dashboardLink = getDashboardUrl();
 
-  // === AI Services ডাটা ===
-  const aiCategories =[
-    {
-      title: "Tracking & Verify",
-      icon: "🔍",
-      bg: "bg-surface-green-50",
-      text: "text-ink-green-600",
-      services:[
-        { name: "Smart Tracking", href: "/smart-tracking" }
-      ]
-    },
-    // Keep only published tools here. Unpublished ideas must not appear as
-    // clickable links that lead to a 404 page.
-  ];
-
-  // === Visa Services ডাটা ===
-  const visaRegions =[
-    {
-      region: "Middle East", icon: "🏜️", bg: "bg-surface-orange-50", text: "text-ink-orange-600",
-      countries:[
-        { name: "Saudi Arabia", href: "/services/saudi-arabia" },
-        { name: "Qatar", href: "/services/qatar" },
-        { name: "Kuwait", href: "/services/kuwait" }
-      ]
-    },
-    {
-      region: "Asia Pacific", icon: "🌏", bg: "bg-surface-blue-50", text: "text-ink-blue-600",
-      countries:[
-        { name: "Singapore", href: "/services/singapore" },
-        { name: "Maldives", href: "/services/maldives" },
-        { name: "Brunei", href: "/services/brunei" }
-      ]
-    },
-    {
-      region: "Europe", icon: "🏰", bg: "bg-surface-purple-50", text: "text-ink-purple-600",
-      countries:[
-        { name: "Italy", href: "/services/italy" }
-      ]
-    }
-  ];
-
   return (
-    <nav
+    <nav data-aurora-bar="public"
       ref={navRef}
       aria-label="Main navigation"
       onClickCapture={event => { if ((event.target as Element).closest('a')) closeMenus(); }}
@@ -324,11 +287,7 @@ const Navbar = () => {
                     </div>
                 </Link>
             ) : (
-                // 🚀 NEW: Login Button (For desktop)
-                <Link href="/login" className="bg-action-blue-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:bg-blue-700 hover:shadow-lg hover:shadow-line-blue-200 transition-all active:scale-95 flex items-center gap-2">
-                    <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                    <span>Login</span>
-                </Link>
+                <PublicSocialLinks/>
             )}
           </div>
 
@@ -480,15 +439,7 @@ const Navbar = () => {
                 </Link>
             </div>
 
-            {/* 🚀 NEW: Mobile Login Button */}
-            {!currentUser && (
-                <div className="pt-8 px-4">
-                    <Link href="/login" onClick={closeMobile} className="w-full bg-action-blue-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-line-blue-200 active:scale-95 transition flex items-center justify-center gap-2">
-                        <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                        Login
-                    </Link>
-                </div>
-            )}
+            <PublicSocialLinks/>
           </div>
         </div>
       )}
@@ -496,4 +447,7 @@ const Navbar = () => {
   );
 };
 
-export default Navbar;
+export default function CompanyNavbar(){
+  const {hostname}=useBrowserLocation();
+  return isCompanyHome(hostname,'/')?<Navbar/>:null;
+}

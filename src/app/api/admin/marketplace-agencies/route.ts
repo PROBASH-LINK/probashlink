@@ -1,5 +1,5 @@
 import { centralCommunicationEnabled } from '@/lib/lead-routing/communication-mode';
-import { agencyIntakeWritesEnabled, masterManagementReadOnly } from '@/lib/lead-routing/agency-intake-policy';
+import { agencyIntakeWritesEnabled, agencyRegistrationEnabled } from '@/lib/lead-routing/agency-intake-policy';
 import { requireMasterOwner } from '@/lib/security/master-owner';
 import { AccessError, accessFailure } from '@/lib/security/access';
 import { privateHeaders, readJson, textField } from '@/lib/security/http';
@@ -16,7 +16,7 @@ async function handle(request:Request) {
   try {
     const allowedOrigin = register || intake ? workspaceSameOrigin : workspaceReadOrigin;
     if (!allowedOrigin(request,process.env.APP_ORIGIN)) throw new AccessError(403,'ORIGIN_DENIED');
-    if (register && (masterManagementReadOnly() || process.env.PROBASHLINK_CENTRAL_WRITES_ENABLED !== 'true'))
+    if (register && !agencyRegistrationEnabled())
       throw new AccessError(403,'REGISTRY_WRITES_DISABLED');
     if (intake && !agencyIntakeWritesEnabled()) throw new AccessError(403,'AGENCY_INTAKE_READ_ONLY');
     const config = await authConfiguration();
@@ -41,11 +41,15 @@ async function handle(request:Request) {
     }
     if (register) {
       const body = await readJson(request,2048);
-      if (Object.keys(body).some(key => !['id','name','registration','kind','publish'].includes(key)) ||
-        typeof body.publish !== 'boolean' || !['recruiting','travel'].includes(String(body.kind))) {
+      if (Object.keys(body).length!==5 || Object.keys(body).some(key => !['id','name','registration','kind','publish'].includes(key)) ||
+        typeof body.publish !== 'boolean' || (body.kind!=='recruiting' && body.kind!=='travel')) {
         throw new AccessError(400,'INVALID_AGENCY');
       }
-      Object.assign(args,{p_id:textField(body.id,60),p_name:textField(body.name,120),
+      const id=textField(body.id,60);
+      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(id) || ['all','new','demo'].includes(id)) {
+        throw new AccessError(400,'INVALID_AGENCY');
+      }
+      Object.assign(args,{p_id:id,p_name:textField(body.name,120),
         p_registration:textField(body.registration,80,false),p_kind:body.kind,p_publish:body.publish});
       name = 'app_register_marketplace_agency';
     }
@@ -56,6 +60,7 @@ async function handle(request:Request) {
       if (error.code === '22023') throw new AccessError(400,'INVALID_AGENCY');
       throw new AccessError(503,'REGISTRY_UNAVAILABLE');
     }
+    if (register && data!==args.p_id) throw new AccessError(503,'REGISTRATION_UNCONFIRMED');
     return Response.json(register ? {id:data} : {agencies:data},{headers:privateHeaders});
   } catch (error) { return accessFailure(error); }
 }

@@ -57,7 +57,13 @@ async function handle(request: Request) {
       if (error) throw new AccessError(error.code==='42501'?403:error.code==='22023'?400:503,'META_ACTIVITY_UNAVAILABLE');
       return Response.json(data,{headers:privateHeaders});
     }
-    if (query.get('view')==='lead-ads') {
+    if (query.get('view')==='wa-campaign-quality') {
+      const agency=query.get('agency');
+      if ([...query.keys()].some(k=>!['view','agency'].includes(k)||query.getAll(k).length!==1) ||
+          (agency!==null&&!/^[a-z0-9][a-z0-9_-]{0,59}$/.test(agency))) throw new AccessError(400,'INVALID_SCOPE');
+      rpc='app_master_wa_campaign_quality';
+      args.p_agency=agency;
+    } else if (query.get('view')==='lead-ads') {
       const before=query.get('before'), agency=query.get('agency');
       if ([...query.keys()].some(k=>!['view','agency','before'].includes(k)||query.getAll(k).length!==1) ||
           (before!==null&&!/^[1-9][0-9]{0,17}$/.test(before)) ||

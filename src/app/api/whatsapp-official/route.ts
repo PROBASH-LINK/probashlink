@@ -1,8 +1,12 @@
+import {createOfficialWhatsAppRelay} from '@/lib/lead-routing/official-whatsapp-webhook';
 import { validMetaSignature, equalSecret } from '@/lib/security/secrets';
 import { readBody } from '@/lib/security/http';
 import { accessFailure, AccessError } from '@/lib/security/access';
 
+const relay=()=>createOfficialWhatsAppRelay(name=>process.env[name]);
+
 export async function GET(request: Request) {
+  if(process.env.OFFICIAL_META_NEXT_WEBHOOK_ENABLED==='true')return relay()(request);
   const query = new URL(request.url).searchParams;
   const secret = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN;
   const challenge = query.get('hub.challenge');
@@ -13,6 +17,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if(process.env.OFFICIAL_META_NEXT_WEBHOOK_ENABLED==='true')return relay()(request);
   try {
     const raw = await readBody(request, 262144);
     if (!validMetaSignature(raw, request.headers.get('x-hub-signature-256'), process.env.META_FACEBOOK_APP_SECRET)) {

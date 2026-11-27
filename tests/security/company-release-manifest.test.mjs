@@ -28,7 +28,7 @@ function fixture(run) {
     writeFileSync(join(root, path), content);
   };
   const capture = () =>
-    JSON.parse(execFileSync("python3", [cli, "--root", root]));
+    JSON.parse(execFileSync(process.env.PROBASH_TEST_PYTHON || "python3", [cli, "--root", root]));
   try {
     put("src/app/page.tsx");
     put("package.json", "{}");
@@ -95,7 +95,7 @@ test("recomputes content, modes, additions and deletions, rejects a tampered ref
     writeFileSync(reference, JSON.stringify(first));
     const verify = (extra = []) =>
       spawnSync(
-        "python3",
+        process.env.PROBASH_TEST_PYTHON || "python3",
         [cli, "--root", root, "--verify", reference, ...extra],
         {
           encoding: "utf8",

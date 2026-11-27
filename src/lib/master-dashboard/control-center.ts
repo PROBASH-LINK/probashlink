@@ -5,7 +5,7 @@ import type {CompanyMetrics, CompanySnapshot, MasterSnapshot} from './model';
 export type Language = 'bn' | 'en';
 /** A display filter only. Company-specific routes still require a CompanyId. */
 export type CompanyScope = CompanyId | 'all';
-export type ControlView = 'overview' | 'companies' | 'operations' | 'inbox' | 'finance' | 'staff' | 'settings' | 'reports' | 'menus' | 'paid-services' | 'price-book';
+export type ControlView = 'overview' | 'companies' | 'operations' | 'inbox' | 'finance' | 'staff' | 'settings' | 'reports' | 'menus' | 'paid-services' | 'permissions' | 'marketing' | 'representatives' | 'automation' | 'price-book';
 export type ControlAction = {id:string; company:CompanyId; kind:'overdue'|'today'|'new'; count:number; href:string};
 export type ControlLink = {
   id:string;
@@ -21,15 +21,19 @@ export type ControlLink = {
 export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   'paid-services':{bn:'পেইড সার্ভিস',en:'Paid Services'},
   'price-book':{bn:'দামের তালিকা',en:'Price book'}, // Saudi Hub price book (owner, 27 Nov 2026)
-  overview:{bn:'ওভারভিউ',en:'Overview'},
-  companies:{bn:'এজেন্সি ও ইনবক্স',en:'Agencies & Inbox'},
-  operations:{bn:'কাজ ও সার্ভিস',en:'Work & Services'},
-  inbox:{bn:'লিড ও CRM',en:'Leads & CRM'},
+  overview:{bn:'নিয়ন্ত্রণ',en:'Control'},
+  companies:{bn:'প্রতিষ্ঠান',en:'Organizations'},
+  operations:{bn:'কাজ',en:'Work'},
+  inbox:{bn:'ইনবক্স',en:'Inbox'},
   finance:{bn:'অর্থ ও হিসাব',en:'Finance'},
   staff:{bn:'টিম ও অ্যাক্সেস',en:'People & Access'},
   settings:{bn:'সেটিংস',en:'Settings'},
   reports:{bn:'রিপোর্ট',en:'Reports'},
-  menus:{bn:'সব মডিউল',en:'All modules'},
+  menus:{bn:'এজেন্সির সব পেজ',en:'Agency pages'},
+  permissions:{bn:'অনুমতি ও পরিচয়',en:'Permissions & identity'},
+  marketing:{bn:'মার্কেটিং',en:'Marketing'},
+  representatives:{bn:'আন্তর্জাতিক প্রতিনিধি',en:'International representatives'},
+  automation:{bn:'AI ও অটোমেশন',en:'AI & automation'},
 };
 
 /** The five sidebar items and the views folded under each (owner review step 3, 27 Nov 2026). Every view keeps its URL. */
@@ -50,6 +54,15 @@ export function isControlView(value:unknown):value is ControlView {
 
 export function isCompanyScope(value:unknown):value is CompanyScope {
   return value==='all' || isCompanyId(value);
+}
+
+export type FounderView = ControlView | 'delegation' | 'security' | 'audit';
+export function isFounderView(value:unknown):value is FounderView {
+  return value==='delegation'||value==='audit'||value==='security'||isControlView(value);
+}
+
+export function grandMasterHref(view:FounderView,scope:CompanyScope) {
+  return '/grand-master?'+new URLSearchParams({view,scope});
 }
 
 const metricKeys = ['leads','newLeads','passports','staff','conversations','followupsToday','followupsOverdue'] as const;
@@ -80,8 +93,9 @@ export function scopeRows(snapshot:MasterSnapshot|null, scope:CompanyScope):Comp
 }
 
 export function inboxHref(company:CompanyId, view?:'leads'|'followups') {
-  const base = company==='alislah' ? '/management/dashboard/whatsapp-chat' : `/management/agencies/${company}?module=leads`;
-  return view ? `${base}${company==='alislah'?'?':'&'}view=${view}` : base;
+  if(view==='followups'&&company!=='alislah')return masterModuleHref(company,'followups');
+  const base=masterModuleHref(company,'crm');
+  return view ? base+'?'+new URLSearchParams({view}) : base;
 }
 
 /** Each action is a workload count, not a distinct customer or payment decision. */
@@ -100,6 +114,8 @@ export function buildActions(snapshot:MasterSnapshot|null, scope:CompanyScope):C
 
 type LinkText = Omit<ControlLink,'id'|'href'>;
 const moduleText:Record<MasterModuleId,LinkText> = {
+  crm:{group:'inbox',bn:'গ্রাহক ইনবক্স',en:'CRM inbox',descriptionBn:'প্রতিষ্ঠানের কথোপকথন দেখুন।',descriptionEn:'Open this organization’s conversations.'},
+  followups:{group:'inbox',bn:'ফলো-আপ',en:'Follow-ups',descriptionBn:'প্রতিষ্ঠানের নির্ধারিত ফলো-আপ দেখুন।',descriptionEn:'Review scheduled follow-ups for this organization.'},
   workflow:{group:'work',bn:'ওয়ার্কফ্লো',en:'Workflow',descriptionBn:'মেডিকেল থেকে ম্যানপাওয়ার পর্যন্ত পাসপোর্টের প্রতিটি ধাপ।',descriptionEn:'Medical, Takamol, MOFA, OKALA, VISA and Manpower processing.'},
   'paid-services':{group:'finance',bn:'পেইড সার্ভিস',en:'Paid Services',descriptionBn:'সার্ভিসের আবেদন ও পেমেন্ট।',descriptionEn:'Service requests and payments.'},
   visa:{group:'work',bn:'ভিসা সেন্টার',en:'Visa Center',descriptionBn:'ভিসা ও প্রসেসিংয়ের কাজ দেখুন।',descriptionEn:'Open visa applications and processing.'},
@@ -136,6 +152,7 @@ export function controlLinks(company:CompanyId):ControlLink[] {
     ...masterModules.filter(module=>module[company]!==null).map(module=>({id:module.id,...moduleText[module.id],href:masterModuleHref(company,module.id)})),
   ];
   if(company==='alislah')links.push({id:'marketing',group:'setup',bn:'মার্কেটিং এজেন্ট',en:'Marketing Agent',descriptionBn:'ব্যবসার নির্দেশনা, কনটেন্ট পরিকল্পনা ও খসড়া।',descriptionEn:'Business guidance, content planning and drafts.',href:'/admin/marketing?company=alislah'});
+  if(company==='alislah')links.push({id:'saudi-recruitment',group:'work',bn:'সৌদি নিয়োগ ও আগমন',en:'Saudi Recruitment & Arrival',descriptionBn:'প্রতিনিধি, বিমানবন্দরে রিসিভ, ইকামা ও যোগদানের যাচাই।',descriptionEn:'Representatives, airport receipt, Iqama and joining verification.',href:'/admin/companies/alislah/workflow?tab=work'});
   if(company==='alislah')links.push({id:'medical-payments',group:'finance',bn:'মেডিক্যাল পেমেন্ট যাচাই',en:'Medical Payment Verification',descriptionBn:'ব্যাংকের জমা ও স্ক্রিনশট মিলিয়ে পেমেন্ট নিশ্চিত করুন।',descriptionEn:'Verify bank credits and payment screenshots.',href:'/admin/medical-payments'});
   if(company==='alislah'&&process.env.NEXT_PUBLIC_TAKAMOL_WORKFLOW_ENABLED==='true')links.push({id:'takamol-payments',group:'finance',bn:'তাকামুল পেমেন্ট যাচাই',en:'Takamol Payment Verification',descriptionBn:'তাকামুলের জমা ও প্রমাণ মিলিয়ে পেমেন্ট নিশ্চিত করুন।',descriptionEn:'Verify Takamol bank credits and payment evidence.',href:'/admin/takamol-payments'});
   links.push({id:'owner-finance',group:'finance',bn:'সঞ্চয় ও দেনা',en:'Savings & Debt',descriptionBn:'নিজ এজেন্সির জমা ও দেনা পরিশোধ খুলুন।',descriptionEn:'Open this agency’s savings deposits and debt repayments.',href:masterModuleHref(company,'finance')+'?tab=savings'});

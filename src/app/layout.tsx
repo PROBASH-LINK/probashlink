@@ -1,6 +1,12 @@
+import {Suspense as PublicNavSuspense} from 'react';
+import {PersistentPublicNavbar} from '@/components/market/MarketShell';
+import {PublicNavbarProvider} from '@/components/market/PublicNavbarContext';
+import AuroraNavigation from '@/components/branding/AuroraNavigation';
+import {PublicPhoneProvider} from '@/components/market/PublicChannels';
+import {officialWhatsAppNumber} from '@/lib/branding/public-channels';
 // ফাইল পাথ: src/app/layout.tsx
 import type { Metadata, Viewport } from "next";
-import {brandArtwork,brandDimensions} from "@/lib/branding/brand-assets";
+import {brandSocialImage} from "@/lib/branding/brand-assets";
 import { mahmudaDashboardFontClass } from "@/components/companies/mahmuda-dashboard-fonts";
 import "./globals.css";
 import "@/components/medical-ui/theme.css";
@@ -66,13 +72,7 @@ export const metadata: Metadata = {
     description: "Secure agency workspaces for recruitment and daily operations.",
     url: "https://probashlink.com",
     siteName: "PROBASHLINK",
-    images: [
-      {
-        url: brandArtwork.dark,
-        ...brandDimensions,
-        alt: "PROBASH LINK",
-      }
-    ],
+    images: [brandSocialImage],
     locale: "en_US",
     type: "website",
   },
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "PROBASHLINK | Team operations",
     description: "Secure agency workspaces for recruitment and daily operations.",
-    images: [brandArtwork.dark],
+    images: [brandSocialImage],
   },
 
   // App Router icon files supply favicon and Apple icon metadata for all routes.
@@ -111,13 +111,12 @@ export default function RootLayout({
 }>) {
   return (
     <html data-theme="dark" lang="en" className={mahmudaDashboardFontClass} suppressHydrationWarning>
-      {/* The theme is fixed on the <html> element above and re-applied by ThemeProvider, so no inline script is needed
-          (an inline <script> in a React component is never run on the client and only logged a console error). */}
       <body suppressHydrationWarning>
 
         <ThemeProvider>
-        <Providers allowThawabetCalling={process.env.PROBASHLINK_DATABASE_MODE === undefined}
-          allowMedicalOperationsFixture={medicalOperationsEnabled('localhost:3000')}>
+        <AuroraNavigation/>
+        <PublicPhoneProvider value={officialWhatsAppNumber(process.env.PROBASHLINK_OFFICIAL_PHONE_ID, process.env.PROBASHLINK_OFFICIAL_DISPLAY_NUMBER)}>
+        <Providers allowThawabetCalling={process.env.PROBASHLINK_DATABASE_MODE === undefined} allowMedicalOperationsFixture={medicalOperationsEnabled('localhost:3000')}>
           <SafeOfflineAssets />
           {/* 🚀 Country Provider দিয়ে পুরো ওয়েবসাইট র‍্যাপ করা হলো */}
           <CountryProvider>
@@ -125,7 +124,10 @@ export default function RootLayout({
             {/* Tracking is disabled until public/private documents are isolated. */}
 
             {/* মেইন কন্টেন্ট */}
-            {children}
+            <PublicNavbarProvider>
+              <PublicNavSuspense fallback={null}><PersistentPublicNavbar/></PublicNavSuspense>
+              {children}
+            </PublicNavbarProvider>
 
             {/* ফ্লোটিং বাটন */}
             <LegacyWidgets><FloatingUI /></LegacyWidgets>
@@ -134,6 +136,7 @@ export default function RootLayout({
 
           </CountryProvider>
         </Providers>
+        </PublicPhoneProvider>
         </ThemeProvider>
 
       </body>

@@ -6,3 +6,10 @@ export function isMarketPath(path: string) {
 export function isCompanyHome(host: string, path: string) {
   return path === '/' && /^(?:www\.)?(?:alislahint\.com|mahmudaglobal\.com|flyayman\.com|thawabetra\.com|srprl33\.com)(?::\d+)?$/i.test(host);
 }
+
+// Public site navigation is deliberately opt-in. Token links and private tools have their own layouts.
+export function hasPlatformNavbar(path:string) {
+  return isMarketPath(path) || /^\/(?:apply|workspace|app-download|privacy-policy|khilkhet|paltan|agent\/register)\/?$/.test(path)
+    || /^\/(?:services|visa|companies|company)(?:\/|$)/.test(path)
+    || /^\/ksa(?:\/(?:visa|jajo|exit))?\/?$/.test(path);
+}

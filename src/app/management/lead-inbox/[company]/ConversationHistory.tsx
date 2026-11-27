@@ -1,4 +1,6 @@
 import { inboxDeliveryLabel, inquiryTimeZone } from '@/lib/lead-routing/inbox-work';
+import {Paperclip} from 'lucide-react';
+import styles from './messenger.module.css';
 
 const dhakaDisplay = new Intl.DateTimeFormat('bn-BD', {
   timeZone: inquiryTimeZone, dateStyle: 'medium', timeStyle: 'short',
@@ -37,19 +39,20 @@ export function ConversationHistory({messages,mediaUrl}:{messages:InboxMessage[]
  return <section aria-label="কথোপকথনের ইতিহাস" className="space-y-2">
    <h3 className="font-semibold">কথোপকথনের ইতিহাস</h3>
    {!messages.length&&<p>এই পাতায় কোনো বার্তা নেই।</p>}
-   {messages.slice().reverse().map(m=>{
+   <div className={styles.messageList}>{messages.slice().reverse().map(m=>{
      const source=m.source||legacySource(m.kind);
      const channel=m.channel || (m.kind.startsWith('linked_whatsapp_')?'whatsapp':'');
      const delivery=m.delivery_status ? deliveryLabels[m.delivery_status] ?? m.delivery_status : undefined;
      const status = m.direction === 'outbound' && channel ? inboxDeliveryLabel(channel, m.delivery_status ?? null, m.delivery_at ?? null) : delivery;
      const media=mediaUrl && ['document','image','audio','video','sticker'].includes(m.kind);
-     return <article className="space-y-1 rounded border p-2" key={m.provider_event}>
-       <p className="text-sm"><strong>{source?actors[source]:'বার্তা'}</strong>{channel&&' · '+(channelLabels[channel]||channel)}
+     const side = source === 'system' ? 'system' : (m.direction ?? (source === 'staff' || source === 'ai' ? 'outbound' : 'inbound'));
+     return <article className={styles.message} data-side={side} key={m.provider_event}>
+       <p className={styles.messageMeta}><strong>{source?actors[source]:'বার্তা'}</strong>{channel&&' · '+(channelLabels[channel]||channel)}
          {m.direction&&' · '+(m.direction==='inbound'?'প্রাপ্ত':'বহির্গামী')} · <time dateTime={m.occurred_at}>{dhakaTime(m.occurred_at)}</time></p>
-       <p className="whitespace-pre-wrap break-words">{media&&mediaUrl?<a href={mediaUrl(m.provider_event)} target="_blank" rel="noopener noreferrer">{m.body}</a>:m.body}</p>
-       {status&&<p className="text-sm">{status}{m.delivery_at&&<> · <time dateTime={m.delivery_at}>{dhakaTime(m.delivery_at)}</time></>}</p>}
+       <p className={styles.messageBody}>{media&&mediaUrl?<a className={styles.attachment} href={mediaUrl(m.provider_event)} target="_blank" rel="noopener noreferrer"><Paperclip size={17} aria-hidden="true"/><span>{m.body.trim() || 'সংযুক্তি খুলুন'}</span></a>:m.body}</p>
+       {status&&<p className={styles.messageMeta}>{status}{m.delivery_at&&<> · <time dateTime={m.delivery_at}>{dhakaTime(m.delivery_at)}</time></>}</p>}
      </article>;
-   })}
+   })}</div>
  </section>;
 }
 export function HandoverCard({detail,onTakeover,busy=false}:{detail:HandoverDetail;onTakeover?:()=>void;busy?:boolean}){

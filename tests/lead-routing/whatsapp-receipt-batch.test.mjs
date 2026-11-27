@@ -59,43 +59,48 @@ test('signed official receipt batches are fully persisted before success', async
     });
     const response = await handler(request);
     await Promise.all(background.splice(0));
-    return response.status;
+    return response;
   };
+  const status = async entries => (await post(entries)).status;
 
   const officialRows = rows('official', 125);
   const sharedRows = rows('shared', 3);
   const mixed = [entry([change(officialRows)]), entry([change(sharedRows, other)], 'different-business')];
-  assert.equal(await post(mixed), 200);
+  assert.equal(await status(mixed), 200);
   assert.deepEqual(evidence, officialRows.map(r => r.id));
   assert.deepEqual(legacy, sharedRows.map(r => r.id));
   failProvider = officialRows.at(-1).id;
-  assert.equal(await post(mixed), 503);
+  assert.equal(await status(mixed), 503);
   assert.equal(evidence.at(-1), failProvider);
   failProvider = undefined;
-  assert.equal(await post(mixed), 200);
+  assert.equal(await status(mixed), 200);
   assert.deepEqual(evidence, officialRows.map(r => r.id));
 
   const entries = rows('entry', 52);
-  assert.equal(await post(entries.map(r => entry([change([r])]))), 200);
+  assert.equal(await status(entries.map(r => entry([change([r])]))), 200);
   assert.deepEqual(evidence, entries.map(r => r.id));
   const changes = rows('change', 103);
-  assert.equal(await post([entry(changes.map(r => change([r])))]), 200);
+  assert.equal(await status([entry(changes.map(r => change([r])))]), 200);
   assert.deepEqual(evidence, changes.map(r => r.id));
 
-  assert.equal(await post([entry([change(officialRows)], 'different-business')]), 403);
+  assert.equal(await status([entry([change(officialRows)], 'different-business')]), 403);
   assert.equal(evidence.length, 0);
   // Other shared numbers retain their historical batch cap. Mixed envelopes must
   // retry if a legacy-only receiver could otherwise acknowledge a partial tail.
   const sharedOverflow = rows('shared', 105);
-  assert.equal(await post([entry([change(sharedOverflow, other)], 'different-business')]), 200);
+  assert.equal(await status([entry([change(sharedOverflow, other)], 'different-business')]), 200);
   assert.deepEqual(legacy, sharedOverflow.slice(0, 100).map(r => r.id));
-  assert.equal(await post([entry([change([row('official')])]), entry([change(sharedOverflow, other)], 'different-business')]), 503);
+  assert.equal(await status([entry([change([row('official')])]), entry([change(sharedOverflow, other)], 'different-business')]), 503);
   assert.equal(evidence.length, 0);
   const withMessages = change([]);
   withMessages.value.messages = Array.from({length:101}, () => ({type:'text'}));
-  // Customer-message ingress retired; only historical delivery-receipt envelopes remain supported here.
-  assert.equal(await post([entry([withMessages])]), 410);
-  assert.equal(legacy.length, 0);
-  assert.equal(evidence.length, 0);
+  for (const envelope of [[entry([withMessages])], [entry([change([row('receipt')]), withMessages])]]) {
+    const response = await post(envelope);
+    assert.equal(response.status, 410);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), {error:'LEGACY_CUSTOMER_COMMUNICATION_RETIRED'});
+    assert.deepEqual(evidence, []);
+    assert.deepEqual(legacy, []);
+  }
   assert.deepEqual(unexpected, []);
 });

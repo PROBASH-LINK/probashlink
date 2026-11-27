@@ -56,6 +56,9 @@ export function parseMetaTriage(value:unknown):MetaTriage|null {
  if(value.messages.length>50||value.interactions.length>50||value.inquiries.length>200)return null;
  const messages=value.messages.map(message),interactions=value.interactions.map(interaction),inquiries=value.inquiries.map(inquiry);
  if(messages.includes(null)||interactions.includes(null)||inquiries.includes(null))return null;
+ const eventIds=new Set<string>();
+ for(const row of messages as TriageMessage[]){if(eventIds.has('message:'+row.id))return null;eventIds.add('message:'+row.id);}
+ for(const row of interactions as TriageInteraction[]){const key=row.surface+':'+row.id;if(eventIds.has(key))return null;eventIds.add(key);}
  const ids=new Set<string>();
  for(const row of inquiries as TriageInquiry[]){if(ids.has(row.id))return null;ids.add(row.id);}
  return {asOf:value.asOf,messages:messages as TriageMessage[],interactions:interactions as TriageInteraction[],inquiries:inquiries as TriageInquiry[]};
@@ -79,6 +82,9 @@ export function parseTriageResponse(value:unknown):(MetaTriage&{readOnly:boolean
   if(body===undefined||post===undefined||parent===undefined||peer===undefined)return null;
   interactions.push({surface:row.surface,id:row.id as string,state:row.state,observedAt:row.observedAt,body,post,parent,peer});
  }
+ const eventIds=new Set<string>();
+ for(const row of messages as TriageMessage[]){if(eventIds.has('message:'+row.id))return null;eventIds.add('message:'+row.id);}
+ for(const row of interactions as TriageInteraction[]){const key=row.surface+':'+row.id;if(eventIds.has(key))return null;eventIds.add(key);}
  const ids=new Set<string>();
  for(const row of value.inquiries){
   const parsed=inquiry(row);
@@ -89,12 +95,18 @@ export function parseTriageResponse(value:unknown):(MetaTriage&{readOnly:boolean
 }
 
 /** Accepts only the documented fields. Dismiss carries no inquiry; every other kind needs inquiry and version. */
+/** Message decisions must also satisfy the existing triage audit constraint. */
+export function validTriageEvidence(kind:BindKind,evidence:string):boolean {
+ const length=evidence.trim().length;
+ return length>=(kind==='message'||kind==='dismiss'?5:1)&&length<=500;
+}
+
 export function parseBindRequest(input:unknown):BindRequest|null {
  if(!isRecord(input)||Object.keys(input).some(key=>!['kind','id','inquiry','version','evidence'].includes(key)))return null;
  const {kind,id,evidence}=input;
  if(!isBindKind(kind)||typeof evidence!=='string')return null;
  const note=evidence.trim();
- if(note.length<1||note.length>500||note!==evidence.replace(/^\s+|\s+$/g,''))return null;
+ if(!validTriageEvidence(kind,note)||note!==evidence.replace(/^\s+|\s+$/g,''))return null;
  if(typeof id!=='string'||(kind==='comment'?!commentId(id):kind==='call'?!callId(id):!recordId(id)))return null;
  const inquiry=input.inquiry??null,version=input.version??null;
  if(kind==='dismiss'){if(inquiry!==null||version!==null)return null;return {kind,id,inquiry:null,version:null,evidence:note};}

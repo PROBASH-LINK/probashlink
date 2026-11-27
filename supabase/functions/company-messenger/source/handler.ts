@@ -1,6 +1,16 @@
 import {validSignature} from '../company-whatsapp/handler.ts';
 import {handleCompanyOverview} from '../company-workspace/handler.ts';
 type Config=Parameters<typeof handleCompanyOverview>[1];
+type Attachment={type?:string;payload?:{url?:string}};
+type MessengerBody={object?:string;entry?:{id:string;messaging?:{
+ recipient?:{id?:string};sender:{id:string};timestamp?:unknown;
+ message?:{mid?:string;is_echo?:boolean;attachments?:Attachment[];text?:string};
+ delivery?:{mids?:string[]};read?:{watermark?:number};
+}[]}[]};
+type MessengerEvent=
+ | {kind:'message';key:string;id:string;from:string;at:string;type:string;content:string;media:{url?:string;attachments:Attachment[]}|null}
+ | {kind:'delivery';key:string;id:string;from:string;at:string}
+ | {kind:'read';key:string;from:string;at:string};
 export function metaFailureCode(value: unknown, httpStatus: number): string {
  const e = value && typeof value === 'object' && 'error' in value ? (value as {error?: Record<string, unknown>}).error : undefined;
  const number = (v: unknown) => /^\d{1,10}$/.test(String(v ?? '')) ? String(v) : null;
@@ -15,8 +25,9 @@ export function metaFailureCode(value: unknown, httpStatus: number): string {
  return `META_ERROR_${code}${subcode ? `_SUBCODE_${subcode}` : ''}${reason ? `_REASON_${reason}` : ''}`;
 }
 
-export function messengerEvents(body:any,page:string){
- const events:any[]=[];if(body.object!=='page')return events;
+export function messengerEvents(payload:unknown,page:string){
+ const body=payload as MessengerBody;
+ const events:MessengerEvent[]=[];if(body.object!=='page')return events;
  for(const entry of body.entry||[]){if(entry.id!==page)continue;for(const m of entry.messaging||[]){
   if(m.recipient?.id!==page||!/^\d{5,40}$/.test(m.sender?.id||''))continue;
   const at=new Date(Number(m.timestamp)).toISOString();

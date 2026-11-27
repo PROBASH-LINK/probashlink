@@ -98,7 +98,7 @@ export default function CompanyAdminShell({profile,onSignOut,children,company='a
       <div className={s.sideBottom}><div className={s.scopeNote}><ShieldCheck size={17} aria-hidden="true"/><span>{t('scope')}</span></div><button type="button" className={s.accountButton} aria-haspopup="dialog" aria-label={t('account')} onClick={()=>openDialog(accountDialog)}><span className={s.avatar}>{profile.name?.charAt(0)||'A'}</span><span className={s.accountName}><strong>{profile.name}</strong><small>{t('admin')}</small></span><ChevronDown size={15}/></button></div>
     </aside>
     <div className={s.workspace}>
-      <header className={s.topbar}>
+      <header data-aurora-bar="workspace" className={s.topbar}>
         <button type="button" className={`${s.iconButton} ${s.mobileMenu}`} aria-label={t('menu')} aria-haspopup="dialog" aria-controls="company-admin-more" onClick={()=>openDialog(moreDialog)}><Menu size={21}/></button>
         <Link href={homeHref} prefetch={false} className={s.mobileBrand}><BrandLogo role="company-admin" theme={theme} compact/></Link>
         <div className={s.breadcrumb}><span>{companyName}</span><ChevronRight size={14} aria-hidden="true"/><strong>{current?.[language]??t('unknownPage')}</strong></div>

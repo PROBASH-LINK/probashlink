@@ -89,6 +89,11 @@
 .sidebar .workspaceCard small {color:var(--io-nav-muted)}
 .sidebar .workspaceIcon {background:#dd951b20;color:var(--io-nav-accent)}
 .nav {display:grid;gap:6px}
+.navGroup {display:grid;gap:3px}
+.navGroup + .navGroup {margin-top:9px;padding-top:9px;border-top:1px solid var(--io-line)}
+.navGroup > p {margin:5px 11px;color:var(--io-muted);font-size:11px;font-weight:700;line-height:1.5}
+.sidebar .navGroup + .navGroup {border-color:var(--io-nav-line)}
+.sidebar .navGroup > p {color:var(--io-nav-muted)}
 .navItem {display:flex;align-items:center;gap:11px;min-height:47px;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--io-muted);font-size:13px;line-height:1.55;text-align:left}
 .navItem>span:not(.navCount):not(.avatar) {flex:1;min-width:0}
 .navItem:hover {background:var(--io-soft);color:var(--io-ink)}
@@ -266,6 +271,9 @@ svg.spinner {border:0;border-radius:0}
 .infoCard>svg {color:var(--io-accent-ink);margin-bottom:9px}
 .infoCard>.badge {margin-bottom:9px}
 .toolGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.documentTasks {display:grid;gap:8px;list-style:none;padding:0}
+.documentTasks .secondary {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.documentTasks svg {flex-shrink:0}
 .panel>.toolGrid {padding:0 20px 20px}
 .summaryGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .summaryGrid>div {min-width:0;padding:13px;border:1px solid var(--io-line);border-radius:8px;background:var(--io-soft)}

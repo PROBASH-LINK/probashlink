@@ -94,7 +94,7 @@ return {
  assignmentHealth:undefined,customerPanel:undefined,deliveryFetch:undefined,mediaSource:undefined,callingCompany:undefined,
 };
 }
-export default function ThawabetChats({profile,inboxReadOnly=false,assignedInboxLink,nativeWhatsAppMode,centralInquiryEnabled}:{centralInquiryEnabled?:boolean;inboxReadOnly?:boolean;assignedInboxLink?:ReactNode;nativeWhatsAppMode?:'native'|'read-only';profile:{name:string;username:string;role:string;authUserId?:string;identityScope?:'company'|'management'}}){
+export default function ThawabetChats({profile,embedded=false,inboxReadOnly=false,assignedInboxLink,nativeWhatsAppMode,centralInquiryEnabled}:{embedded?:boolean;centralInquiryEnabled?:boolean;inboxReadOnly?:boolean;assignedInboxLink?:ReactNode;nativeWhatsAppMode?:'native'|'read-only';profile:{name:string;username:string;role:string;authUserId?:string;identityScope?:'company'|'management'}}){
  const company=useWorkspaceCompany();
  const adapter=useMemo(()=>createCompanyChatAdapter(company,inboxReadOnly),[company,inboxReadOnly]);
  const scoped=useMemo(()=>{
@@ -111,5 +111,8 @@ export default function ThawabetChats({profile,inboxReadOnly=false,assignedInbox
  const nativeWhatsApp=nativeWhatsAppMode?{company,
    actorId:nativeWhatsAppMode==='native' && profile.identityScope==='company' && ['Staff','Admin'].includes(profile.role) ? profile.authUserId?.toLowerCase() : undefined,
  }:undefined;
- return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}><Providers><ChatWorkspace centralChats={centralChats} workspace={scoped} assignedInboxLink={assignedInboxLink} nativeWhatsApp={nativeWhatsApp}/></Providers></main>;
+ const inbox=<Providers><ChatWorkspace embedded={embedded} centralChats={centralChats} workspace={scoped}
+   assignedInboxLink={assignedInboxLink} nativeWhatsApp={nativeWhatsApp}/></Providers>;
+ if(embedded)return inbox;
+ return <main id="command-main" className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-surface-white ${(company==='mahmuda'||company==='ayman')?mahmudaDashboardFontClass:''}`}>{inbox}</main>;
 }

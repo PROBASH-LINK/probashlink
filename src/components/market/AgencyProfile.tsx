@@ -39,7 +39,8 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
   const service = offerings.find(item => item.id === chosenService);
   const country = params.get('country') ?? service?.country ?? '';
   const work = params.get('work') ?? service?.work ?? '';
-  const context = { agency: agency.id, country, work, service: chosenService };
+  const type = params.get('type') || undefined;
+  const context = { type, agency: agency.id, country, work, service: chosenService };
   const agencyOffers = offerings.filter(item => item.agency === id);
   const relevant = agencyOffers.filter(item => matchesOffering(item, context) && (!chosenService || chosenService === item.id));
   const valid = relevant.length > 0 || (!country && !work && !chosenService);
@@ -50,7 +51,7 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
   const select = (key: 'country' | 'work', value: string) => {
     router.push(href(path, { ...context, tab, service: undefined, [key]: value }), { scroll: false });
   };
-  const clearUrl = href(path, { tab, agency: agency.id });
+  const clearUrl = href(path, { tab, type, agency: agency.id });
   const showAll = t('এই এজেন্সির সব সেবা দেখুন', 'Show all services for this agency');
   // A destination, work or service filter that hides some of this agency's services. Without a
   // contact there are no selects, so the services section offers its own way back to all of them.
@@ -208,6 +209,7 @@ export default function AgencyProfile({ id, address, registration, legalName, lo
             </ul>
             <Link className="pl-link" href={href('/help')}>{t('সাধারণ প্রশ্ন দেখুন', 'Read common questions')}</Link>
           </section>}
+          <Link className="pl-link" href={href("/how-it-works",context)}>{t("আবেদনের নির্দেশনা","Application guidance")}</Link>
         </aside>
       </div>
       {contactDetails && valid && <div className={s.mobileContact}><Link className="pl-btn pl-btn--primary pl-btn--block" href={contact}><WhatsAppMark size={20} />{discuss}</Link></div>}

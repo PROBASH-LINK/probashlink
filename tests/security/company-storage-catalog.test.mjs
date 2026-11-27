@@ -18,7 +18,7 @@ test('private destination module buckets retain exact per-project restrictions w
  assert.equal(created,52);assert.equal(reused,3);
 });
 test('read-only SQL catalog gate detects private bucket, RLS, policy and deployment drift without accessing an object path',async()=>{
- const company='thawabet',p=projects[company],sql=execFileSync('python3',[script,company],{encoding:'utf8'}),db=new PGlite();
+ const company='thawabet',p=projects[company],sql=execFileSync(process.env.PROBASH_TEST_PYTHON || 'python3',[script,company],{encoding:'utf8'}),db=new PGlite();
  try{
   await db.exec('create schema storage;create schema lead_inbox;create table lead_inbox.installation(singleton boolean,agency text,project_ref text);create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text);alter table storage.objects enable row level security');
   await db.query('insert into lead_inbox.installation values(true,$1,$2)',[company,p.projectRef]);

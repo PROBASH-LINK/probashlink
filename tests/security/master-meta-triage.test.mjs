@@ -62,15 +62,16 @@ test('bind requests carry only documented fields and the right identifier for ea
   {kind:'comment',id:comment.provider_id,inquiry:'28',version:'1',evidence:'owner test'});
  same(triage.parseBindRequest({kind:'call',id:call.provider_id,inquiry:'28',version:'1',evidence:'caller matches'}),
   {kind:'call',id:call.provider_id,inquiry:'28',version:'1',evidence:'caller matches'});
- same(triage.parseBindRequest({kind:'dismiss',id:'8',evidence:'spam'}),{kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam'});
- same(triage.parseBindRequest({kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam'}),{kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam'});
+ same(triage.parseBindRequest({kind:'dismiss',id:'8',evidence:'spam!'}),{kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam!'});
+ same(triage.parseBindRequest({kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam!'}),{kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam!'});
  for(const rejected of [
   null,'message',{kind:'message',id:'8',inquiry:'28',version:'1',evidence:'ok',requestId:'x'},
   {kind:'bind',id:'8',inquiry:'28',version:'1',evidence:'ok'},
   {kind:'message',id:'8',inquiry:'28',evidence:'ok'},{kind:'message',id:'8',inquiry:'28',version:'0',evidence:'ok'},
   {kind:'message',id:comment.provider_id,inquiry:'28',version:'1',evidence:'ok'},
   {kind:'comment',id:'8',inquiry:'28',version:'1',evidence:'ok'},{kind:'call',id:'wacid.',inquiry:'28',version:'1',evidence:'ok'},
-  {kind:'dismiss',id:'8',inquiry:'28',version:'1',evidence:'spam'},{kind:'dismiss',id:comment.provider_id,evidence:'spam'},
+  {kind:'dismiss',id:'8',evidence:' spam '},
+  {kind:'dismiss',id:'8',inquiry:'28',version:'1',evidence:'spam!'},{kind:'dismiss',id:comment.provider_id,evidence:'spam!'},
   {kind:'message',id:'8',inquiry:'28',version:'1',evidence:''},{kind:'message',id:'8',inquiry:'28',version:'1',evidence:'   '},
   {kind:'message',id:'8',inquiry:'28',version:'1',evidence:'x'.repeat(501)},{kind:'message',id:'8',inquiry:'28',version:'1',evidence:42},
   {kind:'message',id:'8',inquiry:28,version:'1',evidence:'ok'},{kind:'message',id:'99999999999999999999',inquiry:'28',version:'1',evidence:'ok'},
@@ -84,7 +85,7 @@ test('bind results are accepted only when they echo the decision that was reques
  assert.equal(triage.parseBindResult({kind:'message',id:'8',inquiry:'29',state:'bound'},bind),null);
  assert.equal(triage.parseBindResult({kind:'message',id:'9',inquiry:'28',state:'bound'},bind),null);
  assert.equal(triage.parseBindResult({kind:'message',id:'8',inquiry:'28',state:'dismissed'},bind),null);
- const dismiss={kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam'};
+ const dismiss={kind:'dismiss',id:'8',inquiry:null,version:null,evidence:'spam!'};
  same(triage.parseBindResult({kind:'dismiss',id:'8',state:'dismissed'},dismiss),{kind:'dismiss',id:'8',state:'dismissed',inquiry:null});
  assert.equal(triage.parseBindResult({kind:'dismiss',id:'8',state:'bound'},dismiss),null);
 });
@@ -136,3 +137,11 @@ test('inquiry labels read as words for operators',()=>{
  assert.equal(triage.inquiryLabel(inquiry),'#28 · mahmuda · staff 11 · Saudi · Drive · Driver');
  assert.equal(triage.inquiryLabel({...inquiry,topic:null}),'#28 · mahmuda · staff 11');
 });
+
+ test('duplicate saved events fail closed in RPC and browser queues',()=>{
+ assert.equal(triage.parseMetaTriage({...payload,messages:[message,message]}),null);
+ assert.equal(triage.parseMetaTriage({...payload,interactions:[comment,comment]}),null);
+ const served={...plain(triage.parseMetaTriage(payload)),readOnly:false};
+ assert.equal(triage.parseTriageResponse({...served,messages:[served.messages[0],served.messages[0]]}),null);
+ assert.equal(triage.parseTriageResponse({...served,interactions:[served.interactions[0],served.interactions[0]]}),null);
+ });
