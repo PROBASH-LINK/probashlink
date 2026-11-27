@@ -10,6 +10,34 @@ import {publicThemePreference} from '../../src/components/market/theme.ts';
 function compile(file,dependencies,globals={}){const source=readFileSync(new URL('../../'+file,import.meta.url),'utf8');const exports={};vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require(name){assert.ok(Object.hasOwn(dependencies,name),'Unexpected import '+name);return dependencies[name];},...globals});return exports;}
 class AccessError extends Error{constructor(status,code){super(code);this.status=status;this.code=code;}}
 const founder='10000000-0000-4000-8000-000000000001',other='10000000-0000-4000-8000-000000000002';
+test('the default Master landing keeps operational and delegated workspaces distinct',async()=>{
+ let legacy=true,platform=true;
+ const blank=()=>null;
+ const {default:page}=compile('src/app/admin/page.tsx',{
+  'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
+  'next/link':blank,'next/headers':{},'next/navigation':{redirect:path=>{throw Error(path);}},
+  '@/lib/companies/catalog':{isCompanyId:()=>false},'@/lib/master-dashboard/control-center':{isControlView:()=>false},
+  '@/lib/security/access':{AccessError},'@/lib/medical/foundation':{},
+  '@/lib/access-control/master-dashboard':{requireDashboardMaster:()=>{if(!platform)throw new AccessError(403,'DENIED');}},
+  '@/lib/security/master-owner':{requireMasterOwner:()=>{if(!legacy)throw new AccessError(403,'DENIED');return {user:{id:founder,email:'master@fixture.invalid'}};}},
+  '@/lib/security/grand-master':{isConfiguredGrandMaster:id=>id===founder},
+  '@/lib/master-dashboard/platform-sections':{isPlatformSection:x=>x==='overview',platformSections:{overview:{en:'Platform overview'}}},
+  '@/components/master-dashboard/MasterPlatformWorkspace':blank,'@/components/master-dashboard/MasterDashboard':blank,
+  '@/lib/marketplace/agency-application-reviewer':{},'@/lib/marketplace/local-partner-intake.mjs':{isLocalIntakeEnvironment:()=>false},
+  './lead-routing/CentralAgencyRegistry':blank,'./lead-routing/MasterRoutingRead':blank,
+  '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>false},
+  '@/lib/lead-routing/agency-intake-policy':{agencyRegistrationEnabled:()=>false},
+ },{process:{env:{PROBASHLINK_GRAND_MASTER_USER_ID:founder}}});
+ const open=(query={})=>page({searchParams:Promise.resolve(query)});
+ assert.equal((await open()).props.initialView,'overview');
+ assert.equal((await open()).props.grandMasterEligible,true);
+ assert.equal((await open({section:'overview'})).props.verifiedAccount,'master@fixture.invalid');
+ legacy=false;
+ assert.equal((await open()).props.platformWorkspace,true);
+ assert.equal((await open()).props.grandMasterEligible,false);
+ platform=false;
+ await assert.rejects(open(),/\/login/);
+});
 const {grandMasterHref,isCompanyScope,isFounderView}=await createJiti(import.meta.url,{alias:{'@':fileURLToPath(new URL('../../src',import.meta.url))}}).import('../../src/lib/master-dashboard/control-center.ts');
 test('Founder sign-in intent uses its protected session and profile without rerouting ordinary Masters',async()=>{
  const {resumeVerifiedSession}=compile('src/lib/security/session-persistence.ts',{'@/lib/companies/catalog':{isIsolatedCompanyId:()=>false}},

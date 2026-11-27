@@ -59,7 +59,7 @@ function ensureDirectory(directory) {
   if (!entry.isDirectory() || entry.isSymbolicLink()) throw Error('ISOLATION_UNSAFE_DIRECTORY');
 }
 
-function stageWorkspace(command) {
+export function stageWorkspace(command) {
   mkdirSync(output, { recursive: true });
   ensureDirectory(output);
   if (command === 'start') {

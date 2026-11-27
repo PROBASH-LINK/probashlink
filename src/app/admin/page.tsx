@@ -47,9 +47,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   let reviewLink = false;
   let grandMasterEligible = false;
   const localIntake = isLocalIntakeEnvironment(process.env);
-  if (localIntake || process.env.PROBASHLINK_GRAND_MASTER_USER_ID) {
+  const defaultLanding=!query.section&&!query.view&&!query.company&&!query.scope;
+  let operationalMaster=false;
+  if (defaultLanding || localIntake || process.env.PROBASHLINK_GRAND_MASTER_USER_ID) {
     try {
       const actor = await requireMasterOwner();
+      operationalMaster = true;
       verifiedAccount = actor.user.email;
       grandMasterEligible = isConfiguredGrandMaster(actor.user.id);
       reviewLink = localIntake && canReviewLocalApplications(actor);
@@ -66,8 +69,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   const agencyRegistry = showMedical
     ? <div className="grid gap-2">{reviewNavigation}<Link href="/medical" className="underline">Medical sector · স্থানীয় প্রিভিউ</Link><Link href="/admin/medical" className="underline">মেডিকেল নির্বাহী সারসংক্ষেপ</Link></div>
     : reviewNavigation;
-  const section=query.section??(!query.view&&!query.company&&!query.scope?'overview':null);
-  if(section) return <MasterDashboard grandMasterEligible={grandMasterEligible} initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>
+  const section=query.section??(defaultLanding&&!operationalMaster?'overview':null);
+  if(section) return <MasterDashboard grandMasterEligible={grandMasterEligible} verifiedAccount={verifiedAccount} initialScope="all" embeddedPage={platformSections[section]} platformWorkspace agencyRegistry={agencyRegistry}>
     <MasterPlatformWorkspace section={section}/>
   </MasterDashboard>;
   const {view,company}=query;

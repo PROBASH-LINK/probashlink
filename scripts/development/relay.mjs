@@ -303,6 +303,11 @@ export function createRelay(config, transport = fetch) {
   return createServer(
     {maxHeaderSize: 24576, requestTimeout: 20000, headersTimeout: 10000},
     async (req, res) => {
+      if (config.offline) {
+        res.writeHead(503, {'content-type': 'application/json', 'cache-control': 'no-store'});
+        res.end(JSON.stringify({code: 'LOCAL_SUPABASE_NOT_CONFIGURED'}));
+        return;
+      }
       try {
         // Request targets never select upstream hosts. Also reject encoded path components and method tunneling.
         const raw = req.url ?? '',
@@ -347,11 +352,15 @@ export function createRelay(config, transport = fetch) {
         }
         const url = new URL(raw, config.upstream);
         if (url.origin !== config.upstream) refuse();
+        if (config.publicCatalogOnly && (
+          !['/rest/v1/rpc/app_marketplace_catalog', '/rest/v1/rpc/app_marketplace_messenger_entry'].includes(url.pathname) ||
+          url.search || req.headers.authorization || req.headers.cookie
+        )) refuse(403, 'LOCAL_SUPABASE_REQUIRED');
         const authorize = url.pathname === '/auth/v1/authorize',
           settings = url.pathname === '/auth/v1/settings';
         const exchange = url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce';
         // Browser navigation cannot attach SDK headers. Only the exact Google PKCE navigation has this exception.
-        if (!(authorize && req.headers.apikey === undefined) && req.headers.apikey !== config.key)
+        if (!(authorize && req.headers.apikey === undefined) && req.headers.apikey !== (config.clientKey ?? config.key))
           refuse(403, 'LOCAL_PUBLIC_KEY_REQUIRED');
         if (authorize || settings || exchange) {
           if (config.googleEnabled !== true) refuse(403, 'LOCAL_GOOGLE_DISABLED');
