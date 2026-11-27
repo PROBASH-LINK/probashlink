@@ -6,17 +6,16 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {appOrigin, appPort, relayOrigin, connection, childEnvironment} from './config.mjs';
 import {createRelay} from './relay.mjs';
+import {assertNoEnvironmentFiles, isolatedEnvironment, stageWorkspace} from '../isolation.mjs';
+import {watchSources} from './watch-sources.mjs';
 
 async function main() {
-  if (process.platform !== 'darwin')
-    throw Error(
-      'The local production-read launcher requires the macOS network sandbox used by the primary project'
-    );
   if (process.argv.length > 2)
     throw Error('The local development app uses the fixed localhost port 3000 (PROBASHLINK_LOCAL_APP_PORT for an isolated worktree preview)');
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const next = createRequire(join(root, 'package.json')).resolve('next/dist/bin/next');
-  const config = connection(root);
+  const portable = process.platform !== 'darwin';
+  const config = connection(root, process.env, {localOnly: portable});
   const relay = createRelay(config);
   await new Promise((resolve, reject) => {
     relay.once('error', reject);
@@ -25,31 +24,44 @@ async function main() {
   let home;
   try {
     home = await mkdtemp(join(tmpdir(), 'probashlink-dev-home-'));
-    const env = childEnvironment(config.key, home, process.env, config);
+    const directory = portable ? stageWorkspace('dev') : root;
+    if (portable) assertNoEnvironmentFiles(directory);
+    const isolation = portable ? isolatedEnvironment(process.env, root, appPort) : {};
+    const env = {
+      ...isolation,
+      ...childEnvironment(config.clientKey ?? config.key, home, process.env, config),
+    };
+    if (portable) {
+      env.NODE_OPTIONS = [isolation.NODE_OPTIONS,
+        process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' && '--max-http-header-size=65536'].filter(Boolean).join(' ');
+      delete env.PROBASHLINK_ISOLATED_BUILD; // Use the development CSP that permits the read-only loopback relay.
+      env.UPGRADE_PREVIEW = 'false';
+      env.USERPROFILE = home;
+    }
     const profile = fileURLToPath(new URL('local.sb', import.meta.url));
     const child = spawn(
-      '/usr/bin/sandbox-exec',
+      portable ? process.execPath : '/usr/bin/sandbox-exec',
       [
-        '-f',
-        profile,
-        process.execPath,
+        ...(portable ? [] : ['-f', profile, process.execPath]),
         next,
         'dev',
         '--webpack',
         '--hostname',
-        'localhost',
+        portable ? '127.0.0.1' : 'localhost',
         '--port',
         String(appPort),
       ],
-      {cwd: root, env, stdio: 'inherit'}
+      {cwd: directory, env, stdio: 'inherit', shell: false}
     );
     const stop = (signal) => child.kill(signal);
+    const watchers = portable ? watchSources(root, directory, () => stop('SIGTERM')) : [];
     const interrupt = () => stop('SIGINT'),
       terminate = () => stop('SIGTERM');
     process.once('SIGINT', interrupt);
     process.once('SIGTERM', terminate);
     console.log(
-      'Starting ProbashLink at ' + appOrigin + ' with the read-only Supabase relay at ' + relayOrigin
+      'Starting ProbashLink at ' + appOrigin + ' with the read-only Supabase relay at ' + relayOrigin +
+      (portable ? ' (authorized dashboard data requires a configured local Supabase at 127.0.0.1:54321)' : '')
     );
     try {
       const code = await new Promise((resolve, reject) => {
@@ -58,6 +70,7 @@ async function main() {
       });
       process.exitCode = code;
     } finally {
+      for (const watcher of watchers) watcher.close();
       process.off('SIGINT', interrupt);
       process.off('SIGTERM', terminate);
     }

@@ -35,7 +35,7 @@ export function publicKey(key, upstream) {
     return false;
   }
 }
-export function connection(directory, processValues = process.env) {
+export function connection(directory, processValues = process.env, {localOnly = false} = {}) {
   // Use Next's development precedence for the public connection and existing Google rollout switches.
   const values = {};
   const fields = [
@@ -45,6 +45,9 @@ export function connection(directory, processValues = process.env) {
     'GOOGLE_AUTH_ENABLED',
     'GOOGLE_AUTH_REQUIRE_PRECREATED_ACCOUNT',
     'UPGRADE_PREVIEW',
+    'PROBASHLINK_GRAND_MASTER_USER_ID',
+    'PROBASHLINK_OFFICIAL_PHONE_ID',
+    'PROBASHLINK_OFFICIAL_DISPLAY_NUMBER',
   ];
   for (const file of ['.env', '.env.development', '.env.local', '.env.development.local']) {
     let parsed;
@@ -58,6 +61,14 @@ export function connection(directory, processValues = process.env) {
   }
   for (const k of fields) if (Object.hasOwn(processValues, k)) values[k] = processValues[k];
   const upstream = (values.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
+  // The shared public-channel component validates the approved sender and formats the link.
+  const contact = /^\d{6,20}$/.test(values.PROBASHLINK_OFFICIAL_PHONE_ID ?? '') &&
+    /^[+\d ()-]{7,24}$/.test(values.PROBASHLINK_OFFICIAL_DISPLAY_NUMBER ?? '') ? {
+      phoneId: values.PROBASHLINK_OFFICIAL_PHONE_ID, displayNumber: values.PROBASHLINK_OFFICIAL_DISPLAY_NUMBER,
+    } : {};
+  const clientKey = 'sb_publishable_localdevelopmentonly00000000';
+  if (localOnly && !upstream)
+    return {upstream: localOrigin, key: clientKey, offline: true, googleEnabled: false, ...contact};
   if (upstream !== hostedOrigin && upstream !== localOrigin)
     throw Error(
       'Set NEXT_PUBLIC_SUPABASE_URL to the verified central Supabase origin or the local Supabase CLI at 127.0.0.1:54321'
@@ -69,11 +80,15 @@ export function connection(directory, processValues = process.env) {
   ).trim();
   if (!publicKey(key, upstream))
     throw Error('A valid public Supabase publishable or anon key for the configured origin is required');
+  if (localOnly && upstream === hostedOrigin)
+    return {upstream, key, clientKey, publicCatalogOnly: true, googleEnabled: false, ...contact};
   return {
     upstream,
     key,
     googleEnabled: values.GOOGLE_AUTH_ENABLED === 'true' && values.UPGRADE_PREVIEW !== 'true',
     requirePrecreatedAccount: values.GOOGLE_AUTH_REQUIRE_PRECREATED_ACCOUNT === 'true',
+    ...(values.PROBASHLINK_GRAND_MASTER_USER_ID ? {founderIds: values.PROBASHLINK_GRAND_MASTER_USER_ID} : {}),
+    ...contact,
   };
 }
 export function childEnvironment(key, home, values = process.env, config = {}) {
@@ -102,6 +117,11 @@ export function childEnvironment(key, home, values = process.env, config = {}) {
     GOOGLE_AUTH_ENABLED: String(config.googleEnabled === true),
     GOOGLE_AUTH_REQUIRE_PRECREATED_ACCOUNT: String(config.requirePrecreatedAccount === true),
     PROBASHLINK_LOCAL_READ_ONLY: 'true',
+    ...(config.founderIds ? {PROBASHLINK_GRAND_MASTER_USER_ID: config.founderIds} : {}),
+    ...(config.displayNumber ? {
+      PROBASHLINK_OFFICIAL_PHONE_ID: config.phoneId,
+      PROBASHLINK_OFFICIAL_DISPLAY_NUMBER: config.displayNumber,
+    } : {}),
     PROBASHLINK_DATABASE_MODE: 'central',
     PROBASHLINK_CENTRAL_WRITES_ENABLED: 'false',
     PROBASHLINK_COMMUNICATION_MODE: 'central',

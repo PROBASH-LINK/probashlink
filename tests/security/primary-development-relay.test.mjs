@@ -18,6 +18,57 @@ import {createRelay} from '../../scripts/development/relay.mjs';
 
 const key = 'sb_publishable_' + 'S'.repeat(30),
   host = new URL(relayOrigin).host;
+
+test('portable development never forwards the hosted key, login or Founder setting to local Supabase', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'portable-development-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  const values = { NEXT_PUBLIC_SUPABASE_URL: hostedOrigin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    GOOGLE_AUTH_ENABLED: 'true', PROBASHLINK_GRAND_MASTER_USER_ID: '10000000-0000-4000-8000-000000000001' };
+  const publicOnly = connection(dir, values, {localOnly: true});
+  assert.equal(publicOnly.publicCatalogOnly, true);
+  assert.equal(publicOnly.upstream, hostedOrigin);
+  assert.notEqual(publicOnly.clientKey, key);
+  const env = childEnvironment(publicOnly.clientKey, dir, {}, publicOnly);
+  assert.equal(env.PROBASHLINK_GRAND_MASTER_USER_ID, undefined);
+  assert.ok(!Object.values(env).includes(key));
+  const calls = [];
+  const catalog = createRelay(publicOnly, (url, options) => {
+    calls.push([url.href, options.method, options.headers.get('authorization')]);
+    return Response.json({});
+  });
+  await new Promise(resolve => catalog.listen(0, '127.0.0.1', resolve));
+  try {
+    const send = (route, headers = {}) => new Promise((resolve, reject) => {
+      const req = request({hostname:'127.0.0.1', port:catalog.address().port, path:route, method:'POST',
+        headers:{host:new URL(relayOrigin).host, apikey:publicOnly.clientKey,'content-type':'application/json',...headers}},
+        res => { res.resume(); resolve({status:res.statusCode}); });
+      req.once('error', reject);
+      req.end('{}');
+    });
+    assert.equal((await send('/rest/v1/rpc/app_marketplace_catalog')).status, 200);
+    assert.equal((await send('/rest/v1/rpc/app_marketplace_catalog', {authorization:'Bearer private'})).status, 403);
+    assert.equal((await send('/rest/v1/rpc/s11_access_context')).status, 403);
+    assert.equal((await send('/auth/v1/token')).status, 403);
+    assert.deepEqual(calls, [[hostedOrigin+'/rest/v1/rpc/app_marketplace_catalog', 'GET', null]]);
+  } finally { await new Promise(resolve => catalog.close(resolve)); }
+  const offline = connection(dir, {}, {localOnly: true});
+  assert.equal(offline.upstream, localOrigin);
+  assert.notEqual(offline.key, key);
+  assert.equal(offline.googleEnabled, false);
+  const relay = createRelay(offline, () => assert.fail('Offline relay attempted transport'));
+  await new Promise(resolve => relay.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch('http://127.0.0.1:' + relay.address().port + '/auth/v1/user');
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, 'LOCAL_SUPABASE_NOT_CONFIGURED');
+  } finally { await new Promise(resolve => relay.close(resolve)); }
+  assert.equal(childEnvironment(offline.key, dir, {}, offline).PROBASHLINK_GRAND_MASTER_USER_ID, undefined);
+  const local = connection(dir, {...values, NEXT_PUBLIC_SUPABASE_URL: localOrigin}, {localOnly: true});
+  assert.equal(local.upstream, localOrigin);
+  assert.equal(local.key, key);
+  assert.equal(childEnvironment(local.key, dir, {}, local).PROBASHLINK_GRAND_MASTER_USER_ID, values.PROBASHLINK_GRAND_MASTER_USER_ID);
+  assert.throws(() => connection(dir, {...values, NEXT_PUBLIC_SUPABASE_URL: 'https://other.invalid'}, {localOnly: true}));
+});
 const jwt = (claims) =>
   'eyJhbGciOiJub25lIn0.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.synthetic';
 const bearer =
