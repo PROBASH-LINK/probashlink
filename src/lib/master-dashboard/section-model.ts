@@ -11,7 +11,7 @@ const statusLabels = {
  configuration: ['রিপোর্টের উৎস কনফিগার করা নেই','Report source is not configured'],
  access: ['রিপোর্টের অনুমতি নেই','Report access denied'],
  session: ['সেশন যাচাই প্রয়োজন','Report session needs verification'],
- unavailable: ['রিপোর্টের উৎস সাড়া দিচ্ছে না','Report source unavailable'],
+ unavailable: ['রিপোর্টের উৎস সাড়া দিচ্ছে না','Report source not responding'],
 } as const;
 
 export function sectionCompanyStatus(row: Pick<SectionCompany,'metrics'|'moneyReceipts'|'reason'>, loading: boolean) {

@@ -290,7 +290,7 @@ test('agency report presentation preserves loading, scoped emptiness and failure
   assert.equal(section.sectionCompanyStatus({metrics,moneyReceipts:2},false)[1],'Available');
   assert.equal(section.sectionCompanyStatus({metrics:{...metrics,passports:2}},false)[1],'Available');
   for(const [reason,expected] of [['access','Report access denied'],['session','Report session needs verification'],
-      ['configuration','Report source is not configured'],['unavailable','Report source unavailable']]) {
+      ['configuration','Report source is not configured'],['unavailable','Report source not responding']]) {
     const snap={companies:[{id:'srp',status:'unavailable',reason,metrics:null}]};
     const [row]=section.sectionCompanies(snap,'srp');
     assert.equal(row.id,'srp');
