@@ -124,7 +124,9 @@ export function ManagementCards({slots,contents={},actions={},unavailable={},rep
     consent:()=>reveal('advanced','agency-customer-consent'),inbox:()=>revealManagementTarget('agency-inbox-directory'),
   };
   const panels:Contents={...contents,access:slots.access(accessTab,setAccessTab),database:slots.database(databaseTab,setDatabaseTab)};
-  const unavailableLabel=label(['অনুপলব্ধ','Unavailable']);
+  // Owner (27 Nov 2026): a control that has nothing behind it in this scope is not shown at all, rather than as a
+  // disabled "Unavailable" button; a card with no live control and no panel content disappears with it.
+  const available=(links:readonly ActionLink[])=>links.filter(([key])=>Boolean(handlers[key]));
   const trackDisclosure=(id:SectionId)=>(event:ToggleEvent<HTMLDetailsElement>)=>{
     if(event.target===event.currentTarget) disclosure?.setOpen(id,event.currentTarget.open);
   };
@@ -133,16 +135,18 @@ export function ManagementCards({slots,contents={},actions={},unavailable={},rep
     return <AgencySectionVisibility.Provider value={disclosure?.sections.get(id)??true}>{body}</AgencySectionVisibility.Provider>;
   }
   function quickActions(links:readonly ActionLink[]) {
-    return <div className={s.actionGrid}>{links.map(([key,bn,en])=>{
+    const live=available(links);
+    if(live.length===0) return null;
+    return <div className={s.actionGrid}>{live.map(([key,bn,en])=>{
       const run=handlers[key],ActionIcon=actionIcons[key];
-      return <button key={key} type="button" disabled={!run} className={shared.secondary}
-        title={run?undefined:unavailable[key]??unavailableLabel} onClick={run}>
-        <ActionIcon size={14} aria-hidden="true"/><span>{label([bn,en])}{!run&&<> · {unavailableLabel}</>}</span>
+      return <button key={key} type="button" className={shared.secondary} onClick={run}>
+        <ActionIcon size={14} aria-hidden="true"/><span>{label([bn,en])}</span>
       </button>;
     })}</div>;
   }
+  void unavailable;
   return <>
-    <div ref={grid} className={s.grid}>{cards.map(({id,icon,title,description,actions:links})=>
+    <div ref={grid} className={s.grid}>{cards.filter(({id,actions:links})=>available(links).length>0||panels[id]).map(({id,icon,title,description,actions:links})=>
       <AgencyAccordion key={id} data-management-card={id} className={s.card} icon={icon} label={title}
         onToggle={trackDisclosure(id)} subtitle={description} statusLine={summaries[id]}
         expanded={disclosure?.sections.get(id)} actionsInPanel={id==='access'||id==='database'||Boolean((id==='channel'||id==='sla')&&panels[id])} quickActions={quickActions(links)}>
@@ -152,7 +156,7 @@ export function ManagementCards({slots,contents={},actions={},unavailable={},rep
       label={['অতিরিক্ত কার্যক্রম','Advanced Operations']}
       subtitle={['রাউটিং, গ্রাহকের সম্মতি, স্থানান্তর ও এজেন্সির ইনবক্স।','Routing, customer consent, transfers and agency inboxes.']}
       statusLine={summaries.advanced} expanded={disclosure?.sections.get('advanced')}
-      onToggle={trackDisclosure('advanced')} quickActions={quickActions(advancedActions.filter(([key])=>handlers[key]))}>
+      onToggle={trackDisclosure('advanced')} quickActions={quickActions(advancedActions)}>
       {renderBody('advanced',slots.advanced)}
     </AgencyAccordion>}
   </>;

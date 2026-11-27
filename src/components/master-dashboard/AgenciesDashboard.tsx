@@ -93,7 +93,7 @@ export default function AgenciesDashboard({
       {(loading||error||!summary.complete)&&<div className={s.dataState} role="status">
         <span><i/>{loading?t('এজেন্সির তথ্য আসছে…','Loading agency records…'):snapshot
           ? `${count(summary.available)}/${count(summary.expected)} ${t('এজেন্সির তথ্য পাওয়া গেছে','agencies available')}`
-          : t('এজেন্সির তথ্য পাওয়া যাচ্ছে না','Agency records are unavailable')}
+          : t('এজেন্সির তথ্য এখনো আসেনি','Agency records have not loaded yet')}
           {snapshot&&!summary.complete&&` · ${t('আংশিক হিসাব','Partial totals')}`}
           {error&&snapshot&&` · ${t('সর্বশেষ সফল আপডেট','Last successful update')}`}</span>
         {!loading&&<button type="button" onClick={onRefresh}>{t('আবার চেষ্টা','Retry')}</button>}

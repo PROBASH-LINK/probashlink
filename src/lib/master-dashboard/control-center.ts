@@ -17,18 +17,19 @@ export type ControlLink = {
   href:string;
 };
 
+/** One name per view: sidebar, page title, breadcrumb and mobile bar all read from here (owner, 27 Nov 2026). */
 export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   'paid-services':{bn:'পেইড সার্ভিস',en:'Paid Services'},
   'price-book':{bn:'দামের তালিকা',en:'Price book'}, // Saudi Hub price book (owner, 27 Nov 2026)
-  overview:{bn:'নিয়ন্ত্রণ',en:'Control'},
+  overview:{bn:'ওভারভিউ',en:'Overview'},
   companies:{bn:'এজেন্সি ও ইনবক্স',en:'Agencies & Inbox'},
-  operations:{bn:'কাজ',en:'Work'},
-  inbox:{bn:'ইনবক্স',en:'Inbox'},
+  operations:{bn:'কাজ ও সার্ভিস',en:'Work & Services'},
+  inbox:{bn:'লিড ও CRM',en:'Leads & CRM'},
   finance:{bn:'অর্থ ও হিসাব',en:'Finance'},
-  staff:{bn:'টিম',en:'People'},
-  settings:{bn:'সেটআপ',en:'Setup'},
+  staff:{bn:'টিম ও অ্যাক্সেস',en:'People & Access'},
+  settings:{bn:'সেটিংস',en:'Settings'},
   reports:{bn:'রিপোর্ট',en:'Reports'},
-  menus:{bn:'এজেন্সির সব পেজ',en:'Agency pages'},
+  menus:{bn:'সব মডিউল',en:'All modules'},
 };
 
 export function isControlView(value:unknown):value is ControlView {
