@@ -136,11 +136,13 @@
 .coverageNotice{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;line-height:1.6;margin-top:4px!important}
 .kpiSection{margin-bottom:16px}.kpiContext{font-size:11px;color:var(--muted);margin-bottom:7px!important}
 .kpiGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.kpiCard{display:flex;align-items:center;gap:14px;min-height:82px;padding:14px 16px;border:1px solid transparent;border-radius:9px;text-align:left;min-width:0;color:var(--ink);background:var(--soft)}
+.kpiCard{display:flex;align-items:center;gap:14px;min-height:104px;padding:18px 20px;border:1px solid transparent;border-radius:9px;text-align:left;min-width:0;color:var(--ink);background:var(--soft)}
 .kpiCard:hover{border-color:currentColor}.kpiCard.kpiActive{outline:2px solid var(--purple);outline-offset:2px}
 .kpiIcon{display:grid;place-items:center;flex:none;width:32px;height:34px}.kpiIcon svg{width:25px;height:25px}
 .kpiCopy{min-width:0}.kpiCopy>span,.kpiCopy>small{display:block;color:var(--ink);font-size:11px;line-height:1.5}
-.kpiValue{display:block;color:var(--ink);font-size:27px;font-weight:700;line-height:1.15;letter-spacing:-.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+/* The four overview numbers are the page's hero (owner review, 27 Nov 2026); everything below them is secondary. */
+.kpiValue{display:block;color:var(--ink);font-size:38px;font-weight:800;line-height:1.1;letter-spacing:-1px;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpiCopy>span{text-transform:uppercase;letter-spacing:.4px;font-size:10px!important;opacity:.85}
 .overdue{color:var(--red);background:var(--red-soft)}.today{color:var(--amber);background:var(--amber-soft)}.new{color:var(--purple);background:var(--purple-soft)}.passports{color:var(--passports-ink,var(--green));background:var(--passport-soft,var(--green-soft))}
 .shell[data-theme=dark] .kpiCard{border-color:var(--line)}
 .controlGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,32%);gap:16px;align-items:start}
