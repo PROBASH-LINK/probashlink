@@ -32,6 +32,18 @@ export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   menus:{bn:'সব মডিউল',en:'All modules'},
 };
 
+/** The five sidebar items and the views folded under each (owner review step 3, 27 Nov 2026). Every view keeps its URL. */
+export const navGroups:ReadonlyArray<{view:ControlView;children:ReadonlyArray<ControlView>}> = [
+  {view:'overview',children:[]},
+  {view:'companies',children:['operations','reports']},
+  {view:'finance',children:['paid-services']},
+  {view:'inbox',children:[]},
+  {view:'settings',children:['staff','price-book','menus']},
+];
+export function navParent(view:ControlView):ControlView {
+  return navGroups.find(group=>group.view===view||group.children.includes(view))?.view ?? 'overview';
+}
+
 export function isControlView(value:unknown):value is ControlView {
   return typeof value==='string' && Object.hasOwn(navLabels,value);
 }
