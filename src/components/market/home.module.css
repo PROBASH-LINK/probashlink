@@ -6,6 +6,9 @@
 /* §5.1 Hero copy: the slot inside CinematicHero */
 .heroCopy{max-width:600px;display:grid;justify-items:start}
 .heroCopy :global(.pl-badge){margin-bottom:16px}
+/* The hero copy sits on the navy photo frame in both themes, so it keeps the dark theme's text, control and
+   link colours whatever the page theme (owner, 27 Nov 2026: light theme). */
+.heroCopy{--pl-text-strong:#FFFFFF;--pl-text:#E6F4FC;--pl-text-2:#A6BED1;--pl-control:#8FA8C0;--pl-link:#43D3EC;--pl-focus-ring:#FFFFFF}
 .heroCopy h1{font:700 var(--pl-fs-display)/var(--pl-lh-display) var(--pl-font-head);letter-spacing:var(--pl-ls-display);color:var(--pl-text-strong);margin-bottom:16px}
 .heroCopy h1 em{font-style:normal;color:var(--pl-accent)}
 .heroCopy .heroLead{font-size:var(--pl-fs-lead);line-height:var(--pl-lh-lead);color:var(--pl-text);max-width:34rem;margin-bottom:20px}
@@ -23,7 +26,9 @@
 .dock{position:relative;z-index:2;margin-top:12px;padding:20px 16px;border-radius:var(--pl-r-lg);background:var(--pl-dock);border:1px solid rgb(166 190 209/.24);box-shadow:var(--pl-shadow-dock);color:var(--pl-text);scroll-margin-top:calc(var(--pl-header-h) + 16px)}
 .dockMain{min-width:0}
 .dockHead{display:grid;align-content:start;gap:4px}
-.dockTitle{font:700 var(--pl-fs-h2)/var(--pl-lh-h2) var(--pl-font-head);letter-spacing:var(--pl-ls-head);color:var(--pl-text-strong)}
+/* The dock is Royal Navy in both themes, so its titles and labels are white rather than --pl-text-strong. */
+.dockTitle{font:700 var(--pl-fs-h2)/var(--pl-lh-h2) var(--pl-font-head);letter-spacing:var(--pl-ls-head);color:#fff}
+.dock :global(.pl-field)>span{color:#fff}
 .dockHint{font-size:var(--pl-fs-body);line-height:var(--pl-lh-body);color:var(--pl-text-dock)}
 .dockForm{display:grid;gap:16px;margin-top:16px}
 .dock .dockForm :global(.pl-select) select{font-size:1.0625rem}
@@ -59,7 +64,7 @@
  .dockArt{width:100%;margin-top:-8.125%;margin-bottom:-4.375%}
  .journey{display:grid;position:absolute;top:2.5%;right:0;width:45%;justify-items:end;gap:2px;margin:0;text-align:right}}
 .journey span{font-size:var(--pl-fs-small);line-height:1.3;color:var(--pl-text-dock)}
-.journey strong{display:inline-flex;align-items:center;gap:8px;font:700 1.125rem/1.3 var(--pl-font-head);color:var(--pl-text-strong)}
+.journey strong{display:inline-flex;align-items:center;gap:8px;font:700 1.125rem/1.3 var(--pl-font-head);color:#fff}
 @media (forced-colors:active){.dockArt{display:none}}
 
 /* Motion: one orchestrated moment on load (about 1.2 s, once), then only replies to the visitor.

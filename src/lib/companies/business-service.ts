@@ -1,4 +1,5 @@
 import 'server-only';
+import type {exactFinanceResponse} from '@/lib/company-finance/exact-response';
 import {createClient} from '@supabase/supabase-js';
 import {AccessError} from '@/lib/security/access';
 import {ownerPilotOrigin} from '@/lib/security/owner-pilot';
@@ -56,15 +57,15 @@ export async function readCentralFinanceProof(
   return {bytes,mime:record.mime,extension:record.extension};
 }
 
-export function companyMasterWorkspaceService(company:IsolatedCompanyId,write:boolean) {
+export function companyMasterWorkspaceService(company:IsolatedCompanyId,write:boolean,exactResponse?:typeof exactFinanceResponse) {
   const prefix=company.toUpperCase();
   const env=process.env;
   if(env[prefix+'_MASTER_WORKSPACE_MODE']!=='bound-master')throw new AccessError(503,'MASTER_WORKSPACE_NOT_CONFIGURED');
   return verifiedService(company,write,{...env,[prefix+'_WORKSPACE_DATA_MODE']:'destination',
-    [prefix+'_DATA_WRITES_ENABLED']:env[prefix+'_MASTER_WORKSPACE_WRITES_ENABLED']});
+    [prefix+'_DATA_WRITES_ENABLED']:env[prefix+'_MASTER_WORKSPACE_WRITES_ENABLED']},exactResponse);
 }
 
-function verifiedService(company: CompanyId, write: boolean, env: NodeJS.ProcessEnv) {
+function verifiedService(company: CompanyId, write: boolean, env: NodeJS.ProcessEnv,exactResponse?:typeof exactFinanceResponse) {
   const unavailable = () => new AccessError(503, 'COMPANY_SERVICE_NOT_CONFIGURED');
   if (!isCompanyId(company)) throw unavailable();
   if (write && (previewRuntime(env) || env.VERCEL_ENV === 'preview')) throw new AccessError(403, 'PREVIEW_READ_ONLY');
@@ -99,7 +100,8 @@ function verifiedService(company: CompanyId, write: boolean, env: NodeJS.Process
       if (url.origin !== origin || url.username || url.password) throw unavailable();
       const headers = new Headers(init?.headers);
       if (key.startsWith('sb_secret_') && headers.get('authorization') === 'Bearer ' + key) headers.delete('authorization');
-      return fetch(input, {...init, headers, cache:'no-store', redirect:'error', signal:init?.signal ?? AbortSignal.timeout(20000)});
+      const response=fetch(input, {...init, headers, cache:'no-store', redirect:'error', signal:init?.signal ?? AbortSignal.timeout(20000)});
+      return exactResponse ? response.then(r=>exactResponse(input,init,r)) : response;
     }},
   });
 }

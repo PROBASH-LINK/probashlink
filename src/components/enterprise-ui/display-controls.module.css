@@ -1,0 +1,17 @@
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.segment {
+  display: inline-flex; align-items: stretch; padding: 3px; gap: 2px;
+  border: 1px solid var(--ent-line); border-radius: 999px; background: var(--ent-sunken);
+}
+.segment button {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: 0 .75rem;
+  border: 0; border-radius: 999px; background: transparent; color: var(--ent-muted);
+  font-size: var(--ent-text-sm); font-weight: 600; line-height: 1; white-space: nowrap;
+  transition: background .15s var(--ent-ease), color .15s var(--ent-ease);
+}
+.segment button:hover { color: var(--ent-ink); }
+.segment button[aria-pressed='true'] { background: var(--ent-surface); color: var(--ent-accent-ink); box-shadow: var(--ent-shadow-card); }
+.segment button:focus-visible { outline-offset: 1px; border-radius: 999px; }
+.theme button span { display: none; }
+.controls:not([data-compact]) .theme button { padding-inline: .6rem; }
+@media (min-width: 1280px) { .controls:not([data-compact]) .theme button span { display: inline; } }

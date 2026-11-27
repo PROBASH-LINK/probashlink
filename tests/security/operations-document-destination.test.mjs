@@ -15,6 +15,17 @@ const id='be38c5e2-f375-47a2-b329-397f8de7c630';
 const legacy=await load('src/lib/documents/legacy-reference.ts',{});
 const {operationDocumentUrl}=await load('src/lib/operations/passport-document.ts',{'@/lib/documents/legacy-reference':legacy});
 const context={company:'srp',id:17,field:'passport_scan'};
+test('stored AL passport scans use a newly authorized read without old transforms or signed credentials',()=>{
+ const root='https://qxuxaymcsrjpzjserwzd.supabase.co/storage/v1';
+ const expected='/api/legacy-documents?bucket=tickets&name=fixture%2Fscan.jpg';
+ for(const stored of [root+'/object/sign/tickets/fixture/scan.jpg?token=fixture',root+'/render/image/public/tickets/fixture/scan.jpg?width=120']){
+  assert.equal(operationDocumentUrl(stored,{...context,company:'alislah'}),expected);
+  assert.equal(operationDocumentUrl(stored,context),null);
+ }
+ for(const stored of [root+'/object/sign/tickets/fixture/%2e%2e/scan.jpg?token=fixture','https://other.invalid/storage/v1/object/sign/tickets/scan.jpg?token=fixture']){
+  assert.equal(operationDocumentUrl(stored,{...context,company:'alislah'}),null);
+ }
+});
 test('Operations record API emits an authorized gateway for legacy storage and suppresses foreign scan links',async()=>{
  const stored='https://qxuxaymcsrjpzjserwzd.supabase.co/storage/v1/object/public/passport_docs/fixture.jpg';
  for(const [company,raw,expected] of [
@@ -83,6 +94,16 @@ test('receipt dashboards retain AL private proof and legacy receipts and accept 
   const gateway='/api/legacy-documents?bucket=receipts&name=folder%2Fproof.jpg';
   const alternate='https://qxuxaymcsrjpzjserwzd.supabase.co/storage/v1/object/public/receipts/folder/proof.jpg';
   for(const value of [alternate,'https://probashlink.com'+gateway,gateway])assert.equal(parse('alislah',value),gateway);
+  for(const stored of [
+    alternate+'?download=proof.jpg',
+    alternate.replace('/public/','/sign/')+'?token=fixture',
+    alternate.replace('/object/public/','/render/image/authenticated/')+'?width=120',
+  ]){
+    assert.equal(parse('alislah',stored),gateway);
+    assert.equal(parse('srp',stored),null);
+    assert.equal(parse('alislah',stored.replace('/receipts/','/tickets/')),null);
+  }
+  assert.equal(parse('alislah',alternate.replace('/folder/','/folder/%2e%2e/')+'?download=1'),null);
   assert.equal(parse('alislah',proof),proof);
   const record={id:2,voucher_no:'SYN',amount:20,status:'Approved',country:'Example',attachment_url:proof};
   assert.equal(data.parseAlAccountsReceipts([record],1,'Example',0).rows[0].attachmentUrl,proof);

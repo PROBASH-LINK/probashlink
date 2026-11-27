@@ -1,5 +1,6 @@
 /* PROBASH LINK public site: one token layer and one shared component vocabulary
-   (design spec §2, §6 and §4.3, 26 Nov 2026). Dark-only. The shell owns this file;
+   (design spec §2, §6 and §4.3, 26 Nov 2026). Dark by default; the light theme (owner, 27 Nov 2026)
+   redefines only the colour tokens below. The shell owns this file;
    page modules only position and lay out, using these tokens and classes.
    Breakpoints are 420 / 600 / 900 / 1200 px, mobile-first, everywhere. */
 
@@ -19,6 +20,7 @@
   --pl-text-dock: #C9DAE8;     /* secondary text on the dock; select value before a choice */
   --pl-text-on-accent: #0B1533;/* text on cyan fills */
   --pl-error: #FFA6AF;         /* validation text (with icon, never colour alone) */
+  --pl-focus-ring: #FFFFFF;    /* focus ring on cyan fills */
   /* Accent (cyan budget: action, focus, current-page bar, LINK, hero em, orbit, links) */
   --pl-accent: #00C8E8;
   --pl-accent-hover: #43D3EC;
@@ -81,6 +83,19 @@
   --pl-fs-small: .875rem; --pl-lh-small: 1.5;
   --pl-measure: 68ch;
 }
+/* Light theme (owner, 27 Nov 2026): the same brand, on a cool white canvas. Cyan stays the fill colour; text links,
+   focus and the error colour darken so they read on white (link 5.6:1, focus 3:1 or more). The homepage dock, the
+   destination photos, the Medical and Saudi Hub fills keep their own dark panels in both themes. */
+.market[data-market-theme=light] {
+  --pl-bg: #F3F7FB; --pl-bg-deep: #E4ECF5; --pl-surface: #FFFFFF; --pl-surface-2: #EAF1F8;
+  --pl-text-strong: #0B1533; --pl-text: #1C2A4A; --pl-text-2: #4C5F80; --pl-error: #B3261E; --pl-focus-ring: #0B1533;
+  --pl-accent-hover: #28D1EA; --pl-link: #006F93;
+  --pl-line: #D3DDE9; --pl-line-strong: #B4C3D6; --pl-control: #5F7493;
+  --pl-shadow-header: 0 1px 0 var(--pl-line), 0 12px 24px -16px rgb(11 21 51 / .25);
+  --pl-shadow-dock: 0 28px 48px -28px rgb(11 21 51 / .3);
+  --pl-shadow-overlay: 0 24px 64px rgb(11 21 51 / .22);
+  --pl-focus: 3px solid #006F93;
+}
 @media (min-width:600px)  { .market { --pl-gutter: 24px; --pl-section: 72px; --pl-head-gap: 24px } }
 @media (min-width:900px)  { .market { --pl-gutter: 32px; --pl-section: 96px; --pl-header-h: 72px; --pl-dock-overlap: 48px } }
 @media (min-width:1200px) { .market { --pl-gutter: 40px } }
@@ -92,11 +107,14 @@
    While focus is inside the header the padding is dropped: browsers otherwise scroll the page
    each time a sticky-header control takes focus (Firefox bug 1731491, WebKit bug 272799). */
 :root:has(.market) {background-color:#0B1533;scroll-padding-top:88px}
+:root:has(.market[data-market-theme=light]) {background-color:#F3F7FB}
 :root:has(.market .mk-header:focus-within) {scroll-padding-top:0}
 
 /* ── §6 Shared classes ───────────────────────────────────────────────────── */
 /* Base */
-.market{background:var(--pl-bg);color:var(--pl-text);color-scheme:dark;font-family:var(--pl-font-text);font-size:var(--pl-fs-body);line-height:var(--pl-lh-body);min-height:100svh;display:flex;flex-direction:column}
+.market{background:var(--pl-bg);color:var(--pl-text);color-scheme:dark;}
+.market[data-market-theme=light]{color-scheme:light}
+.market{font-family:var(--pl-font-text);font-size:var(--pl-fs-body);line-height:var(--pl-lh-body);min-height:100svh;display:flex;flex-direction:column}
 /* Natural case. public/project-lettercase.css forces capitals on `body *` with an important
    declaration, so this opt-out (spec §3, §6) has to be important as well. */
 body .market,body .market *{text-transform:none!important}
@@ -115,7 +133,7 @@ body .market,body .market *{text-transform:none!important}
 .market :where(button:hover){box-shadow:none}
 .market .mk-wrap{width:min(var(--pl-container),calc(100% - 2*var(--pl-gutter)));margin-inline:auto}
 .market .mk-skip{position:absolute;left:12px;top:-9rem;z-index:70;padding:12px 20px;border-radius:var(--pl-r-pill);background:var(--pl-accent);color:var(--pl-text-on-accent);font:600 var(--pl-fs-ui)/1.2 var(--pl-font-ui)}
-.market .mk-skip:focus{top:8px;outline:3px solid #fff;outline-offset:2px}
+.market .mk-skip:focus{top:8px;outline:3px solid var(--pl-focus-ring);outline-offset:2px}
 /* Type & notes */
 .market .pl-display{font:700 var(--pl-fs-display)/var(--pl-lh-display) var(--pl-font-head);letter-spacing:var(--pl-ls-display)}
 .market .pl-h1{font:700 var(--pl-fs-h1)/var(--pl-lh-h1) var(--pl-font-head);letter-spacing:var(--pl-ls-head)}
@@ -134,7 +152,7 @@ body .market,body .market *{text-transform:none!important}
 .market .pl-btn svg{flex:none;width:20px;height:20px}
 .market .pl-btn--primary{background:var(--pl-accent);color:var(--pl-text-on-accent)}
 .market .pl-btn--primary:hover{background:var(--pl-accent-hover)}
-.market .pl-btn--primary:focus-visible{outline-color:#fff}
+.market .pl-btn--primary:focus-visible{outline-color:var(--pl-focus-ring)}
 .market .pl-btn--secondary{background:transparent;border-color:var(--pl-control);color:var(--pl-text)}
 .market .pl-btn--secondary:hover{border-color:var(--pl-text);background:rgb(230 244 252/.06)}
 .market .pl-btn--accent{background:transparent;border-color:var(--pl-accent);color:var(--pl-link)}
@@ -196,7 +214,7 @@ body .market,body .market *{text-transform:none!important}
 @media (min-width:600px){.market .pl-chiprow{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
 .market .pl-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:var(--pl-border-control);border-radius:var(--pl-r-pill);background:transparent;color:var(--pl-text);font:500 var(--pl-fs-ui)/1.2 var(--pl-font-ui);white-space:nowrap;cursor:pointer;scroll-snap-align:start}
 .market .pl-chip:hover{border-color:var(--pl-text)}
-.market .pl-chip[aria-pressed=true]{background:var(--pl-dock);border-color:var(--pl-accent);border-width:2px;padding-inline:15px;color:var(--pl-text-strong);font-weight:600}
+.market .pl-chip[aria-pressed=true]{background:var(--pl-dock);border-color:var(--pl-accent);border-width:2px;padding-inline:15px;color:#fff;font-weight:600}
 .market .pl-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:var(--pl-r-pill);background:var(--pl-accent);color:var(--pl-text-on-accent);font:600 15px/1 var(--pl-font-ui)}
 /* Destination cards + flag rows */
 /* Owner priority order: the first destination leads as a photo card, the others follow as flag rows beside it from 900 px. */
@@ -221,7 +239,7 @@ body .market,body .market *{text-transform:none!important}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.market .pl-dest img{transition:scale 400ms var(--pl-ease)}.market .pl-dest:hover img{scale:1.04}}
 .market .pl-flaglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));column-gap:24px;list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--pl-line)}
 .market .pl-flagrow{display:grid;grid-template-columns:32px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:72px;padding-block:12px;border-bottom:1px solid var(--pl-line)}
-.market .pl-flagrow strong{display:block;font:600 1.0625rem/1.35 var(--pl-font-head);color:#fff}
+.market .pl-flagrow strong{display:block;font:600 1.0625rem/1.35 var(--pl-font-head);color:var(--pl-text-strong)}
 .market .pl-flagrow small{display:block;font-size:var(--pl-fs-small);color:var(--pl-text-2)}
 .market .pl-flagrow>svg{color:var(--pl-text-2)}
 .market .pl-flagrow:hover strong{text-decoration:underline;text-underline-offset:4px}
@@ -233,7 +251,7 @@ body .market,body .market *{text-transform:none!important}
 .market .pl-tile:hover{background:var(--pl-surface-2);border-color:var(--pl-line-strong)}
 .market .pl-tile__img{position:relative;width:56px;aspect-ratio:1;border-radius:var(--pl-r-sm);overflow:hidden;background:var(--pl-surface-2)}
 .market .pl-tile__img img{object-fit:cover}
-.market .pl-tile__name{font:600 1.125rem/1.35 var(--pl-font-head);color:#fff}
+.market .pl-tile__name{font:600 1.125rem/1.35 var(--pl-font-head);color:var(--pl-text-strong)}
 @media (min-width:900px){.market .pl-tile{grid-template-columns:72px minmax(0,1fr);gap:16px;min-height:104px;padding:16px}.market .pl-tile__img{width:72px}}
 /* List rows (home listings, /jobs results, profile services) */
 .market .pl-rows{display:grid;list-style:none;margin:0;padding:0;border-top:1px solid var(--pl-line)}
@@ -287,7 +305,7 @@ body .market,body .market *{text-transform:none!important}
 /* FAQ, empty, notice, layouts */
 .market .pl-faq{border-top:1px solid var(--pl-line)}
 .market .pl-faq details{border-bottom:1px solid var(--pl-line)}
-.market .pl-faq summary{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:56px;padding-block:12px;cursor:pointer;list-style:none;font:600 1.125rem/1.45 var(--pl-font-head);color:#fff}
+.market .pl-faq summary{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:56px;padding-block:12px;cursor:pointer;list-style:none;font:600 1.125rem/1.45 var(--pl-font-head);color:var(--pl-text-strong)}
 .market[lang=en] .pl-faq summary{font-size:1.0625rem}
 .market .pl-faq summary::-webkit-details-marker{display:none}
 .market .pl-faq summary svg{width:20px;height:20px;color:var(--pl-text-2)}
@@ -307,7 +325,7 @@ body .market,body .market *{text-transform:none!important}
 .market .pl-sidenav{display:none}
 @media (min-width:900px){.market .pl-sidenav{position:sticky;top:var(--mk-sticky-offset);display:grid;border-left:1px solid var(--pl-line)}
  .market .pl-sidenav a{display:flex;align-items:center;min-height:48px;padding-left:16px;color:var(--pl-text);font:600 var(--pl-fs-ui)/1.3 var(--pl-font-ui)}
- .market .pl-sidenav a[aria-current=page]{color:#fff;box-shadow:inset 3px 0 0 var(--pl-accent)}
+ .market .pl-sidenav a[aria-current=page]{color:var(--pl-text-strong);box-shadow:inset 3px 0 0 var(--pl-accent)}
  .market .pl-hub-tabs{display:none}}
 /* Forced colours (Windows contrast themes): the watermarks go, and the current tab and side-nav
    item keep a system-colour cue, since cyan ::after bars are repainted as Canvas and inset shadows

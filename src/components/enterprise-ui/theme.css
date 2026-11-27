@@ -1,0 +1,175 @@
+/*
+ * Probash Link enterprise design system (Batch 01 & 02 dashboards, login and
+ * access pages). One token set drives Light and Dark: every colour is written as
+ * light-dark(light, dark) and resolves from the surface's `color-scheme`, which
+ * `data-enterprise-theme` sets to light, dark or system. The public site and the
+ * separate Medical surface keep their own themes; nothing here is global.
+ *
+ * Identity: PROBASH LINK Royal Navy and Electric Cyan on calm silver-tinted canvases.
+ * Dark Mode is a designed navy palette, not an inversion.
+ * Document images, receipts and photographs are never filtered.
+ */
+[data-enterprise-ui], [data-enterprise-palette] {
+  color-scheme: light;
+  /* Brand — PROBASH LINK: Royal Navy #0B1533, Electric Cyan #00C8E8, Pure White, Cool Silver #A6BED1.
+     The deep-to-bright blue of the medical slip (#103F88 → #0B6DD1) is the approved secondary accent. */
+  --ent-brand: light-dark(#0b1533, #060c22);
+  --ent-brand-raised: light-dark(#142052, #0f1a3f);
+  --ent-brand-line: light-dark(#1f2d5c, #1a2650);
+  --ent-on-brand: #f5f8fc;
+  --ent-on-brand-muted: #a6bed1;
+  --ent-accent: #00c8e8;
+  --ent-accent-strong: light-dark(#00b0cc, #5eeaff);
+  --ent-accent-ink: light-dark(#0b6dd1, #67e8f9);
+  --ent-accent-soft: light-dark(#e6f4fc, #0e2a4a);
+  --ent-primary: light-dark(#103f88, #00c8e8);
+  --ent-primary-hover: light-dark(#0b5cb8, #5eeaff);
+  --ent-on-primary: light-dark(#ffffff, #0b1533);
+  --ent-hero: linear-gradient(108deg, light-dark(#103f88, #0c2a5c) 0%, light-dark(#0b5cb8, #0f3f86) 52%, light-dark(#0b6dd1, #12508f) 100%);
+  --ent-on-hero: #ffffff;
+  /* Semantic */
+  --ent-info: light-dark(#0b6dd1, #6aa8ff);
+  --ent-info-soft: light-dark(#e6f4fc, #15305a);
+  --ent-success: light-dark(#047857, #34d399);
+  --ent-success-soft: light-dark(#dcf5ea, #0b3b2e);
+  --ent-warning: light-dark(#9a4f00, #fbbf24);
+  --ent-warning-soft: light-dark(#fff3d6, #3d2a0a);
+  --ent-danger: light-dark(#b91c32, #f87171);
+  --ent-danger-soft: light-dark(#fdecec, #4a1518);
+  --ent-violet: light-dark(#6d28d9, #c4b5fd);
+  --ent-violet-soft: light-dark(#efe9fe, #2e1f5e);
+  /* Neutrals (silver-tinted light, navy-based dark) */
+  --ent-canvas: light-dark(#f3f6fa, #0a1128);
+  --ent-surface: light-dark(#ffffff, #111b3a);
+  --ent-raised: light-dark(#e9eff6, #182452);
+  --ent-sunken: light-dark(#f7f9fc, #0e1733);
+  --ent-ink: light-dark(#0b1533, #f5f8fc);
+  --ent-muted: light-dark(#4b5b75, #b9c7da);
+  --ent-subtle: light-dark(#73839c, #8a9bb5);
+  --ent-line: light-dark(#dce4ee, #233061);
+  --ent-line-strong: light-dark(#a6bed1, #34457a);
+  --ent-focus: light-dark(#0b6dd1, #00c8e8);
+  --ent-backdrop: light-dark(#0b153399, #020617b3);
+  /* Shape, depth, motion */
+  --ent-radius-sm: 6px;
+  --ent-radius: 10px;
+  --ent-radius-lg: 14px;
+  --ent-shadow-pop: 0 18px 40px -22px light-dark(#0b153366, #000000cc), 0 1px 0 light-dark(#ffffff, #ffffff0d) inset;
+  --ent-shadow-card: 0 1px 2px light-dark(#0b153312, #0000003d);
+  --ent-ease: cubic-bezier(.2, .7, .2, 1);
+  --ent-font: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Type scale (Bengali glyphs read best a step larger than Latin UI text) */
+  --ent-text-xs: .75rem;
+  --ent-text-sm: .8125rem;
+  --ent-text-md: .9375rem;
+  --ent-text-lg: 1.0625rem;
+  --ent-text-xl: 1.25rem;
+  --ent-text-2xl: 1.5rem;
+  --ent-text-3xl: 1.875rem;
+
+  /* Aliases consumed by the existing dashboard CSS modules */
+  --ink: var(--ent-ink);
+  --ink-muted: var(--ent-muted);
+  --surface: var(--ent-canvas);
+  --surface-card: var(--ent-surface);
+  --line: var(--ent-line);
+  --background: var(--ent-canvas);
+  --foreground: var(--ent-ink);
+
+  /* Workspace palette (Master shell and Login read --ui-*). */
+  --ui-canvas: var(--ent-canvas);
+  --ui-surface: var(--ent-surface);
+  --ui-raised: var(--ent-raised);
+  --ui-ink: var(--ent-ink);
+  --ui-muted: var(--ent-muted);
+  --ui-line: var(--ent-line);
+  --ui-control-line: var(--ent-line-strong);
+  --ui-primary: var(--ent-primary);
+  --ui-cyan: light-dark(#0082a3, #67e8f9);
+  --ui-blue: var(--ent-info);
+  --ui-success: var(--ent-success);
+  --ui-warning: var(--ent-warning);
+  --ui-danger: var(--ent-danger);
+  --ui-focus: var(--ent-focus);
+  --ui-accent-gradient: var(--ent-hero);
+  --ui-on-accent: var(--ent-on-hero);
+  --ui-active-gradient: linear-gradient(108deg, light-dark(#0b5cb8, #1e63c7), light-dark(#103f88, #0f3f86));
+  --ui-pastel-gradient: linear-gradient(108deg, light-dark(#cffafe, #67e8f9), light-dark(#e6f4fc, #a5f3fc) 64%, light-dark(#dbeafe, #bfdbfe));
+  --ui-on-pastel: #0b1533;
+  --ui-shadow: var(--ent-shadow-card);
+  --ui-halo: color-mix(in srgb, var(--ent-accent) 14%, transparent);
+}
+/* Full enterprise surfaces (shell, login, access pages) also take the base look. The Master
+   shell keeps its own typography and opts in to the palette only (data-enterprise-palette). */
+[data-enterprise-ui] {
+  color: var(--ent-ink);
+  background-color: var(--ent-canvas);
+  font: 400 var(--ent-text-md)/1.55 var(--ent-font);
+  -webkit-font-smoothing: antialiased;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  accent-color: var(--ent-accent);
+}
+
+:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='dark'] { color-scheme: dark; }
+:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='system'] { color-scheme: light dark; }
+
+/* Keep the page behind a short enterprise surface in the same theme. The root
+   <html> is pre-painted dark for the public site; these rules win inside body. */
+:root:root body:has(:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='light']) { color-scheme: light; }
+:root:root body:has(:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='dark']) { color-scheme: dark; }
+:root:root body:has(:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='system']) { color-scheme: light dark; }
+:root:root body:has([data-enterprise-ui], [data-enterprise-palette]) {
+  --background: light-dark(#f3f6fa, #0a1128);
+  --foreground: light-dark(#0b1533, #f5f8fc);
+  --ui-canvas: light-dark(#f3f6fa, #0a1128);
+  --ui-surface: light-dark(#ffffff, #111b3a);
+  --ui-raised: light-dark(#e9eff6, #182452);
+  --ui-ink: light-dark(#0b1533, #f5f8fc);
+  --ui-muted: light-dark(#4b5b75, #b9c7da);
+  --ui-line: light-dark(#dce4ee, #233061);
+  --ui-control-line: light-dark(#a6bed1, #34457a);
+  --ui-primary: light-dark(#103f88, #00c8e8);
+  --ui-focus: light-dark(#0b6dd1, #00c8e8);
+  background: var(--background);
+  color: var(--foreground);
+}
+html:has(:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='light']) { background: #f3f6fa; }
+html:has(:is([data-enterprise-ui], [data-enterprise-palette])[data-enterprise-theme='dark']) { background: #0a1128; }
+/* The Master shell's own module paints its chrome from these tokens; keep its canvas in step. */
+[data-enterprise-palette] { background: var(--ui-canvas); }
+
+/* Base element finishing inside an enterprise surface */
+[data-enterprise-ui] *, [data-enterprise-ui] *::before, [data-enterprise-ui] *::after { box-sizing: border-box; }
+[data-enterprise-ui] :is(h1, h2, h3, h4, p, dl, dd, figure) { margin: 0; }
+[data-enterprise-ui] :is(h1, h2, h3, h4) { font-weight: 700; letter-spacing: -.01em; line-height: 1.25; text-wrap: balance; }
+[data-enterprise-ui] h1 { font-size: var(--ent-text-2xl); }
+[data-enterprise-ui] h2 { font-size: var(--ent-text-xl); }
+[data-enterprise-ui] h3 { font-size: var(--ent-text-lg); }
+[data-enterprise-ui] small { font-size: var(--ent-text-sm); }
+[data-enterprise-ui] :is(button, input, select, textarea) { font: inherit; color: inherit; }
+[data-enterprise-ui] :is(button, a, summary, label) { -webkit-tap-highlight-color: transparent; }
+[data-enterprise-ui] button { cursor: pointer; }
+[data-enterprise-ui] button:disabled { cursor: default; }
+[data-enterprise-ui] a { color: var(--ent-accent-ink); text-decoration-thickness: 1px; text-underline-offset: .18em; }
+[data-enterprise-ui] code, [data-enterprise-ui] kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
+[data-enterprise-ui] :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ent-focus); outline-offset: 2px; border-radius: var(--ent-radius-sm);
+}
+[data-enterprise-ui] ::selection { background: color-mix(in srgb, var(--ent-accent) 32%, transparent); }
+[data-enterprise-ui] :is(input, textarea)::placeholder { color: var(--ent-subtle); opacity: 1; }
+[data-enterprise-ui] :is(img, video) { max-width: 100%; height: auto; }
+/* Documents, scans, receipts and photographs keep their true colours in Dark Mode. */
+[data-enterprise-ui] :is(img, video, canvas, picture, iframe) { filter: none !important; color-scheme: light; }
+[data-enterprise-ui] :is(table) { font-variant-numeric: tabular-nums; }
+[data-enterprise-ui] { scrollbar-width: thin; scrollbar-color: var(--ent-line-strong) transparent; }
+/* The global button hover lift belongs to the public site, not to dense data work. */
+[data-enterprise-ui] :where(button, a):is(:hover, :active) { translate: none; scale: none; box-shadow: none; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-enterprise-ui] *, [data-enterprise-ui] *::before, [data-enterprise-ui] *::after {
+    animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important;
+  }
+}
+@media print {
+  [data-enterprise-ui] { color-scheme: light; background: #fff; color: #000; }
+}

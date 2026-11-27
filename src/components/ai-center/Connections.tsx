@@ -6,7 +6,7 @@ import { aiRequest, type AiSettings } from './client';
 import styles from './ai-center.module.css';
 import LiveChannels from './LiveChannels';
 
-const credentialLabels: Record<string,string> = { openai_api_key:'OpenAI API key',gemini_api_key:'Gemini API key',wa_token:'WhatsApp access token',wa_verify_token:'WhatsApp verify token',fb_page_token_1:'Facebook page 1 access token',fb_page_token_2:'Facebook page 2 access token',fb_verify_token:'Facebook verify token',wa_app_secret:'WhatsApp app secret',meta_app_secret:'Facebook / legacy shared app secret',ultramsg_token:'UltraMsg token',ultramsg_webhook_relay_secret:'UltraMsg relay secret' };
+const credentialLabels: Record<string,string> = { openai_api_key:'OpenAI API key',gemini_api_key:'Gemini API key',wa_token:'WhatsApp access token',wa_verify_token:'WhatsApp verify token',fb_page_token_1:'Facebook page 1 access token',fb_page_token_2:'Facebook page 2 access token',fb_verify_token:'Facebook verify token',wa_app_secret:'WhatsApp app secret',meta_app_secret:'Facebook / legacy shared app secret' };
 export default function Connections({section}:{section:'connect-ai'|'webhook'}) {
   const query=useQuery({queryKey:['ai-center','settings'],queryFn:()=>aiRequest<AiSettings>('settings'),retry:false});
   const [models,setModels]=useState<{id:string;name:string}[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');

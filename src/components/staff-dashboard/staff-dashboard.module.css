@@ -1,0 +1,10 @@
+.picker{display:flex;gap:.75rem 1.25rem;align-items:end;flex-wrap:wrap;min-width:0}
+.picker label,.action label{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;min-width:0;width:min(18rem,100%);font-weight:600;font-size:var(--ent-text-sm);color:var(--ent-muted)}
+.picker select,.action :is(input,select){width:100%;min-width:0;font-weight:600;color:var(--ent-ink)}
+.picker details{margin-inline-start:auto;align-self:center}
+.action{display:grid;gap:.65rem;min-width:0;max-width:100%;padding:.85rem 1rem;border-radius:12px;background:var(--ent-surface);border:1px solid var(--ent-line)}
+.buttons{display:flex;gap:.55rem;flex-wrap:wrap;align-items:end}.action h3,.action p{margin:0}
+.action h3{font-size:var(--ent-text-md);font-weight:650}
+.source{color:var(--ent-subtle);font-size:var(--ent-text-sm);overflow-wrap:anywhere}
+@media(max-width:760px){.picker label{flex:1 1 10rem}.picker details{margin-inline-start:0}}
+@media(max-width:480px){.picker{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem}.picker label{width:100%}}

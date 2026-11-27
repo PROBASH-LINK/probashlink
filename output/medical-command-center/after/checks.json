@@ -1,0 +1,1199 @@
+[
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Customer portal"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Customer portal"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Customer portal"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Customer portal"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Customer portal"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Customer portal"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Customer portal"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Assigned document collection"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Medical command center"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Order management"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Customer portal"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical command center"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Order management"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Customer portal"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Order management"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Customer portal"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Medical command center"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Order management"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Customer portal"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Medical command center"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Order management"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Customer portal"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Medical command center"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Order management"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Customer portal"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical command center"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Medical executive overview"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Order management"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Medical command center"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Customer portal"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Partner assignment"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Diagnostic partners"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Required documents"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Appointments & booking"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Document verification"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 1920,
+    "width": 1920,
+    "scroll": 1920,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Document verification"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Document verification"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 1280,
+    "width": 1280,
+    "scroll": 1280,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Document verification"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 1024,
+    "width": 1024,
+    "scroll": 1024,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Document verification"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 768,
+    "width": 768,
+    "scroll": 768,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Document verification"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Complaints & escalation"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Processing & results"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 320,
+    "width": 320,
+    "scroll": 320,
+    "title": "Document verification"
+  }
+]

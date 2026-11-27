@@ -1,5 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
+import {whatsappSubmission} from '@/lib/official-meta/whatsapp-ack';
 import {templateComponentsHash} from '@/lib/takamol/delivery';
 import {buildVisaNoticePlan, type VisaNoticeContext} from './notice-plan';
 import manifest from './notice-template-manifest.json';
@@ -46,13 +47,13 @@ export async function deliverVisaNotice(context: VisaNoticeContext, phone: strin
   let providerId: string;
   try {
     const r = await transport(`https://graph.facebook.com/v25.0/${sender.phoneId}/messages`, {method: 'POST', headers: {Authorization: `Bearer ${sender.token}`, 'Content-Type': 'application/json'}, body: payloadText, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000)});
-    if (!r.ok) throw Error('UNCONFIRMED');
-    const data = await r.json(), id = data?.messages?.length === 1 ? data.messages[0]?.id : null;
-    if (typeof id !== 'string' || !/^wamid\.[A-Za-z0-9+/=_-]{1,190}$/.test(id)) throw Error('UNCONFIRMED');
-    providerId = id;
+    const result=await whatsappSubmission(r,phone);
+    if (result.state!=='accepted') throw Error('UNCONFIRMED');
+    providerId=result.providerId;
   } catch {
-    try {await ports.finish(plan.key, 'uncertain', null);} catch {/* The persisted sending claim prevents retries. */}
-    return {state: 'uncertain' as const};
+    try {if(await ports.finish(plan.key, 'uncertain', null)) return {state:'uncertain' as const};}
+    catch {/* The persisted sending claim prevents retries. */}
+    return {state:'pending_reconciliation' as const};
   }
   try {return {state: await ports.finish(plan.key, 'accepted', providerId) ? 'accepted' as const : 'pending_reconciliation' as const};}
   catch {return {state: 'pending_reconciliation' as const};}

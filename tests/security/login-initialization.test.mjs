@@ -28,7 +28,10 @@ function harness({configuration, client, resume, search = ''} = {}) {
    verifiedDashboardPath: () => null, probashLinkLaunch: () => false,
   },
   '@/lib/security/google-login': {loginError}, '@/lib/security/owner-pilot': {}, '@/lib/phone': {},
-  '@/components/branding/BrandLogo': {}, '@/components/companies/AymanLogo': {}, '@/components/companies/MahmudaLogo': {},
+  '@/components/companies/AymanLogo': {}, '@/components/companies/MahmudaLogo': {},
+  '@/components/enterprise-ui/EnterpriseBrand': {default: 'brand'},
+  '@/components/enterprise-ui/EnterprisePreferences': {EnterpriseDisplayControls: 'controls',
+   useEnterpriseDisplay: () => ({language: 'en', theme: 'light', resolvedTheme: 'light', t: en => en, setLanguage() {}, setTheme() {}})},
  };
  const sandboxModule = {exports: {}};
  const compiled = ts.transpileModule(readFileSync(new URL('../../src/components/auth/VerifiedLogin.tsx', import.meta.url),'utf8'), {

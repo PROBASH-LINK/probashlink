@@ -1,6 +1,7 @@
 /* One full-bleed canvas: rotating images, fixed copy and persistent controls (design spec §5.1).
    CinematicHero.tsx keeps its behaviour, assets and markup; this file only styles it. */
-.gallery,.frame{background:var(--pl-bg,#0B1533);color:#E6F4FC}
+.gallery{background:var(--pl-bg,#0B1533)}
+.frame{background:#0B1533;color:#E6F4FC} /* the photo frame keeps its navy overlays in the light theme too */
 .gallery{position:relative;width:100%;margin:0}
 .frame{position:relative;isolation:isolate;min-height:432px;overflow:hidden}
 /* Below 900 the copy never starts above the content's top padding (72 px; 96 px from 600), so the scrim reaches
@@ -33,8 +34,8 @@
 .controls .playback:hover:not(:disabled){border-color:#E6F4FC;background:rgb(11 21 51/.75)}
 @media (min-width:600px){
  .frame{min-height:480px}
- .content{padding-block:96px 88px}
- .toolbar{display:flex;position:absolute;z-index:3;left:50%;bottom:20px;transform:translateX(-50%);align-items:center;justify-content:flex-end;gap:20px}
+ .content{padding-block:96px 72px}
+ .toolbar{display:flex;position:absolute;z-index:3;left:50%;bottom:12px;transform:translateX(-50%);align-items:center;justify-content:flex-end;gap:20px}
  .controls{position:static;gap:8px}}
 @media (min-width:900px){
  /* From 768 to 900 px tall the frame follows the viewport. From 1200 wide, header (73) + frame + dock (266) − overlap
@@ -42,10 +43,11 @@
     Shorter screens keep 468 px. */
  .frame{--hero-frame:clamp(468px,calc(100svh - 300px),600px);min-height:var(--hero-frame)}
  .frame::after{background:linear-gradient(90deg,rgb(11 21 51/.94) 0%,rgb(11 21 51/.9) 52%,rgb(11 21 51/.55) 70%,rgb(11 21 51/0) 88%),linear-gradient(0deg,#0B1533 0%,rgb(11 21 51/0) 28%)}
- /* The copy starts 24 px below the header and clears the playback row (16 + 44 + 16 px) above the dock's overlap.
+ /* The copy starts 24 px below the header and clears the playback row (8 + 44 + 8 px) above the dock's overlap
+    (owner, 27 Nov 2026: the space between the copy and the search dock was trimmed by 16 px).
     --hero-room is the height left for the copy; home.module.css fits the headline to it. */
- .content{--hero-room:calc(var(--hero-frame) - 100px - var(--pl-dock-overlap,0px));align-items:center;padding-block:24px calc(var(--pl-dock-overlap,0px) + 76px)}
- .toolbar{bottom:calc(var(--pl-dock-overlap,0px) + 16px)}}
+ .content{--hero-room:calc(var(--hero-frame) - 84px - var(--pl-dock-overlap,0px));align-items:center;padding-block:24px calc(var(--pl-dock-overlap,0px) + 60px)}
+ .toolbar{bottom:calc(var(--pl-dock-overlap,0px) + 8px)}}
 @media (min-width:1200px){
  .frame::after{background:linear-gradient(90deg,rgb(11 21 51/.94) 0%,rgb(11 21 51/.9) 40%,rgb(11 21 51/.55) 60%,rgb(11 21 51/0) 80%),linear-gradient(0deg,#0B1533 0%,rgb(11 21 51/0) 28%)}}
 @media (prefers-reduced-motion:reduce){.slide,.controls button,.dots button span{transition:none}}

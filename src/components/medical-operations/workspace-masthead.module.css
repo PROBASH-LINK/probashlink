@@ -1,0 +1,49 @@
+.header {
+  --band-accent: light-dark(#0b6dd1, #12508f);
+  --emblem-light: #9ff1dd;
+  margin-block-end: 1.25rem;
+}
+.header[data-context='master'] { --band-accent: #284d76; --emblem-light: #b0ddff; }
+.header[data-context='marketing'] { --band-accent: #484382; --emblem-light: #dacdff; }
+.toolbar, .tools, .brand, .role, .band { display: flex; align-items: center; }
+.toolbar { justify-content: space-between; gap: .6rem 1.2rem; flex-wrap: wrap; padding-block: .25rem 1rem; }
+.brand { gap: .55rem; font: 800 1rem/1.4 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--medical-ink); }
+.brand img { width: 2rem; height: 2rem; }
+.tools { gap: .5rem; flex-wrap: wrap; }
+.tools > :is(a, button) {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 44px;
+  padding: .45rem .7rem; color: var(--medical-ink); text-decoration: none;
+  border: 1px solid var(--medical-line); background: var(--medical-surface); border-radius: .65rem;
+  font-weight: 650;
+}
+.tools > :is(a, button):hover { color: var(--medical-primary-text); background: var(--medical-mint); }
+.band {
+  position: relative; isolation: isolate; overflow: hidden; gap: clamp(.7rem, 2vw, 1.6rem);
+  padding: clamp(1rem, 3vw, 2.2rem); border-radius: var(--medical-radius);
+  color: #fff; background: linear-gradient(106deg, light-dark(#103f88, #0a1a38) 0%, light-dark(#0b5cb8, #0c2a5c) 55%, var(--band-accent));
+}
+.band::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 0 0 0 40%; opacity: .55;
+  background: repeating-radial-gradient(ellipse at 90% 160%, transparent 0 19px, #b6fff523 20px, transparent 22px 34px);
+}
+.emblem {
+  display: grid; flex: 0 0 auto; place-items: center; width: clamp(2.8rem, 5vw, 4rem);
+  aspect-ratio: 1; color: var(--emblem-light); border-radius: 26%; border: 1px solid light-dark(#c1f4ec60, #22403c60);
+  background: linear-gradient(145deg, #f1fffe27, #d1fff012);
+  box-shadow: inset 0 1px 0 #ffffff35;
+}
+.emblem svg { width: 54%; height: 54%; }
+.heading { flex: 1 1 13rem; }
+.heading h1 { margin: 0; color: #fff; font-size: clamp(1.6rem, 3vw, 2.25rem); }
+.band .heading p { margin-block-start: .25rem; color: #d3eceb; font-size: .95rem; }
+.role { gap: .4rem; padding: .25rem .7rem; border: 1px solid light-dark(#c5f2e75c, #26403a5c); border-radius: 2rem; color: #ebfff7; background: #07182755; }
+@media (max-width: 48rem) {
+  .band { flex-wrap: wrap; }
+  .role { margin-inline-start: auto; }
+}
+@media (max-width: 26rem) {
+  .band { align-items: flex-start; }
+  .tools { gap: .35rem; }
+  .tools > :is(a, button) { padding-inline: .52rem; }
+}

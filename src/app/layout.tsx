@@ -3,11 +3,14 @@ import type { Metadata, Viewport } from "next";
 import {brandArtwork,brandDimensions} from "@/lib/branding/brand-assets";
 import { mahmudaDashboardFontClass } from "@/components/companies/mahmuda-dashboard-fonts";
 import "./globals.css";
+import "@/components/medical-ui/theme.css";
+import "@/components/enterprise-ui/theme.css";
 import LegacyWidgets from "@/components/market/LegacyWidgets";
 import FloatingUI from "@/components/FloatingUI";
 import Providers from "./providers";
 import ThemeProvider from "@/components/theme/ThemeProvider";
 import SafeOfflineAssets from '@/components/SafeOfflineAssets';
+import {medicalOperationsEnabled} from '@/lib/medical/operations-preview';
 import { CountryProvider } from "@/context/CountryContext"; // 🚀 গ্লোবাল স্টেট প্রোভাইডার ইম্পোর্ট
 
 // === SEO Metadata Setup ===
@@ -113,7 +116,8 @@ export default function RootLayout({
       <body suppressHydrationWarning>
 
         <ThemeProvider>
-        <Providers allowThawabetCalling={process.env.PROBASHLINK_DATABASE_MODE === undefined}>
+        <Providers allowThawabetCalling={process.env.PROBASHLINK_DATABASE_MODE === undefined}
+          allowMedicalOperationsFixture={medicalOperationsEnabled('localhost:3000')}>
           <SafeOfflineAssets />
           {/* 🚀 Country Provider দিয়ে পুরো ওয়েবসাইট র‍্যাপ করা হলো */}
           <CountryProvider>

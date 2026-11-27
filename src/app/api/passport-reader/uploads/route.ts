@@ -5,12 +5,15 @@ import {companyBusinessService} from '@/lib/companies/business-service';
 import {validPassportUpload,PASSPORT_READER_BUCKET} from '@/lib/passport-reader/registration-model';
 import {passportUploadDestination} from '@/lib/passport-reader/storage-ticket';
 import {requirePassportReaderActor,passportReaderFailure} from '@/lib/passport-reader/server';
+import {localPassportStore,passportReaderLocalPreview} from '@/lib/passport-reader/local-preview';
 
 export const runtime='nodejs';
 export async function POST(request:Request) {
   try {
     const input=await readJson(request,2048);
     if (!validPassportUpload(input)) throw new AccessError(400,'INVALID_PASSPORT_UPLOAD');
+    // Local preview (owner, 27 Nov 2026): a ticket for the disposable local store instead of the hosted bucket.
+    if (passportReaderLocalPreview(request.headers.get('host'))) return Response.json(localPassportStore().reserveUpload(input),{headers:privateHeaders});
     const actor=await requirePassportReaderActor(input.company,request);
     const requestId=request.headers.get('idempotency-key');
     const expectedHash=request.headers.get('x-content-sha256');

@@ -38,6 +38,8 @@
   ],
   "exclude": [
     "node_modules",
+    ".worktrees",
+    "probashlink-apps",
     "supabase/functions",
     "supabase/ayman-workers",
     "artifacts",

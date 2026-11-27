@@ -1,0 +1,344 @@
+[
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "application",
+    "url": "/medical/partners/apply",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "পার্টনার হিসেবে আবেদন"
+  },
+  {
+    "id": "customer",
+    "url": "/medical/customer",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "সৌদি আরবের\nমেডিকেল সেবা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "operations",
+    "url": "/medical/operations",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল সেক্টর ব্যবস্থাপনা"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "finance",
+    "url": "/medical/finance/manager",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল ম্যানেজারের অর্থ পর্যালোচনা"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "customer-role",
+    "url": "/medical?role=customer&area=customer",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "partner",
+    "url": "/medical?role=partner&area=orders",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "master",
+    "url": "/admin/medical",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল নির্বাহী সারসংক্ষেপ"
+  },
+  {
+    "id": "marketing",
+    "url": "/marketing-dashboard/medical",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "মেডিকেল মার্কেটিং"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-customer",
+    "url": "/medical?role=manager&area=customer",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-overview",
+    "url": "/medical?role=manager&area=overview",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "master-role",
+    "url": "/medical?role=master&area=overview",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-orders",
+    "url": "/medical?role=manager&area=orders",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-assignment",
+    "url": "/medical?role=manager&area=assignment",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-appointments",
+    "url": "/medical?role=manager&area=appointments",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-requirements",
+    "url": "/medical?role=manager&area=requirements",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-partners",
+    "url": "/medical?role=manager&area=partners",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 1440,
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-verification",
+    "url": "/medical?role=manager&area=verification",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-complaints",
+    "url": "/medical?role=manager&area=complaints",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  },
+  {
+    "id": "area-results",
+    "url": "/medical?role=manager&area=results",
+    "status": 200,
+    "w": 390,
+    "width": 390,
+    "scroll": 390,
+    "title": "Medical sector"
+  }
+]

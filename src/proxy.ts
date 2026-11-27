@@ -5,9 +5,48 @@ import { isPrivatePath } from '@/lib/security/policy';
 import { authConfiguration } from '@/lib/security/auth-config';
 import { ownerAuthFetch } from '@/lib/security/owner-pilot';
 import {workspaceNavigation,customerUnavailableHtml} from '@/lib/security/workspace-routing';
+import {masterOperationsPath,managerOperationsPath,medicalOperationsEnabled,operationsApi} from '@/lib/medical/operations-preview';
+import {medicalMarketingApi,medicalMarketingEnabled,medicalMarketingPage} from '@/lib/medical/marketing-preview';
 import {aymanHostRouting} from '@/lib/companies/ayman-host-routing';
 
+function localPreviewPort(origin: string | undefined): string {
+  try {
+    const url = new URL(origin ?? '');
+    return url.protocol === 'http:' && url.hostname === 'localhost' && /^\d{2,5}$/.test(url.port) ? url.port : '3000';
+  } catch { return '3000'; }
+}
+
 export async function proxy(request: NextRequest) {
+  if (process.env.NODE_ENV === 'development' && process.env.PROBASHLINK_LOCAL_READ_ONLY === 'true') {
+    const host = request.headers.get('host');
+    // The loopback launcher binds the configured APP_ORIGIN port (3000 by default); an isolated
+    // worktree preview runs the same read-only launcher on another local port. No other Host passes.
+    const port = localPreviewPort(process.env.APP_ORIGIN);
+    if (!host || !['localhost:'+port, '127.0.0.1:'+port, '[::1]:'+port].includes(host)) {
+      return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
+    // These exact opt-in fixture endpoints write only the disposable local Medical stores and, since 27 Nov 2026,
+    // the passport wizard's local store (src/lib/passport-reader/local-preview.ts). The read-only relay and business
+    // routes keep their gates; each of these routes checks the same gate again before it answers.
+    const medicalPath = request.nextUrl.pathname;
+    const contentType = request.headers.get('content-type')?.split(';')[0].trim();
+    const multipartFixture = ['/api/medical/documents', '/api/passport-reader/local-upload'].includes(medicalPath);
+    const medicalFixturePost = process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
+      request.method === 'POST' && ['/api/medical/customer', '/api/medical/partner', '/api/medical/assignment', '/api/medical/documents', '/api/medical/finance', medicalMarketingApi, operationsApi,
+        '/api/passport-reader/uploads', '/api/passport-reader/local-upload', '/api/passport-reader/extract', '/api/passport-reader/register', '/api/saudi-hub/services'].includes(medicalPath) &&
+      request.headers.get('origin') === 'http://' + host &&
+      (contentType === 'application/json' || multipartFixture && contentType === 'multipart/form-data') &&
+      !request.headers.has('next-action');
+    // Direct bKash local simulator (27 Nov 2026): the ledger and the simulated bKash page write only the disposable
+    // local SQLite stores (src/lib/bkash/store.ts, simulator.ts); every route re-checks the gate and BKASH_MODE=simulator.
+    const bkashFixturePost = medicalFixturePost === false && process.env.APP_ENV === 'localqa' && process.env.PL_MEDICAL_LOCAL_PREVIEW === '1' &&
+      process.env.BKASH_MODE === 'simulator' && request.method === 'POST' && request.headers.get('origin') === 'http://' + host && !request.headers.has('next-action') &&
+      ((['/api/bkash', '/api/bkash/link', '/api/bkash/start'].includes(medicalPath) && contentType === 'application/json') ||
+       (medicalPath === '/api/bkash/simulator' && contentType === 'application/x-www-form-urlencoded'));
+    if ((!['GET','HEAD','OPTIONS'].includes(request.method) && !medicalFixturePost && !bkashFixturePost) || request.nextUrl.pathname.startsWith('/api/cron/')) {
+      return previewBlockedResponse();
+    }
+  }
   // Fail closed before auth/config loading; client headers cannot enable preview writes.
   if (!await previewRequestAllowed(request, previewRuntime(process.env))) return previewBlockedResponse();
   // Site-wide retention rule, including forged requests from stale browser code.
@@ -15,6 +54,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: 'DATA_DELETION_DISABLED', message: 'এই ওয়েবসাইটে তথ্য মুছে ফেলা বন্ধ।' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
   const path = request.nextUrl.pathname;
+  // The local marketing preview uses its own purpose-bound fixture session.
+  const wireHost=request.headers.get('host')??'';
+  const marketingFixture=medicalMarketingEnabled(wireHost) &&
+    (path===medicalMarketingApi || path===medicalMarketingPage || path.startsWith(medicalMarketingPage+'/'));
+  const operationsFixture=medicalOperationsEnabled(wireHost) &&
+    [operationsApi,managerOperationsPath,masterOperationsPath].some(entry=>path===entry||
+      (entry!==operationsApi&&path.startsWith(entry+'/')));
+  if (marketingFixture || operationsFixture) {
+    return NextResponse.next({request,headers:{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});
+  }
   if ((path === '/demo' || path.startsWith('/demo/')) && !['GET', 'HEAD'].includes(request.method)) {
     return new NextResponse(null, { status: 405, headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' } });
   }

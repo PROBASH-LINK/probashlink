@@ -85,6 +85,8 @@ export default function AgencyCommunicationKpis({scope,enabled,language,onObserv
   else if (current?.phase==='ready' && Object.keys(totals??{}).length<cards.length)
     statusText=bn?'সব হিসাব পাওয়া যায়নি।':'Some counts are unavailable.';
 
+  // Owner (27 Nov 2026): where central routing is not wired for this scope the strip is not shown, instead of six dashes.
+  if (!enabled) return null;
   return <div className={layout.summary}>
     <ul className={s.kpis+' '+layout.columns} aria-label={bn?'যোগাযোগের সারসংক্ষেপ':'Communication summary'} aria-busy={loading}>
       {cards.map(({metric,bn:bnName,en,icon:Icon})=>{

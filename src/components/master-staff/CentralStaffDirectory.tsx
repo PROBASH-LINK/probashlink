@@ -36,7 +36,7 @@ export default function CentralStaffDirectory({language}: {language: StaffLangua
     .sort((left, right) => left.name.localeCompare(right.name, language));
 
   return (
-    <section className={styles.staff}>
+    <section className={`${styles.staff} ${styles.directory}`}>
       <header className={styles.heading}>
         <h2>{t('PROBASH LINK-এর স্টাফ', 'PROBASH LINK Staff')}</h2>
       </header>

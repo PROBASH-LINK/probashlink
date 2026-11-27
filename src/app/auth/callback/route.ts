@@ -4,6 +4,8 @@ import {googleSignInAvailable} from '@/lib/security/google-provider';
 import {oauthCallbackCode} from '@/lib/security/google-login';
 import {isIsolatedCompanyId} from '@/lib/companies/catalog';
 import {cookies} from 'next/headers';
+import {hasPendingAgencyInvitation,isMarketingAssignment,isStaffAssignment,readAccessChoices} from '@/lib/access-control/server';
+import {AccessError} from '@/lib/security/access';
 
 export async function GET(request: Request) {
   // Fixed relative destination: neither query parameters nor forwarded hosts control navigation.
@@ -66,9 +68,18 @@ export async function GET(request: Request) {
       if(organizationError)return deny('ACCESS_MAPPING_NOT_READY');
       if(!organization)return deny('GOOGLE_ACCOUNT_NOT_REGISTERED');
     }else{
+      // An independently verified dashboard grant can exist without a legacy organization or company profile.
+      try {
+        const choices = await readAccessChoices(client,user.id);
+        if (choices.some(choice => isMarketingAssignment(choice) || isStaffAssignment(choice) || choice.role === 'central_admin' || (choice.role === 'agency_admin' && !!choice.agencyId))) return finish();
+      } catch (error) {
+        if (!(error instanceof AccessError) || (error.status !== 403 && error.code !== 'ACCESS_FOUNDATION_NOT_INSTALLED'))
+          return deny('ACCESS_MAPPING_NOT_READY');
+      }
       // Use the same existing selector as session resume, including SRP. This
       // self-access RPC proves private membership; it never provisions an account.
       const {data:company,error:companyError}=await client.rpc('app_my_isolated_company_access');
+      if (!isIsolatedCompanyId(company?.company) && (!companyError || companyError.code==='42501') && await hasPendingAgencyInvitation(client)) return finish();
       if(process.env.PROBASHLINK_DATABASE_MODE==='central' && !isIsolatedCompanyId(company?.company) &&
          (!companyError || companyError.code==='42501')) {
         const {myMarketplaceAgencies}=await import('@/lib/companies/marketplace-membership');

@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { isCompanyHome } from '@/components/market/routes';
+import { medicalPreviewEnabled } from '@/lib/medical/foundation';
 import { marketMetadata } from '@/components/market/metadata';
 import PublicMarketLayout from '@/components/market/PublicMarketLayout';
 import MarketHome from '@/components/market/MarketHome';
@@ -39,5 +40,6 @@ export async function generateMetadata() {
 export default async function Home() {
   const host = (await headers()).get('host') || '';
   if (isCompanyHome(host, '/')) return <CompanyHome />;
-  return <PublicMarketLayout><MarketHome /></PublicMarketLayout>;
+  // The Saudi medical band uses the Medical portal's own gate (owner, 26 Nov 2026), like the header entry.
+  return <PublicMarketLayout><MarketHome medicalBooking={medicalPreviewEnabled(host)} /></PublicMarketLayout>;
 }

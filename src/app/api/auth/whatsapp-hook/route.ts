@@ -2,12 +2,13 @@ import { readBody } from '@/lib/security/http';
 import { validAuthHook } from '@/lib/security/auth-hook-signature';
 import { assertLoginRecipient, deliverLoginCode, loginHookFields } from '@/lib/operations/meta-login';
 import { otpFailureCategory } from '@/lib/security/otp-diagnostics';
+import { whatsappLoginAvailable } from '@/lib/security/whatsapp-login';
 
 export const runtime = 'nodejs';
 export async function POST(request: Request) {
   const started = Date.now();
   const fail = (status: number) => Response.json({ error: { http_code: status, message: 'WhatsApp verification is unavailable.' } }, { status, headers: { 'Cache-Control': 'no-store' } });
-  if (process.env.WHATSAPP_AUTH_ENABLED !== 'true' || process.env.APP_ENV === 'isolated') return fail(503);
+  if (!whatsappLoginAvailable({ preview: false })) return fail(503);
   try {
     // Supabase HTTP Auth hooks must complete within five seconds.
     const signal = AbortSignal.timeout(4200);

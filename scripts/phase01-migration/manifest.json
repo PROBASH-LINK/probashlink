@@ -1,0 +1,356 @@
+{
+  "target": "Central (confirm project identity through the approved connection before execution)",
+  "sourceManifests": {
+    "sprint": {
+      "path": "handoff/batch-02-sprint-19/manifest-forward.json",
+      "sha256": "655958b33734d01810ec34a849e0bbb0df012b4764336cd46af7a9eed201c236",
+      "publicSha256": "133fb0f17c95918432235556f1dc8ee616709f1951a65cbb608e1dd47d0f2dcd"
+    },
+    "native": {
+      "path": "handoff/batch-02-sprint-19/native-packages.json",
+      "sha256": "4c5f30a7fab623bc45d50ff7e4087f6bf193806cab34275a0cc1531c9e1aed1c",
+      "publicSha256": "8a5b6b00306b7d0de52cce710dedf057fe4a0ea1e4307410cc79d91a381b2eb8"
+    },
+    "rpc": {
+      "path": "handoff/batch-02-sprint-19/rpc-contracts.json",
+      "sha256": "3cb92c1a842eab3f503ad9879df33567d4d49491b170fd90b65acb4d12395b33",
+      "publicSha256": "c68ab3ca9da82b3d8009035ea8ab9ea3b3b410376bd3089a01961f6901399919"
+    }
+  },
+  "catalog": {
+    "path": "scripts/sprint19/stage-check.sql",
+    "sha256": "50c9a972e51aa104958ece9aa04130f783ce9cc6150749a1bb6f3604f348eb02"
+  },
+  "rpcCatalog": {
+    "path": "scripts/sprint19/catalog.sql",
+    "sha256": "7ea92b2df28aa028d135df98421cd3c0bb4efb6aa38a1b37c87bcaad0a9d6fa9"
+  },
+  "recoveryRenderer": {
+    "path": "scripts/sprint19/render-stage-recovery.mjs",
+    "sha256": "d2afd05f313f4a8e6bb7b75176d7438b182616d868b5532e61f245b90ccd0143"
+  },
+  "sequence": [
+    {
+      "id": "stage-01",
+      "kind": "sprint",
+      "order": 1,
+      "impact": "Creates access tables, checked grants and append-only audit. Verify original Master and historical identity mappings before any enrollment.",
+      "authorityOpen": "7ecf5766f77ab76d94d6f3392b018f9afd9ca78fcdf2512e31597d3991da9f96",
+      "authorityClosed": "4ebfbc475cde1d15d7b7dc5c9b1f165d8a2a2287a1551096abfb8dd6a073eb72",
+      "indexDDL": [
+        "s11_grants_by_agency on app_private.s11_agency_grants (agency_id)",
+        "s11_single_own_agency on app_private.s11_agency_grants (user_id) where role='agency_admin' and state='active'",
+        "s11_agency_audit_time on app_private.s11_audit (agency_id,occurred_at desc,id desc)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-01 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-02",
+      "kind": "sprint",
+      "order": 2,
+      "impact": "Adds management state, agency grant watermark and audit triggers. Validate original Master caller; no new role assignment on install.",
+      "authorityOpen": "0b2b8836f27d601edea8368abb56fe7e5d7a9c43e9c19de4cede44e28369884b",
+      "authorityClosed": "c078783020e45dbf82fa4873f1d505a61d92ad0e38262de9004a84421094e794",
+      "indexDDL": [
+        "s12_user_grant_watermark on app_private.s11_audit (target_user_id,id desc) where outcome='allowed'",
+        "s12_grant_history_time on app_private.s11_audit (occurred_at desc,id desc)",
+        "s12_agency_history_time on app_private.s12_agency_history (occurred_at desc,id desc)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-02 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "assigned-work",
+      "kind": "native",
+      "impact": "2 private support objects; no direct API grant",
+      "operationalRollback": "rollback assigned-work",
+      "affected": [
+        "lead_routing.marketplace_work_items",
+        "public.app_marketplace_save_work(text,bigint,text,timestamptz,text,text,bigint)"
+      ],
+      "accessChanges": "Private view and CAS writer; existing direct signed work-inbox caller remains gated."
+    },
+    {
+      "id": "staff-roster",
+      "kind": "native",
+      "impact": "1 private view; labels remain scoped by agency and native staff ID",
+      "operationalRollback": "rollback staff-roster",
+      "affected": [
+        "lead_routing.phase4_staff_roster"
+      ],
+      "accessChanges": "Owner-only security-invoker projection of the verified native staff roster."
+    },
+    {
+      "id": "stage-03",
+      "kind": "sprint",
+      "order": 3,
+      "impact": "Adds scope-filtered Central sources and reads. Native task capability requires signed authority, revision and agency. Independent sources remain gated.",
+      "authorityOpen": "2afed8d0ef38eb19ba75ca083fe7686676a8f73e45b6159114c4eb0127c54570",
+      "authorityClosed": "f41ee4da8b9958ad336e1b8774bb62c8819c2f40ec19784c135896450f375ad1",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-03 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-04",
+      "kind": "sprint",
+      "order": 4,
+      "impact": "Adds invitation history/workspace routines; existing Auth and memberships stay authoritative. Drain invite writes for reversal.",
+      "authorityOpen": "4aef32c9037a8de1cdcd61b417e9626c58c24dda26af1a1dc37c5e90acf4621e",
+      "authorityClosed": "0261df7dae9d87d65fda3dd9484f8ea628e44bd18a1b5e8433d784dcca62eb05",
+      "indexDDL": [
+        "s14_invite_target on app_private.s14_invitations (agency,subject,role,created_at desc)",
+        "s14_invite_inbox on app_private.s14_invitations (subject,created_at desc)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-04 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-05",
+      "kind": "sprint",
+      "order": 5,
+      "impact": "Installs unified staff, protected posting requests and receipt wrappers. Verify the original receipt writer and maker/checker contracts before traffic.",
+      "authorityOpen": "cb9a04e7a5ad3365c4169507cd1ff3409a5d7340a74e591bc27190555c9b7946",
+      "authorityClosed": "473d565bd3e61c866fda783533d0af3f77273f2c2ab9aadcc35b6d94f8130ae4",
+      "indexDDL": [
+        "s15_receipt_actor on app_private.s15_posted_requests (actor,agency,occurred_at desc)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-05 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-06",
+      "kind": "sprint",
+      "order": 6,
+      "impact": "Replaces operations task transition routines; pin native signed work source and optimistic revision.",
+      "authorityOpen": "0eb599898612c793221090cd1a5c246baad1949827c5dca6b5d1eaa3ef161fb9",
+      "authorityClosed": "6c72104ebe4803dc158e6ff6aaf62168751a5441316ea51506bb5787184e5086",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-06 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-07",
+      "kind": "sprint",
+      "order": 7,
+      "impact": "Creates marketing event history and can install a public.leads trigger/archived-state compatibility path. Require a fresh target without downgrade archives; review existing legacy lead writers and traffic before applying.",
+      "authorityOpen": "3d27bd8de9c5aafe936b3bd47667736cf3930cfa9107a6ed549dc34390183e56",
+      "authorityClosed": "cea1cd9c54a3bd5a38862387abc7099afd25062c46ea842f4eb5717dac9d144b",
+      "indexDDL": [
+        "s16_marketing_events_actor on app_private.s16_marketing_events (actor,agency,occurred_at desc)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-07 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-08",
+      "kind": "sprint",
+      "order": 8,
+      "impact": "Installs scoped channel read helpers. Verify exact Official Meta delivery-state source, feature availability and sender scope.",
+      "authorityOpen": "79ceec6125b6cf591a93b061baca16e64726e63ca2792dbb3f9a07429b5102ee",
+      "authorityClosed": "53a21fe2d3bb060fcbdb58f50b3908c00026228a78fd05b5a237bf9836250487",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-08 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-09",
+      "kind": "sprint",
+      "order": 9,
+      "impact": "Changes the audit check constraint, validates existing audit rows, and adds indexes. Observe table locks and validate historical action values before the window.",
+      "authorityOpen": "df0a888ed01bb05664566a6ceabc52d5ded837bba42bcc88775a965deb8f8608",
+      "authorityClosed": "101a9f85769f322b456ee8d314a116b765406e42e9169e5a0136bd7440da64dc",
+      "indexDDL": [
+        "s17_export_once on app_private.s11_audit (actor_id,export_request) where action='audit.exported'",
+        "s17_agency_lifecycle_at on app_private.s12_agency_history (agency_id,occurred_at desc,id desc)",
+        "s17_invite_agency_created on app_private.s14_invitations (agency,created_at desc,id)",
+        "s17_invite_agency_answered on app_private.s14_invitations (agency,answered_at desc,id) where answered_at is not null",
+        "s17_invite_agency_fulfilled on app_private.s14_invitations (agency,fulfilled_at desc,id) where fulfilled_at is not null",
+        "s17_invite_created on app_private.s14_invitations (created_at,id)",
+        "s17_invite_answered on app_private.s14_invitations (answered_at,id) where answered_at is not null",
+        "s17_invite_fulfilled on app_private.s14_invitations (fulfilled_at,id) where fulfilled_at is not null"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-09 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-10",
+      "kind": "sprint",
+      "order": 10,
+      "impact": "Builds nonconcurrent indexes on routing/operations/Meta/audit/payment sources where available. Measure source sizes and write rate. Normal writers can block until commit.",
+      "authorityOpen": "95ca9c61378a9773067782cb4ffc65173dbfae3673d8ea553565ea2cde87eac5",
+      "authorityClosed": "b966c04cc97b459af676258b83762dc07626d2042ab1c4611fd73b5037bfd14a",
+      "indexDDL": [
+        "s17_routing_agency_time on lead_routing.audit (agency,created_at,id)",
+        "s17_routing_time on lead_routing.audit (created_at,id)",
+        "s17_routing_version on lead_routing.audit (conversation,version,agency)",
+        "s17_marketing_agency_time on app_private.s16_marketing_events (agency,occurred_at,id) where section='leads'",
+        "s17_receipt_agency_time on app_private.s15_posted_requests (agency,occurred_at)",
+        "s17_operations_agency_time on app_private.operations_work_audit (company,created_at,id)",
+        "s17_operations_time on app_private.operations_work_audit (created_at,id)",
+        "s17_meta_request_time on lead_routing.official_meta_reply (created_at,thread)",
+        "s17_meta_accepted_time on lead_routing.official_meta_reply (accepted_at,thread) where accepted_at is not null",
+        "s17_meta_provider_message on lead_routing.official_meta_reply (provider_id,thread) where provider_id is not null",
+        "s17_meta_receipt_time on lead_routing.official_meta_event (received_at,account,peer) where kind='receipt'",
+        "s17_notice_agency_time on lead_routing.marketplace_sla_notice (agency,opened_at,id)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-10 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-11",
+      "kind": "sprint",
+      "order": 11,
+      "impact": "Adds scoped audit RPC plus export audit support. Preserve original audit rows and actor mappings.",
+      "authorityOpen": "be1391e8c973525cafbbd04a7fc5ba60a6791afd19c3e9100cefec2ea435cacd",
+      "authorityClosed": "b813b1ab7a469b2edc1be4b60bcbc81c3f9ce8d4cd702020fa3280f03be1f355",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-11 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-12",
+      "kind": "sprint",
+      "order": 12,
+      "impact": "Installs source binding functions. Require authoritative record, agency and team membership on use.",
+      "authorityOpen": "4f517bd590fd8df682343415e7516ad151431d6decd20063a8f47f09d5202ec7",
+      "authorityClosed": "f91ce782dff4f7b64a98e529820fc9e2777cae25a5917525ef45dfaae1768282",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-12 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-13",
+      "kind": "sprint",
+      "order": 13,
+      "impact": "Adds append-only task/action history, changes workflow permissions. Preserve existing role and grant histories.",
+      "authorityOpen": "141114c14d132b3d3616e9a18467db60b3d238267fb770d8af92e91500092f91",
+      "authorityClosed": "44b092920650994a891b7c28c644c648d5807eaba12ce3006acb8837af8cbf0b",
+      "indexDDL": [
+        "s18_original_event on app_private.s18_tasks (agency,module,record_id,origin_version) where record_id is not null",
+        "s18_open_record on app_private.s18_tasks (agency,module,record_id) where record_id is not null and status not in ('rejected','completed','cancelled')",
+        "s18_task_agency_order on app_private.s18_tasks (agency,updated_at desc,id)",
+        "s18_task_agency_state on app_private.s18_tasks (agency,status,updated_at desc,id)",
+        "s18_task_assignee on app_private.s18_tasks (agency,assignee,assignee_role,updated_at desc,id)",
+        "s18_task_due on app_private.s18_tasks (agency,due_at,id) where status not in ('completed','rejected','cancelled')",
+        "s18_task_time on app_private.s18_tasks (updated_at desc,id)",
+        "s18_history_agency_time on app_private.s18_history (agency,occurred_at desc,id desc)",
+        "s18_history_time on app_private.s18_history (occurred_at desc,id desc)"
+      ],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-13 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-14",
+      "kind": "sprint",
+      "order": 14,
+      "impact": "Creates immutable receipt terms and versioned execution. Financial posting stays with the native writer.",
+      "authorityOpen": "cd40bfd5ef3508c0619c44d0777b30dffc78e83621da7b192d2913d3ea9780ce",
+      "authorityClosed": "52f9ca1336e9d684af48ccaf483b56341be1fcb67221c8be85d6db69e98ec2f6",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-14 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "stage-15",
+      "kind": "sprint",
+      "order": 15,
+      "impact": "Adds scoped reminders and audit reads; check existing workflow sources. No external notification sender is activated.",
+      "authorityOpen": "5b5fe6de4b1c2dc5e30f86961ab922bd6a6fca8fca6438a14dc11185f433d337",
+      "authorityClosed": "5ea638def0c0fd1f6553271ea2c0e43e3d8045e5f796d06c7a040b10e971e9e3",
+      "indexDDL": [],
+      "accessChanges": "Exact post-stage/withdrawn ACL, RLS and policy fingerprints; compare catalog and authority before opening signed traffic.",
+      "operationalRollback": "close stage-15 (reopen restores that prefix after verification)"
+    },
+    {
+      "id": "marketing-response",
+      "kind": "native",
+      "impact": "replace only the historical facts source in the private Sprint 16 summary; no extra API grant",
+      "postCatalog": [
+        {
+          "kind": "functions",
+          "objects": 162,
+          "sha256": "9a2a0d01cc748acc09dc32f04820786c48a748c26b908e73737c8b163cebb0ad"
+        },
+        {
+          "kind": "relations",
+          "objects": 15,
+          "sha256": "a43a35cc62ea0837e0ef19714554839d5f03b70ced5afc988979164e595314b2"
+        },
+        {
+          "kind": "table_guards",
+          "objects": 13,
+          "sha256": "bc765ebcaa89de8e51e3586a66f676a7c863d005b9efbee56a0c8da756920284"
+        }
+      ],
+      "operationalRollback": "rollback marketing-response",
+      "affected": [
+        "app_private.s16_summary(text,jsonb,boolean)"
+      ],
+      "accessChanges": "Private metric source changes to recorded assigned/reply times; no additional grants."
+    }
+  ],
+  "independent": [
+    {
+      "id": "finance-read",
+      "kind": "standalone",
+      "impact": "Guarded replacement of the existing original-Master AL finance read routine; no financial DML, posts or changes to grants.",
+      "affected": [
+        "public.master_company_finance_read(text,text,text)"
+      ],
+      "accessChanges": "Preserves original owner, security mode and complete reader/caller/actor ACL. Read-only existing accounting tables, no schema/column/index change.",
+      "operationalRollback": "rollback finance-read"
+    },
+    {
+      "id": "legacy-remote",
+      "kind": "deferred",
+      "impact": "Batch 01 legacy Remote Staff actions, service notification claim/settle; requires verified identity, ownership, live worker and non-destructive event rollback.",
+      "affected": [
+        "app_private.remote_staff_notifications",
+        "app_private.remote_staff_admin",
+        "public.app_remote_staff_action",
+        "public.app_remote_staff_claim_notification",
+        "public.app_remote_staff_settle_notification"
+      ],
+      "accessChanges": "One signed remote action and two service-worker notification routines; requires auth.uid, verified membership and protected authoritative interview/commission state.",
+      "operationalRollback": "Held pending a signed, tested withdrawal of these grants, including the service worker and drain of existing notices."
+    },
+    {
+      "id": "legacy-documents",
+      "kind": "deferred",
+      "impact": "Legacy withdrawal and Agent document reserve/commit; requires authoritative parents, role coverage, compatible deployed routes and separate per-bucket controls.",
+      "affected": [
+        "legacy_documents_private.bindings",
+        "legacy_documents_private.agent_passport_drafts",
+        "legacy_documents_private.agent_passport_actor",
+        "public.app_withdrawal_proof_reserve",
+        "public.app_agent_passport_draft_reserve",
+        "public.app_agent_passport_draft_commit",
+        "public.app_agent_passport_document_access"
+      ],
+      "accessChanges": "Four signed document routines with private ownership bindings; buckets and policies remain subject to their independent operation.",
+      "operationalRollback": "Held pending deployed access-path testing and a signed, tested withdrawal preserving existing drafts, reservations and document bindings."
+    }
+  ],
+  "authorityCatalog": {
+    "path": "scripts/phase01-migration/authority.sql",
+    "sha256": "ed7e64ce1e96abc19ab04fc7b20e85d6cdd8bcc6d4aaf3f8aea409f755be5297"
+  },
+  "financeCatalog": {
+    "path": "scripts/database-readiness/finance-preflight.sql",
+    "sha256": "f98beda600426887bca90f1c5dbae4259654fc23b7aeb2bfd304b8d14308bdc0"
+  },
+  "leadTrigger": {
+    "path": "scripts/phase01-migration/lead-trigger.sql",
+    "sha256": "d54956f4acc249e2c8e6e3306ab0190280da52cc59e0d6eca86bfa3f44f64ba6"
+  },
+  "nativeIndexes": {
+    "path": "scripts/phase01-migration/native-indexes.sql",
+    "sha256": "e54c25d5d19a186f243c198bc82f42dd14286b8d43045d3c87914fd7341f4944"
+  },
+  "renderedDigests": {
+    "path": "scripts/phase01-migration/rendered-sha256.json",
+    "sha256": "13a14090958698fccc372fb62b545e6ea02dc0e2328e93eae40697b25d6a9c7c"
+  }
+}

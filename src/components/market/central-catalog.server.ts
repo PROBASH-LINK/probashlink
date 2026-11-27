@@ -1,13 +1,13 @@
 import 'server-only';
 import { cache } from 'react';
 import { ownerPilotOrigin } from '@/lib/security/owner-pilot';
-import { centralCommunicationEnabled, communicationFixtureOrigin, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
+import { centralCommunicationEnabled, communicationFixtureOrigin, isLocalReadRelay, localCommunicationDemo } from '@/lib/lead-routing/communication-mode';
 import { publicAuthConfiguration } from '@/lib/security/public-auth-config';
 import { agencies, countries, hiddenCountries, works, inquiryTopicImage, type Agency, type Offering } from './catalog';
 import { readPublicAgency, readPublicCatalog } from './public-catalog.server';
 
 type Profile = { id: string; legalName: string; registration: string; address?: string; logo?: string };
-type Directory = { central?: boolean; whatsappReady?: boolean; messengerReady?: boolean; agencies: Agency[]; profiles: Profile[]; mode: 'published' | 'demo'; offerings: Offering[] };
+type Directory = { unavailable?: true; central?: boolean; whatsappReady?: boolean; messengerReady?: boolean; agencies: Agency[]; profiles: Profile[]; mode: 'published' | 'demo'; offerings: Offering[] };
 type Entry = Record<string, unknown>;
 
 function record(value: unknown): Entry {
@@ -71,16 +71,22 @@ export const loadMarketplaceDirectory = cache(async (): Promise<Directory> => {
   }
   const {url, key} = publicAuthConfiguration({url:process.env.NEXT_PUBLIC_SUPABASE_URL,
     publishableKey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, anonKey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY});
-  if (url !== ownerPilotOrigin) throw Error('MARKETPLACE_CENTRAL_PROJECT_REQUIRED');
-  const demo = localCommunicationDemo();
+  const localRelay = isLocalReadRelay(url);
+  if (url !== ownerPilotOrigin && !localRelay) throw Error('MARKETPLACE_CENTRAL_PROJECT_REQUIRED');
+  const demo = !localRelay && localCommunicationDemo();
   const read = (rpc:string)=>fetch((demo ? communicationFixtureOrigin : url) + '/rest/v1/rpc/'+rpc, {
     method:'POST', headers:{apikey:demo ? 'local-communication-fixture' : key,'Content-Type':'application/json'}, body:'{}',
     credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(10000),
   });
-  const [response,messengerReady] = await Promise.all([read('app_marketplace_catalog'),
-    !demo && process.env.PROBASHLINK_MARKETPLACE_PAGE_ENTRY==='enabled'
-      ? read('app_marketplace_messenger_entry').then(async r=>r.ok && (await r.json())===true).catch(()=>false)
-      : false]);
-  if (!response.ok) throw Error('MARKETPLACE_CATALOG_UNAVAILABLE');
-  return {...centralDirectory(await response.json()),messengerReady};
+  try {
+    const [response,messengerReady] = await Promise.all([read('app_marketplace_catalog'),
+      !demo && process.env.PROBASHLINK_MARKETPLACE_PAGE_ENTRY==='enabled'
+        ? read('app_marketplace_messenger_entry').then(async r=>r.ok && (await r.json())===true).catch(()=>false)
+        : false]);
+    if (!response.ok) throw Error('MARKETPLACE_CATALOG_UNAVAILABLE');
+    return {...centralDirectory(await response.json()),messengerReady};
+  } catch (error) {
+    if (!localRelay) throw error;
+    return { unavailable: true, central: true, mode: 'published', agencies: [], profiles: [], offerings: [] };
+  }
 });

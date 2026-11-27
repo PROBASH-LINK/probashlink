@@ -1,0 +1,21 @@
+.nav,.actions,.links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.nav{gap:.3rem;padding:.3rem;border:1px solid var(--border);border-radius:14px;background:var(--panel);width:fit-content;max-width:100%}
+.nav button[type=button]{flex:0 1 auto;border:1px solid transparent;border-radius:9px;background:transparent;min-height:36px;color:var(--ent-muted);font-weight:600}
+.nav button[type=button]:hover{background:var(--ent-raised);color:var(--ent-ink)}
+.nav button[type=button][aria-pressed=true]{background:var(--ent-accent-soft)!important;color:var(--ent-accent-ink)!important;border-color:transparent!important}
+.section{display:grid;gap:.8rem;min-width:0}.section h3{font-size:1.05rem}
+.rows{list-style:none;padding:0;display:grid;gap:.65rem}
+.card,.form,.detail{display:grid;gap:.65rem;min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:1rem}
+.card:hover{border-color:var(--ent-line-strong)}
+.card a,.links a{display:inline-flex;align-items:center;min-height:42px}
+.form{grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));align-items:end}
+.detail>summary{font-weight:650;cursor:pointer}
+.card details[open] summary,.detail[open] summary{margin-bottom:.65rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.35rem .9rem}
+.facts dt,.muted{color:var(--subtle);font-size:var(--ent-text-sm)}.facts dd{font-weight:550}
+.badge{display:inline-flex;align-items:center;min-height:24px;padding:0 .6rem;border:1px solid var(--border);border-radius:999px;font-size:var(--ent-text-xs);font-weight:600;background:var(--ent-raised);color:var(--ent-muted)}
+.badge[data-priority=urgent],.overdue{color:var(--ent-warning);font-weight:700;background:var(--ent-warning-soft);border-color:transparent}
+.actions button{align-self:end}.command{display:grid;gap:.7rem}.command select,.form select{min-width:0;max-width:100%}
+.command textarea{width:100%;min-height:4rem;border-radius:9px;border:1px solid var(--ent-line-strong);color:inherit;background:var(--ent-sunken);padding:.6rem;font:inherit}
+@media(max-width:650px){.form,.facts{grid-template-columns:minmax(0,1fr)}.card,.detail,.form{padding:.8rem}}
+.summary{--metric-min:12rem;margin-block:.15rem}

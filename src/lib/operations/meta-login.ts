@@ -1,5 +1,5 @@
 import 'server-only';
-import { sendUltraMessage } from './ultramsg-provider';
+import { whatsappLoginAvailable } from '../security/whatsapp-login';
 import { createClient } from '@supabase/supabase-js';
 import { normalizePhone } from '@/lib/phone';
 import { loginTemplate } from './joining-templates';
@@ -67,11 +67,7 @@ export function loginTemplatePayload(phone: string, otp: string) {
   } };
 }
 export async function deliverLoginCode(phone: string, otp: string, signal = AbortSignal.timeout(4000)) {
-  if (process.env.WHATSAPP_AUTH_PROVIDER === 'ultramsg') {
-    if (!/^[1-9][0-9]{7,14}$/.test(phone) || !/^\d{6}$/.test(otp)) throw Error('INVALID_AUTH_EVENT');
-    await sendUltraMessage({ instance: process.env.ULTRAMSG_INSTANCE_ID || '', token: process.env.ULTRAMSG_TOKEN || '' }, phone, { text: `AL ISLAH login code: ${otp}. Do not share this code with anyone.` }, signal);
-    return;
-  }
+  if (!whatsappLoginAvailable({ preview: false })) throw Error('META_AUTH_NOT_CONFIGURED');
   const token = process.env.WHATSAPP_ACCESS_TOKEN, phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const waba = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID, version = process.env.META_GRAPH_API_VERSION || 'v22.0';
   if (!token || !/^\d{5,30}$/.test(phoneId || '') || !/^\d{5,30}$/.test(waba || '') || !/^v\d+\.0$/.test(version)) throw Error('META_AUTH_NOT_CONFIGURED');

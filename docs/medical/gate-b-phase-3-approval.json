@@ -1,0 +1,452 @@
+{
+  "accepted_candidate": "6010d49fba1dbcbdddbc66f277d57f5773ad2670",
+  "tree": "d338b63405f37846a89b233d5b9f7e58a4d3bb29",
+  "sources": [
+    {
+      "filename": "gate-b-authority.sql",
+      "sha256": "3fb4d56654675a339f492481da645a5c1393bbf244f89a07b4412f7d3094d120"
+    },
+    {
+      "filename": "document-revision-proposal.sql",
+      "sha256": "da3d5af0f0cc05b78b324218c82dbcd5babd0da2583b1181b8575e42c30d0ec1"
+    },
+    {
+      "filename": "gate-b-storage.sql",
+      "sha256": "eb8f8affd348a8b6198fcfc167949f5c489c32a59faf4af930b01f46ecda922d"
+    },
+    {
+      "filename": "gate-b-finance-source.sql",
+      "sha256": "ece3bba5a2e232ac0f81e1be4bbbb30f130800caec86ec6d79f90f335fa76891"
+    },
+    {
+      "filename": "payment-settlement-proposal.sql",
+      "sha256": "beb28ad8f6efa017bc039cfe11ae8933887f792938da4f04a834c448e620a1aa"
+    },
+    {
+      "filename": "gate-b-finance-writer.sql",
+      "sha256": "6636bd2288cbe6bbb6918270e510322d3a494c2baab918ea96df9a4c540a31e7"
+    }
+  ],
+  "bundle": "output/medical-gate-b-phase2-20261125/medical-integration.sql",
+  "sha256": "566dbd251baaefe5b13be09310b4ced82240f3f69c1fc2603f1c4614237a2529",
+  "byte_length": 82068,
+  "top_level_statement_count": 188,
+  "parsed_inventory": {
+    "schemas": [
+      "medical_authority",
+      "medical_documents_review",
+      "medical_storage",
+      "medical_finance_source",
+      "medical_finance_review"
+    ],
+    "tables": [
+      "medical_authority.tenant",
+      "medical_authority.order_binding",
+      "medical_authority.institution",
+      "medical_authority.partner_member",
+      "medical_authority.assignment",
+      "medical_authority.manager",
+      "medical_authority.staff_grant",
+      "medical_documents_review.task",
+      "medical_documents_review.reviewer",
+      "medical_documents_review.revision",
+      "medical_documents_review.payable",
+      "medical_documents_review.outbox",
+      "medical_storage.capture",
+      "medical_storage.document",
+      "medical_storage.ticket",
+      "medical_storage.audit",
+      "medical_finance_source.order_authority",
+      "medical_finance_source.verified_payment",
+      "medical_finance_source.document_acceptance",
+      "medical_finance_review.price_version",
+      "medical_finance_review.order_terms",
+      "medical_finance_review.purpose_grant",
+      "medical_finance_review.receipt_link",
+      "medical_finance_review.provider_event",
+      "medical_finance_review.payable_link",
+      "medical_finance_review.request",
+      "medical_finance_review.journal_link",
+      "medical_finance_review.audit",
+      "medical_finance_source.merchant",
+      "medical_finance_source.intent",
+      "medical_finance_source.disbursement"
+    ],
+    "top_level_insert_targets": [
+      "medical_authority.tenant",
+      "storage.buckets",
+      "medical_finance_source.order_authority"
+    ],
+    "named_function_targets": [
+      "medical_authority.validate_binding",
+      "medical_authority.actor",
+      "medical_authority.current_order",
+      "medical_authority.assignment_id",
+      "medical_authority.has_staff",
+      "medical_authority.allowed",
+      "public.medical_order_scope",
+      "medical_documents_review.preserve_provenance",
+      "medical_documents_review.verify_current",
+      "public.medical_storage_capture",
+      "public.medical_storage_reserve",
+      "public.medical_storage_screen",
+      "public.medical_storage_finish",
+      "medical_storage.can_read",
+      "public.medical_storage_release",
+      "public.medical_storage_ticket",
+      "public.medical_storage_open",
+      "medical_finance_source.bind_order",
+      "medical_finance_review.immutable",
+      "medical_finance_review.has_purpose",
+      "medical_finance_review.visible",
+      "medical_finance_review.require_grant",
+      "medical_finance_review.admit_payment",
+      "medical_finance_review.bind_payable",
+      "medical_finance_review.check_terms",
+      "medical_finance_review.submit",
+      "medical_finance_review.decide",
+      "medical_finance_review.post",
+      "medical_finance_source.account_for",
+      "medical_finance_review.payable_visible",
+      "medical_finance_source.guard_request_order",
+      "medical_finance_source.readers_ready",
+      "medical_finance_source.protect_receipt",
+      "medical_finance_source.open_intent",
+      "medical_finance_source.capture",
+      "medical_finance_source.open_collection",
+      "medical_finance_source.review_document",
+      "medical_finance_source.confirm_disbursement",
+      "medical_finance_source.post_approved"
+    ],
+    "trigger_definitions": [
+      "validate_binding",
+      "preserve_document_provenance",
+      "finance_order_binding",
+      "current_order_required",
+      "map_receipt_workspace",
+      "protect_medical_receipt"
+    ],
+    "policy_definitions": [
+      "medical_documents_review.reviewer.document_reviewer_own_grant",
+      "medical_documents_review.task.medical_document_task_scope",
+      "medical_documents_review.revision.medical_document_revision_scope",
+      "storage.objects.medical_collection_private_guard",
+      "medical_finance_review.receipt_link.receipt_read",
+      "medical_finance_review.payable_link.payable_read",
+      "medical_finance_review.request.request_read",
+      "medical_finance_review.payable_link.payable_read",
+      "public.money_receipts.medical_receipt_isolation"
+    ],
+    "created_roles": [
+      "medical_finance_evidence"
+    ],
+    "views": [
+      "medical_finance_source.collection_payable"
+    ],
+    "dynamic_legacy_reader_replacements": [
+      "public.app_alislah_daily_operations(uuid,date,date,text)",
+      "public.master_company_finance_receipts(text,text)"
+    ]
+  },
+  "phase2_evidence_files_reverified": 21,
+  "verified_application": "4e0655b6633152245c5121f59e11abafd8aaa7fe",
+  "phase": 3,
+  "assessment_date": "2026-11-25",
+  "decision": "NO-GO",
+  "hosted_execution_authorized": false,
+  "target_project": "qxuxaymcsrjpzjserwzd",
+  "operator": {
+    "proposed": "Miraj",
+    "exclusive_window_confirmed": false,
+    "observed_authority": {
+      "supabase_principal_role": "Owner",
+      "mfa": true,
+      "sql_role": "postgres",
+      "storage_policy_capability": "supautils.policy_grants covers storage.objects",
+      "named_human_binding_verified": false
+    }
+  },
+  "window": {
+    "proposed_date": "2026-11-26",
+    "time_zone": "Asia/Dhaka",
+    "start": "02:00",
+    "end": "04:00",
+    "owner_selected": false
+  },
+  "authorized_now": [
+    "read-only metadata and source verification",
+    "local documentation and synchronization"
+  ],
+  "proposed_future_scope": [
+    "apply the identified single transaction once via a verified TLS PostgreSQL session",
+    "no migration history write with the proposed direct-file method",
+    "record sanitized post-checks"
+  ],
+  "explicit_exclusions": [
+    "hosted SQL execution in Phase 3",
+    "production website deployment, PR or main changes",
+    "real enrollment or grant assignments",
+    "financial transactions, provider capture, refunds, settlements",
+    "WhatsApp notifications, template submission or worker activation",
+    "clinical/result processing and Sprint 27 backend",
+    "restore, privilege or credential changes",
+    "subsequent journal constraint validation"
+  ],
+  "post_execution": {
+    "expected_schemas": 5,
+    "rls_tables": 31,
+    "indexes": 60,
+    "security_definers_with_fixed_search_path": 25,
+    "effective_execution_by_role": {
+      "anon": 0,
+      "authenticated": 15,
+      "service_role": 1,
+      "medical_finance_evidence": 2
+    },
+    "checks": [
+      "transaction committed and target catalog exactly matches",
+      "cutoff receipt/journal/native report and object metadata preservation",
+      "pre-existing 41 bucket views unchanged plus one private restricted bucket",
+      "no real Medical bindings, memberships, merchants or jobs",
+      "website and two release streams stable; ledger unchanged with direct-file method"
+    ]
+  },
+  "finance_reader_hashes": {
+    "app_alislah_daily_operations": {
+      "before": "913551094972ba654d9f6427d3ebdca172811db4135a3d61dc2890a14a6c35f5",
+      "after": "ce89929ca5cec33d4ee24196affc444684ac2cf0f558d9d17ea1a9ce1be3c291"
+    },
+    "master_company_finance_receipts": {
+      "before": "3f0eb9e606152932204712e73b2f0022a8f53c6b7019d49400cc1bf638bc86b9",
+      "after": "4e608146f8a19659ad03cc21a875567c4fe54e159b29085e3c2382cd5e144942"
+    }
+  },
+  "recovery_requirements": [
+    "fresh restorable DB checkpoint and confirmed effective retention",
+    "attributable operator and recovery entitlement, dated support availability",
+    "separate recoverable private bytes and record mapping with controlled recovery evidence",
+    "post-commit isolated recovery/reconciliation; full historical rehearsal owner-waived and unverified"
+  ],
+  "prerequisites": [
+    {
+      "id": 1,
+      "requirement": "Exact candidate and tree",
+      "status": "VERIFIED",
+      "evidence": "দুই checkout-এর accepted commit/tree এবং Git blobs মেলে।"
+    },
+    {
+      "id": 2,
+      "requirement": "Exact atomic SQL",
+      "status": "VERIFIED",
+      "evidence": "৮২,০৬৮ bytes, stored ও regenerated package byte-for-byte মেলে।"
+    },
+    {
+      "id": 3,
+      "requirement": "Six-source manifest",
+      "status": "VERIFIED",
+      "evidence": "নির্ধারিত ক্রমে ছয়টি source hash ও একটি BEGIN/COMMIT।"
+    },
+    {
+      "id": 4,
+      "requirement": "Hosted schema compatibility",
+      "status": "VERIFIED",
+      "evidence": "বর্তমান Central catalog, target name collision ও native constraints-এর preflight মেলে। Window-তে আবার পরীক্ষা আবশ্যক।"
+    },
+    {
+      "id": 5,
+      "requirement": "Migration history",
+      "status": "VERIFIED",
+      "evidence": "২৭৩টি record, সর্বশেষ 20261124191914। সরাসরি file execution প্রস্তাবে ledger insert নেই।"
+    },
+    {
+      "id": 6,
+      "requirement": "Authority compatibility",
+      "status": "VERIFIED",
+      "evidence": "পাঁচটি agency/company key ও existing Auth/S11 sources মেলে। DB role capability এবং ব্যক্তিগত operator entitlement পৃথক।"
+    },
+    {
+      "id": 7,
+      "requirement": "Finance reader hashes",
+      "status": "VERIFIED",
+      "evidence": "দুটি বর্তমান reader frozen pre-hash মেলে। Native chart AL ISLAH scope-এ।"
+    },
+    {
+      "id": 8,
+      "requirement": "Existing receipt preservation",
+      "status": "VERIFIED",
+      "evidence": "Exact DDL ও আগের গণিত-সহ disposable sentinel/replay evidence মেলে। আগাম hosted outcome অনুমান করা হয়নি।"
+    },
+    {
+      "id": 9,
+      "requirement": "Database backup and PITR execution checkpoint",
+      "status": "BLOCKED",
+      "evidence": "PITR/WAL-G ও recoverable timestamps যাচাই হয়েছে। Dated fresh checkpoint, নির্দিষ্ট ব্যক্তির recovery access ও support handoff ছাড়া execution প্রস্তুত নয়।"
+    },
+    {
+      "id": 10,
+      "requirement": "Private-object recovery",
+      "status": "BLOCKED",
+      "evidence": "Private bytes এবং object-to-record mapping-এর recoverable coverage ও recovery authority-এর প্রমাণ প্রয়োজন।"
+    },
+    {
+      "id": 11,
+      "requirement": "Lock and timeout safety",
+      "status": "VERIFIED",
+      "evidence": "2s lock timeout, 30s প্রতি statement, contention-এ full rollback প্রমাণিত। Sample-এ lock নেই; চলমান বা পরবর্তী window-র নিশ্চয়তা নয়।"
+    },
+    {
+      "id": 12,
+      "requirement": "Batch 01–02 compatibility and sequencing",
+      "status": "VERIFIED",
+      "evidence": "পূর্বশর্ত migration 20261124040545 Central-এ আছে। Live ও intended release-এর RPC signature/shape সংরক্ষিত; পুরোনো reader SQL replay নিষিদ্ধ। Hosted post-DDL runtime পরীক্ষা পরে, window freeze আলাদা শর্ত।"
+    },
+    {
+      "id": 13,
+      "requirement": "Other developer and automation coordination",
+      "status": "BLOCKED",
+      "evidence": "দুই OWNER ও দুই DEVELOPER, Git/cron automation; নতুন লিখিত freeze বা handoff নেই।"
+    },
+    {
+      "id": 14,
+      "requirement": "Single authorized operator",
+      "status": "BLOCKED",
+      "evidence": "Miraj প্রস্তাবিত। Attributable SQL executor, recovery initiation এবং একক execution responsibility একই window-তে প্রতিষ্ঠা বাকি।"
+    },
+    {
+      "id": 15,
+      "requirement": "Date and window",
+      "status": "PENDING OWNER DECISION",
+      "evidence": "২৬ নভেম্বর ২০২৬ ০২:০০–০৪:০০ Asia/Dhaka শুধু প্রস্তাব। Operator ও recovery support-এর উপস্থিতিও নিশ্চিত করতে হবে।"
+    },
+    {
+      "id": 16,
+      "requirement": "Hosted activation disabled",
+      "status": "VERIFIED",
+      "evidence": "বর্তমান public Medical guards বন্ধ। Exact DDL-এ tenant keys ও private bucket তৈরি হয়, বাস্তব actor/grant/merchant, provider job বা traffic activation seed হয় না।"
+    },
+    {
+      "id": 17,
+      "requirement": "Post-execution acceptance plan",
+      "status": "VERIFIED",
+      "evidence": "Runbook-এ transaction status, RLS/ACL, bucket, modified reader hashes, unchanged legacy objects, cutoff totals, migration history ও website health-এর পরীক্ষা আছে।"
+    },
+    {
+      "id": 18,
+      "requirement": "Rollback and forward recovery plan",
+      "status": "VERIFIED",
+      "evidence": "Pre-commit rollback, ambiguous commit inspection, bounded retry ও post-commit approved forward repair পদ্ধতি নির্দিষ্ট। বাস্তব recovery readiness উপরের দুই আলাদা শর্তে সীমাবদ্ধ।"
+    }
+  ],
+  "hosted_observations": {
+    "date_dhaka": "2026-11-25",
+    "project_health": "ACTIVE_HEALTHY",
+    "region": "ap-southeast-1",
+    "postgresql": "17.12",
+    "migration_records": 273,
+    "latest_migration": "20261124191914",
+    "api_sql_role": "postgres",
+    "api_role_is_personal_identity_proof": false,
+    "native_report_pre_hashes_match": true,
+    "finance_native_writer_chain": [
+      "app_private.s18_post_receipt",
+      "public.s15_staff_receipt_create",
+      "public.app_receipt_accounts_create"
+    ],
+    "native_chart_company": "alislah",
+    "receipt_baseline_as_of_dhaka": "11:31:45",
+    "native_receipts": 646,
+    "journal_entries": 89,
+    "native_receipt_posts": 57,
+    "buckets": 41,
+    "public_buckets": 0,
+    "object_count": 10273,
+    "object_metadata_bytes": 1973982098,
+    "storage_object_policies": 42,
+    "storage_object_restrictive_policies": 20,
+    "proposed_bucket_preexists": false,
+    "authority_company_matches": 5,
+    "locks_on_target_relations_by_other_sessions_at_112847": 0,
+    "pg_cron_jobs_every_minute": 7,
+    "seven_day_journal_rows": 38,
+    "seven_day_journal_rows_in_proposed_hours": 0,
+    "thirty_day_journal_rows_in_proposed_hours": 5
+  },
+  "database_recovery": {
+    "observed_at": "2026-11-25T11:32:52+06:00",
+    "source": "authenticated Supabase Management API and backups list",
+    "pitr": true,
+    "wal_g": true,
+    "subscription": "pitr_7",
+    "retention_days": 7,
+    "effective_earliest": "2026-11-18T23:17:16+06:00",
+    "effective_latest": "2026-11-25T11:31:32+06:00",
+    "individually_listed_scheduled_snapshots": 0,
+    "last_successful_base_backup_timestamp": null,
+    "restore_rehearsal": "Full Restore Rehearsal Waived by Owner — Not Verified",
+    "execution_time_checkpoint_attested": false,
+    "named_recovery_operator_confirmed": false,
+    "latest_observed_point_lag_seconds": 80
+  },
+  "object_recovery": {
+    "full_byte_copy_and_record_association_verified": false,
+    "full_inventory_restore_location_verified": false,
+    "named_operator_for_recovery_verified": false,
+    "existing_object_versions_with_valid_bucket_metadata": 10273
+  },
+  "release": {
+    "github_main": "89d9dfee3f7ccac43e3c12457e9a116ad02b84dc",
+    "production_domain": "probashlink.com",
+    "vercel_deployment": "dpl_7gSSouwhPG6boiGmokXJqDzNW6Lb",
+    "state": "READY",
+    "pr_20_status": "open draft",
+    "forward_commit": "3ebd5d638be4b9d10c272d223e27c4660602f4f6",
+    "forward_deployment": "dpl_2fRqXZmVyGYy7VcLVNwM2p9n73YJ",
+    "fallback_commit": "c82997d3638dce1d40183430147c7743a9139162",
+    "fallback_deployment": "dpl_HU9o6WJCjs2NFPo4yk6bMnLvvsTY",
+    "local_simulation": "daf939a9b21688d1fa779658ff018b5c2eebe9c5",
+    "prerequisite_migration_present": "20261124040545",
+    "vercel_team_members_by_role": {
+      "OWNER": 2,
+      "DEVELOPER": 2
+    },
+    "freeze_confirmed": false,
+    "deployment_queue_inflight_at_sample": 0,
+    "historical_reader_sql_replay_permitted": false,
+    "expected_http_status": {
+      "/": 200,
+      "/medical/customer": 404,
+      "/api/medical/integration/documents": 404
+    },
+    "finance_compatibility_test": "Disposable regression over both exact adjusted Finance readers and 95 existing agency-country selections; no hosted post-migration run."
+  },
+  "additional_exclusions": [
+    "Medical Provider/Home Service authorization",
+    "pricing, refund and retention approval",
+    "deployment of Sprint 27 clinical processing"
+  ],
+  "supporting_records": [
+    "gate-b-preflight.md",
+    "gate-b-go-no-go.md",
+    "gate-b-execution-runbook.md",
+    "rollback-plan.md",
+    "release-readiness.md",
+    "gate-b-acceptance.md"
+  ],
+  "security": {
+    "managed_security_scan": "unavailable: checkout validation succeeded but managed start rejected resolvable HEAD",
+    "phase2_exact_tree_secret_scan_matches": 0,
+    "phase2_browser_build_secret_scan_matches": 0,
+    "reported_dependency_advisories": 0,
+    "opengrep_merchant_origin_warning": "private server-configured origin; no webhook-controlled origin identified",
+    "env_local_mode": "0644",
+    "chmod_performed": false,
+    "recommendation": "0600 after owner confirms same-account service requirements"
+  },
+  "expected_existing_object_changes": [
+    "public.money_receipts: add nullable medical_payment_intent and restrictive policy, replace map_receipt_workspace trigger and add Medical guard",
+    "receipt_accounts_private.journal: replace journal_kind_check with extended NOT VALID CHECK",
+    "two allowlisted legacy reader function replacements, pre/post hashes listed",
+    "storage.buckets: one new private row",
+    "storage.objects: one new restrictive policy scoped to the new bucket; retain existing policies"
+  ]
+}

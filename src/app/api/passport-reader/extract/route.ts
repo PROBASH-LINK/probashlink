@@ -5,6 +5,7 @@ import {isCompanyId} from '@/lib/companies/catalog';
 import {requirePassportReaderActor,loadPassportReaderFile} from '@/lib/passport-reader/server';
 import {companyBusinessService} from '@/lib/companies/business-service';
 import {selectedPassportAi,extractPassport,type PassportAi} from '@/lib/passport-reader/ai-server';
+import {localPassportStore,passportReaderLocalPreview} from '@/lib/passport-reader/local-preview';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -13,6 +14,8 @@ export async function POST(request:Request){
   try{
     const body=await readJson(request,2048);
     if(Object.keys(body).length!==2||!isCompanyId(body.company)||!isUuid(body.passportRef))throw new AccessError(400,'PASSPORT_READER_INVALID');
+    // Local preview: a readable sample passport, no AI provider and no hosted attempt log.
+    if(passportReaderLocalPreview(request.headers.get('host')))return Response.json(localPassportStore().extraction(body.company,body.passportRef),{headers:privateHeaders});
     const actor=await requirePassportReaderActor(body.company,request);
     const db=companyBusinessService(process.env.PROBASHLINK_DATABASE_MODE==='central'?'alislah':actor.company,true);
     const {data:attemptId,error:startError}=await db.rpc('passport_reader_attempt_start',{p_company:body.company,p_actor:actor.user.id,p_file:body.passportRef});

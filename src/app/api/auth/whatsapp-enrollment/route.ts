@@ -3,10 +3,13 @@ import { authConfiguration } from '@/lib/security/auth-config';
 import { createPreviewReader } from '@/lib/security/preview-reader';
 import { normalizePhone } from '@/lib/phone';
 import { privateHeaders } from '@/lib/security/http';
+import { whatsappLoginAvailable } from '@/lib/security/whatsapp-login';
 
 async function context(request: Request) {
   const actor = await requirePermission('portal.management', request);
   const config = await authConfiguration();
+  const ready = whatsappLoginAvailable(config);
+  if (request.method === 'POST' && !ready) throw new AccessError(503, 'WHATSAPP_AUTH_NOT_READY');
   const { data: mapping, error } = await actor.supabase.from('app_memberships').select('legacy_table,legacy_id').eq('user_id', actor.user.id).eq('organization_id', actor.organizationId).maybeSingle();
   if (error || mapping?.legacy_table !== 'staff_list') throw new AccessError(403, 'ACCESS_DENIED');
   let row;
@@ -21,7 +24,6 @@ async function context(request: Request) {
   }
   const phone = normalizePhone(String(row?.phone || ''));
   if (!/^[1-9][0-9]{7,14}$/.test(phone)) throw new AccessError(409, 'PHONE_NOT_CONFIGURED');
-  const ready = config.preview ? config.whatsappLoginReady === true : process.env.WHATSAPP_AUTH_ENABLED === 'true';
   return { actor, config, phone, ready };
 }
 export async function GET(request: Request) {
@@ -30,8 +32,7 @@ export async function GET(request: Request) {
 }
 export async function POST(request: Request) {
   try {
-    const { actor, config, phone, ready } = await context(request);
-    if (!ready) throw new AccessError(503, 'WHATSAPP_AUTH_NOT_READY');
+    const { actor, config, phone } = await context(request);
     const { data: { session } } = await actor.supabase.auth.getSession();
     if (!session || session.user.id !== actor.user.id) throw new AccessError(401, 'SIGN_IN_REQUIRED');
     // Supabase sends a phone-change OTP. No phone_confirm flag or admin bypass.

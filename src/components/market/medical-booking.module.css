@@ -1,0 +1,97 @@
+/* Public medical booking page (owner, 26 Nov 2026). Layout, plus the owner-approved medical-slip blues for the photo
+   frame, the step markers, the icon tiles and the price card's top rule; colour, type and radii otherwise come from the
+   market.css tokens and shared classes. Mobile-first at 420 / 600 / 900 / 1200. A rule that adjusts a shared class is
+   prefixed with :global(.market) and carries one more class than the market.css rule it overrides. White text on these
+   blues is at least 5.1:1, and cyan never sits on them as text. */
+.page{--medical-deep:#103F88;--medical-bright:#0B6DD1}
+
+/* Page head: the copy on the left; from 900 the photo sits on the right in a framed panel */
+.kicker{display:inline-flex;align-items:center;gap:10px;font:600 var(--pl-fs-ui)/1.4 var(--pl-font-ui);color:var(--pl-text-strong)}
+.kickerIcon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--medical-bright);color:#fff}
+.actions{display:grid;gap:12px;width:100%;margin-top:4px}
+:global(.market) .art:global(.pl-pagehead__art){border:1px solid rgb(255 255 255/.14);background:linear-gradient(135deg,var(--medical-deep) 0%,var(--medical-bright) 100%)}
+.photo{position:absolute;inset:12px;overflow:hidden;border-radius:var(--pl-r-md);background:var(--medical-deep)}
+@media (min-width:600px){.actions{display:flex;flex-wrap:wrap;width:auto}}
+@media (min-width:900px){
+ :global(.market) .head .headInner{max-width:none;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:center;column-gap:48px}
+ :global(.market) .head .art{grid-column:2;grid-row:1/span 7}
+ .priceChip,.assure{grid-column:1}
+ .photo{inset:16px}}
+
+/* Body: price and steps, documents, the order stages, then the customer actions */
+.body{display:grid;gap:var(--pl-section);margin-top:var(--pl-s6)}
+.block{display:grid;align-content:start;gap:var(--pl-head-gap);min-width:0}
+.blockHead{display:grid;gap:12px}
+.blockHead p{max-width:var(--pl-measure)}
+.overview{display:grid;gap:var(--pl-s7);align-items:start}
+@media (min-width:900px){
+ .body{margin-top:var(--pl-s7)}
+ .overview{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--pl-s8)}}
+
+/* Proposed package price */
+:global(.market) .price:global(.pl-card){display:grid;gap:8px;padding:24px;border-top:4px solid var(--medical-bright)}
+:global(.market) .priceLabel{font:600 var(--pl-fs-ui)/1.4 var(--pl-font-ui);color:var(--pl-text-2)}
+.amount{font:700 clamp(2rem,1.7rem + 1.2vw,2.5rem)/1.2 var(--pl-font-head);color:var(--pl-text-strong)}
+.priceNote{font-size:var(--pl-fs-small);line-height:var(--pl-lh-small);max-width:48ch}
+@media (min-width:600px){:global(.market) .price:global(.pl-card){padding:32px}}
+
+/* How to apply: the portal's three steps, numbered */
+.steps{display:grid;gap:20px;list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;row-gap:4px}
+.stepMark{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--medical-bright);color:#fff;font:700 1.0625rem/1 var(--pl-font-head)}
+:global(.market) .steps h3{display:flex;align-items:center;min-height:40px;font:600 var(--pl-fs-h3)/var(--pl-lh-h3) var(--pl-font-head)}
+.steps p{max-width:48ch}
+
+/* What you need: the three documents */
+.documents{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.documents li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:16px;min-height:76px;padding:16px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-md);font:600 var(--pl-fs-ui)/1.4 var(--pl-font-ui);color:var(--pl-text-strong)}
+.icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--medical-bright);border-radius:var(--pl-r-md);background:var(--medical-deep);color:#fff}
+@media (min-width:900px){.documents{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+
+/* After you apply: a vertical track on phones, a horizontal one from 900 */
+.track{display:grid;list-style:none;margin:0;padding:0}
+.track li{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);align-items:start;column-gap:16px;padding-block:10px;font:600 var(--pl-fs-ui)/1.4 var(--pl-font-ui);color:var(--pl-text-strong)}
+.track li>span:last-child{padding-top:9px}
+.track li:not(:last-child)::after{content:"";position:absolute;left:19px;top:54px;bottom:-6px;width:2px;border-radius:1px;background:var(--medical-bright)}
+.trackMark{display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--medical-bright);border-radius:50%;background:var(--medical-deep);color:#fff;font:700 1rem/1 var(--pl-font-head)}
+@media (min-width:900px){
+ .track{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .track li{grid-template-columns:none;justify-items:start;row-gap:12px;padding-block:0;padding-right:16px}
+ .track li>span:last-child{padding-top:0}
+ .track li:not(:last-child)::after{left:52px;right:12px;top:19px;bottom:auto;width:auto;height:2px}}
+
+/* Customer actions: payments (only where the finance pages are open) and help, both in the Medical portal */
+.help{display:grid;gap:12px}
+:global(.market) .helpCard{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;align-items:center;gap:16px;min-height:80px;padding:16px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-md);color:var(--pl-text-strong);font:600 var(--pl-fs-ui)/1.4 var(--pl-font-ui)}
+:global(.market) .helpCard:hover{background:var(--pl-surface-2);border-color:var(--pl-line-strong)}
+:global(.market) .helpCard:hover>span:nth-child(2){text-decoration:underline;text-underline-offset:4px}
+.helpCard>svg{color:var(--pl-text-2)}
+@media (min-width:600px){.help{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+
+/* Forced colours drop the blue fills: the markers and tiles keep a system-colour outline. */
+@media (forced-colors:active){.stepMark,.icon,.kickerIcon{border:1px solid CanvasText}}
+
+/* Conversion details (owner, 26 Nov 2026): price beside the actions, three facts of the flow, a CTA in the price card,
+   common questions, a closing call to action and, on phones, a sticky apply bar. */
+.priceChip{display:inline-flex;justify-self:start;align-items:baseline;gap:10px;margin-top:4px;padding:8px 14px;border:1px solid rgb(255 255 255/.16);border-radius:var(--pl-r-pill);background:rgb(11 109 209/.18);color:var(--pl-text-2);font:500 var(--pl-fs-small)/1.4 var(--pl-font-ui)}
+.priceChip strong{font:700 1.125rem/1.2 var(--pl-font-head);color:var(--pl-text-strong)}
+.assure{display:grid;gap:8px;list-style:none;margin:4px 0 0;padding:0}
+.assure li{display:flex;align-items:flex-start;gap:10px;color:var(--pl-text);font:500 var(--pl-fs-ui)/1.45 var(--pl-font-ui)}
+.assure svg,.payLine svg{flex:none;margin-top:3px;color:var(--pl-accent)}
+.payLine{display:flex;gap:10px;font:600 var(--pl-fs-ui)/1.45 var(--pl-font-ui);color:var(--pl-text-strong)}
+:global(.market) .priceCta:global(.pl-btn){width:100%;justify-content:center;margin-top:8px}
+.final{display:grid;justify-items:center;gap:12px;padding:40px 24px;text-align:center;border:1px solid rgb(255 255 255/.14);border-radius:var(--pl-r-lg);background:linear-gradient(135deg,var(--medical-deep) 0%,var(--medical-bright) 100%);color:#fff}
+.final h2{font:700 var(--pl-fs-h2)/var(--pl-lh-h2) var(--pl-font-head);color:#fff;max-width:24ch}
+.final p{color:#fff;max-width:48ch}
+.finalActions{display:grid;gap:12px;width:100%;margin-top:8px}
+:global(.market) .finalLink{display:inline-grid;place-items:center;min-height:44px;color:#fff;font:600 var(--pl-fs-ui)/1.4 var(--pl-font-ui);text-decoration:underline;text-underline-offset:4px}
+.final :global(.pl-btn):focus-visible,.finalLink:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.stickyBar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:var(--pl-s6);padding:12px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid rgb(255 255 255/.14);background:linear-gradient(135deg,var(--medical-deep) 0%,var(--medical-bright) 100%)}
+.stickyBar>span{display:grid;line-height:1.25}
+.stickyBar small{font-size:var(--pl-fs-small);color:#fff}
+.stickyBar strong{font:700 1.125rem/1.25 var(--pl-font-head);color:#fff}
+@media (min-width:600px){
+ .assure{grid-template-columns:repeat(3,auto);gap:8px 20px}
+ .finalActions{display:flex;justify-content:center;align-items:center;gap:24px;width:auto}
+ .final{padding:56px 48px}}
+@media (min-width:900px){.stickyBar{display:none}.assure{grid-template-columns:none}}

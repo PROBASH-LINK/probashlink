@@ -65,6 +65,8 @@ test('company accounts keep exact poisha and withhold totals when any recorded v
  const {reportAmountMinor,reportBalanceMatches,reportColumnTotal,reportTaka}=localSource('src/lib/company-finance/report-amounts.ts');
  assert.equal(reportBalanceMatches({amount:0.3,paid:0.1,due:0.2}),true);
  assert.equal(reportBalanceMatches({amount:'0.30',paid:'0.10',due:'0.21'}),false);
+ assert.equal(reportBalanceMatches({amount:'0.30',paid:'0.40',due:'0'}),true);
+ assert.equal(reportBalanceMatches({amount:'0.30',paid:'0.40',due:'-0.10'}),false);
  assert.equal(reportBalanceMatches({amount:null,paid:'0',due:'0'}),false);
  const total=values=>reportColumnTotal(values.map(amount=>({amount})),'amount');
  assert.equal(total([]),0n);

@@ -1,3 +1,4 @@
+import {serveWorkspaceWithCentralReport} from '../_shared/central-report-route.ts';
 import {workspaceRequest} from './workspace.ts';
 
-Deno.serve(request => workspaceRequest(request, name => Deno.env.get(name)));
+serveWorkspaceWithCentralReport('srp-workspace', workspaceRequest);

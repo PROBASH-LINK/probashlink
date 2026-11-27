@@ -1,7 +1,8 @@
 // ফাইল পাথ: src/app/management/dashboard/settlement/money-return/page.tsx
 "use client";
 import {legacyDocumentUrl,uploadLegacyDocument} from '@/lib/documents/legacy-client';
-import {legacyDocumentMaxBytes} from '@/lib/documents/legacy-reference';
+import {legacyDocumentMaxBytes,legacyDownloadUrl} from '@/lib/documents/legacy-reference';
+import {isPdfDocument} from '@/lib/documents/scan-preview';
 
 import { useState, useEffect, useRef, useId } from "react";
 import {useQuery} from '@tanstack/react-query';
@@ -11,7 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { Search, Plus, Save, X, Loader2, UploadCloud, Eye, User, Printer, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import {useMoneyReturn} from './useMoneyReturn';
-import type {MoneyReturnCommand} from '@/lib/finance/money-return';
+import {documentsBeforeMoneyReturnUpload, moneyReturnDocumentLinks, type MoneyReturnCommand} from '@/lib/finance/money-return';
 import { useCountry } from "@/context/CountryContext"; // 🚀 ১. গ্লোবাল দেশ ইম্পোর্ট
 import {isFinanceCountry} from '@/lib/finance/country-scope';
 
@@ -40,13 +41,6 @@ function afterKsaItem(row:Record<string,unknown>):AfterKSAItem{
 
 const ITEMS_PER_PAGE = 10;
 
-const documentLinks=(value:string)=>{
-  if(!value||value==='PENDING')return {urls:[] as string[],invalid:false};
-  let parsed:unknown;try{parsed=JSON.parse(value);}catch{parsed=value;}
-  const values=Array.isArray(parsed)?parsed:[parsed];
-  const urls=values.filter((url):url is string=>typeof url==='string'&&/^https:\/\//i.test(url));
-  return {urls,invalid:urls.length!==values.length};
-};
 const displayAmount=(value:string)=>{
   const normalized=value.replaceAll(',','').trim();
   return /^-?\d+(?:\.\d+)?$/.test(normalized)&&Number.isFinite(Number(normalized))?`${Number(normalized).toLocaleString()} ৳`:`${value} (যাচাই প্রয়োজন)`;
@@ -192,9 +186,8 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
     if(files.some(file=>!['image/jpeg','image/png','application/pdf'].includes(file.type)||file.size>legacyDocumentMaxBytes)){toast.error('প্রতিটি ফাইল PDF/JPEG/PNG এবং সর্বোচ্চ ৪ MB হতে হবে।');return;}
     fileBusy.current=true;setUploading(true);
     try{
-      let currentUrls:string[]=[];
       const currentItem=dataList.find(item=>String(item.id)===recordId);
-      if(currentItem?.doc_url){try{const parsed=JSON.parse(currentItem.doc_url);if(!Array.isArray(parsed)||parsed.some(url=>typeof url!=='string'))throw Error();currentUrls=parsed;}catch{if(/^https:\/\//i.test(currentItem.doc_url))currentUrls=[currentItem.doc_url];else throw Error('INVALID_EXISTING_DOCUMENTS');}}
+      const currentUrls=documentsBeforeMoneyReturnUpload(currentItem,revision,files.length);
       let failed=0;
       for(const file of files){
         try{currentUrls.push(await uploadLegacyDocument(file,{bucket:'passport_docs',recordType:'money-return',recordId,purpose:'document'}));}catch{failed++;}
@@ -207,6 +200,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
   };
 
   if (!currentUser) return null;
+  const downloadUrl=legacyDownloadUrl(previewUrl);
 
 
   return (
@@ -309,7 +303,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
                                if (col.key === 'doc_url') btnClass = val ? "bg-surface-blue-50 border-line-blue-200" : "bg-surface-slate-50 border-dashed border-line-slate-300";
 
                                if (col.key === 'doc_url') {
-                                   const {urls,invalid}=documentLinks(val);
+                                   const {urls,invalid}=moneyReturnDocumentLinks(val);
                                    return (
                                       <td key={col.key} className="px-2 py-3 text-center">
                                           <div className={`w-full py-2 px-2 rounded-xl text-xs print:text-[11px] font-bold tracking-wide border max-w-[140px] mx-auto flex flex-col items-center justify-center gap-1 ${btnClass}`}>
@@ -394,7 +388,7 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
                                     if (col.key === 'doc_url') btnClass = val ? "bg-surface-blue-50 border-line-blue-200" : "bg-surface-slate-50 border-dashed border-line-slate-300";
 
                                     if (col.key === 'doc_url') {
-                                        const {urls,invalid}=documentLinks(val);
+                                        const {urls,invalid}=moneyReturnDocumentLinks(val);
                                         return (
                                             <div key={col.key} className="flex flex-col gap-1">
                                                 <label className="text-xs print:text-[9px] text-ink-slate-600 uppercase font-bold tracking-wider">{col.label}</label>
@@ -551,11 +545,17 @@ export default function MoneyReturnPage({workspace}:{workspace?:CompanyPreviewRe
                     <button onClick={() => setPreviewUrl(null)} className="absolute -top-10 right-0 text-white hover:text-ink-red-500 font-bold flex items-center gap-2 transition">
                         <X size={24}/> Close Preview
                     </button>
-                    {previewUrl.toLowerCase().includes('.pdf') ? (
-                        <iframe src={legacyDocumentUrl(previewUrl)} className="w-full h-full rounded-2xl bg-surface-white shadow-2xl" />
+                    {isPdfDocument(previewUrl) ? (
+                        <iframe title="Money Return document" src={legacyDocumentUrl(previewUrl)} referrerPolicy="no-referrer" className="w-full min-h-0 flex-1 rounded-2xl bg-surface-white shadow-2xl" />
                     ) : (
-                        <img src={legacyDocumentUrl(previewUrl)} alt="Document Preview" className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl" />
+                        // The signed-in browser supplies the document gateway's session cookie.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={legacyDocumentUrl(previewUrl)} alt="Document Preview" referrerPolicy="no-referrer" className="max-w-full min-h-0 object-contain rounded-2xl shadow-2xl" />
                     )}
+                    {downloadUrl&&<div className="mt-3 flex shrink-0 gap-3 text-sm font-bold text-white underline">
+                      <a href={legacyDocumentUrl(previewUrl)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">প্রিন্টের জন্য খুলুন / Open to print</a>
+                      <a href={downloadUrl} download referrerPolicy="no-referrer">ডাউনলোড / Download</a>
+                    </div>}
                 </div>
             </div>
           )}

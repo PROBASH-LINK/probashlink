@@ -32,16 +32,16 @@ import { SendError, send_whatsapp_message, storageReference, validateMedia, type
 import { equalToken, matchesStoredComment, legacyWhatsAppEnvelope, metaAppSecret, metaWebhookSecret, parseComments, parseMeta, parseReceipts, parseReactions, whatsappReply, validSignature, type Binding } from './protocol.ts';
 import { validateNotificationPayload, notificationParts, richTemplateBody, richTemplateName, templateParameterText, approvedRichTemplate } from './notification-payload.ts';
 import { normalizePhone } from './phone.ts';
-import { sendUltraMessage } from './ultramsg-provider.ts';
 import { sampleImage, sampleDocument } from './notification-samples.ts';
 import { joiningTemplates } from './joining-templates.ts';
+import { acceptedWhatsAppId } from '../_shared/official-meta/whatsapp-ack.ts';
 declare const EdgeRuntime:{waitUntil(task:Promise<unknown>):void};
 const base=Deno.env.get('SUPABASE_URL')!;
 const service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const publicKey=Deno.env.get('SUPABASE_ANON_KEY')!;
 const graph='https://graph.facebook.com/v22.0';
-const secretNames=['gemini_api_key','wa_token','wa_verify_token','fb_verify_token','fb_page_token_1','fb_page_token_2','ultramsg_token','wa_app_secret','wa_previous_token','meta_app_secret','ultramsg_webhook_relay_secret'];
-const envNames:Record<string,string>={gemini_api_key:'GEMINI_API_KEY',wa_token:'WHATSAPP_ACCESS_TOKEN',wa_verify_token:'WHATSAPP_VERIFY_TOKEN',fb_verify_token:'FACEBOOK_VERIFY_TOKEN',fb_page_token_1:'FACEBOOK_PAGE_ACCESS_TOKEN',fb_page_token_2:'FACEBOOK_PAGE_ACCESS_TOKEN_2',wa_previous_token:'WHATSAPP_PREVIOUS_ACCESS_TOKEN',wa_app_secret:'META_WHATSAPP_APP_SECRET',meta_app_secret:'META_FACEBOOK_APP_SECRET',ultramsg_webhook_relay_secret:'ULTRAMSG_WEBHOOK_RELAY_SECRET',ultramsg_token:'ULTRAMSG_TOKEN'};
+const secretNames=['gemini_api_key','wa_token','wa_verify_token','fb_verify_token','fb_page_token_1','fb_page_token_2','wa_app_secret','wa_previous_token','meta_app_secret','ultramsg_webhook_relay_secret'];
+const envNames:Record<string,string>={gemini_api_key:'GEMINI_API_KEY',wa_token:'WHATSAPP_ACCESS_TOKEN',wa_verify_token:'WHATSAPP_VERIFY_TOKEN',fb_verify_token:'FACEBOOK_VERIFY_TOKEN',fb_page_token_1:'FACEBOOK_PAGE_ACCESS_TOKEN',fb_page_token_2:'FACEBOOK_PAGE_ACCESS_TOKEN_2',wa_previous_token:'WHATSAPP_PREVIOUS_ACCESS_TOKEN',wa_app_secret:'META_WHATSAPP_APP_SECRET',meta_app_secret:'META_FACEBOOK_APP_SECRET',ultramsg_webhook_relay_secret:'ULTRAMSG_WEBHOOK_RELAY_SECRET'};
 class Failure extends Error{constructor(readonly code:string,readonly status=503,readonly detail?:string,readonly explicitMetaRejection=false){super(code);}}
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 async function readBounded(response:Response|Request,max=1_000_000){
@@ -64,11 +64,11 @@ async function request(url:string,init:RequestInit={},timeout=20000){
   return data;
 }
 async function db(path:string,method='GET',body?:unknown,prefer?:string){
-  if(!/^[a-z_]+(?:\?.*)?$/.test(path)&&!['rpc/routing_private_media','rpc/app_wa_cloud_receipt','rpc/app_routing_reply_receipt','rpc/app_routing_begin_reply','rpc/app_routing_finish_reply','rpc/app_phase4_finish_staff_reply','rpc/app_routing_legacy_send_allowed','rpc/app_route_bound_whatsapp','rpc/app_marketplace_unsent_problem','rpc/app_marketplace_accept_signed_event','rpc/app_marketplace_wa_dispatch','rpc/app_marketplace_transport_receipt','rpc/app_marketplace_identity_hold','rpc/app_marketplace_verified_reply','rpc/alislah_ksa_arrival_reply','rpc/alislah_ksa_notice_delivery','rpc/app_takamol_delivery_status','rpc/app_visa_delivery_status','rpc/app_mofa_manual_delivery_status','rpc/ai_whatsapp_call','rpc/ai_whatsapp_reaction','rpc/app_submit_apply','rpc/app_lead_alert_window','rpc/ai_whatsapp_send_tool','rpc/ai_channel_delivery','rpc/ai_manual_reply','rpc/ai_comment_delivery','rpc/app_whatsapp_notifications','rpc/app_rich_notifications','rpc/ai_legacy_notification_document','rpc/ai_openai_config','rpc/ai_voice_state','rpc/ai_voice_media','rpc/ai_voice_authorize_send','rpc/app_ultramsg_config','rpc/app_queue_rich_notification','rpc/app_live_chat_handover','rpc/app_operations_tick','rpc/app_operations_inbound','rpc/app_operations_admin','rpc/app_operations_knowledge','rpc/app_operations_allow_send','rpc/app_website_chat','rpc/app_customer_website_chat','rpc/app_staff_phone_login'].includes(path))throw new Failure('INVALID_DB_RESOURCE');
+  if(!/^[a-z_]+(?:\?.*)?$/.test(path)&&!['rpc/routing_private_media','rpc/app_wa_cloud_receipt','rpc/app_routing_reply_receipt','rpc/app_routing_begin_reply','rpc/app_routing_finish_reply','rpc/app_phase4_finish_staff_reply','rpc/app_routing_legacy_send_allowed','rpc/app_route_bound_whatsapp','rpc/app_marketplace_unsent_problem','rpc/app_marketplace_accept_signed_event','rpc/app_marketplace_wa_dispatch','rpc/app_marketplace_transport_receipt','rpc/app_marketplace_identity_hold','rpc/app_marketplace_verified_reply','rpc/alislah_ksa_arrival_reply','rpc/alislah_ksa_notice_delivery','rpc/app_takamol_delivery_status','rpc/app_visa_delivery_status','rpc/app_mofa_manual_delivery_status','rpc/ai_whatsapp_call','rpc/ai_whatsapp_reaction','rpc/app_submit_apply','rpc/app_lead_alert_window','rpc/ai_whatsapp_send_tool','rpc/ai_channel_delivery','rpc/ai_manual_reply','rpc/ai_comment_delivery','rpc/app_whatsapp_notifications','rpc/app_rich_notifications','rpc/ai_legacy_notification_document','rpc/ai_openai_config','rpc/ai_voice_state','rpc/ai_voice_media','rpc/ai_voice_authorize_send','rpc/app_queue_rich_notification','rpc/app_live_chat_handover','rpc/app_operations_tick','rpc/app_operations_inbound','rpc/app_operations_admin','rpc/app_operations_knowledge','rpc/app_operations_allow_send','rpc/app_website_chat','rpc/app_customer_website_chat','rpc/app_staff_phone_login'].includes(path))throw new Failure('INVALID_DB_RESOURCE');
   return request(`${base}/rest/v1/${path}`,{method,headers:{apikey:service,...(service?.startsWith('sb_secret_')?{}:{Authorization:`Bearer ${service}`}),'Content-Type':'application/json',Prefer:prefer||'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});
 }
 const dispatch=(action:string,data:unknown={})=>db('rpc/ai_channel_delivery','POST',{p_action:action,p_data:data});
-async function config(){const rows=await db('ai_settings?select=key,value');const result:Record<string,string>=Object.fromEntries(rows.map((r:{key:string;value:string})=>[r.key,r.value]));for(const key of secretNames){const migratedSenderToken=key==='wa_token'&&Boolean(result.wa_sender_changed_at&&result.wa_previous_phone_id&&result.wa_token);result[key]=migratedSenderToken?result[key]:Deno.env.get(envNames[key])||result[key]||'';}try{const ultra=await db('rpc/app_ultramsg_config','POST',{});if(ultra?.enabled){result.ultramsg_token=ultra.token;result.ultramsg_instance=ultra.instance;result.ultramsg_fallback_enabled='true';}}catch{/* Meta remains independent of fallback configuration. */}if(result.wa_freeform_only==='true')result.ultramsg_fallback_enabled='false';return result;}
+async function config(){const rows=await db('ai_settings?select=key,value');const result:Record<string,string>=Object.fromEntries(rows.map((r:{key:string;value:string})=>[r.key,r.value]));for(const key of secretNames){const migratedSenderToken=key==='wa_token'&&Boolean(result.wa_sender_changed_at&&result.wa_previous_phone_id&&result.wa_token);result[key]=migratedSenderToken?result[key]:Deno.env.get(envNames[key])||result[key]||'';}return result;}
 async function loadOpenAiKey(c:Record<string,string>){if(c.ai_provider==='openai'&&!c.openai_api_key){const ai=await db('rpc/ai_openai_config','POST',{});c.openai_api_key=ai.key||'';}return c.openai_api_key||'';}
 async function owner(req:Request){
   const token=req.headers.get('authorization')?.replace(/^Bearer /,'')||'';if(!token||token===service)throw new Failure('SIGN_IN_REQUIRED',401);
@@ -97,6 +97,10 @@ async function owner(req:Request){
   return {name:typeof staff[0].name==='string'&&staff[0].name.trim()?staff[0].name:'Master',id:user.id};
 }
 type Job={flow_active?:boolean;id:string;lease:string;channel:string;account_id:string;peer:string;conversation_id:string;text:string;event_id?:string;message_type?:string};
+function isMetaMessageChannel(channel: unknown) {
+  return channel === 'whatsapp' || channel === 'facebook_1' || channel === 'facebook_2';
+}
+
 // Restrict new intent handling to private messages on the official legacy WhatsApp account.
 function officialLegacyWhatsApp(job:Job):boolean {
   return job.channel==='whatsapp' && job.account_id==='1316430438228100';
@@ -139,6 +143,7 @@ async function replyFor(job:Job,c:Record<string,string>,publicComment=false){
 async function processJob(id:string){
   const job:Job|null=await dispatch('claim',{id});if(!job)return;
   try{
+    if (!isMetaMessageChannel(job.channel)) throw new Failure('CHANNEL_NOT_SUPPORTED');
     const c=await config();if(c.training_mode==='true')throw new Failure('TRAINING_MODE');
     let voice:VoiceSession|undefined,voiceFallback='';
     const voiceConfig=()=>({enabled:true,account:job.account_id,token:job.channel==='whatsapp'?c.wa_token:job.channel==='facebook_1'?c.fb_page_token_1:c.fb_page_token_2});
@@ -191,6 +196,7 @@ async function checkLegacyRecipient(account:string,recipient:unknown){
     throw new Failure('ROUTING_OWNER_REQUIRED',403);
 }
 async function deliver(job:Job,reply:string,c:Record<string,string>,manual=false,voiceMedia?:string){
+  if (!isMetaMessageChannel(job.channel)) throw new Failure('CHANNEL_NOT_SUPPORTED');
   if(await dispatch(manual?'authorize_manual_send':'authorize_ai_send',{id:job.id,lease:job.lease})!==true)return false;
   if(voiceMedia&&await db('rpc/ai_voice_authorize_send','POST',{p_job:job.id,p_claim:job.lease})!==true)return false;
   let sent;
@@ -200,7 +206,7 @@ async function deliver(job:Job,reply:string,c:Record<string,string>,manual=false
     if(rows[0]?.last_customer_account_id!==job.account_id||!Number.isFinite(inbound)||inbound>Date.now()||Date.now()-inbound>=86400000)throw new Failure('TEMPLATE_REQUIRED',409);
     await checkLegacyRecipient(job.account_id,job.peer);
     sent=await request(`${graph}/${job.account_id}/messages`,{method:'POST',headers:{Authorization:`Bearer ${c.wa_token}`,'Content-Type':'application/json'},body:JSON.stringify(voiceMedia?{messaging_product:'whatsapp',recipient_type:'individual',to:job.peer,type:'audio',audio:{id:voiceMedia,voice:true},biz_opaque_callback_data:job.id}:whatsappReply(job,reply))});
-  }else if(job.channel.startsWith('facebook_'))sent=await request(`${graph}/${job.account_id}/messages`,{method:'POST',headers:{Authorization:`Bearer ${job.channel==='facebook_1'?c.fb_page_token_1:c.fb_page_token_2}`,'Content-Type':'application/json'},body:JSON.stringify({recipient:{id:job.peer},messaging_type:'RESPONSE',message:voiceMedia?{attachment:{type:'audio',payload:{attachment_id:voiceMedia}}}:{text:reply}})});
+  }else if(job.channel==='facebook_1'||job.channel==='facebook_2')sent=await request(`${graph}/${job.account_id}/messages`,{method:'POST',headers:{Authorization:`Bearer ${job.channel==='facebook_1'?c.fb_page_token_1:c.fb_page_token_2}`,'Content-Type':'application/json'},body:JSON.stringify({recipient:{id:job.peer},messaging_type:'RESPONSE',message:voiceMedia?{attachment:{type:'audio',payload:{attachment_id:voiceMedia}}}:{text:reply}})});
   else throw new Failure('CHANNEL_NOT_SUPPORTED');
   const providerId=sent.messages?.[0]?.id||sent.message_id;if(typeof providerId!=='string')throw new Failure('SEND_OUTCOME_UNKNOWN');
   await dispatch('finish',{id:job.id,lease:job.lease,provider_id:providerId});
@@ -210,6 +216,7 @@ const commentDispatch=(action:string,data:unknown={})=>db('rpc/ai_comment_delive
 async function processComment(id:string){
   const j=await commentDispatch('claim',{id});if(!j)return;
   try{
+    if (j.channel !== 'facebook_1' && j.channel !== 'facebook_2') throw new Failure('CHANNEL_NOT_SUPPORTED');
     const c=await config();if(c.training_mode==='true')throw new Failure('TRAINING_MODE');
     const token=j.channel==='facebook_1'?c.fb_page_token_1:c.fb_page_token_2;
     const current=await request(`${graph}/${j.comment_id}?fields=id,message,from,is_hidden`,{headers:{Authorization:`Bearer ${token}`}});
@@ -240,13 +247,12 @@ async function drainNotifications(){
   if(retiredCustomerNotification(item.notification_kind))continue;
   const template=notificationTemplates[item.notification_kind];
   if(!template)continue;const approved=inventory.data?.some((t:{name:string;status:string;category:string;language:string;components?:{type:string;text?:string}[]})=>t.name===template.name&&t.status==='APPROVED'&&t.category==='UTILITY'&&t.language===(template.language||'en_US')&&t.components?.find(x=>x.type==='BODY')?.text===template.text);
-  if(!approved&&(item.notification_kind==='lead_alert'||c.ultramsg_fallback_enabled!=='true'))continue;
+  if(!approved)continue;
   // Persist sending before touching Meta; ambiguous responses never auto-retry.
   const j=await db('rpc/app_whatsapp_notifications','POST',{p_action:'prepare',p_data:{id:item.id,text:template.text}});if(!j)continue;
   try{
-   if(!approved){const sent=await sendUltraMessage({instance:c.ultramsg_instance,token:c.ultramsg_token},j.peer,{text:template.text});await dispatch('finish',{id:j.id,lease:j.lease,provider_id:sent.providerId});continue;}
    const sent=await request(`${graph}/${j.account_id}/messages`,{method:'POST',headers:{Authorization:`Bearer ${c.wa_token}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:j.peer,type:'template',template:{name:template.name,language:{code:template.language||'en_US'}},biz_opaque_callback_data:j.id})});
-   const providerId=sent.messages?.[0]?.id;if(typeof providerId!=='string')throw new Failure('SEND_OUTCOME_UNKNOWN');
+   const providerId=acceptedWhatsAppId(sent,j.peer);if(!providerId)throw new Failure('SEND_OUTCOME_UNKNOWN');
    await dispatch('finish',{id:j.id,lease:j.lease,provider_id:providerId});
   }catch(error){await dispatch('review',{id:j.id,lease:j.lease,code:error instanceof Failure?error.code:'SEND_OUTCOME_UNKNOWN'});}
  }
@@ -341,7 +347,7 @@ async function provisionRichTemplates(c:Record<string,string>,apply=false){
  return {templates:result,enabled:c.wa_rich_notifications_enabled==='true'};
 }
 async function drainRichNotifications(){
- const enabled=await config();if(enabled.wa_rich_notifications_enabled!=='true'&&enabled.ultramsg_fallback_enabled!=='true')return;
+ const enabled=await config();if(enabled.wa_rich_notifications_enabled!=='true')return;
  const pending=await db('rpc/app_rich_notifications','POST',{p_action:'pending'});if(!pending.length)return;
  const c=await config();if(c.training_mode==='true')return;const metaConfigured=!!c.wa_token&&/^\d{5,30}$/.test(c.wa_business_account_id||'');
  const inventory=metaConfigured&&c.wa_freeform_only!=='true'?await richTemplateInventory(c):{data:[]};
@@ -350,7 +356,7 @@ async function drainRichNotifications(){
   const name=richTemplateName(item.notification_kind,item.media_type?{type:item.media_type,source:''}:undefined);
   const approved=inventory.data?.some((template:unknown)=>approvedRichTemplate(template,item.notification_kind,item.media_type||undefined));
   const directAllowed=!approved&&metaConfigured&&item.notification_kind==='lead_alert'&&!item.media_type&&await db('rpc/app_lead_alert_window','POST',{p_job:item.id});
-  if(!approved&&!directAllowed&&(item.notification_kind==='lead_alert'||c.ultramsg_fallback_enabled!=='true'))continue;
+  if(!approved&&!directAllowed)continue;
   if(!await db('rpc/app_operations_allow_send','POST',{p_job:item.id}))continue;
   const j=await db('rpc/app_rich_notifications','POST',{p_action:'prepare',p_data:{id:item.id}});if(!j)continue;
   try{
@@ -362,15 +368,14 @@ async function drainRichNotifications(){
    if(directAllowed){
      if(!await db('rpc/app_lead_alert_window','POST',{p_job:j.id}))throw new Failure('TEMPLATE_REQUIRED',409);
      const sent=await request(`${graph}/${j.account_id}/messages`,{method:'POST',headers:{Authorization:`Bearer ${c.wa_token}`,'Content-Type':'application/json'},body:JSON.stringify(whatsappReply(j,p.text))});
-     if(typeof sent.messages?.[0]?.id!=='string')throw new Failure('SEND_OUTCOME_UNKNOWN');
-     await dispatch('finish',{id:j.id,lease:j.lease,provider_id:sent.messages[0].id});continue;
+     const providerId=acceptedWhatsAppId(sent,j.peer);if(!providerId)throw new Failure('SEND_OUTCOME_UNKNOWN');
+     await dispatch('finish',{id:j.id,lease:j.lease,provider_id:providerId});continue;
    }
-   if(!approved){const sent=await sendWithLegacyDocumentCheck(originalMedia,documentJob,authorizeDocument,()=>sendUltraMessage({instance:c.ultramsg_instance,token:c.ultramsg_token},j.peer,p));await dispatch('finish',{id:j.id,lease:j.lease,provider_id:sent.providerId});continue;}
    const components:unknown[]=[{type:'body',parameters:[{type:'text',text:templateParameterText(p.text)}]}];
    if(p.media){const id=await uploadNotificationMedia(p.media,j.account_id,c.wa_token);components.unshift({type:'header',parameters:[{type:p.media.type,[p.media.type]:{id,...(p.media.type==='document'&&p.media.filename?{filename:p.media.filename}:{})}}]});}
    const sent=await sendWithLegacyDocumentCheck(originalMedia,documentJob,authorizeDocument,()=>request(`${graph}/${j.account_id}/messages`,{method:'POST',headers:{Authorization:`Bearer ${c.wa_token}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:j.peer,type:'template',template:{name,language:{code:'en_US'},components},biz_opaque_callback_data:j.id})}));
-   if(typeof sent.messages?.[0]?.id!=='string')throw new Failure('SEND_OUTCOME_UNKNOWN');
-   await dispatch('finish',{id:j.id,lease:j.lease,provider_id:sent.messages[0].id});
+   const providerId=acceptedWhatsAppId(sent,j.peer);if(!providerId)throw new Failure('SEND_OUTCOME_UNKNOWN');
+   await dispatch('finish',{id:j.id,lease:j.lease,provider_id:providerId});
   }catch(error){await dispatch('review',{id:j.id,lease:j.lease,code:error instanceof Failure||error instanceof LegacyMediaError?error.code:'SEND_OUTCOME_UNKNOWN'});}
  }
 }
@@ -811,7 +816,7 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
       if(body.action==='queue-notification'){
         if(retiredCustomerNotification(body.kind))return retiredCustomerResponse();
         if(!['lead_alert','followup','report','receipt','workflow'].includes(body.kind)||typeof body.message!=='string'||(body.image&&body.document))throw new Failure('INVALID_NOTIFICATION',400);
-        if(c.wa_rich_notifications_enabled!=='true'&&c.ultramsg_fallback_enabled!=='true')throw new Failure('RICH_NOTIFICATIONS_DISABLED',503);
+        if(c.wa_rich_notifications_enabled!=='true')throw new Failure('RICH_NOTIFICATIONS_DISABLED',503);
         const raw=body.kind==='report'?c.wa_report_recipient:body.phone;
         if(typeof raw!=='string'||raw.includes('@'))throw new Failure('INVALID_RECIPIENT',400);
         const phone=normalizePhone(raw);if(!/^[1-9][0-9]{7,14}$/.test(phone))throw new Failure('INVALID_RECIPIENT',400);
@@ -832,7 +837,7 @@ export function createChannelHandler(localRouting?: LocalRoutingIntake) {
       if(body.action==='facebook-setup-apply')return json(await facebookSetup(c));
       if(body.action==='whatsapp-setup-apply')return json(await whatsappSetup(c,true));
       if(body.action==='mode'){
-        if(typeof body.enabled!=='boolean'||!['whatsapp','facebook_1','facebook_2'].includes(body.channel))throw new Failure('INVALID_CHANNEL',400);
+        if(typeof body.enabled!=='boolean'||!isMetaMessageChannel(body.channel))throw new Failure('INVALID_CHANNEL',400);
         if(body.enabled&&c.ai_provider==='openai')await loadOpenAiKey(c);
         if(body.enabled&&(!c.meta_app_secret||!(c.ai_provider==='openai'?c.openai_api_key:c.gemini_api_key)||c.training_mode==='true'))throw new Failure('CHANNEL_NOT_READY',409);
         return json(await dispatch('mode',{channel:body.channel,enabled:body.enabled}));

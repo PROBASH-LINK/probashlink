@@ -7,7 +7,7 @@ import {ArrowDownToLine,ArrowUpRight,CalendarDays,ChartNoAxesCombined,Check,Chev
 import {companies,type CompanyId} from '@/lib/master-dashboard/companies';
 import {inboxHref,type CompanyScope,type ControlView,type Language} from '@/lib/master-dashboard/control-center';
 import {type MasterSnapshot} from '@/lib/master-dashboard/model';
-import {groupedSectionLinks,sectionCompanies,sectionSummary,sortSectionCompanies,type SectionCompany,type SectionMetric} from '@/lib/master-dashboard/section-model';
+import {groupedSectionLinks,sectionCompanies,sectionCompanyStatus,sectionSummary,sortSectionCompanies,type SectionCompany,type SectionMetric} from '@/lib/master-dashboard/section-model';
 import s from './master-sections.module.css';
 
 type Props={view:ControlView;snapshot:MasterSnapshot|null;scope:CompanyScope;query:string;language:Language;loading:boolean;error?:string;onRefresh:()=>void;onQuery:(value:string)=>void;onLanguage:(value:Language)=>void};
@@ -29,7 +29,7 @@ export default function MasterSectionDashboard({view,snapshot,scope,query,langua
  const metricsForView:Partial<Record<ControlView,SectionMetric[]>>={staff:['staff','followupsToday','followupsOverdue'],reports:['leads','passports','conversations','followupsOverdue']};
  const icons:Record<SectionMetric,LucideIcon>={leads:Users,newLeads:Users,passports:ContactRound,staff:ShieldCheck,conversations:MessageCircle,followupsToday:CalendarDays,followupsOverdue:ClipboardList};
  function mark(id:CompanyId){return <span className={s.mark} data-company={id} aria-hidden="true"><CompanyLogoMark company={id}/></span>;}
- function status(row:SectionCompany){return <span className={s.status} data-available={Boolean(row.metrics)}><i/>{row.metrics?t('তথ্য পাওয়া গেছে','Available'):loading?t('আসছে…','Loading…'):t('তথ্য পাওয়া যায়নি','Unavailable')}</span>;}
+ function status(row:SectionCompany){return <span className={s.status} data-available={Boolean(row.metrics)}><i/>{label(sectionCompanyStatus(row,loading))}</span>;}
  function empty(){return <div className={s.empty}><Search size={25}/><h3>{t('এই ফিল্টারে কিছু পাওয়া যায়নি','No results for this filter')}</h3><p>{t('অন্য এজেন্সি বা ফিল্টার বেছে নিন।','Choose another agency or filter.')}</p><button onClick={()=>{onQuery('');setGroup('all');}}>{t('ফিল্টার মুছুন','Clear filters')}</button></div>;}
  function action(row:SectionCompany,id:string,primary=false,text?:[string,string]){const item=link(row,id);return item?<a className={primary?s.primary:s.action} href={item.href} title={row.name}>{text?label(text):item[language]}<ArrowUpRight size={14}/></a>:null;}
  function heading(title:[string,string],subtitle?:[string,string],extra?:React.ReactNode){return <div className={s.panelHead}><div><h2>{label(title)}</h2>{subtitle&&<p>{label(subtitle)}</p>}</div>{extra}</div>;}
@@ -58,6 +58,24 @@ export default function MasterSectionDashboard({view,snapshot,scope,query,langua
    {!entries.length&&empty()}
   </section>;
  }
+ /** Finance as one table (owner review, 27 Nov 2026): a row per agency, a column per finance module, receipts first. */
+ function financeTable(){
+  const order=['receipts','medical-payments','takamol-payments','paid-services','finance','owner-finance'];
+  const columns=allGroups.filter(entry=>entry.link.group==='finance'&&entry.link.id!=='ksa').sort((a,b)=>order.indexOf(a.link.id)-order.indexOf(b.link.id));
+  const visible=rows.filter(row=>!query.trim()||row.name.toLowerCase().includes(query.trim().toLowerCase())||columns.some(c=>c.destinations.some(d=>d.company===row.id)));
+  return <section className={s.panel} aria-label={t('অর্থ ও হিসাব','Finance & accounts')}>
+   {heading(['অর্থ ও হিসাব','Finance & accounts'],['এজেন্সি ধরে সারি, মডিউল ধরে কলাম; ঘরে ক্লিক করলে সেই এজেন্সির পেজ খোলে।','One row per agency, one column per module; a cell opens that agency’s page.'])}
+   <div className={s.financeWrap}><table className={s.financeTable}>
+    <thead><tr><th scope="col">{t('এজেন্সি','Agency')}</th><th scope="col" className={s.num}>{t('রসিদ','Receipts')}</th>{columns.map(c=><th key={c.link.id} scope="col">{c.link[language]}</th>)}</tr></thead>
+    <tbody>{visible.map(row=><tr key={row.id}>
+     <th scope="row"><span className={s.financeAgency}>{mark(row.id)}<span>{row.name}</span></span></th>
+     <td className={s.num}>{row.moneyReceipts===undefined?'—':n(row.moneyReceipts)}</td>
+     {columns.map(c=>{const d=c.destinations.find(x=>x.company===row.id);return <td key={c.link.id}>{d?<a href={d.href} aria-label={`${c.link[language]} · ${row.name}`}><ArrowUpRight size={15}/><span>{t('খুলুন','Open')}</span></a>:<span className={s.financeNone} aria-hidden="true">·</span>}</td>;})}
+    </tr>)}</tbody>
+   </table></div>
+   {!visible.length&&empty()}
+  </section>;
+ }
  const kpis=metricsForView[view];
  return <div className={s.sections} data-section={view}>
   {view!=='paid-services'&&view!=='operations'&&view!=='inbox'&&(loading||error||!summary.complete)&&(<div className={s.dataBar} role="status"><span><i data-complete={summary.complete&&!error}/>{loading?t('তথ্য হালনাগাদ হচ্ছে…','Updating records…'):snapshot?`${n(summary.available)}/${n(summary.expected)} ${t('এজেন্সির তথ্য','agencies available')}`:t('তথ্যের অপেক্ষায়','Awaiting records')}{!summary.complete&&snapshot&&<b>{t('· আংশিক হিসাব','· Partial totals')}</b>}{error&&snapshot&&<b>{t('· আগের সফল আপডেট','· Last successful update')}</b>}</span><span>{snapshot&&<time dateTime={snapshot.checkedAt}>{new Date(snapshot.checkedAt).toLocaleTimeString(language==='bn'?'bn-BD':'en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dhaka'})} · {t('ঢাকা','Dhaka')}</time>}{!summary.complete&&<button disabled={loading} onClick={onRefresh}>{t('আবার চেষ্টা','Retry')}</button>}</span></div>)}
@@ -76,7 +94,7 @@ export default function MasterSectionDashboard({view,snapshot,scope,query,langua
    </article>)}</div>
   </section>}
   {view==='inbox'&&<section className={s.panel}>{heading(['ইনবক্স','Inbox'])}<div className={`${s.moduleGrid} ${s.inboxGrid}`}>{Object.values(companies).filter(company=>!query.trim()||company.name.toLowerCase().includes(query.trim().toLowerCase())).map(company=><article className={`${s.moduleCard} ${s.inboxCard}`} key={company.id}><div className={s.moduleTitle}>{mark(company.id)}<h3>{company.name}</h3></div><a className={s.primary} href={inboxHref(company.id)}><MessageCircle size={17}/>{t('ইনবক্স খুলুন','Open inbox')}<ArrowUpRight size={15}/></a></article>)}</div></section>}
-  {view==='finance'&&catalog(['finance'],['অর্থ ও হিসাব','Finance & accounts'])}
+  {view==='finance'&&financeTable()}
   {view==='staff'&&scope==='all'&&<CentralStaffDirectory language={language}/>}
   {view==='staff'&&<section className={s.panel}>{heading(['প্রতিটি এজেন্সির টিম','Teams by agency'],['দায়িত্ব ও প্রবেশাধিকার পরিচালনার জন্য এজেন্সি খুলুন।','Open an agency to manage responsibilities and access.'])}<div className={s.peopleGrid}>{rows.map(row=><article key={row.id}><div className={s.cardHead}>{mark(row.id)}<div><h3>{row.name}</h3>{status(row)}</div></div><div className={s.peopleCount}><strong>{n(row.metrics?.staff)}</strong><span>{t('টিমের সদস্য','team members')}</span></div><dl className={s.miniMetrics}><div><dt>{t('আজকের ফলো-আপ','Due today')}</dt><dd>{n(row.metrics?.followupsToday)}</dd></div><div><dt>{t('বকেয়া ফলো-আপ','Overdue')}</dt><dd>{n(row.metrics?.followupsOverdue)}</dd></div></dl>{action(row,'staff',true,[t('টিম ও অ্যাক্সেস খুলুন','Manage team & access'),'Manage team & access'])}</article>)}</div>{!rows.length&&empty()}<p className={s.note}><ShieldCheck size={14}/>{t('সদস্য সংখ্যা এজেন্সিভিত্তিক; একই ব্যক্তি একাধিক এজেন্সিতে থাকতে পারেন। অ্যাক্সেস পরিবর্তন সংশ্লিষ্ট টিম পেজে হবে।','Membership counts are per agency; a person may belong to more than one agency. Access changes are handled on the team page.')}</p></section>}
   {view==='reports'&&<>

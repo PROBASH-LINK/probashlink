@@ -5,7 +5,7 @@ import type {CompanyMetrics, CompanySnapshot, MasterSnapshot} from './model';
 export type Language = 'bn' | 'en';
 /** A display filter only. Company-specific routes still require a CompanyId. */
 export type CompanyScope = CompanyId | 'all';
-export type ControlView = 'overview' | 'companies' | 'operations' | 'inbox' | 'finance' | 'staff' | 'settings' | 'reports' | 'menus' | 'paid-services';
+export type ControlView = 'overview' | 'companies' | 'operations' | 'inbox' | 'finance' | 'staff' | 'settings' | 'reports' | 'menus' | 'paid-services' | 'price-book';
 export type ControlAction = {id:string; company:CompanyId; kind:'overdue'|'today'|'new'; count:number; href:string};
 export type ControlLink = {
   id:string;
@@ -17,18 +17,32 @@ export type ControlLink = {
   href:string;
 };
 
+/** One name per view: sidebar, page title, breadcrumb and mobile bar all read from here (owner, 27 Nov 2026). */
 export const navLabels:Record<ControlView,{bn:string;en:string}> = {
   'paid-services':{bn:'পেইড সার্ভিস',en:'Paid Services'},
-  overview:{bn:'নিয়ন্ত্রণ',en:'Control'},
+  'price-book':{bn:'দামের তালিকা',en:'Price book'}, // Saudi Hub price book (owner, 27 Nov 2026)
+  overview:{bn:'ওভারভিউ',en:'Overview'},
   companies:{bn:'এজেন্সি ও ইনবক্স',en:'Agencies & Inbox'},
-  operations:{bn:'কাজ',en:'Work'},
-  inbox:{bn:'ইনবক্স',en:'Inbox'},
+  operations:{bn:'কাজ ও সার্ভিস',en:'Work & Services'},
+  inbox:{bn:'লিড ও CRM',en:'Leads & CRM'},
   finance:{bn:'অর্থ ও হিসাব',en:'Finance'},
-  staff:{bn:'টিম',en:'People'},
-  settings:{bn:'সেটআপ',en:'Setup'},
+  staff:{bn:'টিম ও অ্যাক্সেস',en:'People & Access'},
+  settings:{bn:'সেটিংস',en:'Settings'},
   reports:{bn:'রিপোর্ট',en:'Reports'},
-  menus:{bn:'এজেন্সির সব পেজ',en:'Agency pages'},
+  menus:{bn:'সব মডিউল',en:'All modules'},
 };
+
+/** The five sidebar items and the views folded under each (owner review step 3, 27 Nov 2026). Every view keeps its URL. */
+export const navGroups:ReadonlyArray<{view:ControlView;children:ReadonlyArray<ControlView>}> = [
+  {view:'overview',children:[]},
+  {view:'companies',children:['operations','reports']},
+  {view:'finance',children:['paid-services']},
+  {view:'inbox',children:[]},
+  {view:'settings',children:['staff','price-book','menus']},
+];
+export function navParent(view:ControlView):ControlView {
+  return navGroups.find(group=>group.view===view||group.children.includes(view))?.view ?? 'overview';
+}
 
 export function isControlView(value:unknown):value is ControlView {
   return typeof value==='string' && Object.hasOwn(navLabels,value);
@@ -109,7 +123,7 @@ export function controlLinks(company:CompanyId):ControlLink[] {
     {id:'hourly-assignments',group:'reports',bn:'দৈনিক স্টাফ বরাদ্দ',en:'Daily staff assignments',descriptionBn:'প্রতিদিনের চ্যাট বরাদ্দ, স্টাফের উত্তর ও উত্তর বাকি।',descriptionEn:'Daily chat assignments, staff replies and chats awaiting reply.',href:`/admin/reports/hourly?company=${company}`},
     {id:'passports',group:'work',bn:'পাসপোর্ট তালিকা',en:'Passport List',descriptionBn:'এজেন্সির পাসপোর্ট রেকর্ড খুলুন।',descriptionEn:'Open the agency’s passport records.',href:companyModule('/passports','passports')},
     {id:'central-services',group:'work',bn:'কেন্দ্রীয় সার্ভিস ও ফি',en:'Central Services & Fees',descriptionBn:'মেডিকেল, তাকামুল ও মানপাওয়ারের আবেদন।',descriptionEn:'Medical, Takamul and manpower requests.',href:`/admin/central-services?company=${company}`},
-    {id:'receipts',group:'finance',bn:'পাসপোর্ট পেমেন্ট যাচাই',en:'PASSPORT PAYMENT VERIFICATION',descriptionBn:'রসিদ ও যাচাইয়ের বর্তমান অবস্থা দেখুন।',descriptionEn:'Review receipts and verification status.',href:company==='alislah'?'/admin/passport-payments?company=alislah':companyModule('/money-receipt','receipts')},
+    {id:'receipts',group:'finance',bn:'পাসপোর্ট পেমেন্ট যাচাই',en:'Passport Payment Verification',descriptionBn:'রসিদ ও যাচাইয়ের বর্তমান অবস্থা দেখুন।',descriptionEn:'Review receipts and verification status.',href:company==='alislah'?'/admin/passport-payments?company=alislah':companyModule('/money-receipt','receipts')},
     {id:'staff',group:'people',bn:'স্টাফ ও প্রবেশাধিকার',en:'Staff Access',descriptionBn:'এজেন্সির টিম ও অনুমতি পরিচালনা করুন।',descriptionEn:'Manage agency staff and their access.',href:`/admin/staff?company=${company}`},
     {id:'workspace',group:'setup',bn:'এজেন্সির ড্যাশবোর্ড',en:'Agency workspace',descriptionBn:'এজেন্সির নিজস্ব ড্যাশবোর্ড খুলুন।',descriptionEn:'Open the agency’s own dashboard.',href:company==='alislah'?'/management/dashboard':`/management/agencies/${company}`},
     {id:'ai-workspace',group:'setup',bn:'AI ও যোগাযোগ',en:'AI Workspace',descriptionBn:'এজেন্সির AI ও যোগাযোগের নিয়ন্ত্রণ।',descriptionEn:'Agency AI and communication controls.',href:`/admin/ai/workspace?company=${company}`},

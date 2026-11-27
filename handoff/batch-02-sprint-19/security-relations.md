@@ -1,0 +1,79 @@
+# Dashboard relation privileges on the Central database
+
+Catalog snapshot of literal relation references from Sprint 11–18 SQL plus legacy and Storage entry points, taken 2026-11-24 Asia/Dhaka. Functions, dynamic per-company destinations and optional sources require their own checks. `S`, `I`, `U`, `D` are SELECT, INSERT, UPDATE and DELETE privileges. Effective access additionally depends on policies, session, schema usage and role bypass privileges. An absent relation requires its actual generating migration or an explicitly unavailable projection.
+
+| Relation | Type | RLS | Policies | anon | authenticated | service_role |
+|---|---|---|---:|---|---|---|
+| `app_private.employee_deletions` | r | true | 0 | none | none | none |
+| `app_private.employee_transfers` | r | true | 0 | none | none | none |
+| `app_private.legacy_workspace_scope` | r | true | 0 | none | none | none |
+| `app_private.master_grant_audit` | r | true | 0 | none | none | none |
+| `app_private.master_grants` | r | true | 0 | none | none | none |
+| `app_private.operations_work_audit` | r | true | 0 | none | none | none |
+| `app_private.s11_agency_grants` | missing | — | — | — | — | — |
+| `app_private.s11_audit` | missing | — | — | — | — | — |
+| `app_private.s11_platform_masters` | missing | — | — | — | — | — |
+| `app_private.s11_role_grants` | missing | — | — | — | — | — |
+| `app_private.s12_agency_access` | missing | — | — | — | — | — |
+| `app_private.s12_agency_history` | missing | — | — | — | — | — |
+| `app_private.s12_last_grant_write` | missing | — | — | — | — | — |
+| `app_private.s13_central_sources` | missing | — | — | — | — | — |
+| `app_private.s14_invitations` | missing | — | — | — | — | — |
+| `app_private.s15_posted_requests` | missing | — | — | — | — | — |
+| `app_private.s16_lead_intents` | missing | — | — | — | — | — |
+| `app_private.s16_marketing_events` | missing | — | — | — | — | — |
+| `app_private.s18_history` | missing | — | — | — | — | — |
+| `app_private.s18_receipt_terms` | missing | — | — | — | — | — |
+| `app_private.s18_tasks` | missing | — | — | — | — | — |
+| `auth.sessions` | r | true | 0 | none | none | none |
+| `auth.users` | r | true | 0 | none | none | none |
+| `lead_routing.agency` | r | true | 0 | none | none | none |
+| `lead_routing.audit` | r | true | 0 | none | none | none |
+| `lead_routing.campaign_agency` | r | true | 0 | none | none | none |
+| `lead_routing.conversation` | r | true | 0 | none | none | none |
+| `lead_routing.event` | r | true | 0 | none | none | none |
+| `lead_routing.ingress_identity` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_ad_lead` | missing | — | — | — | — | — |
+| `lead_routing.marketplace_consent` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_followup` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_handover` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_inquiry` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_inquiry_work` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_profile` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_registry_audit` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_sla_episode` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_sla_notice` | r | true | 0 | none | none | none |
+| `lead_routing.marketplace_work_items` | missing | — | — | — | — | — |
+| `lead_routing.marketplace_write_control` | r | true | 0 | none | none | none |
+| `lead_routing.master_read_control` | r | true | 0 | none | none | none |
+| `lead_routing.message` | r | true | 0 | none | none | none |
+| `lead_routing.official_meta_event` | r | true | 0 | none | none | none |
+| `lead_routing.official_meta_interaction` | r | true | 0 | none | none | none |
+| `lead_routing.official_meta_interaction_action` | r | true | 0 | none | none | none |
+| `lead_routing.official_meta_reply` | r | true | 0 | none | none | none |
+| `lead_routing.official_meta_thread` | r | true | 0 | none | none | none |
+| `lead_routing.official_wa_template_attempt` | r | true | 0 | none | none | none |
+| `lead_routing.official_whatsapp_preference_event` | r | true | 0 | none | none | none |
+| `lead_routing.official_whatsapp_takeover` | r | true | 0 | none | none | none |
+| `lead_routing.peer_lane` | r | true | 0 | none | none | none |
+| `lead_routing.phase4_inquiry_facts` | missing | — | — | — | — | — |
+| `lead_routing.phase4_staff_roster` | missing | — | — | — | — | — |
+| `lead_routing.staff` | r | true | 0 | none | none | none |
+| `legacy_documents_private.bindings` | r | true | 0 | none | none | none |
+| `public.agent_list` | r | true | 0 | ISU | ISU | ISU |
+| `public.app_memberships` | r | true | 1 | none | S | ISU |
+| `public.app_organizations` | r | true | 1 | none | S | ISU |
+| `public.app_record_ownership` | r | true | 1 | none | S | ISU |
+| `public.interview_list` | r | true | 0 | ISU | ISU | ISU |
+| `public.leads` | r | true | 4 | none | S | ISU |
+| `public.money_receipts` | r | true | 3 | none | IS | ISU |
+| `public.passport_list` | r | true | 4 | none | ISU | ISU |
+| `public.remote_staff_list` | r | true | 3 | none | ISU | ISU |
+| `public.staff_list` | r | true | 4 | none | IU | ISU |
+| `receipt_accounts_private.accounts` | r | true | 0 | none | none | none |
+| `receipt_accounts_private.config` | r | true | 0 | none | none | none |
+| `receipt_accounts_private.receipt_create_requests` | r | true | 0 | none | none | none |
+| `storage.buckets` | r | true | 2 | DISU | DISU | DISU |
+| `storage.objects` | r | true | 36 | DISU | DISU | DISU |
+
+Scan result: 71 relation names, 52 present, 19 absent. Every present ordinary table in this sample had RLS enabled. `phase4_inquiry_facts` and `phase4_staff_roster` are optional views and are listed when the central catalog contains them.

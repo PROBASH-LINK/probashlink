@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHmac, randomUUID} from 'node:crypto';
 import test from 'node:test';
-import {officialPage} from '../../supabase/functions/marketplace-channel/marketplace-messenger.ts';
+import {officialPage,pageAudience} from '../../supabase/functions/marketplace-channel/marketplace-messenger.ts';
 
 const central = 'https://qxuxaymcsrjpzjserwzd.supabase.co';
 const root = central + '/functions/v1/marketplace-channel/';
@@ -22,40 +22,55 @@ function inbound() {
   return new Request(root+'page',{method:'POST',body,headers:{'x-hub-signature-256':'sha256='+hash}});
 }
 
-test('canonical Edge entrypoint preserves setup, reviewer isolation and independent WhatsApp routing', async t => {
+test('the deployed legacy Marketplace endpoint rejects retries without starting network or background work', async t => {
   let handler;
-  const background = [];
-  const Deno = {env:{get:key=>config[key]},serve:callback=>{handler=callback;}};
-  Object.assign(globalThis,{Deno,EdgeRuntime:{waitUntil:job=>background.push(job)}});
+  const env = {...config};
+  const fetch = t.mock.method(globalThis,'fetch',()=>assert.fail('Retired endpoint made an external call'));
+  Object.assign(globalThis,{
+    Deno:{env:{get:key=>env[key]},serve:callback=>{handler=callback;}},
+    EdgeRuntime:{waitUntil:()=>assert.fail('Retired endpoint queued work')},
+  });
   t.after(()=>{delete globalThis.Deno;delete globalThis.EdgeRuntime;});
-  const calls = [];
-  const fetch = t.mock.method(globalThis,'fetch',async (url,init) => {
-    const name = new URL(url).pathname.split('/').at(-1);
-    calls.push(name);
-    assert.equal(name,'app_marketplace_official_page_ingest');
-    assert.equal(JSON.parse(init.body).p_peer,peer);
+  await import('../../supabase/functions/marketplace-channel/index.ts');
+  for (const audience of ['setup_only','reviewers']) {
+    env.PROBASHLINK_MARKETPLACE_PAGE_AUDIENCE=audience;
+    env.PROBASHLINK_MARKETPLACE_PAGE_TESTERS=peer;
+    for (const request of [inbound(),...['staff-page-send','page-takeover','page-drain','staff-wa-template'].map(
+      path=>new Request(root+path,{method:'POST'}))]) {
+      const response=await handler(request);
+      assert.equal(response.status,410);
+      assert.equal(response.headers.get('cache-control'),'no-store');
+      assert.deepEqual(await response.json(),{error:'LEGACY_CUSTOMER_COMMUNICATION_RETIRED'});
+    }
+  }
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('the isolated historical handler records a signed Page event and retains its outbound reviewer allowlist', async () => {
+  const {createMarketplaceChannel} = await import('../../supabase/functions/marketplace-channel/handler.ts');
+  const env = {...config,PROBASHLINK_MARKETPLACE_AGENT_MODE:'disabled'};
+  const setting=key=>env[key];
+  assert.equal(pageAudience(setting),null);
+  env.PROBASHLINK_MARKETPLACE_PAGE_AUDIENCE='reviewers';
+  env.PROBASHLINK_MARKETPLACE_PAGE_TESTERS=peer;
+  assert.equal(pageAudience(setting)(peer),true);
+  assert.equal(pageAudience(setting)('555010999'),false);
+  const calls=[],background=[];
+  const handler=createMarketplaceChannel(setting,job=>background.push(job),async (url,init)=>{
+    calls.push(new URL(url).pathname);
+    const args=JSON.parse(init.body);
+    assert.equal(args.p_channel,'messenger');assert.equal(args.p_kind,'message');
+    assert.equal(args.p_args.p_peer,peer);
     return Response.json('central');
   });
-  await import('../../supabase/functions/marketplace-channel/index.ts');
-  assert.deepEqual(await (await handler(inbound())).json(),{received:true,mode:'setup_only',customer_intake:false,outbound_messaging:false});
-  for (const path of ['staff-page-send','page-takeover','page-drain']) {
-    assert.equal((await handler(new Request(root+path,{method:'POST'}))).status,403);
-  }
-  assert.equal((await (await handler(new Request(root+'staff-wa-template',{method:'POST'}))).json()).error,'TEMPLATE_PATH_PAUSED');
-  assert.equal(background.length,0);
-  assert.equal(fetch.mock.callCount(),0);
-
-  config.PROBASHLINK_MARKETPLACE_PAGE_AUDIENCE='reviewers';
-  config.PROBASHLINK_MARKETPLACE_PAGE_TESTERS='555010999';
-  assert.deepEqual(await (await handler(inbound())).json(),{received:true});
-  assert.equal(background.length,0);
-  assert.equal(fetch.mock.callCount(),0);
-  config.PROBASHLINK_MARKETPLACE_PAGE_TESTERS=peer;
-  config.PROBASHLINK_MARKETPLACE_AGENT_MODE='disabled';
+  const unsigned=inbound();
+  unsigned.headers.delete('x-hub-signature-256');
+  assert.equal((await handler(unsigned)).status,401);
+  assert.equal(calls.length,0);
   assert.deepEqual(await (await handler(inbound())).json(),{received:true});
   assert.equal(background.length,1);
   await Promise.all(background);
-  assert.deepEqual(calls,['app_marketplace_official_page_ingest']);
+  assert.deepEqual(calls,['/rest/v1/rpc/app_marketplace_accept_signed_event']);
 });
 
 test('setup-only prevents a previously queued Messenger job from using the shared sender', async () => {

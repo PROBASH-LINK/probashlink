@@ -27,6 +27,10 @@ function loadFile(file,deps,globals={}){
     URL,Request,Response,Headers,URLSearchParams,AbortSignal,Buffer,crypto,Error,...globals});
   return compiled.exports;
 }
+function loadPassportDemo(deps,globals) {
+  const mock=loadFile('src/lib/lead-routing/official-meta-mock.ts',deps,globals);
+  return loadFile('src/lib/lead-routing/passport-demo.ts',{...deps,'./official-meta-mock':mock},globals);
+}
 const load=(name,deps,globals)=>loadFile('src/lib/companies/'+name+'.ts',deps,globals);
 const routing=load('business-project',{'../security/public-auth-config':{publicAuthConfiguration}});
 const denied=()=>{throw Error('unexpected transport');};
@@ -235,11 +239,12 @@ test('four Central workspaces serve Today, Chats and Leads through their website
       const masterReport=loadFile('src/lib/master-dashboard/company-report.ts',deps,globals);
       const masterRequest=new Request('https://probashlink.com/api/admin/overview?company='+company);
       const management={request:masterRequest,actor:{user:{id:subject},organizationId:other,masterStaffId:'9',membership:{portal:'management'}}};
-      const master=await masterReport.readCentralMasterReport(masterRequest,company,management);
+      const {report:master}=await masterReport.readCentralMasterReport(masterRequest,company,management);
       assert.equal(master.company,company);assert.equal(master.leads,2);
 
       const reportRoute=loadFile('src/app/api/companies/thawabet/report/route.ts',deps,globals);
       const overview=loadFile('src/app/api/companies/thawabet/overview/route.ts',deps,globals);
+      deps['@/lib/lead-routing/passport-demo']=loadPassportDemo(deps,globals);
       const readModel=loadFile('src/app/api/companies/thawabet/read-model/route.ts',deps,globals);
       const routes=[
         [reportRoute,'report','workspace_report'],[overview,'overview','workspace_overview'],
@@ -338,6 +343,7 @@ test('THAWABET lead list and existing chat use the verified snapshot reader only
     '@/lib/companies/master-workspace-rpc':{},'@/lib/live-chat/inbox-request':{},'@/lib/companies/chat-inbox':{}
   };
   deps['@/lib/companies/business-data']=load('business-data',deps,globals);
+  deps['@/lib/lead-routing/passport-demo']=loadPassportDemo(deps,globals);
   const list=loadFile('src/app/api/companies/thawabet/read-model/route.ts',deps,globals);
   const chat=loadFile('src/app/api/companies/thawabet/lead-chat/route.ts',deps,globals);
   const request=(path,method='GET')=>new Request('https://fixture.invalid/api/companies/thawabet/'+path,{method});

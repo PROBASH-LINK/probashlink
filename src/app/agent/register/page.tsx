@@ -3,25 +3,9 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import Link from "next/link";
-import { Loader2 } from "lucide-react";
-
-// === বাংলাদেশ এর ডিভিশন ও জেলা লিস্ট ===
-const bdGeoData: Record<string, string[]> = {
-  "Dhaka":["Dhaka", "Faridpur", "Gazipur", "Gopalganj", "Kishoreganj", "Madaripur", "Manikganj", "Munshiganj", "Narayanganj", "Narsingdi", "Rajbari", "Shariatpur", "Tangail"],
-  "Chattogram":["Bandarban", "Brahmanbaria", "Chandpur", "Chattogram", "Cumilla", "Cox's Bazar", "Feni", "Khagrachhari", "Lakshmipur", "Noakhali", "Rangamati"],
-  "Rajshahi":["Bogura", "Joypurhat", "Naogaon", "Natore", "Chapainawabganj", "Pabna", "Rajshahi", "Sirajganj"],
-  "Khulna":["Bagerhat", "Chuadanga", "Jashore", "Jhenaidah", "Khulna", "Kushtia", "Magura", "Meherpur", "Narail", "Satkhira"],
-  "Barishal":["Barguna", "Barishal", "Bhola", "Jhalokati", "Patuakhali", "Pirojpur"],
-  "Sylhet":["Habiganj", "Moulvibazar", "Sunamganj", "Sylhet"],
-  "Rangpur":["Dinajpur", "Gaibandha", "Kurigram", "Lalmonirhat", "Nilphamari", "Panchagarh", "Rangpur", "Thakurgaon"],
-  "Mymensingh":["Jamalpur", "Mymensingh", "Netrokona", "Sherpur"]
-};
+import { bangladeshDistrictsByDivision } from "@/lib/bangladesh-districts";
 
 export default function AgentRegisterPage() {
-  const[submitted, setSubmitted] = useState(false);
-  const[loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
 
   // States for dynamic dropdowns and files
   const [selectedDivision, setSelectedDivision] = useState("");
@@ -36,62 +20,9 @@ export default function AgentRegisterPage() {
   const handleDivisionChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const div = e.target.value;
     setSelectedDivision(div);
-    setDistricts(bdGeoData[div] ||[]);
+    setDistricts(bangladeshDistrictsByDivision[div] ||[]);
   };
 
-  // The historical agent_list store is absent in production. Never upload NID
-  // files anonymously while there is no authorized application to bind them to.
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrorMsg("নতুন এজেন্ট আবেদন আপাতত বন্ধ। অনুগ্রহ করে অফিসে যোগাযোগ করুন। কোনো নথি আপলোড করা হয়নি।");
-  };
-
-  // ============================================
-  // SUCCESS SCREEN
-  // ============================================
-  if (submitted) {
-    return (
-      <main className="bg-surface-slate-50 min-h-screen font-sans flex flex-col justify-between">
-        <Navbar />
-        <div className="flex-grow flex items-center justify-center py-20 px-4 relative overflow-hidden">
-            <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-surface-blue-200/40 rounded-full blur-[120px] pointer-events-none" />
-
-            <div className="max-w-md w-full text-center py-12 px-6 md:px-8 bg-surface-white rounded-[3rem] shadow-2xl shadow-line-blue-200/40 border border-line-blue-50 animate-in fade-in zoom-in duration-500 relative z-10">
-                <div className="w-24 h-24 bg-surface-blue-50 text-ink-blue-700 rounded-full flex items-center justify-center text-5xl mx-auto mb-6 shadow-inner border-4 border-line-blue-100">
-                  ✓
-                </div>
-                <h2 className="text-2xl md:text-3xl font-black text-ink-black mb-3">Application Submitted!</h2>
-                <p className="text-ink-slate-600 text-sm md:text-base mb-8 leading-relaxed font-bold">
-                  Your agent application has been received and is awaiting review. You can join our official Agents group for the latest demands and updates.
-                </p>
-
-                <div className="flex flex-col gap-4">
-                    <a
-                      href="https://chat.whatsapp.com/DhpMkA1IdOS4JDRDH03CUY?mode=gi_t"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-4 bg-[#087f5b] text-white rounded-2xl font-black shadow-xl shadow-line-green-200 hover:bg-[#075E54] transition-all active:scale-95 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
-                    >
-                      <span className="text-lg">💬</span> Join Agent WhatsApp Group
-                    </a>
-
-                    <Link
-                      href="/"
-                      className="w-full py-4 bg-surface-slate-100 text-ink-slate-500 hover:text-ink-slate-700 rounded-2xl font-bold hover:bg-surface-slate-200 transition-all active:scale-95 uppercase tracking-widest text-xs"
-                    >
-                      Return to Home
-                    </Link>
-                </div>
-            </div>
-        </div>
-        <Footer />
-      </main>
-    );
-  }
-
-  // ============================================
-  // REGISTRATION FORM SCREEN
-  // ============================================
   return (
     <main className="bg-surface-f4f7fb min-h-screen font-sans">
       <Navbar />
@@ -122,14 +53,10 @@ export default function AgentRegisterPage() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="p-6 md:p-12">
+            <fieldset disabled className="p-6 md:p-12">
               <p role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">নতুন এজেন্ট আবেদন আপাতত বন্ধ। আবেদন করতে অফিসে যোগাযোগ করুন। এখানে কোনো পরিচয়পত্র বা ব্যক্তিগত নথি আপলোড হবে না।</p>
 
-              {errorMsg && (
-                <div className="mb-8 p-4 bg-surface-red-50 text-ink-red-700 font-bold rounded-xl border border-line-red-100 text-sm text-center animate-in shake">
-                  {errorMsg}
-                </div>
-              )}
+
 
               {/* === Section 1: Basic Info === */}
               <div className="mb-8">
@@ -177,7 +104,7 @@ export default function AgentRegisterPage() {
                         </label>
                         <select required name="division" value={selectedDivision} onChange={handleDivisionChange} className="w-full px-5 py-4 bg-surface-slate-50 border border-line-slate-200 rounded-xl focus:border-blue-400 focus:bg-surface-white focus:ring-4 focus:ring-line-blue-100 outline-none transition-all text-ink-black font-bold text-sm md:text-base appearance-none">
                             <option value="">Select Division...</option>
-                            {Object.keys(bdGeoData).map(div => <option key={div} value={div}>{div}</option>)}
+                            {Object.keys(bangladeshDistrictsByDivision).map(div => <option key={div} value={div}>{div}</option>)}
                         </select>
                     </div>
 
@@ -211,18 +138,14 @@ export default function AgentRegisterPage() {
               {/* Submit Button */}
               <div className="mt-8 group">
                 <button
-                  type="submit"
-                  disabled={loading}
+                  type="button"
+                  disabled
                   className="w-full py-4 md:py-5 rounded-2xl text-white font-black text-sm md:text-base shadow-xl shadow-line-blue-200 flex items-center justify-center gap-3 transition-all active:scale-[0.98] bg-action-blue-600 hover:bg-blue-700 disabled:opacity-70 uppercase tracking-widest"
                 >
-                  {loading ? (
-                    <><Loader2 className="w-6 h-6 animate-spin" /> Uploading Documents & Submitting...</>
-                  ) : (
-                    <>Submit Agent Application <span className="group-hover:translate-x-2 transition-transform">→</span></>
-                  )}
+                  নতুন আবেদন আপাতত বন্ধ
                 </button>
               </div>
-            </form>
+            </fieldset>
 
           </div>
         </div>

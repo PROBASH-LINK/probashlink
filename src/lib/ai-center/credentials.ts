@@ -2,7 +2,7 @@ import 'server-only';
 import { AccessError } from '@/lib/security/access';
 import type { AiContext } from './server';
 import { secretKeys, type SecretKey } from './schema';
-const envKeys: Record<SecretKey, string> = { gemini_api_key: 'GEMINI_API_KEY', ultramsg_token: 'ULTRAMSG_TOKEN', wa_token: 'WHATSAPP_ACCESS_TOKEN', wa_verify_token: 'WHATSAPP_VERIFY_TOKEN', fb_verify_token: 'FACEBOOK_VERIFY_TOKEN', fb_page_token_1: 'FACEBOOK_PAGE_ACCESS_TOKEN', fb_page_token_2: 'FACEBOOK_PAGE_ACCESS_TOKEN_2', wa_app_secret: 'META_WHATSAPP_APP_SECRET', meta_app_secret: 'META_FACEBOOK_APP_SECRET', ultramsg_webhook_relay_secret: 'ULTRAMSG_WEBHOOK_RELAY_SECRET' };
+const envKeys: Record<SecretKey, string> = { gemini_api_key: 'GEMINI_API_KEY', wa_token: 'WHATSAPP_ACCESS_TOKEN', wa_verify_token: 'WHATSAPP_VERIFY_TOKEN', fb_verify_token: 'FACEBOOK_VERIFY_TOKEN', fb_page_token_1: 'FACEBOOK_PAGE_ACCESS_TOKEN', fb_page_token_2: 'FACEBOOK_PAGE_ACCESS_TOKEN_2', wa_app_secret: 'META_WHATSAPP_APP_SECRET', meta_app_secret: 'META_FACEBOOK_APP_SECRET', ultramsg_webhook_relay_secret: 'ULTRAMSG_WEBHOOK_RELAY_SECRET' };
 /** Existing settings are protected by verified-owner RLS. Never return values to UI. */
 export async function credentials(context: AiContext) {
   const { data, error } = await context.db.from('ai_settings').select('key,value').in('key', [...secretKeys]);
