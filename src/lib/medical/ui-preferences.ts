@@ -11,14 +11,14 @@ export const medicalThemeCookie = 'probashlink-medical-theme';
 export const sharedLanguageStorageKey = 'probashlink-master-language';
 
 export const defaultMedicalLanguage: MedicalLanguage = 'bn';
-export const defaultMedicalTheme: MedicalTheme = 'light';
+export const defaultMedicalTheme: MedicalTheme = 'dark';
 
 export function parseMedicalLanguage(value: unknown): MedicalLanguage | undefined {
   return value === 'bn' || value === 'en' ? value : undefined;
 }
 
 export function parseMedicalTheme(value: unknown): MedicalTheme | undefined {
-  return value === 'light' || value === 'dark' || value === 'system' ? value : undefined;
+  return value === 'dark' ? 'dark' : undefined;
 }
 
 /** Interface text helper. English first, Bengali second, matching `txt(en, bn)`. */

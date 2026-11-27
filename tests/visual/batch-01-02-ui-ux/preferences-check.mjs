@@ -40,8 +40,8 @@ await withDashboardBrowser({
   const search = page.getByLabel('Search records', {exact: true});
   await search.fill('receipt 15');
   const root = page.locator('[data-enterprise-ui]').first();
-  assert.equal(await root.getAttribute('data-enterprise-theme'), 'light');
-  pass('Central Finance open with typed filter text in English / light');
+  assert.equal(await root.getAttribute('data-enterprise-theme'), 'dark');
+  pass('Central Finance open with typed filter text in English / Aurora');
 
   await page.getByRole('button', {name: 'বাংলা', exact: true}).click();
   await page.getByRole('heading', {name: 'আর্থিক তথ্য', exact: true}).waitFor();
@@ -51,29 +51,27 @@ await withDashboardBrowser({
   assert.equal(await root.getAttribute('lang'), 'bn');
   pass('Language switch keeps route, agency, open section and typed filter text');
 
-  await page.getByRole('button', {name: 'ডার্ক থিম', exact: true}).click();
-  await page.waitForFunction(() => document.querySelector('[data-enterprise-ui]')?.getAttribute('data-enterprise-theme') === 'dark');
-  assert.equal(page.url(), url, 'route unchanged after theme switch');
-  assert.equal(await page.getByLabel('রেকর্ড খুঁজুন', {exact: true}).inputValue(), 'receipt 15', 'typed filter text kept after theme switch');
-  assert.ok(await page.getByRole('heading', {name: 'আর্থিক তথ্য', exact: true}).isVisible(), 'section kept after theme switch');
+  assert.equal(await page.getByRole('group', {name: /Colour theme|রঙের থিম/}).count(), 0);
+  assert.equal(page.url(), url, 'route unchanged with the fixed palette');
+  assert.equal(await page.getByLabel('রেকর্ড খুঁজুন', {exact: true}).inputValue(), 'receipt 15', 'typed filter text kept with the fixed palette');
+  assert.ok(await page.getByRole('heading', {name: 'আর্থিক তথ্য', exact: true}).isVisible(), 'section kept with the fixed palette');
   const scheme = await page.evaluate(() => getComputedStyle(document.querySelector('[data-enterprise-ui]')).colorScheme);
   assert.equal(scheme, 'dark');
-  pass('Theme switch is client-side: dark color-scheme applied without navigation; language stays Bengali');
+  pass('Aurora colour scheme stays active; language stays Bengali');
 
   await page.reload({waitUntil: 'load'});
   await page.getByRole('heading', {name: 'সেন্ট্রাল অ্যাডমিন', exact: true}).waitFor();
   assert.equal(await root.getAttribute('data-enterprise-theme'), 'dark', 'theme persisted across reload');
   assert.equal(await root.getAttribute('lang'), 'bn', 'language persisted across reload');
   assert.equal(await page.locator('#central-agency').inputValue(), grant.agency_id, 'agency from URL kept after reload');
-  pass('Both preferences persist across a reload independently of each other');
+  pass('Aurora and the chosen language survive reload');
 
   await page.getByRole('button', {name: 'English', exact: true}).click();
   await page.getByRole('heading', {name: 'Central Admin', exact: true}).waitFor();
   assert.equal(await root.getAttribute('data-enterprise-theme'), 'dark', 'switching language back does not reset the theme');
-  await page.getByRole('button', {name: 'Light theme', exact: true}).click();
-  await page.waitForFunction(() => document.querySelector('[data-enterprise-ui]')?.getAttribute('data-enterprise-theme') === 'light');
-  assert.equal(await root.getAttribute('lang'), 'en', 'switching theme does not reset the language');
-  pass('Language and theme are independent of each other');
+  assert.equal(await page.getByRole('group', {name: /Colour theme|রঙের থিম/}).count(), 0);
+  assert.equal(await root.getAttribute('lang'), 'en', 'language button selects English');
+  pass('English and the Aurora palette coexist');
   await ctx.close();
 });
 console.log(`\n${checks.length} checks passed`);

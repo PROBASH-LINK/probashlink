@@ -220,5 +220,5 @@ test('Founder session recheck does not accept a general Master grant or cached f
  granted=false;
  assert.equal((await get('grand-master-scope')).status,403);
 });
-test('Public theme defaults to dark, accepts an intentional Light preference and rejects unknown values',()=>{assert.equal(publicThemePreference('light'),'light');for(const value of [undefined,'system','dark','forged'])assert.equal(publicThemePreference(value),'dark');});
+test('Public theme uses Aurora for current and legacy preferences',()=>{for(const value of ['light',undefined,'system','dark','forged'])assert.equal(publicThemePreference(value),'dark');});
 test('Current Staff embedding and Master loading fixes were retained in the archive merge',()=>{const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');assert.match(read('src/components/master-dashboard/MasterDashboard.tsx'),/const loading=result.key!==requestKey/);assert.match(read('src/components/companies/CompanyWorkspace.tsx'),/profile.role==='Staff'&&!embedded\?<Shell/);assert.match(read('src/components/live-chat/ChatWorkspace.tsx'),/data-staff-embedded=\{staffRuntime\?\.profile.role==='Staff'\|\|undefined\}/);});

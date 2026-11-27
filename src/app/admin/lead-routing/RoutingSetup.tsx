@@ -13,7 +13,8 @@ type Topic={id:string;country:string;work:string;bn:string;en:string;published:b
 type Member={id:string;agency:string;name:string|null;source:'live_crm'|'declared_duty';available:boolean;start:string|null;end:string|null;capacity:number|null;revision:string;topicMode:'all'|'selected';topics:string[]};
 type StaffTopic={id:string;country:string;title:string;published:boolean};
 type Setup={agencies:Agency[];topics:Topic[];staff:Member[];staffTopics:StaffTopic[]};
-type BasicSetup={mode:'basic';agencies:Pick<Agency,'id'|'name'>[];topics:Topic[];staff:Pick<Member,'id'|'agency'|'name'|'source'|'available'|'start'|'end'>[]};
+type BasicMember=Pick<Member,'id'|'agency'|'name'|'source'|'available'|'start'|'end'> & {revision?:string};
+type BasicSetup={mode:'basic';agencies:Pick<Agency,'id'|'name'>[];topics:Topic[];staff:BasicMember[]};
 type Values=Record<string,unknown>;
 type Change={field:string;before:unknown;after:unknown};
 type Preview={request:Values;subject:string;changes:Change[]};
@@ -88,7 +89,7 @@ function TopicEditor({topic,agencies,disabled,review}:{topic:Topic;agencies:Agen
   </fieldset></form>;
 }
 
-function DutyEditor({member,disabled,review}:{member:Member;disabled:boolean;review:Review}) {
+function DutyEditor({member,disabled,review}:{member:Pick<Member,'id'|'agency'|'name'|'source'|'available'|'start'|'end'|'revision'> & {capacity?:number|null};disabled:boolean;review:Review}) {
   const [source,setSource]=useState(member.source),[available,setAvailable]=useState(member.available);
   return <form onSubmit={event=>{
     event.preventDefault();
@@ -99,7 +100,7 @@ function DutyEditor({member,disabled,review}:{member:Member;disabled:boolean;rev
       if (value===localTime(member[key])) return member[key];
       return new Date(value+':00+06:00').toISOString();
     };
-    const values={source,available,start:shift('start'),end:shift('end'),capacity:form.get('capacity')===''?null:Number(form.get('capacity'))};
+    const values={source,available,start:shift('start'),end:shift('end'),...('capacity' in member ? {capacity:form.get('capacity')===''?null:Number(form.get('capacity'))} : {})};
     review({action:'duty',agency:member.agency,staff:member.id,revision:member.revision,...values},member.name??'Staff '+member.id,member,values);
   }}><fieldset disabled={disabled}><legend>{member.name ? member.name+' · ' : 'Staff · '}{member.id}</legend>
     <label>Availability source <select value={source} onChange={e=>setSource(e.target.value as Member['source'])}>
@@ -108,8 +109,8 @@ function DutyEditor({member,disabled,review}:{member:Member;disabled:boolean;rev
     <label><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/> Available for new inquiries</label>
     {source==='declared_duty'&&<><label>Shift starts · Dhaka <input type="datetime-local" name="start" required={available} defaultValue={localTime(member.start)}/></label>
       <label>Shift ends · Dhaka <input type="datetime-local" name="end" required={available} defaultValue={localTime(member.end)}/></label></>}
-    <label>Maximum open leads <input type="number" name="capacity" min={0} max={2147483647} step={1}
-      defaultValue={member.capacity??''} placeholder="No configured limit"/></label>
+    {'capacity' in member && <label>Maximum open leads <input type="number" name="capacity" min={0} max={2147483647} step={1}
+      defaultValue={member.capacity??''} placeholder="No configured limit"/></label>}
     {!disabled&&<button>Review duty and capacity changes</button>}
   </fieldset></form>;
 }
@@ -209,15 +210,17 @@ function RoutingOverview({data,scope,topic}:{data:Setup|null;scope:string;topic:
   </section>;
 }
 
-function BasicRoutingSetup({data,scope}:{data:BasicSetup;scope:string}) {
+function BasicRoutingSetup({data,scope,canEdit,locked,review}:{data:BasicSetup;scope:string;canEdit:boolean;locked:boolean;review:Review}) {
+  const [selected,setSelected]=useState('');
   const label=useAgencyLabel();
   const agencies=data.agencies.filter(a=>scope==='all'||a.id===scope);
   const name=(id:string)=>agencies.find(a=>a.id===id)?.name??id;
   const topics=data.topics.filter(t=>scope==='all'||t.agencies.includes(scope));
   const staff=data.staff.filter(m=>scope==='all'||m.agency===scope);
+  const member=staff.find(row=>row.agency+'/'+row.id===selected);
   return <section className={widgets.section}>
-    <p role="status">{label(['বিষয় ও স্টাফের ডিউটির মূল সেটিংস · শুধু পড়া যায়। বিস্তারিত যোগ্যতা, স্টাফের বিষয় ও ধারণক্ষমতার রিপোর্ট পাওয়া যাচ্ছে না।',
-      'Basic routing setup · read-only. Detailed eligibility, staff topic rules and capacity are unavailable.'])}</p>
+    <p role="status">{label(['বিস্তারিত যোগ্যতা, স্টাফের বিষয় ও ধারণক্ষমতার রিপোর্ট পাওয়া যাচ্ছে না।',
+      'Detailed eligibility, staff topic rules and capacity are unavailable.'])}</p>
     <div className={widgets.table}><table><caption>{label(['অনুসন্ধানের বিষয় ও এজেন্সি','Inquiry topics and agency coverage'])}</caption>
       <thead><tr><th>{label(['দেশ','Country'])}</th><th>{label(['কাজ ও বিষয়','Work and topic'])}</th><th>{label(['এজেন্সি','Agencies'])}</th></tr></thead>
       <tbody>{topics.map(t=><tr key={t.id}><td>{t.country}</td><th scope="row">{t.work} · {label([t.bn,t.en])}</th><td>{t.agencies.map(name).join(', ')||'—'}</td></tr>)}</tbody>
@@ -227,7 +230,20 @@ function BasicRoutingSetup({data,scope}:{data:BasicSetup;scope:string}) {
       <tbody>{staff.map(m=><tr key={m.agency+'/'+m.id}><th scope="row">{m.name||m.id}</th><td>{name(m.agency)}</td>
         <td>{m.available?label(['চালু','Enabled']):label(['বিরত','Paused'])}</td><td>{m.source==='live_crm'?'CRM':label(['ঘোষিত শিফট','Declared shift'])}</td></tr>)}</tbody>
     </table></div>{!staff.length&&<p>{label(['এই পরিসরে তালিকাভুক্ত স্টাফ নেই।','No listed staff in this scope.'])}</p>}
+    {canEdit&&staff.some(row=>isEditableDuty(row))&&<label>{label(['স্টাফের ডিউটি সম্পাদনা','Edit staff duty'])}
+      <select value={selected} disabled={locked} onChange={event=>setSelected(event.target.value)}>
+        <option value="">{label(['স্টাফ বেছে নিন','Select staff'])}</option>
+        {staff.filter(isEditableDuty).map(row=><option key={row.agency+'/'+row.id} value={row.agency+'/'+row.id}>{name(row.agency)} · {row.name||row.id} · #{row.id}</option>)}
+      </select></label>}
+    {canEdit&&member&&isEditableDuty(member)&&<DutyEditor key={member.agency+'/'+member.id+'/'+member.revision}
+      member={{id:member.id,agency:member.agency,name:member.name,revision:member.revision,available:member.available,source:member.source,start:member.start,end:member.end}}
+      disabled={locked} review={review}/>}
   </section>;
+}
+
+function isEditableDuty(member:BasicMember):member is BasicMember & {revision:string} {
+  return typeof member.revision==='string' && /^[a-f0-9]{64}$/.test(member.revision) &&
+    [member.start,member.end].every(value=>value===null || (typeof value==='string' && Number.isFinite(Date.parse(value))));
 }
 
 export default function RoutingSetup({canEdit,target,scope='all'}:{canEdit:boolean;target?:RoutingSetupTarget|null;scope?:string}) {
@@ -337,7 +353,7 @@ export default function RoutingSetup({canEdit,target,scope='all'}:{canEdit:boole
       <button type="button" disabled={busy} onClick={()=>{setStatus('');reload();}}>Refresh setup</button>
       {error&&<p role="alert">{error}</p>}{status&&<p role="status">{status}</p>}
       {!data&&!basic&&!error&&<p role="status">Loading routing setup…</p>}
-      {basic&&<BasicRoutingSetup data={basic} scope={scope}/>}
+      {basic&&<BasicRoutingSetup key={scope} data={basic} scope={scope} canEdit={canEdit} locked={locked} review={review}/>}
       {data&&<>
         <label>Information inquiry <select ref={topicInput} disabled={busy||Boolean(preview)} value={topic}
           onChange={e=>setTopic(e.target.value)}><option value="">Select a country and work category</option>
@@ -364,13 +380,13 @@ export default function RoutingSetup({canEdit,target,scope='all'}:{canEdit:boole
           <DutyEditor member={member} disabled={locked} review={review}/>
           <StaffTopicEditor member={member} topics={data.staffTopics} disabled={locked} review={review}/>
         </div>}
+        {scope!=='all'&&<p>Agency coverage editing and the organization audit history are available in All agencies.</p>}
+      </>}
         {preview&&<section aria-label="Review routing changes"><h4>Review changes · {preview.subject}</h4>
           <Difference rows={preview.changes} data={data}/><p>Changes apply to new and waiting leads. Assigned leads keep their owners.</p>
           <button type="button" disabled={busy||!canEdit} onClick={save}>Save changes</button>{' '}
           <button type="button" disabled={busy} onClick={()=>{setPreview(null);setError('');}}>Back to editing</button>
         </section>}
-        {scope!=='all'&&<p>Agency coverage editing and the organization audit history are available in All agencies.</p>}
-      </>}
       {scope==='all'&&(data||embedded)&&<RuleHistory key={revision} data={data}/>}
     </>}
   </AgencyAccordion>;

@@ -12,11 +12,11 @@ export const enterpriseLanguageCookie = 'probashlink-enterprise-language';
 /** The language key the Master shell, every Batch 02 dashboard and Medical already share. */
 export const sharedLanguageStorageKey = 'probashlink-master-language';
 
-export const defaultEnterpriseTheme: EnterpriseTheme = 'light';
+export const defaultEnterpriseTheme: EnterpriseTheme = 'dark';
 export const defaultEnterpriseLanguage: EnterpriseLanguage = 'en';
 
 export function parseEnterpriseTheme(value: unknown): EnterpriseTheme | undefined {
-  return value === 'light' || value === 'dark' || value === 'system' ? value : undefined;
+  return value === 'dark' ? 'dark' : undefined;
 }
 export function parseEnterpriseLanguage(value: unknown): EnterpriseLanguage | undefined {
   return value === 'bn' || value === 'en' ? value : undefined;

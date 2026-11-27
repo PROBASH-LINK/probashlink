@@ -11,11 +11,10 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Monitor, Moon, Sun } from 'lucide-react';
 import {
   medicalLanguageCookie,
   medicalText,
-  medicalThemeCookie,
+  defaultMedicalTheme,
   sharedLanguageStorageKey,
   type MedicalLanguage,
   type MedicalText,
@@ -28,16 +27,14 @@ type Preferences = {
   theme: MedicalTheme;
   t: MedicalText;
   setLanguage: (lang: MedicalLanguage) => void;
-  setTheme: (theme: MedicalTheme) => void;
   pending: boolean;
 };
 
 const fallback: Preferences = {
   lang: 'bn',
-  theme: 'light',
+  theme: defaultMedicalTheme,
   t: medicalText('bn'),
   setLanguage: () => undefined,
-  setTheme: () => undefined,
   pending: false,
 };
 const Context = createContext<Preferences>(fallback);
@@ -53,7 +50,6 @@ function remember(name: string, value: string) {
  */
 export function MedicalPreferencesProvider({
   lang: initialLang,
-  theme: initialTheme,
   children,
 }: {
   lang: MedicalLanguage;
@@ -65,9 +61,7 @@ export function MedicalPreferencesProvider({
   const search = useSearchParams();
   const [pending, startTransition] = useTransition();
   const [chosenLang, setChosenLang] = useState<MedicalLanguage>();
-  const [chosenTheme, setChosenTheme] = useState<MedicalTheme>();
   const lang = chosenLang ?? initialLang;
-  const theme = chosenTheme ?? initialTheme;
 
   const setLanguage = useCallback(
     (next: MedicalLanguage) => {
@@ -92,14 +86,9 @@ export function MedicalPreferencesProvider({
     [pathname, router, search],
   );
 
-  const setTheme = useCallback((next: MedicalTheme) => {
-    setChosenTheme(next);
-    remember(medicalThemeCookie, next);
-  }, []);
-
   const value = useMemo(
-    () => ({ lang, theme, t: medicalText(lang), setLanguage, setTheme, pending }),
-    [lang, theme, setLanguage, setTheme, pending],
+    () => ({ lang, theme: defaultMedicalTheme, t: medicalText(lang), setLanguage, pending }),
+    [lang, setLanguage, pending],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
@@ -143,15 +132,8 @@ export function MedicalSurface({
   );
 }
 
-const themes = [
-  { id: 'light', Icon: Sun, en: 'Light', bn: 'লাইট' },
-  { id: 'dark', Icon: Moon, en: 'Dark', bn: 'ডার্ক' },
-  { id: 'system', Icon: Monitor, en: 'System', bn: 'সিস্টেম' },
-] as const;
-
-/** Language (বাংলা | English) and theme (Light, Dark, System) selectors. */
 export function MedicalDisplayControls({ compact = false }: { compact?: boolean }) {
-  const { lang, theme, t, setLanguage, setTheme, pending } = useMedicalPreferences();
+  const { lang, t, setLanguage, pending } = useMedicalPreferences();
   return (
     <div className={styles.controls} data-compact={compact || undefined} aria-busy={pending || undefined}>
       <div role="group" aria-label={t('Interface language', 'ইন্টারফেসের ভাষা')} className={styles.segment}>
@@ -161,21 +143,6 @@ export function MedicalDisplayControls({ compact = false }: { compact?: boolean 
         <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => setLanguage('en')}>
           English
         </button>
-      </div>
-      <div role="group" aria-label={t('Colour theme', 'রঙের থিম')} className={styles.segment + ' ' + styles.theme}>
-        {themes.map(({ id, Icon, en, bn }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={theme === id}
-            aria-label={t(en + ' theme', bn + ' থিম')}
-            title={t(en + ' theme', bn + ' থিম')}
-            onClick={() => setTheme(id)}
-          >
-            <Icon size={16} aria-hidden="true" />
-            <span>{t(en, bn)}</span>
-          </button>
-        ))}
       </div>
     </div>
   );
