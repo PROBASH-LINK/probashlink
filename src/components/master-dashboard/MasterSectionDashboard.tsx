@@ -3,6 +3,7 @@ import CentralStaffDirectory from '@/components/master-staff/CentralStaffDirecto
 import CompanyLogoMark from '@/components/branding/CompanyLogoMark';
 
 import {useMemo,useState} from 'react';
+import Link from 'next/link';
 import {ArrowDownToLine,ArrowUpRight,CalendarDays,ChartNoAxesCombined,Check,ChevronRight,ClipboardList,ContactRound,Globe2,MessageCircle,Search,Settings2,ShieldCheck,Users,Wallet,Workflow, type LucideIcon} from 'lucide-react';
 import {companies,type CompanyId} from '@/lib/master-dashboard/companies';
 import {type CompanyScope,type ControlView,type Language} from '@/lib/master-dashboard/control-center';
@@ -50,7 +51,10 @@ export default function MasterSectionDashboard({view,snapshot,scope,query,langua
      return <article className={s.moduleCard} key={entry.id}>
       <div className={s.moduleTitle}><span className={s.icon}><Icon size={18}/></span><h3>{entry[language]}</h3></div>
       {!compactCatalog&&<p>{language==='bn'?entry.descriptionBn:entry.descriptionEn}</p>}
-      <div className={s.destinations}>{destinations.map(destination=><a key={destination.company} href={destination.href}>{mark(destination.company)}<span>{destination.name}</span><ChevronRight size={14}/></a>)}</div>
+      {/* Workflow is one board for every registry agency (owner, 28 Nov 2026); the per-agency legacy pages stay reachable from Agency pages until Phase 5. */}
+      <div className={s.destinations}>{entry.id==='workflow'&&view==='operations'
+       ?<Link href="/admin/workflow"><span className={s.mark} aria-hidden="true"><Workflow size={14}/></span><span>{t('একটাই বোর্ড · সব প্রতিষ্ঠান','One board · all organizations')}</span><ChevronRight size={14}/></Link>
+       :destinations.map(destination=><a key={destination.company} href={destination.href}>{mark(destination.company)}<span>{destination.name}</span><ChevronRight size={14}/></a>)}</div>
      </article>;
     })}
    </div>

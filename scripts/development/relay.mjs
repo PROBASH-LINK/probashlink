@@ -26,6 +26,11 @@ const rpcArgs = {
   app_my_isolated_company_access: [],
   app_marketplace_my_agencies: [],
   app_master_access: ['p_organization_id'],
+  // Hybrid Workflow Engine reads (STABLE; the board previews production once the engine migration is applied).
+  app_workflow_registry: [],
+  app_workflow_board_read: ['p_company', 'p_payload'],
+  app_workflow_queue_read: ['p_company', 'p_stage', 'p_payload'],
+  app_workflow_passport_read: ['p_company', 'p_passport'],
   app_can_access_record: ['p_table', 'p_record_id', 'p_permission', 'p_organization_id'],
   app_legacy_document_access: ['p_bucket', 'p_name'],
   s11_access_context: [],

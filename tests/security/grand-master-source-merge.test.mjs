@@ -25,6 +25,7 @@ test('the default Master landing keeps operational and delegated workspaces dist
   '@/components/master-dashboard/MasterPlatformWorkspace':blank,'@/components/master-dashboard/MasterDashboard':blank,
   '@/lib/marketplace/agency-application-reviewer':{},'@/lib/marketplace/local-partner-intake.mjs':{isLocalIntakeEnvironment:()=>false},
   './lead-routing/CentralAgencyRegistry':blank,'./lead-routing/MasterRoutingRead':blank,
+  '@/components/workflow-engine/ProvisionAgencyForm':blank, // Hybrid Workflow Engine: the Organizations view's "new organization" form (28 Nov 2026)
   '@/lib/lead-routing/communication-mode':{centralCommunicationEnabled:()=>false},
   '@/lib/lead-routing/agency-intake-policy':{agencyRegistrationEnabled:()=>false},
  },{process:{env:{PROBASHLINK_GRAND_MASTER_USER_ID:founder}}});

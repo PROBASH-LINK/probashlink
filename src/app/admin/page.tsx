@@ -14,6 +14,7 @@ import {canReviewLocalApplications} from '@/lib/marketplace/agency-application-r
 import {isLocalIntakeEnvironment} from '@/lib/marketplace/local-partner-intake.mjs';
 import MasterDashboard from '@/components/master-dashboard/MasterDashboard';
 import CentralAgencyRegistry from './lead-routing/CentralAgencyRegistry';
+import ProvisionAgencyForm from '@/components/workflow-engine/ProvisionAgencyForm';
 import MasterRoutingRead from './lead-routing/MasterRoutingRead';
 import {centralCommunicationEnabled,centralRoutingReadEnabled} from '@/lib/lead-routing/communication-mode';
 import {agencyRegistrationEnabled,centralRoutingDecisionsEnabled} from '@/lib/lead-routing/agency-intake-policy';
@@ -80,5 +81,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{routing
   return <MasterDashboard grandMasterEligible={grandMasterEligible} verifiedAccount={verifiedAccount} initialView={initialView} initialCompany={scope==='all'?undefined:scope} initialScope={scope}
     hasCentralRouting={hasCentralRouting} leadRouting={hasCentralRouting?<MasterRoutingRead key={scope} scope={scope} central canEdit={centralRoutingDecisionsEnabled()}/>:undefined}
     agencyIntake={centralCommunicationEnabled()?'read':undefined}
-    agencyRegistry={<>{agencyRegistry}{agencyRegistrationEnabled()&&<CentralAgencyRegistry/>}</>}/>;
+    agencyRegistry={<>{agencyRegistry}{agencyRegistrationEnabled()&&<CentralAgencyRegistry/>}{initialView==='companies'&&scope==='all'&&<ProvisionAgencyForm/>}</>}/>;
 }
