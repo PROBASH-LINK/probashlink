@@ -43,6 +43,7 @@ export async function getEngine(params:Record<string,string>):Promise<unknown> {
 
 const errorText:Record<string,readonly [string,string]>={
  REGISTRY_WRITES_DISABLED:['Registry লেখা এখন বন্ধ। Master governance পেজ থেকে registry writes চালু করুন, তারপর আবার চেষ্টা করুন।','Registry writes are off. Turn them on from the Master governance page, then try again.'],
+ PREVIEW_READ_ONLY:['এই পরিবেশে লেখা বন্ধ: লোকাল ও preview read-only। Deploy হওয়া Master dashboard থেকে করুন।','Writes are off here: local and preview are read-only. Do this from the deployed Master dashboard.'],
  MASTER_ONLY:['শুধু Master এটা করতে পারেন।','Only the Master can do this.'],
  INVALID_AGENCY_SLUG:['ID-তে শুধু ছোট হাতের অক্ষর, সংখ্যা ও হাইফেন; all, new, demo ব্যবহার করা যাবে না।','Use lowercase letters, digits and hyphens; all, new and demo are reserved.'],
  INVALID_AGENCY_KIND:['প্রতিষ্ঠানের ধরন recruiting বা travel।','The kind must be recruiting or travel.'],

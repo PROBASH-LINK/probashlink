@@ -1,6 +1,6 @@
 # Hybrid Workflow Engine · RESULT (২৮ নভেম্বর ২০২৬, Claude Code)
 
-Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checkout `/Users/miraj/probashlink` · অবস্থা: **Local + Preview (sample data)**। Production, GitHub `main`, Vercel, Central database — কিছুই বদলায়নি।
+Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checkout `/Users/miraj/probashlink` · অবস্থা: **Database deployed (Central) + Local live preview (read-only)**। GitHub `main` আর Vercel বদলায়নি; Central database-এ engine migration applied (নিচে)।
 
 ## Completed
 
@@ -19,6 +19,7 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 - `tests/security/primary-development-relay.test.mjs` — **১১/১১ পাস** (owner-এর terminal-এ; sandbox-এ port bind করা যায় না)।
 - পুরো `npm run test:security` (owner-এর terminal, sandbox-এর বাইরে): এই কাজের আগে ১১৩২ test / ১০৭৪ pass / ২৬ fail / ৩২ skipped; পরে ১১৩৫ / ১০৭৬ / ২৭ / ৩২ (`output/hybrid-workflow-engine/security-suite-final.log`)। নতুন একটাই fail ছিল `grand-master-source-merge` (landing page-এর import তালিকার guard; `ProvisionAgencyForm` import যোগ হওয়ায়) — guard-এ ওই import যোগ করে ২২/২২ পাস। বাকি ২৬টা fail আগে থেকেই (login/lead-view/marketing/routing fixture; এই কাজের কোনো ফাইল ছোঁয় না)।
 - `npx tsc --noEmit` পরিষ্কার; ESLint নতুন ফাইলে ০ error।
+- **Live board (২৮ নভেম্বর, `npm run dev` restart-এর পরে, Master session, localhost:3000):** `/admin/workflow` আসল registry — ৫ প্রতিষ্ঠান (AL ISLAH INTERNATIONAL RL-1628, SRP INTERNATIONAL RL-33, THAWABET RECRUITING AGENCY RL-1439, MAHMUDA GLOBAL, FLY AYMAN), banner নেই, passport ০, matrix সব ০ (backfill-এর আগে প্রত্যাশিত); `/admin/workflow/alislah` board, Master-only "পুরোনো তালিকা থেকে ব্যাকফিল" প্যানেল, "Fee stages" medical/takamul/manpower। "Report দেখুন (dry run)" চাপলে **`PREVIEW_READ_ONLY` (403)**: লোকাল dev isolated runtime-এ proxy সব business POST আটকায় (`src/proxy.ts` → `src/lib/security/preview-write-policy.ts`; dev log-এ POST পৌঁছায়ই না) — ইচ্ছাকৃত, প্রকল্পের নিয়ম, এই কাজের বাইরে। Board-এ এখন ওই code-এর বাংলা/ইংরেজি ব্যাখ্যা দেখায় (`shared.ts` errorText; আগে "Could not save (PREVIEW_READ_ONLY)" আসত)। অর্থাৎ লোকালে board পড়া যায় (live), লেখা — provision, stage update, intake, backfill — যায় না; লেখার পথগুলো PGlite ৮/৮-এ যাচাই করা। Shell-এর 503/403 (`/api/admin/medical-browser`, `/api/mobile/notifications`, `/api/live-chat/calling`) আগে থেকেই, engine-এর নয়।
 - Browser (localhost:3000, Master session, dark theme + 375px): `/admin/workflow` matrix, `/admin/workflow/alislah` board, `/admin/workflow/alislah/mofa` queue — Start → In progress, history drawer; `/admin?view=companies&scope=all`-এ "New organization" form। সবই **Preview (sample data)**: production-এ engine migration নেই, তাই read RPC `PGRST202` → নমুনা, banner সহ।
 
 ## Production migration · **APPLIED** (২৮ নভেম্বর ২০২৬ ~০৭:০৫ Asia/Dhaka, owner-এর "Yes, apply it")
@@ -31,18 +32,18 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 
 ## Pending (owner-এর সিদ্ধান্ত/অনুমতি)
 
-1. ~~Production migration~~ **হয়ে গেছে (ওপরে)।** Live board দেখতে `npm run dev` একবার restart (relay-র নতুন allow-list), তারপর `/admin/workflow` — banner ছাড়া, আসল registry।
+1. ~~Production migration~~ **হয়ে গেছে (ওপরে)।** ~~Live board-এর জন্য restart~~ **হয়ে গেছে** — `/admin/workflow` লোকালে আসল registry দেখাচ্ছে, banner ছাড়া (Tested দেখুন)।
 2. **Registry writes switch** (`lead_routing.marketplace_control.registry_writes_enabled`, এখন false): Master governance পেজ থেকে চালু না করলে `app_provision_agency` `REGISTRY_WRITES_DISABLED` দেয় (ইচ্ছাকৃত, বিদ্যমান governance)।
-3. **Backfill অনুমোদন** (Phase 4): `/admin/workflow/alislah`-এ Master-only "পুরোনো তালিকা থেকে ব্যাকফিল" প্যানেল — "Report দেখুন (dry run)" → report + ব্যতিক্রম → checkbox-এ অনুমোদন → "Apply" (API `backfill` action, `confirmed:true` ছাড়া apply হয় না)। Active ৫২২ উঠবে; পুরোনো column অপরিবর্তিত।
+3. **Backfill অনুমোদন** (Phase 4): `/admin/workflow/alislah`-এ Master-only "পুরোনো তালিকা থেকে ব্যাকফিল" প্যানেল — "Report দেখুন (dry run)" → report + ব্যতিক্রম → checkbox-এ অনুমোদন → "Apply" (API `backfill` action, `confirmed:true` ছাড়া apply হয় না)। Active ৫২২ উঠবে; পুরোনো column অপরিবর্তিত। **লোকাল dev-এ এই POST আটকে (`PREVIEW_READ_ONLY`)**, তাই dry-run/apply চলবে deploy হওয়া Master dashboard থেকে (app release-এর পরে) — অথবা owner আলাদা করে বললে Claude Supabase SQL session-এ (postgres role, Master-check-এর বাইরে) backfill function চালিয়ে ফল রেকর্ড করবে। দুটোই আলাদা অনুমতি; এখনো কিছু চালানো হয়নি।
 4. **Master সংজ্ঞা নিশ্চিত করুন:** board/provision-এ Master = Sprint 11 platform master (`app_private.s11_master`), engine-এর `is_master()`/`passport_guard` অপরিবর্তিত; AL ISLAH legacy row-এ write-through শুধু legacy Master বা AL ISLAH HR/Admin। (Brief Phase 1.6 "existing is_master" থেকে এই এক জায়গায় সরা হয়েছে, review-এর যুক্তিতে।)
 5. Brief অংশ ৭-এর প্রশ্ন ১–৫: default ধরা হয়েছে (stage ক্রম data, validity NULL, filter দৃশ্যমান, Active ৫২২, data agency অনুযায়ী আলাদা)।
 6. **Services (paid order) নতুন agency-র জন্য:** `app_central_service_command`-এর `create` এখনো `<slug>.passport_list` ধরে নেয়; schema প্রস্তুত (`orders.engine_passport_id`), command-এর পরের ধাপ আলাদা item।
 7. Phase 5 redirect তালিকা (DESIGN §10): board owner দেখার পরে।
-8. Relay allow-list বদলেছে: `npm run dev` একবার restart করলে live mode-এর RPC নাম relay চিনবে (production migration-এর পরে কাজে লাগবে)।
+8. ~~Relay allow-list restart~~ **হয়ে গেছে (২৮ নভেম্বর)** — relay এখন ৪টা read RPC চেনে; board live।
 9. `s12_master_agencies`-এ নতুন agency-র নাম `coalesce(display_name,id)` → slug দেখায়; `a.name` যোগ করা পরের ছোট migration।
 10. নতুন agency-র staff-এর `s11_actor()` পাস করা `public.app_employee_onboarding_status()`-এর ওপর নির্ভর করে (production-owned body); migration-এর পরে production-এ একজন নতুন-agency staff দিয়ে যাচাই করতে হবে।
 
-## Preview URL (localhost, Master session)
+## Preview URL (localhost, Master session; এখন live data, লেখা নয়)
 
 - `http://localhost:3000/admin/workflow` — Master matrix + প্রতিষ্ঠান + নতুন প্রতিষ্ঠান form
 - `http://localhost:3000/admin/workflow/alislah` — AL ISLAH board
@@ -50,4 +51,4 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 - `http://localhost:3000/admin?view=operations` — Workflow card → "একটাই বোর্ড · সব প্রতিষ্ঠান"
 - `http://localhost:3000/admin?view=companies&scope=all` — "নতুন প্রতিষ্ঠান" form
 
-Status শব্দ: **Designed** (DESIGN.md) → **Local** (PGlite ৮/৮ + ৩/৩) → **Preview (sample data)** (browser) → **Database deployed** (Central migration applied, ledger `20261128000645`) → app code Vercel-এ **নয়** (branch-এ; GitHub `main` PR + Vercel promotion আলাদা release অনুমোদনে) → Delivered নয়।
+Status শব্দ: **Designed** (DESIGN.md) → **Local** (PGlite ৮/৮ + ৩/৩) → **Preview (live data, read-only)** (browser, localhost) → **Database deployed** (Central migration applied, ledger `20261128000645`) → app code Vercel-এ **নয়** (branch-এ; GitHub `main` PR + Vercel promotion আলাদা release অনুমোদনে) → Delivered নয়।
