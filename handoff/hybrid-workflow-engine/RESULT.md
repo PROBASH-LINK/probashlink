@@ -11,6 +11,7 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 | 2 | Registry reader + fail-closed contracts; Master route `/admin/workflow`, `/admin/workflow/[company]`, `/admin/workflow/[company]/[stage]` (catalog.ts import করে না); API `/api/admin/workflow-engine` (provision, intake, stage_update, queue, passport); Organizations view-তে "নতুন প্রতিষ্ঠান" form; Workflow card → একটাই board; relay allow-list | `src/lib/workflow-engine/*`, `src/app/admin/workflow/*`, `src/app/api/admin/workflow-engine/route.ts`, `src/components/workflow-engine/*`, `src/app/admin/page.tsx`, `MasterSectionDashboard.tsx`, `scripts/development/relay.mjs` |
 | 3 | Board: Master matrix (stage × agency, overdue লাল), agency board (stage সারি, সংখ্যা খুললেই, exception chip), stage queue (status filter, search, এক accent action per status, বাকিগুলো menu-তে, note/date editor, passport history drawer), bilingual, shell token, light/dark, 375px | ঐ |
 | — | `npm run dev`-এর `EADDRINUSE 54328` বার্তা: চালু server থাকলে বলে দেয়, relay পড়ে থাকলে lsof/kill দেখায় | `scripts/development/start.mjs` |
+| — | **Board design v2 brief (২৮ নভেম্বর ~০৮:৪৫):** owner-এর অনুরোধে ChatGPT-কে দেওয়ার design prompt — বর্তমান তিন screen-এর অবস্থা, data inventory, ৮ stage/৬ status/action matrix, AL ISLAH-এর ৫২২-এর আসল বণ্টন + "busy week" scenario, Master shell-এর মাপ, token/scale, deliverable (HTML mockup scaffold, spec, copy table); ৪-লেন্স review (designer, code-truth, prompt-engineer, operations) এর ৩৪টা সংশোধন ঢোকানো; আগের অবস্থার ৬টা screenshot | `handoff/hybrid-workflow-engine/CHATGPT-DESIGN-PROMPT.md`, `design-brief-v2/` |
 
 ## Tested
 
@@ -41,6 +42,7 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 7. Phase 5 redirect তালিকা (DESIGN §10): board owner দেখার পরে।
 8. ~~Relay allow-list restart~~ **হয়ে গেছে (২৮ নভেম্বর)** — relay এখন ৪টা read RPC চেনে; board live।
 9. `s12_master_agencies`-এ নতুন agency-র নাম `coalesce(display_name,id)` → slug দেখায়; `a.name` যোগ করা পরের ছোট migration।
+11. **Board design v2:** owner ChatGPT থেকে HTML mockup (wb-01…06) + `wb-spec.md` + `wb-copy.md` এনে দিলে এবং সম্মতি দিলে Claude এই branch-এ বাস্তবায়ন করবে; ততক্ষণ board-এর UI অপরিবর্তিত। Review-এ ধরা পড়া একটা আসল defect: dark mode-এ accent button-এর সাদা লেখা (`#fff` on `#00c8e8`, ≈২:১ contrast) — v2-তে navy লেখা (`#0b1533`) হবে।
 10. নতুন agency-র staff-এর `s11_actor()` পাস করা `public.app_employee_onboarding_status()`-এর ওপর নির্ভর করে (production-owned body); migration-এর পরে production-এ একজন নতুন-agency staff দিয়ে যাচাই করতে হবে।
 
 ## Preview URL (localhost, Master session; এখন live data, লেখা নয়)
