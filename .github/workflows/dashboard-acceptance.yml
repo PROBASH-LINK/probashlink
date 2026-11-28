@@ -30,6 +30,11 @@ jobs:
       - name: Prepare disposable PostgreSQL 17 fixtures
         run: |
           if [ ! -x /usr/lib/postgresql/17/bin/initdb ]; then
+            curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$RUNNER_TEMP/pgdg.asc"
+            fingerprint=$(gpg --batch --show-keys --with-colons "$RUNNER_TEMP/pgdg.asc" | awk -F: '$1=="fpr"{print $10;exit}')
+            test "$fingerprint" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+            sudo install -m 0644 "$RUNNER_TEMP/pgdg.asc" /usr/share/keyrings/pgdg.asc
+            echo 'deb [signed-by=/usr/share/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
             sudo apt-get update -qq
             sudo apt-get install --yes postgresql-17
           fi
@@ -40,7 +45,7 @@ jobs:
         shell: bash
         run: |
           shopt -s nullglob
-          tests=(tests/security/{sprint1[1-9],sprint20,medical-,saudi-hub,dual-grand-master,grand-master-source,company-workspace,company-master,hr-staff,alislah-recruitment,staff-inbox-workspace,finance-closing}*.test.mjs)
+          tests=(tests/security/{sprint1[1-9],sprint20,medical-,saudi-hub,dual-grand-master,grand-master-source,dashboard-access-governance,company-workspace,company-master,hr-staff,alislah-recruitment,staff-inbox-workspace,finance-closing}*.test.mjs)
           tests+=(tests/lead-routing/{master-routing-setup,roster-controls,official-wa-central,official-wa-automatic-routing,communication-monitor,master-read-compatibility}.test.mjs)
           tests+=(tests/marketplace/{public-theme,navbar-motion,premium-homepage}.test.mjs)
           node --test --test-concurrency=2 "${tests[@]}"

@@ -19,5 +19,8 @@ export function isConfiguredGrandMaster(userId:string){
 export async function requireGrandMasterOwner(request?:Request){
   const actor=await requireMasterOwner(request);
   if(!isConfiguredGrandMaster(actor.user.id))throw new AccessError(403,'GRAND_MASTER_ACCESS_DENIED');
+  const {data,error}=await actor.supabase.rpc('app_dashboard_founder_access',{p_org:actor.organizationId});
+  if(error)throw new AccessError(503,'FOUNDER_ACCESS_NOT_READY');
+  if(data!==true)throw new AccessError(403,'GRAND_MASTER_ACCESS_DENIED');
   return actor;
 }
