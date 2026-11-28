@@ -98,7 +98,7 @@ export default function EnterpriseShell({product, title, caption, navigation, li
       <div className={s.railFoot}>{account}</div>
     </aside>
     <div className={s.workspace}>
-      <header className={s.topbar}>
+      <header data-aurora-bar="workspace" className={s.topbar}>
         <div className={s.topLead}>
           <button type="button" className={`${s.iconButton} ${s.menuButton}`} aria-expanded={drawerOpen} aria-controls={`${id}-drawer`}
             onClick={() => setDrawerOpen(true)} aria-label={t('Open menu', 'মেনু খুলুন')}><Menu size={20} aria-hidden="true"/></button>
@@ -108,8 +108,7 @@ export default function EnterpriseShell({product, title, caption, navigation, li
         </div>
         <div className={s.topTools}>
           {actions && <div className={s.actions}>{actions}</div>}
-          <EnterpriseDisplayControls compact show="language" className={s.languageControls}/>
-          <EnterpriseDisplayControls compact show="theme" className={s.desktopControls}/>
+          <EnterpriseDisplayControls compact className={s.languageControls}/>
           {onRefresh && <button type="button" className={s.toolButton} onClick={onRefresh} disabled={refreshing} aria-busy={refreshing || undefined}
             aria-label={t('Refresh', 'রিফ্রেশ')} title={t('Refresh', 'রিফ্রেশ')}>
             <RefreshCw size={16} aria-hidden="true" className={refreshing ? s.spin : undefined}/><span>{t('Refresh', 'রিফ্রেশ')}</span></button>}
@@ -126,7 +125,6 @@ export default function EnterpriseShell({product, title, caption, navigation, li
         <div className={s.drawerHead}><EnterpriseBrand on={resolvedTheme} width={150} decorative/>
           <button type="button" className={s.iconButton} onClick={() => setDrawerOpen(false)} aria-label={t('Close menu', 'মেনু বন্ধ করুন')}><X size={20} aria-hidden="true"/></button></div>
         {caption && <p className={s.drawerCaption}>{caption}</p>}
-        <EnterpriseDisplayControls show="theme"/>
         {linkList}
         <div className={s.drawerFoot}>{account}
           {onSignOut && <button type="button" className={s.toolButton} disabled={signingOut} onClick={onSignOut} aria-label={t('Sign out', 'সাইন আউট')}><LogOut size={16} aria-hidden="true"/><span>{t('Sign out', 'সাইন আউট')}</span></button>}</div>

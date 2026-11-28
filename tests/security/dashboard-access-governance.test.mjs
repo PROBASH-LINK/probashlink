@@ -159,4 +159,39 @@ test('Founder and organization access governance in isolated PostgreSQL',async t
     assert.ok(audit.some(event=>event.action==='registry:false'&&event.actor===founder));
     assert.ok(!audit.some(event=>event.agency===foreignAgency));
   });
+  await t.test('two individually revocable Founders retain independent Master roles, audit and AAL2',async()=>{
+    await governance('grant_master',{target:admin});
+    await db.exec("create table if not exists auth.identities(user_id uuid,provider text)");
+    await db.query("insert into auth.identities(user_id,provider) values ($1,'google'),($2,'google')",[founder,admin]);
+    await db.exec(await migration('20261128190000_revocable_founder_access'));
+    const access=(id,organization=org)=>as(id,'aal1',()=>call('select public.app_dashboard_founder_access($1) as result',[organization]));
+    const set=(id,email,enabled)=>call('select app_private.set_dashboard_founder_grant($1,$2,$3,$4,$5) as result',[org,id,email,enabled,reason]);
+    assert.equal(await access(founder),true);
+    assert.equal(await access(admin),false);
+    await deny(set(admin,'incorrect@fixture.invalid',true));
+    await deny(as(admin,'aal2',()=>set(admin,'admin@fixture.invalid',true)));
+    assert.equal(await set(admin,'admin@fixture.invalid',true),true);
+    assert.equal(await set(admin,'admin@fixture.invalid',true),true);
+    assert.equal(await access(admin),true);
+    assert.equal(await access(admin,foreignOrg),false);
+    for(const id of [founder,admin]){
+      const list=await governance('people',{user:id});
+      assert.deepEqual(list.filter(p=>p.founder).map(p=>p.subject).sort(),[founder,admin].sort());
+      assert.equal(list.filter(p=>p.founder).every(p=>!p.canGrantMaster&&!p.canRevokeMaster),true);
+      await deny(governance('revoke_master',{user:id,target:id===founder?admin:founder}));
+      await deny(governance('settings',{user:id,aal:'aal1'}));
+    }
+    assert.equal(await set(founder,'founder@fixture.invalid',false),false);
+    assert.equal(await access(founder),false);
+    assert.equal(await access(admin),true);
+    await deny(governance('people',{user:founder}));
+    assert.equal(await call('select app_private.master_identity($1,$2) as result',[founder,org]),true);
+    assert.equal(await call('select app_private.master_identity($1,$2) as result',[admin,org]),true);
+    const audit=await db.query('select action,target_user_id from app_private.dashboard_founder_grant_audit order by id');
+    assert.deepEqual(audit.rows.map(r=>[r.action,r.target_user_id]),[['preserve',founder],['grant',admin],['revoke',founder]]);
+    for(const role of ['anon','authenticated','service_role']){
+      assert.equal(await call("select has_table_privilege($1,'app_private.dashboard_founder_grants','INSERT') as result",[role]),false);
+      assert.equal(await call("select has_function_privilege($1,'app_private.set_dashboard_founder_grant(uuid,uuid,text,boolean,text)','EXECUTE') as result",[role]),false);
+    }
+  });
 });

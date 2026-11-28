@@ -54,9 +54,10 @@ test('Founder sign-in intent uses its protected session and profile without rero
  assert.deepEqual(await verify(true),{run:'/grand-master',calls:['/api/auth/session?workspace=grand-master','/api/auth/profile?view=grand-master-scope']});
  assert.deepEqual(await verify(false),{run:'/admin',calls:['/api/auth/session?workspace=grand-master','/api/auth/profile?portal=management&view=workspace']});
 });
-function guard(setting,user=founder,master=true){return compile('src/lib/security/grand-master.ts',{'server-only':{},'./access':{AccessError},'./policy':{isUuid},'./master-owner':{requireMasterOwner:async()=>{if(!master)throw new AccessError(403,'MASTER_ACCESS_DENIED');return {user:{id:user}};}}},{process:{env:{PROBASHLINK_GRAND_MASTER_USER_ID:setting}}});}
+function guard(setting,user=founder,master=true,grant=true){return compile('src/lib/security/grand-master.ts',{'server-only':{},'./access':{AccessError},'./policy':{isUuid},'./master-owner':{requireMasterOwner:async()=>{if(!master)throw new AccessError(403,'MASTER_ACCESS_DENIED');return {user:{id:user},organizationId:'fixture-org',supabase:{rpc:async(name,args)=>{assert.equal(name,'app_dashboard_founder_access');assert.equal(args.p_org,'fixture-org');return {data:grant,error:null};}}};}}},{process:{env:{PROBASHLINK_GRAND_MASTER_USER_ID:setting}}});}
 for(const setting of [undefined,'','true','Founder','Admin','7','not-a-uuid'])test('Founder fails closed for '+String(setting),async()=>{const g=guard(setting);assert.equal(g.isConfiguredGrandMaster(founder),false);await assert.rejects(g.requireGrandMasterOwner(),e=>e.status===403);});
 test('A matching server UUID requires a verified Master first; a different Master is denied',async()=>{await assert.rejects(guard(founder,founder,false).requireGrandMasterOwner(),/MASTER_ACCESS_DENIED/);await assert.rejects(guard(founder,other).requireGrandMasterOwner(),/GRAND_MASTER_ACCESS_DENIED/);assert.equal((await guard(founder).requireGrandMasterOwner()).user.id,founder);});
+test('An individually revoked Founder remains denied with a matching UUID and verified Master role',async()=>{await assert.rejects(guard(founder,founder,true,false).requireGrandMasterOwner(),e=>e.status===403);});
 test('Two distinct configured Grand Masters each need verified Master authority',async()=>{
  const third='10000000-0000-4000-8000-000000000003';
  const pair=` ${founder}, ${other} `;
@@ -220,5 +221,5 @@ test('Founder session recheck does not accept a general Master grant or cached f
  granted=false;
  assert.equal((await get('grand-master-scope')).status,403);
 });
-test('Public theme defaults to dark, accepts an intentional Light preference and rejects unknown values',()=>{assert.equal(publicThemePreference('light'),'light');for(const value of [undefined,'system','dark','forged'])assert.equal(publicThemePreference(value),'dark');});
+test('Public theme uses Aurora for current and legacy preferences',()=>{for(const value of ['light',undefined,'system','dark','forged'])assert.equal(publicThemePreference(value),'dark');});
 test('Current Staff embedding and Master loading fixes were retained in the archive merge',()=>{const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');assert.match(read('src/components/master-dashboard/MasterDashboard.tsx'),/const loading=result.key!==requestKey/);assert.match(read('src/components/companies/CompanyWorkspace.tsx'),/profile.role==='Staff'&&!embedded\?<Shell/);assert.match(read('src/components/live-chat/ChatWorkspace.tsx'),/data-staff-embedded=\{staffRuntime\?\.profile.role==='Staff'\|\|undefined\}/);});

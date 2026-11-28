@@ -1,7 +1,7 @@
 /* Enterprise shell: deep-green navigation rail, calm workspace, one topbar. */
 .shell {
   --rail-width: 252px;
-  --rail-collapsed: 76px;
+  --rail-collapsed: 72px;
   --topbar-height: 64px;
   display: flex; min-height: 100dvh; background: var(--ent-canvas); color: var(--ent-ink);
 }

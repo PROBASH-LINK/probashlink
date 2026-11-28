@@ -8,14 +8,14 @@ const actor = 'a1000000-1111-4111-8111-111111111111';
 export function dashboardEntryFixture(kind) {
   const state = { user: {id:actor}, authority: {userId:actor, master:false, roles:['central_admin'], grants:[]} };
   const modules = new Map();
-  function load(file) {
+  function load(file, dependencies=modules) {
     const path = new URL('../../src/' + file, import.meta.url);
     const {outputText} = ts.transpileModule(readFileSync(path,'utf8'), {compilerOptions:{
       target:ts.ScriptTarget.ES2022, module:ts.ModuleKind.CommonJS, jsx:ts.JsxEmit.ReactJSX,
     }});
     const mod = {exports:{}};
-    vm.runInNewContext(outputText,{module:mod,exports:mod.exports,URLSearchParams,AbortSignal,AbortController,Response,
-      setTimeout,clearTimeout,process:{env:{}},require(id){assert.ok(modules.has(id),id);return modules.get(id);}});
+    vm.runInNewContext(outputText,{module:mod,exports:mod.exports,URL,URLSearchParams,AbortSignal,AbortController,Response,
+      setTimeout,clearTimeout,process:{env:{}},require(id){assert.ok(dependencies.has(id),id);return dependencies.get(id);}});
     return mod.exports;
   }
   class AccessError extends Error { constructor(status,code){super(code);this.status=status;this.code=code;} }
@@ -56,9 +56,16 @@ export function dashboardEntryFixture(kind) {
   modules.set('@/lib/companies/catalog',{isIsolatedCompanyId:()=>false});
   const persistence=load('lib/security/session-persistence.ts');
   modules.set('@/lib/security/session-persistence',persistence);
+  const founderDependencies=new Map([
+    ['server-only',{}], ['./access',{AccessError}], ['./policy',load('lib/security/policy.ts')],
+    ['./master-owner',{requireMasterOwner(){assert.fail('Dashboard entry cannot grant Master authority');}}],
+  ]);
+  modules.set('@/lib/security/grand-master',load('lib/security/grand-master.ts',founderDependencies));
   modules.set('@/lib/security/master-access',{});
   modules.set('@/lib/lead-routing/communication-mode',{});
   modules.set('@/lib/security/onboarding',{employeeOnboardingStatus:async()=>'ready',OnboardingReadError:class extends Error{}});
   modules.set('next/server',{NextResponse:{json(value,opts){const r=Response.json(value,opts);r.cookies={delete(){}};return r;}}});
-  return {state,guard,page,session:load('app/api/auth/session/route.ts'),persistence};
+  const sessionRoute=load('app/api/auth/session/route.ts');
+  const session={GET:(request=new Request('http://localhost:3000/api/auth/session'))=>sessionRoute.GET(request)};
+  return {state,guard,page,session,persistence};
 }

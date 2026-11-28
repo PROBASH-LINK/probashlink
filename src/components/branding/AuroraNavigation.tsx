@@ -28,17 +28,27 @@ export default function AuroraNavigation() {
   useEffect(()=>{
     const root=document.documentElement;
     let timer:number|undefined;
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let scroller:EventTarget|null=document;
+    let lastY=window.scrollY;
     function reveal(){delete root.dataset.auroraScrolling;}
     function scroll(event:Event) {
       const target=event.target;
       if(target!==document && !(target instanceof HTMLElement && target.matches('main,[data-workspace-scroll]'))) return;
-      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-      root.dataset.auroraScrolling='true';
+      if(motion.matches)return;
+      const y=target instanceof HTMLElement?target.scrollTop:window.scrollY;
+      if(target!==scroller){scroller=target;lastY=y;reveal();return;}
+      const delta=y-lastY;
+      if(Math.abs(delta)<2)return;
+      lastY=y;
+      if(y>60&&delta>0)root.dataset.auroraScrolling='true';
+      else reveal();
       window.clearTimeout(timer);
       timer=window.setTimeout(reveal,170);
     }
+    motion.addEventListener('change',reveal);
     document.addEventListener('scroll',scroll,{passive:true,capture:true});
-    return ()=>{document.removeEventListener('scroll',scroll,true);window.clearTimeout(timer);reveal();};
+    return ()=>{motion.removeEventListener('change',reveal);document.removeEventListener('scroll',scroll,true);window.clearTimeout(timer);reveal();};
   },[]);
   return null;
 }

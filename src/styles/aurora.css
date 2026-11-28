@@ -27,7 +27,11 @@
     border-bottom:1px solid var(--aurora-line);box-shadow:var(--aurora-depth);
     backdrop-filter:blur(14px);transition:translate 200ms var(--aurora-motion),box-shadow 180ms ease;
   }
-  html[data-aurora-scrolling=true] [data-aurora-bar]:not(:focus-within):not(:has([aria-haspopup][aria-expanded=true])) {translate:0 -3px}
+  @media(prefers-reduced-motion:no-preference) {
+    html[data-aurora-scrolling=true]:not(:has(dialog[open],:popover-open)) [data-aurora-bar="workspace"]:not(:focus-within):not(:has([aria-expanded=true])) {
+      translate:0 calc(-100% - 1px);
+    }
+  }
   .aurora-social {display:inline-flex;align-items:center;gap:2px}
   .aurora-social a,.aurora-contact {display:inline-grid;place-items:center;color:var(--aurora-cyan);border-radius:50%}
   .aurora-social a {min-width:36px;min-height:42px}
@@ -55,4 +59,41 @@
  [data-aurora-content] :where(th){text-align:start}
  [data-aurora-content] :where(form,fieldset,article){min-inline-size:0}
  [data-aurora-content] :where(h1,h2,h3,th){overflow-wrap:break-word}
+}
+
+/* Map operational screens to the shared Aurora palette while preserving print palettes and status colours. */
+@media screen {
+  html [data-enterprise-ui], html [data-enterprise-palette] {
+    color-scheme:dark;
+    --ent-canvas:var(--aurora-midnight);
+    --ent-brand:var(--aurora-navy);
+    --ent-surface:color-mix(in srgb,var(--aurora-surface) 94%,transparent);
+    --ent-raised:color-mix(in srgb,var(--aurora-surface) 90%,var(--aurora-violet));
+    --ent-ink:var(--aurora-pearl);
+    --ent-accent:var(--aurora-cyan);
+    --ent-line:var(--aurora-line);
+    --ent-focus:var(--aurora-cyan);
+    --ent-shadow-card:var(--aurora-depth);
+    --ent-hero:var(--aurora-glass);
+  }
+  html [data-medical-ui] {
+    color-scheme:dark;
+    --medical-canvas:var(--aurora-midnight);
+    --medical-surface:color-mix(in srgb,var(--aurora-surface) 94%,transparent);
+    --medical-midnight:var(--aurora-navy);
+    --medical-ink:var(--aurora-pearl);
+    --medical-cyan:var(--aurora-cyan);
+    --medical-focus:var(--aurora-cyan);
+    --medical-border:var(--aurora-line);
+    --medical-banner:var(--aurora-glass);
+    --medical-shadow:var(--aurora-depth);
+  }
+}
+@media screen and (hover:hover) and (prefers-reduced-motion:no-preference) {
+  :where([data-aurora-content],[data-enterprise-ui],[data-medical-ui]) :where(button:not(:disabled),a[role=button]) {
+    transition:box-shadow 160ms ease,border-color 160ms ease,background-color 160ms ease;
+  }
+  :where([data-aurora-content],[data-enterprise-ui],[data-medical-ui]) :where(button:not(:disabled),a[role=button]):hover {
+    box-shadow:inset 0 1px #e8edf73b,0 2px 12px #43d9ef26;
+  }
 }

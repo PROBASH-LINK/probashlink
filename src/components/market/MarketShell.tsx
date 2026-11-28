@@ -14,7 +14,7 @@ import {hasPlatformNavbar,isCompanyHome,isMarketPath} from './routes';
 import type {Offering} from './catalog';
 import { offerContext } from './catalog';
 import type { ThemePreference } from '@/components/theme/ThemeProvider';
-import { MarketThemeControl, usePublicTheme } from './MarketTheme';
+import { usePublicTheme } from './MarketTheme';
 import {FloatingContact, PublicSocialLinks} from './PublicChannels';
 import './market.css';
 import './homepage-tokens.css';
@@ -66,7 +66,7 @@ function Header({ theme, medicalBooking }: { theme: ThemePreference; medicalBook
   const context = selectionFromPath(path, params, useNavbarOfferings());
   const backFilters = { country: context.country, work: context.work, agency: context.agency };
   const nextLang = lang === 'bn' ? 'en' : undefined;
-  const languageAndTheme = <>
+  const actions = <>
     <Link className="mk-lang" href={href(path, { ...Object.fromEntries(params), lang: nextLang })} scroll={false}
       onNavigate={event => {
         event.preventDefault();
@@ -80,9 +80,6 @@ function Header({ theme, medicalBooking }: { theme: ThemePreference; medicalBook
       {/* Shows only the current language; a click switches it (BN becomes EN, EN becomes BN). */}
       <b data-active="true">{lang === 'bn' ? 'BN' : 'EN'}</b>
     </Link>
-    <MarketThemeControl value={theme==='light'?'light':'dark'}/>
-  </>;
-  const actions = <>
     <PublicSocialLinks bn={lang==='bn'}/>
     <Link className="mk-btn" href={href('/apply',context)}>{t('আবেদন করুন','Apply now')}</Link>
   </>;
@@ -93,7 +90,6 @@ function Header({ theme, medicalBooking }: { theme: ThemePreference; medicalBook
     <div className="mk-wrap mk-header-row" data-detail={Boolean(section)}>
       <Link className="mk-header-brand" href={href('/')} aria-label={t('PROBASH LINK হোম', 'PROBASH LINK home')} aria-current={path==='/'?'page':undefined}><BrandLogo theme={theme} surface="header" decorative/></Link>
       {titles[section] && <div className="mk-detail-head"><Link href={href(backPath, backFilters)} aria-label={t('আগের তালিকায় ফিরুন', 'Return to the directory')}><ArrowLeft size={22}/></Link><strong>{titles[section]}</strong></div>}
-      <div className="mk-bar-actions">{languageAndTheme}</div>
       <button type="button" disabled={!ready} className="mk-menu-toggle" ref={toggle} aria-label={open ? t('মেনু বন্ধ করুন', 'Close menu') : t('মেনু খুলুন', 'Open menu')}
         aria-controls="market-nav" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
       <nav id="market-nav" onClick={event=>{if((event.target as Element).closest('a'))setOpen(false);}} data-open={open} aria-label={t('প্রধান মেনু', 'Main menu')}>
@@ -104,9 +100,9 @@ function Header({ theme, medicalBooking }: { theme: ThemePreference; medicalBook
             [{name:t('খিলক্ষেত','Khilkhet'),href:'/khilkhet'},{name:t('পল্টন','Paltan'),href:'/paltan'},{name:t('সৌদি অফিস','Saudi office'),href:'/ksa'},
              {name:t('প্রতিষ্ঠানের পরিচিতি','Company profile'),href:'/company/about'},{name:t('রিভিউ','Reviews'),href:'/company/reviews'},{name:t('নিয়োগ','Careers'),href:'/company/careers'}]
           ).map(item=><Link key={item.href} href={item.href}>{item.name}</Link>)}</div></details>}
-        <div className="mk-mobile-actions">{actions}<MarketThemeControl value={theme==='light'?'light':'dark'} variant="row"/></div>
+        <div className="mk-mobile-actions">{actions}</div>
       </nav>
-      <div className="mk-nav-actions">{languageAndTheme}{actions}</div>
+      <div className="mk-nav-actions">{actions}</div>
 
     </div>
   </header>;
