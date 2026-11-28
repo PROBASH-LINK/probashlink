@@ -7,11 +7,15 @@
   --aurora-pearl:#e8edf7;
   --aurora-champagne:#f2cc90;
   --aurora-line:color-mix(in srgb,var(--aurora-cyan) 30%,var(--aurora-surface));
-  --aurora-glass:linear-gradient(116deg,#18344ded,var(--aurora-navy) 54%,#211f40ed);
-  --aurora-depth:inset 0 1px #ffffff21,0 10px 26px #030a1b3d;
+  --aurora-glass:linear-gradient(114deg,#234b67f5 0%,#163554f5 32%,#132b48f5 62%,#312951f5 100%);
+  --aurora-depth:inset 0 1px #f0f7ff26,0 1px 2px #020b1b30,0 12px 28px -16px #02091fe0;
   --aurora-motion:cubic-bezier(.22,.75,.24,1);
 }
 @media screen {
+  :root {
+    --aurora-panel:linear-gradient(140deg,#263f57f5,#192e48f2 42%,#1c2740f5);
+    --aurora-sheen:linear-gradient(108deg,transparent 22%,#ffffff18 42%,transparent 62%);
+  }
   html[data-theme=dark],html[data-theme=dark] body:has([data-workspace-palette]) {
     --background:var(--aurora-midnight);--foreground:var(--aurora-pearl);
     --ui-canvas:var(--aurora-midnight);--ui-surface:var(--aurora-surface);
@@ -39,7 +43,16 @@
   .aurora-contact {position:fixed;z-index:32;inset-inline-end:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:46px;height:46px;background:var(--aurora-navy);border:1px solid var(--aurora-cyan);box-shadow:var(--aurora-depth)}
   body:has(dialog[open],#market-nav[data-open=true]) .aurora-contact {visibility:hidden}
   :is(.market,.aurora-social):focus-within a:focus-visible,.aurora-contact:focus-visible {outline:3px solid var(--aurora-cyan);outline-offset:3px}
-  .market .mk-footer {padding-bottom:max(64px,env(safe-area-inset-bottom))}
+  html .market[data-market-theme=dark] .mk-footer {
+    background:var(--aurora-glass);
+    border-top:1px solid var(--aurora-line);
+    box-shadow:inset 0 1px #c5f7ff24;
+    padding-bottom:max(64px,env(safe-area-inset-bottom));
+  }
+  html .market[data-market-theme=dark] .mk-footer-contact {
+    background:var(--aurora-panel);
+    box-shadow:var(--aurora-depth);
+  }
   [data-nav-item] svg {color:var(--aurora-cyan)}
   [data-nav-item]:is([data-nav-item=finance],[data-nav-item=marketing],[data-nav-item=commissions]) svg {color:#ffd279}
   [data-nav-item]:is([data-nav-item=automation],[data-nav-item=permissions],[data-nav-item=operations],[data-nav-item=reports]) svg {color:#c4acff}

@@ -6,7 +6,7 @@
 .eyebrow { color: var(--ent-accent-ink); font-weight: 650; font-size: var(--ent-text-sm); }
 .title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.02em; }
 .lead { color: var(--ent-muted); font-size: var(--ent-text-md); max-width: 60ch; }
-.card { display: grid; gap: 14px; padding: 18px 20px; background: var(--ent-surface); border: 1px solid var(--ent-line); border-radius: var(--ent-radius-lg); }
+.card { display: grid; gap: 14px; padding: 18px 20px; background: var(--aurora-panel, var(--ent-surface)); border: 1px solid var(--ent-line); border-radius: var(--ent-radius-lg); box-shadow: var(--ent-shadow-card); }
 .card h2 { font-size: var(--ent-text-lg); font-weight: 700; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 10px; }
 .facts > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--ent-sunken); }
@@ -15,7 +15,7 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .chips li { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; background: var(--ent-accent-soft); color: var(--ent-accent-ink); font-size: var(--ent-text-xs); font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .choices { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.choices a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 10px 14px; border: 1px solid var(--ent-line); border-radius: 12px; background: var(--ent-surface); color: var(--ent-ink); text-decoration: none; font-weight: 600; transition: border-color .15s var(--ent-ease), background .15s var(--ent-ease); }
+.choices a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 10px 14px; border: 1px solid var(--ent-line); border-radius: 12px; background: var(--aurora-panel, var(--ent-surface)); color: var(--ent-ink); text-decoration: none; font-weight: 600; transition: border-color .15s var(--ent-ease), background .15s var(--ent-ease); }
 .choices a:hover { border-color: var(--ent-accent-ink); background: var(--ent-accent-soft); }
 .choices a small { color: var(--ent-subtle); font-weight: 500; }
 .status { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--ent-surface); border: 1px solid var(--ent-line); border-inline-start: 4px solid var(--ent-info); color: var(--ent-ink); font-size: var(--ent-text-sm); }

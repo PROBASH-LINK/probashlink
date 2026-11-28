@@ -21,6 +21,11 @@ test('Malformed, duplicate, negative and overflowed KPI data cannot become valid
 test('Master payment review and assignment activity use existing scope-bound destinations',()=>{
  for(const c of snapshot.companies){const links=controlLinks(c.id);assert.equal(links.find(l=>l.id==='hourly-assignments').href,'/admin/reports/hourly?company='+c.id);assert.ok(links.some(l=>l.id==='receipts'));assert.ok(links.some(l=>l.id==='staff'&&l.href==='/admin/staff?company='+c.id));}
 });
+test('Central Meta review is not presented as a company-scoped destination',()=>{
+ for(const company of snapshot.companies){
+  assert.equal(controlLinks(company.id).some(link=>link.href==='/admin/meta-triage'),false,company.id);
+ }
+});
 test('Follow-up actions use each company’s dedicated authorized route',()=>{
  assert.equal(inboxHref('alislah','followups'),'/admin/companies/alislah/crm?view=followups');
  for(const company of ['thawabet','srp','mahmuda','ayman']){

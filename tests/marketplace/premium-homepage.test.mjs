@@ -140,8 +140,11 @@ test('expanded homepage keeps illustrative service cards distinct from booking a
  for(const slide of cinematic.cinematicHeroSlides)assert.match(html,new RegExp(slide.src.replaceAll('.','\\.')));
  assert.match(html,/No work or service listings are currently published/);
  assert.match(html,/Why PROBASH LINK/);assert.match(html,/Clarity before commitment/);
- // The numbered steps show no list markers, so they keep role="list" for Safari with VoiceOver.
- assert.match(html,/<ol role="list" class="pl-steps">/);
+ // The whole card is a link and the marker-free list stays exposed to VoiceOver.
+ const steps = html.split('aria-labelledby="home-process-title"')[1].split('</section>')[0];
+ assert.match(steps, /<ol role="list">/);
+ assert.deepEqual([...steps.matchAll(/<li><a href="([^"]+)"/g)].map(match => match[1]),
+   ['/jobs?lang=en', '/agencies?lang=en', '/contact?lang=en']);
  assert.doesNotMatch(html,/href="\/(?:hajj|flights|travel-booking)/);
  assert.equal((html.match(/aria-roledescription="carousel"/g)||[]).length,1);
 });

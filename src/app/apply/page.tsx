@@ -9,7 +9,6 @@ export default async function ApplyPage({ searchParams }: PageProps<'/apply'>) {
   const params = await searchParams;
   const english = params.lang === 'en';
   const statusInquiry = params.intent === 'status';
-  const locale = english ? '?lang=en' : '';
   const selection = new URLSearchParams(english ? 'lang=en' : '');
   for (const key of ['country', 'work', 'agency', 'service']) {
     const value = params[key];
@@ -30,7 +29,6 @@ export default async function ApplyPage({ searchParams }: PageProps<'/apply'>) {
     <nav className="flex flex-wrap gap-x-5 gap-y-3" aria-label={english ? 'Next steps' : 'পরবর্তী ধাপ'}>
       <Link href={'/how-it-works' + suffix} className="underline">{english ? 'Application guidance' : 'আবেদনের নির্দেশনা'}</Link>
       <Link href={'/agencies' + suffix} className="underline">{english ? 'View agencies' : 'এজেন্সিগুলো দেখুন'}</Link>
-      <Link href={'/' + locale} className="underline">{english ? 'Back to home' : 'ওয়েবসাইটের প্রথম পাতায় ফিরুন'}</Link>
     </nav>
   </section></PublicMarketLayout>;
 }
