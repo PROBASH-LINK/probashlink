@@ -1,6 +1,5 @@
 // ফাইল পাথ: src/app/services/asia/malaysia/thank-you/page.tsx
 "use client";
-import Link from "next/link";
 
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -87,8 +86,7 @@ function ThankYouContent() {
                             <CheckCircle2 size={40} />
                         </div>
                         <h3 className="text-2xl font-black text-ink-slate-900 mb-2">Application Received!</h3>
-                        <p className="text-sm font-medium text-ink-slate-500 mb-6">Your details have been recorded. We have sent a confirmation message to your WhatsApp.</p>
-                        <Link href="/" className="bg-surface-slate-100 text-ink-slate-600 px-8 py-3 rounded-xl font-bold hover:bg-surface-slate-200 transition uppercase tracking-widest text-xs">Back to Home</Link>
+                        <p className="text-sm font-medium text-ink-slate-500">Your details have been recorded. We have sent a confirmation message to your WhatsApp.</p>
                     </div>
                 ) : (
                     <form onSubmit={handleFinalSubmit} className="space-y-4">

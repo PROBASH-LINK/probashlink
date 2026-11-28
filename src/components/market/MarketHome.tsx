@@ -133,7 +133,7 @@ export default function MarketHome({medicalBooking=false}:{medicalBooking?:boole
         <span className="mk-kicker">{mode === 'demo' ? t('ডিজাইন প্রিভিউ • নমুনা তথ্য','Design preview • Sample data') : t('দেশ ও কাজের তথ্য', 'Country and work information')}</span>
         <h1 id="home-title">{t('আপনার দক্ষতা।','Your skills.')}<br/><em>{t('বিশ্বজুড়ে সম্ভাবনা!','Global possibilities!')}</em></h1>
         <p>{t('দেশ ও কাজের তথ্য তুলনা করুন। এজেন্সির পরিচয় জেনে আপনার পরবর্তী পদক্ষেপ ঠিক করুন।','Compare destinations and work information. Get to know the agencies before taking your next step.')}</p>
-        <div className={s.heroActions}><Link className={s.primaryAction} href={href('/apply',context)}><ArrowRight size={18} aria-hidden="true"/>{t('আবেদন করুন','Start application')}</Link><Link className={s.secondaryAction} href={href('/apply',{...context,intent:'status'})}><ClipboardList size={18} aria-hidden="true"/>{t('আবেদনের খবর নিন','Request application status')}</Link></div>
+        <div className={s.heroActions}><Link className={s.primaryAction} href={href('/apply',context)}><ArrowRight size={18} aria-hidden="true"/>{t('আবেদন করুন','Start application')}</Link><Link className={s.secondaryAction} href={href('/apply',{...context,intent:'status'})}><ClipboardList size={18} aria-hidden="true"/>{t('আবেদনের খবর নিন','Request status')}</Link></div>
         <p className={s.heroNote}><FileText size={16} aria-hidden="true"/>{t('আবেদনের আগে সেবার শর্ত ও এজেন্সির পরিচয় যাচাই করুন।','Review service terms and agency details before applying.')}</p>
       </div></div>
     </CinematicHero>
@@ -189,7 +189,18 @@ export default function MarketHome({medicalBooking=false}:{medicalBooking?:boole
           <Link className={s.licence} href={href('/agencies/'+a.id,{...context,agency:a.id,tab:'licence'})}>{a.type === 'travel' ? t('নিবন্ধনের তথ্য','Registration details') : t('লাইসেন্সের তথ্য','Licence details')}</Link>
         </article>)}</div>
       </section>
-      <section className={s.process}><h2>{t('যেভাবে কাজ করে?','How it works')}</h2><ol role="list" className="pl-steps">{process.map(({icon:Icon,title,body,path})=><li key={path}><Link href={href(path,context)} key={path}><span><Icon size={24}/></span><div><strong>{title}</strong><p>{body}</p></div><ArrowRight className={s.stepArrow} size={17}/></Link></li>)}</ol></section>
+      <section className={s.process} aria-labelledby="home-process-title">
+        <h2 id="home-process-title">{t('যেভাবে কাজ করে?','How it works')}</h2>
+        <ol role="list">
+          {process.map(({icon:Icon,title,body,path}) => <li key={path}>
+            <Link href={href(path,context)}>
+              <span aria-hidden="true"><Icon size={24}/></span>
+              <div><strong>{title}</strong><p>{body}</p></div>
+              <ArrowRight className={s.stepArrow} size={17} aria-hidden="true"/>
+            </Link>
+          </li>)}
+        </ol>
+      </section>
     </div>
     <section className={'mk-wrap '+s.trust} aria-labelledby="home-trust-title"><div><span className={s.sectionEyebrow}>{t('জেনে নিন, তারপর এগিয়ে যান','INFORMED AT EVERY STEP')}</span><h2 id="home-trust-title">{t('পরিচয়, শর্ত ও তথ্য যাচাই করুন','Clarity before commitment')}</h2><p>{t('আবেদন বা অর্থ প্রদানের আগে এজেন্সির পরিচয়, লিখিত শর্ত ও প্রয়োজনীয় নথি স্বাধীনভাবে যাচাই করুন।','Before applying or making a payment, independently check the agency, written terms and required documents.')}</p></div><div className={s.trustLinks}><Link href={href('/terms',context)}><FileText size={21}/>{t('শর্তাবলি পড়ুন','Read the terms')}<ArrowRight size={16}/></Link><Link href={href('/privacy',context)}><ShieldQuestionMark size={21}/>{t('গোপনীয়তা সম্পর্কে জানুন','Understand privacy')}<ArrowRight size={16}/></Link><Link href={href('/help',context)}><HeartHandshake size={21}/>{t('সহায়তা ও সাধারণ প্রশ্ন','Help & common questions')}<ArrowRight size={16}/></Link></div></section>
     <section className={s.help}><div className={'mk-wrap '+s.helpInner}><h2>{t('তথ্য জেনে সিদ্ধান্ত নিন','Make an informed choice')}</h2>{info.map(({icon:Icon,title,body,path})=><Link href={href(path,context)} key={path}><Icon size={23}/><div><strong>{title}</strong><p>{body}</p></div></Link>)}</div></section>

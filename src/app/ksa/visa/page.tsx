@@ -3,7 +3,6 @@ import ApplicationGateway from "@/components/ApplicationGateway";
 
 import { useState, useTransition, memo } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import * as fpixel from "@/lib/fpixel";
 import Navbar from "@/components/Navbar";
@@ -29,7 +28,6 @@ const VISA_CATEGORIES = [
 ];
 
 export default function KsaVisaApplyPage() {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [loading, setLoading] = useState(false);
@@ -112,10 +110,6 @@ export default function KsaVisaApplyPage() {
                 </div>
             )}
           </div>
-
-          <button onClick={() => router.push("/")} className="mt-8 mx-auto flex items-center gap-2 text-ink-075e54 hover:text-ink-075e54 transition font-black text-xs uppercase tracking-widest">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg> Return Home
-          </button>
         </div>
       </section>
       <Footer />

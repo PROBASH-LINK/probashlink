@@ -2,8 +2,7 @@
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import Link from "next/link";
-import { Hammer, Clock, ArrowLeft } from "lucide-react";
+import { Hammer, Clock } from "lucide-react";
 
 export default function KhilkhetOfficePage() {
   return (
@@ -34,13 +33,9 @@ export default function KhilkhetOfficePage() {
                 কাজ চলছে... 🚧
             </h1>
 
-            <p className="text-ink-slate-500 text-sm md:text-base font-medium leading-relaxed mb-10 px-2">
+            <p className="text-ink-slate-500 text-sm md:text-base font-medium leading-relaxed px-2">
                 খিলক্ষেত অফিসের এই পেজটির আপডেটের কাজ বর্তমানে চলমান রয়েছে। আমরা খুব দ্রুতই বিস্তারিত সকল তথ্য নিয়ে পেজটি লাইভ করবো ইনশাআল্লাহ!
             </p>
-
-            <Link href="/" className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/30 active:scale-95 w-full sm:w-auto">
-                <ArrowLeft size={18} /> হোমে ফিরে যান
-            </Link>
         </div>
       </section>
 

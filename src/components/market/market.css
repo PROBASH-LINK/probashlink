@@ -157,6 +157,20 @@ body .market,body .market *{text-transform:none!important}
 .market .pl-btn--secondary:hover{border-color:var(--pl-text);background:rgb(230 244 252/.06)}
 .market .pl-btn--accent{background:transparent;border-color:var(--pl-accent);color:var(--pl-link)}
 .market .pl-btn--accent:hover{background:rgb(0 200 232/.1)}
+@media screen {
+  .market .pl-btn:is(.pl-btn--primary,.pl-btn--secondary,.pl-btn--accent) {
+    background-image:var(--aurora-sheen);
+    background-size:240% 100%;
+    background-position:80% 0;
+    box-shadow:inset 0 1px #ffffff24,0 3px 8px #03102628;
+  }
+}
+@media screen and (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .market .pl-btn:is(.pl-btn--primary,.pl-btn--secondary,.pl-btn--accent) {
+    transition:background-position 360ms var(--aurora-motion),background-color var(--pl-dur-1),border-color var(--pl-dur-1);
+  }
+  .market .pl-btn:is(.pl-btn--primary,.pl-btn--secondary,.pl-btn--accent):hover {background-position:20% 0}
+}
 .market .pl-btn--block{width:100%}
 .market .pl-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--pl-link);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .market .pl-raised{position:relative;z-index:1}
@@ -164,7 +178,7 @@ body .market,body .market *{text-transform:none!important}
 .market .pl-section{margin-top:var(--pl-section)}
 .market .pl-section-head{display:flex;flex-direction:column;align-items:flex-start;gap:8px 24px;margin-bottom:var(--pl-head-gap)}
 @media (min-width:600px){.market .pl-section-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
-.market .pl-card{background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-r-lg);box-shadow:none}
+.market .pl-card{background:var(--aurora-panel,var(--pl-surface));border:1px solid var(--pl-line);border-radius:var(--pl-r-lg);box-shadow:var(--aurora-depth)}
 /* Page head */
 .market .pl-pagehead{position:relative;isolation:isolate;overflow:hidden;background:var(--pl-bg);border-bottom:1px solid var(--pl-line);padding-block:20px 24px}
 .market .pl-pagehead::after{content:"";position:absolute;z-index:-1;right:-90px;top:0;width:220px;aspect-ratio:1;background:var(--pl-motif) center/contain no-repeat;opacity:.08;pointer-events:none}

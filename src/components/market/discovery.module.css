@@ -167,7 +167,7 @@
 .directoryBody{padding-block:0 62px}
 .countryTiles,.tileGrid,.agencyGrid,.split,.serviceColumns{display:grid;gap:18px}
 .countryTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
-.destinationLink{display:flex;align-items:center;gap:10px;min-height:64px;padding:12px;border:1px solid var(--mk-night-muted,#708da5);border-radius:12px;color:inherit;background:light-dark(#f5f9fc,var(--aurora-glass));box-shadow:inset 0 1px #ffffff24}
+.destinationLink{display:flex;align-items:center;gap:10px;min-height:64px;padding:12px;border:1px solid var(--mk-night-muted,#708da5);border-radius:12px;color:inherit;background:var(--aurora-panel,light-dark(#f5f9fc,var(--aurora-surface)));box-shadow:var(--aurora-depth)}
 .destinationLink svg{flex:none;color:light-dark(#146477,var(--aurora-cyan))}
 .destinationLink svg:last-child{margin-inline-start:auto}
 .destinationLink:is(:hover,:focus-visible){border-color:light-dark(#185c73,var(--aurora-cyan))}
