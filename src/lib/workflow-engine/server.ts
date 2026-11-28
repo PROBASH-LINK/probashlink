@@ -22,6 +22,11 @@ export function sampleDataAllowed(env:NodeJS.ProcessEnv=process.env):boolean {
   return env.NODE_ENV!=='production' && env.VERCEL_ENV===undefined && env.PROBASHLINK_WORKFLOW_BOARD_SAMPLE!=='off';
 }
 
+/** Today's calendar date in Asia/Dhaka (YYYY-MM-DD): the board's dates have no time of day. */
+export function dhakaToday(now:Date=new Date()):string {
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+}
+
 type RpcFailure = {code?:string|null; message?:string|null};
 export function engineFailure(error:RpcFailure):WorkflowEngineError {
   const code=error.code??'';
