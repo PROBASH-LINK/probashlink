@@ -1,0 +1,302 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow board v2 · Claude-এর প্রস্তাব (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#0a1128;--surface:#111b3a;--soft:#182452;--line:#233061;--ink:#f5f8fc;--muted:#b9c7da;--accent:#00c8e8;--on-accent:#0b1533;--accent-soft:#0e2a4a;--red:#f87171;--red-soft:#4a1518;--amber:#fbbf24;--amber-soft:#3d2a0a;--green:#34d399;--green-soft:#0b3b2e;--pend:#3a4878;--sidebar:#060c22;--sidebar-line:#1a2650;--sidebar-muted:#a6bed1}
+html:has(#theme:checked){--canvas:#f3f6fa;--surface:#fff;--soft:#e9eff6;--line:#dce4ee;--ink:#0b1533;--muted:#4b5b75;--accent:#103f88;--on-accent:#fff;--accent-soft:#e6f4fc;--red:#b91c32;--red-soft:#fdecec;--amber:#9a4f00;--amber-soft:#fff3d6;--green:#047857;--green-soft:#dcf5ea;--pend:#c9d4e3;--sidebar:#0b1533;--sidebar-line:#1f2d5c}
+*{box-sizing:border-box}
+body{margin:0;background:#05070f;color:var(--ink);font:12px/1.5 "Hind Siliguri",sans-serif}
+html:has(#theme:checked) body{background:#cfd6e0}
+.mockbar{position:sticky;top:0;z-index:9;display:flex;gap:18px;align-items:center;padding:8px 16px;background:#000;color:#fff;font-size:12px}
+.mockbar a{color:#7dd3fc}
+h1.caption{max-width:1280px;margin:28px auto 8px;font-size:15px;color:#e2e8f0;font-weight:600}
+html:has(#theme:checked) h1.caption{color:#0b1533}
+.frame{width:1280px;height:800px;margin:0 auto;display:flex;background:var(--canvas);overflow:hidden;border-radius:12px}
+.side{width:210px;flex:none;background:var(--sidebar);border-right:1px solid var(--sidebar-line);padding:14px 10px;color:#f5f8fc}
+.brand{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;padding:4px 6px 14px}
+.brand i{width:28px;height:28px;border-radius:8px;background:#00c8e8;display:inline-block}
+.side h6{margin:12px 6px 4px;font-size:11px;color:var(--sidebar-muted);font-weight:600}
+.side a{display:block;padding:9px 10px;border-radius:8px;color:#dbe4f0;font-size:13px;text-decoration:none}
+.side a.on{background:#142052;box-shadow:inset 3px 0 0 #00c8e8;color:#fff}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.top b{color:var(--ink)}
+.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px}.seg span{padding:2px 10px;border-radius:999px}.seg .on{background:var(--accent);color:var(--on-accent)}
+.av{width:30px;height:30px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700}
+.content{flex:1;overflow:hidden;padding:16px 20px;display:grid;gap:12px;align-content:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.ph h2{margin:0;font-size:15px}.ph small{color:var(--muted);font-size:11px}
+.pagehead{display:flex;align-items:center;gap:12px}
+.pagehead h1{margin:0;font-size:22px}
+.mark{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff;flex:none}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:600;background:var(--soft);color:var(--muted);white-space:nowrap}
+.pill.g{background:var(--green-soft);color:var(--green)}.pill.r{background:var(--red-soft);color:var(--red)}.pill.a{background:var(--amber-soft);color:var(--amber)}.pill.c{background:var(--accent-soft);color:var(--accent)}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums;text-align:right}
+.link{color:var(--accent);font-weight:600;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 12px "Hind Siliguri";white-space:nowrap}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* hero tiles: exceptions only */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{background:var(--soft);border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}
+.tile strong{font-size:38px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.tile span{display:block;font-size:13px;font-weight:600}.tile small{color:var(--muted);font-size:11px}
+.tile.r strong{color:var(--red)}.tile.a strong{color:var(--amber)}
+/* stacked bar */
+.bar{display:flex;height:12px;border-radius:999px;overflow:hidden;gap:2px;background:var(--surface)}
+.bar i{display:block;min-width:3px}
+.bar .pe{background:var(--pend)}.bar .sc{background:var(--amber)}.bar .ip{background:var(--accent)}.bar .dn{background:var(--green)}.bar .fl{background:var(--red)}
+.bar .na{background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px)}
+.bar.sm{height:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:0 16px 10px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* stage rows */
+.srow{display:grid;grid-template-columns:24px 190px 1fr 64px 64px 170px 16px;gap:12px;align-items:center;padding:9px 16px;border-top:1px solid var(--line)}
+.srow.h{font-size:10px;color:var(--muted);padding-top:6px;padding-bottom:6px}
+.pos{width:22px;height:22px;border-radius:999px;background:var(--soft);display:grid;place-items:center;font-size:11px;color:var(--muted);font-weight:700}
+.sname strong{font-size:13px;display:block}.sname small{font-size:11px;color:var(--muted)}
+.srow .n{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.chev{color:var(--muted)}
+/* today list */
+.today{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.trow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line)}
+.trow strong{font-size:13px}.trow small{display:block;color:var(--muted);font-size:11px}
+.today .col:first-child{border-right:1px solid var(--line)}
+.colh{padding:8px 16px;font-size:11px;font-weight:600;color:var(--muted);border-top:1px solid var(--line)}
+/* landing org table */
+.orow{display:grid;grid-template-columns:220px repeat(8,1fr) 60px;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.orow.h{font-size:10px;color:var(--muted);padding:6px 16px}
+.orow .cell small{display:block;font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.orow .cell small em{font-style:normal;color:var(--red);font-weight:700}
+.oname{display:flex;gap:8px;align-items:center}.oname strong{font-size:13px;display:block}.oname small{color:var(--muted);font-size:11px}
+.orow .empty{grid-column:2/10;color:var(--muted);font-size:12px}
+/* queue */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.search{flex:1;max-width:280px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--canvas);color:var(--muted)}
+.qwrap{display:grid;grid-template-columns:1fr 360px;min-height:0}
+.qgroup{padding:6px 16px;font-size:11px;font-weight:700;background:var(--soft);color:var(--muted)}
+.qgroup.r{color:var(--red)}.qgroup.a{color:var(--amber)}
+.qrow{display:grid;grid-template-columns:70px minmax(150px,1fr) 150px 90px 74px 112px;gap:10px;align-items:center;padding:7px 16px;border-top:1px solid var(--line)}
+.qrow.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.qrow strong{font-size:13px;display:block}.qrow small{font-size:11px;color:var(--muted)}
+.dots{display:flex;gap:3px}.dots i{width:7px;height:7px;border-radius:2px;background:var(--pend)}
+.dots .dn{background:var(--green)}.dots .ip{background:var(--accent)}.dots .sc{background:var(--amber)}.dots .fl{background:var(--red)}.dots .cur{outline:1.5px solid var(--ink);outline-offset:1px}
+.qact{display:flex;gap:6px;justify-content:flex-end}
+.note{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidep{border-left:1px solid var(--line);padding:14px 16px;display:grid;gap:10px;align-content:start;background:var(--surface)}
+.sidep h3{margin:0;font-size:15px}
+.jl{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.jl li{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:12px}
+.hist{margin:0;padding:0;list-style:none;font-size:11px}
+.hist li{padding:5px 0;border-top:1px solid var(--line);color:var(--muted)}.hist li b{color:var(--ink);font-weight:600}
+.editor{grid-column:1/-1;display:flex;gap:10px;align-items:end;padding:10px 16px 12px 102px;background:var(--soft);border-top:1px solid var(--line)}
+.field{display:grid;gap:3px;font-size:11px;color:var(--muted)}
+.field span.in{display:block;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:12px;min-width:150px}
+/* mobile */
+.phones{display:flex;gap:40px;justify-content:center;margin:0 auto 60px;width:1280px}
+.phone{width:375px;height:812px;background:var(--canvas);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;border:8px solid #000}
+.mtop{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:700}
+.mtop .sp{flex:1}
+.mcontent{flex:1;overflow:hidden;padding:12px 14px;display:grid;gap:10px;align-content:start}
+.mtabs{height:64px;flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);font-size:10px;color:var(--muted);text-align:center;align-items:center}
+.mtabs .on{color:var(--accent);font-weight:700}
+.mtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mtiles div{background:var(--soft);border-radius:8px;padding:8px 10px}.mtiles strong{font-size:28px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}.mtiles span{font-size:11px;color:var(--muted)}
+.mstage{padding:8px 12px;border-top:1px solid var(--line);display:grid;gap:5px}
+.mstage .t{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.mstage .t small{font-weight:400;color:var(--muted);font-size:11px}
+.mcard{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.mcard .r1{display:flex;justify-content:space-between;align-items:center}
+.mcard .r3{display:grid;grid-template-columns:1fr 44px;gap:8px}
+.mcard .btn{height:40px}
+.callout{display:none;width:20px;height:20px;border-radius:999px;background:#ff3d00;color:#fff;font:700 11px/20px sans-serif;text-align:center;vertical-align:middle;margin:0 4px}
+html:has(#callouts:checked) .callout{display:inline-block}
+.notes{width:1280px;margin:8px auto 30px;color:#cbd5e1;font-size:13px;line-height:1.7}
+html:has(#theme:checked) .notes{color:#0b1533}
+</style></head><body>
+<div class="mockbar"><label><input type="checkbox" id="theme"> Light theme</label><label><input type="checkbox" id="callouts" checked> নম্বর-চিহ্ন</label><span>Workflow board v2 · Claude-এর প্রস্তাব · শুধু ডিজাইন, code নয় · সংখ্যা: AL ISLAH ৫২২, "ব্যস্ত সপ্তাহ" উদাহরণ (কাল্পনিক)</span></div>
+
+<!-- ===================== 1. BOARD ===================== -->
+<h1 class="caption" id="s1">১ · প্রতিষ্ঠানের বোর্ড (AL ISLAH) — "আজ কী করতে হবে" আগে, তারপর ৮ ধাপের bar</h1>
+<div class="frame">
+ <nav class="side"><div class="brand"><i></i>PROBASH LINK</div>
+  <h6>মাস্টার অপারেশন</h6><a>মাস্টার প্রশাসন</a>
+  <h6>প্রতিষ্ঠান ও টিম</h6><a>নিয়ন্ত্রণ</a><a>প্রতিষ্ঠান</a><a>টিম ও অ্যাক্সেস</a>
+  <h6>গ্রাহক ও কার্যক্রম</h6><a>গ্রাহক ইনবক্স</a><a>মার্কেটিং</a><a class="on">কাজ · ওয়ার্কফ্লো</a><a>পেইড সার্ভিস</a><a>দামের তালিকা</a>
+  <h6>অর্থ ও রিপোর্ট</h6><a>অর্থ ও হিসাব</a><a>রিপোর্ট</a></nav>
+ <div class="main">
+  <div class="top">☰ <span>Master / ওয়ার্কফ্লো / <b>AL ISLAH INTERNATIONAL</b></span><span class="sp"></span><span class="seg"><span class="on">বাংলা</span><span>English</span></span><span>☀ ☾</span><span>🔔</span><span class="av">M</span></div>
+  <div class="content">
+   <div class="pagehead"><span class="mark" style="background:#0f766e">AI</span><div><h1>AL ISLAH INTERNATIONAL</h1><span class="muted">RL-1628 · ৫২২ পাসপোর্ট</span> <span class="pill g">সক্রিয়</span> <span class="pill">Master দেখছেন</span> · <a class="link">সব প্রতিষ্ঠান</a></div><span class="callout">1</span></div>
+   <div class="tiles">
+    <a class="tile a"><strong>৪</strong><div><span>আজ অ্যাপয়েন্টমেন্ট</span><small>মোফা ও ফিঙ্গার</small></div></a>
+    <a class="tile r"><strong>৩</strong><div><span>তারিখ পার হয়েছে</span><small>মোফা ও ফিঙ্গার · সবচেয়ে পুরোনো ৪ দিন</small></div></a>
+    <a class="tile r"><strong>৩</strong><div><span>ব্যর্থ</span><small>মেডিকেল ১ · তাকামুল ২</small></div><span class="callout">2</span></a>
+   </div>
+   <section class="panel">
+    <div class="ph"><h2>আজ ও পেছনে পড়া <span class="callout">3</span></h2><small>রবিবার, ২৯ নভেম্বর · সারিতে চাপলে সেই ধাপের তালিকা খোলে</small></div>
+    <div class="today">
+     <div class="col"><div class="colh" style="color:var(--red)">তারিখ পার · ৩</div>
+      <div class="trow"><div><strong>মোঃ রফিকুল ইসলাম</strong><small>EB4471920 · মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill r">৪ দিন পার</span></div>
+      <div class="trow"><div><strong>সুমন মিয়া</strong><small>EC2039184 · মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill r">৩ দিন পার</span></div>
+      <div class="trow"><div><strong>মোঃ জাহাঙ্গীর আলম</strong><small>EE7810236 · মোফা ও ফিঙ্গার · তানভীর</small></div><span class="pill r">৩ দিন পার</span></div>
+     </div>
+     <div class="col"><div class="colh" style="color:var(--amber)">আজ · ৪</div>
+      <div class="trow"><div><strong>শাহীন আহমেদ</strong><small>EF1192837 · মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill a">আজ</span></div>
+      <div class="trow"><div><strong>মোঃ নূর হোসেন</strong><small>EG5520371 · মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill a">আজ</span></div>
+      <div class="trow"><div><strong>রুবেল হোসেন</strong> <small style="display:inline">+১ জন</small><small>EH3384710 · মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill a">আজ</span></div>
+     </div>
+    </div>
+   </section>
+   <section class="panel">
+    <div class="ph"><h2>ধাপ <span class="callout">4</span></h2><a class="link">সংখ্যায় দেখুন</a></div>
+    <div class="legend"><span><b style="background:var(--pend)"></b>অপেক্ষমাণ</span><span><b style="background:var(--amber)"></b>নির্ধারিত</span><span><b style="background:var(--accent)"></b>চলছে</span><span><b style="background:var(--green)"></b>সম্পন্ন</span><span><b style="background:var(--red)"></b>ব্যর্থ</span><span><b style="background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px)"></b>প্রযোজ্য নয়</span></div>
+    <div class="srow h"><span></span><span>ধাপ</span><span>৫২২ পাসপোর্টের অবস্থা</span><span class="num">খোলা</span><span class="num">সম্পন্ন</span><span>সতর্কতা</span><span></span></div>
+    <div class="srow"><span class="pos">১</span><span class="sname"><strong>মেডিকেল</strong><small>ফি সহ · <a class="link">পুরোনো পেজ ↗</a></small></span><div class="bar"><i class="pe" style="flex:69"></i><i class="dn" style="flex:452"></i><i class="fl" style="flex:1"></i></div><span class="n">৬৯</span><span class="n">৪৫২</span><span><span class="pill r">ব্যর্থ ১</span></span><span class="chev">›</span></div>
+    <div class="srow"><span class="pos">২</span><span class="sname"><strong>তাকামুল</strong><small>ফি সহ · <a class="link">পুরোনো পেজ ↗</a></small></span><div class="bar"><i class="pe" style="flex:294"></i><i class="ip" style="flex:221"></i><i class="dn" style="flex:2"></i><i class="fl" style="flex:2"></i><i class="na" style="flex:3"></i></div><span class="n">৫১৫</span><span class="n">২</span><span><span class="pill r">ব্যর্থ ২</span></span><span class="chev">›</span></div>
+    <div class="srow"><span class="pos">৩</span><span class="sname"><strong>পুলিশ ক্লিয়ারেন্স</strong><small>প্রসেসিং</small></span><div class="bar"><i class="pe" style="flex:347"></i><i class="dn" style="flex:175"></i></div><span class="n">৩৪৭</span><span class="n">১৭৫</span><span class="muted">—</span><span class="chev">›</span></div>
+    <div class="srow"><span class="pos">৪</span><span class="sname"><strong>মোফা ও ফিঙ্গার</strong><small>প্রসেসিং</small></span><div class="bar"><i class="pe" style="flex:298"></i><i class="sc" style="flex:14"></i><i class="ip" style="flex:2"></i><i class="dn" style="flex:208"></i></div><span class="n">৩১৪</span><span class="n">২০৮</span><span><span class="pill r">তারিখ পার ৩</span> <span class="pill a">আজ ৪</span></span><span class="chev">›</span></div>
+    <div class="srow"><span class="pos">৫</span><span class="sname"><strong>ওকালা</strong><small>প্রসেসিং</small></span><div class="bar"><i class="pe" style="flex:522"></i></div><span class="n">৫২২</span><span class="n">০</span><span class="muted">—</span><span class="chev">›</span></div>
+    <div class="srow"><span class="pos">৬</span><span class="sname"><strong>ভিসা</strong><small>প্রসেসিং</small></span><div class="bar"><i class="pe" style="flex:408"></i><i class="ip" style="flex:30"></i><i class="dn" style="flex:84"></i></div><span class="n">৪৩৮</span><span class="n">৮৪</span><span class="muted">—</span><span class="chev">›</span></div>
+    <div class="srow"><span class="pos">৭</span><span class="sname"><strong>ম্যানপাওয়ার (BMET)</strong><small>ফি সহ · <a class="link">পুরোনো পেজ ↗</a></small></span><div class="bar"><i class="pe" style="flex:512"></i><i class="ip" style="flex:9"></i><i class="dn" style="flex:1"></i></div><span class="n">৫২১</span><span class="n">১</span><span class="muted">—</span><span class="chev">›</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+<p class="notes">① নাম, লাইসেন্স, অবস্থা এক লাইনে — আগের চারটা বড় সংখ্যার ঘর বাদ। ② বড় সংখ্যা শুধু তিনটা, আর তিনটাই "কাজ লাগবে" এমন জিনিস; শূন্য হলে ধূসর ও শান্ত থাকে। ③ নতুন "আজ ও পেছনে পড়া" প্যানেল: কার, কোন ধাপে, কত দিন পার — নাম আগে; launch day-তে এটা এক লাইনে "আজ কোনো অ্যাপয়েন্টমেন্ট নেই" হয়ে যায়। ④ প্রতিটা ধাপ একটা রঙিন bar: ৫২২ জনের কতজন অপেক্ষমাণ/চলছে/সম্পন্ন এক নজরে; funnel নয়, কারণ প্রতিটা ধাপ আলাদা। ফি-র ধাপে "পুরোনো পেজ" লিংক এখানেই, আলাদা "Fee stages" প্যানেল আর লাগবে না।</p>
+
+<!-- ===================== 2. QUEUE ===================== -->
+<h1 class="caption" id="s2">২ · ধাপের তালিকা (মোফা ও ফিঙ্গার) — জরুরি আগে, নাম আগে, পুরো যাত্রা পাশে</h1>
+<div class="frame">
+ <nav class="side"><div class="brand"><i></i>PROBASH LINK</div>
+  <h6>মাস্টার অপারেশন</h6><a>মাস্টার প্রশাসন</a>
+  <h6>প্রতিষ্ঠান ও টিম</h6><a>নিয়ন্ত্রণ</a><a>প্রতিষ্ঠান</a><a>টিম ও অ্যাক্সেস</a>
+  <h6>গ্রাহক ও কার্যক্রম</h6><a>গ্রাহক ইনবক্স</a><a>মার্কেটিং</a><a class="on">কাজ · ওয়ার্কফ্লো</a><a>পেইড সার্ভিস</a><a>দামের তালিকা</a>
+  <h6>অর্থ ও রিপোর্ট</h6><a>অর্থ ও হিসাব</a><a>রিপোর্ট</a></nav>
+ <div class="main">
+  <div class="top">☰ <span>Master / AL ISLAH / <b>মোফা ও ফিঙ্গার</b></span><span class="sp"></span><span class="seg"><span class="on">বাংলা</span><span>English</span></span><span>☀ ☾</span><span>🔔</span><span class="av">M</span></div>
+  <div class="content" style="grid-template-rows:auto 1fr;padding-bottom:0">
+   <div class="pagehead"><div><h1 style="font-size:20px">মোফা ও ফিঙ্গার <span class="muted" style="font-size:13px;font-weight:400">· AL ISLAH INTERNATIONAL · প্রসেসিং</span></h1></div><span class="sp" style="flex:1"></span><a class="link">← বোর্ডে ফিরুন</a></div>
+   <section class="panel" style="display:flex;flex-direction:column;min-height:0;overflow:hidden">
+    <div class="ph" style="justify-content:flex-start"><span class="search">পাসপোর্ট নম্বর বা নাম…</span><div class="chips"><span class="chip on">খোলা ৩১৪</span><span class="chip">নির্ধারিত ১৪</span><span class="chip">চলছে ২</span><span class="chip">অপেক্ষমাণ ২৯৮</span><span class="chip">সম্পন্ন ২০৮</span><span class="chip">সব ৫২২</span></div><span class="callout">5</span></div>
+    <div class="qwrap" style="flex:1;min-height:0">
+     <div style="overflow:hidden">
+      <div class="qgroup r">তারিখ পার · ৩ <span class="callout">6</span></div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="ip"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>মোঃ রফিকুল ইসলাম</strong><small>EB4471920 · রাকিব</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill r">৪ দিন পার</span></span><span class="note">Tasheer Dhaka, সকাল ৯:৩০</span><span class="muted">বুধ ২৫ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="dn"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>সুমন মিয়া</strong><small>EC2039184 · রাকিব</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill r">৩ দিন পার</span></span><span class="note">Tasheer Dhaka, বেলা ১১:০০</span><span class="muted">বৃহঃ ২৬ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="ip"></i><i></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>মোঃ জাহাঙ্গীর আলম</strong><small>EE7810236 · তানভীর</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill r">৩ দিন পার</span></span><span class="note">—</span><span class="muted">বৃহঃ ২৬ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="editor"><div class="field">তারিখ বদলান<span class="in">মঙ্গল ১ ডিসে ২০২৬</span></div><div class="field" style="flex:1">নোট (ঐচ্ছিক)<span class="in">Tasheer Dhaka, সকাল ১০:০০</span></div><span class="btn">বাতিল</span><span class="btn p">সংরক্ষণ</span><span class="callout">7</span></div>
+      <div class="qgroup a">আজ · ৪</div>
+      <div class="qrow sel"><span class="dots"><i class="dn"></i><i class="ip"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>শাহীন আহমেদ</strong><small>EF1192837 · রাকিব</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill a">আজ</span></span><span class="note">Tasheer Dhaka, সকাল ৯:০০ · ব্যাচ ২</span><span class="muted">রবি ২৯ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="dn"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>মোঃ নূর হোসেন</strong><small>EG5520371 · রাকিব</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill a">আজ</span></span><span class="note">ব্যাচ ২</span><span class="muted">রবি ২৯ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="ip"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>রুবেল হোসেন</strong><small>EH3384710 · রাকিব</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill a">আজ</span></span><span class="note">ব্যাচ ২</span><span class="muted">রবি ২৯ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="ip"></i><i></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>মোঃ সাইফুল ইসলাম</strong><small>EJ9047125 · তানভীর</small></div><span><span class="pill a">নির্ধারিত</span> <span class="pill a">আজ</span></span><span class="note">—</span><span class="muted">রবি ২৯ নভে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+      <div class="qgroup">পরে নির্ধারিত · ৭</div>
+      <div class="qrow"><span class="dots"><i class="dn"></i><i class="ip"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div><strong>আবু তাহের</strong><small>EB8827364 · তানভীর</small></div><span><span class="pill a">নির্ধারিত</span></span><span class="note">Tasheer Dhaka, সকাল ১০:০০</span><span class="muted">মঙ্গল ১ ডিসে</span><span class="qact"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></span></div>
+     </div>
+     <aside class="sidep"><div style="display:flex;justify-content:space-between"><h3>শাহীন আহমেদ</h3><span class="btn">✕</span></div>
+      <span class="muted">EF1192837 · সৌদি আরব · স্টাফ রাকিব <span class="callout">8</span></span>
+      <strong style="font-size:13px">২/৮ সম্পন্ন · পরের খোলা ধাপ: তাকামুল</strong>
+      <ul class="jl">
+       <li><span>মেডিকেল</span><span><span class="pill g">সম্পন্ন</span></span></li>
+       <li><span>তাকামুল</span><span><span class="pill c">চলছে</span> <span class="muted">Trade: WAREHOUSE WORKER</span></span></li>
+       <li><span>পুলিশ ক্লিয়ারেন্স</span><span><span class="pill g">সম্পন্ন</span></span></li>
+       <li><span><b>মোফা ও ফিঙ্গার</b></span><span><span class="pill a">নির্ধারিত</span> রবি ২৯ নভে</span></li>
+       <li><span>ওকালা</span><span><span class="pill">অপেক্ষমাণ</span></span></li>
+       <li><span>ভিসা</span><span><span class="pill">অপেক্ষমাণ</span></span></li>
+       <li><span>ম্যানপাওয়ার (BMET)</span><span><span class="pill">অপেক্ষমাণ</span></span></li>
+       <li><span>ফ্লাইট / টিকিট</span><span><span class="pill">অপেক্ষমাণ</span></span></li>
+      </ul>
+      <strong style="font-size:12px">ইতিহাস</strong>
+      <ul class="hist"><li><b>বৃহঃ ২৬ নভে</b> · ব্যাকফিল · ১২টা পরিবর্তন ▸</li><li><b>বৃহঃ ২৬ নভে</b> · পাসপোর্ট যোগ হলো (৮ ধাপ অপেক্ষমাণ)</li></ul>
+     </aside>
+    </div>
+   </section>
+  </div>
+ </div>
+</div>
+<p class="notes">⑤ Dropdown-এর বদলে সংখ্যাসহ chip — কোন ফিল্টারে কত জন, চাপ না দিয়েই দেখা যায়। ⑥ তালিকা নিজে থেকেই ভাগ: তারিখ পার → আজ → পরে → চলছে → অপেক্ষমাণ (এর জন্য server-এ শুধু sort order বদলাতে হবে)। প্রতি সারিতে নাম আগে, পাশে ৮টা ছোট চৌকো = ঐ ব্যক্তির ৮ ধাপের অবস্থা। ⑦ তারিখ/কারণ লাগলে editor ঠিক ঐ সারির নিচে খোলে — আগে ৫০ সারির নিচে চলে যেত। ⑧ সারিতে চাপলে ডানে পুরো যাত্রা আর ইতিহাস; ব্যাকফিলের ১২টা লাইন এক লাইনে গুটানো।</p>
+
+<!-- ===================== 3. LANDING ===================== -->
+<h1 class="caption" id="s3">৩ · Master landing — সব প্রতিষ্ঠান এক টেবিলে, প্রতিটা ঘরে ছোট bar</h1>
+<div class="frame">
+ <nav class="side"><div class="brand"><i></i>PROBASH LINK</div>
+  <h6>মাস্টার অপারেশন</h6><a>মাস্টার প্রশাসন</a>
+  <h6>প্রতিষ্ঠান ও টিম</h6><a>নিয়ন্ত্রণ</a><a>প্রতিষ্ঠান</a><a>টিম ও অ্যাক্সেস</a>
+  <h6>গ্রাহক ও কার্যক্রম</h6><a>গ্রাহক ইনবক্স</a><a>মার্কেটিং</a><a class="on">কাজ · ওয়ার্কফ্লো</a><a>পেইড সার্ভিস</a><a>দামের তালিকা</a>
+  <h6>অর্থ ও রিপোর্ট</h6><a>অর্থ ও হিসাব</a><a>রিপোর্ট</a></nav>
+ <div class="main">
+  <div class="top">☰ <span>Master / <b>ওয়ার্কফ্লো বোর্ড</b></span><span class="sp"></span><span class="seg"><span class="on">বাংলা</span><span>English</span></span><span>☀ ☾</span><span>🔔</span><span class="av">M</span></div>
+  <div class="content">
+   <div class="pagehead"><div><h1>ওয়ার্কফ্লো বোর্ড</h1><span class="muted">৫টি সক্রিয় প্রতিষ্ঠান · ৫২২ পাসপোর্ট</span></div><span style="flex:1"></span><a class="link">প্রতিষ্ঠান যোগ ও ব্যবস্থাপনা ↗</a><span class="callout">9</span></div>
+   <div class="tiles">
+    <a class="tile a"><strong>৪</strong><div><span>আজ অ্যাপয়েন্টমেন্ট</span><small>AL ISLAH ৪</small></div></a>
+    <a class="tile r"><strong>৩</strong><div><span>তারিখ পার হয়েছে</span><small>AL ISLAH ৩</small></div></a>
+    <a class="tile r"><strong>৩</strong><div><span>ব্যর্থ</span><small>AL ISLAH ৩</small></div></a>
+   </div>
+   <section class="panel">
+    <div class="ph"><h2>প্রতিষ্ঠান × ধাপ <span class="callout">10</span></h2><a class="link">সংখ্যায় দেখুন</a></div>
+    <div class="legend"><span><b style="background:var(--pend)"></b>অপেক্ষমাণ</span><span><b style="background:var(--amber)"></b>নির্ধারিত</span><span><b style="background:var(--accent)"></b>চলছে</span><span><b style="background:var(--green)"></b>সম্পন্ন</span><span><b style="background:var(--red)"></b>ব্যর্থ</span><span>ঘরের নিচে: খোলা সংখ্যা · <em style="color:var(--red);font-style:normal;font-weight:700">লাল</em> = তারিখ পার বা ব্যর্থ</span></div>
+    <div class="orow h"><span>প্রতিষ্ঠান</span><span>মেডিকেল</span><span>তাকামুল</span><span>পুলিশ</span><span>মোফা ও ফিঙ্গার</span><span>ওকালা</span><span>ভিসা</span><span>ম্যানপাওয়ার</span><span>ফ্লাইট</span><span></span></div>
+    <div class="orow"><span class="oname"><span class="mark" style="background:#0f766e;width:28px;height:28px">AI</span><span><strong>AL ISLAH</strong><small>RL-1628 · ৫২২</small></span></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:69"></i><i class="dn" style="flex:452"></i><i class="fl" style="flex:1"></i></span><small>৬৯ · <em>১</em></small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:294"></i><i class="ip" style="flex:221"></i><i class="dn" style="flex:2"></i><i class="fl" style="flex:2"></i></span><small>৫১৫ · <em>২</em></small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:347"></i><i class="dn" style="flex:175"></i></span><small>৩৪৭</small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:298"></i><i class="sc" style="flex:14"></i><i class="ip" style="flex:2"></i><i class="dn" style="flex:208"></i></span><small>৩১৪ · <em>৩</em></small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:522"></i></span><small>৫২২</small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:408"></i><i class="ip" style="flex:30"></i><i class="dn" style="flex:84"></i></span><small>৪৩৮</small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:512"></i><i class="ip" style="flex:9"></i><i class="dn" style="flex:1"></i></span><small>৫২১</small></span>
+     <span class="cell"><span class="bar sm"><i class="pe" style="flex:522"></i></span><small>৫২২</small></span>
+     <a class="link">বোর্ড ›</a></div>
+    <div class="orow"><span class="oname"><span class="mark" style="background:#1d4ed8;width:28px;height:28px">SI</span><span><strong>SRP INTERNATIONAL</strong><small>RL-33</small></span></span><span class="empty">এখনো কোনো পাসপোর্ট নেই — প্রথম পাসপোর্ট যোগ হলে এখানে ধাপগুলো দেখা যাবে।</span><a class="link">বোর্ড ›</a></div>
+    <div class="orow"><span class="oname"><span class="mark" style="background:#7c3aed;width:28px;height:28px">TR</span><span><strong>THAWABET</strong><small>RL-1439</small></span></span><span class="empty">এখনো কোনো পাসপোর্ট নেই।</span><a class="link">বোর্ড ›</a></div>
+    <div class="orow"><span class="oname"><span class="mark" style="background:#b45309;width:28px;height:28px">MG</span><span><strong>MAHMUDA GLOBAL</strong><small>লাইসেন্স দেওয়া নেই</small></span></span><span class="empty">এখনো কোনো পাসপোর্ট নেই।</span><a class="link">বোর্ড ›</a></div>
+    <div class="orow"><span class="oname"><span class="mark" style="background:#be123c;width:28px;height:28px">FA</span><span><strong>FLY AYMAN</strong><small>লাইসেন্স দেওয়া নেই</small></span></span><span class="empty">এখনো কোনো পাসপোর্ট নেই।</span><a class="link">বোর্ড ›</a></div>
+   </section>
+  </div>
+ </div>
+</div>
+<p class="notes">⑨ "নতুন প্রতিষ্ঠান" form আর কার্ডগুলো landing থেকে সরে "প্রতিষ্ঠান" পাতায় যায় (form সেখানে আগে থেকেই আছে) — landing শুধু একটা প্রশ্নের উত্তর দেয়: কোথায় কাজ আটকে। ⑩ শূন্যের দেয়ালের বদলে খালি প্রতিষ্ঠান এক লাইনে "এখনো কোনো পাসপোর্ট নেই"; প্রতিষ্ঠান ১০টা হলেও টেবিল নিচে বাড়ে, পাশে নয়।</p>
+
+<!-- ===================== 4. MOBILE ===================== -->
+<h1 class="caption" id="s4">৪ · মোবাইল (৩৭৫ px) — বোর্ড আর ফিঙ্গার সেন্টারে দাঁড়িয়ে এক হাতে তালিকা</h1>
+<div class="phones">
+ <div class="phone">
+  <div class="mtop">☰ <span>AL ISLAH</span><span class="sp"></span>🔔 <span class="av">M</span></div>
+  <div class="mcontent">
+   <div class="mtiles"><div><strong style="color:var(--amber)">৪</strong><span>আজ</span></div><div><strong style="color:var(--red)">৩</strong><span>তারিখ পার</span></div><div><strong style="color:var(--red)">৩</strong><span>ব্যর্থ</span></div></div>
+   <section class="panel"><div class="ph" style="padding:10px 12px"><h2 style="font-size:14px">আজ ও পেছনে পড়া</h2><a class="link">সব ›</a></div>
+    <div class="trow" style="padding:8px 12px"><div><strong>মোঃ রফিকুল ইসলাম</strong><small>মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill r">৪ দিন পার</span></div>
+    <div class="trow" style="padding:8px 12px"><div><strong>শাহীন আহমেদ</strong><small>মোফা ও ফিঙ্গার · রাকিব</small></div><span class="pill a">আজ</span></div></section>
+   <section class="panel"><div class="ph" style="padding:10px 12px"><h2 style="font-size:14px">ধাপ</h2></div>
+    <div class="mstage"><div class="t">মেডিকেল <small>খোলা ৬৯ · <span style="color:var(--red)">ব্যর্থ ১</span></small></div><div class="bar"><i class="pe" style="flex:69"></i><i class="dn" style="flex:452"></i><i class="fl" style="flex:1"></i></div></div>
+    <div class="mstage"><div class="t">তাকামুল <small>খোলা ৫১৫ · <span style="color:var(--red)">ব্যর্থ ২</span></small></div><div class="bar"><i class="pe" style="flex:294"></i><i class="ip" style="flex:221"></i><i class="dn" style="flex:2"></i><i class="fl" style="flex:2"></i><i class="na" style="flex:3"></i></div></div>
+    <div class="mstage"><div class="t">পুলিশ ক্লিয়ারেন্স <small>খোলা ৩৪৭</small></div><div class="bar"><i class="pe" style="flex:347"></i><i class="dn" style="flex:175"></i></div></div>
+    <div class="mstage"><div class="t">মোফা ও ফিঙ্গার <small>খোলা ৩১৪ · <span style="color:var(--red)">পার ৩</span></small></div><div class="bar"><i class="pe" style="flex:298"></i><i class="sc" style="flex:14"></i><i class="ip" style="flex:2"></i><i class="dn" style="flex:208"></i></div></div>
+    <div class="mstage"><div class="t">ওকালা <small>খোলা ৫২২</small></div><div class="bar"><i class="pe" style="flex:522"></i></div></div>
+   </section>
+  </div>
+  <div class="mtabs"><span>নিয়ন্ত্রণ</span><span class="on">কাজ</span><span>প্রতিষ্ঠান</span><span>আরও</span></div>
+ </div>
+ <div class="phone">
+  <div class="mtop">‹ <span>মোফা ও ফিঙ্গার</span><span class="sp"></span><span class="av">M</span></div>
+  <div class="mcontent" style="padding:10px 0;gap:8px">
+   <div style="padding:0 14px"><span class="search" style="display:block;max-width:none">পাসপোর্ট নম্বর বা নাম…</span></div>
+   <div class="chips" style="padding:0 14px;flex-wrap:nowrap;overflow:hidden"><span class="chip on">খোলা ৩১৪</span><span class="chip">নির্ধারিত ১৪</span><span class="chip">চলছে ২</span><span class="chip">অপেক্ষমাণ</span></div>
+   <section class="panel" style="border-radius:0;border-left:0;border-right:0">
+    <div class="qgroup r">তারিখ পার · ৩</div>
+    <div class="mcard"><div class="r1"><div><strong style="font-size:14px">মোঃ রফিকুল ইসলাম</strong><br><small class="muted">EB4471920 · রাকিব</small></div><span class="pill r">৪ দিন পার</span></div><span class="dots"><i class="dn"></i><i class="ip"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div class="r3"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></div></div>
+    <div class="mcard"><div class="r1"><div><strong style="font-size:14px">সুমন মিয়া</strong><br><small class="muted">EC2039184 · রাকিব</small></div><span class="pill r">৩ দিন পার</span></div><span class="dots"><i class="dn"></i><i class="dn"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div class="r3"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></div></div>
+    <div class="qgroup a">আজ · ৪</div>
+    <div class="mcard"><div class="r1"><div><strong style="font-size:14px">শাহীন আহমেদ</strong><br><small class="muted">EF1192837 · ব্যাচ ২</small></div><span class="pill a">আজ</span></div><span class="dots"><i class="dn"></i><i class="ip"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div class="r3"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></div></div>
+    <div class="mcard"><div class="r1"><div><strong style="font-size:14px">মোঃ নূর হোসেন</strong><br><small class="muted">EG5520371 · ব্যাচ ২</small></div><span class="pill a">আজ</span></div><span class="dots"><i class="dn"></i><i class="dn"></i><i class="dn"></i><i class="sc cur"></i><i></i><i></i><i></i><i></i></span><div class="r3"><span class="btn p">সম্পন্ন</span><span class="btn">⋯</span></div></div>
+   </section>
+  </div>
+  <div class="mtabs"><span>নিয়ন্ত্রণ</span><span class="on">কাজ</span><span>প্রতিষ্ঠান</span><span>আরও</span></div>
+ </div>
+</div>
+<p class="notes">মোবাইলে আগে সংখ্যা আর সতর্কতা লুকিয়ে যেত; এখন প্রতিটা ধাপ পুরো চওড়া bar, নিচে খোলা সংখ্যা ও লাল সতর্কতা। তালিকায় প্রতিটা মানুষ একটা কার্ড, বড় "সম্পন্ন" বোতাম আঙুলের নাগালে — ফিঙ্গার সেন্টারে দাঁড়িয়ে একের পর এক চাপা যায়। কার্ডে চাপলে নিচ থেকে পুরো যাত্রা ও ইতিহাস ওঠে।</p>
+</body></html>
