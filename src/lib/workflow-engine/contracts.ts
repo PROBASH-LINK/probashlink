@@ -35,6 +35,8 @@ export type StageState = {stage:string; status:StageStatus; scheduledFor:string|
 export type StageUpdateResult = {ok:true; legacySynced:boolean; state:StageState};
 export type IntakeResult = {ok:true; passport:{id:string; passportNo:string; candidateName:string; country:string; staffName:string|null}};
 export type ProvisionResult = {ok:true; created:boolean; agency:Omit<AgencyCard,'counts'>};
+export type BackfillAnomaly = {passportId:number; stage:string|null; note:string};
+export type BackfillReport = {dryRun:boolean; passports:number; byStageStatus:Record<string,number>; anomalies:BackfillAnomaly[]};
 
 export const agencySlugPattern = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 export const stageKeyPattern = /^[a-z][a-z0-9_]{1,31}$/;
@@ -170,6 +172,15 @@ export function parseProvision(value:unknown):ProvisionResult {
   const r=record(value,'provision');
   if(r.ok!==true)throw new WorkflowContractError('provision.ok');
   return {ok:true,created:flag(r.created,'provision.created'),agency:parseAgency(r.agency,false)};
+}
+
+export function parseBackfill(value:unknown):BackfillReport {
+  const r=record(value,'backfill');
+  const by=record(r.byStageStatus,'backfill.byStageStatus');
+  const byStageStatus:Record<string,number>={};
+  for(const [key,entry] of Object.entries(by)){if(!/^[a-z][a-z0-9_]{1,31}\.[a-z_]{4,16}$/.test(key))throw new WorkflowContractError('backfill.key');byStageStatus[key]=count(entry,'backfill.count');}
+  return {dryRun:flag(r.dryRun,'backfill.dryRun'),passports:count(r.passports,'backfill.passports'),byStageStatus,
+    anomalies:list(r.anomalies,'backfill.anomalies',(entry)=>{const a=record(entry,'backfill.anomaly');return {passportId:count(a.passportId,'anomaly.passportId'),stage:a.stage==null?null:stageKey(a.stage,'anomaly.stage'),note:text(a.note,'anomaly.note',200)};},5000)};
 }
 
 /** The one accent action a queue row shows for its status (docs/design/MASTER-DASHBOARD.md: one primary action). */

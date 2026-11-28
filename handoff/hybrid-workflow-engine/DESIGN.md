@@ -100,7 +100,9 @@ Data সমস্যা report-এ: ভুল সাল `SCHEDULED|202266-07-12`
 - `tests/security/hybrid-workflow-engine.test.mjs` (৮/৮ পাস): registry seed + FK; catalog ক্রম আর paid-only trigger; provision Master-only/idempotent/lead-routing-inert + নতুন agency-তে সাথে সাথে intake; intake→transition→event চেইন (revision, note, paid-stage refusal, idempotent request); order → paid stage; isolation (view/edit, cross-agency 42501, sign-out, deactivated agency, append-only); AL ISLAH bridge (backfill dry-run/apply/idempotent, legacy trigger, board→legacy এক event)।
 - Order নিজেকে stage-এ যুক্ত করলে (status অপরিবর্তিত) history-তে entry হয় না, শুধু `order_id` বসে।
 
-### ৭.১ Phase 2–3 অবস্থা (২৮ নভেম্বর): **Local + Preview (sample data)**
+### ৭.০ Migration অবস্থা: **APPLIED to Central** (২৮ নভেম্বর ~০৭:০৫, ledger `20261128000645 hybrid_workflow_engine`, owner-এর অনুমতিতে) — যাচাই ও dry-run সংখ্যা `RESULT.md`-এ। Backfill apply হয়নি (Phase 4, board-এর প্যানেল থেকে)।
+
+### ৭.১ Phase 2–3 অবস্থা (২৮ নভেম্বর): **Local + Preview (sample data)**; relay restart-এর পরে live
 
 - Contracts (`src/lib/workflow-engine/contracts.ts`) প্রতিটি RPC উত্তর fail-closed যাচাই করে; `tests/security/workflow-engine-contracts.test.mjs` ৩/৩।
 - Server reader (`src/lib/workflow-engine/server.ts`): `requireMasterOwner` → `actor.supabase.rpc(...)`; `PGRST202` (RPC নেই) বা dev relay-র `LOCAL_*` refusal + non-Vercel non-production হলে নমুনা (`sample-data.ts`), banner সহ; Vercel-এ কখনো নমুনা নয়, বদলে empty-state + retry।

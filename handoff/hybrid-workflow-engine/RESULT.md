@@ -21,11 +21,19 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 - `npx tsc --noEmit` পরিষ্কার; ESLint নতুন ফাইলে ০ error।
 - Browser (localhost:3000, Master session, dark theme + 375px): `/admin/workflow` matrix, `/admin/workflow/alislah` board, `/admin/workflow/alislah/mofa` queue — Start → In progress, history drawer; `/admin?view=companies&scope=all`-এ "New organization" form। সবই **Preview (sample data)**: production-এ engine migration নেই, তাই read RPC `PGRST202` → নমুনা, banner সহ।
 
+## Production migration · **APPLIED** (২৮ নভেম্বর ২০২৬ ~০৭:০৫ Asia/Dhaka, owner-এর "Yes, apply it")
+
+- Central `qxuxaymcsrjpzjserwzd`, Supabase MCP `apply_migration`, repo ফাইলের body (outer `begin/commit`, `set local` বাদ), ledger version **`20261128000645 hybrid_workflow_engine`**।
+- Apply-এর আগে read-only যাচাই: `lead_routing.agency`-তে নতুন column ছিল না, ৫ row; CHECK গুলো ছিল; `app_private.s15_operations_ready` শুধু নামধারী ৩ trigger + ৬ function pin করে (`company_actor` নয়), তাই নতুন trigger/replace নিরাপদ; registry switch false।
+- Apply-এর পরে যাচাই: ৪ table RLS on + কোনো role-এর table/sequence privilege নেই; catalog ৮ ক্রমে; registry seed (AL ISLAH INTERNATIONAL/RL-1628, SRP INTERNATIONAL/RL-33, THAWABET RECRUITING AGENCY/RL-1439, MAHMUDA GLOBAL, FLY AYMAN); `company_config_company_fkey`, `orders_service_fkey`, `rates_service_fkey`, নতুন `orders_check5`, `orders_engine_passport_fkey`; `passport_list`-এ ১৪ trigger (`zzzz_hybrid_workflow_legacy_sync` সহ), `workflow_private.records`-এ `zzzz_hybrid_workflow_records_sync`, `orders`-এ `orders_paid_stage`+`orders_stage_sync`; ৮ public RPC: anon=false, authenticated=true; ২১ helper authenticated/anon=false; **`s15_operations_ready('medical'/'flight') = true/true`** (AL ISLAH Operations writer অক্ষত); session ছাড়া `app_workflow_registry()` → `insufficient_privilege` (fail-closed)।
+- Read-only dry-run (মapping Active ৫২২-এ): medical done 452 / pending 69 / failed 1; takamul in_progress 221 / pending 296 / done 2 / N-A 3; police done 175 / pending 347; **mofa done 208 / pending 312 / scheduled 1 / in_progress 1** (পুরোনো `SCHEDULED|তারিখ` ১৬০টার বেশিরভাগের `tasheer_status=DONE`, অর্থাৎ appointment হয়ে গেছে → done; brief-এর "২১০ মেয়াদ-পার" এভাবে মীমাংসা, owner অনুমোদন করবেন); okala pending 522; visa done 84 / in_progress 30 / pending 408; manpower done 1 / in_progress 9 / pending 512; ticket pending 522। Format-বহির্ভূত 0, অপাঠ্য schedule 1, পার হওয়া schedule 0। Backfill **apply হয়নি** (Phase 4, board-এর "ব্যাকফিল" প্যানেল থেকে owner report দেখে apply করবেন)।
+- Engine-এ এখন ০ passport; board live হলে সংখ্যা ০ দেখাবে, backfill-এর পরে AL ISLAH-এর সংখ্যা আসবে।
+
 ## Pending (owner-এর সিদ্ধান্ত/অনুমতি)
 
-1. **Production migration** `20261128120000_hybrid_workflow_engine.sql` (Supabase MCP `apply_migration`, outer begin/commit বাদ; rollback ফাইল আছে)। এর আগে board live data দেখাতে পারে না।
+1. ~~Production migration~~ **হয়ে গেছে (ওপরে)।** Live board দেখতে `npm run dev` একবার restart (relay-র নতুন allow-list), তারপর `/admin/workflow` — banner ছাড়া, আসল registry।
 2. **Registry writes switch** (`lead_routing.marketplace_control.registry_writes_enabled`, এখন false): Master governance পেজ থেকে চালু না করলে `app_provision_agency` `REGISTRY_WRITES_DISABLED` দেয় (ইচ্ছাকৃত, বিদ্যমান governance)।
-3. **Backfill অনুমোদন** (Phase 4): `app_workflow_backfill_alislah(true)` dry-run report (anomaly তালিকা: অপাঠ্য তারিখ, পার হওয়া schedule, format-বহির্ভূত passport no) owner দেখে "apply" বললে তবেই Active ৫২২ উঠবে।
+3. **Backfill অনুমোদন** (Phase 4): `/admin/workflow/alislah`-এ Master-only "পুরোনো তালিকা থেকে ব্যাকফিল" প্যানেল — "Report দেখুন (dry run)" → report + ব্যতিক্রম → checkbox-এ অনুমোদন → "Apply" (API `backfill` action, `confirmed:true` ছাড়া apply হয় না)। Active ৫২২ উঠবে; পুরোনো column অপরিবর্তিত।
 4. **Master সংজ্ঞা নিশ্চিত করুন:** board/provision-এ Master = Sprint 11 platform master (`app_private.s11_master`), engine-এর `is_master()`/`passport_guard` অপরিবর্তিত; AL ISLAH legacy row-এ write-through শুধু legacy Master বা AL ISLAH HR/Admin। (Brief Phase 1.6 "existing is_master" থেকে এই এক জায়গায় সরা হয়েছে, review-এর যুক্তিতে।)
 5. Brief অংশ ৭-এর প্রশ্ন ১–৫: default ধরা হয়েছে (stage ক্রম data, validity NULL, filter দৃশ্যমান, Active ৫২২, data agency অনুযায়ী আলাদা)।
 6. **Services (paid order) নতুন agency-র জন্য:** `app_central_service_command`-এর `create` এখনো `<slug>.passport_list` ধরে নেয়; schema প্রস্তুত (`orders.engine_passport_id`), command-এর পরের ধাপ আলাদা item।
@@ -42,4 +50,4 @@ Branch `claude/hybrid-workflow-engine` (base `origin/main` `b1c416d9`) · checko
 - `http://localhost:3000/admin?view=operations` — Workflow card → "একটাই বোর্ড · সব প্রতিষ্ঠান"
 - `http://localhost:3000/admin?view=companies&scope=all` — "নতুন প্রতিষ্ঠান" form
 
-Status শব্দ: **Designed** (DESIGN.md) → **Local** (PGlite ৮/৮ + ৩/৩) → **Preview (sample data)** (browser) → Deployed/Delivered **নয়**।
+Status শব্দ: **Designed** (DESIGN.md) → **Local** (PGlite ৮/৮ + ৩/৩) → **Preview (sample data)** (browser) → **Database deployed** (Central migration applied, ledger `20261128000645`) → app code Vercel-এ **নয়** (branch-এ; GitHub `main` PR + Vercel promotion আলাদা release অনুমোদনে) → Delivered নয়।

@@ -1,8 +1,8 @@
 import 'server-only';
 import {AccessError} from '@/lib/security/access';
 import {requireMasterOwner} from '@/lib/security/master-owner';
-import {agencySlugPattern,parseBoard,parseIntake,parseMatrix,parsePassport,parseProvision,parseQueue,parseRegistry,parseStageUpdate,passportNoPattern,stageKeyPattern,
-  type BoardSnapshot,type IntakeResult,type MatrixSnapshot,type PassportDetail,type ProvisionResult,type QueueFilter,type QueueSnapshot,type RegistrySnapshot,type StageStatus,type StageUpdateResult} from './contracts';
+import {agencySlugPattern,parseBackfill,parseBoard,parseIntake,parseMatrix,parsePassport,parseProvision,parseQueue,parseRegistry,parseStageUpdate,passportNoPattern,stageKeyPattern,
+  type BackfillReport,type BoardSnapshot,type IntakeResult,type MatrixSnapshot,type PassportDetail,type ProvisionResult,type QueueFilter,type QueueSnapshot,type RegistrySnapshot,type StageStatus,type StageUpdateResult} from './contracts';
 import {sampleBoard,sampleMatrix,samplePassport,sampleQueue,sampleRegistry} from './sample-data';
 
 import type {EngineMode} from './server-types';
@@ -100,6 +100,11 @@ export function intakePassport(actor:MasterActor,input:IntakeInput):Promise<Inta
   if(input.country)payload.country=input.country;
   if(input.staffName)payload.staffName=input.staffName;
   return engineWrite(actor,'app_workflow_passport_intake',{p_company:input.company,p_payload:payload,p_request:input.requestId},parseIntake);
+}
+
+/** Phase 4: the AL ISLAH legacy rows into the engine. A dry run only reports; apply needs the owner's word first. */
+export function backfillAlislah(actor:MasterActor,dryRun:boolean):Promise<BackfillReport> {
+  return engineWrite(actor,'app_workflow_backfill_alislah',{p_dry_run:dryRun},parseBackfill);
 }
 
 function assertSlug(value:string){if(!agencySlugPattern.test(value)||value.length>60)throw new WorkflowEngineError(404,'COMPANY_NOT_FOUND');}

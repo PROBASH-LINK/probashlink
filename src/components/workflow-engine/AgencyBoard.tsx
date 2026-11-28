@@ -4,6 +4,7 @@ import {AlertTriangle,ArrowUpRight,ChevronRight} from 'lucide-react';
 import type {BoardSnapshot} from '@/lib/workflow-engine/contracts';
 import type {EngineMode} from '@/lib/workflow-engine/server-types';
 import AgencyMark from './AgencyMark';
+import LegacyBackfillPanel from './LegacyBackfillPanel';
 import {kindLabels,sampleNotice,useBoardText} from './shared';
 import s from './workflow-engine.module.css';
 
@@ -61,6 +62,7 @@ export default function AgencyBoard({mode,board}:{mode:EngineMode;board:BoardSna
     </Link>;
    })}
   </section>
+  {mode==='live'&&context.master&&agency.id==='alislah'&&<LegacyBackfillPanel catalog={catalog} passports={agency.passports}/>}
   {agency.legacyFeeStages.length>0&&<section className={s.panel}>
    <div className={s.panelHead}><div><h2>{t('ফি-র ধাপ','Fee stages')}</h2><p>{t('এই প্রতিষ্ঠানের ফি এখনো পুরোনো পেজে চলে; status সেখান থেকে board-এ আসে।','This organization still settles these fees in its legacy pages; status flows from there to the board.')}</p></div></div>
    <div className={s.toolbar}>{agency.legacyFeeStages.map(key=>{const entry=catalog.find(c=>c.key===key);const href=legacyFeePages[key];return entry?<Link key={key} className={s.button} href={href??`/admin/central-services?company=${agency.id}`}>{stage(entry)}<ArrowUpRight size={14}/></Link>:null;})}</div>

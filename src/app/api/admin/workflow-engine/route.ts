@@ -3,7 +3,7 @@ import {privateHeaders,readJson,textField} from '@/lib/security/http';
 import {isUuid} from '@/lib/security/policy';
 import {workspaceReadOrigin,workspaceSameOrigin} from '@/lib/security/workspace-origin';
 import {stageStatuses,type QueueFilter,type StageStatus} from '@/lib/workflow-engine/contracts';
-import {intakePassport,provisionAgency,readPassport,readQueue,requireWorkflowMaster,updateStage} from '@/lib/workflow-engine/server';
+import {backfillAlislah,intakePassport,provisionAgency,readPassport,readQueue,requireWorkflowMaster,updateStage} from '@/lib/workflow-engine/server';
 
 export const dynamic='force-dynamic';
 
@@ -61,6 +61,13 @@ export async function POST(request:Request) {
       const scheduledFor=optional(body.scheduledFor,10);
       if(scheduledFor!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(scheduledFor))throw new AccessError(400,'INVALID_INPUT');
       const result=await updateStage(actor,{company:textField(body.company,60),passportId,stage:textField(body.stage,32),expectedRevision,status:status as StageStatus,scheduledFor,note:optional(body.note,500),requestId});
+      return Response.json(result,{headers:privateHeaders});
+    }
+    if(body.action==='backfill'){
+      if(typeof body.dryRun!=='boolean')throw new AccessError(400,'INVALID_INPUT');
+      // Applying the legacy backfill is a one-time data change the owner approves in words; the client sends that confirmation.
+      if(!body.dryRun&&body.confirmed!==true)throw new AccessError(400,'CONFIRMATION_REQUIRED');
+      const result=await backfillAlislah(actor,body.dryRun);
       return Response.json(result,{headers:privateHeaders});
     }
     if(body.action==='intake'){
