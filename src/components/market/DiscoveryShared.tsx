@@ -42,11 +42,11 @@ export function ExampleBadge({ information = false }: { information?: boolean } 
     : t('প্রকাশিত সেবা। বর্তমান প্রাপ্যতা এজেন্সির কাছে জেনে নিন।', 'Published service. Confirm current availability with the agency.')}</p>;
 }
 
-export function Breadcrumbs({ items }: { items: { label: string; url?: string }[] }) {
+export function Breadcrumbs({ items, home=true }: { items: { label: string; url?: string }[]; home?:boolean }) {
   const { t, href } = useMarket();
   return <nav className="pl-crumbs" aria-label={t('পৃষ্ঠার অবস্থান', 'Breadcrumb')}>
-    <Link href={href('/')}><House aria-hidden="true" />{t('হোম', 'Home')}</Link>
-    {items.map((item, i) => <Fragment key={i}><ChevronRight aria-hidden="true" />
+    {home && <Link href={href('/')}><House aria-hidden="true" />{t('হোম', 'Home')}</Link>}
+    {items.map((item, i) => <Fragment key={i}>{(home || i>0) && <ChevronRight aria-hidden="true" />}
       {item.url ? <Link href={item.url}>{item.label}</Link> : <span aria-current="page">{item.label}</span>}</Fragment>)}
   </nav>;
 }
@@ -82,7 +82,7 @@ export function ServiceCard({ offer, chosenAgency, image }: { offer: Offering; c
 }
 
 /** Honest help: there is no live chat, so the strip leads to common questions (spec §6 contact honesty). */
-export function SupportStrip(_props: {values?: FilterValues & {type?: 'travel'|'recruiting'}} = {}) {
+export function SupportStrip() {
   const { t, href } = useMarket();
   return <section className={cx('pl-card', s.support)} aria-labelledby="discovery-support-title">
     <CircleHelp aria-hidden="true" />

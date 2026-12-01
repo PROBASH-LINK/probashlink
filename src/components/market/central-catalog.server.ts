@@ -41,7 +41,7 @@ export function centralDirectory(value: unknown): Directory {
     const existing = readPublicAgency(id);
     profiles.push({ ...existing, id, legalName: name, registration });
     return { id, name, type: field.type as Agency['type'], initial: brand?.initial || name.slice(0,1),
-      color: brand?.color || '#0867bd', image: brand?.image || '/market/reception.webp' };
+      ...(existing?.logo ? {logo:existing.logo} : {}), color: brand?.color || '#0867bd', image: brand?.image || '/market/reception.webp' };
   });
   const seen = new Set<string>();
   // Records for countries the owner has hidden are skipped, not treated as an invalid catalogue.
@@ -67,7 +67,8 @@ export function centralDirectory(value: unknown): Directory {
 
 export const loadMarketplaceDirectory = cache(async (): Promise<Directory> => {
   if (!centralCommunicationEnabled()) {
-    return { ...readPublicCatalog(), agencies, profiles: agencies.map(agency => readPublicAgency(agency.id)!) };
+    const profiles = agencies.map(agency => readPublicAgency(agency.id)!);
+    return { ...readPublicCatalog(), agencies: agencies.map((agency,index) => ({...agency,logo:profiles[index].logo})), profiles };
   }
   const {url, key} = publicAuthConfiguration({url:process.env.NEXT_PUBLIC_SUPABASE_URL,
     publishableKey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, anonKey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY});

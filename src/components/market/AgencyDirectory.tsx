@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import type { CSSProperties } from 'react';
 import { Building2, ChevronDown, ChevronRight, House, Info, Search } from 'lucide-react';
 import { matchesOffering } from './catalog';
@@ -109,7 +110,7 @@ export default function AgencyDirectory({ legalNames }: { legalNames: Record<str
           const workNames = [...new Set(relevant.map(item => item.work))].slice(0, 2)
             .map(id => works.find(item => item.id === id)?.[lang]).filter(Boolean).join(', ');
           return <li key={agency.id} className="pl-ledger-row" style={{ '--agency': agency.color } as CSSProperties}>
-            <span className="pl-monogram" aria-hidden="true">{agency.initial}</span>
+            <span className={agency.logo ? "pl-agency-logo" : "pl-monogram"} aria-hidden="true">{agency.logo ? <Image src={agency.logo} width={60} height={44} alt="" unoptimized/> : agency.initial}</span>
             <span className="pl-ledger-row__main">
               <Link className="pl-ledger-row__name" href={href(profilePath, context)}>{agency.name}</Link>
               <span className="pl-ledger-row__type">{agency.type === 'travel' ? t('ট্রাভেল প্রতিষ্ঠান', 'Travel organisation') : t('রিক্রুটিং প্রতিষ্ঠান', 'Recruiting organisation')}</span>

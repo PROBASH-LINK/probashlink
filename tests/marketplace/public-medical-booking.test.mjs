@@ -68,20 +68,25 @@ function navigation(query='lang=en'){
   }})};
 }
 function shell(path,props={},query='lang=en'){
-  const {default:Shell}=load('src/components/market/MarketShell.tsx',{
+  const {default:Shell,PersistentPublicNavbar}=load('src/components/market/MarketShell.tsx',{
+    './routes':routes,'./agency-navigation':load('src/components/market/agency-navigation.ts',{}),
+    './PublicNavbarContext':{useNavbarOfferings:()=>[],useMedicalNavbar:()=>Boolean(props.medicalBooking),usePublishMedicalNavbar:()=>{}},
+    '@/components/useBrowserLocation':{useBrowserLocation:()=>({hostname:'localhost'})},
+    '@/components/branding/BrandLogo':()=>React.createElement('span',null,'PROBASH LINK'),
+    './PublicChannels':{FloatingContact:()=>null,PublicSocialLinks:()=>null},
     './navbar-motion':{startNavbarMotion:()=>()=>{}},'next/link':Link,'next/navigation':{usePathname:()=>path,useRouter:()=>({push:()=>{}})},
     './navigation':navigation(query),'./PublicCatalog':{usePublicOfferings:()=>[]},
     './catalog':{offerContext:()=>({})},'./MarketIcons':{WhatsAppMark:()=>null},
     './MarketContactContext':{useMarketContact:()=>null},
     './MarketTheme':{usePublicTheme:()=>'dark',MarketThemeControl:()=>null},
   });
-  return renderToStaticMarkup(React.createElement(Shell,{initialTheme:'dark',...props},'Public content'));
+  return renderToStaticMarkup(React.createElement(React.Fragment,null,React.createElement(PersistentPublicNavbar),React.createElement(Shell,{initialTheme:'dark',...props},'Public content')));
 }
 const headerOf=html=>html.slice(0,html.indexOf('id="market-content"'));
 const footerOf=html=>html.slice(html.indexOf('<footer'));
 function navLinks(html){
-  const start=html.indexOf('id="market-nav"'),nav=html.slice(start,html.indexOf('</nav>',start));
-  return [...nav.matchAll(/<a [^>]*?href="([^"]+)"/g)].map(match=>match[1]).slice(0,-1); // the last link is the drawer's "Find work"
+  const start=html.indexOf('id="market-nav"'),nav=html.slice(start,html.indexOf('<div class="mk-mobile-actions">',start));
+  return [...nav.matchAll(/<a [^>]*?href="([^"]+)"/g)].map(match=>match[1]);
 }
 function home(query,props){
   const {default:Gallery}=load('src/components/market/CinematicHero.tsx',{'next/image':Image,'./cinematic-hero':cinematic,'./navigation':navigation(query)});
@@ -149,7 +154,8 @@ test('the diagnostic-partner link is a footer business entry and needs its own g
   const html=shell('/',{medicalBooking:true,medicalPartners:true});
   assert.doesNotMatch(headerOf(html),/medical\/partners|Team login|\/agency-join/);
   assert.match(footerOf(html),/href="\/agency-join\?lang=en">Join as an agency<\/a>.*?href="\/medical\/partners\/apply">Join as a medical partner<\/a>/);
-  assert.match(footerOf(html),/href="\/login"[^>]*>Team login/);
+  assert.equal((footerOf(html).match(/href="\/login"/g)||[]).length,1);
+  assert.match(footerOf(html),/href="\/login"[^>]*>[\s\S]*?<\/svg>Login<\/a>/);
 });
 
 test('the homepage band sits between the search and the destinations only where the Medical portal is open',()=>{

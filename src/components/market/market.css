@@ -512,3 +512,9 @@ body .market, body .market * { text-transform:none!important }
 .market .mk-header nav > a:is(:hover,[aria-current=page]) {
   color: light-dark(#034dea,var(--mk-night-accent));
 }
+
+.market .pl-agency-logo {
+  display:inline-grid;place-items:center;flex:none;width:64px;height:48px;padding:4px 6px;
+  border-radius:10px;background:#f5f8fc;border:1px solid #b4cde1;
+}
+.market .pl-agency-logo img {width:100%;height:100%;object-fit:contain}
