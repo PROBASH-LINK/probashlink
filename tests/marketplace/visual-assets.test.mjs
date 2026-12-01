@@ -11,8 +11,13 @@ const js=ts.transpileModule(readFileSync(new URL('src/components/market/visual-a
 const scope={exports:{}};vm.runInNewContext(js,scope);const {heroArtwork,destinationArtwork,jobArtwork}=scope.exports;
 const manifest=JSON.parse(readFileSync(new URL('public/market/enterprise-v2/ASSET-PROVENANCE.json',root),'utf8'));
 
-test('all four public destinations use original artwork; unknown catalogue artwork is retained',()=>{
- for(const id of ['saudi-arabia','qatar','uae','malaysia'])assert.equal(destinationArtwork(id,'original'),'/market/enterprise-v2/'+id+'-v2.webp');
+test('all nine approved destinations resolve to the supplied WebP and legacy art remains addressable',()=>{
+ for(const id of ['saudi-arabia','singapore','maldives','kuwait','qatar','italy','portugal','brunei','cyprus']){
+   const image=destinationArtwork(id,'original');
+   assert.equal(image,'/images/aurora-elite/countries/'+id+'.webp');
+   assert.ok(existsSync(new URL('public'+image,root)));
+ }
+ for(const id of ['uae','malaysia'])assert.equal(destinationArtwork(id,'original'),'/market/enterprise-v2/'+id+'-v2.webp');
  assert.equal(destinationArtwork('future-country','/editorial/future.webp'),'/editorial/future.webp');
  assert.equal(destinationArtwork('__proto__','safe-fallback'),'safe-fallback');
 });

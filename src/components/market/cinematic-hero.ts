@@ -2,10 +2,10 @@
 export const HERO_SLIDE_INTERVAL_MS=4000;
 export type HeroSlide={id:string;src:string;position:string;label:{bn:string;en:string};alt:{bn:string;en:string}};
 export const cinematicHeroSlides:readonly HeroSlide[]=[
- {id:'recruitment',src:'/market/cinematic-hero/01-work-permit-recruitment.webp',position:'70% center',label:{bn:'বিদেশে নিয়োগ ও ওয়ার্ক পারমিট',en:'Overseas Recruitment & Work Permit'},alt:{bn:'বিমানবন্দরে বিভিন্ন পেশার যাত্রীর প্রতীকী দৃশ্য',en:'Illustrative airport scene with travellers from several professions'}},
- {id:'travel',src:'/market/cinematic-hero/02-travel-tours.webp',position:'0% center',label:{bn:'ভ্রমণ ও বিলাসবহুল ট্যুর',en:'Travel & Luxury Tours'},alt:{bn:'সমুদ্র, দ্বীপ ও অবকাশযাপনের প্রতীকী দৃশ্য',en:'Illustrative coastal holiday scene with an island and sea view'}},
- {id:'mobility',src:'/market/cinematic-hero/03-global-travel-air-tickets.webp',position:'70% center',label:{bn:'বিশ্বজুড়ে যাত্রা ও বিমান টিকিট',en:'Global Mobility & Air Tickets'},alt:{bn:'বিমান ও বিভিন্ন গন্তব্যের সমন্বিত প্রতীকী দৃশ্য',en:'Illustrative composition of international destinations and an aircraft'}},
- {id:'pilgrimage',src:'/market/cinematic-hero/04-hajj-umrah.webp',position:'100% center',label:{bn:'হজ ও উমরাহ',en:'Hajj & Umrah'},alt:{bn:'মক্কায় যাত্রীর প্রতীকী দৃশ্য',en:'Illustrative pilgrimage scene in Makkah'}},
+ {id:'recruitment',src:'/images/aurora-elite/hero/hero-recruitment.webp',position:'72% center',label:{bn:'বিদেশে নিয়োগ ও ওয়ার্ক পারমিট',en:'Overseas Recruitment & Work Permit'},alt:{bn:'বিমানবন্দরে পাসপোর্ট হাতে একজন যাত্রী',en:'A traveller with a passport at an airport terminal'}},
+ {id:'travel',src:'/images/aurora-elite/hero/hero-agency-planning.webp',position:'72% center',label:{bn:'ভ্রমণ ও বিলাসবহুল ট্যুর',en:'Travel & Luxury Tours'},alt:{bn:'ভ্রমণ পরিকল্পনা নিয়ে এজেন্সির পরামর্শসভা',en:'Travellers and advisers review plans together'}},
+ {id:'mobility',src:'/images/aurora-elite/hero/hero-skilled-workers.webp',position:'72% center',label:{bn:'বিশ্বজুড়ে যাত্রা ও বিমান টিকিট',en:'Global Mobility & Air Tickets'},alt:{bn:'বিমানবন্দরে বিভিন্ন পেশার কর্মী',en:'Workers from several professions at an airport'}},
+ {id:'pilgrimage',src:'/images/aurora-elite/hero/hero-hajj-umrah.webp',position:'72% center',label:{bn:'হজ ও উমরাহ',en:'Hajj & Umrah'},alt:{bn:'মক্কায় কাবার সামনে তীর্থযাত্রী',en:'Pilgrims facing the Kaaba in Makkah'}},
 ];
 
 /** One timer, restarted only when eligible; hidden tabs never accumulate advances. */

@@ -7,6 +7,7 @@ export type Agency = {
   id: string;
   name: string;
   initial: string;
+  logo?: string;
   color: string;
   image: string;
   type: 'recruiting' | 'travel';

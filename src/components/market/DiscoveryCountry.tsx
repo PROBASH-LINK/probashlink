@@ -14,12 +14,13 @@ import { Breadcrumbs, cx, ExampleBadge, Faq, PreviewBadge, readFilters, Tile } f
 import s from './discovery.module.css';
 
 export function CountryDirectory() {
-  const { offerings, countries, works } = usePublicCatalog();
+  const { offerings, countries, works, agencies } = usePublicCatalog();
   const { t, href, params } = useMarket();
   const filters = readFilters(params);
   const { work, agency } = filters;
   // Every approved destination is listed by name; a work or agency filter narrows to matching published information.
-  const destinations = countries.filter(c => (!filters.country || c.id === filters.country) && ((!work && !agency) || offerings.some(row => matchesOffering(row, { country: c.id, work, agency }))));
+  const query = (params.get('q') || '').trim();
+  const destinations = countries.filter(c => [c.bn,c.en,c.id].some(name => name.toLocaleLowerCase().includes(query.toLocaleLowerCase())) && (!filters.country || c.id === filters.country) && ((!work && !agency) || offerings.some(row => matchesOffering(row, { country: c.id, work, agency }))));
   // Up to three distinct published work names, never counts (spec §5.5).
   const status = (id: string) => {
     const names = [...new Set(offerings.filter(row => matchesOffering(row, { country: id, work, agency })).map(row => row.work))]
@@ -27,30 +28,33 @@ export function CountryDirectory() {
     // Owner (26 Nov 2026): destinations without published information show their name only.
     return names.join(', ');
   };
-  // Owner priority order is kept: the first destination leads as a photo card when artwork exists, the rest follow as flag rows.
-  const [first, ...rest] = destinations;
-  const lead = first && destinationArtwork(first.id, '') !== '' ? first : undefined;
-  const others = lead ? rest : destinations;
   const to = (id: string) => href('/countries/' + id, { work, agency });
   return <>
     <section className="pl-pagehead" data-variant="directory"><div className="mk-wrap"><div className="pl-pagehead__inner">
-      <Breadcrumbs items={[{ label: t('দেশ', 'Countries') }]} />
       <PreviewBadge />
       <h1>{t('কোন দেশে যেতে চান?', 'Where would you like to work?')}</h1>
       <p className="pl-lead">{t('দেশ অনুযায়ী কাজের ধরন, এজেন্সির পরিচয় ও প্রস্তুতির তথ্য দেখুন।', 'Explore work types, agency profiles and preparation by destination.')}</p>
     </div></div></section>
     <div className={cx('mk-wrap', s.list)}>
-      {destinations.length > 0 && <div className="pl-dest-layout">
-        {lead && <Link className="pl-dest" href={to(lead.id)}>
-          <Image src={destinationArtwork(lead.id, lead.image)} alt="" fill unoptimized loading="eager" sizes="(min-width:1200px) 480px, (min-width:900px) 40vw, 100vw" />
-          <span className="pl-dest__body"><span className="pl-dest__name"><Flag country={lead.id} width={28} />{t(lead.bn, lead.en)}</span>{status(lead.id) && <span className="pl-dest__meta">{status(lead.id)}</span>}</span>
-        </Link>}
-        {others.length > 0 && <ul className="pl-flaglist">{others.map(c => <li key={c.id}><Link className="pl-flagrow" href={to(c.id)}>
-          <Flag country={c.id} width={32} /><span><strong>{t(c.bn, c.en)}</strong>{status(c.id) && <small>{status(c.id)}</small>}</span><ChevronRight aria-hidden="true" />
-        </Link></li>)}</ul>}
-      </div>}
+      <form key={params.toString()} className={s.countryFilters} action="/countries" method="get" role="search">
+        {params.get('lang') === 'en' && <input type="hidden" name="lang" value="en"/>}
+        <label>{t('দেশের নাম','Country name')}<input type="search" name="q" defaultValue={query} placeholder={t('দেশ খুঁজুন','Search destinations')}/></label>
+        <label>{t('দেশ','Country')}<select name="country" defaultValue={filters.country || ''}><option value="">{t('সব দেশ','All countries')}</option>{countries.map(c=><option key={c.id} value={c.id}>{t(c.bn,c.en)}</option>)}</select></label>
+        <label>{t('কাজের ধরন','Work type')}<select name="work" defaultValue={work || ''}><option value="">{t('সব কাজ','All work types')}</option>{works.map(w=><option key={w.id} value={w.id}>{t(w.bn,w.en)}</option>)}</select></label>
+        <label>{t('এজেন্সি','Agency')}<select name="agency" defaultValue={agency || ''}><option value="">{t('সব এজেন্সি','All agencies')}</option>{agencies.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+        <button type="submit" className="pl-btn pl-btn--primary">{t('খুঁজুন','Search')}</button>
+        {(query || filters.country || work || agency) && <Link className="pl-link" href={href('/countries',{q:undefined,country:undefined,work:undefined,agency:undefined})}>{t('ফিল্টার মুছুন','Clear filters')}</Link>}
+      </form>
+      {destinations.length > 0 && <ul className={s.countryResults}>{destinations.map(c => {
+        const art=destinationArtwork(c.id,'');
+        const detail=status(c.id);
+        return <li key={c.id}><Link className="pl-dest" href={to(c.id)}>
+          {art && <Image src={art} alt="" fill unoptimized sizes="(max-width:600px) 46vw, (max-width:900px) 31vw, 240px" />}
+          <span className="pl-dest__body"><span className="pl-dest__name"><Flag country={c.id} width={24} />{t(c.bn,c.en)}</span>{detail && <span className="pl-dest__meta">{detail}</span>}</span>
+        </Link></li>;
+      })}</ul>}
       {!destinations.length && <section className="pl-empty"><Globe2 aria-hidden="true" /><h2>{t('এই নির্বাচনে কোনো দেশ পাওয়া যায়নি', 'No countries match this selection')}</h2>
-        <Link href={href('/countries')} className="pl-btn pl-btn--secondary">{t('সব দেশ দেখুন', 'View all countries')}</Link></section>}
+        <Link href={href('/countries',{q:undefined,country:undefined,work:undefined,agency:undefined})} className="pl-btn pl-btn--secondary">{t('সব দেশ দেখুন', 'View all countries')}</Link></section>}
     </div>
   </>;
 }
@@ -110,7 +114,7 @@ export function CountryDetail({ country }: { country: Country }) {
       <Link href={href('/countries')} className="pl-btn pl-btn--secondary">{t('সব দেশ দেখুন','View all countries')}</Link></section>;
   return <>
     <section className="pl-pagehead" data-variant="detail"><div className="mk-wrap"><div className="pl-pagehead__inner">
-      <Breadcrumbs items={[{ label:t('দেশ','Countries'), url:href('/countries',{work,agency}) },{ label:countryName }]} />
+      <Breadcrumbs home={false} items={[{ label:t('দেশ','Countries'), url:href('/countries',{work,agency}) },{ label:countryName }]} />
       <PreviewBadge />
       <h1 className={art ? undefined : s.flagTitle}>{!art && <Flag country={country.id} width={48} />}{t((localNames[country.id] ?? country.bn) + ' কাজের তথ্য', 'Work information in ' + country.en)}</h1>
       <p className="pl-lead">{t('কাজ ও এজেন্সির তথ্য দেখে এগিয়ে যান।', 'Explore services and agency information.')}</p>

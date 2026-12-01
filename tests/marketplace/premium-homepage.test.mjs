@@ -110,7 +110,7 @@ test('homepage tokens stay on the homepage; Login lives only in the footer on ev
 
 test('static hero copy is outside the rotating slides and precedes the existing search',()=>{
  const html=home();
- assert.match(html,/<h1 id="home-title">Your skills\./);
+ assert.match(html,/<h1 id="home-title">Your future<br\/><em>Beyond borders<\/em>/);
  assert.doesNotMatch(html,/href="#home-search"/);assert.equal((html.match(/type="submit"/g)||[]).length,1);assert.match(html,/<form/);assert.match(html,/<select/);
  assert.equal((html.match(/data-cinematic-slide=/g)||[]).length,4);
  assert.ok(html.indexOf('aria-roledescription="carousel"')<html.indexOf('id="home-title"'));

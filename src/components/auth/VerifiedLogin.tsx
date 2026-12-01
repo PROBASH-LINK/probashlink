@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useEffect, useState, type FormEvent} from 'react';
-import {ArrowRight, Eye, EyeOff, ShieldCheck} from 'lucide-react';
+import {ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck} from 'lucide-react';
 import {createClient,authClientConfiguration} from '@/utils/supabase/client';
 import {ownerPilotEmail} from '@/lib/security/owner-pilot';
 import {normalizePhone} from '@/lib/phone';
@@ -140,33 +140,82 @@ export function CompanyVerifiedLogin({companyBrand}:{companyBrand?:'mahmuda'|'ay
   finally{setBusy(false);}
  }
  return <main className={s.page} data-enterprise-ui="" data-enterprise-theme={theme} data-natural-case="" data-brand={companyBrand??'probashlink'} lang={language}>
-  <div className={s.stack}>
-  <div className={s.top}><EnterpriseDisplayControls compact/></div>
-  <section className={s.card} aria-labelledby="login-title">
-   <header className={s.band}>
-    <div className={s.bandGrid} aria-hidden="true"/>
-    <Link href="/" className={s.brandHome} aria-label="PROBASH LINK home"><EnterpriseBrand on="dark" width={240} decorative/></Link>
-    {companyBrand==='ayman'?<div className={s.company}><AymanLogo size={40}/><span>AYMAN TOURS &amp; TRAVELS</span></div>:companyBrand==='mahmuda'&&<div className={s.company}><MahmudaLogo size={40}/><span>Mahmuda Global</span></div>}
-   </header>
-   <div className={s.body}>
-    <h1 id="login-title">{mode==='recovery'?t('Reset password','পাসওয়ার্ড রিসেট'):t('Sign in','সাইন ইন')}</h1>
-    {mode==='recovery'&&<p className={s.description}>{t('Enter your work email to receive a reset link.','রিসেট লিংক পেতে আপনার কাজের ইমেইল লিখুন।')}</p>}
+  <div className={s.stage}>
+   <div className={s.top}>
+    <Link href="/" className={s.home}><ArrowLeft size={18} aria-hidden="true"/>{t('Back to Home','হোমে ফিরুন')}</Link>
+    <EnterpriseDisplayControls compact/>
+   </div>
+   <div className={s.story}>
+    <h2>{t('Your Secure Workspace','আপনার নিরাপদ ওয়ার্কস্পেস')}</h2>
+    <p>{t('Global Recruitment & Mobility Platform','আন্তর্জাতিক নিয়োগ ও যাত্রাসেবা প্ল্যাটফর্ম')}</p>
+   </div>
+   <section className={s.card} aria-labelledby="login-title">
+    <header className={s.band}>
+     <Link href="/" className={s.brandHome} aria-label="PROBASH LINK home"><EnterpriseBrand on="dark" width={220} decorative/></Link>
+     {companyBrand==='ayman'?<div className={s.company}><AymanLogo size={40}/><span>AYMAN TOURS &amp; TRAVELS</span></div>:companyBrand==='mahmuda'&&<div className={s.company}><MahmudaLogo size={40}/><span>Mahmuda Global</span></div>}
+    </header>
+    <div className={s.body}>
+     <h1 id="login-title">{mode==='recovery'?t('Reset password','পাসওয়ার্ড রিসেট'):t('Welcome Back','স্বাগতম')}</h1>
+     <p className={s.description}>{mode==='recovery'
+      ?t('Enter your work email to receive a reset link.','রিসেট লিংক পেতে আপনার কাজের ইমেইল লিখুন।')
+      :t('Sign in to access your PROBASH LINK workspace.','আপনার PROBASH LINK ওয়ার্কস্পেসে সাইন ইন করুন।')}</p>
     {checkingSession?<p className={s.loading} role="status"><span className={s.spinner} aria-hidden="true"/>{t('Checking your session…','আপনার সেশন যাচাই হচ্ছে…')}</p>:<>
-     {mode==='password'&&<><button type="button" className={s.google} disabled={busy||!config.googleLogin} aria-describedby={!config.googleLogin?'google-availability':undefined} onClick={googleSignIn}><GoogleMark/>{t('Continue with Google','Google দিয়ে চালিয়ে যান')}</button>{!config.googleLogin&&<p id="google-availability" className={s.hint}>{t('Google sign-in is currently unavailable.','Google সাইন-ইন এখন পাওয়া যাচ্ছে না।')}</p>}<div className={s.divider}><span/>{t('or sign in with email','অথবা ইমেইল দিয়ে সাইন ইন করুন')}<span/></div></>}
      {config.whatsappLogin&&mode!=='recovery'&&<div className={s.methods} role="group" aria-label={t('Sign-in method','সাইন-ইন পদ্ধতি')}>{(['password','whatsapp']as const).map(value=><button type="button" key={value} disabled={busy} aria-pressed={mode===value} onClick={()=>changeMode(value)}>{value==='password'?t('Email','ইমেইল'):t('WhatsApp code','WhatsApp কোড')}</button>)}</div>}
      <form onSubmit={signIn} className={s.form}>
-      {mode==='whatsapp'?<><label htmlFor="login-phone">{t('Registered WhatsApp number','নিবন্ধিত WhatsApp নম্বর')}</label><input id="login-phone" type="tel" autoComplete="tel" placeholder={t('Include country code','দেশের কোডসহ লিখুন')} value={phone} disabled={otpSent||busy} onChange={e=>setPhone(e.target.value)} maxLength={20} required/>{otpSent&&<><label htmlFor="login-code">{t('Verification code','যাচাই কোড')}</label><input id="login-code" value={code} disabled={busy} onChange={e=>setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required/><button className={s.textButton} type="button" disabled={busy} onClick={()=>{setOtpSent(false);setCode('');setError('');}}>{t('Use another number or request a new code','অন্য নম্বর ব্যবহার করুন বা নতুন কোড নিন')}</button></>}</>:<><label htmlFor="login-email">{t('Email address','ইমেইল ঠিকানা')}</label><input id="login-email" type={mode==='recovery'?'email':'text'} inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="you@company.com" value={email} disabled={busy} onChange={e=>setEmail(e.target.value)} maxLength={254} required/>{mode==='password'&&<><div className={s.labelRow}><label htmlFor="login-password">{t('Password','পাসওয়ার্ড')}</label><button type="button" className={s.textButton} disabled={busy} onClick={()=>changeMode('recovery')}>{t('Forgot password?','পাসওয়ার্ড ভুলে গেছেন?')}</button></div><div className={s.password}><input id="login-password" type={showPassword?'text':'password'} autoComplete="current-password" placeholder={t('Enter your password','আপনার পাসওয়ার্ড লিখুন')} value={password} disabled={busy} onChange={e=>setPassword(e.target.value)} required/><button type="button" aria-label={showPassword?t('Hide password','পাসওয়ার্ড লুকান'):t('Show password','পাসওয়ার্ড দেখান')} aria-pressed={showPassword} disabled={busy} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></>}</>}
+      {mode==='whatsapp'?<><label htmlFor="login-phone">{t('Registered WhatsApp number','নিবন্ধিত WhatsApp নম্বর')}</label><input id="login-phone" type="tel" autoComplete="tel" placeholder={t('Include country code','দেশের কোডসহ লিখুন')} value={phone} disabled={otpSent||busy} onChange={e=>setPhone(e.target.value)} maxLength={20} required/>{otpSent&&<><label htmlFor="login-code">{t('Verification code','যাচাই কোড')}</label><input id="login-code" value={code} disabled={busy} onChange={e=>setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required/><button className={s.textButton} type="button" disabled={busy} onClick={()=>{setOtpSent(false);setCode('');setError('');}}>{t('Use another number or request a new code','অন্য নম্বর ব্যবহার করুন বা নতুন কোড নিন')}</button></>}</>:<>
+       <div>
+        <label htmlFor="login-email">{t('Email address','ইমেইল ঠিকানা')}</label>
+        <div className={s.field}>
+         <Mail size={18} aria-hidden="true"/>
+         <input id="login-email" type={mode==='recovery'?'email':'text'} inputMode="email" autoComplete="username"
+          autoCapitalize="none" spellCheck={false} placeholder="you@company.com" value={email}
+          disabled={busy} onChange={e=>setEmail(e.target.value)} maxLength={254} required/>
+        </div>
+       </div>
+       {mode==='password'&&<div>
+        <label htmlFor="login-password">{t('Password','পাসওয়ার্ড')}</label>
+        <div className={s.password}>
+         <LockKeyhole size={18} aria-hidden="true"/>
+         <input id="login-password" type={showPassword?'text':'password'} autoComplete="current-password"
+          placeholder={t('Enter your password','আপনার পাসওয়ার্ড লিখুন')} value={password}
+          disabled={busy} onChange={e=>setPassword(e.target.value)} required/>
+         <button type="button" aria-label={showPassword?t('Hide password','পাসওয়ার্ড লুকান'):t('Show password','পাসওয়ার্ড দেখান')}
+          aria-pressed={showPassword} disabled={busy} onClick={()=>setShowPassword(!showPassword)}>
+          {showPassword?<EyeOff size={19}/>:<Eye size={19}/>}
+         </button>
+        </div>
+        <div className={s.labelRow}>
+         <button type="button" className={s.textButton} disabled={busy} onClick={()=>changeMode('recovery')}>{t('Forgot password?','পাসওয়ার্ড ভুলে গেছেন?')}</button>
+        </div>
+       </div>}
+      </>}
       {error&&<p className={s.error} role="alert">{error}</p>}{notice&&<p className={s.notice} role="status">{notice}</p>}
       {resumeError&&<button type="button" className={s.textButton} disabled={busy} onClick={()=>{setError('');setCheckingSession(true);setResumeError(false);setResumeRevision(value=>value+1);}}>{t('Check connection again','সংযোগ আবার যাচাই করুন')}</button>}
       <button className={s.submit} disabled={busy}>{busy?t('Please wait…','অপেক্ষা করুন…'):mode==='recovery'?t('Send reset link','রিসেট লিংক পাঠান'):otpSent?t('Verify code','কোড যাচাই করুন'):mode==='whatsapp'?t('Send verification code','যাচাই কোড পাঠান'):t('Sign in','সাইন ইন')}<ArrowRight size={18}/></button>
       {mode==='recovery'&&<button className={s.textButton} type="button" disabled={busy} onClick={()=>changeMode('password')}>{t('Back to sign in','সাইন ইনে ফিরুন')}</button>}
       {canSwitch&&<button type="button" className={s.textButton} disabled={busy} onClick={switchAccount}>{t('Sign out of the current account','বর্তমান অ্যাকাউন্ট থেকে সাইন আউট করুন')}</button>}
      </form>
+     {mode==='password'&&<>
+      <div className={s.divider}><span/>{t('OR','অথবা')}<span/></div>
+      <button type="button" className={s.google} disabled={busy||!config.googleLogin}
+       aria-describedby={!config.googleLogin?'google-availability':undefined} onClick={googleSignIn}>
+       <GoogleMark/>{t('Continue with Google','Google দিয়ে চালিয়ে যান')}
+      </button>
+      {!config.googleLogin&&<p id="google-availability" className={s.hint}>{t('Google sign-in is currently unavailable.','Google সাইন-ইন এখন পাওয়া যাচ্ছে না।')}</p>}
+     </>}
     </>}
-    <div className={s.invite}><ShieldCheck size={16}/><span>{t('Invited team members only.','শুধু আমন্ত্রিত সদস্যদের জন্য।')}</span></div>
+    <p className={s.invite}><ShieldCheck size={16} aria-hidden="true"/>{t('Authorized team members only.','শুধু অনুমোদিত সদস্যদের জন্য।')}</p>
    </div>
-   <footer className={s.footer}><span>{companyBrand!=='probashlink'&&companyBrand!==undefined&&<><Link href={companyBrand==='ayman'?'/ayman':'/mahmuda'}>{t('About','সম্পর্কে')}</Link> · </>}{companyBrand===undefined&&<><Link href="/workspace">{t('About','সম্পর্কে')}</Link> · </>}<Link href="/privacy-policy">{t('Privacy Policy','গোপনীয়তা নীতি')}</Link></span></footer>
   </section>
   </div>
+  <footer className={s.footer}>
+   <Link className={s.brandHome} href="/" aria-label="PROBASH LINK home"><EnterpriseBrand on="dark" width={135} decorative/></Link>
+   <nav aria-label={t('Workspace help','ওয়ার্কস্পেস সহায়তা')}>
+    <Link href={companyBrand==='ayman'?'/ayman':companyBrand==='mahmuda'?'/mahmuda':'/workspace'}>{t('About','সম্পর্কে')}</Link>
+    <Link href="/help">{t('Help & Support','সহায়তা')}</Link>
+    <Link href="/contact">{t('Contact','যোগাযোগ')}</Link>
+    <Link href="/privacy-policy">{t('Privacy Policy','গোপনীয়তা নীতি')}</Link>
+   </nav>
+  </footer>
  </main>;
 }
