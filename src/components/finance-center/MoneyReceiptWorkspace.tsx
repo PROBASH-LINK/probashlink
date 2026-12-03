@@ -70,6 +70,7 @@ function ReceiptStatus({value}: {value: unknown}) {
     Approved: ['APPROVED', 'bg-surface-green-100 text-ink-green-700'],
     Pending: ['PENDING', 'bg-surface-orange-100 text-ink-orange-700'],
     Rejected: ['REJECTED', 'bg-surface-red-100 text-ink-red-700'],
+    Reversed: ['REVERSED · হিসাব প্রত্যাহৃত', 'bg-surface-red-100 text-ink-red-700'],
     legacy: ['LEGACY · NO STATUS', 'bg-surface-slate-100 text-ink-slate-700'],
     unknown: ['STATUS UNAVAILABLE', 'bg-surface-slate-100 text-ink-slate-700'],
   }[status];
@@ -224,6 +225,7 @@ function ReceiptRecords({company,workspace,selectedCountry}:{company:CompanyId;w
                         <option value="Pending">Pending</option>
                         <option value="Approved">Approved</option>
                         <option value="Rejected">Rejected</option>
+                        <option value="Reversed">Reversed · হিসাব প্রত্যাহৃত</option>
                         <option value="legacy">Legacy status</option>
                     </select>
 

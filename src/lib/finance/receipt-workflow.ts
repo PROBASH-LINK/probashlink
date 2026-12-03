@@ -1,8 +1,8 @@
 import {moneyMinor} from '../receipt-accounts/model';
 
-export type ReceiptStatusFilter = 'all' | 'Pending' | 'Approved' | 'Rejected' | 'legacy';
+export type ReceiptStatusFilter = 'all' | 'Pending' | 'Approved' | 'Rejected' | 'Reversed' | 'legacy';
 export function receiptStatus(value: unknown) {
-  if (value === 'Pending' || value === 'Approved' || value === 'Rejected') return value;
+  if (value === 'Pending' || value === 'Approved' || value === 'Rejected' || value === 'Reversed') return value;
   return value == null || value === '' ? 'legacy' : 'unknown';
 }
 

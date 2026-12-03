@@ -1,4 +1,4 @@
-export type AccountReceiptStatus='pending'|'approved'|'rejected'|'unknown';
+export type AccountReceiptStatus='pending'|'approved'|'rejected'|'reversed'|'unknown';
 export type AccountReceipt={
  id:string;voucher:string;passportId:string|null;customer:string;passportNo:string;
  date:string;amount:number;method:string;status:AccountReceiptStatus;attachmentUrl:string|null;
@@ -7,6 +7,7 @@ export const statusLabels={
  pending:{bn:'যাচাই বাকি',en:'Pending review'},
  approved:{bn:'অনুমোদিত',en:'Approved'},
  rejected:{bn:'প্রত্যাখ্যাত',en:'Rejected'},
+ reversed:{bn:'হিসাব প্রত্যাহৃত',en:'Reversed'},
  unknown:{bn:'অবস্থা অজানা',en:'Unknown status'},
 } as const;
 /** All figures describe only the currently loaded page, never a company ledger. */
@@ -17,7 +18,7 @@ export function receiptPageSummary(rows:AccountReceipt[]){
 export function receiptTimeline(receipt:AccountReceipt){
  const events:Array<{id:string;label:{bn:string;en:string};note:{bn:string;en:string};date:string|null;complete:boolean}>=[];
  if(receipt.date)events.push({id:'date',label:{bn:'রসিদের তারিখ',en:'Receipt date'},note:{bn:'বর্তমান রসিদে সংরক্ষিত তারিখ',en:'Date stored on the current receipt'},date:receipt.date,complete:true});
- events.push({id:'status',label:statusLabels[receipt.status],note:receipt.status==='pending'?{bn:'অনুমোদিত যাচাইকারীর সিদ্ধান্তের অপেক্ষায়',en:'Awaiting an authorized reviewer’s decision'}:receipt.status==='approved'?{bn:'বর্তমান রেকর্ডে অনুমোদিত; অনুমোদনের সময় দেওয়া নেই',en:'Approved in the current record; approval time is unavailable'}:receipt.status==='rejected'?{bn:'বর্তমান রেকর্ডে প্রত্যাখ্যাত; মূল তালিকায় পরের কাজ দেখুন',en:'Rejected in the current record; check the original list for next actions'}:{bn:'রেকর্ড থেকে অবস্থা নিশ্চিত করা যায়নি',en:'The record does not confirm a status'},date:null,complete:receipt.status==='approved'});
+ events.push({id:'status',label:statusLabels[receipt.status],note:receipt.status==='pending'?{bn:'অনুমোদিত যাচাইকারীর সিদ্ধান্তের অপেক্ষায়',en:'Awaiting an authorized reviewer’s decision'}:receipt.status==='approved'?{bn:'বর্তমান রেকর্ডে অনুমোদিত; অনুমোদনের সময় দেওয়া নেই',en:'Approved in the current record; approval time is unavailable'}:receipt.status==='rejected'?{bn:'বর্তমান রেকর্ডে প্রত্যাখ্যাত; মূল তালিকায় পরের কাজ দেখুন',en:'Rejected in the current record; check the original list for next actions'}:receipt.status==='reversed'?{bn:'এই রসিদের হিসাব প্রত্যাহৃত; মূল রসিদ ইতিহাসের জন্য সংরক্ষিত',en:'This receipt was reversed; the original record is retained for history'}:{bn:'রেকর্ড থেকে অবস্থা নিশ্চিত করা যায়নি',en:'The record does not confirm a status'},date:null,complete:receipt.status==='approved'});
  return events;
 }
 

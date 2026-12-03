@@ -49,6 +49,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
   };
   const receiptRef = useRef<HTMLDivElement>(null);
   const signatureUrl = "/sing.png";
+  const reversed = printReceipt.status === 'Reversed';
 
   // 🚀 Download as PNG Logic using html-to-image
   const handleDownloadPNG = async () => {
@@ -64,7 +65,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
 
         const link = document.createElement("a");
         link.href = dataUrl;
-        link.download = `Money_Receipt_${printReceipt.voucher_no}.png`;
+        link.download = `${reversed ? 'Reversed_Receipt' : 'Money_Receipt'}_${printReceipt.voucher_no}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -84,11 +85,11 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                 {/* Action Buttons (Hidden on Print & Download) */}
                 <div className="absolute -top-16 right-0 flex gap-3 print:hidden z-50">
                     <button onClick={handleDownloadPNG} className="bg-action-emerald-600 text-white px-5 py-2.5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg hover:bg-emerald-700 hover:-translate-y-0.5 transition-all flex items-center gap-2">
-                        <span>🖼️</span> Download PNG
+                        <span>🖼️</span> {reversed ? 'Download Reversed Copy' : 'Download PNG'}
                     </button>
 
                     <button onClick={() => window.print()} className={`${PRIMARY_COLOR_CLASS} text-white px-5 py-2.5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg hover:opacity-90 hover:-translate-y-0.5 transition-all flex items-center gap-2`}>
-                        <span>🖨️</span> Print Receipt
+                        <span>🖨️</span> {reversed ? 'Print Reversed Copy' : 'Print Receipt'}
                     </button>
 
                     <button onClick={onClose} className="bg-surface-white text-ink-red-700 border border-line-red-100 px-5 py-2.5 rounded-xl font-black text-sm uppercase tracking-widest shadow-sm hover:bg-surface-red-50 transition-all">
@@ -98,6 +99,12 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
 
                 {/* Receipt Paper Area (This section gets captured for PNG) */}
                 <div ref={receiptRef} className="theme-paper bg-surface-white relative p-10 font-serif text-ink-black overflow-hidden print:p-0">
+
+                    {reversed && <div role="note" className="relative z-10 mb-6 border-4 border-black bg-white p-4 text-center font-sans font-bold text-black">
+                        <p className="text-2xl">REVERSED — NOT A VALID PAYMENT RECEIPT</p>
+                        <p>হিসাব প্রত্যাহৃত — এটি বৈধ টাকা গ্রহণের রসিদ নয়।</p>
+                        <p className="mt-1 text-sm">Historical record only · মূল রসিদ ইতিহাসের জন্য সংরক্ষিত</p>
+                    </div>}
 
                     {/* Top Left Design Elements */}
                     <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden print:block">
@@ -130,7 +137,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                     {/* Receipt Title */}
                     <div className="flex justify-center mb-8 relative z-10">
                         <div className={`${PRIMARY_COLOR_CLASS} text-white px-12 py-2 rounded-full shadow-sm border-2 border-white outline outline-1 outline-[oklch(0.63_0.19_147.2)] print:print-color-adjust-exact`}>
-                            <h2 className="text-xl font-bold uppercase tracking-widest text-white">Money Receipt</h2>
+                            <h2 className="text-xl font-bold uppercase tracking-widest text-white">{reversed ? 'Reversed Receipt · Historical Copy' : 'Money Receipt'}</h2>
                         </div>
                     </div>
 
@@ -149,7 +156,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                         </div>
 
                         <div className="flex items-end gap-2">
-                            <span className="whitespace-nowrap font-bold text-ink-black">Received with thanks from</span>
+                            <span className="whitespace-nowrap font-bold text-ink-black">{reversed ? 'Name on original receipt' : 'Received with thanks from'}</span>
                             <div className="border-b-2 border-dotted border-black flex-1 px-4 font-bold uppercase text-lg text-ink-black">{printReceipt.passport_name}</div>
                         </div>
 
@@ -161,7 +168,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                         {/* Charge Breakdown */}
                         <div className="mt-4 border border-black p-4 text-sm bg-surface-slate-50 print:bg-surface-slate-50 print:print-color-adjust-exact">
                             <div className="flex justify-between border-b border-dotted border-gray-400 pb-1 mb-1">
-                                <span>Gross Amount Sent by Client ({printReceipt.method} {printReceipt.transaction_id ? `- TrxID: ${printReceipt.transaction_id}` : ''})</span>
+                                <span>{reversed ? 'Original recorded gross amount' : 'Gross Amount Sent by Client'} ({printReceipt.method} {printReceipt.transaction_id ? `- TrxID: ${printReceipt.transaction_id}` : ''})</span>
                                 <span className="font-bold">{printReceipt.gross_amount?.toLocaleString() || printReceipt.amount?.toLocaleString()} ৳</span>
                             </div>
                             <div className="flex justify-between border-b border-dotted border-gray-400 pb-1 mb-1 text-ink-red-700 print:text-ink-red-600 print:print-color-adjust-exact">
@@ -169,7 +176,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                                 <span className="font-bold">- {printReceipt.charge_amount?.toLocaleString() || "0"} ৳</span>
                             </div>
                             <div className="flex justify-between pt-1">
-                                <span className="font-black uppercase">Net Amount Credited to Account</span>
+                                <span className="font-black uppercase">{reversed ? 'Original net amount — reversed' : 'Net Amount Credited to Account'}</span>
                                 <span className="font-black text-lg">{printReceipt.amount?.toLocaleString()} ৳</span>
                             </div>
                         </div>
@@ -181,7 +188,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
 
                         {/* Total Box */}
                         <div className="flex items-center mt-6">
-                            <span className="font-bold mr-2 text-ink-black">Pay</span>
+                            <span className="font-bold mr-2 text-ink-black">{reversed ? 'Reversed amount' : 'Pay'}</span>
                             <div className="border-[3px] border-black px-6 py-2 min-w-[200px] text-xl font-black bg-surface-white text-ink-black text-center">
                                 ৳ {printReceipt.amount?.toLocaleString()} /-
                             </div>
@@ -189,7 +196,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                     </div>
 
                     {/* 🚀 SIGNATURE SECTION */}
-                    <div className="mt-20 px-4 flex justify-between items-end relative z-10 pb-12">
+                    {!reversed && <div className="mt-20 px-4 flex justify-between items-end relative z-10 pb-12">
 
                         {/* Receiver Side (Name above, Received By below line) */}
                         <div className="text-center flex flex-col items-center">
@@ -209,7 +216,7 @@ export default function PrintReceipt({ printReceipt: rawReceipt, onClose,brand }
                             <p className="text-sm font-bold text-ink-black uppercase tracking-wider">Authorized Signature</p>
                             <p className="text-xs font-semibold text-ink-gray-600 uppercase mt-0.5">{brand?.name??'Al Islah International'}</p>
                         </div>
-                    </div>
+                    </div>}
 
                     {/* Bottom Design Elements */}
                     <div className="absolute bottom-0 left-0 right-0 h-4 flex print:h-4">
