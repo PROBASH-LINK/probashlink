@@ -38,7 +38,7 @@ export function parseAccountReceipt(company:CompanyId,value:unknown):AccountRece
  if(!object(value))throw invalid();
  const date=text(value.date);
  if(date&&!Number.isFinite(Date.parse(date)))throw invalid();
- const status=value.status==='Pending'?'pending':value.status==='Approved'?'approved':value.status==='Rejected'?'rejected':'unknown';
+ const status=value.status==='Pending'?'pending':value.status==='Approved'?'approved':value.status==='Rejected'?'rejected':value.status==='Reversed'?'reversed':'unknown';
  if(value.status!==null&&value.status!==undefined&&typeof value.status!=='string')throw invalid();
  return {id:id(value.id),voucher:text(value.voucher_no),passportId:value.passport_id===null||value.passport_id===undefined?null:id(value.passport_id),customer:text(value.passport_name),passportNo:text(value.passport_no),date,amount:amount(value.amount),method:text(value.method),status,attachmentUrl:receiptAttachmentUrl(company,value.attachment_url)};
 }
